@@ -1,0 +1,101 @@
+use crate::{ask, code_range};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Type, Want};
+
+pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::cast_lossless",
+    groups: &["clippy::pedantic"],
+    default: whippy_levels::Level::Allow,
+};
+
+#[derive(Clone, Copy)]
+pub struct Cast {
+    pub range: TextRange,
+    expression: TextRange,
+    operand: TextRange,
+}
+
+impl Cast {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let cast = ast::CastExpr::cast(node.clone())?;
+        if in_constant_context(node) {
+            return None;
+        }
+        Some(Self {
+            range: code_range(node),
+            expression: node.text_range(),
+            operand: cast.expr()?.syntax().text_range(),
+        })
+    }
+
+    #[must_use]
+    pub fn asks(&self) -> [Ask; 2] {
+        [
+            ask(self.operand, Want::Type),
+            ask(self.expression, Want::Type),
+        ]
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let [operand, expression] = self.asks();
+        let (from_sign, from_bits) = fixed_integer(facts.type_of(operand.span)?)?;
+        let (to_sign, to_bits) = fixed_integer(facts.type_of(expression.span)?)?;
+        (from_bits < to_bits
+            && (from_sign == Signedness::Unsigned || to_sign == Signedness::Signed))
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "lossless cast between integer types",
+            })
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Signedness {
+    Signed,
+    Unsigned,
+}
+
+fn fixed_integer(ty: &Type) -> Option<(Signedness, u8)> {
+    let Type::Integer(name) = ty else {
+        return None;
+    };
+    use Signedness::{Signed, Unsigned};
+    Some(match name.as_str() {
+        "i8" => (Signed, 8),
+        "i16" => (Signed, 16),
+        "i32" => (Signed, 32),
+        "i64" => (Signed, 64),
+        "i128" => (Signed, 128),
+        "u8" => (Unsigned, 8),
+        "u16" => (Unsigned, 16),
+        "u32" => (Unsigned, 32),
+        "u64" => (Unsigned, 64),
+        "u128" => (Unsigned, 128),
+        _ => return None,
+    })
+}
+
+fn in_constant_context(node: &SyntaxNode) -> bool {
+    for parent in node.ancestors().skip(1) {
+        if matches!(
+            parent.kind(),
+            SyntaxKind::CONST
+                | SyntaxKind::STATIC
+                | SyntaxKind::CONST_ARG
+                | SyntaxKind::ARRAY_TYPE
+                | SyntaxKind::VARIANT
+        ) || ast::BlockExpr::cast(parent.clone())
+            .is_some_and(|block| block.const_token().is_some())
+        {
+            return true;
+        }
+        if let Some(function) = ast::Fn::cast(parent) {
+            return function.const_token().is_some();
+        }
+    }
+    false
+}

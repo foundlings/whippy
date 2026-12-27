@@ -6,6 +6,7 @@ use ra_ap_syntax::{
 use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
+pub mod cast_lossless;
 pub mod clone_on_copy;
 pub mod disallowed_methods;
 pub mod disallowed_types;

@@ -62,10 +62,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Only direct cast expressions. Macro expansion is missing",
         },
     },
-    unsupported(
-        "clippy::cast_lossless",
-        "No source and destination type comparison",
-    ),
+    Lint {
+        name: "clippy::cast_lossless",
+        status: Status::Partial {
+            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+        },
+    },
     unsupported(
         "clippy::cast_possible_truncation",
         "No target-width and value range analysis",

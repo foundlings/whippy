@@ -171,6 +171,13 @@ impl Active<'_> {
                         .is_some_and(|(range, lint)| self.enabled(range, lint))
             })
             .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
+        let lossless = file
+            .lossless_casts
+            .iter()
+            .filter(|cast| {
+                every || self.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
+            })
+            .flat_map(whippy_resolved_rules::cast_lossless::Cast::asks);
         let operations = file
             .arithmetic
             .iter()
@@ -278,6 +285,7 @@ impl Active<'_> {
             .chain(invocations)
             .chain(imports)
             .chain(operations)
+            .chain(lossless)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()
     }
@@ -882,6 +890,11 @@ fn resolved_candidates(
                 .filter(|_| !opaque)
                 .filter_map(|import| import.check(facts)),
         )
+        .chain(file.lossless_casts.iter().filter_map(|cast| {
+            item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
+                .then(|| cast.check(facts))
+                .flatten()
+        }))
         .chain(whippy_arithmetic_rules::Operation::checks(
             file.arithmetic.iter().filter(|operation| {
                 item.arithmetic() && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
