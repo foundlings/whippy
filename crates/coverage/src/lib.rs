@@ -193,6 +193,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::self_named_module_files",
+        status: Status::Partial {
+            gap: "Conventional external .rs files with child modules in selected Cargo targets, including test targets. Roots, explicit path override files, inline modules, mod.rs, leaves and generated sources are excluded",
+        },
+    },
+    Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",

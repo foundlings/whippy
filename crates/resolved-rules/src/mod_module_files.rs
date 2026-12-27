@@ -27,7 +27,7 @@ pub fn check(path: &Path, source: ModulePathSource) -> Option<Candidate> {
     })
 }
 
-fn under_test_directory(path: &Path) -> bool {
+pub(super) fn under_test_directory(path: &Path) -> bool {
     path.components()
         .filter_map(|component| match component {
             Component::Normal(name) => Some(name),

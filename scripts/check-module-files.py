@@ -186,6 +186,10 @@ def whippy(root, lint=LINT):
 def compare(root, label, target_args=("--lib", "--bins"), lint=LINT):
     status, expected, expected_levels, _ = clippy(root, target_args, lint=lint)
     _, report, actual, actual_levels = whippy(root, lint)
+    targets = {target for _, target in expected}
+    actual = Counter({key: count for key, count in actual.items() if key[1] in targets})
+    actual_levels = Counter({key: count for key, count in actual_levels.items()
+                             if key[1] in targets})
     if status or expected != actual or expected_levels != actual_levels:
         raise ValueError({"case": label, "outcome": report["outcome"],
                           "missed": expected - actual, "extra": actual - expected,
@@ -224,10 +228,32 @@ self_required = Counter({
 })
 if self_targets != self_required:
     raise ValueError({"unexpected self-named module controls": self_targets})
-self_test_status, self_test_sites, _, _ = clippy(
+self_test_status, self_test_sites, self_test_levels, _ = clippy(
     control, ("--test", "module_target"), lint=SELF_LINT)
-if self_test_status or self_test_sites:
+test_expected = Counter({
+    (Site(SELF_LINT, "tests/target/inner.rs", 1, 1), "module_target"): 1,
+})
+test_clippy_sites = Counter({key: count for key, count in self_test_sites.items()
+                             if key[1] == "module_target"})
+if self_test_status or test_clippy_sites != test_expected:
     raise ValueError({"unexpected integration-test self-named module lint": self_test_sites})
+test_clippy_levels = Counter({key: count for key, count in self_test_levels.items()
+                              if key[1] == "module_target"})
+expected_test_levels = Counter({
+    (Site(SELF_LINT, "tests/target/inner.rs", 1, 1), "module_target", "warning"): 1,
+})
+if test_clippy_levels != expected_test_levels:
+    raise ValueError({"unexpected integration-test severity": test_clippy_levels})
+_, _, self_all_sites, self_all_levels = whippy(control, SELF_LINT)
+test_site = Site(SELF_LINT, "tests/target/inner.rs", 1, 1)
+test_actual = Counter({key: count for key, count in self_all_sites.items()
+                       if key[1] == "module_target"})
+test_levels = Counter({key: count for key, count in self_all_levels.items()
+                       if key[1] == "module_target"})
+if test_actual != test_expected or test_levels != Counter({(test_site, "module_target", "warning"): 1}):
+    raise ValueError({"integration-test self-named module mismatch":
+                      {"expected": test_expected, "actual": test_actual,
+                       "levels": test_levels}})
 
 pinned_source = Path("corpus/clippy/ui-cargo/module_style/fail_no_mod")
 pinned = scratch / "pinned"

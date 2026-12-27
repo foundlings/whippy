@@ -17,6 +17,7 @@ pub(crate) struct Active<'a> {
     pub(crate) context: Context<'a>,
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
+    pub(crate) has_child_modules: bool,
 }
 
 /// How much of a file is judged. Every walked file passes its lint levels on to
@@ -132,6 +133,16 @@ pub fn check(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Result<(crate::methods::Observations, crate::methods::Expansions), diagnostic::SetupError> {
     let grown = grown_types(visits, selection);
+    let parent_visits = visits
+        .iter()
+        .filter_map(|visit| match &visit.result {
+            Ok(source) => match source.origin {
+                Origin::Root => None,
+                Origin::External { parent, .. } => Some(parent.index()),
+            },
+            Err(_) => None,
+        })
+        .collect::<BTreeSet<_>>();
     let mut contexts = std::collections::BTreeMap::<usize, Active<'_>>::new();
     for (index, visit) in visits.iter().enumerate() {
         let source = match &visit.result {
@@ -174,6 +185,7 @@ pub fn check(
                 context,
                 excluded,
                 checked: checked(source, selection, &grown, package),
+                has_child_modules: parent_visits.contains(&index),
             },
         );
     }
