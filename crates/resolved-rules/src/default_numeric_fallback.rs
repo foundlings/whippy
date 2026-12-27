@@ -1,0 +1,88 @@
+use crate::{ask, code_range};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Want};
+
+pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::default_numeric_fallback",
+    groups: &["clippy::restriction"],
+    default: whippy_levels::Level::Allow,
+};
+
+#[derive(Clone, Copy)]
+pub struct NumericFallback {
+    pub range: TextRange,
+    expression: TextRange,
+}
+
+impl NumericFallback {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let expr = if let Some(statement) = ast::LetStmt::cast(node.clone()) {
+            if statement.ty().is_some() {
+                return None;
+            }
+            statement.initializer()?
+        } else {
+            let call = ast::CallExpr::cast(node.clone())?;
+            let ast::Expr::PathExpr(_) = call.expr()? else {
+                return None;
+            };
+            let mut arguments = call.arg_list()?.args();
+            let first = arguments.next()?;
+            if arguments.next().is_some() {
+                return None;
+            }
+            first
+        };
+        if !matches!(
+            expr,
+            ast::Expr::Literal(_)
+                | ast::Expr::PrefixExpr(_)
+                | ast::Expr::ParenExpr(_)
+                | ast::Expr::TupleExpr(_)
+                | ast::Expr::ArrayExpr(_)
+                | ast::Expr::IfExpr(_)
+                | ast::Expr::BlockExpr(_)
+        ) || !expr
+            .syntax()
+            .descendants()
+            .filter_map(ast::Literal::cast)
+            .any(|literal| match literal.kind() {
+                ast::LiteralKind::IntNumber(number) => number.suffix().is_none(),
+                ast::LiteralKind::FloatNumber(number) => number.suffix().is_none(),
+                ast::LiteralKind::String(_)
+                | ast::LiteralKind::ByteString(_)
+                | ast::LiteralKind::CString(_)
+                | ast::LiteralKind::Char(_)
+                | ast::LiteralKind::Byte(_)
+                | ast::LiteralKind::Bool(_) => false,
+            })
+        {
+            return None;
+        }
+        Some(Self {
+            range: code_range(node),
+            expression: node.text_range(),
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        ask(self.expression, Want::NumericFallback)
+    }
+
+    pub fn check<'a>(&self, facts: &'a Facts) -> impl Iterator<Item = Candidate> + 'a {
+        let question = self.question();
+        let spans = if let Some(Answer::Spans(found)) = facts.answer(question.span, question.want) {
+            found.as_slice()
+        } else {
+            &[]
+        };
+        spans.iter().map(|span| Candidate {
+            lint: &LINT,
+            range: TextRange::new(span.start.into(), span.end.into()),
+            message: "default numeric fallback might occur",
+        })
+    }
+}

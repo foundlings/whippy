@@ -80,10 +80,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",
         },
     },
-    unsupported(
-        "clippy::default_numeric_fallback",
-        "Inference fallback provenance is unavailable",
-    ),
+    Lint {
+        name: "clippy::default_numeric_fallback",
+        status: Status::Partial {
+            gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments. Other inference origins, patterns, generated and macro input literals, and custom targets remain unchecked",
+        },
+    },
     Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {

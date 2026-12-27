@@ -17,3 +17,16 @@ print("numeric fallback", (expected & actual).total(), "matched",
       (expected - actual).total(), "missed", (actual - expected).total(), "extra")
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+# The reference lint itself has known positives on syntactically or
+# semantically constrained types. Keep those distinct from fallback evidence.
+constrained = Path("corpus/typed/numeric_constraints.rs")
+driver_constraints = Counter((site.line, site.column) for site in reference(constrained)
+                             if site.lint == lint)
+if driver_constraints != Counter([(11, 20), (12, 20), (13, 27), (14, 17), (16, 17)]):
+    raise ValueError(f"unexpected constrained Clippy controls: {driver_constraints}")
+_, _, sites = scan(constrained)
+if found := Counter(site for site in sites if site.lint == lint):
+    raise ValueError({"constrained literals reported": found})
+print("constrained numeric literals", 0, "findings",
+      driver_constraints.total(), "known Clippy heuristic findings")

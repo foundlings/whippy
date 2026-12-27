@@ -18,6 +18,7 @@ mod types;
 mod template_cast;
 mod unsigned;
 mod inference;
+mod numeric_fallback;
 mod identity;
 mod fallback_borrow;
 mod map_fallback;
