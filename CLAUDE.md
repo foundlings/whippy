@@ -1,6 +1,6 @@
 # Whippy
 
-Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust workspaces offline. Never compile inspected packages or run their build scripts. Use stable Rust and isolate semantic analysis in whippy-worker. Keep jobs at four and run one Cargo command at a time.
+Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust workspaces offline. Never compile inspected packages or run their build scripts. Use stable Rust and isolate semantic analysis in whippy-worker. Keep Cargo jobs at four. Overlap small builds only with CPU and memory headroom. Run benchmarks in isolation.
 
 - Write English identifiers and concise documentation. Cite the command behind each measurement. Use "section N" for references.
 - Keep crates flat and focused. One module and test file per rule. Pass typed evidence into rules. Keep file IO and workspace traversal outside them.
