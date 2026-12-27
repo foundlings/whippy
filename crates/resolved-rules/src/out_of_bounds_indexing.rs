@@ -4,7 +4,7 @@ use whippy_evidence::{Answer, Constant, Facts, IndexArgument, IndexedCollection,
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::out_of_bounds_indexing",
-    groups: &["clippy::restriction"],
+    groups: &["clippy::all", "clippy::correctness", "clippy::default"],
     default: whippy_levels::Level::Deny,
 };
 

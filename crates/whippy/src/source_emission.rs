@@ -193,43 +193,43 @@ fn emit<'a>(
     let visit = item.visit;
     use whippy_levels::Level;
     use whippy_scopes::Decision;
-    match item
+    let severity = match item
         .context
         .record(candidate.range, &item.package.levels, candidate.lint)
     {
-        Decision::Expected | Decision::Set(Level::Allow) => {},
-        Decision::Set(Level::Warn | Level::Deny | Level::Forbid) => {
-            let unit = visit.target;
-            let key = FindingKey {
-                manifest: unit.package.manifest_path.as_std_path(),
-                target: &unit.target.name,
-                entry: unit.target.src_path.as_std_path(),
-                file: &visit.path,
-                module: visit.logical.iter().map(|name| name.0.as_str()).collect(),
-                lint: candidate.lint.name,
-                range: candidate.range,
-                message: candidate.message,
-                place: place.clone(),
-            };
-            if *emitted.entry(key).or_insert(unit.mode) != unit.mode {
-                return;
-            }
-            diagnostics.push(Diagnostic {
-                code: Code::Lint(candidate.lint),
-                message: match reason {
-                    Some(reason) => format!("{} ({reason})", candidate.message),
-                    None => candidate.message.to_owned(),
-                },
-                site: Some(match place {
-                    None => diagnostic::site(root, visit, file.position(candidate.range.start())),
-                    Some(Location { path, line, column }) => diagnostic::Site {
-                        path,
-                        ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
-                    },
-                }),
-            });
-        },
+        Decision::Expected | Decision::Set(Level::Allow) => return,
+        Decision::Set(Level::Warn) => diagnostic::Severity::Warning,
+        Decision::Set(Level::Deny | Level::Forbid) => diagnostic::Severity::Error,
+    };
+    let unit = visit.target;
+    let key = FindingKey {
+        manifest: unit.package.manifest_path.as_std_path(),
+        target: &unit.target.name,
+        entry: unit.target.src_path.as_std_path(),
+        file: &visit.path,
+        module: visit.logical.iter().map(|name| name.0.as_str()).collect(),
+        lint: candidate.lint.name,
+        range: candidate.range,
+        message: candidate.message,
+        place: place.clone(),
+    };
+    if *emitted.entry(key).or_insert(unit.mode) != unit.mode {
+        return;
     }
+    diagnostics.push(Diagnostic {
+        code: Code::Lint(candidate.lint, severity),
+        message: match reason {
+            Some(reason) => format!("{} ({reason})", candidate.message),
+            None => candidate.message.to_owned(),
+        },
+        site: Some(match place {
+            None => diagnostic::site(root, visit, file.position(candidate.range.start())),
+            Some(Location { path, line, column }) => diagnostic::Site {
+                path,
+                ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
+            },
+        }),
+    });
 }
 
 /// Where a macro was left unexpanded, one entry per site across all compilations.

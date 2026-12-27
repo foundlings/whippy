@@ -6,9 +6,9 @@ use whippy_source::SourceError;
 use whippy_targets::{ConfigError, Mode, Unit};
 
 #[derive(Clone, Copy, Serialize)]
-#[serde(into = "&'static str")]
+#[serde(into = "WireCode")]
 pub enum Code {
-    Lint(&'static whippy_levels::Lint<'static>),
+    Lint(&'static whippy_levels::Lint<'static>, Severity),
     MissingFields,
     MissingPolicy,
     MissingParent,
@@ -51,7 +51,7 @@ pub enum Code {
 impl From<Code> for &'static str {
     fn from(code: Code) -> Self {
         match code {
-            Code::Lint(lint) => lint.name,
+            Code::Lint(lint, _) => lint.name,
             Code::MissingFields => "E0063",
             Code::MissingPolicy => "missing_policy",
             Code::MissingParent => "missing_parent",
@@ -93,8 +93,36 @@ impl From<Code> for &'static str {
     }
 }
 
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    Warning,
+    Error,
+}
+
+#[derive(Serialize)]
+struct WireCode {
+    code: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    severity: Option<Severity>,
+}
+
+impl From<Code> for WireCode {
+    fn from(code: Code) -> Self {
+        Self {
+            code: code.into(),
+            severity: if let Code::Lint(_, severity) = code {
+                Some(severity)
+            } else {
+                None
+            },
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub struct Diagnostic {
+    #[serde(flatten)]
     pub code: Code,
     pub message: String,
     #[serde(flatten)]
