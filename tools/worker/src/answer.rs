@@ -112,6 +112,7 @@ pub fn answer(
                 Ok(Answer::Holds(sema.resolve_prefix_expr(&unary).is_some()))
             }
         },
+        Want::SamePrimitiveOperands => crate::equal_operands::of(sema, source, ask.span),
         Want::MissingFields => {
             let literal = node::<ast::RecordExpr>(source, ask.span).ok_or(Reason::NoNode)?;
             Ok(Answer::Holds(

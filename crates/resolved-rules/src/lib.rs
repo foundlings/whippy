@@ -19,6 +19,7 @@ pub mod useless_conversion;
 pub mod disallowed_methods;
 pub mod disallowed_types;
 pub mod dropping_copy_types;
+pub mod eq_op;
 pub mod indexing_slicing;
 pub mod out_of_bounds_indexing;
 pub mod integer_division;

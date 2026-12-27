@@ -515,6 +515,11 @@ fn resolved_candidates(
             }),
             facts,
         ))
+        .chain(
+            file.equal_operands
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(macros)
         .chain(file.references.iter().flat_map(|reference| {
             whippy_resolved_rules::disallowed_methods::check(reference, facts, settings)

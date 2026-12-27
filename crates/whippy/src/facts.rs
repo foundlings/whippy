@@ -9,6 +9,7 @@ pub struct File {
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
+    pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
@@ -48,6 +49,7 @@ impl Extract for File {
         let mut lossless_casts = Vec::new();
         let mut divisions = Vec::new();
         let mut division_assertions = Vec::new();
+        let mut equal_operands = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut template_casts = false;
@@ -108,6 +110,7 @@ impl Extract for File {
                     division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
                     );
+                    equal_operands.extend(whippy_resolved_rules::eq_op::Operation::lower(node));
                     operations
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
@@ -171,6 +174,7 @@ impl Extract for File {
             lossless_casts,
             divisions,
             division_assertions,
+            equal_operands,
             arithmetic: operations,
             calls,
             template_casts,
