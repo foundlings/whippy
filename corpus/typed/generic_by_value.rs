@@ -27,3 +27,11 @@ fn forwarded<'a, T: Channel<'a, u16>>(value: T) { inspect(&value); }
 fn opaque_forwarded(value: impl Channel<'static, u16>) { inspect(&value); }
 fn taken<T: Channel<'static, i32>>(value: T) -> T { value }
 fn trivial<T: Channel<'static, i32> + Copy>(value: T) { inspect(&value); }
+use std::borrow::Borrow as StandardBorrow;
+use std::ops::RangeBounds as StandardRange;
+fn standard_borrow<T: StandardBorrow<str>>(value: T) { inspect(&value); }
+fn standard_range<T: StandardRange<usize>>(value: T) { inspect(&value); }
+trait Borrow<A: ?Sized> {}
+trait RangeBounds<A> {}
+fn local_borrow<T: Borrow<str>>(value: T) { inspect(&value); }
+fn local_range<T: RangeBounds<usize>>(value: T) { inspect(&value); }

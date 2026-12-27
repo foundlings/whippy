@@ -10,7 +10,8 @@ driver = Counter((site.line, site.column, level)
                  for site, level in reference_levels(source) if site.lint == lint)
 if driver != Counter([(7, 20, "warning"), (9, 29, "error"), (15, 28, "warning"),
                       (19, 41, "warning"), (20, 44, "warning"),
-                      (23, 41, "warning"), (25, 18, "error")]):
+                      (23, 41, "warning"), (25, 18, "error"),
+                      (36, 40, "warning"), (37, 46, "warning")]):
     raise ValueError(f"unexpected generic parameter controls {driver}")
 _, report, _ = scan(source, deny_warnings=False)
 actual = Counter((row["line"], row["column"], row["severity"])
