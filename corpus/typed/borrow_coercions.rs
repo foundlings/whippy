@@ -70,3 +70,15 @@ fn inferred_shared(n: u8, a: i32) {
     };
     let _: &&i32 = double;
 }
+
+fn exit_boundaries(n: u8, a: i32) {
+    let reference = &a;
+    let picked = match n {
+        0 => &a,
+        1 => 'outer: loop { break 'outer &reference; },
+        _ => loop {
+            if n == 2 { break &reference; }
+            break &reference;
+        },
+    };
+}

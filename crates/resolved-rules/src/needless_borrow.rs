@@ -37,8 +37,20 @@ impl Borrow {
             let matched = ast::MatchExpr::cast(list.syntax().parent()?)?;
             let outer = matched.syntax().parent()?;
             ast::ArgList::can_cast(outer.kind())
-                || ast::LetStmt::cast(outer)
-                    .is_some_and(|binding| matches!(binding.ty(), Some(ast::Type::RefType(_))))
+                || ast::LetStmt::cast(outer).is_some_and(|binding| {
+                    matches!(binding.ty(), Some(ast::Type::RefType(_)))
+                        || (binding.ty().is_none() && borrow.mut_token().is_none())
+                })
+        } else if let Some(list) = ast::StmtList::cast(parent.clone()) {
+            borrow.mut_token().is_none()
+                && list.syntax().parent()?.parent()?.kind() == ra_ap_syntax::SyntaxKind::MATCH_ARM
+        } else if let Some(exit) = ast::BreakExpr::cast(parent.clone()) {
+            borrow.mut_token().is_none()
+                && exit.lifetime().is_none()
+                && exit
+                    .syntax()
+                    .ancestors()
+                    .any(|n| ast::MatchArm::can_cast(n.kind()))
         } else if let Some(list) = ast::ArgList::cast(parent.clone()) {
             let call = list.syntax().parent()?;
             ast::CallExpr::can_cast(call.kind()) || ast::MethodCallExpr::can_cast(call.kind())

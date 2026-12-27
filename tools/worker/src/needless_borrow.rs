@@ -60,6 +60,14 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     let parent = argument.syntax().parent().ok_or(Reason::NoNode)?;
+    if borrow.mut_token().is_none()
+        && (ast::MatchArm::can_cast(parent.kind())
+            || ast::BreakExpr::can_cast(parent.kind())
+            || ast::StmtList::can_cast(parent.kind()))
+        && let Some(result) = crate::borrow_match::inferred(sema, &argument, borrow)?
+    {
+        return Ok(result);
+    }
     if !ast::ArgList::can_cast(parent.kind())
         && !ast::MatchArm::can_cast(parent.kind())
         && !ast::LetStmt::can_cast(parent.kind())
