@@ -39,4 +39,14 @@ def check_reductions(path, expected):
 
 
 check_reductions(reductions, risk)
-check_reductions(Path("corpus/typed/cast_reduction_limits.rs"), Counter([(13, 13, "warning")]))
+limits = Path("corpus/typed/cast_limits.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(limits) if site.lint == lint)
+risks = Counter((line, 13, "warning") for line in (4, 5, 7, 8))
+risks.update((line, 13, "error") for line in (13, 14, 16))
+# The inclusive interval [-128, 127] fits exactly into i8.
+if driver != risks + Counter([(6, 13, "warning")]):
+    raise ValueError(driver)
+check_reductions(limits, risks)
+check_reductions(Path("corpus/typed/cast_reduction_limits.rs"),
+                 Counter([(13, 13, "warning"), (27, 13, "warning")]))
