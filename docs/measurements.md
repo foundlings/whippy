@@ -4,8 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 265 | 401 | 0 |
+| `python3 scripts/compare-ui.py` | 269 | 397 | 0 |
 | `python3 scripts/compare-live.py` | 11 | 6 | 0 |
+| `python3 scripts/check-integer-operator-methods.py` (direct core integer calls only) | 12 | 0 | 0 |
 | `python3 scripts/check-integer-methods.py` | 16 | 0 | 0 |
 | `python3 scripts/check-macros.py` | 23 | 0 | 0 |
 | `python3 scripts/check-resolved.py` | 23 | 0 | 0 |
@@ -69,3 +70,7 @@ Run `nice -n 15 python3 scripts/benchmark.py` after the release build. This samp
 | Edited with reuse disabled | 3.19 | 2.47 | 0.37 | 609632256 | 0 | 0 | 1 |
 
 Both warm reports matched the cold JSON. Replacing the provider's Option with a custom type removed the unwrap finding at the unchanged call. The edited reports matched with reuse on and off. Both were incomplete. Inspect the JSON and stderr in the printed scratch directory for gaps and traces. The Whippy cold trace spent 9.1 seconds through the second query mode, including project loading. Source timings overlap across workers and cannot be added to wall time.
+
+### Worker source lookup
+
+Run `nice -n 15 python3 scripts/benchmark.py` and inspect `whippy-cold.stderr` in the reported directory. At wqkpkwwm on the same machine, the cold scan took 10.00 seconds and the warm scan took 0.99 seconds. The final cumulative Source trace covered 130 calls in 23.6 thread-seconds. ModuleLookup accounted for 23.6 thread-seconds, including time waiting for shared queries. EditionSelection and ParseValidation each recorded 130 calls and rounded to 0.0 seconds. These are overlapping elapsed intervals across threads. The trace does not distinguish the cost of computing module definitions from waiting for them. The warm scan reused both semantic batches. Run `python3 scripts/check-cache.py` to verify that a cache hit skips these steps.

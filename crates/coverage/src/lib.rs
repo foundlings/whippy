@@ -53,7 +53,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
-            gap: "Direct primitive integers, borrowed operands, custom operators, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested operations, library wrappers, other methods, expansions and configured exemptions",
+            gap: "Direct primitive integers, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested operations, library wrappers, other methods, expansions and configured exemptions",
         },
     },
     Lint {
