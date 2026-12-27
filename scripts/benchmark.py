@@ -41,10 +41,10 @@ def parse_time_output(output):
                 parsed[key] = float(minutes) * 60 + float(seconds)
             else:
                 parsed[key] = float(value)
-    if "cpu_user_seconds" not in parsed:
-        match = re.search(r"([0-9.]+) user", output)
+    for label, key in (("User", "cpu_user_seconds"), ("System", "cpu_system_seconds")):
+        match = re.search(rf"{label} time \(seconds\):\s*([0-9.]+)", output)
         if match:
-            parsed["cpu_user_seconds"] = float(match.group(1))
+            parsed[key] = float(match.group(1))
     if "wall_seconds" not in parsed:
         match = re.search(r"Elapsed \(wall clock\) time .*?: ([0-9:]+(?:\.[0-9]+)?)", output)
         if match:
@@ -67,6 +67,8 @@ def parse_time_output(output):
 
 
 def scan_record(project, phase, return_code, stdout, stderr, cache_bytes):
+    if return_code not in (0, 1, 3):
+        raise RuntimeError(f"{project} {phase} scan exited with {return_code}")
     report = json.loads(stdout)
     metrics = parse_time_output(stderr)
     expected = {"wall_seconds", "cpu_user_seconds", "cpu_system_seconds", "max_rss_bytes"}
@@ -150,7 +152,7 @@ def main():
         records.append(record)
         if phase == "cold":
             positive_report = report
-            if "clippy::unwrap_used" not in record["diagnostic_counts"]:
+            if record["diagnostic_counts"] != {"clippy::unwrap_used": 1} or record["return_code"] != 1:
                 raise ValueError("synthetic Option provider did not trigger the unwrap positive control")
         elif report != positive_report:
             raise ValueError("synthetic cold and warm full JSON reports differ")
