@@ -11,12 +11,23 @@ from oracle import Site, observations
 
 
 def reference(path, *, invocation_sites=True):
+    return [
+        site for site, level in reference_levels(
+            path, invocation_sites=invocation_sites, deny_warnings=True
+        ) if level == "error"
+    ]
+
+
+def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=False):
     if not path.resolve().is_relative_to(Path("corpus").resolve()):
         raise ValueError("expected a checked-in control")
+    flags = ["-Dwarnings"] if deny_warnings else []
+    if test:
+        flags.append("--test")
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         run = subprocess.run(
             ["clippy-driver", "--edition=2024", "--emit=metadata", "--check-cfg=cfg()",
-             "-Dwarnings", "--error-format=json", "--out-dir", directory, path],
+             *flags, "--error-format=json", "--out-dir", directory, path],
             env=dict(os.environ, CLIPPY_CONF_DIR=str(path.parent.resolve())),
             stderr=subprocess.PIPE, text=True, check=False)
     if run.returncode not in (0, 1):
@@ -24,9 +35,11 @@ def reference(path, *, invocation_sites=True):
     sites = []
     for line in run.stderr.splitlines():
         item = json.loads(line)
-        if item["level"] != "error":
+        level = item["level"]
+        if level not in {"error", "warning"}:
             continue
-        if not item["code"] and item["message"].startswith("aborting due to "):
+        if not item["code"] and (item["message"].startswith("aborting due to ")
+                                 or re.fullmatch(r"\d+ warnings? emitted", item["message"])):
             continue
         if not item["code"] or re.fullmatch("E[0-9]+", item["code"]["code"]):
             raise ValueError(item["message"])
@@ -35,17 +48,18 @@ def reference(path, *, invocation_sites=True):
             primary = primary["expansion"]["span"]
         if Path(primary["file_name"]).resolve() != path.resolve():
             raise ValueError(primary["file_name"])
-        sites.append(Site(item["code"]["code"], path.name, primary["line_start"],
-                          primary["column_start"]))
-    if bool(run.returncode) != bool(sites):
+        sites.append((Site(item["code"]["code"], path.name, primary["line_start"],
+                           primary["column_start"]), level))
+    if bool(run.returncode) != any(level == "error" for _, level in sites):
         raise ValueError("driver status inconsistent with diagnostics")
     return sites
 
 
-def scan(source):
+def scan(source, *, test=False, deny_warnings=True):
     folder = Path(tempfile.mkdtemp(prefix="live.", dir="scratch"))
     print(folder, flush=True)
     shutil.copyfile(source, folder / source.name)
+    warning_level = "deny" if deny_warnings else "warn"
     (folder / "Cargo.toml").write_text(f"""
 [workspace]
 [package]
@@ -55,9 +69,9 @@ version = "0.1.0"
 [[bin]]
 name = "live"
 path = "{source.name}"
-test = false
+test = {"true" if test else "false"}
 [lints.rust]
-warnings = "deny"
+warnings = "{warning_level}"
 """)
     subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=folder, check=True)
     run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
