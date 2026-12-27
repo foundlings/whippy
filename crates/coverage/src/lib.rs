@@ -219,13 +219,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_borrow",
         status: Status::Partial {
-            gap: "Written arguments to resolved functions and methods with built-in reference adjustments. Generated expressions, pattern bindings, custom deref chains and suggestions are outside coverage",
+            gap: "Written call arguments, field and callable-field access, and method receivers with proven built-in reference adjustments. Generated expressions, pattern bindings, union projections, overloaded deref and suggestions are unchecked",
         },
     },
     Lint {
         name: "clippy::needless_lifetimes",
         status: Status::Partial {
-            gap: "Independent lifetime names on direct references in written function and method signatures. Generated functions, typed receivers, complex bounds, and ambiguous or opaque types requiring inference remain unchecked. No fixes",
+            gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds. Typed receivers, macros, opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and fixes are excluded",
         },
     },
     Lint {

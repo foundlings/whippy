@@ -230,8 +230,8 @@ impl<'a> Active<'a> {
                 self.enabled(site.range, &whippy_resolved_rules::redundant_closure::LINT)
             })
             .map(|site| site.question());
-        let borrow_arguments = file
-            .borrow_arguments
+        let borrows = file
+            .borrows
             .iter()
             .filter(|site| self.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT))
             .map(|site| site.question());
@@ -333,7 +333,7 @@ impl<'a> Active<'a> {
             .chain(clonings)
             .chain(method_forwarding)
             .chain(forwarding)
-            .chain(borrow_arguments)
+            .chain(borrows)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
             .chain(identity_conversions)

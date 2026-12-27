@@ -8,14 +8,14 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
-/// A written borrow directly occupying a call argument.
+/// A written borrow in a supported argument or receiver position.
 #[derive(Clone, Copy)]
-pub struct BorrowArgument {
+pub struct Borrow {
     pub range: TextRange,
     asked: TextRange,
 }
 
-impl BorrowArgument {
+impl Borrow {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let borrow = ast::RefExpr::cast(node.clone())?;
@@ -29,14 +29,29 @@ impl BorrowArgument {
         {
             argument = parent;
         }
-        let list = ast::ArgList::cast(argument.parent()?)?;
-        let call = list.syntax().parent()?;
-        (ast::CallExpr::can_cast(call.kind()) || ast::MethodCallExpr::can_cast(call.kind())).then(
-            || Self {
-                range: crate::code_range(&argument),
-                asked: argument.text_range(),
-            },
-        )
+        let parent = argument.parent()?;
+        let eligible = if let Some(list) = ast::ArgList::cast(parent.clone()) {
+            let call = list.syntax().parent()?;
+            ast::CallExpr::can_cast(call.kind()) || ast::MethodCallExpr::can_cast(call.kind())
+        } else if let Some(call) = ast::MethodCallExpr::cast(parent.clone()) {
+            call.receiver()
+                .is_some_and(|receiver| receiver.syntax() == &argument)
+        } else if let Some(call) = ast::CallExpr::cast(parent.clone()) {
+            let mut operand = borrow.expr()?;
+            while let ast::Expr::ParenExpr(group) = operand {
+                operand = group.expr()?;
+            }
+            matches!(operand, ast::Expr::FieldExpr(_))
+                && call
+                    .expr()
+                    .is_some_and(|callee| callee.syntax() == &argument)
+        } else {
+            ast::FieldExpr::can_cast(parent.kind())
+        };
+        eligible.then(|| Self {
+            range: crate::code_range(&argument),
+            asked: argument.text_range(),
+        })
     }
 
     #[must_use]

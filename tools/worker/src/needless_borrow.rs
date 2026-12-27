@@ -1,4 +1,4 @@
-//! Built-in reference adjustments at written call arguments.
+//! Built-in reference adjustments at written arguments and receivers.
 use ra_ap_hir::{Adjust, AutoBorrow, CallableKind, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast};
@@ -41,6 +41,10 @@ pub fn of(
     };
     if borrow.raw_token().is_some() {
         return Ok(Answer::Holds(false));
+    }
+    let parent = argument.syntax().parent().ok_or(Reason::NoNode)?;
+    if !ast::ArgList::can_cast(parent.kind()) {
+        return crate::borrow_receiver::of(sema, &argument, &written, borrow, &parent);
     }
     let adjustments = sema
         .expr_adjustments(&argument)

@@ -1,0 +1,82 @@
+#![warn(clippy::needless_lifetimes)]
+#![deny(clippy::elidable_lifetime_names)]
+#![allow(dead_code, unused_variables)]
+
+fn nested_one<'a>(value: &'a i32) -> Result<&'a i32, ()> {
+    Ok(value)
+}
+
+fn nested_two_first<'a, 'b>(first: &'a i32, _second: &'b i32) -> Result<&'a i32, ()> {
+    Ok(first)
+}
+
+fn nested_two_second<'a, 'b>(_first: &'a i32, second: &'b i32) -> Result<&'b i32, ()> {
+    Ok(second)
+}
+
+fn unrelated_where<'a, T>(value: &'a i32, _other: T) -> Result<&'a i32, ()>
+where
+    T: Copy,
+{
+    Ok(value)
+}
+
+fn independent_pointer<'a>(
+    value: &'a i32,
+    _call: fn(&i32) -> &i32,
+) -> Result<&'a i32, ()> {
+    Ok(value)
+}
+
+fn independent_bound<'a, F: Fn(&i32) -> &i32>(value: &'a i32, _call: F) -> Result<&'a i32, ()> {
+    Ok(value)
+}
+
+fn independent_impl_trait<'a>(
+    value: &'a i32,
+    _call: impl Fn(&i32) -> &i32,
+) -> Result<&'a i32, ()> {
+    Ok(value)
+}
+
+fn higher_ranked_impl_trait<'a>(
+    value: &'a i32,
+    call: impl for<'b> Fn(&'b i32) -> &'b i32,
+) -> Result<&'a i32, ()> {
+    Ok(call(value))
+}
+
+fn independent_where_bound<'a, F>(value: &'a i32, _call: F) -> Result<&'a i32, ()>
+where
+    F: Fn(&i32) -> &i32,
+{
+    Ok(value)
+}
+
+fn repeated<'a>(first: &'a i32, second: &'a i32) -> Result<&'a i32, ()> {
+    Ok(first)
+}
+
+fn coupled<'a, F: Fn(&'a i32) -> &'a i32>(value: &'a i32, _call: F) -> Result<&'a i32, ()> {
+    Ok(value)
+}
+
+fn body_use<'a>(value: &'a i32) -> Result<&'a i32, ()> {
+    let _: &'a i32 = value;
+    Ok(value)
+}
+
+fn ambiguous<'a, 'b>(first: &'a i32, second: &'b i32) -> Result<(&'a i32, &'b i32), ()> {
+    Ok((first, second))
+}
+
+#[allow(clippy::needless_lifetimes)]
+fn allowed<'a>(value: &'a i32) -> Result<&'a i32, ()> {
+    Ok(value)
+}
+
+fn opaque_capture<'a>(value: &'a i32) -> impl Copy + 'a {
+    value
+}
+
+fn main() {}
