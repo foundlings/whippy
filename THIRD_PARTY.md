@@ -32,4 +32,4 @@ DEALINGS IN THE SOFTWARE.
 
 # Analysis libraries
 
-Whippy links [rust-analyzer](https://github.com/rust-lang/rust-analyzer) libraries from crates.io under MIT or Apache-2.0. Cargo.lock pins the packages. The worker uses their HIR, project model and macro expansion interfaces.
+Whippy links [rust-analyzer](https://github.com/rust-lang/rust-analyzer) libraries from crates.io under the same choice of MIT or Apache-2.0. Cargo.lock pins the packages. The worker uses their HIR, project model and macro expansion interfaces.

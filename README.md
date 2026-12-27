@@ -1,6 +1,6 @@
 # Whippy
 
-Whippy is an Apache-2.0 linter for Rust. It looks for diagnostics you would see from Clippy and rustc **without compiling the project you inspect**. Use it to review a change while another part of the workspace is broken, or to check a project before paying for a full build.
+Whippy is an independent linter for Rust. It looks for diagnostics you would see from Clippy and rustc **without compiling the project you inspect**. Use it to review a change while another part of the workspace is broken, or to check a project before paying for a full build.
 
 The scanner reads Cargo metadata, configuration, attributes and Rust source. A separate worker uses rust-analyzer libraries to answer questions about types, methods, constants and macros. For example, Whippy distinguishes an Option unwrap from a method named unwrap on your own type.
 
@@ -53,4 +53,8 @@ Clippy runs with the compiler. Whippy uses an independent project model and can 
 
 Cargo may update local caches. Whippy caches resolved metadata under `$XDG_CACHE_HOME/whippy` or `~/.cache/whippy`. Set `WHIPPY_CACHE_DIR` to a directory you control or an empty string to disable disk reuse. Treat metadata as private to your machine.
 
-[Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+## License
+
+You may use Whippy under either the MIT License or the Apache License, Version 2.0. Third-party material retains its own terms.
+
+[Contributing](CONTRIBUTING.md) · [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Third-party notices](THIRD_PARTY.md)

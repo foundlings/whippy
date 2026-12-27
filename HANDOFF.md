@@ -2,7 +2,7 @@
 
 The goal is type-aware Rust diagnostics and macro expansion without compiling inspected packages. Work is tracked in qew. Read CLAUDE.md and docs/plan.md.
 
-Whippy is an independent Apache-2.0 linter for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
+Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
 
 The scanner joins syntax, package policy and evidence by unit and source range. The worker loads a project per mode and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata, never lint verdicts. Test on a fresh clone with sh scripts/gate.sh.
 

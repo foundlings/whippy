@@ -7,3 +7,5 @@ Install rustup, Git, Python 3.11+ and cargo-nextest. Run `cargo fetch --locked` 
 Keep reusable syntax facts separate from type evidence and lint decisions. Put a narrow question in crates/evidence, implement the answer in tools/worker and apply policy in the scanner. Use typed errors and preserve unknown evidence. Update the coverage registry and regenerate the table with `target/release/whippy --lint-status > docs/lint-status.md`. Commit failing controls separately from implementation.
 
 Use GitHub issues for discussion. Maintainers track work with [qew](https://github.com/foundlings/qew). The issue mirror is configured in .qew/config.toml. From this checkout run `qew ready`, `qew start ID`, then `qew evidence ID --change CHANGE` and `qew complete ID` after the change lands. A ledger checkout is unnecessary for building, scanning or testing.
+
+Unless you explicitly state otherwise, contributions you intentionally submit for inclusion in Whippy are licensed under both MIT and Apache-2.0, allowing recipients to choose either license.
