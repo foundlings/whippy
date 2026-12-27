@@ -365,7 +365,7 @@ fn template_casts(
     item: &Active<'_>,
     observations: &crate::methods::Observations,
 ) -> Vec<(whippy_candidate::Candidate, Location)> {
-    use whippy_resolved_rules::cast_possible_truncation;
+    use whippy_resolved_rules::{cast_possible_truncation, cast_sign_loss};
 
     let file = &item.source.facts;
     let Ok(path) = item.source.physical.strip_prefix(root) else {
@@ -383,12 +383,24 @@ fn template_casts(
                 .expansion(expansion.span)
                 .into_iter()
                 .flat_map(|expansion| &expansion.casts)
-                .filter_map(move |cast| {
+                .flat_map(move |cast| {
+                    [
+                        cast_possible_truncation::expanded(invocation.range, cast),
+                        cast_sign_loss::expanded(invocation.range, cast),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .map(move |finding| (cast, finding))
+                })
+                .filter_map(move |(cast, finding)| {
+                    if !item.enabled(finding.range, finding.lint) {
+                        return None;
+                    }
                     let start = cast.at.start.into();
                     let position = file.position(start)?;
                     item.includes(TextRange::new(start, cast.at.end.into()))
                         .then_some((
-                            cast_possible_truncation::expanded(invocation.range, cast)?,
+                            finding,
                             Location {
                                 path: path.to_owned(),
                                 line: position.line,

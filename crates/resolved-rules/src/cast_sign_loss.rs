@@ -20,9 +20,23 @@ pub fn question(cast: &Cast) -> Ask {
 #[must_use]
 pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     let asked = question(cast);
-    facts.holds(asked.span, asked.want).then_some(Candidate {
+    facts
+        .holds(asked.span, asked.want)
+        .then(|| finding(cast.range))
+}
+
+#[must_use]
+pub fn expanded(
+    range: ra_ap_syntax::TextRange,
+    cast: &whippy_evidence::TemplateCast,
+) -> Option<Candidate> {
+    matches!(cast.sign_loss, Ok(true)).then(|| finding(range))
+}
+
+fn finding(range: ra_ap_syntax::TextRange) -> Candidate {
+    Candidate {
         lint: &LINT,
-        range: cast.range,
+        range,
         message: "casting this value to an unsigned integer may lose its sign",
-    })
+    }
 }

@@ -65,7 +65,7 @@ pub fn has_generated_scope(node: &ra_ap_syntax::SyntaxNode) -> bool {
                 element.as_token().is_some_and(|token| {
                     matches!(
                         token.text(),
-                        "cast_possible_truncation" | "pedantic" | "warnings"
+                        "cast_possible_truncation" | "cast_sign_loss" | "pedantic" | "warnings"
                     )
                 })
             })
@@ -75,6 +75,10 @@ pub fn has_generated_scope(node: &ra_ap_syntax::SyntaxNode) -> bool {
 fn direct_integer(sema: &Semantics<'_, RootDatabase>, operand: &ast::Expr) -> bool {
     if let ast::Expr::Literal(literal) = operand {
         return matches!(literal.kind(), ast::LiteralKind::IntNumber(_));
+    }
+    if let ast::Expr::PrefixExpr(prefix) = operand {
+        return prefix.op_kind() == Some(ast::UnaryOp::Neg)
+            && matches!(prefix.expr(), Some(ast::Expr::Literal(_)));
     }
     let ast::Expr::PathExpr(path) = operand else {
         return false;
@@ -119,6 +123,7 @@ pub fn of(
     }
     let operand = cast.expr()?;
     let source = sema.type_of_expr(&operand)?.original;
+    let builtin = source.as_builtin();
     let source = crate::types::convert(sema.db, &source, 4);
     if !(matches!(source, Type::Float(_))
         || matches!(source, Type::Integer(_)) && direct_integer(sema, &operand))
@@ -126,7 +131,13 @@ pub fn of(
         return None;
     }
     let target = sema.type_of_expr(&cast.clone().into())?.original;
+    let sign_loss = if target.as_builtin().is_some_and(|ty| ty.is_uint()) {
+        crate::cast_sign::risk(sema, operand, builtin)
+    } else {
+        Ok(false)
+    };
     Some(TemplateCast {
+        sign_loss,
         at: Span {
             start: start.start().into(),
             end: end.end().into(),

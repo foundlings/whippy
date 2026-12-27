@@ -278,10 +278,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let source = sema.type_of_expr(&operand).ok_or(Reason::UnknownType)?;
-    let risk = match source.original.as_builtin() {
+    risk(sema, operand, source.original.as_builtin()).map(Answer::Holds)
+}
+
+pub(crate) fn risk(
+    sema: &Sema<'_>,
+    operand: Expr,
+    source: Option<ra_ap_hir::BuiltinType>,
+) -> Result<bool, Reason> {
+    Ok(match source {
         Some(ty) if ty.is_float() => true,
         Some(ty) if ty.is_int() => matches!(signed(sema, operand, 16)?, Sign::MayBeNegative),
         Some(_) | None => false,
-    };
-    Ok(Answer::Holds(risk))
+    })
 }

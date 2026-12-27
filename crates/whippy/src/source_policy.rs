@@ -116,10 +116,13 @@ impl Active<'_> {
 
     pub(crate) fn template_casts(&self, invocation: &whippy_invocation_rules::Invocation) -> bool {
         self.source.facts.template_casts
-            && self.enabled(
+            && (self.enabled(
                 invocation.range,
                 &whippy_resolved_rules::cast_possible_truncation::LINT,
-            )
+            ) || self.enabled(
+                invocation.range,
+                &whippy_resolved_rules::cast_sign_loss::LINT,
+            ))
     }
 }
 
