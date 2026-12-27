@@ -79,3 +79,13 @@ fn main() {
 fn grouped(input: Result<&u16, ()>) {
     let _: Result<&u16, ()> = input.map((<&u16 as Into<&u16>>::into));
 }
+
+fn optional(x: Option<u16>) {
+    let _: Option<u16> = x.map(Into::into);
+    let _: Option<u16> = x.map(From::from);
+    let _: Option<u32> = x.map(Into::into);
+    let _: Option<Narrow> = x.map(From::from);
+    let _: Option<u16> = Option::map(x, Into::into);
+    #[allow(clippy::useless_conversion)]
+    let _: Option<u16> = x.map(Into::into);
+}

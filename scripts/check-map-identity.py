@@ -14,6 +14,7 @@ expected = Counter(
 pinned = Counter(
     [(line, 35, "warning") for line in range(6, 10)]
     + [(16, 40, "error"), (17, 40, "error"), (23, 42, "warning"), (24, 26, "warning"), (80, 36, "warning")]
+    + [(84, 27, "warning"), (85, 27, "warning")]
 )
 if Counter((site.line, site.column, level) for site, level in expected.elements()) != pinned:
     raise ValueError(f"unexpected Clippy controls {expected}")
