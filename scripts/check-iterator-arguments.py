@@ -1,4 +1,7 @@
 """Compare redundant iterator argument locations and severity with live Clippy."""
+import json
+import subprocess
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -23,3 +26,31 @@ print("iterator arguments and severity", (expected & actual).total(), "matched",
       (expected - actual).total(), "missed", (actual - expected).total(), "extra")
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+# Check removal against the reference driver on this standalone control only.
+
+obligations = Path("corpus/typed/iterator_obligations.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(obligations) if site.lint == lint)
+valid = Counter([(18, 22, "warning"), (22, 13, "error")])
+if driver != valid + Counter([(26, 13, "warning"), (27, 25, "warning")]):
+    raise ValueError(driver)
+lines = obligations.read_text().splitlines()
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    for line, errors in [(18, []), (22, []), (25, ["E0277"]), (26, ["E0308"]), (27, ["E0308"])]:
+        edited = lines.copy()
+        edited[line - 1] = edited[line - 1].replace(".into_iter()", "")
+        result = subprocess.run(
+            ["clippy-driver", "--edition=2024", "--emit=metadata", "--cap-lints=allow",
+             "--error-format=json", "--out-dir", directory, "-"],
+            input="\n".join(edited), text=True, stderr=subprocess.PIPE, check=False)
+        diagnostics = [json.loads(row) for row in result.stderr.splitlines()]
+        codes = [d["code"]["code"] for d in diagnostics if d["level"] == "error" and d["code"]]
+        if codes != errors or result.returncode != int(bool(errors)):
+            raise ValueError((line, result.stderr[:600]))
+        print("removal", line, codes or "accepted")
+_, report, _ = scan(obligations, deny_warnings=False)
+found = Counter((d["line"], d["column"], d["severity"])
+                for d in report["diagnostics"] if d["code"] == lint)
+if found != valid:
+    raise ValueError({"missed": valid - found, "extra": found - valid})
