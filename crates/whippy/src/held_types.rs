@@ -8,6 +8,7 @@ use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 pub struct Declaration {
     name: String,
     holds: Vec<String>,
+    fields: Vec<String>,
     /// The whole node, for an enum.
     enumeration: Option<TextRange>,
 }
@@ -33,6 +34,13 @@ impl Declaration {
             .collect();
         Some(Self {
             name: name.text().to_string(),
+            fields: node
+                .children()
+                .filter_map(ast::RecordFieldList::cast)
+                .flat_map(|fields| fields.fields())
+                .filter_map(|field| field.syntax().children().find_map(ast::Name::cast))
+                .map(|name| name.text().to_string())
+                .collect(),
             holds,
             enumeration,
         })
@@ -95,3 +103,29 @@ pub fn enumerations(file: Declared<'_>, grown: &BTreeSet<&str>) -> Vec<TextRange
 #[cfg(test)]
 #[path = "tests/held_types.rs"]
 mod tests;
+
+/// A change to a field's type can alter layout but cannot add a field to its holder.
+#[derive(Default)]
+pub struct Changes<'a> {
+    pub layouts: BTreeSet<&'a str>,
+    pub fields: std::collections::BTreeMap<&'a str, BTreeSet<&'a str>>,
+}
+
+impl<'a> Changes<'a> {
+    pub fn between(changed: &[Declared<'a>], all: &[Declared<'a>]) -> Self {
+        let mut result = Self {
+            layouts: grown(changed, all),
+            ..Self::default()
+        };
+        for item in changed.iter().flat_map(|file| file.declarations) {
+            if !item.fields.is_empty() {
+                result
+                    .fields
+                    .entry(&item.name)
+                    .or_default()
+                    .extend(item.fields.iter().map(String::as_str));
+            }
+        }
+        result
+    }
+}

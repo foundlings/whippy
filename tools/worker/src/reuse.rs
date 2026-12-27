@@ -107,10 +107,14 @@ impl Batch {
     }
 
     pub fn write(&self, answers: &[(usize, Response)]) -> anyhow::Result<()> {
-        if answers
-            .iter()
-            .any(|(_, reply)| matches!(reply, Response::Unavailable { .. }))
-        {
+        if answers.iter().any(|(_, reply)| {
+            matches!(
+                reply,
+                Response::Unavailable {
+                    gap: whippy_evidence::Gap::Failed | whippy_evidence::Gap::Changed
+                }
+            )
+        }) {
             return Ok(());
         }
         let bytes = serde_json::to_vec(answers)?;

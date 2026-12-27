@@ -45,11 +45,13 @@ impl Cache {
         file: ra_ap_vfs::FileId,
         paths: &BTreeSet<String>,
     ) -> Option<usize> {
+        if paths.is_empty() {
+            return None;
+        }
         let krate = sema
             .file_to_module_defs(file)
             .next()
-            .map(|module| module.krate(sema.db))
-            .filter(|_| !paths.is_empty())?;
+            .map(|module| module.krate(sema.db))?;
         let known = self
             .lists
             .iter()
@@ -140,7 +142,22 @@ impl View<'_> {
             };
             let place = |file, offset| self.location(file, offset);
             let (listed, exported) = crate::trace::step(crate::trace::Step::Paths, || {
-                cache.both(&sema, file, &query.targets.listed)
+                let empty = BTreeSet::new();
+                let needs_paths = query.asks.iter().any(|ask| {
+                    matches!(
+                        ask.want,
+                        whippy_evidence::Want::Listed | whippy_evidence::Want::Expansion
+                    )
+                });
+                cache.both(
+                    &sema,
+                    file,
+                    if needs_paths {
+                        &query.targets.listed
+                    } else {
+                        &empty
+                    },
+                )
             });
             let context = crate::expansion::Context {
                 file,

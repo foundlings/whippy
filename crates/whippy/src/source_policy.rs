@@ -529,9 +529,9 @@ fn declared(file: &File) -> Declared<'_> {
 fn grown_types<'a>(
     visits: &'a [Visit<'_, Unit<'_>, File>],
     selection: &crate::changes::Selection<'_>,
-) -> BTreeSet<&'a str> {
+) -> crate::held_types::Changes<'a> {
     if !matches!(selection, crate::changes::Selection::Files(_)) {
-        return BTreeSet::new();
+        return crate::held_types::Changes::default();
     }
     let walked = visits
         .iter()
@@ -546,32 +546,25 @@ fn grown_types<'a>(
         .iter()
         .map(|source| declared(&source.facts))
         .collect::<Vec<_>>();
-    crate::held_types::grown(&changed, &all)
+    crate::held_types::Changes::between(&changed, &all)
 }
 
 fn checked(
     source: &whippy_modules::Occurrence<File>,
     selection: &crate::changes::Selection<'_>,
-    grown: &BTreeSet<&str>,
+    grown: &crate::held_types::Changes<'_>,
     package: &policy::Package,
 ) -> Checked {
     if selection.checks(source.physical.as_ref()) {
         return Checked::Whole;
     }
-    let mut held = crate::held_types::enumerations(declared(&source.facts), grown);
+    let mut held = crate::held_types::enumerations(declared(&source.facts), &grown.layouts);
     held.extend(
         source
             .facts
             .records
             .iter()
-            .filter(|record| {
-                grown.contains(record.name.as_str())
-                    || source
-                        .facts
-                        .renames
-                        .iter()
-                        .any(|(from, to)| to == &record.name && grown.contains(from.as_str()))
-            })
+            .filter(|record| record.affected(grown, &source.facts.renames))
             .map(|record| record.range),
     );
     if held.is_empty() && package.added.is_none() {

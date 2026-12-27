@@ -17,3 +17,5 @@ The wildcard rule uses resolved enum variants. Run python3 scripts/check-lint.py
 The changed-types control also pins E0063 at a direct initializer in an unchanged dependent and a pending needless_pass_by_value on a plain async function. The struct update and fulfilled synchronous expectation stay quiet. These are partial checks, with no general compiler error recovery or generated item support.
 
 Run scripts/check-cache.py for fresh, reused, provider-edited, damaged and disabled caches. The worker reuses a batch only with matching project, requests and loaded text. Review cold selection costs separately from warm inference savings.
+
+Layout reachability and initializer selection are separate. Only changed record declarations with potentially absent fields trigger new checks in untouched files. Path resolution runs for listed paths and expansions. A cached batch preserves deterministic coverage gaps alongside facts. Worker failures, changed snapshots and incomplete batches are never persisted.

@@ -3,7 +3,8 @@ use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_evidence::{Ask, Span, Want};
 
 pub struct Record {
-    pub name: String,
+    name: String,
+    fields: Vec<String>,
     pub range: TextRange,
 }
 
@@ -23,8 +24,31 @@ impl Record {
         }
         Some(Self {
             name: expr.path()?.segment()?.name_ref()?.text().to_string(),
+            fields: fields
+                .fields()
+                .filter_map(|field| field.name_ref())
+                .map(|name| name.text().to_string())
+                .collect(),
             range: node.text_range(),
         })
+    }
+
+    pub fn affected(
+        &self,
+        changes: &crate::held_types::Changes<'_>,
+        renames: &[(String, String)],
+    ) -> bool {
+        let incomplete = |name: &str| {
+            changes.fields.get(name).is_some_and(|fields| {
+                fields
+                    .iter()
+                    .any(|field| !self.fields.iter().any(|given| given == field))
+            })
+        };
+        incomplete(&self.name)
+            || renames
+                .iter()
+                .any(|(from, to)| to == &self.name && incomplete(from))
     }
 
     pub fn ask(&self) -> Ask {
