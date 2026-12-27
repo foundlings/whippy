@@ -242,6 +242,11 @@ impl Active<'_> {
                 self.enabled(cloning.range, &whippy_resolved_rules::clone_on_copy::LINT)
             })
             .map(|cloning| whippy_resolved_rules::clone_on_copy::question(*cloning));
+        let map_fallbacks = file
+            .map_fallbacks
+            .iter()
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT))
+            .map(whippy_resolved_rules::map_unwrap_or::MapFallback::question);
         let identity_conversions = file
             .identity_conversions
             .iter()
@@ -319,6 +324,7 @@ impl Active<'_> {
             .chain(references)
             .chain(discards)
             .chain(clonings)
+            .chain(map_fallbacks)
             .chain(identity_conversions)
             .chain(invocations)
             .chain(imports)
@@ -1064,6 +1070,11 @@ fn resolved_candidates(
             file.clonings
                 .iter()
                 .filter_map(|cloning| whippy_resolved_rules::clone_on_copy::check(*cloning, facts)),
+        )
+        .chain(
+            file.map_fallbacks
+                .iter()
+                .filter_map(|site| site.check(facts)),
         )
         .chain(
             file.identity_conversions

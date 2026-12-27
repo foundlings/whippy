@@ -148,10 +148,12 @@ pub const REGISTRY: &[Lint] = &[
         "clippy::map_err_ignore",
         "Error closure bindings are not checked",
     ),
-    unsupported(
-        "clippy::map_unwrap_or",
-        "Method chains lack receiver resolution",
-    ),
+    Lint {
+        name: "clippy::map_unwrap_or",
+        status: Status::Partial {
+            gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
+        },
+    },
     Lint {
         name: "clippy::match_same_arms",
         status: Status::Partial {

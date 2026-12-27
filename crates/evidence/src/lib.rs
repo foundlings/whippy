@@ -60,6 +60,8 @@ pub enum Want {
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
+    /// Whether a written core map chain admits a direct fallback.
+    MapFallback,
     /// Whether a direct core conversion has identical resolved input and output types.
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.

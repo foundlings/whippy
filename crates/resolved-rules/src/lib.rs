@@ -9,6 +9,7 @@ use whippy_evidence::{Ask, Span, Want};
 pub mod cast_lossless;
 pub mod cast_possible_truncation;
 pub mod clone_on_copy;
+pub mod map_unwrap_or;
 pub mod useless_conversion;
 pub mod disallowed_methods;
 pub mod disallowed_types;

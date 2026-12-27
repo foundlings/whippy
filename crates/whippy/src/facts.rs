@@ -18,6 +18,7 @@ pub struct File {
     pub renames: Vec<(String, String)>,
     pub discards: Vec<whippy_resolved_rules::Discard>,
     pub clonings: Vec<whippy_resolved_rules::Cloning>,
+    pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub records: Vec<crate::record::Record>,
@@ -52,6 +53,7 @@ impl Extract for File {
         let mut renames = Vec::new();
         let mut discards = Vec::new();
         let mut clonings = Vec::new();
+        let mut map_fallbacks = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut by_value = Vec::new();
         let mut records = Vec::new();
@@ -112,6 +114,9 @@ impl Extract for File {
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
                     clonings.extend(whippy_resolved_rules::Cloning::lower(node));
+                    map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
+                        node,
+                    ));
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
@@ -156,6 +161,7 @@ impl Extract for File {
             renames,
             discards,
             clonings,
+            map_fallbacks,
             identity_conversions,
             by_value,
             records,
