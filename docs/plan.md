@@ -36,6 +36,8 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check signed arithmetic and powers before unsigned casts with `python3 scripts/check-sign-arithmetic.py`.
 - [x] Check direct forwarding to safe functions and tuple constructors with `python3 scripts/check-forwarding.py`.
 - [x] Check nested condition grouping and comment placement with `python3 scripts/check-conditions.py`.
+- [x] Check receiver adjustments in method forwarding with `python3 scripts/check-method-forwarding.py`.
+- [x] Check identity conversions in standard mapping methods with `python3 scripts/check-map-identity.py`.
 
 ## Remaining limits
 
