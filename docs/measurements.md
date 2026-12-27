@@ -4,14 +4,17 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 430 | 236 | 0 |
+| `python3 scripts/compare-ui.py` | 461 | 205 | 0 |
+| `python3 scripts/check-lifetimes.py` | 9 | 0 | 0 |
+| `python3 scripts/check-needless-borrow.py` | 6 | 0 | 0 |
+| `python3 scripts/check-replay.py` (integer division in itoa and arrayvec) | 3 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (independent literals) | 14 | 0 | 0 |
 | `python3 scripts/check-module-files.py` (library, binary and pinned module) | 3 | 0 | 0 |
 | `python3 scripts/check-map-fallback.py` | 12 | 0 | 0 |
 | `python3 scripts/check-string-slice.py` (six original and four pinned sites) | 10 | 0 | 0 |
 | `python3 scripts/check-custom-index.py` | 5 | 0 | 0 |
 | `python3 scripts/check-integer-casts.py` | 16 | 0 | 0 |
-| `python3 scripts/check-division.py` (synthetic and pinned, excluding the separate level check) | 10 | 0 | 0 |
+| `python3 scripts/check-division.py` (synthetic, grouped and pinned, excluding the separate level check) | 20 | 0 | 0 |
 | `python3 scripts/check-indexing.py` | 14 | 0 | 0 |
 | `python3 scripts/check-iterator.py` | 11 | 0 | 0 |
 | `python3 scripts/check-float-casts.py` (float and chained integer cases) | 17 | 0 | 0 |
@@ -39,6 +42,12 @@ UI scores use pinned Clippy stderr for selected names and preserve duplicate pri
 `python3 scripts/check-lint.py needless_pass_by_value match_same_arms must_use_candidate large_enum_variant collapsible_if dropping_copy_types too_many_arguments` checks selected locations in synthetic packages. `python3 scripts/check-changed-types.py` compares affected enum diagnostics to Clippy. It also checks an untouched dependent, configuration changes, E0063 and an unmet expectation.
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
+
+## Retained locations and independent replay
+
+`python3 scripts/compare-ui.py` scores 666 reference occurrences from registered Clippy names. Another 75 occurrences across seven names appear under `unscored_reference` in comparison.json. The [baseline](../corpus/control/ui-matches.json) protects 461 occurrences at 458 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+
+`python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
 ## Inference and scan scope
 

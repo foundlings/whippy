@@ -57,10 +57,13 @@ result = {
     "coverage": registry, "lints": compare(left, right, names),
     "missed": [vars(site) for site in sorted((left - right).elements())],
     "false": [vars(site) for site in sorted((right - left).elements())],
+    "unscored_reference": [vars(site) for site in cases if site.lint not in names],
     "outside_set": [vars(site) for site in actual if site.lint not in names],
 }
 (folder / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
 print(report["scope"], report["outcome"], len(names), "Clippy names")
+unscored = Counter(site["lint"] for site in result["unscored_reference"])
+print("unscored reference sites", unscored.total(), "across", len(unscored), "lints")
 print("found", (left & right).total(), "missed", (left - right).total(),
       "false", (right - left).total())
 
