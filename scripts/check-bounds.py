@@ -23,13 +23,11 @@ def source_without_aux_macro(path):
     return text.replace("use proc_macros::with_span;", "                                  ")
 
 
-def clippy(path, text, folder, *, default_deny=False):
+def clippy(path, text, folder):
     control = folder / path.name
     control.write_text(text)
     command = ["clippy-driver", "--edition=2024", "--emit=metadata",
                "--check-cfg=cfg()", "--error-format=json", "--out-dir", str(folder)]
-    if default_deny:
-        command.extend(["-D", LINT])
     run = subprocess.run(command + [str(control)],
                          env=dict(os.environ, CLIPPY_CONF_DIR=str(path.parent.resolve())),
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -96,6 +94,11 @@ def compare(name, expected, actual):
         raise ValueError({"control": name, "missed": missed, "extra": extra})
 
 
+def severity(path, report):
+    return Counter(((path.name, d["line"], d["column"]), d.get("severity"))
+                   for d in report["diagnostics"] if d["code"] == LINT)
+
+
 def main():
     scratch = ROOT / "scratch"
     scratch.mkdir(exist_ok=True)
@@ -115,7 +118,7 @@ def main():
         for name, pinned in cases:
             path = ROOT / "corpus" / "clippy" / "ui" / f"indexing_slicing_{name}.rs"
             text = source_without_aux_macro(path)
-            expected, levels = clippy(path, text, folder, default_deny=True)
+            expected, levels = clippy(path, text, folder)
             known = Counter({(site[0], site[1], site[2]): count
                              for site, count in pinned.items()})
             compare(f"pinned {name} Clippy sites", known, expected)
@@ -123,6 +126,7 @@ def main():
                 raise ValueError(f"pinned {name} sites were not denied: {levels}")
             report, actual = whippy(path, text, folder)
             compare(f"pinned {name}", expected, actual)
+            compare(f"pinned {name} severity", levels, severity(path, report))
             print("  outcome", report["outcome"], "Clippy levels", levels)
 
         level_path = ROOT / "corpus" / "typed" / "out_of_bounds_levels.rs"
@@ -134,14 +138,21 @@ fn warning_level() { let values = [0; 2]; values[2]; }
 fn deny_level() { let values = [0; 2]; values[2]; }
 #[allow(clippy::out_of_bounds_indexing)]
 fn allow_level() { let values = [0; 2]; values[2]; }
+#[forbid(clippy::out_of_bounds_indexing)]
+fn forbidden() { let values = [0; 2]; values[2]; }
+#[allow(clippy::correctness)]
+fn correctness() { let values = [0; 2]; values[2]; }
+#[allow(clippy::restriction)]
+fn restriction() { let values = [0; 2]; values[2]; }
 fn main() {}
 '''
-        expected, levels = clippy(level_path, level_text, folder, default_deny=True)
+        expected, levels = clippy(level_path, level_text, folder)
         if Counter(level for (_, level), count in levels.items() for _ in range(count)) != Counter(
-                {"error": 2, "warning": 1}):
+                {"error": 4, "warning": 1}):
             raise ValueError(f"unexpected Clippy level control: {levels}")
         report, actual = whippy(level_path, level_text, folder)
         compare("default, warn, deny and allow", expected, actual)
+        compare("effective severity", levels, severity(level_path, report))
         if any(diagnostic["code"] == "clippy::indexing_slicing"
                for diagnostic in report["diagnostics"]):
             raise ValueError("indexing_slicing allow did not remain independent")

@@ -119,6 +119,12 @@ for name, args, sites, gaps, comparison in controls:
     report = json.loads(run.stdout)
     if run.returncode != 1 or report["outcome"] != "findings":
         raise ValueError((name, run.returncode, report["outcome"], artifacts))
+    for diagnostic in report["diagnostics"]:
+        if diagnostic["code"] == "E0063":
+            if "severity" in diagnostic:
+                raise ValueError(("unexpected lint severity", diagnostic))
+        elif diagnostic.get("severity") not in ("warning", "error"):
+            raise ValueError(("missing lint severity", diagnostic))
     actual = Counter(tuple(d[field] for field in fields) for d in report["diagnostics"])
     if actual != sites:
         raise ValueError((name, "primary sites", sites - actual, actual - sites, artifacts))
