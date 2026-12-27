@@ -109,8 +109,57 @@ fn moved_into_closure(node: &SyntaxNode, body: &SyntaxNode) -> bool {
         })
 }
 
+// dbg! also stringifies its input. The stringified token is not a move.
+// Only trust the standard macro and a single explicit shared borrow.
+fn debug_borrow(sema: &Sema<'_>, token: &SyntaxToken) -> bool {
+    let Some(tree) = token.parent().and_then(ast::TokenTree::cast) else {
+        return false;
+    };
+    let Some(call) = tree.syntax().parent().and_then(ast::MacroCall::cast) else {
+        return false;
+    };
+    let mut tokens = tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|part| !part.kind().is_trivia());
+    let Some(close) = tree.right_delimiter_token() else {
+        return false;
+    };
+    if tokens.next().is_none()
+        || !tokens
+            .next()
+            .is_some_and(|part| part.kind() == SyntaxKind::AMP)
+        || tokens
+            .next()
+            .and_then(ra_ap_syntax::NodeOrToken::into_token)
+            .as_ref()
+            != Some(token)
+    {
+        return false;
+    }
+    let mut end = tokens.next();
+    if end
+        .as_ref()
+        .is_some_and(|part| part.kind() == SyntaxKind::COMMA)
+    {
+        end = tokens.next();
+    }
+    if end.and_then(ra_ap_syntax::NodeOrToken::into_token) != Some(close) {
+        return false;
+    }
+    let db = sema.db;
+    sema.resolve_macro_call(&call).is_some_and(|item| {
+        let krate = item.module(db).krate(db);
+        krate.is_builtin(db)
+            && item.name(db).as_str() == "dbg"
+            && krate
+                .display_name(db)
+                .is_some_and(|name| name.canonical_name().as_str() == "std")
+    })
+}
+
 /// Whether one written occurrence of the name leaves the parameter where it is.
-/// Inside a macro the expanded occurrences decide.
+/// Other macro inputs are checked through their expanded occurrences.
 fn harmless(sema: &Sema<'_>, token: SyntaxToken, local: Local<'_>, body: &SyntaxNode) -> bool {
     let inside_macro = token
         .parent_ancestors()
@@ -118,6 +167,9 @@ fn harmless(sema: &Sema<'_>, token: SyntaxToken, local: Local<'_>, body: &Syntax
     let written = token.parent_ancestors().next();
     if inside_macro && written.is_some_and(|parent| moved_into_closure(&parent, body)) {
         return false;
+    }
+    if inside_macro && debug_borrow(sema, &token) {
+        return true;
     }
     let targets = if inside_macro {
         sema.descend_into_macros(token)

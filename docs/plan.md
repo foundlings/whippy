@@ -44,6 +44,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
+- [x] Distinguish standard debug borrows from consuming macro uses with `scripts/check-debug-borrows.py`.
 - [x] Verify reference depths in declared tuple parameters with `scripts/check-needless-borrow.py`.
 - [x] Check shared tuple fields in typed bindings and Option defaults with `scripts/check-needless-borrow.py`.
 - [x] Check shared borrows in inferred match arms, block tails and loop exits with `scripts/check-needless-borrow.py`.

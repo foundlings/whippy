@@ -20,3 +20,5 @@ mod local {
     fn consumes(x: String) { dbg!(&x); }
 }
 fn main() {}
+fn trailing(x: String) { dbg!(& /* shared */ x,); }
+fn both(x: String) { dbg!(x.len(), x); }
