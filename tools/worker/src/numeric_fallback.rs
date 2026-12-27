@@ -57,7 +57,27 @@ fn unused_binding(sema: &Sema<'_>, stmt: &ast::LetStmt) -> Result<ast::Expr, Rea
     } else if !matches!(pattern, ast::Pat::WildcardPat(_)) {
         return Err(Reason::UnknownNumericOrigin);
     }
-    stmt.initializer().ok_or(Reason::NoNode)
+    let value = stmt.initializer().ok_or(Reason::NoNode)?;
+    // No use of the binding can constrain this closure through a later call.
+    // Its own signature can still determine the result.
+    if let ast::Expr::ClosureExpr(closure) = value {
+        if closure.async_token().is_some()
+            || closure
+                .ret_type()
+                .is_some_and(|output| !matches!(output.ty(), Some(ast::Type::InferType(_))))
+        {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        let body = closure.body().ok_or(Reason::NoNode)?;
+        // A condition can return a typed value before either branch runs.
+        if body.syntax().descendants().any(|node| {
+            ast::ReturnExpr::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind())
+        }) {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        return Ok(body);
+    }
+    Ok(value)
 }
 
 /// A bare type parameter used only as a single argument does not choose a

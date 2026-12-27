@@ -22,7 +22,12 @@ impl NumericFallback {
             if statement.ty().is_some() {
                 return None;
             }
-            statement.initializer()?
+            let value = statement.initializer()?;
+            if let ast::Expr::ClosureExpr(closure) = value {
+                closure.body()?
+            } else {
+                value
+            }
         } else {
             let call = ast::CallExpr::cast(node.clone())?;
             let ast::Expr::PathExpr(_) = call.expr()? else {
