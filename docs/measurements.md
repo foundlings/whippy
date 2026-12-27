@@ -189,3 +189,14 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy 
 | B | Cold | 6.42 | 8.65 | 1.02 | 1430962176 | 1383223 |
 | A | Warm | 0.77 | 0.52 | 0.68 | 221265920 | 1381571 |
 | B | Warm | 0.76 | 0.52 | 0.68 | 185860096 | 1383223 |
+
+### Method forwarding and identity mapping
+
+Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy checkout 9395bfba with release binaries A (9395bfba) and B (7b7a6622) in order ABBAAB on the same M1 Max. The three-run medians show small wall-time differences and higher peak RSS, especially for warm scans (about 33 MB more). This sample cannot establish the cause. Cache size grew by 6,588 bytes. JSON reports agreed within each phase after excluding registry coverage.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 6.70 | 9.03 | 1.04 | 1460387840 | 1393023 |
+| B | Cold | 6.72 | 9.09 | 1.04 | 1485520896 | 1399611 |
+| A | Warm | 0.75 | 0.53 | 0.67 | 177946624 | 1393023 |
+| B | Warm | 0.76 | 0.53 | 0.68 | 210927616 | 1399611 |
