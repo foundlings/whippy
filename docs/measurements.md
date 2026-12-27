@@ -76,7 +76,7 @@ Run `nice -n 15 python3 scripts/check-cache.py` after building. It creates a sta
 
 The graph store has two replaceable slots of up to 64 MiB each. A collision requires a fresh graph when workspace identity differs. The worker stores one normal and one test batch of up to 16 MiB each. Oversized batches are skipped. Older files and temporary writes are outside these limits.
 
-A hit still loads the project. The key includes the worker binary, supplied metadata, selected packages, toolchain settings, environment, requests, mode and sorted paths and text in the loaded virtual filesystem. This deliberately misses on unrelated edits or environment differences. Only a digest of environment variables is used. Truncated or mismatched answers require fresh inference. The cache assumes a trusted local directory. It provides no protection against another writer with access to that directory.
+A hit still loads the project. The key includes the worker binary, supplied metadata, selected packages, toolchain settings, environment, ordered macro target sets, mode, indexed requests for that mode and sorted paths and text in the loaded virtual filesystem. This deliberately misses on unrelated edits or environment differences. Only a digest of environment variables is used. Truncated or mismatched answers require fresh inference. The cache assumes a trusted local directory. It provides no protection against another writer with access to that directory.
 
 For a checkout with a known changed-file diagnostic, run `nice -n 15 python3 scripts/measure-reuse.py PATH --changed BASE --control clippy::unwrap_used` with the expected code. The script keeps local reports under scratch, requires the positive control on both runs and checks equality.
 
@@ -153,6 +153,8 @@ On an M1 Max with 32 GiB RAM, run `python3 scripts/benchmark.py --binary PATH` o
 
 Run `python3 scripts/check-mode-cache.py` to verify separate normal and test entries, warm graph reuse, recovery of either damaged entry and identical output with caching disabled.
 
+The same command captures the two worker requests from the scanner and replays them with and without caching. It checks the resolved Option methods and adds a question about the return type of each call in turn. A test-only question change keeps the normal batch and a normal-only change keeps the test batch. The control expects zero hits after swapping their positions because replies carry absolute indices. Changing a macro target also invalidates both modes because reachability is shared. This optimization requires stable loaded sources, query positions and target sets. An edit to a loaded source still invalidates both batches.
+
 ### Cast and array bounds cost
 
 On the same M1 Max, run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkout fb8917de with adjacent release scanner and worker binaries from A (fb8917de) and B (b1ee9a29) in order ABBAAB. Each row shows three-run medians. On this checkout the new rules added 0.12 seconds to the cold median and 0.01 seconds to the warm median. The small sample does not establish a general performance trend. All six runs agreed on findings and configuration gaps across the measured phases after excluding the changed registry and the new diagnostic severity field.
@@ -200,3 +202,14 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy 
 | B | Cold | 6.72 | 9.09 | 1.04 | 1485520896 | 1399611 |
 | A | Warm | 0.75 | 0.53 | 0.67 | 177946624 | 1393023 |
 | B | Warm | 0.76 | 0.53 | 0.68 | 210927616 | 1399611 |
+
+### Per-mode request keys
+
+Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy checkout b6f95dac with release binaries A (b6f95dac) and B (85aefc78) in order ABBAAB on the same M1 Max. The three-run medians below show little change in ordinary cold and warm scans. The two projects produced matching reports across binaries within each phase, excluding registry coverage. The unchanged warm run exercises two hits. Use `python3 scripts/check-mode-cache.py` to exercise a partial hit when one mode changes its questions.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 6.74 | 9.10 | 0.91 | 1542160384 | 1402004 |
+| B | Cold | 6.71 | 9.07 | 0.89 | 1529430016 | 1402004 |
+| A | Warm | 0.68 | 0.51 | 0.56 | 207732736 | 1402004 |
+| B | Warm | 0.69 | 0.51 | 0.58 | 209584128 | 1402004 |
