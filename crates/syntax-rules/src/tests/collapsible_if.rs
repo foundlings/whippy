@@ -18,3 +18,22 @@ fn let_conditions_join_only_with_let_chains() {
     assert_eq!(found("fn f() { if a { if b { run(); } } }", false), 1);
     assert_eq!(found("fn f() { if a { if b { run(); } run(); } }", true), 0);
 }
+
+#[test]
+fn grouping_and_trailing_comments_allow_a_join() {
+    for body in ["((if b {}))", "(if b {});", "if b {} // trailing\n"] {
+        assert_eq!(found(&format!("fn f() {{ if a {{ {body} }} }}"), false), 1);
+    }
+}
+
+#[test]
+fn leading_comments_attributes_and_blocks_prevent_a_join() {
+    for body in [
+        "/* leading */ (if b {})",
+        "#[allow(unused)] if b {}",
+        "{ if b {} }",
+        "(if b {} else {})",
+    ] {
+        assert_eq!(found(&format!("fn f() {{ if a {{ {body} }} }}"), true), 0);
+    }
+}
