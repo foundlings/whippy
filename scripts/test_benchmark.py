@@ -24,6 +24,22 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(parsed["cpu_system_seconds"], 0.3)
         self.assertEqual(parsed["max_rss_bytes"], 12345)
 
+    def test_verbose_gnu_time(self):
+        output = """User time (seconds): 1.20
+System time (seconds): 0.30
+Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.01
+Maximum resident set size (kbytes): 12345
+"""
+        self.assertEqual(benchmark.parse_time_output(output), {
+            "cpu_user_seconds": 1.2, "cpu_system_seconds": 0.3,
+            "wall_seconds": 2.01, "max_rss_bytes": 12345 * 1024,
+        })
+
+    def test_scan_failure_is_fatal_even_with_valid_json(self):
+        with self.assertRaises(RuntimeError):
+            benchmark.scan_record("whippy", "cold", 2, b'{"diagnostics":[]}',
+                                  "1 real 1 user 1 sys\n2 maximum resident set size", 0)
+
     def test_bsd_time_format_has_explicit_units(self):
         parsed = benchmark.parse_time_output("0.10 real 0.04 user 0.01 sys\n8192 maximum resident set size\n")
         self.assertEqual(parsed["wall_seconds"], 0.1)
