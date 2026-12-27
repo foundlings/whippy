@@ -65,3 +65,20 @@ observed = Counter((row["line"], row["column"], row["severity"])
 if observed != driver:
     raise ValueError({"missed": driver - observed, "extra": observed - driver})
 print("numeric closure outputs", observed.total(), "matched, four constrained warnings excluded")
+
+methods = Path("corpus/typed/numeric_methods.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(methods) if site.lint == lint)
+# Receiver substitutions, explicit generics, trait bounds and coupled outputs
+# are outside the independent argument proof.
+for line, column in [(16, 15), (17, 22), (18, 18), (20, 28)]:
+    if driver.pop((line, column, "warning"), 0) != 1:
+        raise ValueError(f"unexpected method reference at {line}:{column}")
+if driver != Counter([(13, 15, "warning"), (14, 15, "warning")]):
+    raise ValueError(driver)
+_, report, _ = scan(methods, deny_warnings=False)
+observed = Counter((row["line"], row["column"], row["severity"])
+                   for row in report["diagnostics"] if row["code"] == lint)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("independent numeric method arguments", observed.total(), "matched")
