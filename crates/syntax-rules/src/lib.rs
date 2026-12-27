@@ -1,6 +1,7 @@
 pub mod unsafe_code;
 pub mod as_conversions;
 pub mod collapsible_if;
+pub mod needless_lifetimes;
 pub mod too_many_arguments;
 
 use ra_ap_syntax::{AstNode, ast, SyntaxNode, TextRange};

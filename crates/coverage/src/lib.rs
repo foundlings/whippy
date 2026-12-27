@@ -178,10 +178,12 @@ pub const REGISTRY: &[Lint] = &[
         "clippy::needless_borrow",
         "Implicit reference adjustments are unavailable",
     ),
-    unsupported(
-        "clippy::needless_lifetimes",
-        "Lifetime elision rules are not evaluated",
-    ),
+    Lint {
+        name: "clippy::needless_lifetimes",
+        status: Status::Partial {
+            gap: "Independent lifetime names on direct references in written function and method signatures. Generated functions, typed receivers, complex bounds, and ambiguous or opaque types requiring inference remain unchecked. No fixes",
+        },
+    },
     Lint {
         name: "clippy::needless_pass_by_value",
         status: Status::Partial {

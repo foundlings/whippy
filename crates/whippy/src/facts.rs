@@ -137,6 +137,7 @@ impl Extract for File {
                     imports.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(as_conversions::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_lifetimes::check(node));
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
                     signatures.extend(Signature::lower(node));
