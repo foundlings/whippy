@@ -129,7 +129,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::integer_division",
         status: Status::Partial {
-            gap: "Direct written division for primitive integers and standard NonZero divisors, including references. Assignments, macros and custom overloads are unchecked",
+            gap: "Direct written division for primitive integers and standard NonZero divisors, including explicitly dereferenced integers. Assignments, macros and custom overloads are unchecked",
         },
     },
     Lint {

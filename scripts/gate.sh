@@ -29,3 +29,6 @@ nice -n 15 python3 scripts/check-indexing.py
 nice -n 15 python3 scripts/check-iterator.py
 nice -n 15 python3 scripts/check-float-casts.py
 nice -n 15 python3 scripts/check-template-casts.py
+nice -n 15 python3 scripts/check-custom-index.py
+nice -n 15 python3 scripts/check-integer-casts.py
+nice -n 15 python3 scripts/check-division.py

@@ -27,3 +27,11 @@ for source, expected in ((controls, control_expected), (pinned, pinned_expected)
     if actual != expected:
         raise ValueError({"source": str(source), "missed": expected - actual,
                           "extra": actual - expected})
+
+levels = Path("corpus/typed/division_levels.rs")
+expected = Counter(site for site in reference(levels) if site.lint == lint)
+if Counter((site.line, site.column) for site in expected.elements()) != Counter([(4, 13)]):
+    raise ValueError(f"unexpected division levels: {expected}")
+actual = Counter(site for site in scan(levels)[2] if site.lint == lint)
+if actual != expected:
+    raise ValueError({"missed": expected - actual, "extra": actual - expected})

@@ -58,8 +58,8 @@ impl Division {
 fn primitive_integer(ty: &Type) -> bool {
     match ty {
         Type::Integer(_) => true,
-        Type::Reference(_) => false,
-        Type::Float(_)
+        Type::Reference(_)
+        | Type::Float(_)
         | Type::Adt { .. }
         | Type::Never
         | Type::EmptyEnum

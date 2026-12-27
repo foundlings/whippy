@@ -4,10 +4,13 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 377 | 289 | 0 |
+| `python3 scripts/compare-ui.py` | 394 | 272 | 0 |
+| `python3 scripts/check-custom-index.py` | 5 | 0 | 0 |
+| `python3 scripts/check-integer-casts.py` | 16 | 0 | 0 |
+| `python3 scripts/check-division.py` (synthetic and pinned, excluding the separate level check) | 10 | 0 | 0 |
 | `python3 scripts/check-indexing.py` | 14 | 0 | 0 |
 | `python3 scripts/check-iterator.py` | 11 | 0 | 0 |
-| `python3 scripts/check-float-casts.py` (float sources) | 15 | 0 | 0 |
+| `python3 scripts/check-float-casts.py` (float and chained integer cases) | 17 | 0 | 0 |
 | `python3 scripts/check-template-casts.py` (float template sites) | 5 | 0 | 0 |
 | `python3 scripts/check-lossless.py` | 14 | 0 | 0 |
 | `python3 scripts/check-identity.py` | 11 | 0 | 0 |
@@ -23,7 +26,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 The UI comparison matches all 39 directly written fixed-width widening casts in `ui/cast_lossless_integer.rs`. The cast expanded from a macro at line 159 remains unreported. Eleven direct identity conversions match in `ui/useless_conversion.rs`. Sixteen more sites match redundant iterator conversions. Generic argument bounds and conversion function items still need analysis. The live checks compare primary locations with multiplicity and exercise negative controls for constant contexts, type aliases, generic arguments and unrelated methods.
 
-The UI check covers 21 standard indexing and slicing sites including both ranges on line 114. Custom index implementations at lines 163, 167 and 171 remain open. In `ui/cast.rs` the float rule covers nine direct casts and the same-file macro definition at line 538. The outer integer cast at line 68 remains open. The template control also checks two direct and two macro findings enabled by individual and group attributes. Unannotated truncations stay quiet. Templates with generated lint-level scopes are conservatively skipped.
+The UI check covers 21 standard indexing and slicing sites including both ranges on line 114. All three local custom index controls at lines 163, 167 and 171 match. Each has an applicable inherent get returning Option. In `ui/cast.rs` the float rule covers nine direct casts and the same-file macro definition at line 538. Ten integer sites also match, including the outer cast at line 68. Both casts have the same start location. Range-reducing expressions, integer macro templates and enum casts need separate evidence. The template control also checks two direct and two macro findings enabled by individual and group attributes. Unannotated truncations stay quiet. Templates with generated lint-level scopes are conservatively skipped.
 
 The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison requires all 131 pinned arithmetic sites at their exact primary locations, including multiplicity. Run `cargo test --offline --release -p whippy-worker extended_float_widths` after creating scratch to check direct and borrowed f16 and f128 against f32 and f64. These typed controls use the worker without compiling the fixture. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
 

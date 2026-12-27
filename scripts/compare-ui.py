@@ -113,18 +113,20 @@ for lint, path, lines, count in (
     if required.total() != count or required - right:
         raise ValueError(f"missing {lint} sites: {required - right} of {count}")
 
-# One of the two casts on line 68 has a floating-point source.
+# Both casts on line 68 start at the same location.
 for lint, fixture, lines in (
     ("indexing_slicing", "indexing_slicing_index", [13, 42, 60, 63, 74, 76, 78, 90, 92]),
     ("indexing_slicing", "indexing_slicing_slice",
-     [108, 110, 112, 114, 114, 117, 120, 122, 138, 140, 143, 145]),
+     [108, 110, 112, 114, 114, 117, 120, 122, 138, 140, 143, 145, 163, 167, 171]),
     ("useless_conversion", "useless_conversion",
      [55, 61, 68, 75, 81, 146, 148, 169, 208, 210, 430, 432, 455, 456, 457, 470]),
-    ("cast_possible_truncation", "cast", [45, 48, 52, 61, 64, 68, 77, 80, 83, 538]),
+    ("integer_division", "integer_division", [9, 12, 15, 21]),
+    ("cast_possible_truncation", "cast",
+     [45, 48, 52, 55, 58, 61, 64, 68, 68, 74, 77, 80, 83, 104, 108, 113, 132, 538, 549, 602]),
 ):
     selected = Counter({site: n for site, n in left.items()
                         if site.lint == f"clippy::{lint}" and site.path == f"ui/{fixture}.rs"
                         and site.line in lines})
-    required = Counter({site: min(n, lines.count(site.line)) for site, n in selected.items()})
+    required = selected
     if required.total() != len(lines) or required - right:
         raise ValueError(f"missing {fixture} sites: {required - right} of {len(lines)}")
