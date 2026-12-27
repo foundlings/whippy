@@ -35,3 +35,15 @@ if Counter((site.line, site.column) for site in expected.elements()) != Counter(
 actual = Counter(site for site in scan(levels)[2] if site.lint == lint)
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+grouped = Path("corpus/typed/division_grouped.rs")
+expected = Counter(site for site in reference(grouped) if site.lint == lint)
+known = Counter([(5, 13), (6, 13), (7, 13), (7, 13), (8, 13), (8, 17),
+                 (9, 22), (9, 29), (10, 22), (10, 22)])
+if Counter((site.line, site.column) for site in expected.elements()) != known:
+    raise ValueError(f"unexpected grouped Clippy controls: {expected}")
+actual = Counter(site for site in scan(grouped)[2] if site.lint == lint)
+print(grouped.name, (expected & actual).total(), "matched",
+      (expected - actual).total(), "missed", (actual - expected).total(), "extra")
+if actual != expected:
+    raise ValueError({"missed": expected - actual, "extra": actual - expected})

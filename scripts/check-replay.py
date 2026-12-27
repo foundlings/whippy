@@ -1,4 +1,5 @@
 """Replay exact primary-site multisets and compare an independent licensed control."""
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -97,26 +98,21 @@ def main():
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="replay.", dir=scratch) as directory:
         work = Path(directory)
-        expected, package = clippy_sites(integer_source, work, "itoa_replay")
-        scanned, actual = whippy_sites(package)
-        names = {entry["name"] for entry in scanned["coverage"]}
-        if LINT not in names:
-            raise ValueError(f"Whippy registry does not contain {LINT}")
-        actual_for_lint = [site for site in actual if site.lint == LINT]
-        differences = report(expected, actual_for_lint, [LINT])
-        print("itoa integer_division gap", differences[LINT])
-        print("  Clippy", expected)
-        print("  Whippy", actual_for_lint)
-
-        expected, package = clippy_sites(arrayvec_source, work, "arrayvec_replay")
-        scanned, actual = whippy_sites(package)
-        actual_for_lint = [site for site in actual if site.lint == LINT]
-        names = {entry["name"] for entry in scanned["coverage"]}
-        if LINT not in names:
-            raise ValueError(f"Whippy registry does not contain {LINT}")
-        differences = report(expected, actual_for_lint, [LINT])
-        print("arrayvec positive holdout", LINT, differences[LINT])
-        require_exact(expected, actual_for_lint, [LINT])
+        holdouts = (
+            (integer_source, "itoa_replay", [("src/lib.rs", 38, 9), ("src/lib.rs", 44, 28)]),
+            (arrayvec_source, "arrayvec_replay", [("src/arrayvec.rs", 1218, 30)]),
+        )
+        for source, name, pinned in holdouts:
+            expected, package = clippy_sites(source, work, name)
+            if Counter((site.path, site.line, site.column) for site in expected) != Counter(pinned):
+                raise ValueError(f"unexpected {name} Clippy locations: {expected}")
+            scanned, actual = whippy_sites(package)
+            names = {entry["name"] for entry in scanned["coverage"]}
+            if LINT not in names:
+                raise ValueError(f"Whippy registry does not contain {LINT}")
+            actual_for_lint = [site for site in actual if site.lint == LINT]
+            print(name, LINT, report(expected, actual_for_lint, [LINT])[LINT])
+            require_exact(expected, actual_for_lint, [LINT])
 
 
 if __name__ == "__main__":
