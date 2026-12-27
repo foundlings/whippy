@@ -39,3 +39,19 @@ if found != borrowed:
     raise ValueError({"missed": borrowed - found, "extra": found - borrowed})
 print("callable boundaries", found.total(), "matched",
       excluded.total(), "custom or moving wrappers excluded")
+
+generic = Path("corpus/typed/forwarding_generic.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(generic)
+                 if s.lint == lint)
+# A consuming FnOnce cannot be forwarded through a borrow.
+if driver.pop((19, 17, "warning"), 0) != 1:
+    raise ValueError("unexpected consuming callback reference")
+if driver != Counter([(4, 39, "warning"), (9, 39, "warning"),
+                      (14, 17, "error"), (15, 21, "error")]):
+    raise ValueError(driver)
+_, report, _ = scan(generic, deny_warnings=False)
+found = Counter((d["line"], d["column"], d["severity"])
+                for d in report["diagnostics"] if d["code"] == lint)
+if found != driver:
+    raise ValueError({"missed": driver - found, "extra": found - driver})
+print("borrowed generic callbacks", found.total(), "matched")
