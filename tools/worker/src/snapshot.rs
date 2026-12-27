@@ -1,16 +1,16 @@
 use std::io::Write;
 use std::{collections::BTreeMap, path::Path};
 use ra_ap_hir::Semantics;
-use ra_ap_ide_db::RootDatabase;
+use ra_ap_ide_db::{ChangeWithProcMacros, RootDatabase};
 use ra_ap_load_cargo::{LoadCargoConfig, ProcMacroServerChoice, load_workspace};
 use ra_ap_paths::AbsPathBuf;
 use ra_ap_project_model::{
     CargoConfig, ProjectManifest, ProjectWorkspace, ProjectWorkspaceKind, RustLibSource,
 };
-use ra_ap_base_db::SourceDatabase;
+use ra_ap_base_db::{ProcMacroLoadingError, SourceDatabase};
 use crate::view::View;
 use crate::reach::Reach;
-use ra_ap_vfs::Vfs;
+use ra_ap_vfs::{FileExcluded, Vfs, VfsPath};
 use whippy_evidence::{Gap, Mode, Query, Response, Targets};
 
 fn load_config() -> LoadCargoConfig {
@@ -30,7 +30,6 @@ pub struct Snapshot {
     vfs: Vfs,
     project: ProjectWorkspace,
     environment: rustc_hash::FxHashMap<String, Option<String>>,
-    mode: Mode,
     seed: Option<crate::reuse::Seed>,
 }
 
@@ -87,25 +86,33 @@ impl Snapshot {
             vfs,
             project,
             environment: cargo.extra_env,
-            mode: Mode::Normal,
             seed: None,
         })
     }
 
-    /// Loads the same project under the other mode. The old database goes first,
-    /// so two modes' results are never held at once.
-    pub fn enter(&mut self, mode: Mode) -> anyhow::Result<()> {
-        if mode == self.mode {
-            return Ok(());
+    /// Changes the crate graph while keeping the loaded files and source roots.
+    fn enter(&mut self, mode: Mode) {
+        let set_test = mode == Mode::Test;
+        if self.project.set_test == set_test {
+            return;
         }
-        let mut project = self.project.clone();
-        project.set_test = mode == Mode::Test;
-        self.db = RootDatabase::new(None);
-        let (db, vfs, _server) = load_workspace(project, &self.environment, &load_config())?;
-        self.db = db;
-        self.vfs = vfs;
-        self.mode = mode;
-        Ok(())
+        self.project.set_test = set_test;
+        let (graph, proc_macros) = self.project.to_crate_graph(
+            &mut |path| match self.vfs.file_id(&VfsPath::from(path.to_path_buf())) {
+                Some((file, FileExcluded::No)) => Some(file),
+                Some((_, FileExcluded::Yes)) | None => None,
+            },
+            &self.environment,
+        );
+        let mut change = ChangeWithProcMacros::default();
+        change.set_crate_graph(graph);
+        change.set_proc_macros(
+            proc_macros
+                .into_keys()
+                .map(|id| (id, Err(ProcMacroLoadingError::Disabled)))
+                .collect(),
+        );
+        self.db.apply_change(change);
     }
 
     pub fn infer(
@@ -113,7 +120,7 @@ impl Snapshot {
         file: &Path,
         digest: blake3::Hash,
     ) -> anyhow::Result<serde_json::Value> {
-        self.enter(Mode::Test)?;
+        self.enter(Mode::Test);
         Ok(ra_ap_hir::attach_db(&self.db, || {
             let sema = Semantics::new(&self.db);
             match self.view().source(&sema, file, digest) {
@@ -158,9 +165,7 @@ impl Snapshot {
     /// One query on the calling thread.
     #[cfg(test)]
     pub fn observe(&mut self, query: &Query) -> Response {
-        if let Err(_reload) = self.enter(query.unit.mode) {
-            return Response::Unavailable { gap: Gap::Failed };
-        }
+        self.enter(query.unit.mode);
         let reach = self.reach(std::iter::once(query));
         self.view().respond(query, &reach, &mut Default::default())
     }
@@ -189,7 +194,7 @@ impl Snapshot {
             if packages.is_empty() {
                 continue;
             }
-            self.enter(mode)?;
+            self.enter(mode);
             let batch = seed
                 .as_mut()
                 .map(|seed| seed.batch(self.view(), queries, mode))

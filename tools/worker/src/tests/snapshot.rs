@@ -308,12 +308,16 @@ fn mode_switch_keeps_the_loaded_dependency_sources() -> anyhow::Result<()> {
         };
         Ok(facts
             .into_iter()
-            .map(|fact| match fact.answer {
-                Answer::Definition(Definition::Method {
+            .map(|fact| {
+                if let Answer::Definition(Definition::Method {
                     owner: Owner::Inherent { path, .. },
                     ..
-                }) => Some(path),
-                _ => None,
+                }) = fact.answer
+                {
+                    Some(path)
+                } else {
+                    None
+                }
             })
             .collect())
     };
