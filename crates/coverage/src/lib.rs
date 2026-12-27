@@ -225,7 +225,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_lifetimes",
         status: Status::Partial {
-            gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds. Typed receivers, macros, opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and fixes are excluded",
+            gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds. Supports Box<Self> by value and references to Arc<Self> or Rc<Self> with method-local clippy::msrv of 1.81 or later. Other typed receivers, macros, opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and fixes are excluded",
         },
     },
     Lint {

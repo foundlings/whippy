@@ -22,3 +22,28 @@ fn finds_explicit_lifetime_on_direct_output_reference() {
         assert!(check(function.syntax()).is_some());
     }
 }
+
+#[test]
+fn borrowed_typed_receiver_needs_one_supported_method_version() {
+    for (attrs, expected) in [
+        ("", false),
+        (r#"#[clippy::msrv = "1.80.99"]"#, false),
+        (r#"#[clippy::msrv = "1.81"]"#, true),
+        (r#"#[clippy::msrv = "1.100.0"]"#, true),
+        (r#"#[clippy::msrv = "1.81.x"]"#, false),
+        (r#"#[clippy::msrv = "1.81.0.1"]"#, false),
+        (
+            r#"#[clippy::msrv = "1.81"] #[clippy::msrv = "1.80"]"#,
+            false,
+        ),
+    ] {
+        let source = format!("trait T {{ {attrs} fn f<'a>(self: &'a Arc < Self >) -> &'a str; }}");
+        let file = SourceFile::parse(&source, Edition::Edition2024);
+        assert!(file.errors().is_empty());
+        let function = file.tree().syntax().descendants().find_map(ast::Fn::cast);
+        assert!(
+            function.is_some_and(|item| check(item.syntax()).is_some() == expected),
+            "{attrs}"
+        );
+    }
+}

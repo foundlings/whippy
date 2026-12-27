@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ra_ap_syntax::{
-    AstNode, NodeOrToken, SyntaxKind, SyntaxNode, SyntaxToken,
-    ast::{self, HasGenericParams, HasName, HasTypeBounds},
+    AstNode, AstToken, NodeOrToken, SyntaxKind, SyntaxNode, SyntaxToken,
+    ast::{self, HasAttrs, HasGenericParams, HasName, HasTypeBounds},
 };
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -83,15 +83,87 @@ fn lifetime_free(ty: ast::Type, parameters: &BTreeSet<String>) -> bool {
     }
 }
 
+fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
+    let mut tokens = node
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .filter(|token| !token.kind().is_trivia());
+    expected
+        .iter()
+        .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
+        && tokens.next().is_none()
+}
+
+// Explicit receiver lifetime elision requires Rust 1.81. This syntax pass
+// cannot establish an inherited workspace or package version.
+fn receiver_msrv(function: &ast::Fn) -> Option<()> {
+    let mut versions = function
+        .attrs()
+        .filter_map(|attr| attr.meta())
+        .filter(|meta| {
+            meta.path()
+                .is_some_and(|path| spelling(path.syntax(), &["clippy", "::", "msrv"]))
+        });
+    let ast::Meta::KeyValueMeta(meta) = versions.next()? else {
+        return None;
+    };
+    if versions.next().is_some() {
+        return None;
+    }
+    let ast::Expr::Literal(literal) = meta.expr()? else {
+        return None;
+    };
+    let ast::LiteralKind::String(text) = literal.kind() else {
+        return None;
+    };
+    let value = text.text().strip_prefix('"')?.strip_suffix('"')?;
+    let mut parts = value.split('.');
+    let number = |part: &str| {
+        if part.is_empty() || (part.len() > 1 && part.starts_with('0')) {
+            return None;
+        }
+        part.chars().try_fold(0_u32, |acc, digit| {
+            acc.checked_mul(10)?.checked_add(digit.to_digit(10)?)
+        })
+    };
+    let version = (number(parts.next()?)?, number(parts.next()?)?);
+    if let Some(patch) = parts.next() {
+        number(patch)?;
+    }
+    (parts.next().is_none() && version >= (1, 81)).then_some(())
+}
+
+fn typed_receiver(function: &ast::Fn, ty: ast::Type, result: &mut Inputs) -> Option<()> {
+    if spelling(ty.syntax(), &["Box", "<", "Self", ">"]) {
+        return Some(());
+    }
+    let ast::Type::RefType(reference) = ty else {
+        return None;
+    };
+    let target = reference.ty()?;
+    if !["Arc", "Rc"]
+        .into_iter()
+        .any(|name| spelling(target.syntax(), &[name, "<", "Self", ">"]))
+    {
+        return None;
+    }
+    receiver_msrv(function)?;
+    result.direct.push(
+        reference
+            .lifetime()
+            .as_ref()
+            .and_then(ast::Lifetime::lifetime_ident_token),
+    );
+    Some(())
+}
+
 fn inputs(function: &ast::Fn, parameters: &BTreeSet<String>) -> Option<Inputs> {
     let mut result = Inputs::default();
     let list = function.param_list()?;
     if let Some(receiver) = list.self_param() {
-        // Typed receivers can have different elision rules and MSRV constraints.
         if receiver.colon_token().is_some() {
-            return None;
-        }
-        if receiver.amp_token().is_some() {
+            typed_receiver(function, receiver.ty()?, &mut result)?;
+        } else if receiver.amp_token().is_some() {
             result.direct.push(
                 receiver
                     .lifetime()
