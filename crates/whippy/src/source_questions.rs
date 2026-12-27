@@ -1,0 +1,330 @@
+//! Typed worker demand for each active source occurrence.
+use crate::{
+    changes::Selection,
+    methods::{Demand, Mode},
+    source_policy::{Active, Checked},
+};
+use whippy_evidence::Ask;
+
+impl<'a> Active<'a> {
+    pub(crate) fn demand(&self, selection: &Selection<'_>, mode: Mode) -> Option<Demand<'a>> {
+        let asks = self.asks(mode);
+        if asks.is_empty() {
+            return None;
+        }
+        Some(Demand {
+            file: self.source.physical.as_ref(),
+            key: self.source.key,
+            unit: self.unit(),
+            targets: self.targets(),
+            member: match selection {
+                Selection::Full => None,
+                Selection::Local(_) | Selection::Files(_) => {
+                    Some(self.visit.target.package.name.as_str())
+                },
+            },
+            asks,
+        })
+    }
+
+    fn references<'s>(
+        &'s self,
+        settings: &'s whippy_clippy_config::settings::Settings,
+    ) -> impl Iterator<Item = Ask> + 's {
+        let file = &self.source.facts;
+        let spellings = whippy_resolved_rules::Spellings::new(
+            settings
+                .disallowed_methods
+                .iter()
+                .chain(&settings.disallowed_types),
+            &file.renames,
+        );
+        file.references
+            .iter()
+            .filter(move |reference| {
+                spellings.could_name(reference)
+                    && (self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::disallowed_methods::LINT,
+                    ) || self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::disallowed_types::LINT,
+                    ))
+            })
+            .map(whippy_resolved_rules::Reference::ask)
+    }
+
+    /// What the rules enabled here need to know. Observation asks everything.
+    fn asks(&self, mode: crate::methods::Mode) -> Vec<Ask> {
+        match &self.checked {
+            Checked::Whole => {},
+            Checked::Affected(held) => {
+                let mut questions = self
+                    .sizes(held)
+                    .map(whippy_resolved_rules::large_enum_variant::question)
+                    .collect::<Vec<_>>();
+                questions.extend(
+                    self.source
+                        .facts
+                        .records
+                        .iter()
+                        .filter(|record| {
+                            held.contains(&record.range) && self.includes(record.range)
+                        })
+                        .map(crate::record::Record::ask),
+                );
+                if let Some(settings) = &self.package.added {
+                    questions.extend(self.references(settings));
+                    if !settings.disallowed_macros.is_empty() {
+                        questions.extend(
+                            self.source
+                                .facts
+                                .invocations
+                                .iter()
+                                .filter(|inv| {
+                                    self.enabled(
+                                        inv.range,
+                                        &whippy_invocation_rules::disallowed_macros::LINT,
+                                    )
+                                })
+                                .map(|inv| inv.ask(true)),
+                        );
+                    }
+                }
+                return questions;
+            },
+            Checked::Nothing => return Vec::new(),
+        }
+        let file = &self.source.facts;
+        let every = matches!(mode, crate::methods::Mode::Observe);
+        let calls = file
+            .requests
+            .iter()
+            .filter(|request| {
+                let (range, lint) = request.target();
+                every || self.enabled(range, lint)
+            })
+            .flat_map(whippy_method_rules::Request::asks);
+        let imports = file
+            .imports
+            .iter()
+            .filter(|import| {
+                every
+                    || import
+                        .target()
+                        .is_some_and(|(range, lint)| self.enabled(range, lint))
+            })
+            .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
+        let casts = file.lossless_casts.iter().flat_map(|cast| {
+            use whippy_resolved_rules::{cast_lossless, cast_possible_truncation};
+            let truncation = every || self.enabled(cast.range, &cast_possible_truncation::LINT);
+            let types = truncation || self.enabled(cast.range, &cast_lossless::LINT);
+            types
+                .then(|| cast.asks())
+                .into_iter()
+                .flatten()
+                .chain(truncation.then(|| cast_possible_truncation::operand_question(cast)))
+        });
+        let divisions = file
+            .divisions
+            .iter()
+            .filter(|division| {
+                every
+                    || self.enabled(
+                        division.range,
+                        &whippy_resolved_rules::integer_division::LINT,
+                    )
+            })
+            .flat_map(whippy_resolved_rules::integer_division::Division::asks);
+        let operations = file
+            .arithmetic
+            .iter()
+            .filter(|operation| {
+                self.arithmetic()
+                    && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
+            })
+            .flat_map(whippy_arithmetic_rules::Operation::asks);
+        let invocations = file.invocations.iter().filter_map(|invocation| {
+            let enabled = |lint| self.enabled(invocation.range, lint);
+            let inside = every
+                || self.template_casts(invocation)
+                || (!self.package.settings.disallowed_macros.is_empty()
+                    && enabled(&whippy_invocation_rules::disallowed_macros::LINT))
+                || (invocation.mentions_unwrap
+                    && (enabled(&whippy_method_rules::unwrap_used::LINT)
+                        || enabled(&whippy_method_rules::expect_used::LINT)));
+            let named = enabled(&whippy_invocation_rules::panic::LINT)
+                || enabled(&whippy_invocation_rules::print_stdout::LINT)
+                || enabled(&whippy_invocation_rules::print_stderr::LINT);
+            (inside || named).then(|| invocation.ask(inside))
+        });
+        let settings = &self.package.settings;
+        let references = self.references(settings);
+        let discards = file
+            .discards
+            .iter()
+            .filter(|discard| {
+                self.enabled(
+                    discard.range,
+                    &whippy_resolved_rules::let_underscore_must_use::LINT,
+                )
+            })
+            .map(|discard| whippy_resolved_rules::let_underscore_must_use::question(*discard));
+        let clonings = file
+            .clonings
+            .iter()
+            .filter(|cloning| {
+                self.enabled(cloning.range, &whippy_resolved_rules::clone_on_copy::LINT)
+            })
+            .map(|cloning| whippy_resolved_rules::clone_on_copy::question(*cloning));
+        let map_fallbacks = file
+            .map_fallbacks
+            .iter()
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT))
+            .map(whippy_resolved_rules::map_unwrap_or::MapFallback::question);
+        let identity_conversions = file
+            .identity_conversions
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::useless_conversion::LINT)
+            })
+            .map(whippy_resolved_rules::useless_conversion::Conversion::question);
+        let by_value = file
+            .by_value
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::needless_pass_by_value::LINT,
+                )
+            })
+            .map(|site| whippy_resolved_rules::needless_pass_by_value::question(*site));
+        let wildcards = file
+            .matches
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::wildcard_enum_match_arm::LINT,
+                )
+            })
+            .map(|site| whippy_resolved_rules::wildcard_enum_match_arm::question(*site));
+        let matches = file
+            .matches
+            .iter()
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::match_same_arms::LINT))
+            .map(|site| whippy_resolved_rules::match_same_arms::question(*site));
+        let computing = file
+            .computing
+            .iter()
+            .filter(|site| {
+                self.enabled(site.name, &whippy_resolved_rules::must_use_candidate::LINT)
+            })
+            .map(|site| whippy_resolved_rules::must_use_candidate::question(*site));
+        let enumerations = file
+            .enumerations
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::large_enum_variant::LINT)
+            })
+            .map(|site| whippy_resolved_rules::large_enum_variant::question(*site));
+        let drops = self
+            .drops()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::dropping_copy_types::LINT,
+                )
+            })
+            .map(whippy_resolved_rules::dropping_copy_types::question);
+        calls
+            .chain(drops)
+            .chain(
+                file.indexing
+                    .iter()
+                    .filter(|site| self.indexing(site) || self.string_slice(site))
+                    .map(whippy_resolved_rules::indexing_slicing::Access::ask),
+            )
+            .chain(enumerations)
+            .chain(computing)
+            .chain(matches)
+            .chain(wildcards)
+            .chain(
+                file.records
+                    .iter()
+                    .filter(|record| self.includes(record.range))
+                    .map(crate::record::Record::ask),
+            )
+            .chain(by_value)
+            .chain(references)
+            .chain(discards)
+            .chain(clonings)
+            .chain(map_fallbacks)
+            .chain(identity_conversions)
+            .chain(invocations)
+            .chain(imports)
+            .chain(operations)
+            .chain(casts)
+            .chain(divisions)
+            .chain(file.calls.iter().copied().filter(|_| every))
+            .collect()
+    }
+
+    /// What could make an enabled rule report from inside an expansion.
+    fn targets(&self) -> whippy_evidence::Targets {
+        let file = &self.source.facts;
+        let names = self
+            .package
+            .settings
+            .disallowed_macros
+            .iter()
+            .filter_map(|restriction| restriction.path.rsplit("::").next())
+            .map(str::to_owned)
+            .collect();
+        let invoked = file
+            .invocations
+            .iter()
+            .flat_map(|invocation| {
+                whippy_invocation_rules::invoked_targets(|lint| {
+                    self.enabled(invocation.range, lint)
+                })
+            })
+            .map(str::to_owned)
+            .collect();
+        let unwraps = file.invocations.iter().any(|invocation| {
+            invocation.mentions_unwrap
+                && (self.enabled(invocation.range, &whippy_method_rules::unwrap_used::LINT)
+                    || self.enabled(invocation.range, &whippy_method_rules::expect_used::LINT))
+        });
+        whippy_evidence::Targets {
+            names,
+            invoked,
+            unwraps,
+            template_casts: file
+                .invocations
+                .iter()
+                .any(|invocation| self.template_casts(invocation)),
+            listed: self
+                .package
+                .settings
+                .disallowed_methods
+                .iter()
+                .chain(&self.package.settings.disallowed_types)
+                .map(|restriction| restriction.path.clone())
+                .collect(),
+        }
+    }
+
+    fn unit(&self) -> whippy_evidence::Unit {
+        let unit = self.visit.target;
+        whippy_evidence::Unit {
+            package: unit.package.name.to_string(),
+            target: unit.target.name.to_owned(),
+            mode: match unit.mode {
+                whippy_targets::Mode::Normal => whippy_evidence::Mode::Normal,
+                whippy_targets::Mode::Test => whippy_evidence::Mode::Test,
+            },
+            cfg: *blake3::hash(format!("{:?}", unit.options).as_bytes()).as_bytes(),
+        }
+    }
+}
