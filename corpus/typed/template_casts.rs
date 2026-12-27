@@ -65,3 +65,27 @@ fn generated_scopes() {
     allowed_statement!();
     allowed_nested_statement!();
 }
+
+macro_rules! limits {
+    () => {{
+        let _ = u32::MAX as u8;
+        let _ = i64::MIN as i16;
+        let _ = 12_u8 as u32;
+        let _ = (999_u32 & 255) as u8;
+    }};
+}
+macro_rules! never_called {
+    () => { 300_u32 as u8 };
+}
+fn repeated_limits() {
+    limits!();
+    limits!();
+}
+#[deny(clippy::cast_possible_truncation)]
+fn denied_integer() {
+    let _ = integer_source!();
+}
+#[allow(clippy::cast_possible_truncation)]
+fn allowed_limits() {
+    limits!();
+}
