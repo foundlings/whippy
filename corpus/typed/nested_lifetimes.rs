@@ -80,3 +80,9 @@ fn opaque_capture<'a>(value: &'a i32) -> impl Copy + 'a {
 }
 
 fn main() {}
+struct Holder<'a>(&'a u8);
+trait Dropper<'b> {}
+fn nested<'a>(x: &'a u8, _: Option<&u8>) -> Result<&'a u8, ()> { Ok(x) }
+fn hidden<'a>(x: &'a Holder) -> &'a u8 { x.0 }
+fn object<'a>(_: &'a dyn Dropper) -> &'a str { "" }
+fn tuple<'a>(x: &'a u8, _: (&u8,)) -> &'a u8 { x }
