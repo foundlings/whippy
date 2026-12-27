@@ -175,3 +175,14 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkou
 ### Cache invalidation matrix
 
 Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binaries available. Each fixture checks a warm semantic hit, then compares the edited report with a cache-disabled scan. The script changes a scratch copy of the worker, an environment variable, the workspace member pattern, an implicit binary target and a dependency source in separate workspaces. The glob control requires a repeated locked, host-filtered Cargo metadata call. Membership grew from one to two packages, the implicit target increased units from two to four, and the dependency edit removed the unwrap finding.
+
+### Qualified clones, signed arithmetic and forwarding closures
+
+Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy checkout 2bfa3203 using release binaries A (2bfa3203) and B (758ce9d7) in order ABBAAB on the same M1 Max. These are three-run medians. The 0.01 s differences give little evidence of a speed change. JSON reports agreed within each phase after excluding registry coverage. Cache size grew by 1,652 bytes.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 6.41 | 8.62 | 0.96 | 1462812672 | 1381571 |
+| B | Cold | 6.42 | 8.65 | 1.02 | 1430962176 | 1383223 |
+| A | Warm | 0.77 | 0.52 | 0.68 | 221265920 | 1381571 |
+| B | Warm | 0.76 | 0.52 | 0.68 | 185860096 | 1383223 |
