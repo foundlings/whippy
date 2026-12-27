@@ -50,3 +50,21 @@ fn allowed(value: u8) {
 }
 
 fn main() {}
+
+const fn nested_bodies() {
+    fn runtime(value: u8) -> u32 {
+        value as u32
+    }
+
+    let _ = |value: u8| value as u32;
+    let _ = 1u8 as u32;
+}
+
+fn inline_const() {
+    let _ = const { 1u8 as u32 };
+}
+
+fn repeat() {
+    let _ = [0u8; (1u8 as u16) as usize];
+    let _ = [1u8 as u16; 2];
+}
