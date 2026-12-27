@@ -174,10 +174,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",
         },
     },
-    unsupported(
-        "clippy::needless_borrow",
-        "Implicit reference adjustments are unavailable",
-    ),
+    Lint {
+        name: "clippy::needless_borrow",
+        status: Status::Partial {
+            gap: "Written arguments to resolved functions and methods with built-in reference adjustments. Generated expressions, pattern bindings, custom deref chains and suggestions are outside coverage",
+        },
+    },
     unsupported(
         "clippy::needless_lifetimes",
         "Lifetime elision rules are not evaluated",
