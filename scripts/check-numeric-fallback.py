@@ -82,3 +82,20 @@ observed = Counter((row["line"], row["column"], row["severity"])
 if observed != driver:
     raise ValueError({"missed": driver - observed, "extra": observed - driver})
 print("independent numeric method arguments", observed.total(), "matched")
+
+constructors = Path("corpus/typed/numeric_constructors.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(constructors) if site.lint == lint)
+# Aliases, substitutions, bounds and external uses can constrain these fields.
+for line, column in [(17, 20), (18, 21), (19, 27), (20, 26), (21, 11), (23, 32), (25, 19)]:
+    if driver.pop((line, column, "warning"), 0) != 1:
+        raise ValueError(f"unexpected constructor reference at {line}:{column}")
+if driver != Counter((line, column, "warning")
+                     for line, column in [(12, 20), (13, 19), (14, 42), (15, 19)]):
+    raise ValueError(driver)
+_, report, _ = scan(constructors, deny_warnings=False)
+observed = Counter((row["line"], row["column"], row["severity"])
+                   for row in report["diagnostics"] if row["code"] == lint)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("independent numeric constructor fields", observed.total(), "matched")
