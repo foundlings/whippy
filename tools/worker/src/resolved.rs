@@ -101,35 +101,6 @@ pub fn must_use(
     Ok(Answer::Holds(marked_type(sema, &info.adjusted())))
 }
 
-pub fn copy_clone(
-    sema: &Semantics<'_, RootDatabase>,
-    source: &SourceFile,
-    span: Span,
-) -> Result<Answer, Reason> {
-    let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
-    let db = sema.db;
-    let standard = ra_ap_hir::AsAssocItem::as_assoc_item(function, db).is_some_and(|item| {
-        let owner = match item.container(db) {
-            ra_ap_hir::AssocItemContainer::Trait(owner) => Some(owner),
-            ra_ap_hir::AssocItemContainer::Impl(owner) => owner.trait_(db),
-        };
-        owner.is_some_and(|owner| {
-            owner.name(db).as_str() == "Clone" && owner.module(db).krate(db).is_builtin(db)
-        })
-    });
-    if !standard {
-        return Ok(Answer::Holds(false));
-    }
-    let info = sema
-        .type_of_expr(&ast::Expr::MethodCallExpr(call))
-        .ok_or(Reason::UnknownType)?;
-    // A reference result means nothing was duplicated that Clippy names.
-    Ok(Answer::Holds(
-        !info.original.is_reference() && info.original.is_copy(db),
-    ))
-}
-
 /// Dropping a `Copy` value ends nothing. References have a lint of their own.
 pub fn drops_copy(
     sema: &Semantics<'_, RootDatabase>,

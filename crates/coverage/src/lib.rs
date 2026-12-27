@@ -101,7 +101,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
-            gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",
+            gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",
         },
     },
     Lint {

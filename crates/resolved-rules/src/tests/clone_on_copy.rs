@@ -1,11 +1,11 @@
-use crate::Cloning;
+use super::Cloning;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
-fn a_copy_that_is_borrowed_or_mutated_is_not_a_redundant_clone() {
+fn a_written_clone_is_lowered_unless_directly_borrowed() {
     let found = SourceFile::parse(
         "fn f() { a.clone(); g(b.clone()); &c.clone(); &mut (d.clone()); let ref e = x.clone();
-                  h.clone().touch(); touch(i).with(j.clone()); }",
+                  h.clone().touch(); Clone::clone(&i); touch(i).with(j.clone()); }",
         Edition::Edition2024,
     )
     .tree()
@@ -13,5 +13,14 @@ fn a_copy_that_is_borrowed_or_mutated_is_not_a_redundant_clone() {
     .descendants()
     .filter_map(|node| Cloning::lower(&node).map(|_| node.text().to_string()))
     .collect::<Vec<_>>();
-    assert_eq!(found, ["a.clone()", "b.clone()", "j.clone()"]);
+    assert_eq!(
+        found,
+        [
+            "a.clone()",
+            "b.clone()",
+            "h.clone()",
+            "Clone::clone(&i)",
+            "j.clone()"
+        ]
+    );
 }
