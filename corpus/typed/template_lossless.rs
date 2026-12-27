@@ -26,3 +26,14 @@ fn allowed() {
 fn denied() {
     signed!();
 }
+
+macro_rules! constants {
+    () => {{
+        const DIRECT: u32 = 2_u8 as u32;
+        const NESTED: u32 = widen!();
+        (DIRECT, NESTED)
+    }};
+}
+fn generated_constants() {
+    let _ = constants!();
+}
