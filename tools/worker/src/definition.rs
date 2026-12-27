@@ -1,5 +1,5 @@
 //! What calls and imports resolve to.
-use ra_ap_hir::{Semantics, AsAssocItem, AssocItemContainer, ModuleDef};
+use ra_ap_hir::{Semantics, AsAssocItem, AssocItemContainer, LangItem, ModuleDef, Trait};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::ast;
 use whippy_evidence::{Definition, Item, Origin, Owner};
@@ -54,7 +54,23 @@ fn owner(db: &RootDatabase, function: ra_ap_hir::Function) -> Owner {
     let AssocItemContainer::Impl(implementation) = item.container(db) else {
         return Owner::Trait;
     };
-    if implementation.trait_(db).is_some() {
+    if let Some(trait_) = implementation.trait_(db) {
+        let lang_item = match function.name(db).as_str() {
+            "add" => LangItem::Add,
+            "add_assign" => LangItem::AddAssign,
+            "sub_assign" => LangItem::SubAssign,
+            _ => return Owner::Trait,
+        };
+        let krate = function.module(db).krate(db);
+        if krate.is_builtin(db)
+            && Trait::lang(db, krate, lang_item) == Some(trait_)
+            && implementation
+                .self_ty(db)
+                .strip_references()
+                .is_int_or_uint()
+        {
+            return Owner::CoreIntegerOperator;
+        }
         return Owner::Trait;
     }
     let Some(adt) = implementation.self_ty(db).as_adt() else {

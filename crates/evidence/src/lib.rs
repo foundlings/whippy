@@ -294,6 +294,8 @@ pub enum Owner {
         path: String,
     },
     Trait,
+    /// A primitive integer implementation of a supported core operator trait.
+    CoreIntegerOperator,
     NonAdt,
     Unnamed,
     /// A function outside any implementation.
