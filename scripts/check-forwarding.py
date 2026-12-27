@@ -55,3 +55,19 @@ found = Counter((d["line"], d["column"], d["severity"])
 if found != driver:
     raise ValueError({"missed": driver - found, "extra": found - driver})
 print("borrowed generic callbacks", found.total(), "matched")
+
+nullary = Path("corpus/typed/forwarding_nullary.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(nullary)
+                 if s.lint == lint)
+borrowed = Counter([(9, 12, "warning"), (10, 10, "warning"),
+                    (15, 20, "error"), (18, 11, "warning")])
+excluded = Counter((line, column, "warning")
+                   for line, column in [(22, 10), (23, 11), (24, 28), (26, 10)])
+if driver != borrowed + excluded:
+    raise ValueError(driver)
+_, report, _ = scan(nullary, deny_warnings=False)
+found = Counter((d["line"], d["column"], d["severity"])
+                for d in report["diagnostics"] if d["code"] == lint)
+if found != borrowed:
+    raise ValueError({"missed": borrowed - found, "extra": found - borrowed})
+print("borrowed nullary callbacks", found.total(), "matched", excluded.total(), "excluded")
