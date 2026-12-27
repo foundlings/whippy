@@ -289,7 +289,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_conversion",
         status: Status::Partial {
-            gap: "Direct core From and Into conversions, redundant IntoIterator method calls, and identity From and Into items passed to Result, ControlFlow, or Iterator mapping. Other mappings, generic IntoIterator argument analysis, generated calls and suggestions are unchecked",
+            gap: "Direct core From and Into conversions, redundant IntoIterator method calls, and identity From and Into items passed to Option, Result, ControlFlow, or Iterator mapping. Other mappings, generic IntoIterator argument analysis, generated calls and suggestions are unchecked",
         },
     },
     Lint {

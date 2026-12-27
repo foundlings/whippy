@@ -86,7 +86,7 @@ fn mapping(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<Answer, Reason
     let standard_map = matches!(
         definition::method(sema, call),
         Some(Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, .. })
-            if path == owner
+            if path == owner || (method.text() == "map" && path == "option::Option")
     ) || (method.text() == "map"
         && builtin_trait_method(sema.db, function, "iter::traits::iterator::Iterator"));
     if !standard_map {
