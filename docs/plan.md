@@ -44,6 +44,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
+- [x] Exercise an independent typed evidence consumer with `python3 scripts/check-methods.py`.
 - [x] Resolve configured standard macro exports and verify canonical paths with `python3 scripts/check-macro-reexports.py`.
 - [x] Check calls before and after block-local macro declarations and pin statement and function lint levels in the same script. See `docs/measurements.md` for the intentional differences.
 

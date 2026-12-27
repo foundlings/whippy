@@ -58,6 +58,12 @@ Clippy runs with the compiler. Whippy uses an independent project model and can 
 
 Cargo may update local caches. Whippy caches resolved metadata and semantic answers under `$XDG_CACHE_HOME/whippy` or `~/.cache/whippy`. Set `WHIPPY_CACHE_DIR` to a directory you control or an empty string to disable disk reuse. Treat this directory as private. Answers may contain source paths and expansion details. New entries occupy at most 160 MiB, excluding temporary writes and older cache formats. See [cache measurements](docs/measurements.md).
 
+## Write a rule against captured evidence
+
+[option-unwrap](examples/option-unwrap/src/main.rs) reads a JSON report on stdin and writes matching facts by file. Build it with `cargo build --locked --release -p option-unwrap`. Run `target/release/option-unwrap < report.json` on a capture made with `whippy . --message-format=json --evidence`.
+
+The example selects built-in `Option::unwrap` and keeps unavailable definition answers as gaps. It can only inspect questions Whippy already asked. Check the original report's outcome separately for incomplete scans. Run `python3 scripts/check-methods.py` after building the example and both release binaries to verify the rule and its dependency tree.
+
 ## License
 
 You may use Whippy under either the MIT License or the Apache License, Version 2.0. Third-party material retains its own terms.

@@ -4,7 +4,7 @@ mkdir -p scratch
 export CARGO_NET_OFFLINE=true
 nice -n 15 cargo fmt --all --check
 nice -n 15 cargo clippy --locked --workspace --all-targets -- -D warnings
-nice -n 15 cargo build --locked --release -p whippy -p whippy-worker
+nice -n 15 cargo build --locked --release -p whippy -p whippy-worker -p option-unwrap
 nice -n 15 cargo nextest run --locked --release --workspace --test-threads 1
 target/release/whippy --lint-status | cmp - docs/lint-status.md
 nice -n 15 python3 scripts/clippy_catalog.py --check

@@ -55,7 +55,12 @@ with tempfile.TemporaryDirectory(dir="scratch") as folder:
 
     if consume() != expected:
         raise ValueError("expected the Option call and unresolved evidence only")
-    observations[1]["definition"]["method"]["owner"]["origin"] = "local"
+    method_fact = observations[1]["definition"]["method"]
+    method_fact["name"] = "unwrap_or_default"
+    if consume() != {"src/lib.rs": expected["src/lib.rs"][1:]}:
+        raise ValueError("another Option method must stay quiet")
+    method_fact["name"] = "unwrap"
+    method_fact["owner"]["origin"] = "local"
     if consume() != {"src/lib.rs": expected["src/lib.rs"][1:]}:
         raise ValueError("local lookalike with the same path must stay quiet")
     tree = subprocess.check_output(

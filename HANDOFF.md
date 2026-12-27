@@ -45,3 +45,5 @@ Run `python3 scripts/check-primitive-methods.py` for configured integer, float, 
 Run `python3 scripts/check-iterator-arguments.py` for single-use IntoIterator parameters, `python3 scripts/check-borrow-receivers.py` for built-in receiver adjustments and `python3 scripts/check-nested-lifetimes.py` for nested output references and callable bounds. Keep custom dereference, generated receivers and ambiguous lifetime inputs outside these claims.
 
 Run `python3 scripts/check-macro-reexports.py` for standard macro restrictions and import aliases. Evidence retains the defining path and can include a configured export. Qew 046ywfecr covers a bare prelude call before a block-local declaration, a local call after it and a qualified call. Recovery requires a single built-in alternative and skips expansion through the later definition. Qew 046ywfeic pins local levels at statement and function scope. Whippy honors deny and allow for `matches!` where Clippy retains crate warnings.
+
+Qew 046y1xtmc uses the existing method capture in `scripts/check-methods.py`. Build `option-unwrap` alongside both release binaries. The example consumes existing definition answers only.
