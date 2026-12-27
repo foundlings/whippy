@@ -24,6 +24,8 @@ if expected_locations != Counter({
     (31, 22): 1,
     (35, 27): 1,
     (49, 28): 1,
+    (96, 16): 1, (99, 16): 1, (102, 14): 1,
+    (106, 17): 1, (108, 17): 1, (111, 14): 1,
 }):
     raise ValueError({"unexpected Clippy nested lifetime controls": expected})
 

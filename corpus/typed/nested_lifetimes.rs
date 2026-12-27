@@ -86,3 +86,27 @@ fn nested<'a>(x: &'a u8, _: Option<&u8>) -> Result<&'a u8, ()> { Ok(x) }
 fn hidden<'a>(x: &'a Holder) -> &'a u8 { x.0 }
 fn object<'a>(_: &'a dyn Dropper) -> &'a str { "" }
 fn tuple<'a>(x: &'a u8, _: (&u8,)) -> &'a u8 { x }
+
+use std::{rc::Rc, sync::Arc};
+struct Owned;
+impl Owned {
+    #[clippy::msrv = "1.80"]
+    fn old<'a>(self: &'a Arc<Self>) -> &'a str { "" }
+    #[clippy::msrv = "1.81"]
+    fn current<'a>(self: &'a Arc<Self>) -> &'a str { "" }
+    #[clippy::msrv = "1.82.0"]
+    #[deny(clippy::needless_lifetimes)]
+    fn mutable<'a>(self: &'a mut Rc<Self>) -> &'a str { "" }
+    #[clippy::msrv = "1.81"]
+    fn coupled<'a>(self: &'a Arc<Self>, other: &'a str) -> &'a str { other }
+    fn owned<'a>(self: Box<Self>, other: &'a str) -> &'a str { other }
+}
+trait Explicit {
+    #[clippy::msrv = "1.81"]
+    fn required<'a>(self: &'a Arc<Self>) -> &'a str;
+    #[clippy::msrv = "1.81"]
+    fn provided<'a>(self: &'a Rc<Self>) -> &'a str { "" }
+    #[clippy::msrv = "1.80"]
+    fn older<'a>(self: &'a Arc<Self>) -> &'a str;
+    fn boxed<'a>(self: Box<Self>, value: &'a str) -> &'a str;
+}
