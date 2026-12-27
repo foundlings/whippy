@@ -1,4 +1,5 @@
 #![warn(clippy::needless_lifetimes)]
+#![deny(clippy::elidable_lifetime_names)]
 #![allow(dead_code, unused_variables)]
 
 fn nested_one<'a>(value: &'a i32) -> Result<&'a i32, ()> {
@@ -38,6 +39,13 @@ fn independent_impl_trait<'a>(
     Ok(value)
 }
 
+fn higher_ranked_impl_trait<'a>(
+    value: &'a i32,
+    call: impl for<'b> Fn(&'b i32) -> &'b i32,
+) -> Result<&'a i32, ()> {
+    Ok(call(value))
+}
+
 fn independent_where_bound<'a, F>(value: &'a i32, _call: F) -> Result<&'a i32, ()>
 where
     F: Fn(&i32) -> &i32,
@@ -65,6 +73,10 @@ fn ambiguous<'a, 'b>(first: &'a i32, second: &'b i32) -> Result<(&'a i32, &'b i3
 #[allow(clippy::needless_lifetimes)]
 fn allowed<'a>(value: &'a i32) -> Result<&'a i32, ()> {
     Ok(value)
+}
+
+fn opaque_capture<'a>(value: &'a i32) -> impl Copy + 'a {
+    value
 }
 
 fn main() {}
