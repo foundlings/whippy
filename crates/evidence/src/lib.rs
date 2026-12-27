@@ -53,6 +53,8 @@ pub enum Want {
     /// Whether a cast operand is a written integer expression without reduction.
     DirectIntegerCastOperand,
     CastSignLoss,
+    EnumVariantCast,
+    EnumValueCast,
     /// What a macro invocation and everything inside its expansion invoke.
     Expansion,
     /// Which listed path a method call or a path resolves to.
@@ -153,6 +155,8 @@ pub enum Reason {
     UnknownType,
     /// The literal's expected type or downstream constraints cannot be ruled out.
     UnknownNumericOrigin,
+    /// A fieldless enum discriminant could not be determined.
+    UnknownDiscriminant,
     InvalidLiteral,
     /// A field's size could not be computed.
     UnknownLayout,
@@ -195,7 +199,25 @@ pub enum Answer {
     Spans(Vec<Span>),
     /// Bytes, largest first.
     Sizes(Vec<u64>),
+    EnumCast(EnumCastEvidence),
     Unavailable(Reason),
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum EnumCastEvidence {
+    Unsupported,
+    Widths {
+        required: u32,
+        target: EnumCastTarget,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum EnumCastTarget {
+    Fixed(u32),
+    PointerFromFixed,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -401,6 +423,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -419,6 +442,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -437,6 +461,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -456,6 +481,7 @@ impl Facts {
                 | Answer::Expansion(_)
                 | Answer::Listed(_)
                 | Answer::Holds(_)
+                | Answer::EnumCast(_)
                 | Answer::Sizes(_)
                 | Answer::Unavailable(_),
             )
@@ -467,7 +493,8 @@ impl Facts {
     pub fn sizes(&self, span: Span) -> Option<&[u64]> {
         match self.answer(span, Want::VariantSizes)? {
             Answer::Sizes(found) => Some(found),
-            Answer::Type(_)
+            Answer::EnumCast(_)
+            | Answer::Type(_)
             | Answer::Definition(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
@@ -500,6 +527,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -518,6 +546,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }

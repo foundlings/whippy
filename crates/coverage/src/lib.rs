@@ -63,6 +63,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_enum_truncation",
+        status: Status::Partial {
+            gap: "Direct fieldless enum variants with resolved discriminants, including fixed-width repr and portable pointer-sized targets. Generated definitions, macro operands and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_lossless",
         status: Status::Partial {
             gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
@@ -71,7 +77,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_possible_truncation",
         status: Status::Partial {
-            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing including invoked local same-file macro templates. Constant contexts, integer reductions, enum sources, generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
+            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing including invoked local same-file macro templates. Direct fieldless enum value casts use resolved discriminants. Primitive constant contexts, integer reductions, data variants, generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
         },
     },
     Lint {

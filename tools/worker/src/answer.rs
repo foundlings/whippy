@@ -121,6 +121,12 @@ pub fn answer(
         Want::Wildcard => crate::wildcard::of(sema, source, ask.span),
         Want::SameArms => crate::same_arms::of(sema, source, ask.span),
         Want::ByValue => crate::consumption::needless(sema, source, ask.span),
+        Want::EnumVariantCast => {
+            crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Variant)
+        },
+        Want::EnumValueCast => {
+            crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Value)
+        },
         Want::CastSignLoss => crate::cast_sign::of(sema, source, ask.span),
         Want::DirectIntegerCastOperand => crate::cast_operand::of(sema, source, ask.span),
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),

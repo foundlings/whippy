@@ -496,6 +496,16 @@ fn resolved_candidates(
                 .then(|| whippy_resolved_rules::cast_sign_loss::check(cast, facts))
                 .flatten()
         }))
+        .chain(file.lossless_casts.iter().flat_map(|cast| {
+            use whippy_resolved_rules::cast_enum_truncation::Source;
+            [Source::Variant, Source::Value]
+                .into_iter()
+                .filter_map(move |source| {
+                    item.enabled(cast.range, source.lint())
+                        .then(|| source.check(cast, facts))
+                        .flatten()
+                })
+        }))
         .chain(file.divisions.iter().filter_map(|division| {
             item.enabled(
                 division.range,

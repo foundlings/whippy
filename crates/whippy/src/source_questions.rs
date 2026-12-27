@@ -135,6 +135,16 @@ impl<'a> Active<'a> {
                 .flatten()
                 .chain(truncation.then(|| cast_possible_truncation::operand_question(cast)))
         });
+        let enum_casts = file.lossless_casts.iter().flat_map(|cast| {
+            use whippy_resolved_rules::cast_enum_truncation::Source;
+            [Source::Variant, Source::Value]
+                .into_iter()
+                .filter_map(move |source| {
+                    self.enabled(cast.range, source.lint())
+                        .then(|| source.question(cast))
+                        .flatten()
+                })
+        });
         let sign_loss = file
             .lossless_casts
             .iter()
@@ -314,6 +324,7 @@ impl<'a> Active<'a> {
             .chain(casts)
             .chain(divisions)
             .chain(sign_loss)
+            .chain(enum_casts)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()

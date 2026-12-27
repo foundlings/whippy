@@ -16,6 +16,14 @@ pub struct Cast {
     operand: TextRange,
     context: CastContext,
     has_macro_tokens: bool,
+    operand_kind: CastOperand,
+}
+
+#[derive(Clone, Copy)]
+enum CastOperand {
+    Path,
+    PossibleEnum,
+    Other,
 }
 
 #[derive(Clone, Copy)]
@@ -28,6 +36,18 @@ impl Cast {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let cast = ast::CastExpr::cast(node.clone())?;
+        let operand = cast.expr()?;
+        let mut ungrouped = operand.clone();
+        while let ast::Expr::ParenExpr(paren) = ungrouped {
+            ungrouped = paren.expr()?;
+        }
+        let operand_kind = if matches!(ungrouped, ast::Expr::PathExpr(_)) {
+            CastOperand::Path
+        } else if matches!(ungrouped, ast::Expr::Literal(_) | ast::Expr::CastExpr(_)) {
+            CastOperand::Other
+        } else {
+            CastOperand::PossibleEnum
+        };
         let context = if in_constant_context(node) {
             CastContext::Constant
         } else {
@@ -36,7 +56,8 @@ impl Cast {
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
-            operand: cast.expr()?.syntax().text_range(),
+            operand: operand.syntax().text_range(),
+            operand_kind,
             context,
             has_macro_tokens: node
                 .descendants()
@@ -52,6 +73,14 @@ impl Cast {
     #[must_use]
     pub fn has_macro_tokens(&self) -> bool {
         self.has_macro_tokens
+    }
+
+    pub(crate) fn has_path_operand(&self) -> bool {
+        matches!(self.operand_kind, CastOperand::Path)
+    }
+
+    pub(crate) fn may_have_enum_operand(&self) -> bool {
+        !matches!(self.operand_kind, CastOperand::Other)
     }
 
     #[must_use]

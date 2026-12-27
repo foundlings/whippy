@@ -41,7 +41,7 @@ known = Counter([
 if run.returncode != 1 or expected != known:
     raise ValueError(f"unexpected Clippy controls: {expected}")
 
-_, report, _ = scan(source)
+_, report, _ = scan(source, deny_warnings=False)
 actual = Counter((d["code"], d["line"], d["column"], d["severity"])
                  for d in report["diagnostics"] if d["code"] in lints)
 print("enum casts and severity", (expected & actual).total(), "matched",

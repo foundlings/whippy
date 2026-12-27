@@ -42,10 +42,11 @@ def reference(path, *, invocation_sites=True):
     return sites
 
 
-def scan(source):
+def scan(source, *, deny_warnings=True):
     folder = Path(tempfile.mkdtemp(prefix="live.", dir="scratch"))
     print(folder, flush=True)
     shutil.copyfile(source, folder / source.name)
+    warnings = '[lints.rust]\nwarnings = "deny"\n' if deny_warnings else ""
     (folder / "Cargo.toml").write_text(f"""
 [workspace]
 [package]
@@ -56,9 +57,7 @@ version = "0.1.0"
 name = "live"
 path = "{source.name}"
 test = false
-[lints.rust]
-warnings = "deny"
-""")
+{warnings}""")
     subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=folder, check=True)
     run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
                          stdout=subprocess.PIPE, check=False)
