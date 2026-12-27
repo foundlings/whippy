@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 690 | 51 | 0 |
+| `python3 scripts/compare-ui.py` | 693 | 48 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (built-in adjustments only) | 9 | 0 | 0 |
@@ -28,6 +28,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-numeric-fallback.py` (independent literals) | 14 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (inferred closure results) | 2 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (independent method arguments) | 2 | 0 | 0 |
+| `python3 scripts/check-numeric-fallback.py` (independent constructor fields) | 4 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (literal matches) | 6 | 0 | 0 |
 | `python3 scripts/check-module-files.py` (both layout rules across original and pinned targets) | 11 | 0 | 0 |
 | `python3 scripts/check-map-fallback.py` | 12 | 0 | 0 |
@@ -81,7 +82,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 690 occurrences at 687 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 693 occurrences at 690 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
@@ -95,7 +96,7 @@ The equal-operand comparison includes a warning, deny-level errors and a test-on
 
 The literal match row excludes one Clippy warning on a scrutinee constrained by an `i32` pattern suffix. The script checks that Whippy stays quiet there.
 
-Run `python3 scripts/check-inference.py` to see why the final numeric type alone cannot establish fallback. In `python3 scripts/check-numeric-fallback.py`, a separate constrained fixture yields five Clippy warnings and zero Whippy warnings. The closure fixture matches two inferred results and deliberately skips four Clippy warnings where the output type is fixed. The method fixture excludes four Clippy warnings involving receiver substitutions, explicit type arguments, bounds or a coupled return type. Explicit type arguments, an annotated generic result and later calls constrain those literals. Whippy reports `unknown_numeric_origin` when it cannot prove independence. The pinned UI totals and independent-literal row exclude this separate fixture.
+Run `python3 scripts/check-inference.py` to see why the final numeric type alone cannot establish fallback. In `python3 scripts/check-numeric-fallback.py`, a separate constrained fixture yields five Clippy warnings and zero Whippy warnings. The closure fixture matches two inferred results and deliberately skips four Clippy warnings where the output type is fixed. The method fixture excludes four Clippy warnings involving receiver substitutions, explicit type arguments, bounds or a coupled return type. For constructors the same script checks four independent fields and excludes seven reference warnings on aliases, explicit arguments, bounds or contextual uses. Explicit type arguments, an annotated generic result and later calls constrain those literals. Whippy reports `unknown_numeric_origin` when it cannot prove independence. The pinned UI totals and independent-literal row exclude this separate fixture.
 
 Run `python3 scripts/check-policy.py` to compare selection modes against fixed primary spans, target and module identities, multiplicities and configuration gaps. The fixture expects eight diagnostics and four gaps on a full scan, two and three with `--changed`, and seven and three with `--base`. Run `python3 scripts/check-module-files.py` to verify that an unavailable generated file produces a read diagnostic.
 

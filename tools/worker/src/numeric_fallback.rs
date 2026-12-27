@@ -4,10 +4,7 @@ use ra_ap_hir::{AsAssocItem, BuiltinType, Function, ModuleDef, PathResolution, S
 use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
-    ast::{
-        ArrayExprKind, ElseBranch, HasAttrs, HasArgList, HasGenericArgs, HasGenericParams,
-        HasTypeBounds, UnaryOp,
-    },
+    ast::{ArrayExprKind, ElseBranch, HasAttrs, HasArgList, HasGenericArgs, UnaryOp},
 };
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -81,6 +78,37 @@ fn unused_binding(sema: &Sema<'_>, stmt: &ast::LetStmt) -> Result<ast::Expr, Rea
     Ok(value)
 }
 
+fn discarded(sema: &Sema<'_>, expr: &ra_ap_syntax::SyntaxNode) -> Result<(), Reason> {
+    let parent = expr.parent().ok_or(Reason::NoNode)?;
+    if ast::ExprStmt::can_cast(parent.kind()) {
+        return Ok(());
+    }
+    let stmt = ast::LetStmt::cast(parent).ok_or(Reason::UnknownNumericOrigin)?;
+    if unused_binding(sema, &stmt)?.syntax() != expr {
+        return Err(Reason::UnknownNumericOrigin);
+    }
+    Ok(())
+}
+
+fn record_value(sema: &Sema<'_>, record: &ast::RecordExpr) -> Result<ast::Expr, Reason> {
+    discarded(sema, record.syntax())?;
+    let path = record.path().ok_or(Reason::NoNode)?;
+    let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
+    let field = crate::numeric_parameter::constructor_field(sema, &path, resolution)?;
+    let list = record.record_expr_field_list().ok_or(Reason::NoNode)?;
+    let mut fields = list.fields();
+    let written = fields.next().ok_or(Reason::NoNode)?;
+    if list.dotdot_token().is_some()
+        || fields.next().is_some()
+        || sema
+            .resolve_record_field(&written)
+            .is_none_or(|(resolved, _, _)| resolved != field)
+    {
+        return Err(Reason::UnknownNumericOrigin);
+    }
+    written.expr().ok_or(Reason::NoNode)
+}
+
 fn free_argument(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<ast::Expr, Reason> {
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
         return Err(Reason::UnknownNumericOrigin);
@@ -93,10 +121,16 @@ fn free_argument(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<ast::Expr, Rea
     {
         return Err(Reason::UnknownNumericOrigin);
     }
-    let PathResolution::Def(ModuleDef::Function(function)) =
-        sema.resolve_path(&path).ok_or(Reason::Unresolved)?
-    else {
-        return Err(Reason::UnknownNumericOrigin);
+    let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
+    let PathResolution::Def(ModuleDef::Function(function)) = resolution else {
+        discarded(sema, call.syntax())?;
+        crate::numeric_parameter::constructor_field(sema, &path, resolution)?;
+        let mut args = call.arg_list().ok_or(Reason::NoNode)?.args();
+        let argument = args.next().ok_or(Reason::NoNode)?;
+        if args.next().is_some() {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        return Ok(argument);
     };
     if function.as_assoc_item(sema.db).is_some() {
         return Err(Reason::UnknownNumericOrigin);
@@ -124,20 +158,7 @@ fn independent_argument(
     {
         return Err(Reason::UnknownNumericOrigin);
     }
-    let mut generics = declaration
-        .generic_param_list()
-        .ok_or(Reason::UnknownNumericOrigin)?
-        .generic_params();
-    let Some(ast::GenericParam::TypeParam(generic)) = generics.next() else {
-        return Err(Reason::UnknownNumericOrigin);
-    };
-    if generics.next().is_some()
-        || generic.type_bound_list().is_some()
-        || generic.default_type().is_some()
-        || declaration.where_clause().is_some()
-    {
-        return Err(Reason::UnknownNumericOrigin);
-    }
+    let generic = crate::numeric_parameter::unbounded(&declaration)?;
     let parameters = function.params_without_self(db);
     let [parameter] = parameters.as_slice() else {
         return Err(Reason::UnknownNumericOrigin);
@@ -318,6 +339,8 @@ fn literal_match(
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let value = if let Some(stmt) = node::<ast::LetStmt>(source, span) {
         unused_binding(sema, &stmt)?
+    } else if let Some(record) = node::<ast::RecordExpr>(source, span) {
+        record_value(sema, &record)?
     } else if let Some(call) = node::<ast::CallExpr>(source, span) {
         free_argument(sema, &call)?
     } else {

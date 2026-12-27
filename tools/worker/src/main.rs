@@ -30,6 +30,7 @@ mod template_cast;
 mod unsigned;
 mod inference;
 mod numeric_fallback;
+mod numeric_parameter;
 mod identity;
 mod fallback_borrow;
 mod needless_borrow;

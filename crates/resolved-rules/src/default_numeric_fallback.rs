@@ -31,6 +31,18 @@ impl NumericFallback {
             } else {
                 value
             }
+        } else if let Some(record) = ast::RecordExpr::cast(node.clone()) {
+            let parent = node.parent()?;
+            if !ast::ExprStmt::can_cast(parent.kind()) && !ast::LetStmt::can_cast(parent.kind()) {
+                return None;
+            }
+            let list = record.record_expr_field_list()?;
+            let mut fields = list.fields();
+            let first = fields.next()?;
+            if list.dotdot_token().is_some() || fields.next().is_some() {
+                return None;
+            }
+            first.expr()?
         } else {
             let list = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                 if call.generic_arg_list().is_some() {
