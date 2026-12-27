@@ -3,15 +3,16 @@ import json
 import os
 from pathlib import Path
 import shutil
-import stat
 import subprocess
 import tempfile
 
 
 ROOT = Path.cwd()
-SCANNER = ROOT / "target/release/whippy"
-WORKER = ROOT / "target/release/whippy-worker"
 ARTIFACTS = Path(tempfile.mkdtemp(prefix="cache-matrix.", dir=ROOT / "scratch"))
+
+
+SCANNER = ARTIFACTS / "whippy"
+WORKER = ARTIFACTS / "whippy-worker"
 
 
 def require(condition, message):
@@ -106,15 +107,10 @@ def check_tool_identity():
     simple_workspace(project, "tool_identity")
     cache = ARTIFACTS / "tool-cache"
     baseline = warm_pair(project, cache, "tool")
-    original = WORKER.read_bytes()
-    mode = stat.S_IMODE(WORKER.stat().st_mode)
-    try:
-        WORKER.write_bytes(original + b"\nwhippy-cache-matrix-identity\n")
-        WORKER.chmod(mode)
-        changed = changed_pair(project, cache, "tool-identity-changed")
-    finally:
-        WORKER.write_bytes(original)
-        WORKER.chmod(mode)
+    with WORKER.open("ab") as binary:
+        binary.write(b"\nwhippy-cache-matrix-identity\n")
+    changed = changed_pair(project, cache, "tool-identity-changed")
+    shutil.copy2(ROOT / "target/release/whippy-worker", WORKER)
     require(changed == baseline, "tool identity: report changed after an inert binary append")
     print("tool identity: reused identical answers, recomputed for a changed worker")
 
@@ -149,17 +145,25 @@ def check_unsupported_glob():
     make_package(project / "packages/second/nested", "glob_second", option_source())
     lock_workspace(project)
     cache = ARTIFACTS / "glob-cache"
-    baseline = warm_pair(project, cache, "glob")
+    trace = ARTIFACTS / "cargo.log"
+    proxy = ARTIFACTS / "cargo"
+    proxy.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TRACE"\nexec "$REAL_CARGO" "$@"\n')
+    proxy.chmod(0o700)
+    env = dict(CARGO=str(proxy), REAL_CARGO=shutil.which("cargo"), TRACE=str(trace))
+    baseline = warm_pair(project, cache, "glob", env)
     require(baseline["scope"]["members"] == 1, "glob: unexpected initial membership")
+    require(any(item["code"] == "clippy::unwrap_used" for item in baseline["diagnostics"]),
+            "glob: unresolved provider")
     (project / "Cargo.toml").write_text(
         '[workspace]\nmembers=["packages/*/nested"]\nresolver="3"\n'
     )
-    changed = changed_pair(project, cache, "glob-pattern-changed")
+    changed = changed_pair(project, cache, "glob-pattern-changed", env)
     require(changed["scope"]["members"] == 2, "glob: new matching member was not discovered")
-    require(
-        any(gap["kind"] == "unanswered" for gap in changed["configuration_gaps"]),
-        "glob: incomplete dependency evidence was not reported as a gap",
-    )
+    trace.write_text("")
+    repeated, _ = scan(project, cache, "glob-repeated", env)
+    require(changed == repeated, "glob: repeated scan changed")
+    require(any("metadata" in line and "--locked" in line and "--filter-platform" in line
+                for line in trace.read_text().splitlines()), "glob: cached an unsupported pattern")
     print("unsupported glob: membership was recomputed after a matching pattern change")
 
 
@@ -214,6 +218,8 @@ def check_dependency_source():
 
 
 def main():
+    for binary in (SCANNER, WORKER):
+        shutil.copy2(ROOT / "target/release" / binary.name, binary)
     require(SCANNER.is_file(), f"missing scanner binary: {SCANNER}")
     require(WORKER.is_file(), f"missing worker binary: {WORKER}")
     check_tool_identity()
