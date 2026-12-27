@@ -9,7 +9,7 @@ lint = "clippy::cast_sign_loss"
 expected = Counter(site for site in reference(source) if site.lint == lint)
 if Counter((site.line, site.column) for site in expected.elements()) != Counter([
         (9, 13), (10, 13), (12, 13), (13, 13), (14, 13),
-        (17, 13), (19, 13), (21, 13), (22, 13), (24, 13)]):
+        (17, 13), (19, 13), (21, 13), (22, 13), (24, 13), (36, 19)]):
     raise ValueError(f"unexpected driver controls {expected}")
 _, _, sites = scan(source)
 actual = Counter(site for site in sites if site.lint == lint)

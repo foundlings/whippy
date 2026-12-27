@@ -25,12 +25,13 @@ impl Access {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let index = ast::IndexExpr::cast(node.clone())?;
-        let (range_start, range_end) = match index.index()? {
-            ast::Expr::RangeExpr(range) => (
+        let (range_start, range_end) = if let ast::Expr::RangeExpr(range) = index.index()? {
+            (
                 range.start().map(|start| start.syntax().text_range()),
                 range.end().map(|end| end.syntax().text_range()),
-            ),
-            _ => (None, None),
+            )
+        } else {
+            (None, None)
         };
         Some(Self {
             range: code_range(node),

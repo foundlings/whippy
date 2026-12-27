@@ -4,7 +4,10 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 461 | 205 | 0 |
+| `python3 scripts/compare-ui.py` | 499 | 237 | 0 |
+| `python3 scripts/check-cast-widths.py` (direct casts) | 23 | 0 | 0 |
+| `python3 scripts/check-sign-loss.py` | 11 | 0 | 0 |
+| `python3 scripts/check-bounds.py` (array sites and level controls) | 14 | 0 | 0 |
 | `python3 scripts/check-lifetimes.py` | 9 | 0 | 0 |
 | `python3 scripts/check-needless-borrow.py` | 6 | 0 | 0 |
 | `python3 scripts/check-replay.py` (integer division in itoa and arrayvec) | 3 | 0 | 0 |
@@ -45,9 +48,11 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 ## Retained locations and independent replay
 
-`python3 scripts/compare-ui.py` scores 666 reference occurrences from registered Clippy names. Another 75 occurrences across seven names appear under `unscored_reference` in comparison.json. The [baseline](../corpus/control/ui-matches.json) protects 461 occurrences at 458 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores 736 reference occurrences from registered Clippy names. Another five occurrences across three names appear under `unscored_reference` in comparison.json. The [baseline](../corpus/control/ui-matches.json) protects 499 occurrences at 496 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
+
+The four additional registered lints account for 70 previously unscored positions. All 14 wrap, six precision, nine array bounds and nine of 41 sign-loss sites match. The remaining 32 sign-loss sites contribute to the missed count. The separate live width control excludes a macro operand on line 80. The bounds control substitutes an empty local macro for an unavailable auxiliary procedural macro. It compares warning and error levels by primary site, including source and group overrides.
 
 ## Inference and scan scope
 
@@ -137,6 +142,17 @@ On an M1 Max with 32 GiB RAM, run `python3 scripts/benchmark.py --binary PATH` o
 | B | Warm | 0.75 | 0.50 | 0.69 | 224657408 | 1227033 |
 
 Run `python3 scripts/check-mode-cache.py` to verify separate normal and test entries, warm graph reuse, recovery of either damaged entry and identical output with caching disabled.
+
+### Cast and array bounds cost
+
+On the same M1 Max, run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkout fb8917de with adjacent release scanner and worker binaries from A (fb8917de) and B (b1ee9a29) in order ABBAAB. Each row shows three-run medians. On this checkout the new rules added 0.12 seconds to the cold median and 0.01 seconds to the warm median. The small sample does not establish a general performance trend. All six runs agreed on findings and configuration gaps across the measured phases after excluding the changed registry and the new diagnostic severity field.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 6.37 | 7.76 | 0.99 | 1396129792 | 1350087 |
+| B | Cold | 6.49 | 7.93 | 1.00 | 1368702976 | 1350087 |
+| A | Warm | 0.76 | 0.51 | 0.69 | 241139712 | 1350087 |
+| B | Warm | 0.77 | 0.52 | 0.69 | 222445568 | 1350087 |
 
 ### Cache invalidation matrix
 

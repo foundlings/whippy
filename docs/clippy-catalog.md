@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 30 partial, 4 unsupported and 798 untracked.
+Of 832 driver lints, 0 are exact, 34 partial, 4 unsupported and 794 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -62,10 +62,10 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::cast_lossless` | allow | clippy::pedantic | partial |
 | `clippy::cast_nan_to_int` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::cast_possible_truncation` | allow | clippy::pedantic | partial |
-| `clippy::cast_possible_wrap` | allow | clippy::pedantic | untracked |
-| `clippy::cast_precision_loss` | allow | clippy::pedantic | untracked |
+| `clippy::cast_possible_wrap` | allow | clippy::pedantic | partial |
+| `clippy::cast_precision_loss` | allow | clippy::pedantic | partial |
 | `clippy::cast_ptr_alignment` | allow | clippy::pedantic | untracked |
-| `clippy::cast_sign_loss` | allow | clippy::pedantic | untracked |
+| `clippy::cast_sign_loss` | allow | clippy::pedantic | partial |
 | `clippy::cast_slice_different_sizes` | deny | clippy::correctness, clippy::default | untracked |
 | `clippy::cast_slice_from_raw_parts` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::cfg_not_test` | allow | clippy::restriction | untracked |
@@ -527,7 +527,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::option_zip_none` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::or_fun_call` | allow | clippy::nursery | untracked |
 | `clippy::or_then_unwrap` | warn | clippy::complexity, clippy::default | untracked |
-| `clippy::out_of_bounds_indexing` | deny | clippy::correctness, clippy::default | untracked |
+| `clippy::out_of_bounds_indexing` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::overly_complex_bool_expr` | allow | clippy::pedantic | untracked |
 | `clippy::owned_cow` | warn | clippy::default, clippy::style | untracked |
 | `clippy::panic` | allow | clippy::restriction | partial |

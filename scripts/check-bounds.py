@@ -119,9 +119,7 @@ def main():
             path = ROOT / "corpus" / "clippy" / "ui" / f"indexing_slicing_{name}.rs"
             text = source_without_aux_macro(path)
             expected, levels = clippy(path, text, folder)
-            known = Counter({(site[0], site[1], site[2]): count
-                             for site, count in pinned.items()})
-            compare(f"pinned {name} Clippy sites", known, expected)
+            compare(f"pinned {name} Clippy sites", pinned, expected)
             if any(level != "error" for (_, level) in levels):
                 raise ValueError(f"pinned {name} sites were not denied: {levels}")
             report, actual = whippy(path, text, folder)
@@ -144,6 +142,16 @@ fn forbidden() { let values = [0; 2]; values[2]; }
 fn correctness() { let values = [0; 2]; values[2]; }
 #[allow(clippy::restriction)]
 fn restriction() { let values = [0; 2]; values[2]; }
+struct Custom;
+impl std::ops::Index<usize> for Custom {
+    type Output = u8;
+    fn index(&self, _: usize) -> &u8 { &0 }
+}
+fn valid(runtime: usize, slice: &[u8], vector: Vec<u8>) {
+    let values = &[0u8; 2];
+    let _ = (&values[2..], &values[..2], &values[..=1]);
+    let _ = (values[runtime], slice[9], vector[9], Custom[9]);
+}
 fn main() {}
 '''
         expected, levels = clippy(level_path, level_text, folder)

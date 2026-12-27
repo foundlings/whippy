@@ -32,3 +32,6 @@ fn allowed(signed: i32, float: f64) {
 }
 
 fn main() {}
+
+const LOSS: u32 = -1i32 as u32;
+const SAFE: u32 = 1i32 as u32;
