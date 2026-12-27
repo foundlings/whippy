@@ -25,3 +25,10 @@ fn denied() {
 fn allowed() {
     let _ = std::vec![2];
 }
+
+fn shadow() {
+    let _ = vec![1];
+    macro_rules! vec { () => { 42 }; }
+    let _ = vec!();
+    let _ = std::vec![2];
+}

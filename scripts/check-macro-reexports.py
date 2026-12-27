@@ -13,7 +13,7 @@ lint = "clippy::disallowed_macros"
 expected = Counter((site.line, site.column, level) for site, level in reference_levels(source)
                    if site.lint == lint)
 pinned = Counter((line, 13, "error") for line in range(5, 12))
-pinned[21, 13, "error"] += 1
+pinned.update((line, 13, "error") for line in (21, 30, 33))
 if expected != pinned:
     raise ValueError(("Clippy controls changed", expected))
 root = Path(tempfile.mkdtemp(dir="scratch", prefix="macro-exports."))
@@ -36,7 +36,39 @@ for flags in (["--evidence"], []):
                         for fact in report["evidence"]["src/main.rs"]
                         for site in fact["answer"].get("expansion", {}).get("sites", [])
                         if site["written"] == "caller" and "macro" in site["definition"])
-        if paths["alloc::macros::vec"] != 4 or paths["core::macros::builtin::cfg"] != 3:
+        text = source.read_bytes()
+        shadow = [(text[:site["at"]["start"]].count(b"\n") + 1,
+                   site["definition"]["macro"]["path"])
+                  for fact in report["evidence"]["src/main.rs"]
+                  for site in fact["answer"].get("expansion", {}).get("sites", [])
+                  if site["written"] == "caller" and "macro" in site["definition"]
+                  and site["at"]["start"] >= text.index(b"fn shadow")]
+        if sorted(shadow) != [(30, "alloc::macros::vec"), (32, "exports::vec"),
+                              (33, "alloc::macros::vec")]:
+            raise ValueError(("incorrect lexical macro resolution", shadow))
+        if paths["alloc::macros::vec"] != 6 or paths["core::macros::builtin::cfg"] != 3:
             raise ValueError(("lost original identities", paths))
     if actual != expected or run.returncode != 1:
         raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+# Clippy applies the crate level to matches! in this control. Whippy respects
+# the user's local attributes on both written macro calls.
+levels = Path("corpus/macro-levels/main.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(levels)
+                 if s.lint == lint)
+local = Counter((line, col, level) for col in (14, 30)
+                for line, level in [(5, "warning"), (9, "error"), (17, "warning"), (19, "error")])
+baseline = Counter((line, 14, "warning") for line in (5, 9, 13, 17, 19, 21))
+baseline.update(site for site in local.elements() if site[1] == 30)
+if driver != baseline:
+    raise ValueError(("review upstream macro level behavior", driver))
+shutil.copyfile(levels, root / "src/main.rs")
+shutil.copyfile(levels.with_name("clippy.toml"), root / "clippy.toml")
+run = subprocess.run(["target/release/whippy", root, "--message-format=json"],
+                     stdout=subprocess.PIPE, check=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in json.loads(run.stdout)["diagnostics"] if d["code"] == lint)
+if observed != local or run.returncode != 1:
+    raise ValueError({"local levels missing": local - observed, "extra": observed - local})
+print("local macro levels", observed.total(), "Clippy", driver.total(),
+      "driver only", driver - observed, "Whippy only", observed - driver)
