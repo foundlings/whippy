@@ -60,6 +60,8 @@ pub enum Want {
     CopyClone,
     /// Whether a direct core conversion has identical resolved input and output types.
     IdentityConversion,
+    /// Whether removing an identity IntoIterator call preserves the receiver's use.
+    IteratorIdentity,
     /// Whether a by-value parameter, asked at its binding, is only borrowed.
     ByValue,
     /// Whether the function named here is exported and only computes a result.

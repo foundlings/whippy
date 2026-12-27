@@ -30,6 +30,7 @@ fn every_workspace_lint_and_log_family_has_an_unambiguous_status()
             "unreachable_patterns",
             "unfulfilled_lint_expectations",
             "clippy::clone_on_copy",
+            "clippy::cast_possible_truncation",
             "clippy::useless_conversion",
             "clippy::too_many_arguments",
             "clippy::needless_borrow",

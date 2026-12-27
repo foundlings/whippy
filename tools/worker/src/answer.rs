@@ -91,6 +91,7 @@ pub fn answer(
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::resolved::copy_clone(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
+        Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),
         Want::MustUseCandidate => crate::candidate::must_use_candidate(
             sema,
             source,

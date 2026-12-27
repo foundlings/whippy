@@ -68,10 +68,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
         },
     },
-    unsupported(
-        "clippy::cast_possible_truncation",
-        "No target-width and value range analysis",
-    ),
+    Lint {
+        name: "clippy::cast_possible_truncation",
+        status: Status::Partial {
+            gap: "Direct f32 and f64 casts to primitive integers and f64 to f32. Integer sources, generated casts, suggestions and MSRV configuration are unchecked",
+        },
+    },
     Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
@@ -227,7 +229,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_conversion",
         status: Status::Partial {
-            gap: "Direct core From and Into calls on equal resolved types. Other conversion traits, function item references and generated calls are missing",
+            gap: "Direct core From and Into calls on equal resolved types and redundant IntoIterator method calls. Generic IntoIterator argument analysis, other conversion traits, function item references and generated calls are missing",
         },
     },
     Lint {

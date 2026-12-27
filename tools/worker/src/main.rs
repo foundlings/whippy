@@ -18,6 +18,7 @@ mod unsigned;
 mod inference;
 mod identity;
 mod indexing;
+mod iterator_identity;
 mod subgraph;
 mod snapshot;
 mod reuse;
