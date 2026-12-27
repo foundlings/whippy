@@ -95,7 +95,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_sign_loss",
         status: Status::Partial {
-            gap: "Direct float-to-unsigned casts plus signed literals, bindings, simple constants and core abs methods cast to unsigned. Signed arithmetic and other methods, expansions and suggestions are unchecked",
+            gap: "Direct float-to-unsigned casts, signed literals and bindings, simple constants, core abs methods, primitive signed arithmetic and core integer powers. Custom operators, runtime bitwise expressions, generated expressions and suggestions are unchecked",
         },
     },
     Lint {

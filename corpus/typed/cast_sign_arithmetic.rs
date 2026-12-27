@@ -20,8 +20,12 @@ fn arithmetic(value: i32, other: i32) {
     let _ = (-5_i32 % -2_i32) as u32;
     let _ = (-5_i32 >> 1) as u32;
     let _ = value.pow(3) as u32;
+    let _ = value.saturating_pow(3) as u32;
+    let _ = value.wrapping_pow(3) as u32;
+    let _ = (2_i32).checked_pow(3).unwrap() as u32;
 
     let _ = (5_i32 % other) as u32;
+    let _ = (5_i32 % 2_i32) as u32;
     let _ = (5_i32 >> 1) as u32;
     let _ = (1_i32 + 2_i32) as u32;
     let _ = value.pow(2) as u32;
