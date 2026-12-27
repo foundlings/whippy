@@ -158,6 +158,17 @@ On the same M1 Max, run `python3 scripts/benchmark.py --binary PATH --workspace 
 | A | Warm | 0.76 | 0.51 | 0.69 | 241139712 | 1350087 |
 | B | Warm | 0.77 | 0.52 | 0.69 | 222445568 | 1350087 |
 
+### Enum casts, operand checks and module layout
+
+Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkout 7a4fac8a, with release binaries from A (7a4fac8a) and B (b8f1b049) in order ABBAAB on the same M1 Max. Three-run medians are close on this input. Warm peak RSS increased by about 9 MB. Across the six runs, JSON reports excluding registry coverage were identical within each phase, including diagnostic severity and configuration gaps.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 6.41 | 8.13 | 1.00 | 1404715008 | 1367924 |
+| B | Cold | 6.44 | 8.13 | 1.04 | 1404567552 | 1367924 |
+| A | Warm | 0.76 | 0.52 | 0.66 | 222216192 | 1367924 |
+| B | Warm | 0.76 | 0.52 | 0.67 | 231243776 | 1367924 |
+
 ### Cache invalidation matrix
 
 Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binaries available. Each fixture checks a warm semantic hit, then compares the edited report with a cache-disabled scan. The script changes a scratch copy of the worker, an environment variable, the workspace member pattern, an implicit binary target and a dependency source in separate workspaces. The glob control requires a repeated locked, host-filtered Cargo metadata call. Membership grew from one to two packages, the implicit target increased units from two to four, and the dependency edit removed the unwrap finding.
