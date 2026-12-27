@@ -57,3 +57,13 @@ fn type_parameter<T: Action>() {
 }
 
 fn main() {}
+
+fn local_calls() {
+    type Operation = fn(u8) -> u8;
+    let pointer: Operation = one;
+    let _ = Some(1).map(|value| pointer(value));
+    let stateless = |x: u8| x.wrapping_add(1);
+    let _ = Some(1).map(|value| stateless(value));
+    let subtract = |x: u8, y: u8| x.wrapping_sub(y);
+    let _ = binary(|a, b| subtract(b, a));
+}
