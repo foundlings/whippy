@@ -55,3 +55,6 @@ nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py
 nice -n 15 python3 scripts/check-resolved.py
+nice -n 15 python3 scripts/check-iterator-arguments.py
+nice -n 15 python3 scripts/check-borrow-receivers.py
+nice -n 15 python3 scripts/check-nested-lifetimes.py
