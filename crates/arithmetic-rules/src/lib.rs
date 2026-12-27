@@ -14,9 +14,23 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 #[derive(Clone, Copy)]
 enum Shape {
-    Binary { op: ArithOp, lhs: Span, rhs: Span },
-    Negation { operand: Span },
-    DivisionMethod { call: Span, receiver: Span },
+    Binary {
+        op: ArithOp,
+        lhs: Span,
+        rhs: Span,
+    },
+    Negation {
+        operand: Span,
+    },
+    DivisionMethod {
+        call: Span,
+        receiver: Span,
+    },
+    OperatorMethod {
+        receiver: Span,
+        argument: Span,
+        borrowed: bool,
+    },
 }
 
 /// One operation the lint can apply to, before any type is known.
@@ -74,31 +88,55 @@ fn covered(node: &SyntaxNode) -> bool {
     })
 }
 
+fn written_reference(mut expr: ast::Expr) -> bool {
+    while let ast::Expr::ParenExpr(paren) = expr {
+        let Some(inner) = paren.expr() else {
+            return false;
+        };
+        expr = inner;
+    }
+    matches!(expr, ast::Expr::RefExpr(_))
+}
+
 impl Operation {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             let name = call.name_ref()?;
-            if !matches!(
+            let division = matches!(
                 name.text(),
                 "saturating_div" | "wrapping_div" | "wrapping_rem" | "wrapping_rem_euclid"
-            ) || covered(node)
+            );
+            if !(division || matches!(name.text(), "add" | "add_assign" | "sub_assign"))
+                || covered(node)
                 || in_test_function(node)
             {
                 return None;
             }
             let mut args = call.arg_list()?.args();
-            let divisor = args.next()?;
+            let argument = args.next()?;
             if args.next().is_some() {
                 return None;
             }
-            return Some(Self {
-                range: divisor.syntax().text_range(),
-                shape: Shape::DivisionMethod {
-                    call: span(node),
-                    receiver: span(call.receiver()?.syntax()),
-                },
-            });
+            let receiver = call.receiver()?;
+            return if division {
+                Some(Self {
+                    range: argument.syntax().text_range(),
+                    shape: Shape::DivisionMethod {
+                        call: span(node),
+                        receiver: span(receiver.syntax()),
+                    },
+                })
+            } else {
+                Some(Self {
+                    range: node.text_range(),
+                    shape: Shape::OperatorMethod {
+                        receiver: span(receiver.syntax()),
+                        argument: span(argument.syntax()),
+                        borrowed: written_reference(receiver) || written_reference(argument),
+                    },
+                })
+            };
         }
         let shape = if let Some(bin) = ast::BinExpr::cast(node.clone()) {
             let op = operator(&bin)?;
@@ -161,6 +199,32 @@ impl Operation {
         let spans = match self.shape {
             Shape::Binary { lhs, rhs, .. } => vec![lhs, rhs],
             Shape::Negation { operand } => vec![operand],
+            Shape::OperatorMethod {
+                receiver, argument, ..
+            } => {
+                return vec![
+                    Ask {
+                        span: self.diagnostic_span(),
+                        want: Want::Definition,
+                    },
+                    Ask {
+                        span: receiver,
+                        want: Want::Type,
+                    },
+                    Ask {
+                        span: receiver,
+                        want: Want::DirectConstant,
+                    },
+                    Ask {
+                        span: receiver,
+                        want: Want::Constant,
+                    },
+                    Ask {
+                        span: argument,
+                        want: Want::Constant,
+                    },
+                ];
+            },
             Shape::DivisionMethod { call, receiver } => {
                 return vec![
                     Ask {
@@ -197,6 +261,11 @@ impl Operation {
             )
         };
         let risky = match self.shape {
+            Shape::OperatorMethod {
+                receiver,
+                argument,
+                borrowed,
+            } => operator_method(facts, self.diagnostic_span(), receiver, argument, borrowed)?,
             Shape::DivisionMethod { call, receiver } => {
                 matches!(
                     facts.definition(call),
@@ -242,6 +311,42 @@ impl Operation {
             message: "arithmetic operation that can potentially result in unexpected side-effects",
         })
     }
+}
+
+fn operator_method(
+    facts: &Facts,
+    call: Span,
+    receiver: Span,
+    argument: Span,
+    borrowed: bool,
+) -> Option<bool> {
+    if !matches!(
+        facts.definition(call)?,
+        Definition::Method {
+            owner: Owner::CoreIntegerOperator,
+            ..
+        }
+    ) {
+        return Some(false);
+    }
+    let Answer::Constant(direct) = facts.answer(receiver, Want::DirectConstant)? else {
+        return None;
+    };
+    if matches!(direct, Constant::Integer(_)) {
+        return Some(false);
+    }
+    // The impl proves the adjusted receiver is integral. An autoderef through
+    // a wrapper such as Box does not get the written integer's constant exemptions.
+    if !matches!(base(facts.type_of(receiver)?), Type::Integer(_)) {
+        return Some(true);
+    }
+    Some(
+        match (facts.constant(receiver)?, facts.constant(argument)?) {
+            (Constant::Integer(_), Constant::Integer(_)) => borrowed,
+            (Constant::Integer(0), _) | (_, Constant::Integer(0)) => false,
+            _ => true,
+        },
+    )
 }
 
 fn base(mut ty: &Type) -> &Type {
