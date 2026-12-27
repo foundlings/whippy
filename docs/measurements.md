@@ -27,3 +27,9 @@ The graph store has two replaceable slots of up to 64 MiB each. A collision requ
 A hit still loads the project. The key includes the worker binary, supplied metadata, selected packages, toolchain settings, environment, requests, mode and sorted paths and text in the loaded virtual filesystem. This deliberately misses on unrelated edits or environment differences. Only a digest of environment variables is used. Truncated or mismatched answers require fresh inference. The cache assumes a trusted local directory. It provides no protection against another writer with access to that directory.
 
 For a checkout with a known changed-file diagnostic, run `nice -n 15 python3 scripts/measure-reuse.py PATH --changed BASE --control clippy::unwrap_used` with the expected code. The script keeps local reports under scratch, requires the positive control on both runs and checks equality.
+
+## Clippy inventory
+
+The [driver catalog](clippy-catalog.md) measures breadth separately from the UI suite. Generate it with `python3 scripts/clippy_catalog.py > docs/clippy-catalog.md` after regenerating lint status. Check it with `python3 scripts/clippy_catalog.py --check`. The script reads the pinned driver's `-W help`, preserves overlapping groups and converts the diagnostic spelling from hyphens to underscores. The driver lists the group `clippy::default`. Group aliases are outside this inventory.
+
+The table uses the existing generated coverage registry. Its smaller population cannot detect missing driver entries by itself. The gate adds two local driver queries and a text comparison without building an inspected crate. Run `python3 -m unittest discover -s scripts -p test_clippy_catalog.py` for independent readback and malformed input controls. A matching catalog proves the inventory only. It cannot establish diagnostic parity or distinguish silent changes to lint behavior.

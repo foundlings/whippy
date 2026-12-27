@@ -47,7 +47,7 @@ whippy --lint-status
 
 ## Coverage and limits
 
-Whippy checks selected casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
+Whippy checks selected casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [full Clippy inventory](docs/clippy-catalog.md), the [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
 
 Whippy also reports E0063 for some direct record initializers with missing fields. This compiler diagnostic is separate from configurable lints. Updates with a base expression, conditional fields and generated expressions are outside this check.
 
