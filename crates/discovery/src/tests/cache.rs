@@ -184,7 +184,7 @@ fn a_stored_graph_serves_a_later_process_until_an_input_changes()
 
 #[test]
 fn metadata_paths_are_bounded_across_workspaces() {
-    let paths = (0..100)
+    let paths = (0_usize..100_usize)
         .map(|index| crate::store::file(Path::new("cache"), Path::new(&index.to_string())))
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(paths.len(), 2);

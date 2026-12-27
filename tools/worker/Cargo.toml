@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+tempfile = "3"
 cargo_metadata = "0.23"
 anyhow = "1"
 ra_ap_load-cargo = "=0.0.373"
@@ -28,4 +29,3 @@ whippy-evidence = { path = "../../crates/evidence" }
 
 [dev-dependencies]
 whippy-arithmetic-rules = { path = "../../crates/arithmetic-rules" }
-tempfile = "3"

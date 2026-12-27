@@ -4,7 +4,7 @@ The goal is type-aware Rust diagnostics and macro expansion without compiling in
 
 Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
 
-The scanner joins syntax, package policy and evidence by unit and source range. The worker loads a project per mode and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata, never lint verdicts. Test on a fresh clone with sh scripts/gate.sh.
+The scanner joins syntax, package policy and evidence by unit and source range. The worker loads a project per mode and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata and semantic evidence. The scanner applies lint policy on every run. Test on a fresh clone with sh scripts/gate.sh.
 
 The location-only typed control can collapse duplicate sites. The UI comparison rejects any extra Clippy site and guards the 181-site floor. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
 
@@ -15,3 +15,5 @@ Changed mode follows reverse local path dependencies and compares previous Clipp
 The wildcard rule uses resolved enum variants. Run python3 scripts/check-lint.py wildcard_enum_match_arm and python3 scripts/compare-ui.py. The three direct sites match and UI now scores 181 found, 485 missed, zero extra. Guarded catch-alls and more complex patterns remain partial.
 
 The changed-types control also pins E0063 at a direct initializer in an unchanged dependent and a pending needless_pass_by_value on a plain async function. The struct update and fulfilled synchronous expectation stay quiet. These are partial checks, with no general compiler error recovery or generated item support.
+
+Run scripts/check-cache.py for fresh, reused, provider-edited, damaged and disabled caches. The worker reuses a batch only with matching project, requests and loaded text. Review cold selection costs separately from warm inference savings.

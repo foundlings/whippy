@@ -53,7 +53,7 @@ Whippy also reports E0063 for some direct record initializers with missing field
 
 Clippy runs with the compiler. Whippy uses an independent project model and can miss target-specific features, generated code and type information. It does not run build scripts or procedural macros, borrow-check the program or prove it builds. No rule has full parity yet. **Keep running Clippy.**
 
-Cargo may update local caches. Whippy caches resolved metadata under `$XDG_CACHE_HOME/whippy` or `~/.cache/whippy`. Set `WHIPPY_CACHE_DIR` to a directory you control or an empty string to disable disk reuse. Treat metadata as private to your machine.
+Cargo may update local caches. Whippy caches resolved metadata and semantic answers under `$XDG_CACHE_HOME/whippy` or `~/.cache/whippy`. Set `WHIPPY_CACHE_DIR` to a directory you control or an empty string to disable disk reuse. Treat this directory as private. Answers may contain source paths and expansion details. New entries occupy at most 160 MiB, excluding temporary writes and older cache formats. See [cache measurements](docs/measurements.md).
 
 ## License
 

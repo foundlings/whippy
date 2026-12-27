@@ -15,3 +15,13 @@ UI scores use pinned Clippy stderr for selected names and preserve duplicate pri
 `python3 scripts/check-lint.py needless_pass_by_value match_same_arms must_use_candidate large_enum_variant collapsible_if dropping_copy_types too_many_arguments` checks selected locations in synthetic packages. `python3 scripts/check-changed-types.py` compares affected enum diagnostics to Clippy. It also checks an untouched dependent, configuration changes, E0063 and an unmet expectation.
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
+
+## Disk reuse
+
+Run `nice -n 15 python3 scripts/check-cache.py` after building. It creates a standalone project, verifies an Option unwrap, compares cold and warm reports, edits the provider to return a custom type and checks damaged and disabled caches. For a larger project, run the same command line twice with the same environment and an initially empty cache directory. Compare JSON and look for `semantic cache hit` in the second trace.
+
+The graph store has two replaceable slots of up to 64 MiB each. A collision requires a fresh graph when workspace identity differs. The worker stores one normal and one test batch of up to 16 MiB each. Oversized batches are skipped. Older files and temporary writes are outside these limits.
+
+A hit still loads the project. The key includes the worker binary, supplied metadata, selected packages, toolchain settings, environment, requests, mode and sorted paths and text in the loaded virtual filesystem. This deliberately misses on unrelated edits or environment differences. Only a digest of environment variables is used. Truncated or mismatched answers require fresh inference. The cache assumes a trusted local directory. It provides no protection against another writer with access to that directory.
+
+For a checkout with a known changed-file diagnostic, run `nice -n 15 python3 scripts/measure-reuse.py PATH --changed BASE --control clippy::unwrap_used` with the expected code. The script keeps local reports under scratch, requires the positive control on both runs and checks equality.

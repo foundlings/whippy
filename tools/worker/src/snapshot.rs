@@ -1,3 +1,4 @@
+use std::io::Write;
 use std::{collections::BTreeMap, path::Path};
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
@@ -30,9 +31,15 @@ pub struct Snapshot {
     project: ProjectWorkspace,
     environment: rustc_hash::FxHashMap<String, Option<String>>,
     mode: Mode,
+    seed: Option<crate::reuse::Seed>,
 }
 
 impl Snapshot {
+    pub fn with_cache(mut self, graph: &[u8], names: &[String]) -> anyhow::Result<Self> {
+        self.seed = crate::reuse::Seed::new(graph, names, &self.project)?;
+        Ok(self)
+    }
+
     pub fn load(root: &Path, members: &[String]) -> anyhow::Result<Self> {
         Self::configured(root, members, None)
     }
@@ -81,6 +88,7 @@ impl Snapshot {
             project,
             environment: cargo.extra_env,
             mode: Mode::Normal,
+            seed: None,
         })
     }
 
@@ -165,6 +173,7 @@ impl Snapshot {
         threads: usize,
     ) -> anyhow::Result<Vec<Response>> {
         let start = std::time::Instant::now();
+        let mut seed = self.seed.take();
         let mut reach = None;
         let mut replies = queries.iter().map(|_| None).collect::<Vec<_>>();
         for mode in [Mode::Normal, Mode::Test] {
@@ -181,10 +190,37 @@ impl Snapshot {
                 continue;
             }
             self.enter(mode)?;
-            let reach = &*reach.get_or_insert_with(|| self.reach(queries.iter()));
-            let work = packages.into_values().collect::<Vec<_>>();
-            crate::trace::phase(start, "crate graph and reachability ready");
-            for (index, reply) in crate::parallel::answer(self.view(), reach, &work, threads) {
+            let batch = seed
+                .as_mut()
+                .map(|seed| seed.batch(self.view(), queries, mode))
+                .transpose()?;
+            let hit = match &batch {
+                Some(entry) => match entry.read() {
+                    Ok(value) => value,
+                    Err(error) => {
+                        writeln!(std::io::stderr(), "semantic cache read failed {error}")?;
+                        None
+                    },
+                },
+                None => None,
+            };
+            let answers = if let Some(cached) = hit {
+                crate::trace::phase(start, "semantic cache hit");
+                cached
+            } else {
+                let reach = &*reach.get_or_insert_with(|| self.reach(queries.iter()));
+                let work = packages.into_values().collect::<Vec<_>>();
+                crate::trace::phase(start, "crate graph and reachability ready");
+                let answers = crate::parallel::answer(self.view(), reach, &work, threads);
+                if let Some(entry) = batch
+                    && answers.len() == work.iter().map(Vec::len).sum::<usize>()
+                    && let Err(error) = entry.write(&answers)
+                {
+                    writeln!(std::io::stderr(), "semantic cache write failed {error}")?;
+                }
+                answers
+            };
+            for (index, reply) in answers {
                 if let Some(slot) = replies.get_mut(index) {
                     *slot = Some(reply);
                 }

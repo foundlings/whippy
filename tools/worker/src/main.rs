@@ -17,6 +17,7 @@ mod types;
 mod inference;
 mod subgraph;
 mod snapshot;
+mod reuse;
 use std::{
     io::{self, BufRead, Write},
     path::Path,
@@ -100,7 +101,7 @@ fn serve(
         let mut data = Vec::new();
         input.read_until(b'\n', &mut data)?;
         let graph = serde_json::from_slice(&data)?;
-        snapshot::Snapshot::configured(root, names, Some(graph))?
+        snapshot::Snapshot::configured(root, names, Some(graph))?.with_cache(&data, names)?
     } else {
         snapshot::Snapshot::load(root, members)?
     };

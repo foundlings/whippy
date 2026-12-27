@@ -1,0 +1,131 @@
+//! One replaceable batch per mode. No inference database survives a scan.
+use std::{
+    fs,
+    io::{self, Read, Write},
+    path::PathBuf,
+};
+use ra_ap_base_db::SourceDatabase;
+use ra_ap_project_model::ProjectWorkspace;
+use whippy_evidence::{Mode, Query, Response};
+
+const LIMIT: u64 = 16 * 1024 * 1024;
+
+pub struct Seed {
+    directory: PathBuf,
+    hash: blake3::Hasher,
+}
+
+fn part(hash: &mut blake3::Hasher, value: &[u8]) {
+    hash.update(&value.len().to_le_bytes());
+    hash.update(value);
+}
+
+impl Seed {
+    pub fn new(
+        graph: &[u8],
+        members: &[String],
+        project: &ProjectWorkspace,
+    ) -> anyhow::Result<Option<Self>> {
+        let Some(dir) = std::env::var_os("WHIPPY_ANSWER_DIR").filter(|v| !v.is_empty()) else {
+            return Ok(None);
+        };
+        let mut hash = blake3::Hasher::new();
+        hash.update_reader(fs::File::open(std::env::current_exe()?)?)?;
+        part(&mut hash, graph);
+        part(&mut hash, &serde_json::to_vec(members)?);
+        part(
+            &mut hash,
+            format!(
+                "{:?} {:?} {:?}",
+                project.toolchain, project.target, project.rustc_cfg
+            )
+            .as_bytes(),
+        );
+        let mut environment = std::env::vars_os().collect::<Vec<_>>();
+        environment.sort();
+        for (name, value) in environment {
+            part(&mut hash, name.as_encoded_bytes());
+            part(&mut hash, value.as_encoded_bytes());
+        }
+        Ok(Some(Self {
+            directory: dir.into(),
+            hash,
+        }))
+    }
+
+    pub fn batch(
+        &mut self,
+        view: crate::view::View<'_>,
+        queries: &[Query],
+        mode: Mode,
+    ) -> anyhow::Result<Batch> {
+        // Test reachability may use the preceding normal snapshot. Chain both.
+        part(&mut self.hash, view.root.as_str().as_bytes());
+        serde_json::to_writer(&mut self.hash, queries)?;
+        let mut files = view.vfs.iter().collect::<Vec<_>>();
+        files.sort_unstable_by(|a, b| a.1.cmp(b.1));
+        for (id, path) in files {
+            part(&mut self.hash, path.to_string().as_bytes());
+            part(
+                &mut self.hash,
+                view.db.file_text(id).text(view.db).as_bytes(),
+            );
+        }
+        let name = match mode {
+            Mode::Normal => "normal.answers",
+            Mode::Test => "test.answers",
+        };
+        part(&mut self.hash, name.as_bytes());
+        Ok(Batch {
+            path: self.directory.join(name),
+            key: self.hash.finalize(),
+        })
+    }
+}
+
+pub struct Batch {
+    path: PathBuf,
+    key: blake3::Hash,
+}
+
+impl Batch {
+    pub fn read(&self) -> anyhow::Result<Option<Vec<(usize, Response)>>> {
+        let file = match fs::File::open(&self.path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let mut bytes = Vec::new();
+        file.take(LIMIT).read_to_end(&mut bytes)?;
+        let Some((tag, body)) = bytes.split_at_checked(32) else {
+            return Ok(None);
+        };
+        if tag != blake3::keyed_hash(self.key.as_bytes(), body).as_bytes() {
+            return Ok(None);
+        }
+        Ok(Some(serde_json::from_slice(body)?))
+    }
+
+    pub fn write(&self, answers: &[(usize, Response)]) -> anyhow::Result<()> {
+        if answers
+            .iter()
+            .any(|(_, reply)| matches!(reply, Response::Unavailable { .. }))
+        {
+            return Ok(());
+        }
+        let bytes = serde_json::to_vec(answers)?;
+        if u64::try_from(bytes.len())? > LIMIT.saturating_sub(32) {
+            return Ok(());
+        }
+        let dir = self
+            .path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("missing cache directory"))?;
+        fs::create_dir_all(dir)?;
+        let mut file = tempfile::NamedTempFile::new_in(dir)?;
+        file.write_all(blake3::keyed_hash(self.key.as_bytes(), &bytes).as_bytes())?;
+        file.write_all(&bytes)?;
+        file.persist(&self.path)?;
+        Ok(())
+    }
+}

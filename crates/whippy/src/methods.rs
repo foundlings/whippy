@@ -131,6 +131,10 @@ pub fn collect<'a>(
         serde_json::to_vec(resolved.as_ref()).map_err(whippy_evidence_client::Error::Json)?;
     let replies = whippy_evidence_client::observe_resolved(
         Command::new(&executable)
+            .env(
+                "WHIPPY_ANSWER_DIR",
+                whippy_discovery::store::user_directory().unwrap_or_default(),
+            )
             .arg(root)
             .arg("--graph")
             .args(&members),

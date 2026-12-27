@@ -80,8 +80,10 @@ pub(crate) fn toolchain(root: &Path) -> io::Result<String> {
 }
 
 pub(crate) fn file(directory: &Path, root: &Path) -> PathBuf {
-    let name = blake3::hash(root.as_os_str().as_encoded_bytes()).to_hex();
-    directory.join(format!("{name}.json"))
+    // A slot collision only costs a miss. GraphCache validates workspace_root.
+    let digest = blake3::hash(root.as_os_str().as_encoded_bytes());
+    let slot = digest.as_bytes().first().copied().unwrap_or(0) & 1;
+    directory.join(format!("graph-{slot}.json"))
 }
 
 /// What the store holds for a workspace.
@@ -113,6 +115,9 @@ pub(crate) fn write(
         path: path.clone(),
         source,
     })?;
+    if data.len() > 64 * 1024 * 1024 {
+        return Ok(());
+    }
     let partial = path.with_extension(format!("{}.partial", std::process::id()));
     fs::create_dir_all(directory)
         .and_then(|()| fs::write(&partial, data))
