@@ -53,14 +53,13 @@ impl Seed {
         }))
     }
 
-    pub fn batch(
-        &mut self,
+    /// Both modes use the same loaded files and the same ordered requests.
+    pub fn fingerprint(
+        mut self,
         view: crate::view::View<'_>,
         queries: &[Query],
-        mode: Mode,
-    ) -> anyhow::Result<Batch> {
+    ) -> anyhow::Result<Fingerprint> {
         let start = std::time::Instant::now();
-        // Test reachability may use the preceding normal snapshot. Chain both.
         part(&mut self.hash, view.root.as_str().as_bytes());
         serde_json::to_writer(&mut self.hash, queries)?;
         let mut files = view.vfs.iter().collect::<Vec<_>>();
@@ -72,16 +71,30 @@ impl Seed {
                 view.db.file_text(id).text(view.db).as_bytes(),
             );
         }
+        let fingerprint = Fingerprint {
+            directory: self.directory,
+            key: self.hash.finalize(),
+        };
         crate::trace::phase(start, "semantic cache fingerprint");
+        Ok(fingerprint)
+    }
+}
+
+pub struct Fingerprint {
+    directory: PathBuf,
+    key: blake3::Hash,
+}
+
+impl Fingerprint {
+    pub fn batch(&self, mode: Mode) -> Batch {
         let name = match mode {
             Mode::Normal => "normal.answers",
             Mode::Test => "test.answers",
         };
-        part(&mut self.hash, name.as_bytes());
-        Ok(Batch {
+        Batch {
             path: self.directory.join(name),
-            key: self.hash.finalize(),
-        })
+            key: blake3::keyed_hash(self.key.as_bytes(), name.as_bytes()),
+        }
     }
 }
 

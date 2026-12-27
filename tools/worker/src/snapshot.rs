@@ -188,7 +188,12 @@ impl Snapshot {
         threads: usize,
     ) -> anyhow::Result<Vec<Response>> {
         let start = std::time::Instant::now();
-        let mut seed = self.seed.take();
+        let fingerprint = self
+            .seed
+            .take()
+            .filter(|_| !queries.is_empty())
+            .map(|seed| seed.fingerprint(self.view(), queries))
+            .transpose()?;
         let mut reach = None;
         let mut replies = queries.iter().map(|_| None).collect::<Vec<_>>();
         for mode in [Mode::Normal, Mode::Test] {
@@ -204,11 +209,9 @@ impl Snapshot {
             if packages.is_empty() {
                 continue;
             }
-            self.enter(mode);
-            let batch = seed
-                .as_mut()
-                .map(|seed| seed.batch(self.view(), queries, mode))
-                .transpose()?;
+            let batch = fingerprint
+                .as_ref()
+                .map(|fingerprint| fingerprint.batch(mode));
             let hit = match &batch {
                 Some(entry) => match entry.read() {
                     Ok(value) => value,
@@ -223,6 +226,7 @@ impl Snapshot {
                 crate::trace::phase(start, "semantic cache hit");
                 cached
             } else {
+                self.enter(mode);
                 let reach = &*reach.get_or_insert_with(|| self.reach(queries.iter()));
                 let work = packages.into_values().collect::<Vec<_>>();
                 crate::trace::phase(start, "crate graph and reachability ready");
