@@ -93,7 +93,7 @@ impl View<'_> {
             Some((_, FileExcluded::Yes)) => return Err(Gap::Excluded),
             None => return Err(Gap::Missing),
         };
-        let module = crate::trace::step(crate::trace::Step::ModuleLookup, || {
+        crate::trace::step(crate::trace::Step::ModuleLookup, || {
             let mut modules = sema.file_to_module_defs(file);
             let Some(module) = modules.next() else {
                 return Err(Gap::Detached);
