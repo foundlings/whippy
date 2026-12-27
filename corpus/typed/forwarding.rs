@@ -48,4 +48,12 @@ fn denied() {
     let _ = Some(1).map(|value| one(value));
 }
 
+trait Action {
+    fn run();
+}
+fn static_value<T: 'static>(_: T) {}
+fn type_parameter<T: Action>() {
+    static_value(|| T::run());
+}
+
 fn main() {}

@@ -1,0 +1,118 @@
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Want};
+
+pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::redundant_closure",
+    groups: &["clippy::style", "clippy::all"],
+    default: whippy_levels::Level::Warn,
+};
+
+#[derive(Clone, Copy)]
+pub struct Forwarding {
+    pub range: TextRange,
+    closure: TextRange,
+}
+
+fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
+    while let ast::Expr::ParenExpr(group) = expression {
+        expression = group.expr()?;
+    }
+    Some(expression)
+}
+
+fn forwards(parameter: &ast::Param, argument: ast::Expr) -> Option<()> {
+    if parameter
+        .ty()
+        .is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)))
+    {
+        return None;
+    }
+    let ast::Pat::IdentPat(binding) = parameter.pat()? else {
+        return None;
+    };
+    if binding.ref_token().is_some() || binding.mut_token().is_some() || binding.pat().is_some() {
+        return None;
+    }
+    let ast::Expr::PathExpr(argument) = ungroup(argument)? else {
+        return None;
+    };
+    let path = argument.path()?;
+    if path.qualifier().is_some() {
+        return None;
+    }
+    (path.segment()?.name_ref()?.text() == binding.name()?.text()).then_some(())
+}
+
+impl Forwarding {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let closure = ast::ClosureExpr::cast(node.clone())?;
+        if closure.ret_type().is_some()
+            || closure.for_binder().is_some()
+            || closure.async_token().is_some()
+            || closure.gen_token().is_some()
+            || closure.const_token().is_some()
+            || closure.static_token().is_some()
+        {
+            return None;
+        }
+        let mut argument = node.clone();
+        while let Some(group) = argument
+            .parent()
+            .filter(|node| ast::ParenExpr::can_cast(node.kind()))
+        {
+            argument = group;
+        }
+        let arguments = ast::ArgList::cast(argument.parent()?)?;
+        let outer = arguments.syntax().parent()?;
+        if !ast::CallExpr::can_cast(outer.kind()) && !ast::MethodCallExpr::can_cast(outer.kind()) {
+            return None;
+        }
+
+        let ast::Expr::CallExpr(call) = ungroup(closure.body()?)? else {
+            return None;
+        };
+        if !matches!(ungroup(call.expr()?)?, ast::Expr::PathExpr(_))
+            || call
+                .syntax()
+                .descendants()
+                .any(|node| ast::MacroCall::can_cast(node.kind()))
+        {
+            return None;
+        }
+        let parameters = closure.param_list()?;
+        let forwarded = call.arg_list()?;
+        if parameters.params().count() != forwarded.args().count()
+            || !parameters
+                .params()
+                .zip(forwarded.args())
+                .all(|(parameter, argument)| forwards(&parameter, argument).is_some())
+        {
+            return None;
+        }
+
+        Some(Self {
+            range: crate::code_range(&argument),
+            closure: node.text_range(),
+        })
+    }
+
+    #[must_use]
+    pub fn question(self) -> Ask {
+        crate::ask(self.closure, Want::ForwardingClosure)
+    }
+
+    #[must_use]
+    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+        let asked = self.question();
+        facts.holds(asked.span, asked.want).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "redundant closure",
+        })
+    }
+}

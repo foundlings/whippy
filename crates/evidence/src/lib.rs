@@ -64,6 +64,7 @@ pub enum Want {
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
+    ForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
     AssertionDivisions,

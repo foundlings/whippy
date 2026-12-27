@@ -10,6 +10,7 @@ mod cast_sign;
 mod same_arms;
 mod wildcard;
 mod definition;
+mod forwarding;
 mod enum_cast;
 mod expansion;
 mod listed;

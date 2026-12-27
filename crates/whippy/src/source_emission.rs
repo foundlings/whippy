@@ -604,6 +604,7 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|cloning| whippy_resolved_rules::clone_on_copy::check(*cloning, facts)),
         )
+        .chain(file.forwarding.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.borrow_arguments
                 .iter()

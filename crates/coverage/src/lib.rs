@@ -256,10 +256,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Direct invocations only. Test exemptions follow the compilation mode",
         },
     },
-    unsupported(
-        "clippy::redundant_closure",
-        "Call forwarding and adjustments are not checked",
-    ),
+    Lint {
+        name: "clippy::redundant_closure",
+        status: Status::Partial {
+            gap: "Direct call arguments forwarding unchanged parameters to safe written functions and tuple constructors with lifetime-independent types. Stored closures, local callable state, receiver forwarding, expansions and suggestions are unchecked",
+        },
+    },
     unsupported(
         "clippy::redundant_closure_for_method_calls",
         "No method forwarding analysis",
