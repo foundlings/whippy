@@ -50,6 +50,8 @@ pub enum Want {
     DirectConstant,
     /// Bounds of the two operands of a fixed-width unsigned binary expression.
     UnsignedOperands,
+    /// Whether a cast operand is a written integer expression without reduction.
+    DirectIntegerCastOperand,
     /// What a macro invocation and everything inside its expansion invoke.
     Expansion,
     /// Which listed path a method call or a path resolves to.

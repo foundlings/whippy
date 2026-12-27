@@ -117,6 +117,7 @@ pub fn answer(
         Want::Wildcard => crate::wildcard::of(sema, source, ask.span),
         Want::SameArms => crate::same_arms::of(sema, source, ask.span),
         Want::ByValue => crate::consumption::needless(sema, source, ask.span),
+        Want::DirectIntegerCastOperand => crate::cast_operand::of(sema, source, ask.span),
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),
         Want::Indexing => crate::indexing::of(sema, source, ask.span),
         Want::DirectConstant => node::<ast::Expr>(source, ask.span)

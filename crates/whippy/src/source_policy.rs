@@ -180,18 +180,27 @@ impl Active<'_> {
                         .is_some_and(|(range, lint)| self.enabled(range, lint))
             })
             .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
-        let lossless = file
-            .lossless_casts
+        let casts = file.lossless_casts.iter().flat_map(|cast| {
+            use whippy_resolved_rules::{cast_lossless, cast_possible_truncation};
+            let truncation = every || self.enabled(cast.range, &cast_possible_truncation::LINT);
+            let types = truncation || self.enabled(cast.range, &cast_lossless::LINT);
+            types
+                .then(|| cast.asks())
+                .into_iter()
+                .flatten()
+                .chain(truncation.then(|| cast_possible_truncation::operand_question(cast)))
+        });
+        let divisions = file
+            .divisions
             .iter()
-            .filter(|cast| {
+            .filter(|division| {
                 every
-                    || self.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
                     || self.enabled(
-                        cast.range,
-                        &whippy_resolved_rules::cast_possible_truncation::LINT,
+                        division.range,
+                        &whippy_resolved_rules::integer_division::LINT,
                     )
             })
-            .flat_map(whippy_resolved_rules::cast_lossless::Cast::asks);
+            .flat_map(whippy_resolved_rules::integer_division::Division::asks);
         let operations = file
             .arithmetic
             .iter()
@@ -314,7 +323,8 @@ impl Active<'_> {
             .chain(invocations)
             .chain(imports)
             .chain(operations)
-            .chain(lossless)
+            .chain(casts)
+            .chain(divisions)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()
     }
@@ -987,6 +997,14 @@ fn resolved_candidates(
                     .then(|| whippy_resolved_rules::cast_possible_truncation::check(cast, facts))
                     .flatten(),
                 )
+        }))
+        .chain(file.divisions.iter().filter_map(|division| {
+            item.enabled(
+                division.range,
+                &whippy_resolved_rules::integer_division::LINT,
+            )
+            .then(|| division.check(facts))
+            .flatten()
         }))
         .chain(whippy_arithmetic_rules::Operation::checks(
             file.arithmetic.iter().filter(|operation| {

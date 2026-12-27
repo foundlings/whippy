@@ -71,7 +71,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_possible_truncation",
         status: Status::Partial {
-            gap: "Direct f32 and f64 casts to primitive integers and f64 to f32, including invoked local same-file macro templates with definition spans. Integer sources, external and procedural macros, generated tokens without source spans, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
+            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing including invoked local same-file macro templates. Constant contexts, integer reductions, enum sources, generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
         },
     },
     Lint {
@@ -126,10 +126,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Direct array, slice and Vec access under default settings, plus source-written local ADTs with applicable inherent get returning Option. External ADTs, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
         },
     },
-    unsupported(
-        "clippy::integer_division",
-        "Division operand types are not checked",
-    ),
+    Lint {
+        name: "clippy::integer_division",
+        status: Status::Partial {
+            gap: "Direct written division for primitive integers and standard NonZero divisors, including references. Assignments, macros and custom overloads are unchecked",
+        },
+    },
     Lint {
         name: "clippy::large_enum_variant",
         status: Status::Partial {

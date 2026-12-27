@@ -7,6 +7,7 @@ use crate::diagnostic::Position;
 
 pub struct File {
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
+    pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
@@ -41,6 +42,7 @@ impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut lossless_casts = Vec::new();
+        let mut divisions = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut template_casts = false;
@@ -92,6 +94,9 @@ impl Extract for File {
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
+                    divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
+                        node,
+                    ));
                     operations
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
@@ -141,6 +146,7 @@ impl Extract for File {
         }
         Self {
             lossless_casts,
+            divisions,
             arithmetic: operations,
             calls,
             template_casts,

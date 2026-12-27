@@ -1,0 +1,29 @@
+"""Compare supported direct integer divisions with Clippy primary sites."""
+from collections import Counter
+from pathlib import Path
+
+from live import reference, scan
+
+lint = "clippy::integer_division"
+
+controls = Path("corpus/typed/integer_division.rs")
+control_expected = Counter(site for site in reference(controls) if site.lint == lint)
+control_known = Counter((line, 13) for line in (6, 7, 8, 9, 10))
+control_known[(11, 20)] = 1
+if Counter((site.line, site.column) for site in control_expected.elements()) != control_known:
+    raise ValueError(f"unexpected synthetic Clippy controls: {control_expected}")
+
+pinned = Path("corpus/clippy/ui/integer_division.rs")
+pinned_expected = Counter(site for site in reference(pinned) if site.lint == lint)
+pinned_known = Counter((line, 13) for line in (9, 12, 15, 21))
+if Counter((site.line, site.column) for site in pinned_expected.elements()) != pinned_known:
+    raise ValueError(f"unexpected pinned Clippy controls: {pinned_expected}")
+
+for source, expected in ((controls, control_expected), (pinned, pinned_expected)):
+    _, _, sites = scan(source)
+    actual = Counter(site for site in sites if site.lint == lint)
+    print(source.name, (expected & actual).total(), "matched",
+          (expected - actual).total(), "missed", (actual - expected).total(), "extra")
+    if actual != expected:
+        raise ValueError({"source": str(source), "missed": expected - actual,
+                          "extra": actual - expected})
