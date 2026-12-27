@@ -67,26 +67,42 @@ pub struct Declared<'a> {
 /// The names declared in changed files and every type that holds one of them.
 #[must_use]
 pub fn grown<'a>(changed: &[Declared<'a>], all: &[Declared<'a>]) -> BTreeSet<&'a str> {
+    grown_with_work(changed, all, || {}, |_| {})
+}
+
+fn grown_with_work<'a>(
+    changed: &[Declared<'a>],
+    all: &[Declared<'a>],
+    mut visit_declaration: impl FnMut(),
+    mut expand: impl FnMut(&'a str),
+) -> BTreeSet<&'a str> {
     let mut names = changed
         .iter()
         .flat_map(|file| file.declarations)
         .map(|declaration| declaration.name.as_str())
         .collect::<BTreeSet<_>>();
+    for &name in &names {
+        expand(name);
+    }
     loop {
-        let found = all
-            .iter()
-            .flat_map(|file| {
-                file.declarations
-                    .iter()
-                    .filter(|declaration| !names.contains(declaration.name.as_str()))
-                    .filter(|declaration| declaration.holds_any(file.renames, &names))
-            })
-            .map(|declaration| declaration.name.as_str())
-            .collect::<Vec<_>>();
+        let mut found = Vec::new();
+        for file in all {
+            for declaration in file.declarations {
+                visit_declaration();
+                let name = declaration.name.as_str();
+                if !names.contains(name) && declaration.holds_any(file.renames, &names) {
+                    found.push(name);
+                }
+            }
+        }
         if found.is_empty() {
             return names;
         }
-        names.extend(found);
+        for name in found {
+            if names.insert(name) {
+                expand(name);
+            }
+        }
     }
 }
 
