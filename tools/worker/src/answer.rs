@@ -91,6 +91,7 @@ pub fn answer(
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::resolved::copy_clone(sema, source, ask.span),
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
+        Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
