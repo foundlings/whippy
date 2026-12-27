@@ -231,7 +231,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_pass_by_value",
         status: Status::Partial {
-            gap: "Parameters of free functions and inherent methods bound by a plain name, including direct shared borrows in single-argument standard dbg! calls. Generic parameters with any trait bound, impl Trait and patterns are missed",
+            gap: "Parameters of free functions and inherent methods bound by a plain name, including direct shared borrows in single-argument standard dbg! calls. Named generics with plain inline trait bounds check whether shared references satisfy all bounds. Trait arguments, separate where bounds, impl Trait and patterns remain incomplete",
         },
     },
     unsupported(
