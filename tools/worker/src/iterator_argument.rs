@@ -12,7 +12,10 @@ use whippy_evidence::Reason;
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
-fn receiving_parameter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<(Function, usize)> {
+fn receiving_parameter(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+) -> Option<(Function, usize, Option<ast::GenericArgList>)> {
     let mut argument = call.syntax().clone();
     while let Some(parent) = argument
         .parent()
@@ -27,7 +30,7 @@ fn receiving_parameter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<(F
         if method.generic_arg_list().is_some() {
             return None;
         }
-        return Some((sema.resolve_method_call(&method)?, index));
+        return Some((sema.resolve_method_call(&method)?, index, None));
     }
     let ast::Expr::CallExpr(function) = parent else {
         return None;
@@ -36,21 +39,21 @@ fn receiving_parameter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<(F
         return None;
     };
     let path = callee.path()?;
-    if path
-        .syntax()
-        .descendants()
-        .any(|node| ast::GenericArgList::can_cast(node.kind()))
-    {
+    if path.qualifier().is_some_and(|q| {
+        q.syntax()
+            .descendants()
+            .any(|node| ast::GenericArgList::can_cast(node.kind()))
+    }) {
         return None;
     }
     let PathResolution::Def(ModuleDef::Function(function)) = sema.resolve_path(&path)? else {
         return None;
     };
     let index = index.checked_sub(usize::from(function.self_param(sema.db).is_some()))?;
-    Some((function, index))
+    Some((function, index, path.segment()?.generic_arg_list()))
 }
 
-fn single_name(ty: &ast::Type) -> Option<ast::NameRef> {
+pub(super) fn single_name(ty: &ast::Type) -> Option<ast::NameRef> {
     let ast::Type::PathType(ty) = ty else {
         return None;
     };
@@ -129,6 +132,14 @@ fn into_iter_bound(
     } else {
         named_bound(written, &ty)?
     };
+    standard_bound(sema, function, &bound)
+}
+
+pub(super) fn standard_bound(
+    sema: &Sema<'_>,
+    function: Function,
+    bound: &ast::TypeBound,
+) -> Option<()> {
     if bound.for_binder().is_some()
         || bound.question_mark_token().is_some()
         || bound.const_token().is_some()
@@ -170,7 +181,7 @@ pub fn accepts_receiver<'db>(
     receiver: &ast::Expr,
     iterator_type: &Type<'db>,
 ) -> Result<bool, Reason> {
-    let Some((function, index)) = receiving_parameter(sema, call) else {
+    let Some((function, index, explicit)) = receiving_parameter(sema, call) else {
         return Ok(false);
     };
     let source = sema.source(function).ok_or(Reason::NoNode)?;
@@ -185,9 +196,7 @@ pub fn accepts_receiver<'db>(
     else {
         return Ok(false);
     };
-    if into_iter_bound(sema, function, ty, &source.value).is_none() {
-        return Ok(false);
-    }
+    let simple = explicit.is_none() && into_iter_bound(sema, function, ty, &source.value).is_some();
     let info = sema.type_of_expr(receiver).ok_or(Reason::UnknownType)?;
     let effective = if let Some(adjusted) = info.adjusted {
         let steps = sema.expr_adjustments(receiver).ok_or(Reason::UnknownType)?;
@@ -209,6 +218,17 @@ pub fn accepts_receiver<'db>(
     } else {
         info.original
     };
+    if !simple
+        && !crate::iterator_obligation::proven(
+            sema,
+            function,
+            &source.value,
+            explicit.as_ref(),
+            &effective,
+        )
+    {
+        return Ok(false);
+    }
     // Preserve the actual receiver adjustments. Passing this type to the
     // consumer selects the same IntoIter and therefore the same Item.
     Ok(effective

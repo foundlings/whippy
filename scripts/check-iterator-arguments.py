@@ -38,6 +38,8 @@ if driver != valid + Counter([(26, 13, "warning"), (27, 25, "warning"), (36, 23,
 lines = obligations.read_text().splitlines()
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     for line, errors in [(18, []), (22, []), (25, ["E0277"]), (26, ["E0308"]), (27, ["E0308"]), (36, ["E0308"])]:
+        if lines[line - 1].count(".into_iter()") != 1:
+            raise ValueError(f"missing conversion at {line}")
         edited = lines.copy()
         edited[line - 1] = edited[line - 1].replace(".into_iter()", "")
         result = subprocess.run(
@@ -54,3 +56,4 @@ found = Counter((d["line"], d["column"], d["severity"])
                 for d in report["diagnostics"] if d["code"] == lint)
 if found != valid:
     raise ValueError({"missed": valid - found, "extra": found - valid})
+print("verified iterator substitutions", found.total(), "valid removals")
