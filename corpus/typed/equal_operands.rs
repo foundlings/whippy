@@ -59,3 +59,10 @@ fn actual_test() {
 }
 
 fn main() {}
+
+#[cfg(test)]
+#[cfg_attr(test, test)]
+fn conditional_test() {
+    let sample = 2;
+    let _ = sample == sample;
+}
