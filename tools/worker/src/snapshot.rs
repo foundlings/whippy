@@ -96,6 +96,7 @@ impl Snapshot {
         if self.project.set_test == set_test {
             return;
         }
+        let start = std::time::Instant::now();
         self.project.set_test = set_test;
         let (graph, proc_macros) = self.project.to_crate_graph(
             &mut |path| match self.vfs.file_id(&VfsPath::from(path.to_path_buf())) {
@@ -113,6 +114,13 @@ impl Snapshot {
                 .collect(),
         );
         self.db.apply_change(change);
+        crate::trace::phase(
+            start,
+            match mode {
+                Mode::Normal => "switched to normal crate graph",
+                Mode::Test => "switched to test crate graph",
+            },
+        );
     }
 
     pub fn infer(

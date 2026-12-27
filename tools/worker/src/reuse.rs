@@ -59,6 +59,7 @@ impl Seed {
         queries: &[Query],
         mode: Mode,
     ) -> anyhow::Result<Batch> {
+        let start = std::time::Instant::now();
         // Test reachability may use the preceding normal snapshot. Chain both.
         part(&mut self.hash, view.root.as_str().as_bytes());
         serde_json::to_writer(&mut self.hash, queries)?;
@@ -71,6 +72,7 @@ impl Seed {
                 view.db.file_text(id).text(view.db).as_bytes(),
             );
         }
+        crate::trace::phase(start, "semantic cache fingerprint");
         let name = match mode {
             Mode::Normal => "normal.answers",
             Mode::Test => "test.answers",
