@@ -131,9 +131,12 @@ fn referenced(
             .nth(index / 2)
             .map(|(start, _)| start)
             .ok_or_else(|| anyhow::anyhow!("missing {expression}"))?;
-        Ok(start as u32)
+        Ok(u32::try_from(start)?)
     })
     .collect::<anyhow::Result<Vec<_>>>()?;
-    assert_eq!(arithmetic_starts(source, Mode::Normal)?, serde_json::json!(expected));
+    assert_eq!(
+        arithmetic_starts(source, Mode::Normal)?,
+        serde_json::json!(expected)
+    );
     Ok(())
 }

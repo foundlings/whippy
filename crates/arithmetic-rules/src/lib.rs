@@ -369,6 +369,20 @@ impl Operation {
                 let left = facts.type_of(lhs)?;
                 let right = facts.type_of(rhs)?;
                 match (base(left), base(right)) {
+                    (Type::Float(a), Type::Float(b))
+                        if a == b
+                            && matches!(a.as_str(), "f16" | "f128")
+                            && matches!(
+                                op,
+                                ArithOp::Add
+                                    | ArithOp::Sub
+                                    | ArithOp::Mul
+                                    | ArithOp::Div
+                                    | ArithOp::Rem
+                            ) =>
+                    {
+                        true
+                    },
                     (Type::Integer(a), Type::Integer(b))
                         if a == b && !matches!(op, ArithOp::Shl | ArithOp::Shr) =>
                     {
