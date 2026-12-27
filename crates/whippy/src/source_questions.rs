@@ -136,6 +136,17 @@ impl<'a> Active<'a> {
                     )
             })
             .flat_map(whippy_resolved_rules::integer_division::Division::asks);
+        let division_assertions = file
+            .division_assertions
+            .iter()
+            .filter(|assertion| {
+                every
+                    || self.enabled(
+                        assertion.range,
+                        &whippy_resolved_rules::integer_division::LINT,
+                    )
+            })
+            .map(|assertion| assertion.question());
         let operations = file
             .arithmetic
             .iter()
@@ -283,6 +294,7 @@ impl<'a> Active<'a> {
             .chain(operations)
             .chain(casts)
             .chain(divisions)
+            .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()
     }

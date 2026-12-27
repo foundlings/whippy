@@ -486,6 +486,11 @@ fn resolved_candidates(
             .then(|| division.check(facts))
             .flatten()
         }))
+        .chain(
+            file.division_assertions
+                .iter()
+                .flat_map(|assertion| assertion.check(facts)),
+        )
         .chain(whippy_arithmetic_rules::Operation::checks(
             file.arithmetic.iter().filter(|operation| {
                 item.arithmetic() && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)

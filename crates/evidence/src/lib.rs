@@ -63,6 +63,7 @@ pub enum Want {
     NeedlessBorrow,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
+    AssertionDivisions,
     /// Whether a written core map chain admits a direct fallback.
     MapFallback,
     /// Whether a direct core conversion has identical resolved input and output types.
