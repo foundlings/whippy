@@ -211,6 +211,16 @@ impl Active<'_> {
                 )
             })
             .map(|site| whippy_resolved_rules::needless_pass_by_value::question(*site));
+        let wildcards = file
+            .matches
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::wildcard_enum_match_arm::LINT,
+                )
+            })
+            .map(|site| whippy_resolved_rules::wildcard_enum_match_arm::question(*site));
         let matches = file
             .matches
             .iter()
@@ -244,6 +254,7 @@ impl Active<'_> {
             .chain(enumerations)
             .chain(computing)
             .chain(matches)
+            .chain(wildcards)
             .chain(by_value)
             .chain(references)
             .chain(discards)
@@ -855,6 +866,11 @@ fn resolved_candidates(
             file.computing
                 .iter()
                 .filter_map(|site| whippy_resolved_rules::must_use_candidate::check(*site, facts)),
+        )
+        .chain(
+            file.matches.iter().flat_map(|site| {
+                whippy_resolved_rules::wildcard_enum_match_arm::check(*site, facts)
+            }),
         )
         .chain(
             file.matches

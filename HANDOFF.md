@@ -2,12 +2,14 @@
 
 The goal is type-aware Rust diagnostics and macro expansion without compiling inspected packages. Work is tracked in qew. Read CLAUDE.md and docs/plan.md.
 
-The standalone import is under review. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
+Whippy is an independent Apache-2.0 linter for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
 
 The scanner joins syntax, package policy and evidence by unit and source range. The worker loads a project per mode and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata, never lint verdicts. Test on a fresh clone with sh scripts/gate.sh.
 
-Open work starts with qew 046wzsxne, 046wzsxpg, 046y1xsef and 046y1xsfk. The location-only typed control can collapse duplicate sites. The UI comparison needs a global extra-site assertion. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
+Open work starts with qew 046y1xsef and 046y1xsfk. The location-only typed control can collapse duplicate sites. The UI comparison needs a global extra-site assertion. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
 
 Both GitHub repositories are public. The initial main passed scripts/gate.sh from a fresh clone with 88 Rust and 21 Python tests. The ledger and code share only published change evidence. The first new regression in scripts/check-changed-types.py distinguishes unchanged consumers from touched ones and config-only edits from source changes.
 
 Changed mode follows reverse local path dependencies and compares previous Clippy settings through a Git-backed overlay. Run python3 scripts/check-changed-types.py for touched and untouched consumers and configuration-only changes. Name-based type propagation can overselect unrelated enums. Aliased and generated types and constant-only edits need stronger evidence.
+
+The wildcard rule uses resolved enum variants. Run python3 scripts/check-lint.py wildcard_enum_match_arm and python3 scripts/compare-ui.py. The three direct sites match and UI now scores 181 found, 485 missed, zero extra. Guarded catch-alls and more complex patterns remain partial.

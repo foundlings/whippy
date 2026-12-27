@@ -98,6 +98,7 @@ pub fn answer(
         ),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
+        Want::Wildcard => crate::wildcard::of(sema, source, ask.span),
         Want::SameArms => crate::same_arms::of(sema, source, ask.span),
         Want::ByValue => crate::consumption::needless(sema, source, ask.span),
         Want::Constant => node::<ast::Expr>(source, ask.span)

@@ -224,10 +224,12 @@ pub const REGISTRY: &[Lint] = &[
         "clippy::useless_conversion",
         "No normalized source and destination comparison or conversion identity",
     ),
-    unsupported(
-        "clippy::wildcard_enum_match_arm",
-        "Enum coverage and visibility are not computed",
-    ),
+    Lint {
+        name: "clippy::wildcard_enum_match_arm",
+        status: Status::Partial {
+            gap: "Final unguarded catch-alls over resolved enums. Complex subpatterns, hidden variants, configured arms and generated matches remain incomplete",
+        },
+    },
 ];
 
 #[cfg(test)]

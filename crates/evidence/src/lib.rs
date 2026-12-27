@@ -59,6 +59,7 @@ pub enum Want {
     VariantSizes,
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
+    Wildcard,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

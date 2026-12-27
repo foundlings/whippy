@@ -4,6 +4,7 @@ mod consumption;
 mod variants;
 mod candidate;
 mod same_arms;
+mod wildcard;
 mod definition;
 mod expansion;
 mod listed;
