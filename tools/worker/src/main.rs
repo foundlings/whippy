@@ -21,6 +21,7 @@ mod inference;
 mod numeric_fallback;
 mod identity;
 mod fallback_borrow;
+mod needless_borrow;
 mod map_fallback;
 mod indexing;
 mod iterator_identity;

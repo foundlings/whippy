@@ -1,0 +1,12 @@
+The Rust source tree in src/ is copied without edits from arrayvec 0.7.9 in
+the local crates.io registry:
+https://crates.io/crates/arrayvec/0.7.9
+
+Upstream repository: https://github.com/bluss/arrayvec
+Upstream path: src/
+Archive SHA-256: 47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d
+Source-tree SHA-256: 8f811cbcddb384bd9c5f8daa15311fca2ac6ddfe53679fc941fcc0a855de832d
+License: MIT OR Apache-2.0. The corresponding upstream license texts are
+included as LICENSE-MIT and LICENSE-APACHE.
+
+This independent positive holdout contains one live integer_division site.

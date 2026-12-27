@@ -1,0 +1,127 @@
+"""Replay exact primary-site multisets and compare an independent licensed control."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from oracle import Site, observations
+from replay import (exact, mutation_cases, report, require_exact,
+                    validate_arrayvec_holdout, validate_holdout)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LINT = "clippy::integer_division"
+
+
+def show_mutations():
+    cases = mutation_cases()
+    for name, (expected, actual) in cases.items():
+        differences = {lint: counts for lint, counts in report(expected, actual).items()
+                       if counts["missed"] or counts["false"]}
+        print(f"mutation {name}: {'PASS' if exact(expected, actual) else differences}")
+        if (name == "exact") != exact(expected, actual):
+            raise ValueError(f"unexpected mutation result for {name}")
+        if name != "exact" and not differences:
+            raise ValueError(f"mutation escaped exact replay: {name}")
+
+
+def clippy_sites(source, work, name):
+    package = work / name
+    if source.is_file():
+        (package / "src").mkdir(parents=True)
+        shutil.copyfile(source, package / "src" / "lib.rs")
+    else:
+        shutil.copytree(source, package / "src")
+    (package / "Cargo.toml").write_text(
+        f'[workspace]\n[package]\nname="{name}"\nversion="0.1.0"\n'
+        'edition="2018"\n[features]\ndefault=[]\nserde=[]\nzeroize=[]\n'
+        'borsh=[]\n[lints.clippy]\ninteger_division="warn"\n')
+    subprocess.run(["cargo", "generate-lockfile", "--offline", "--quiet"],
+                   cwd=package, check=True)
+    run = subprocess.run(["cargo", "clippy", "--offline", "--quiet", "--lib",
+                          "--message-format=json"], cwd=package,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True, check=False)
+    if run.returncode:
+        raise ValueError(f"Clippy control failed: {run.stderr[-1500:]}")
+    sites = []
+    for raw in run.stdout.splitlines():
+        record = json.loads(raw)
+        message = record.get("message") or {}
+        if record.get("reason") != "compiler-message" or not message.get("code"):
+            continue
+        if message["code"]["code"] != LINT:
+            continue
+        primary = [span for span in message["spans"] if span["is_primary"]]
+        if not primary:
+            raise ValueError("Clippy integer_division diagnostic has no primary span")
+        span = primary[0]
+        source_path = Path(span["file_name"])
+        if not source_path.is_absolute():
+            source_path = package / source_path
+        try:
+            relative = source_path.resolve().relative_to(package.resolve()).as_posix()
+        except ValueError as error:
+            raise ValueError(f"unexpected holdout diagnostic source: {span['file_name']}")
+        sites.append(Site(LINT, relative, span["line_start"], span["column_start"]))
+    if not sites:
+        raise ValueError(f"licensed holdout has no positive controls: {sites}")
+    return sites, package
+
+
+def whippy_sites(package):
+    binary = Path(os.environ.get("WHIPPY", "target/release/whippy"))
+    if not binary.is_absolute():
+        binary = ROOT / binary
+    run = subprocess.run([str(binary), str(package), "--message-format=json"],
+                         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True, check=False)
+    try:
+        report_json = json.loads(run.stdout)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Whippy returned invalid JSON: {run.stderr[-1000:]}") from error
+    expected_codes = {"clean": 0, "findings": 1, "incomplete": 3}
+    if run.returncode != expected_codes.get(report_json.get("outcome")):
+        raise ValueError(f"Whippy exit status did not match its report: {run.returncode}")
+    return report_json, observations(report_json)
+
+
+def main():
+    show_mutations()
+    integer_source = validate_holdout(ROOT)
+    arrayvec_source = validate_arrayvec_holdout(ROOT)
+    scratch = ROOT / "scratch"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="replay.", dir=scratch) as directory:
+        work = Path(directory)
+        expected, package = clippy_sites(integer_source, work, "itoa_replay")
+        scanned, actual = whippy_sites(package)
+        names = {entry["name"] for entry in scanned["coverage"]}
+        if LINT not in names:
+            raise ValueError(f"Whippy registry does not contain {LINT}")
+        actual_for_lint = [site for site in actual if site.lint == LINT]
+        differences = report(expected, actual_for_lint, [LINT])
+        print("itoa integer_division gap", differences[LINT])
+        print("  Clippy", expected)
+        print("  Whippy", actual_for_lint)
+
+        expected, package = clippy_sites(arrayvec_source, work, "arrayvec_replay")
+        scanned, actual = whippy_sites(package)
+        actual_for_lint = [site for site in actual if site.lint == LINT]
+        names = {entry["name"] for entry in scanned["coverage"]}
+        if LINT not in names:
+            raise ValueError(f"Whippy registry does not contain {LINT}")
+        differences = report(expected, actual_for_lint, [LINT])
+        print("arrayvec positive holdout", LINT, differences[LINT])
+        require_exact(expected, actual_for_lint, [LINT])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"replay check failed: {error}", file=sys.stderr)
+        raise SystemExit(1) from error

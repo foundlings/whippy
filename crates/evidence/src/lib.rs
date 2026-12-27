@@ -60,6 +60,7 @@ pub enum Want {
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
+    NeedlessBorrow,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
     /// Whether a written core map chain admits a direct fallback.
