@@ -137,13 +137,13 @@ if expected_arithmetic.total() != 131 or observed_arithmetic != expected_arithme
                       "extra": observed_arithmetic - expected_arithmetic})
 
 for lint, path, lines, count in (
-    ("clippy::cast_lossless", "ui/cast_lossless_integer.rs", None, 39),
+    ("clippy::cast_lossless", "ui/cast_lossless_integer.rs", None, 40),
     ("clippy::useless_conversion", "ui/useless_conversion.rs",
      {9, 11, 24, 138, 140, 142, 144, 150, 156, 163, 166}, 11),
 ):
     required = Counter({site: n for site, n in left.items()
                         if site.lint == lint and site.path == path
-                        and (site.line != 159 if lines is None else site.line in lines)})
+                        and (lines is None or site.line in lines)})
     if required.total() != count or required - right:
         raise ValueError(f"missing {lint} sites: {required - right} of {count}")
 

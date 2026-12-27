@@ -48,3 +48,17 @@ observed = Counter((row["code"], row["line"], row["column"], row["severity"])
 if observed != driver:
     raise ValueError({"missed": driver - observed, "extra": observed - driver})
 print("template sign and truncation levels", observed.total(), "matched")
+
+widening = Path("corpus/typed/template_lossless.rs")
+lossless = "clippy::cast_lossless"
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(widening, invocation_sites=False)
+                 if site.lint == lossless)
+if driver != Counter({(3, 13, "warning"): 2, (7, 17, "error"): 1}):
+    raise ValueError(f"unexpected lossless controls {driver}")
+_, report, _ = scan(widening, deny_warnings=False)
+observed = Counter((row["line"], row["column"], row["severity"])
+                   for row in report["diagnostics"] if row["code"] == lossless)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("template widening levels", observed.total(), "matched")
