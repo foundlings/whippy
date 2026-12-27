@@ -180,18 +180,16 @@ impl Active<'_> {
                         .is_some_and(|(range, lint)| self.enabled(range, lint))
             })
             .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
-        let lossless = file
-            .lossless_casts
-            .iter()
-            .filter(|cast| {
-                every
-                    || self.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
-                    || self.enabled(
-                        cast.range,
-                        &whippy_resolved_rules::cast_possible_truncation::LINT,
-                    )
-            })
-            .flat_map(whippy_resolved_rules::cast_lossless::Cast::asks);
+        let casts = file.lossless_casts.iter().flat_map(|cast| {
+            use whippy_resolved_rules::{cast_lossless, cast_possible_truncation};
+            let truncation = every || self.enabled(cast.range, &cast_possible_truncation::LINT);
+            let types = truncation || self.enabled(cast.range, &cast_lossless::LINT);
+            types
+                .then(|| cast.asks())
+                .into_iter()
+                .flatten()
+                .chain(truncation.then(|| cast_possible_truncation::operand_question(cast)))
+        });
         let operations = file
             .arithmetic
             .iter()
@@ -314,7 +312,7 @@ impl Active<'_> {
             .chain(invocations)
             .chain(imports)
             .chain(operations)
-            .chain(lossless)
+            .chain(casts)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()
     }

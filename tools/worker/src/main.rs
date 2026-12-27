@@ -3,6 +3,7 @@ mod constant;
 mod consumption;
 mod variants;
 mod candidate;
+mod cast_operand;
 mod same_arms;
 mod wildcard;
 mod definition;

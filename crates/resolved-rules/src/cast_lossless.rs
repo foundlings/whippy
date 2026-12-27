@@ -54,12 +54,12 @@ impl Cast {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Signedness {
+pub(crate) enum Signedness {
     Signed,
     Unsigned,
 }
 
-fn fixed_integer(ty: &Type) -> Option<(Signedness, u8)> {
+pub(crate) fn fixed_integer(ty: &Type) -> Option<(Signedness, u8)> {
     let Type::Integer(name) = ty else {
         return None;
     };

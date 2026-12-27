@@ -71,7 +71,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_possible_truncation",
         status: Status::Partial {
-            gap: "Direct f32 and f64 casts to primitive integers and f64 to f32, including invoked local same-file macro templates with definition spans. Integer sources, external and procedural macros, generated tokens without source spans, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
+            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing including invoked local same-file macro templates. Constant contexts, integer reductions, enum sources, generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
         },
     },
     Lint {

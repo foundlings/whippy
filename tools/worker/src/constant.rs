@@ -36,7 +36,10 @@ fn evaluate(op: ArithOp, a: i128, b: i128) -> Option<i128> {
 
 /// The initializer of a plain `let name = init;` binding. Parameters, mutable,
 /// destructured, deferred and pattern bindings have none.
-fn initializer(sema: &Semantics<'_, RootDatabase>, local: ra_ap_hir::Local<'_>) -> Option<Expr> {
+pub(crate) fn initializer(
+    sema: &Semantics<'_, RootDatabase>,
+    local: ra_ap_hir::Local<'_>,
+) -> Option<Expr> {
     let source = local.primary_source(sema.db);
     let binding = source.as_ident_pat()?;
     if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some() {
