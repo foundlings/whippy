@@ -56,24 +56,7 @@ fn lifetime_free(ty: ast::Type, parameters: &BTreeSet<String>) -> bool {
         ast::Type::PtrType(ptr) => ptr.ty().is_some_and(|ty| lifetime_free(ty, parameters)),
         // Anonymous references in a callable signature have their own binder.
         ast::Type::FnPtrType(_) => !has_explicit_lifetime(ty.syntax()),
-        ast::Type::ImplTraitType(ref opaque) => {
-            !has_explicit_lifetime(opaque.syntax())
-                && opaque.type_bound_list().is_some_and(|list| {
-                    let mut bounds = list.bounds();
-                    let Some(bound) = bounds.next() else {
-                        return false;
-                    };
-                    let Some(ast::Type::PathType(path)) = bound.ty() else {
-                        return false;
-                    };
-                    bounds.next().is_none()
-                        && bound.for_binder().is_none()
-                        && path
-                            .path()
-                            .and_then(|path| path.segment())
-                            .is_some_and(|segment| segment.parenthesized_arg_list().is_some())
-                })
-        },
+        ast::Type::ImplTraitType(opaque) => independent_callable(&opaque),
         ast::Type::DynTraitType(_)
         | ast::Type::ForType(_)
         | ast::Type::InferType(_)
@@ -194,14 +177,33 @@ fn has_explicit_lifetime(node: &SyntaxNode) -> bool {
         .any(|element| element.kind() == SyntaxKind::LIFETIME_IDENT)
 }
 
+fn independent_callable(opaque: &ast::ImplTraitType) -> bool {
+    !has_explicit_lifetime(opaque.syntax())
+        && opaque.type_bound_list().is_some_and(|list| {
+            let mut bounds = list.bounds();
+            let Some(bound) = bounds.next() else {
+                return false;
+            };
+            let Some(ast::Type::PathType(path)) = bound.ty() else {
+                return false;
+            };
+            bounds.next().is_none()
+                && bound.for_binder().is_none()
+                && path
+                    .path()
+                    .and_then(|path| path.segment())
+                    .is_some_and(|segment| segment.parenthesized_arg_list().is_some())
+        })
+}
+
 fn output_is_opaque(ty: &ast::Type) -> bool {
     ty.syntax().descendants().any(|node| {
-        ast::ImplTraitType::can_cast(node.kind())
-            || ast::DynTraitType::can_cast(node.kind())
+        ast::DynTraitType::can_cast(node.kind())
             || ast::MacroType::can_cast(node.kind())
             || ast::InferType::can_cast(node.kind())
             || ast::PatternType::can_cast(node.kind())
             || ast::FnPtrType::can_cast(node.kind()) && has_explicit_lifetime(&node)
+            || ast::ImplTraitType::cast(node).is_some_and(|opaque| !independent_callable(&opaque))
     })
 }
 
