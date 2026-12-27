@@ -37,3 +37,10 @@ fn nonzero(lhs: usize, rhs: NonZero<usize>) {
 }
 
 fn main() {}
+
+fn nested(lhs: Wrapping<i32>, rhs: Wrapping<i32>) {
+    let _ = lhs + (lhs / rhs);
+    let _ = lhs + (&lhs % &rhs);
+    let _ = lhs / (lhs + rhs);
+    let _ = (lhs / rhs) / (lhs / rhs);
+}
