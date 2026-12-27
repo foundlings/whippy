@@ -173,7 +173,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::large_enum_variant",
         status: Status::Partial {
-            gap: "Field sizes from host layouts. Enums under a path attribute macro or written by a macro are missed. With --changed, an unchanged enum is rechecked for a held type that a changed file declares, including transitive local path dependents. Name collisions, constants and generated declarations remain gaps",
+            gap: "Host layouts with known tuple components counted separately when generic parameters prevent a full layout. Unmeasurable generic leaves contribute no known bytes. Enums under a path attribute macro or written by a macro are missed. With --changed, an unchanged enum is rechecked for a held type that a changed file declares, including transitive local path dependents. Name collisions, constants and generated declarations remain gaps",
         },
     },
     Lint {

@@ -377,6 +377,13 @@ impl Enumeration {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let written = ast::Enum::cast(node.clone())?;
         let rewritten = written.attrs().any(|attribute| {
+            // A tool-qualified lint name is an argument, not an attribute macro.
+            if matches!(
+                attribute.simple_name().as_deref(),
+                Some("allow" | "expect" | "warn" | "deny" | "forbid")
+            ) {
+                return false;
+            }
             attribute
                 .meta()
                 .is_some_and(|meta| meta.syntax().text().to_string().contains("::"))

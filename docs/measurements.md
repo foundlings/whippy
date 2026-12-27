@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 702 | 39 | 0 |
+| `python3 scripts/compare-ui.py` | 703 | 38 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (built-in adjustments only) | 9 | 0 | 0 |
@@ -17,6 +17,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-sign-arithmetic.py` | 12 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` (borrowed zero-argument callbacks) | 4 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` (borrowed generic callbacks) | 4 | 0 | 0 |
+| `python3 scripts/check-variant-tuples.py` | 3 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` | 9 | 0 | 0 |
 | `python3 scripts/check-enum-casts.py` | 8 | 0 | 0 |
 | `python3 scripts/check-equal.py` (primitive path operands) | 16 | 0 | 0 |
@@ -76,7 +77,7 @@ The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` c
 
 UI scores use pinned Clippy stderr for selected names and preserve duplicate primary sites. A synthetic workspace cannot reproduce every auxiliary crate, feature or harness. The live comparison uses the current driver on corpus/control/main.rs. Read comparison.json in the printed directory. Never combine these populations or infer parity from a quiet run.
 
-`python3 scripts/check-lint.py needless_pass_by_value match_same_arms must_use_candidate large_enum_variant collapsible_if dropping_copy_types too_many_arguments` checks selected locations in synthetic packages. `python3 scripts/check-changed-types.py` compares affected enum diagnostics to Clippy. It also checks an untouched dependent, configuration changes, E0063 and an unmet expectation.
+`python3 scripts/check-lint.py needless_pass_by_value match_same_arms must_use_candidate large_enum_variant collapsible_if dropping_copy_types too_many_arguments` checks selected locations in synthetic packages. The tuple controls check direct and nested generic fields, the exact threshold and balanced payloads. Whippy uses complete layouts when available and visits at most 256 parts per field for generic estimates. `python3 scripts/check-changed-types.py` compares affected enum diagnostics to Clippy. It also checks an untouched dependent, configuration changes, E0063 and an unmet expectation.
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
 
@@ -86,7 +87,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 702 occurrences at 699 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 703 occurrences at 700 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
