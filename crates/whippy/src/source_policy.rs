@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, path::Path};
 use ra_ap_syntax::TextRange;
 use whippy_evidence::{Answer, Ask, Location, Skipped, Want};
-use whippy_modules::{Visit, Origin};
+use whippy_modules::{ExternalPath, Origin, Visit};
 use whippy_scopes::context::Context;
 use whippy_targets::Unit;
 use crate::{
@@ -435,7 +435,7 @@ pub fn check(
         }
         let mut context = match source.origin {
             Origin::Root => Context::default(),
-            Origin::External { parent, range } => contexts
+            Origin::External { parent, range, .. } => contexts
                 .get(&parent.index())
                 .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?
                 .context
@@ -948,8 +948,41 @@ fn resolved_candidates(
     let Ok(relative) = path.strip_prefix(root) else {
         return Vec::new();
     };
-    let Some(facts) = observations.get(relative) else {
+    let Some(package_root) = item
+        .visit
+        .target
+        .package
+        .manifest_path
+        .as_std_path()
+        .parent()
+    else {
         return Vec::new();
+    };
+    let Ok(package_path) = path.strip_prefix(package_root) else {
+        return Vec::new();
+    };
+    let module_path_source = match item.source.origin {
+        Origin::Root => whippy_resolved_rules::mod_module_files::ModulePathSource::Root,
+        Origin::External {
+            path: ExternalPath::Conventional,
+            ..
+        } => whippy_resolved_rules::mod_module_files::ModulePathSource::Conventional,
+        Origin::External {
+            path: ExternalPath::Override,
+            ..
+        } => whippy_resolved_rules::mod_module_files::ModulePathSource::Override,
+    };
+    let module_file =
+        whippy_resolved_rules::mod_module_files::check(package_path, module_path_source).filter(
+            |candidate| {
+                item.enabled(
+                    candidate.range,
+                    &whippy_resolved_rules::mod_module_files::LINT,
+                )
+            },
+        );
+    let Some(facts) = observations.get(relative) else {
+        return module_file.into_iter().collect();
     };
     let target = match item.visit.target.mode {
         whippy_targets::Mode::Normal => whippy_method_rules::Target::Normal,
@@ -993,6 +1026,7 @@ fn resolved_candidates(
     file.requests
         .iter()
         .filter_map(|request| request.check(facts, settings, target))
+        .chain(module_file)
         .chain(
             file.imports
                 .iter()

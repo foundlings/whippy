@@ -160,10 +160,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Matches written in the source with textually equal bodies that declare no item. Arms are merged only where the patterns between certainly match other values",
         },
     },
-    unsupported(
-        "clippy::mod_module_files",
-        "Module file naming policy is not applied",
-    ),
+    Lint {
+        name: "clippy::mod_module_files",
+        status: Status::Partial {
+            gap: "Conventional external modules resolving to mod.rs outside tests. Explicit path attributes and inline modules are not reported; unavailable generated modules remain read diagnostics",
+        },
+    },
     Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {

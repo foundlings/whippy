@@ -71,7 +71,17 @@ impl VisitId {
 #[derive(Debug, Clone, Copy)]
 pub enum Origin {
     Root,
-    External { parent: VisitId, range: TextRange },
+    External {
+        parent: VisitId,
+        range: TextRange,
+        path: ExternalPath,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExternalPath {
+    Conventional,
+    Override,
 }
 #[derive(Debug)]
 pub struct Occurrence<F> {
@@ -147,6 +157,11 @@ impl<'r, 'a, T, F> Batch<'r, 'a, T, F> {
                             origin: Origin::External {
                                 parent: id,
                                 range: module.range,
+                                path: if paths.is_empty() {
+                                    ExternalPath::Conventional
+                                } else {
+                                    ExternalPath::Override
+                                },
                             },
                             logical: std::mem::take(&mut names),
                             path,
