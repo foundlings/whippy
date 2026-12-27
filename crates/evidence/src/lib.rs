@@ -98,6 +98,9 @@ pub struct Targets {
     pub listed: BTreeSet<String>,
     /// Methods of the unwrap family that the caller writes.
     pub unwraps: bool,
+    /// Float cast evidence from local macro templates.
+    #[serde(default)]
+    pub template_casts: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -255,9 +258,19 @@ pub enum Definition {
 pub struct Expansion {
     /// The invocation itself first, then what its expansion invokes.
     pub sites: Vec<Site>,
+    #[serde(default)]
+    pub casts: Vec<TemplateCast>,
     pub unexpanded: Vec<Unexpanded>,
     /// Not expanded because nothing inside can reach a rule.
     pub pruned: bool,
+}
+
+/// A cast with a verified source span inside a template in the queried file.
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TemplateCast {
+    pub at: Span,
+    pub source: Type,
+    pub target: Type,
 }
 
 /// A place in a file other than the queried one.

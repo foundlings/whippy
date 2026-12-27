@@ -7,6 +7,7 @@ fn chains_renames_and_built_names_reach_but_calm_macros_do_not() {
     let reach = Reach::build(
         &names,
         &BTreeSet::new(),
+        false,
         [
             "macro_rules! end { () => { panic!() } }
              macro_rules! calm_end { () => { 1 } }",
@@ -37,6 +38,7 @@ fn only_an_import_renames_a_macro() {
     let reach = Reach::build(
         &names,
         &BTreeSet::new(),
+        false,
         [
             "// the same as quiet here: panic as ever
              macro_rules! quiet { () => { 1 } }
@@ -47,4 +49,24 @@ fn only_an_import_renames_a_macro() {
     );
     assert!(!reach.matters("quiet", "()", false));
     assert!(reach.why("loud").len() > 1);
+}
+
+#[test]
+fn template_cast_reach_requires_visible_cast_tokens() {
+    let reach = Reach::build(
+        &BTreeSet::new(),
+        &BTreeSet::new(),
+        true,
+        ["macro_rules! narrow { () => { 1_f64 as f32 } }
+             macro_rules! caller { () => { narrow!() } }
+             macro_rules! string { () => { \"as\" } }
+             macro_rules! calm { () => { 1 } }"]
+        .into_iter(),
+    );
+    assert!(reach.reaches_template_cast("narrow", "()"));
+    assert!(reach.reaches_template_cast("caller", "()"));
+    assert!(reach.reaches_template_cast("calm", "(narrow!())"));
+    assert!(!reach.reaches_template_cast("unknown", "()"));
+    assert!(!reach.reaches_template_cast("string", "()"));
+    assert!(!reach.reaches_template_cast("calm", "(1_f64 as f32)"));
 }

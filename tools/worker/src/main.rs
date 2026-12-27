@@ -14,6 +14,7 @@ mod view;
 mod parallel;
 mod trace;
 mod types;
+mod template_cast;
 mod unsigned;
 mod inference;
 mod identity;
@@ -84,6 +85,7 @@ fn explain(
     let reach = reach::Reach::build(
         &names,
         &Default::default(),
+        false,
         texts.iter().map(String::as_str),
     );
     for name in macros {

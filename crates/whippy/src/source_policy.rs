@@ -203,6 +203,7 @@ impl Active<'_> {
         let invocations = file.invocations.iter().filter_map(|invocation| {
             let enabled = |lint| self.enabled(invocation.range, lint);
             let inside = every
+                || self.template_casts(invocation)
                 || (!self.package.settings.disallowed_macros.is_empty()
                     && enabled(&whippy_invocation_rules::disallowed_macros::LINT))
                 || (invocation.mentions_unwrap
@@ -318,6 +319,14 @@ impl Active<'_> {
             .collect()
     }
 
+    fn template_casts(&self, invocation: &whippy_invocation_rules::Invocation) -> bool {
+        self.source.facts.template_casts
+            && self.enabled(
+                invocation.range,
+                &whippy_resolved_rules::cast_possible_truncation::LINT,
+            )
+    }
+
     /// What could make an enabled rule report from inside an expansion.
     fn targets(&self) -> whippy_evidence::Targets {
         let file = &self.source.facts;
@@ -348,6 +357,10 @@ impl Active<'_> {
             names,
             invoked,
             unwraps,
+            template_casts: file
+                .invocations
+                .iter()
+                .any(|invocation| self.template_casts(invocation)),
             listed: self
                 .package
                 .settings
@@ -497,7 +510,10 @@ pub fn check(
         // One report per place, however many ways reach it.
         let mut seen = std::collections::HashSet::new();
         semantic.retain(|candidate| seen.insert((candidate.lint.name, candidate.range)));
-        for (candidate, place) in defined_elsewhere(root, item, &observations) {
+        for (candidate, place) in defined_elsewhere(root, item, &observations)
+            .into_iter()
+            .chain(template_casts(root, item, &observations))
+        {
             if item.includes(candidate.range) {
                 emit(
                     root,
@@ -854,6 +870,46 @@ fn defined_elsewhere(
                 facts,
                 &item.package.settings,
             )
+        })
+        .collect()
+}
+
+fn template_casts(
+    root: &Path,
+    item: &Active<'_>,
+    observations: &crate::methods::Observations,
+) -> Vec<(whippy_candidate::Candidate, Location)> {
+    use whippy_resolved_rules::cast_possible_truncation;
+
+    let file = &item.source.facts;
+    let Ok(path) = item.source.physical.strip_prefix(root) else {
+        return Vec::new();
+    };
+    let Some(facts) = observations.get(path) else {
+        return Vec::new();
+    };
+    file.invocations
+        .iter()
+        .filter(|invocation| item.template_casts(invocation))
+        .flat_map(|invocation| {
+            let expansion = invocation.ask(true);
+            facts
+                .expansion(expansion.span)
+                .into_iter()
+                .flat_map(|expansion| &expansion.casts)
+                .filter_map(move |cast| {
+                    let start = cast.at.start.into();
+                    let position = file.position(start)?;
+                    item.includes(TextRange::new(start, cast.at.end.into()))
+                        .then_some((
+                            cast_possible_truncation::expanded(invocation.range, cast)?,
+                            Location {
+                                path: path.to_owned(),
+                                line: position.line,
+                                column: position.column,
+                            },
+                        ))
+                })
         })
         .collect()
 }

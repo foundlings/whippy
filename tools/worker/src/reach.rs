@@ -12,6 +12,7 @@ const UNWRAPS: [&str; 4] = ["unwrap", "expect", "unwrap_err", "expect_err"];
 struct Definition {
     /// Spells a target, or builds a macro name from a fragment.
     reaches: bool,
+    casts: bool,
     calls: HashSet<String>,
 }
 
@@ -22,6 +23,7 @@ pub struct Reach {
     interesting: HashMap<String, String>,
     /// Every name under which a target itself can be written.
     spellings: HashSet<String>,
+    casts: HashSet<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -89,9 +91,13 @@ fn record(definition: &mut Definition, body: &[Token<'_>], names: &BTreeSet<Stri
         if token.kind == SyntaxKind::IDENT && names.contains(token.text) {
             definition.reaches = true;
         }
+        if token.kind == SyntaxKind::AS_KW {
+            definition.casts = true;
+        }
         if let Some((name, fragment)) = invoked(body, index) {
             if fragment {
                 definition.reaches = true;
+                definition.casts = true;
             } else {
                 definition.calls.insert(name.to_owned());
             }
@@ -150,11 +156,28 @@ fn renames<'a>(tokens: &[Token<'a>]) -> Vec<(&'a str, &'a str)> {
     found
 }
 
+fn trace<'a>(
+    callers: &HashMap<&str, Vec<&'a str>>,
+    aliases: &HashMap<&str, Vec<&'a str>>,
+    mut pending: Vec<(&'a str, &'a str)>,
+) -> HashMap<String, String> {
+    let mut interesting = HashMap::new();
+    while let Some((name, cause)) = pending.pop() {
+        if let Entry::Vacant(slot) = interesting.entry(name.to_owned()) {
+            slot.insert(cause.to_owned());
+            let users = callers.get(name).into_iter().chain(aliases.get(name));
+            pending.extend(users.flatten().map(|user| (*user, name)));
+        }
+    }
+    interesting
+}
+
 impl Reach {
     /// `texts` must include every source that defines or renames a macro.
     pub fn build<'a>(
         names: &BTreeSet<String>,
         invoked: &BTreeSet<String>,
+        template_casts: bool,
         texts: impl Iterator<Item = &'a str>,
     ) -> Self {
         let mut found = HashMap::new();
@@ -181,25 +204,36 @@ impl Reach {
                 callers.entry(call).or_default().push(name);
             }
         }
-        let mut interesting = HashMap::<String, String>::new();
-        let mut pending = names
-            .iter()
-            .map(String::as_str)
-            .chain(
+        let interesting = trace(
+            &callers,
+            &aliases,
+            names
+                .iter()
+                .map(String::as_str)
+                .chain(
+                    found
+                        .iter()
+                        .filter(|(_, def)| def.reaches)
+                        .map(|(name, _)| name.as_str()),
+                )
+                .map(|name| (name, name))
+                .collect(),
+        );
+        let casts = if template_casts {
+            trace(
+                &callers,
+                &aliases,
                 found
                     .iter()
-                    .filter(|(_, definition)| definition.reaches)
-                    .map(|(name, _)| name.as_str()),
+                    .filter(|(_, def)| def.casts)
+                    .map(|(name, _)| (name.as_str(), name.as_str()))
+                    .collect(),
             )
-            .map(|name| (name, name))
-            .collect::<Vec<_>>();
-        while let Some((name, cause)) = pending.pop() {
-            if let Entry::Vacant(slot) = interesting.entry(name.to_owned()) {
-                slot.insert(cause.to_owned());
-                let users = callers.get(name).into_iter().chain(aliases.get(name));
-                pending.extend(users.flatten().map(|user| (*user, name)));
-            }
-        }
+            .into_keys()
+            .collect()
+        } else {
+            HashSet::new()
+        };
         let mut spellings = HashSet::<String>::new();
         let mut renamed = names
             .iter()
@@ -213,6 +247,7 @@ impl Reach {
         }
         Self {
             spellings,
+            casts,
             names: names.clone(),
             defined: found.into_keys().collect(),
             interesting,
@@ -240,6 +275,20 @@ impl Reach {
     /// A name with no visible definition might do anything.
     fn can_reach(&self, name: &str) -> bool {
         self.interesting.contains_key(name) || !self.defined.contains(name)
+    }
+
+    /// Only visible definitions can lead to a same-file template cast.
+    pub fn reaches_template_cast(&self, name: &str, arguments: &str) -> bool {
+        if self.casts.contains(name) {
+            return true;
+        }
+        if self.casts.is_empty() {
+            return false;
+        }
+        let tokens = tokens(arguments);
+        tokens.iter().enumerate().any(|(index, _)| {
+            invoked(&tokens, index).is_some_and(|(name, _)| self.casts.contains(name))
+        })
     }
 
     /// Whether expanding can matter: the caller wrote a target or an invocation

@@ -68,6 +68,7 @@ fn plan<'a>(
             .invoked
             .extend(demand.targets.invoked.iter().cloned());
         targets.unwraps |= demand.targets.unwraps;
+        targets.template_casts |= demand.targets.template_casts;
         targets.listed.extend(demand.targets.listed.iter().cloned());
         if *digest != demand.key.content {
             return Err(SetupError::SourceChanged(path.to_owned()));

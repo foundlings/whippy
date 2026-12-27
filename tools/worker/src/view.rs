@@ -169,6 +169,7 @@ impl View<'_> {
                 file,
                 reach,
                 unwraps: query.targets.unwraps,
+                template_casts: query.targets.template_casts,
                 listed,
                 exported,
                 place: &place,

@@ -137,6 +137,7 @@ impl Snapshot {
     fn reach<'q>(&self, queries: impl Iterator<Item = &'q Query>) -> Reach {
         let mut targets = Targets::default();
         for query in queries {
+            targets.template_casts |= query.targets.template_casts;
             targets.names.extend(query.targets.names.iter().cloned());
             targets
                 .invoked
@@ -150,6 +151,7 @@ impl Snapshot {
         Reach::build(
             &targets.names,
             &targets.invoked,
+            targets.template_casts,
             texts.iter().map(|text| &**text),
         )
     }

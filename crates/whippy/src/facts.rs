@@ -8,6 +8,7 @@ use crate::diagnostic::Position;
 pub struct File {
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
+    pub template_casts: bool,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
@@ -42,6 +43,7 @@ impl Extract for File {
         let mut lossless_casts = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
+        let mut template_casts = false;
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
         let mut references = Vec::new();
@@ -94,6 +96,11 @@ impl Extract for File {
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
                         }));
+                    if !template_casts && ast::MacroRules::can_cast(node.kind()) {
+                        template_casts = node.descendants_with_tokens().any(|token| {
+                            token.as_token().is_some_and(|token| token.text() == "as")
+                        });
+                    }
                     invocations.extend(whippy_invocation_rules::Invocation::lower(node));
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));
@@ -136,6 +143,7 @@ impl Extract for File {
             lossless_casts,
             arithmetic: operations,
             calls,
+            template_casts,
             invocations,
             opaque,
             references,
