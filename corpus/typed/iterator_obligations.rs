@@ -27,3 +27,11 @@ fn retained() {
     direct::<u16, Iter>([1u8, 2].into_iter());
 }
 fn main() {}
+
+impl Accepts<u64> for Iter {}
+impl Accepts<u64> for [u8; 2] {}
+impl Accepts<Iter> for u64 {}
+fn coupled<T: Accepts<I>, I>(_: I) where I: IntoIterator<Item = u8> + Accepts<T> {}
+fn extra_bound() {
+    coupled::<u64, _>([1u8, 2].into_iter());
+}

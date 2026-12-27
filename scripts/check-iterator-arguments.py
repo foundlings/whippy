@@ -33,11 +33,11 @@ obligations = Path("corpus/typed/iterator_obligations.rs")
 driver = Counter((site.line, site.column, level)
                  for site, level in reference_levels(obligations) if site.lint == lint)
 valid = Counter([(18, 22, "warning"), (22, 13, "error")])
-if driver != valid + Counter([(26, 13, "warning"), (27, 25, "warning")]):
+if driver != valid + Counter([(26, 13, "warning"), (27, 25, "warning"), (36, 23, "warning")]):
     raise ValueError(driver)
 lines = obligations.read_text().splitlines()
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
-    for line, errors in [(18, []), (22, []), (25, ["E0277"]), (26, ["E0308"]), (27, ["E0308"])]:
+    for line, errors in [(18, []), (22, []), (25, ["E0277"]), (26, ["E0308"]), (27, ["E0308"]), (36, ["E0308"])]:
         edited = lines.copy()
         edited[line - 1] = edited[line - 1].replace(".into_iter()", "")
         result = subprocess.run(
