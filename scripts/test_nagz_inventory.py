@@ -39,3 +39,11 @@ class Inventory(unittest.TestCase):
         for code, output in [(0, ""), (2, "no root"), (4, "missing input")]:
             with self.assertRaises(ValueError):
                 recognition("foo", code, output)
+
+    def test_warning_selector_is_not_a_concrete_lint(self):
+        from nagz_inventory import candidates
+        names, groups = candidates()
+        self.assertIn("warnings", groups)
+        self.assertIn("clippy::macro_use_imports", names)
+        self.assertIn("unsafe_code", names)
+        self.assertEqual(names & groups, set())
