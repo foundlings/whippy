@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 28 partial, 6 unsupported and 798 untracked.
+Of 832 driver lints, 0 are exact, 30 partial, 4 unsupported and 798 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -458,7 +458,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::needless_bitwise_bool` | allow | clippy::pedantic | untracked |
 | `clippy::needless_bool` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::needless_bool_assign` | warn | clippy::complexity, clippy::default | untracked |
-| `clippy::needless_borrow` | warn | clippy::default, clippy::style | unsupported |
+| `clippy::needless_borrow` | warn | clippy::default, clippy::style | partial |
 | `clippy::needless_borrowed_reference` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::needless_borrows_for_generic_args` | warn | clippy::default, clippy::style | untracked |
 | `clippy::needless_character_iteration` | warn | clippy::default, clippy::suspicious | untracked |
@@ -469,7 +469,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::needless_for_each` | allow | clippy::pedantic | untracked |
 | `clippy::needless_ifs` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::needless_late_init` | warn | clippy::default, clippy::style | untracked |
-| `clippy::needless_lifetimes` | warn | clippy::complexity, clippy::default | unsupported |
+| `clippy::needless_lifetimes` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::needless_match` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::needless_maybe_sized` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::needless_nonzero_get` | warn | clippy::complexity, clippy::default | untracked |
