@@ -32,3 +32,6 @@ nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
 nice -n 15 python3 scripts/check-division.py
+nice -n 15 python3 scripts/check-mode-cache.py
+nice -n 15 python3 scripts/check-map-fallback.py
+nice -n 15 python3 scripts/check-string-slice.py

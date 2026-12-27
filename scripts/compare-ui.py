@@ -130,3 +130,8 @@ for lint, fixture, lines in (
     required = selected
     if required.total() != len(lines) or required - right:
         raise ValueError(f"missing {fixture} sites: {required - right} of {len(lines)}")
+
+for lint, count in (("clippy::map_unwrap_or", 17), ("clippy::string_slice", 4)):
+    required = Counter({site: n for site, n in left.items() if site.lint == lint})
+    if required.total() != count or required - right:
+        raise ValueError(f"missing {lint} sites: {required - right} of {count}")

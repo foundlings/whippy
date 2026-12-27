@@ -4,7 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 394 | 272 | 0 |
+| `python3 scripts/compare-ui.py` | 415 | 251 | 0 |
+| `python3 scripts/check-map-fallback.py` | 12 | 0 | 0 |
+| `python3 scripts/check-string-slice.py` (six original and four pinned sites) | 10 | 0 | 0 |
 | `python3 scripts/check-custom-index.py` | 5 | 0 | 0 |
 | `python3 scripts/check-integer-casts.py` | 16 | 0 | 0 |
 | `python3 scripts/check-division.py` (synthetic and pinned, excluding the separate level check) | 10 | 0 | 0 |
@@ -105,6 +107,19 @@ The table gives per-column medians for three Whippy self-scans per binary on the
 | Reuse | Warm | 0.78 | 0.57 | 0.59 | 173309952 | 1164316 |
 
 Cold wall time fell by about 40% while cold peak RSS rose by about 2.3%. The worker retains one database per scan and updates its graph for each mode. Run `cargo test --offline --release -p whippy-worker mode_switch_keeps_the_loaded_dependency_sources` to check a dependency edit between modes, digest rejection and freshness on the following scan.
+
+### One fingerprint per request
+
+On an M1 Max with 32 GiB RAM, run `python3 scripts/benchmark.py --binary PATH` on checkout 727255f6 with release binaries from A (727255f6) and B (3252f594) in order ABBAAB. Each row shows medians of three self-scans. All six runs had identical JSON reports for both projects in cold, warm and edited phases. The warm median dropped by 0.14 seconds with a small increase in peak RSS. The sample measures this checkout only.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 6.50 | 7.56 | 0.99 | 1380139008 | 1227033 |
+| B | Cold | 6.37 | 7.42 | 1.02 | 1385168896 | 1227033 |
+| A | Warm | 0.89 | 0.61 | 0.69 | 221954048 | 1227033 |
+| B | Warm | 0.75 | 0.50 | 0.69 | 224657408 | 1227033 |
+
+Run `python3 scripts/check-mode-cache.py` to verify separate normal and test entries, warm graph reuse, recovery of either damaged entry and identical output with caching disabled.
 
 ### Cache invalidation matrix
 

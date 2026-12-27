@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 24 partial, 10 unsupported and 798 untracked.
+Of 832 driver lints, 0 are exact, 26 partial, 8 unsupported and 798 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -390,7 +390,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::map_flatten` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::map_identity` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::map_or_identity` | warn | clippy::complexity, clippy::default | untracked |
-| `clippy::map_unwrap_or` | allow | clippy::pedantic | unsupported |
+| `clippy::map_unwrap_or` | allow | clippy::pedantic | partial |
 | `clippy::map_with_unused_argument_over_ranges` | allow | clippy::restriction | untracked |
 | `clippy::match_as_ref` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::match_bool` | allow | clippy::pedantic | untracked |
@@ -673,7 +673,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::string_from_utf8_as_bytes` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::string_lit_as_bytes` | allow | clippy::nursery | untracked |
 | `clippy::string_lit_chars_any` | allow | clippy::restriction | untracked |
-| `clippy::string_slice` | allow | clippy::restriction | unsupported |
+| `clippy::string_slice` | allow | clippy::restriction | partial |
 | `clippy::strlen_on_c_strings` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::struct_excessive_bools` | allow | clippy::pedantic | untracked |
 | `clippy::struct_field_names` | allow | clippy::pedantic | untracked |
