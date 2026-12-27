@@ -32,6 +32,9 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Compare wildcard enum arms, direct missing fields and pending async expectations against live controls.
 - [x] Enforce a floor and reject extra primary locations across the scored UI suite.
 - [x] Bound persistent metadata and semantic batches. Preserve per-mode evidence and evaluate lint policy on each scan.
+- [x] Compare qualified clones and value receivers against Clippy with `python3 scripts/check-qualified-clone.py`.
+- [x] Check signed arithmetic and powers before unsigned casts with `python3 scripts/check-sign-arithmetic.py`.
+- [x] Check direct forwarding to safe functions and tuple constructors with `python3 scripts/check-forwarding.py`.
 
 ## Remaining limits
 
