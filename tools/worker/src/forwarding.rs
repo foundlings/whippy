@@ -114,7 +114,11 @@ fn stateless_local<'db>(sema: &Sema<'db>, local: ra_ap_hir::Local<'db>) -> Resul
 
 // A borrow of the callable can replace the wrapper for these consumers.
 // Neither retains the callback past the call, even across repeated iterations.
-fn immediate_consumer(sema: &Sema<'_>, wrapper: &ast::ClosureExpr) -> Result<bool, Reason> {
+fn immediate_consumer(
+    sema: &Sema<'_>,
+    wrapper: &ast::ClosureExpr,
+    arity: usize,
+) -> Result<bool, Reason> {
     use crate::definition;
     use whippy_evidence::{Definition, Origin, Owner};
 
@@ -128,13 +132,13 @@ fn immediate_consumer(sema: &Sema<'_>, wrapper: &ast::ClosureExpr) -> Result<boo
         return Ok(false);
     };
     let name = call.name_ref().ok_or(Reason::NoNode)?;
-    match name.text() {
-        "map" => Ok(
+    match (arity, name.text()) {
+        (1, "map") => Ok(
             matches!(definition::method(sema, &call).ok_or(Reason::Unresolved)?,
             Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, .. }
             if path == "option::Option"),
         ),
-        "for_each" => Ok(definition::builtin_trait_method(
+        (1, "for_each") | (2, "reduce") => Ok(definition::builtin_trait_method(
             sema.db,
             sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?,
             "iter::traits::iterator::Iterator",
@@ -148,20 +152,13 @@ fn immediate_consumer(sema: &Sema<'_>, wrapper: &ast::ClosureExpr) -> Result<boo
 fn generic_callback<'db>(
     sema: &Sema<'db>,
     ty: &Type<'db>,
-    call: &ast::CallExpr,
+    tuple: Type<'db>,
     kind: ra_ap_hir::CaptureKind,
 ) -> Result<bool, Reason> {
     let db = sema.db;
     let Some(parameter) = ty.strip_references().as_type_param(db) else {
         return Ok(false);
     };
-    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
-    let Some(argument) = arguments.next() else {
-        return Ok(false);
-    };
-    if arguments.next().is_some() {
-        return Ok(false);
-    }
     let item = if kind == ra_ap_hir::CaptureKind::MutableRef {
         ra_ap_hir::LangItem::FnMut
     } else {
@@ -169,11 +166,7 @@ fn generic_callback<'db>(
     };
     let callable = ra_ap_hir::Trait::lang(db, parameter.module(db).krate(db), item)
         .ok_or(Reason::Unresolved)?;
-    let argument = sema
-        .type_of_expr(&argument)
-        .ok_or(Reason::UnknownType)?
-        .original;
-    Ok(ty.impls_trait(db, callable, &[Type::new_tuple(db, [argument])]))
+    Ok(ty.impls_trait(db, callable, &[tuple]))
 }
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
@@ -198,12 +191,27 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     };
 
     let output = sema.type_of_expr(&body).ok_or(Reason::UnknownType)?;
-    if output.has_adjustment() || output.original.is_never() || !stable_type(sema, &output.original)
+    let reduction = expected_capture.is_some()
+        && call.arg_list().ok_or(Reason::NoNode)?.args().count() == 2
+        && immediate_consumer(sema, &closure, 2)?;
+    // A bare type parameter is safe here only when both inputs and the
+    // output are that same item, without adjustments on any of them.
+    let generic_item = reduction && output.original.as_type_param(sema.db).is_some();
+    if output.has_adjustment()
+        || output.original.is_never()
+        || (!generic_item && !stable_type(sema, &output.original))
     {
         return Ok(Answer::Holds(false));
     }
     for argument in call.arg_list().ok_or(Reason::NoNode)?.args() {
-        if !unchanged(sema, &ungroup(argument)?)? {
+        if reduction {
+            let info = sema
+                .type_of_expr(&ungroup(argument)?)
+                .ok_or(Reason::UnknownType)?;
+            if info.has_adjustment() || info.original != output.original {
+                return Ok(Answer::Holds(false));
+            }
+        } else if !unchanged(sema, &ungroup(argument)?)? {
             return Ok(Answer::Holds(false));
         }
     }
@@ -220,7 +228,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if capture.local() != local || capture.has_field_projections() {
         return Ok(Answer::Holds(false));
     }
-    if stateless_local(sema, local)? {
+    if !generic_item && stateless_local(sema, local)? {
         return Ok(Answer::Holds(true));
     }
     let ast::Expr::ClosureExpr(wrapper) = wrapper else {
@@ -234,20 +242,31 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let ty = local.ty(sema.db);
-    if call
-        .arg_list()
-        .ok_or(Reason::NoNode)?
-        .args()
-        .next()
-        .is_none()
-    {
+    if reduction {
+        let item = output.original;
+        let tuple = Type::new_tuple(sema.db, [item.clone(), item]);
+        return generic_callback(sema, &ty, tuple, capture.kind()).map(Answer::Holds);
+    }
+    let mut args = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let Some(argument) = args.next() else {
         return crate::nullary_consumer::accepts(sema, &wrapper, &ty, capture.kind())
             .map(Answer::Holds);
-    }
-    if !immediate_consumer(sema, &wrapper)? {
+    };
+    if args.next().is_some() || !immediate_consumer(sema, &wrapper, 1)? {
         return Ok(Answer::Holds(false));
     }
-    Ok(Answer::Holds(
-        ty.as_closure().is_some() || generic_callback(sema, &ty, call, capture.kind())?,
-    ))
+    if ty.as_closure().is_some() {
+        return Ok(Answer::Holds(true));
+    }
+    let argument = sema
+        .type_of_expr(&argument)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    generic_callback(
+        sema,
+        &ty,
+        Type::new_tuple(sema.db, [argument]),
+        capture.kind(),
+    )
+    .map(Answer::Holds)
 }

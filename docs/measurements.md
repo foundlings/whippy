@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 714 | 27 | 0 |
+| `python3 scripts/compare-ui.py` | 715 | 26 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (mutable union projections) | 4 | 0 | 0 |
@@ -16,6 +16,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-conditions.py` | 8 | 0 | 0 |
 | `python3 scripts/check-qualified-clone.py` | 15 | 0 | 0 |
 | `python3 scripts/check-sign-arithmetic.py` | 12 | 0 | 0 |
+| `python3 scripts/check-forwarding.py` (Iterator::reduce) | 3 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` (borrowed zero-argument callbacks) | 4 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` (borrowed generic callbacks) | 4 | 0 | 0 |
 | `python3 scripts/check-error-mapping.py` | 2 | 0 | 0 |
@@ -95,7 +96,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 714 occurrences at 711 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 715 occurrences at 712 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
@@ -225,6 +226,8 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkou
 Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binaries available. Each fixture checks a warm semantic hit, then compares the edited report with a cache-disabled scan. The script changes a scratch copy of the worker, an environment variable, the workspace member pattern, an implicit binary target and a dependency source in separate workspaces. The glob control requires a repeated locked, host-filtered Cargo metadata call. Membership grew from one to two packages, the implicit target increased units from two to four, and the dependency edit removed the unwrap finding.
 
 ### Local callable boundaries
+
+In `forwarding_reduce.rs`, Clippy also flags a custom consumer outside the Iterator comparison. Swapped arguments and transformed results stay quiet.
 
 The forwarding comparison checks four borrowed generic callbacks in `forwarding_generic.rs`. Whippy skips the consuming FnOnce case where Clippy warns. Indirect and adjusted calls stay quiet. The comparison checks `forwarding_state.rs` separately. Both tools report six sites including repeated mutable borrows and leave the unsafe pointer and indirect call alone. Whippy skips three Clippy sites involving a custom consumer, an explicit move and a callback that consumes its state. Single-argument borrowing is checked for standard `Option::map` and `Iterator::for_each`. In `forwarding_nullary.rs`, four borrowed calls match at synchronous free functions with a single callable bound. Four Clippy warnings involving ownership, retention or extra bounds remain excluded. No edits are emitted.
 
