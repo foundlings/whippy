@@ -19,6 +19,8 @@ mod template_cast;
 mod unsigned;
 mod inference;
 mod identity;
+mod fallback_borrow;
+mod map_fallback;
 mod indexing;
 mod iterator_identity;
 mod subgraph;

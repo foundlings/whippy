@@ -148,10 +148,12 @@ pub const REGISTRY: &[Lint] = &[
         "clippy::map_err_ignore",
         "Error closure bindings are not checked",
     ),
-    unsupported(
-        "clippy::map_unwrap_or",
-        "Method chains lack receiver resolution",
-    ),
+    Lint {
+        name: "clippy::map_unwrap_or",
+        status: Status::Partial {
+            gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
+        },
+    },
     Lint {
         name: "clippy::match_same_arms",
         status: Status::Partial {
@@ -212,10 +214,12 @@ pub const REGISTRY: &[Lint] = &[
         "clippy::redundant_closure_for_method_calls",
         "No method forwarding analysis",
     ),
-    unsupported(
-        "clippy::string_slice",
-        "Slice receiver types are not resolved",
-    ),
+    Lint {
+        name: "clippy::string_slice",
+        status: Status::Partial {
+            gap: "Direct range indexing of str, String and Cow<str>, including explicit borrows. Generated code, custom Index implementations and suggestions are unchecked",
+        },
+    },
     Lint {
         name: "clippy::too_many_arguments",
         status: Status::Partial {
