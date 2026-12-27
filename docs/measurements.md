@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 637 | 104 | 0 |
+| `python3 scripts/compare-ui.py` | 640 | 101 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 7 | 0 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (built-in adjustments only) | 9 | 0 | 0 |
@@ -15,7 +15,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-conditions.py` | 8 | 0 | 0 |
 | `python3 scripts/check-qualified-clone.py` | 15 | 0 | 0 |
 | `python3 scripts/check-sign-arithmetic.py` | 12 | 0 | 0 |
-| `python3 scripts/check-forwarding.py` | 7 | 0 | 0 |
+| `python3 scripts/check-forwarding.py` | 9 | 0 | 0 |
 | `python3 scripts/check-enum-casts.py` | 8 | 0 | 0 |
 | `python3 scripts/check-equal.py` (primitive path operands) | 16 | 0 | 0 |
 | `python3 scripts/check-cast-widths.py` (direct casts) | 23 | 0 | 0 |
@@ -66,7 +66,7 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cache using [the UI lockfile](../corpus/control/ui-Cargo.lock). Only the disallowed method and type fixtures receive external dependencies. The methods fixture uses regex and futures. The types fixture uses syn with full syntax, quote and proc-macro2. No implementation dependencies change. The offline comparison checks the original sources and uses Cargo metadata for resolution. The output check rejects a fixture target directory or new rlib and rmeta files in the isolated output directory. It permits older cached artifacts restored by metadata. This check alone cannot detect every possible compiler invocation.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 637 occurrences at 634 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 640 occurrences at 637 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
@@ -194,6 +194,10 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkou
 ### Cache invalidation matrix
 
 Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binaries available. Each fixture checks a warm semantic hit, then compares the edited report with a cache-disabled scan. The script changes a scratch copy of the worker, an environment variable, the workspace member pattern, an implicit binary target and a dependency source in separate workspaces. The glob control requires a repeated locked, host-filtered Cargo metadata call. Membership grew from one to two packages, the implicit target increased units from two to four, and the dependency edit removed the unwrap finding.
+
+### Local callable boundaries
+
+The forwarding comparison also checks `forwarding_state.rs` separately. Both tools report the safe pointer wrapper and leave the unsafe pointer and indirect call alone. Clippy reports two additional stateful closures. Whippy skips these until it can establish the required move or borrow.
 
 ### Qualified clones, signed arithmetic and forwarding closures
 

@@ -10,5 +10,7 @@ fn main() {
     let _ = Some(1).map(|x| indirect(x));
     let pointer: unsafe fn(u8) -> u8 = identity;
     let _ = unsafe { Some(1).map(|x| pointer(x)) };
+    let direct: fn(u8) -> u8 = identity;
+    let _ = Some(1).map(|x| direct(x));
 }
 fn identity(x: u8) -> u8 { x }

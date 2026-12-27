@@ -27,5 +27,12 @@ if actual != expected:
 # also be coerced to an unsafe pointer, which cannot replace a safe closure.
 state = Path("corpus/typed/forwarding_state.rs")
 _, report, _ = scan(state, deny_warnings=False)
-if found := [d for d in report["diagnostics"] if d["code"] == lint]:
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(state) if s.lint == lint)
+found = Counter((d["line"], d["column"], d["severity"])
+                for d in report["diagnostics"] if d["code"] == lint)
+if driver != Counter([(5, 20, "warning"), (8, 25, "warning"), (14, 25, "warning")]):
+    raise ValueError(driver)
+if found != Counter([(14, 25, "warning")]):
     raise ValueError(found)
+print("callable boundaries", (driver & found).total(), "matched",
+      (driver - found).total(), "stateful wrappers excluded")

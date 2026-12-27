@@ -39,9 +39,8 @@ pub(crate) fn safe_function(
     .then_some(source.value))
 }
 
-fn written_callable(sema: &Sema<'_>, path: &ast::Path) -> Result<bool, Reason> {
+fn written_callable(sema: &Sema<'_>, definition: PathResolution<'_>) -> Result<bool, Reason> {
     let db = sema.db;
-    let definition = sema.resolve_path(path).ok_or(Reason::Unresolved)?;
     if let PathResolution::Def(ModuleDef::Function(function)) = definition {
         return safe_function(sema, function).map(|source| source.is_some());
     }
@@ -85,6 +84,34 @@ fn unchanged(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
             .is_none_or(|adjusted| *adjusted == info.original))
 }
 
+fn stateless_local<'db>(sema: &Sema<'db>, local: ra_ap_hir::Local<'db>) -> Result<bool, Reason> {
+    let db = sema.db;
+    let Some(init) = crate::constant::initializer(sema, local) else {
+        return Ok(false);
+    };
+    if !matches!(sema.hir_file_for(init.syntax()), HirFileId::FileId(_)) {
+        return Ok(false);
+    }
+    let ty = local.ty(db);
+    let init = ungroup(init)?;
+    if let ast::Expr::ClosureExpr(closure) = init {
+        return Ok(closure.async_token().is_none()
+            && ty
+                .as_closure()
+                .is_some_and(|inner| inner.captured_items(db).is_empty()));
+    }
+    let ast::Expr::PathExpr(path) = init else {
+        return Ok(false);
+    };
+    let Some(PathResolution::Def(ModuleDef::Function(function))) =
+        sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+    else {
+        return Ok(false);
+    };
+    // Coercion to an unsafe pointer can change call safety even for a safe initializer.
+    Ok(safe_function(sema, function)?.is_some() && ty == function.fn_ptr_type(db))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let closure = crate::answer::node::<ast::ClosureExpr>(source, span).ok_or(Reason::NoNode)?;
     let body = ungroup(closure.body().ok_or(Reason::NoNode)?)?;
@@ -95,9 +122,19 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let ast::Expr::PathExpr(path) = &callee else {
         return Err(Reason::NoNode);
     };
-    if !written_callable(sema, &path.path().ok_or(Reason::NoNode)?)? || !unchanged(sema, &callee)? {
-        return Ok(Answer::Holds(false));
-    }
+    let path = path.path().ok_or(Reason::NoNode)?;
+    let definition = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
+    let expected_capture = if let PathResolution::Local(local) = definition {
+        if !stateless_local(sema, local)? {
+            return Ok(Answer::Holds(false));
+        }
+        Some(local)
+    } else {
+        if !written_callable(sema, definition)? || !unchanged(sema, &callee)? {
+            return Ok(Answer::Holds(false));
+        }
+        None
+    };
 
     let output = sema.type_of_expr(&body).ok_or(Reason::UnknownType)?;
     if output.has_adjustment() || output.original.is_never() || !stable_type(sema, &output.original)
@@ -113,5 +150,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         .type_of_expr(&closure.into())
         .ok_or(Reason::UnknownType)?;
     let closure = info.original.as_closure().ok_or(Reason::UnknownType)?;
-    Ok(Answer::Holds(closure.captured_items(sema.db).is_empty()))
+    let captures = closure.captured_items(sema.db);
+    Ok(Answer::Holds(
+        captures
+            .iter()
+            .map(ra_ap_hir::ClosureCapture::local)
+            .eq(expected_capture),
+    ))
 }
