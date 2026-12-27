@@ -75,6 +75,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_sign_loss",
+        status: Status::Partial {
+            gap: "Direct float-to-unsigned casts plus signed literals, bindings, simple constants and core abs methods cast to unsigned. Signed arithmetic and other methods, constant contexts, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",

@@ -52,6 +52,7 @@ pub enum Want {
     UnsignedOperands,
     /// Whether a cast operand is a written integer expression without reduction.
     DirectIntegerCastOperand,
+    CastSignLoss,
     /// What a macro invocation and everything inside its expansion invoke.
     Expansion,
     /// Which listed path a method call or a path resolves to.

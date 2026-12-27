@@ -478,6 +478,11 @@ fn resolved_candidates(
                     .flatten(),
                 )
         }))
+        .chain(file.lossless_casts.iter().filter_map(|cast| {
+            item.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT)
+                .then(|| whippy_resolved_rules::cast_sign_loss::check(cast, facts))
+                .flatten()
+        }))
         .chain(file.divisions.iter().filter_map(|division| {
             item.enabled(
                 division.range,

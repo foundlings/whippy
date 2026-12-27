@@ -125,6 +125,11 @@ impl<'a> Active<'a> {
                 .flatten()
                 .chain(truncation.then(|| cast_possible_truncation::operand_question(cast)))
         });
+        let sign_loss = file
+            .lossless_casts
+            .iter()
+            .filter(|cast| self.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT))
+            .map(whippy_resolved_rules::cast_sign_loss::question);
         let divisions = file
             .divisions
             .iter()
@@ -294,6 +299,7 @@ impl<'a> Active<'a> {
             .chain(operations)
             .chain(casts)
             .chain(divisions)
+            .chain(sign_loss)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()
