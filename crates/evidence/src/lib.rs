@@ -6,6 +6,9 @@ use std::{
 };
 use serde::{Serialize, Deserialize};
 
+mod unsigned;
+pub use unsigned::{UnsignedOperand, UnsignedOperands, UnsignedWidth};
+
 /// Byte offsets into the source whose digest the query carries.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Span {
@@ -43,6 +46,8 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Bounds of the two operands of a fixed-width unsigned binary expression.
+    UnsignedOperands,
     /// What a macro invocation and everything inside its expansion invoke.
     Expansion,
     /// Which listed path a method call or a path resolves to.
@@ -156,6 +161,7 @@ pub enum Answer {
     Type(Type),
     Definition(Definition),
     Constant(Constant),
+    UnsignedOperands(Option<UnsignedOperands>),
     Expansion(Expansion),
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
@@ -181,11 +187,19 @@ pub enum Constant {
 mod text {
     use serde::{Deserialize, Deserializer, Serializer, de::Error};
 
-    pub fn serialize<S: Serializer>(value: &i128, out: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<T: std::fmt::Display, S: Serializer>(
+        value: &T,
+        out: S,
+    ) -> Result<S::Ok, S::Error> {
         out.collect_str(value)
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<i128, D::Error> {
+    pub fn deserialize<'de, T: std::str::FromStr, D: Deserializer<'de>>(
+        input: D,
+    ) -> Result<T, D::Error>
+    where
+        T::Err: std::fmt::Display,
+    {
         String::deserialize(input)?
             .parse()
             .map_err(D::Error::custom)
@@ -345,6 +359,7 @@ impl Facts {
             Answer::Type(value) => Some(value),
             Answer::Definition(_)
             | Answer::Constant(_)
+            | Answer::UnsignedOperands(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
@@ -360,6 +375,7 @@ impl Facts {
             Answer::Definition(value) => Some(value),
             Answer::Type(_)
             | Answer::Constant(_)
+            | Answer::UnsignedOperands(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
@@ -376,6 +392,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::Definition(_)
             | Answer::Constant(_)
+            | Answer::UnsignedOperands(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
@@ -392,6 +409,7 @@ impl Facts {
                 Answer::Type(_)
                 | Answer::Definition(_)
                 | Answer::Constant(_)
+                | Answer::UnsignedOperands(_)
                 | Answer::Expansion(_)
                 | Answer::Listed(_)
                 | Answer::Holds(_)
@@ -409,6 +427,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::Definition(_)
             | Answer::Constant(_)
+            | Answer::UnsignedOperands(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
@@ -430,6 +449,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::Definition(_)
             | Answer::Constant(_)
+            | Answer::UnsignedOperands(_)
             | Answer::Expansion(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
@@ -445,6 +465,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::Definition(_)
             | Answer::Expansion(_)
+            | Answer::UnsignedOperands(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
