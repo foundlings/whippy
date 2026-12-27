@@ -49,6 +49,8 @@ whippy --lint-status
 
 Whippy checks selected casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
 
+Whippy also reports E0063 for some direct record initializers with missing fields. This compiler diagnostic is separate from configurable lints. Updates with a base expression, conditional fields and generated expressions are outside this check.
+
 Clippy runs with the compiler. Whippy uses an independent project model and can miss target-specific features, generated code and type information. It does not run build scripts or procedural macros, borrow-check the program or prove it builds. No rule has full parity yet. **Keep running Clippy.**
 
 Cargo may update local caches. Whippy caches resolved metadata under `$XDG_CACHE_HOME/whippy` or `~/.cache/whippy`. Set `WHIPPY_CACHE_DIR` to a directory you control or an empty string to disable disk reuse. Treat metadata as private to your machine.

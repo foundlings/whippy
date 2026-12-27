@@ -24,7 +24,7 @@ struct Active<'a> {
 /// its children.
 enum Checked {
     Whole,
-    /// Only affected enum layouts and newly configured restrictions.
+    /// Only affected records, enum layouts and newly configured restrictions.
     Affected(Vec<TextRange>),
     Nothing,
 }
@@ -119,6 +119,16 @@ impl Active<'_> {
                     .sizes(held)
                     .map(whippy_resolved_rules::large_enum_variant::question)
                     .collect::<Vec<_>>();
+                questions.extend(
+                    self.source
+                        .facts
+                        .records
+                        .iter()
+                        .filter(|record| {
+                            held.contains(&record.range) && self.includes(record.range)
+                        })
+                        .map(crate::record::Record::ask),
+                );
                 if let Some(settings) = &self.package.added {
                     questions.extend(self.references(settings));
                     if !settings.disallowed_macros.is_empty() {
@@ -255,6 +265,12 @@ impl Active<'_> {
             .chain(computing)
             .chain(matches)
             .chain(wildcards)
+            .chain(
+                file.records
+                    .iter()
+                    .filter(|record| self.includes(record.range))
+                    .map(crate::record::Record::ask),
+            )
             .chain(by_value)
             .chain(references)
             .chain(discards)
@@ -397,7 +413,31 @@ pub fn check(
         crate::methods::collect(root, mode, selected, graph, &mut policies.gaps)?;
     let mut emitted = std::collections::HashMap::new();
     let mut skipped = BTreeSet::new();
+    let mut missing = BTreeSet::new();
     for item in contexts.values() {
+        let file = &item.source.facts;
+        if !file.records.is_empty()
+            && let Ok(path) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(path)
+        {
+            for record in &file.records {
+                let ask = record.ask();
+                if item.includes(record.range)
+                    && matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true)))
+                    && missing.insert((path, record.range.start()))
+                {
+                    diagnostics.push(Diagnostic {
+                        code: Code::MissingFields,
+                        message: "missing fields in initializer".into(),
+                        site: Some(diagnostic::site(
+                            root,
+                            item.visit,
+                            file.position(record.range.start()),
+                        )),
+                    });
+                }
+            }
+        }
         match &item.checked {
             Checked::Whole => {},
             Checked::Affected(held) => {
@@ -518,7 +558,22 @@ fn checked(
     if selection.checks(source.physical.as_ref()) {
         return Checked::Whole;
     }
-    let held = crate::held_types::enumerations(declared(&source.facts), grown);
+    let mut held = crate::held_types::enumerations(declared(&source.facts), grown);
+    held.extend(
+        source
+            .facts
+            .records
+            .iter()
+            .filter(|record| {
+                grown.contains(record.name.as_str())
+                    || source
+                        .facts
+                        .renames
+                        .iter()
+                        .any(|(from, to)| to == &record.name && grown.contains(from.as_str()))
+            })
+            .map(|record| record.range),
+    );
     if held.is_empty() && package.added.is_none() {
         Checked::Nothing
     } else {

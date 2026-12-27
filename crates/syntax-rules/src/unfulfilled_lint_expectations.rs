@@ -11,16 +11,19 @@ static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 /// Only inspect targets still pending after all nested checks have run.
 #[must_use]
 pub fn check(name: &str, range: TextRange, signatures: &[Signature]) -> Option<Candidate> {
-    (name == crate::too_many_arguments::LINT.name
-        && signatures.iter().any(|s| {
-            s.attributes
-                .is_some_and(|attrs| attrs.contains_range(range))
-        }))
-    .then_some(Candidate {
-        lint: &LINT,
-        range,
-        message: "this lint expectation is unfulfilled",
-    })
+    signatures
+        .iter()
+        .any(|s| {
+            (name == crate::too_many_arguments::LINT.name
+                || (name == "clippy::needless_pass_by_value" && s.plain_async))
+                && s.attributes
+                    .is_some_and(|attrs| attrs.contains_range(range))
+        })
+        .then_some(Candidate {
+            lint: &LINT,
+            range,
+            message: "this lint expectation is unfulfilled",
+        })
 }
 
 #[cfg(test)]

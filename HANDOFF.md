@@ -13,3 +13,5 @@ Both GitHub repositories are public. The initial main passed scripts/gate.sh fro
 Changed mode follows reverse local path dependencies and compares previous Clippy settings through a Git-backed overlay. Run python3 scripts/check-changed-types.py for touched and untouched consumers and configuration-only changes. Name-based type propagation can overselect unrelated enums. Aliased and generated types and constant-only edits need stronger evidence.
 
 The wildcard rule uses resolved enum variants. Run python3 scripts/check-lint.py wildcard_enum_match_arm and python3 scripts/compare-ui.py. The three direct sites match and UI now scores 181 found, 485 missed, zero extra. Guarded catch-alls and more complex patterns remain partial.
+
+The changed-types control also pins E0063 at a direct initializer in an unchanged dependent and a pending needless_pass_by_value on a plain async function. The struct update and fulfilled synchronous expectation stay quiet. These are partial checks, with no general compiler error recovery or generated item support.

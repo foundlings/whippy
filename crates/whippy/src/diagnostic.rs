@@ -9,6 +9,7 @@ use whippy_targets::{ConfigError, Mode, Unit};
 #[serde(into = "&'static str")]
 pub enum Code {
     Lint(&'static whippy_levels::Lint<'static>),
+    MissingFields,
     MissingPolicy,
     MissingParent,
     SourceChanged,
@@ -51,6 +52,7 @@ impl From<Code> for &'static str {
     fn from(code: Code) -> Self {
         match code {
             Code::Lint(lint) => lint.name,
+            Code::MissingFields => "E0063",
             Code::MissingPolicy => "missing_policy",
             Code::MissingParent => "missing_parent",
             Code::SourceChanged => "source_changed",

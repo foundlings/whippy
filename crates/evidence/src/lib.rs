@@ -60,6 +60,7 @@ pub enum Want {
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
     Wildcard,
+    MissingFields,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -9,6 +9,7 @@ pub(super) static LINT: Lint<'static> = Lint {
 };
 
 pub struct Signature {
+    pub(super) plain_async: bool,
     pub(super) attributes: Option<TextRange>,
     range: TextRange,
     parameters: Vec<TextRange>,
@@ -63,6 +64,12 @@ impl Signature {
             })
             .then(|| TextRange::new(node.text_range().start(), range.start()));
         Some(Self {
+            plain_async: function.async_token().is_some()
+                && function.body().is_some_and(|body| {
+                    !body.syntax().descendants().any(|child| {
+                        ast::Fn::can_cast(child.kind()) || ast::MacroCall::can_cast(child.kind())
+                    })
+                }),
             attributes,
             range,
             parameters,

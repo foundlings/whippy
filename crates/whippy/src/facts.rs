@@ -16,6 +16,7 @@ pub struct File {
     pub discards: Vec<whippy_resolved_rules::Discard>,
     pub clonings: Vec<whippy_resolved_rules::Cloning>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
+    pub records: Vec<crate::record::Record>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub computing: Vec<whippy_resolved_rules::Computing>,
     pub enumerations: Vec<whippy_resolved_rules::Enumeration>,
@@ -44,6 +45,7 @@ impl Extract for File {
         let mut discards = Vec::new();
         let mut clonings = Vec::new();
         let mut by_value = Vec::new();
+        let mut records = Vec::new();
         let mut matches = Vec::new();
         let mut computing = Vec::new();
         let mut enumerations = Vec::new();
@@ -89,6 +91,7 @@ impl Extract for File {
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
                     clonings.extend(whippy_resolved_rules::Cloning::lower(node));
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
+                    records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
                     computing.extend(whippy_resolved_rules::Computing::lower(node));
                     enumerations.extend(whippy_resolved_rules::Enumeration::lower(node));
@@ -126,6 +129,7 @@ impl Extract for File {
             discards,
             clonings,
             by_value,
+            records,
             matches,
             computing,
             enumerations,

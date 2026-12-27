@@ -28,7 +28,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "unfulfilled_lint_expectations",
         status: Status::Partial {
-            gap: "Only direct too_many_arguments expectations on functions with known attributes. Generated items and other targets remain unchecked",
+            gap: "Direct too_many_arguments on known functions and needless_pass_by_value on plain async functions without nested functions or macro calls. Generated items and other targets remain unchecked",
         },
     },
     Lint {
