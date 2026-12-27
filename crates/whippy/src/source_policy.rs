@@ -175,7 +175,12 @@ impl Active<'_> {
             .lossless_casts
             .iter()
             .filter(|cast| {
-                every || self.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
+                every
+                    || self.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
+                    || self.enabled(
+                        cast.range,
+                        &whippy_resolved_rules::cast_possible_truncation::LINT,
+                    )
             })
             .flat_map(whippy_resolved_rules::cast_lossless::Cast::asks);
         let operations = file
@@ -898,10 +903,19 @@ fn resolved_candidates(
                 .filter(|_| !opaque)
                 .filter_map(|import| import.check(facts)),
         )
-        .chain(file.lossless_casts.iter().filter_map(|cast| {
+        .chain(file.lossless_casts.iter().flat_map(|cast| {
             item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
                 .then(|| cast.check(facts))
                 .flatten()
+                .into_iter()
+                .chain(
+                    item.enabled(
+                        cast.range,
+                        &whippy_resolved_rules::cast_possible_truncation::LINT,
+                    )
+                    .then(|| whippy_resolved_rules::cast_possible_truncation::check(cast, facts))
+                    .flatten(),
+                )
         }))
         .chain(whippy_arithmetic_rules::Operation::checks(
             file.arithmetic.iter().filter(|operation| {
