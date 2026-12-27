@@ -11,6 +11,8 @@ expected = Counter((site, level) for site, level in reference_levels(source) if 
 known = Counter((Site(lint, source.name, line, column), level) for line, column, level in [
     (17, 12, "warning"), (18, 12, "warning"), (19, 11, "warning"), (21, 17, "warning"),
     (24, 12, "warning"), (27, 13, "warning"), (49, 12, "error"),
+    (67, 12, "warning"), (76, 16, "warning"), (79, 16, "warning"),
+    (82, 16, "warning"), (85, 16, "warning"), (89, 16, "error"),
 ])
 if expected != known:
     raise ValueError(f"unexpected Clippy iterator argument controls: {expected}")

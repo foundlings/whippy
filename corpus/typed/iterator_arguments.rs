@@ -60,3 +60,32 @@ mod unrelated {
 }
 
 fn main() {}
+
+use std::ops::{Deref, DerefMut};
+
+fn nested(items: &&[u8; 4]) {
+    simple(items.into_iter());
+    any(items.into_iter());
+    fn require_iterator(_: impl Iterator) {}
+    require_iterator(items.into_iter());
+}
+
+struct Bucket<B>(B);
+impl<B> Bucket<B> {
+    fn shared<'s>(&'s self) where &'s B: IntoIterator<Item = i32> {
+        inline(self.0.into_iter());
+    }
+    fn mutable<'s>(&'s mut self) where &'s mut B: IntoIterator<Item = i32> {
+        inline(self.0.into_iter());
+    }
+    fn copied<C>(&self) where B: Deref<Target = C>, C: Copy + IntoIterator<Item = i32> {
+        inline(self.0.into_iter());
+    }
+    fn borrowed<'s, C: 's>(&'s self) where B: Deref<Target = C>, &'s C: IntoIterator<Item = i32> {
+        inline(self.0.into_iter());
+    }
+    #[deny(clippy::useless_conversion)]
+    fn reborrowed<'s, C: 's>(&'s mut self) where B: DerefMut<Target = C>, &'s mut C: IntoIterator<Item = i32> {
+        inline(self.0.into_iter());
+    }
+}
