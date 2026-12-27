@@ -45,3 +45,28 @@ fn shared(x: &i32, value: i32, flag: bool) {
     let string = String::new();
     let text: &str = &string;
 }
+
+#[deny(clippy::needless_borrow)]
+fn inferred_shared(n: u8, a: i32) {
+    let reference = &a;
+    let picked = match n {
+        0 => &a,
+        1 => &&a,
+        2 => {
+            let keep = &&a;
+            &reference
+        }
+        _ => {
+            loop {
+                if n > 2 {
+                    break &reference;
+                }
+            }
+        }
+    };
+    let double = match n {
+        0 => &reference,
+        _ => &reference,
+    };
+    let _: &&i32 = double;
+}
