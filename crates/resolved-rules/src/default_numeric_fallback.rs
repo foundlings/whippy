@@ -43,6 +43,7 @@ impl NumericFallback {
                 | ast::Expr::TupleExpr(_)
                 | ast::Expr::ArrayExpr(_)
                 | ast::Expr::IfExpr(_)
+                | ast::Expr::MatchExpr(_)
                 | ast::Expr::BlockExpr(_)
         ) || !expr
             .syntax()

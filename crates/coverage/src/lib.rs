@@ -107,7 +107,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::default_numeric_fallback",
         status: Status::Partial {
-            gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments. Other inference origins, patterns, generated and macro input literals, and custom targets remain unchecked",
+            gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments. Includes integer literal matches ending in a wildcard. Other inference origins, other patterns, generated and macro input literals, and custom targets remain unchecked",
         },
     },
     Lint {

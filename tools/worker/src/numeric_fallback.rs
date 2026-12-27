@@ -4,7 +4,9 @@ use ra_ap_hir::{AsAssocItem, BuiltinType, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
-    ast::{ArrayExprKind, ElseBranch, HasArgList, HasGenericParams, HasTypeBounds, UnaryOp},
+    ast::{
+        ArrayExprKind, ElseBranch, HasAttrs, HasArgList, HasGenericParams, HasTypeBounds, UnaryOp,
+    },
 };
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -217,6 +219,62 @@ fn shape(sema: &Sema<'_>, expr: ast::Expr, spans: &mut Vec<Span>) -> Result<Shap
     }
 }
 
+// Literal patterns share the scrutinee type. A suffix anywhere in that group
+// or a binding used in a guard can impose a type instead of defaulting.
+fn literal_match(
+    sema: &Sema<'_>,
+    expr: &ast::MatchExpr,
+    spans: &mut Vec<Span>,
+) -> Result<(), Reason> {
+    let Some(ast::Expr::Literal(input)) = expr.expr() else {
+        return Err(Reason::UnknownNumericOrigin);
+    };
+    if literal_shape(sema, input, spans)? != Shape::Integer {
+        return Err(Reason::UnknownNumericOrigin);
+    }
+    let mut result = None;
+    let mut wildcard = false;
+    for arm in expr.match_arm_list().ok_or(Reason::NoNode)?.arms() {
+        if wildcard || arm.guard().is_some() || arm.attrs().next().is_some() {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        let pat = arm.pat().ok_or(Reason::NoNode)?;
+        if let ast::Pat::LiteralPat(pattern) = pat {
+            let literal = pattern
+                .syntax()
+                .children()
+                .find_map(ast::Literal::cast)
+                .ok_or(Reason::NoNode)?;
+            let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+                return Err(Reason::UnknownNumericOrigin);
+            };
+            if number.suffix().is_some()
+                || pattern.syntax().text_range() != literal.syntax().text_range()
+            {
+                return Err(Reason::UnknownNumericOrigin);
+            }
+            let range = literal.syntax().text_range();
+            spans.push(Span {
+                start: range.start().into(),
+                end: range.end().into(),
+            });
+        } else if matches!(pat, ast::Pat::WildcardPat(_)) {
+            wildcard = true;
+        } else {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        let current = shape(sema, arm.expr().ok_or(Reason::NoNode)?, spans)?;
+        if result.as_ref().is_some_and(|first| first != &current) {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        result = Some(current);
+    }
+    if !wildcard {
+        return Err(Reason::UnknownNumericOrigin);
+    }
+    Ok(())
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let value = if let Some(stmt) = node::<ast::LetStmt>(source, span) {
         unused_binding(sema, &stmt)?
@@ -225,6 +283,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         independent_argument(sema, &call)?
     };
     let mut spans = Vec::new();
-    shape(sema, value, &mut spans)?;
+    if let ast::Expr::MatchExpr(expr) = value {
+        literal_match(sema, &expr, &mut spans)?;
+    } else {
+        shape(sema, value, &mut spans)?;
+    }
     Ok(Answer::Spans(spans))
 }

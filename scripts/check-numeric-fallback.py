@@ -37,6 +37,9 @@ print("constrained numeric literals", 0, "findings",
 matches = Path("corpus/typed/numeric_match.rs")
 driver = Counter((site.line, site.column, level)
                  for site, level in reference_levels(matches) if site.lint == lint)
+# A suffixed pattern fixes the scrutinee type even when Clippy warns.
+if driver.pop((13, 31, "warning"), 0) != 1:
+    raise ValueError("expected one constrained scrutinee warning from Clippy")
 if driver != Counter((line, column, "warning") for line, column in
                      [(3, 24), (4, 9), (4, 14), (5, 9), (5, 14), (6, 14)]):
     raise ValueError(driver)
