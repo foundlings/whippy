@@ -4,7 +4,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 571 | 170 | 0 |
+| `python3 scripts/compare-ui.py` | 573 | 168 | 0 |
+| `python3 scripts/check-conditions.py` | 8 | 0 | 0 |
 | `python3 scripts/check-qualified-clone.py` | 15 | 0 | 0 |
 | `python3 scripts/check-sign-arithmetic.py` | 12 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` | 7 | 0 | 0 |
@@ -53,7 +54,7 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 ## Retained locations and independent replay
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 571 occurrences at 568 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 573 occurrences at 570 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 

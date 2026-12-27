@@ -35,6 +35,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Compare qualified clones and value receivers against Clippy with `python3 scripts/check-qualified-clone.py`.
 - [x] Check signed arithmetic and powers before unsigned casts with `python3 scripts/check-sign-arithmetic.py`.
 - [x] Check direct forwarding to safe functions and tuple constructors with `python3 scripts/check-forwarding.py`.
+- [x] Check nested condition grouping and comment placement with `python3 scripts/check-conditions.py`.
 
 ## Remaining limits
 

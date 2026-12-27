@@ -9,28 +9,39 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-/// The only statement of the block, when it is an `if` without `else` and
-/// nothing, not even a comment, stands beside it.
+/// A comment before the sole expression can describe the nested condition.
 fn only_if(block: &ast::BlockExpr) -> Option<ast::IfExpr> {
     let list = block.stmt_list()?;
-    let commented = list
+    let leading_comment = list
         .syntax()
         .children_with_tokens()
+        .take_while(|element| element.as_token().is_some())
         .any(|element| element.kind() == SyntaxKind::COMMENT);
+    if leading_comment {
+        return None;
+    }
     let mut statements = list.statements();
-    let expression = match (statements.next(), statements.next(), list.tail_expr()) {
+    let mut expression = match (statements.next(), statements.next(), list.tail_expr()) {
         (None, _, Some(tail)) => tail,
         (Some(ast::Stmt::ExprStmt(statement)), None, None) => statement.expr()?,
         _ => return None,
     };
-    let ast::Expr::IfExpr(inner) = expression else {
-        return None;
-    };
-    let attributed = inner
-        .syntax()
-        .children()
-        .any(|child| child.kind() == SyntaxKind::ATTR);
-    (!commented && !attributed && inner.else_branch().is_none()).then_some(inner)
+    loop {
+        if expression
+            .syntax()
+            .children()
+            .any(|child| child.kind() == SyntaxKind::ATTR)
+        {
+            return None;
+        }
+        if let ast::Expr::IfExpr(inner) = expression {
+            return inner.else_branch().is_none().then_some(inner);
+        }
+        let ast::Expr::ParenExpr(group) = expression else {
+            return None;
+        };
+        expression = group.expr()?;
+    }
 }
 
 /// `chains` says whether `if let` conditions can be joined, which needs let chains.
