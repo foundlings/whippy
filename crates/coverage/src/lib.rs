@@ -219,7 +219,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_borrow",
         status: Status::Partial {
-            gap: "Written arguments to resolved functions and methods with built-in reference adjustments. Generated expressions, pattern bindings, custom deref chains and suggestions are outside coverage",
+            gap: "Written call arguments, field and callable-field access, and method receivers with proven built-in reference adjustments. Generated expressions, pattern bindings, union projections, overloaded deref and suggestions are unchecked",
         },
     },
     Lint {

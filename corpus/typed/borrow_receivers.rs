@@ -89,3 +89,20 @@ macro_rules! generated {
 fn main() {
     let _ = generated!((1, 2));
 }
+
+trait SharedDispatch {
+    fn dispatch(&self);
+}
+
+impl SharedDispatch for Item {
+    fn dispatch(&self) {}
+}
+
+impl SharedDispatch for &Item {
+    fn dispatch(&self) {}
+}
+
+fn competing(item: Item) {
+    (&&item).dispatch();
+    (&&&item).dispatch();
+}

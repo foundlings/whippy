@@ -23,7 +23,7 @@ pub struct File {
     pub method_forwarding:
         Vec<whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding>,
     pub forwarding: Vec<whippy_resolved_rules::redundant_closure::Forwarding>,
-    pub borrow_arguments: Vec<whippy_resolved_rules::needless_borrow::BorrowArgument>,
+    pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
@@ -64,7 +64,7 @@ impl Extract for File {
         let mut clonings = Vec::new();
         let mut method_forwarding = Vec::new();
         let mut forwarding = Vec::new();
-        let mut borrow_arguments = Vec::new();
+        let mut borrows = Vec::new();
         let mut numeric_fallbacks = Vec::new();
         let mut map_fallbacks = Vec::new();
         let mut identity_conversions = Vec::new();
@@ -135,8 +135,8 @@ impl Extract for File {
                     forwarding.extend(whippy_resolved_rules::redundant_closure::Forwarding::lower(
                         node,
                     ));
-                    borrow_arguments.extend(
-                        whippy_resolved_rules::needless_borrow::BorrowArgument::lower(node),
+                    borrows.extend(
+                        whippy_resolved_rules::needless_borrow::Borrow::lower(node),
                     );
                     numeric_fallbacks.extend(
                         whippy_resolved_rules::default_numeric_fallback::NumericFallback::lower(
@@ -195,7 +195,7 @@ impl Extract for File {
             clonings,
             method_forwarding,
             forwarding,
-            borrow_arguments,
+            borrows,
             numeric_fallbacks,
             map_fallbacks,
             identity_conversions,
