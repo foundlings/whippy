@@ -2,6 +2,8 @@
 
 Whippy is an independent linter for Rust. It looks for diagnostics you would see from Clippy and rustc **without compiling the project you inspect**. Use it to review a change while another part of the workspace is broken, or to check a project before paying for a full build.
 
+The goal is fast feedback after an edit. We check individual rules against Clippy and use the public nagz release as a reference for design and speed. The [measurement guide](docs/measurements.md) separates the cost of a first scan from the cost of repeating one.
+
 The scanner reads Cargo metadata, configuration, attributes and Rust source. A separate worker uses rust-analyzer libraries to answer questions about types, methods, constants and macros. For example, Whippy distinguishes an Option unwrap from a method named unwrap on your own type.
 
 ## Install from source

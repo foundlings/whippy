@@ -1,14 +1,14 @@
 # Plan
 
-## Full parity
+## Fast feedback for Rust projects
 
-Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Compare Clippy and nagz independently. The current selected UI suite measures a subset. Never treat its result as catalog parity. Use only release documentation and original black-box controls for nagz.
+Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Prioritize the time from an edit to useful, trustworthy diagnostics. Never compile the inspected project or execute its build scripts or procedural macros.
 
-- [x] Pin the [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md).
-- [ ] Compare conflicting behavior with independent controls for each release.
-- [ ] Resolve each Clippy UI miss and verify the corresponding negative cases. Keep per-site multiplicity.
-- [ ] Compare nagz lint levels, changed scans and observable CLI behavior on original fixtures.
-- [ ] Check independent projects, spans, fixes, configuration, macro behavior and cold and warm equivalence.
+Use Clippy as the per-rule diagnostic reference. Use nagz release documentation and original black-box controls for design and speed comparisons. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Exhaustive compatibility is outside the product goal.
+
+- [ ] Measure first, warm and edited scans on Whippy and a portable workspace. Report elapsed and CPU time, peak memory, disk usage, per-rule counts and gaps. Verify unchanged results on identical inputs and compare edited results to fresh analysis.
+- [ ] Use the measurements to select the biggest avoidable cost. Separate discovery, source traversal, worker loading and inference. Keep disk reuse bounded and reject stale evidence.
+- [ ] Choose the next rules by usefulness, false-positive risk and measured cost. Keep paired controls and exact per-site comparisons. Preserve the existing gate and document unsupported cases.
 
 The epic groups review decisions. Individual fixtures may cover multiple lints and each lint may use several evidence sources. Retain those links through per-lint observations and jj evidence. Only require another task when an agreed check depends on it.
 
