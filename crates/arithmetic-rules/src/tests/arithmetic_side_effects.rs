@@ -12,7 +12,7 @@ fn operations(source: &str) -> Vec<String> {
 }
 
 #[test]
-fn constant_contexts_test_functions_and_inner_operations_are_not_candidates() {
+fn constant_contexts_and_test_functions_are_not_candidates() {
     assert_eq!(
         operations(
             "fn f(x: u8) { x + 1 + 2; -x; x << 1; }
@@ -22,7 +22,7 @@ fn constant_contexts_test_functions_and_inner_operations_are_not_candidates() {
              #[tokio::test] async fn u() { a + 1; }
              #[cfg(test)] fn h() { b + 2; }"
         ),
-        ["x + 1 + 2", "-x", "b + 2"]
+        ["x + 1 + 2", "x + 1", "-x", "b + 2"]
     );
 }
 
