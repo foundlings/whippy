@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 21 partial, 13 unsupported and 798 untracked.
+Of 832 driver lints, 0 are exact, 23 partial, 11 unsupported and 798 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -61,7 +61,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::cast_enum_truncation` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::cast_lossless` | allow | clippy::pedantic | partial |
 | `clippy::cast_nan_to_int` | warn | clippy::default, clippy::suspicious | untracked |
-| `clippy::cast_possible_truncation` | allow | clippy::pedantic | unsupported |
+| `clippy::cast_possible_truncation` | allow | clippy::pedantic | partial |
 | `clippy::cast_possible_wrap` | allow | clippy::pedantic | untracked |
 | `clippy::cast_precision_loss` | allow | clippy::pedantic | untracked |
 | `clippy::cast_ptr_alignment` | allow | clippy::pedantic | untracked |
@@ -237,7 +237,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::inconsistent_digit_grouping` | warn | clippy::default, clippy::style | untracked |
 | `clippy::inconsistent_struct_constructor` | allow | clippy::pedantic | untracked |
 | `clippy::index_refutable_slice` | allow | clippy::pedantic | untracked |
-| `clippy::indexing_slicing` | allow | clippy::restriction | unsupported |
+| `clippy::indexing_slicing` | allow | clippy::restriction | partial |
 | `clippy::ineffective_bit_mask` | deny | clippy::correctness, clippy::default | untracked |
 | `clippy::ineffective_open_options` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::inefficient_to_string` | allow | clippy::pedantic | untracked |

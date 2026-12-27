@@ -6,7 +6,7 @@ use whippy_evidence::{Facts, TemplateCast, Type};
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::cast_possible_truncation",
     groups: &["clippy::pedantic"],
-    default: whippy_levels::Level::Warn,
+    default: whippy_levels::Level::Allow,
 };
 
 #[must_use]
