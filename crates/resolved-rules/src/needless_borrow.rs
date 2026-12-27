@@ -37,9 +37,10 @@ impl Borrow {
                     .is_some_and(|binding| matches!(binding.ty(), Some(ast::Type::TupleType(_))))
                     || ast::ArgList::cast(outer)
                         .and_then(|args| args.syntax().parent())
-                        .and_then(ast::MethodCallExpr::cast)
-                        .and_then(|method| method.name_ref())
-                        .is_some_and(|name| name.text() == "unwrap_or"))
+                        .is_some_and(|call| {
+                            ast::CallExpr::can_cast(call.kind())
+                                || ast::MethodCallExpr::can_cast(call.kind())
+                        }))
         } else if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
             matches!(binding.ty(), Some(ast::Type::RefType(_)))
         } else if let Some(arm) = ast::MatchArm::cast(parent.clone()) {

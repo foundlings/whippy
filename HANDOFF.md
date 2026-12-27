@@ -60,4 +60,4 @@ Qew 046z2zk09 extends `scripts/check-integer-casts.py` with same-sign narrowing 
 
 Qew 046z3tjb0 checks typed reference initializers and direct match arms with `scripts/check-needless-borrow.py`. Inferred mutable matches stay quiet because removing the borrow can move a binding. Qew 046z4n80m also covers shared borrows in inferred matches with an independent reference arm, including ordinary block tails and single unlabelled loop exits. Multiple exits and labelled breaks remain unchecked.
 
-Qew 046z5gdf1 covers shared tuple fields in typed bindings and standard Option defaults. Run `python3 scripts/check-needless-borrow.py`. A custom method taking a reference tuple remains a known miss.
+Qew 046z5gdf1 covers shared tuple fields in typed bindings and standard Option defaults. Run `python3 scripts/check-needless-borrow.py`. Qew 046z6ab6r extends this to declared tuple parameters, including custom methods. Generic by-value fields stay quiet.

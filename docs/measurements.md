@@ -22,7 +22,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-sign-loss.py` | 11 | 0 | 0 |
 | `python3 scripts/check-bounds.py` (array sites and level controls) | 14 | 0 | 0 |
 | `python3 scripts/check-lifetimes.py` | 9 | 0 | 0 |
-| `python3 scripts/check-needless-borrow.py` | 23 | 1 | 0 |
+| `python3 scripts/check-needless-borrow.py` | 27 | 0 | 0 |
 | `python3 scripts/check-replay.py` (integer division in itoa and arrayvec) | 3 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (independent literals) | 14 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (literal matches) | 6 | 0 | 0 |
@@ -50,7 +50,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-resolved.py` | 23 | 0 | 0 |
 | `python3 scripts/check-async-trait.py` | 42 | 0 | 0 |
 
-The borrow comparison includes a custom `unwrap_or` with a declared reference tuple. Clippy flags the extra borrow there. Whippy checks tuple defaults only for standard `Option::unwrap_or`, so this remains a known miss.
+The borrow comparison checks tuple fields independently. It includes a custom `unwrap_or` with a declared reference tuple, a generic lookalike, and mixed reference depths in nonfirst function and method arguments.
 
 The min and clamp row includes one intentional difference. Clippy warns on `x.clamp(-128, 127) as i8`. Whippy checks both inclusive endpoints and reports only values that can fall outside the destination range.
 

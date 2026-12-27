@@ -1,14 +1,24 @@
 //! Built-in reference adjustments in reference contexts and receivers.
 use ra_ap_hir::{Adjust, AutoBorrow, CallableKind, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast};
 use whippy_evidence::{Answer, Definition, Origin, Owner, Reason, Span};
 
 use crate::answer::node;
 
-fn reference_parameter(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr) -> Option<bool> {
-    let list = ast::ArgList::cast(argument.syntax().parent()?)?;
-    let index = list.args().position(|arg| arg == *argument)?;
+#[derive(Clone, Copy)]
+enum Position {
+    Argument,
+    TupleField(usize),
+}
+
+fn reference_parameter(
+    sema: &Semantics<'_, RootDatabase>,
+    argument: &SyntaxNode,
+    position: Position,
+) -> Option<bool> {
+    let list = ast::ArgList::cast(argument.parent()?)?;
+    let index = list.args().position(|arg| arg.syntax() == argument)?;
     let call = list.syntax().parent()?;
     let parameters = if let Some(call) = ast::CallExpr::cast(call.clone()) {
         let callable = sema.resolve_expr_as_callable(&call.expr()?)?;
@@ -23,7 +33,14 @@ fn reference_parameter(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr)
     };
     // Use the declared type. A generic by-value parameter can be instantiated
     // with a reference without requiring the caller to pass a reference.
-    Some(parameters.get(index)?.ty().is_reference())
+    let ty = parameters.get(index)?.ty();
+    Some(match position {
+        Position::Argument => ty.is_reference(),
+        Position::TupleField(field) => ty
+            .tuple_fields(sema.db)
+            .get(field)
+            .is_some_and(ra_ap_hir::Type::is_reference),
+    })
 }
 
 // The adjustment belongs to one tuple field. Its siblings can require a
@@ -34,15 +51,24 @@ fn tuple_reference(
     argument: &ast::Expr,
 ) -> Option<bool> {
     let parent = tuple.syntax().parent()?;
+    let index = tuple.fields().position(|field| field == *argument)?;
     if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
         let ast::Type::TupleType(ty) = binding.ty()? else {
             return Some(false);
         };
-        let index = tuple.fields().position(|field| field == *argument)?;
         return Some(matches!(ty.fields().nth(index)?, ast::Type::RefType(_)));
     }
+    if reference_parameter(sema, tuple.syntax(), Position::TupleField(index))? {
+        return Some(true);
+    }
+    // Option fixes the generic default type through its receiver.
     let args = ast::ArgList::cast(parent)?;
-    let method = ast::MethodCallExpr::cast(args.syntax().parent()?)?;
+    let Some(method) = ast::MethodCallExpr::cast(args.syntax().parent()?) else {
+        return Some(false);
+    };
+    if method.name_ref()?.text() != "unwrap_or" {
+        return Some(false);
+    }
     Some(matches!(crate::definition::method(sema, &method)?,
         Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name }
         if path == "option::Option" && name == "unwrap_or"))
@@ -65,7 +91,7 @@ fn expects_reference(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr) -
     if let Some(binding) = ast::LetStmt::cast(argument.syntax().parent()?) {
         return Some(matches!(binding.ty(), Some(ast::Type::RefType(_))));
     }
-    reference_parameter(sema, argument)
+    reference_parameter(sema, argument.syntax(), Position::Argument)
 }
 
 pub fn of(
