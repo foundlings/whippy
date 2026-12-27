@@ -93,8 +93,23 @@ fn in_constant_context(node: &SyntaxNode) -> bool {
         {
             return true;
         }
-        if let Some(function) = ast::Fn::cast(parent) {
+        if let Some(array) = ast::ArrayExpr::cast(parent.clone())
+            && let ast::ArrayExprKind::Repeat {
+                repeat: Some(count),
+                ..
+            } = array.kind()
+            && count
+                .syntax()
+                .text_range()
+                .contains_range(node.text_range())
+        {
+            return true;
+        }
+        if let Some(function) = ast::Fn::cast(parent.clone()) {
             return function.const_token().is_some();
+        }
+        if let Some(closure) = ast::ClosureExpr::cast(parent) {
+            return closure.const_token().is_some();
         }
     }
     false
