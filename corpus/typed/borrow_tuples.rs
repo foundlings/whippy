@@ -26,3 +26,11 @@ fn defaults(x: &i32, y: &str) {
     let _ = Some((&x, y)).unwrap_or((&x, &y));
 }
 fn main() {}
+
+struct Local;
+impl Local {
+    fn unwrap_or(self, _: (&i32,)) {}
+}
+fn custom(x: &i32) {
+    Local.unwrap_or((&x,));
+}

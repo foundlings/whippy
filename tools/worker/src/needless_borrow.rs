@@ -2,7 +2,7 @@
 use ra_ap_hir::{Adjust, AutoBorrow, CallableKind, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast};
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, Definition, Origin, Owner, Reason, Span};
 
 use crate::answer::node;
 
@@ -26,9 +26,34 @@ fn reference_parameter(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr)
     Some(parameters.get(index)?.ty().is_reference())
 }
 
+// The adjustment belongs to one tuple field. Its siblings can require a
+// different reference depth even when the written borrows look identical.
+fn tuple_reference(
+    sema: &Semantics<'_, RootDatabase>,
+    tuple: &ast::TupleExpr,
+    argument: &ast::Expr,
+) -> Option<bool> {
+    let parent = tuple.syntax().parent()?;
+    if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
+        let ast::Type::TupleType(ty) = binding.ty()? else {
+            return Some(false);
+        };
+        let index = tuple.fields().position(|field| field == *argument)?;
+        return Some(matches!(ty.fields().nth(index)?, ast::Type::RefType(_)));
+    }
+    let args = ast::ArgList::cast(parent)?;
+    let method = ast::MethodCallExpr::cast(args.syntax().parent()?)?;
+    Some(matches!(crate::definition::method(sema, &method)?,
+        Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name }
+        if path == "option::Option" && name == "unwrap_or"))
+}
+
 // Removing a mutable borrow in an inferred match can move the binding.
 // Require an independent reference expectation from the surrounding site.
 fn expects_reference(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr) -> Option<bool> {
+    if let Some(tuple) = ast::TupleExpr::cast(argument.syntax().parent()?) {
+        return tuple_reference(sema, &tuple, argument);
+    }
     let matched;
     let argument = if let Some(arm) = ast::MatchArm::cast(argument.syntax().parent()?) {
         let list = ast::MatchArmList::cast(arm.syntax().parent()?)?;
@@ -68,7 +93,8 @@ pub fn of(
     {
         return Ok(result);
     }
-    if !ast::ArgList::can_cast(parent.kind())
+    if !ast::TupleExpr::can_cast(parent.kind())
+        && !ast::ArgList::can_cast(parent.kind())
         && !ast::MatchArm::can_cast(parent.kind())
         && !ast::LetStmt::can_cast(parent.kind())
     {
