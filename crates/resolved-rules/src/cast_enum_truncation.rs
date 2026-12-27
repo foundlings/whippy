@@ -72,3 +72,7 @@ impl Source {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "tests/cast_enum_truncation.rs"]
+mod tests;
