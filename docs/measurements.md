@@ -54,3 +54,18 @@ cmp "$probe/report.md" docs/nagz-inventory.md
 ```
 
 The script verifies the executable and documentation hashes before launching any probes. The default test suite checks the parser on original examples without downloading anything. Reproducing the inventory separately exercises the real binary. A rejected name counts as negative evidence only with the specific unknown-selector response. A successful name lookup cannot tell whether a lint emits correct findings. The optional documentation checks require a feature absent from the binary and remain unverified.
+
+## Full scans and a provider edit
+
+Run `nice -n 15 python3 scripts/benchmark.py` after the release build. This sample used change ywzoxrms, rustc 1.100.0 and a 32 GiB M1 Max. Each row is one process. Cold starts with an empty Whippy cache, leaving OS caches alone. CPU columns and wall time are seconds from macOS time -l. RSS is its maximum resident set size in bytes, not a sum across processes. Cache size counts file contents in bytes.
+
+| Project and phase | Wall | User | System | RSS | Cache | Findings | Configuration gaps |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Whippy cold | 9.88 | 11.71 | 1.25 | 1437876224 | 1162369 | 5 wildcard_enum_match_arm | 28 |
+| Whippy warm | 0.95 | 0.64 | 0.89 | 212451328 | 1162369 | 5 wildcard_enum_match_arm | 28 |
+| Synthetic cold | 3.33 | 2.55 | 0.41 | 617496576 | 2300 | 1 unwrap_used | 1 |
+| Synthetic warm | 0.47 | 0.27 | 0.22 | 113098752 | 2300 | 1 unwrap_used | 1 |
+| Synthetic edited | 2.68 | 2.38 | 0.32 | 633208832 | 2284 | 0 | 1 |
+| Edited with reuse disabled | 3.19 | 2.47 | 0.37 | 609632256 | 0 | 0 | 1 |
+
+Both warm reports matched the cold JSON. Replacing the provider's Option with a custom type removed the unwrap finding at the unchanged call. The edited reports matched with reuse on and off. Both were incomplete. Inspect the JSON and stderr in the printed scratch directory for gaps and traces. The Whippy cold trace spent 9.1 seconds through the second query mode, including project loading. Source timings overlap across workers and cannot be added to wall time.

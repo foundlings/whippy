@@ -1,6 +1,6 @@
 # Whippy handoff
 
-The goal is fast, high-signal Rust diagnostics without compiling inspected packages. Start with qew 046y1xtka to measure cold, repeated and edited scans. Use Clippy to verify individual rules, nagz as a black-box speed and design reference and rust-analyzer for selective semantic evidence. Work is tracked in qew. Read CLAUDE.md and docs/plan.md.
+The goal is fast, high-signal Rust diagnostics without compiling inspected packages. Use python3 scripts/benchmark.py for the baseline in docs/measurements.md. Profile worker source lookup across query modes next. The changed-type closure now follows reverse edges. Run cargo test -p whippy held_types for the work bound. Use Clippy to verify individual rules, nagz as a black-box speed and design reference and rust-analyzer for selective semantic evidence. Work is tracked in qew. Read CLAUDE.md and docs/plan.md.
 
 Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
 
