@@ -123,7 +123,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::indexing_slicing",
         status: Status::Partial {
-            gap: "Direct array, slice and Vec access under default settings. Custom indexing, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
+            gap: "Direct array, slice and Vec access under default settings, plus source-written local ADTs with applicable inherent get returning Option. External ADTs, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
         },
     },
     unsupported(

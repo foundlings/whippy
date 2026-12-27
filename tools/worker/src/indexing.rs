@@ -1,7 +1,10 @@
-use ra_ap_hir::{Adt, ModuleDef, PathResolution, Semantics, Type};
+use ra_ap_hir::{
+    Adt, AsAssocItem, AssocItem, AssocItemContainer, HasSource, LangItem, ModuleDef, Name,
+    PathResolution, Semantics, Trait, Type,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
-    SourceFile,
+    AstNode, SourceFile,
     ast::{self, Expr, RangeItem, RangeOp},
 };
 use whippy_evidence::{
@@ -28,6 +31,68 @@ fn collection(db: &RootDatabase, ty: &Type<'_>) -> Option<IndexedCollection> {
             .as_deref()
             == Some("vec::Vec"))
     .then_some(IndexedCollection::SliceOrVec)
+}
+
+fn local_with_get(
+    sema: &Semantics<'_, RootDatabase>,
+    index: &ast::IndexExpr,
+    ty: &Type<'_>,
+) -> Option<IndexedCollection> {
+    // Clippy checks the direct receiver for custom ADTs, without peeling references.
+    let adt = ty.as_adt()?;
+    let db = sema.db;
+    let scope = sema.scope(index.syntax())?;
+    let krate = scope.krate();
+    if adt.module(db).krate(db) != krate || adt.source(db)?.file_id.is_macro() {
+        return None;
+    }
+
+    let operator = sema.resolve_index_expr(index)?;
+    let AssocItemContainer::Impl(implementation) = operator.as_assoc_item(db)?.container(db) else {
+        return None;
+    };
+    let implemented = implementation.trait_(db)?;
+    if implementation.self_ty(db).as_adt() != Some(adt)
+        || implementation.source(db)?.file_id.is_macro()
+        || operator.source(db)?.file_id.is_macro()
+        || ![LangItem::Index, LangItem::IndexMut]
+            .into_iter()
+            .any(|lang| Trait::lang(db, krate, lang) == Some(implemented))
+    {
+        return None;
+    }
+
+    ty.iterate_path_candidates(
+        db,
+        &scope,
+        &Default::default(),
+        Some(&Name::new_root("get")),
+        |item| {
+            let AssocItem::Function(get) = item else {
+                return None;
+            };
+            let AssocItemContainer::Impl(implementation) = item.container(db) else {
+                return None;
+            };
+            if implementation.trait_(db).is_some()
+                || implementation.self_ty(db).as_adt() != Some(adt)
+                || implementation.source(db)?.file_id.is_macro()
+                || get.source(db)?.file_id.is_macro()
+            {
+                return None;
+            }
+            let option @ Adt::Enum(_) = get.ret_type(db).as_adt()? else {
+                return None;
+            };
+            let origin = option.module(db).krate(db);
+            (origin.is_builtin(db)
+                && ModuleDef::Adt(option)
+                    .canonical_path(db, origin.edition(db))
+                    .as_deref()
+                    == Some("option::Option"))
+            .then_some(IndexedCollection::LocalWithGet)
+        },
+    )
 }
 
 fn unparenthesized(mut expr: Expr) -> Result<Expr, Reason> {
@@ -91,7 +156,8 @@ pub fn of(
     if ty.is_unknown() {
         return Err(Reason::UnknownType);
     }
-    let Some(collection) = collection(sema.db, &ty) else {
+    let Some(collection) = collection(sema.db, &ty).or_else(|| local_with_get(sema, &index, &ty))
+    else {
         return Ok(Answer::Indexing(None));
     };
     let result = sema

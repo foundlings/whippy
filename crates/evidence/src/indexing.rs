@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 pub enum IndexedCollection {
     Array { length: Option<usize> },
     SliceOrVec,
+    LocalWithGet,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]

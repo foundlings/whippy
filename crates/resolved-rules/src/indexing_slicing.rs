@@ -41,7 +41,10 @@ impl Access {
             return None;
         };
         let message = match (collection, argument) {
-            (IndexedCollection::SliceOrVec, IndexArgument::Element(_))
+            (
+                IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,
+                IndexArgument::Element(_),
+            )
             | (IndexedCollection::Array { .. }, IndexArgument::Element(Constant::Runtime)) => {
                 "indexing may panic"
             },
@@ -53,7 +56,10 @@ impl Access {
                 },
             )
             | (IndexedCollection::Array { .. }, IndexArgument::Element(_)) => return None,
-            (IndexedCollection::SliceOrVec, IndexArgument::Range { .. }) => "slicing may panic",
+            (
+                IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,
+                IndexArgument::Range { .. },
+            ) => "slicing may panic",
             (IndexedCollection::Array { length }, IndexArgument::Range { start, end }) => {
                 if !runtime_range(*length, *start, end) {
                     return None;
