@@ -2,7 +2,7 @@ import unittest
 from collections import Counter
 
 from oracle import Site
-from replay import exact, report
+from replay import exact, report, validate_arrayvec_holdout, validate_holdout
 
 
 class Replay(unittest.TestCase):
@@ -21,7 +21,7 @@ class Replay(unittest.TestCase):
                                 self.second.line + 1, self.second.column), self.other])
         self.assertFalse(exact(self.expected, shifted))
         wrong_lint = Counter([self.first, self.first,
-                              Site("clippy::integer_division", self.second.path,
+                              Site("clippy::identity_op", self.second.path,
                                    self.second.line, self.second.column), self.other])
         self.assertFalse(exact(self.expected, wrong_lint))
 
@@ -47,6 +47,18 @@ class Replay(unittest.TestCase):
                          {"found": 2, "missed": 1, "false": 0})
         self.assertEqual(wrong_report["clippy::identity_op"],
                          {"found": 0, "missed": 0, "false": 1})
+
+    def test_independent_holdout_has_pinned_source_and_license_provenance(self):
+        from pathlib import Path
+        self.assertEqual(validate_holdout(Path(__file__).resolve().parents[1]),
+                         Path(__file__).resolve().parents[1] /
+                         "corpus" / "holdout" / "itoa-udiv128.rs")
+
+    def test_exact_positive_holdout_has_pinned_source_and_license_provenance(self):
+        from pathlib import Path
+        self.assertEqual(validate_arrayvec_holdout(Path(__file__).resolve().parents[1]),
+                         Path(__file__).resolve().parents[1] /
+                         "corpus" / "holdout" / "arrayvec" / "src")
 
 
 if __name__ == "__main__":
