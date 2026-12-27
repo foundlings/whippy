@@ -90,6 +90,7 @@ pub fn answer(
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
+        Want::ForwardingClosure => crate::forwarding::of(sema, source, ask.span),
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),

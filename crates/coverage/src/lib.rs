@@ -95,7 +95,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_sign_loss",
         status: Status::Partial {
-            gap: "Direct float-to-unsigned casts plus signed literals, bindings, simple constants and core abs methods cast to unsigned. Signed arithmetic and other methods, expansions and suggestions are unchecked",
+            gap: "Direct float-to-unsigned casts, signed literals and bindings, simple constants, core abs methods, primitive signed arithmetic and core integer powers. Custom operators, runtime bitwise expressions, generated expressions and suggestions are unchecked",
         },
     },
     Lint {
@@ -256,10 +256,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Direct invocations only. Test exemptions follow the compilation mode",
         },
     },
-    unsupported(
-        "clippy::redundant_closure",
-        "Call forwarding and adjustments are not checked",
-    ),
+    Lint {
+        name: "clippy::redundant_closure",
+        status: Status::Partial {
+            gap: "Direct call arguments forwarding unchanged parameters to safe written functions and tuple constructors with lifetime-independent types. Stored closures, local callable state, receiver forwarding, expansions and suggestions are unchecked",
+        },
+    },
     unsupported(
         "clippy::redundant_closure_for_method_calls",
         "No method forwarding analysis",

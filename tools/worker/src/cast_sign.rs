@@ -3,9 +3,10 @@ use ra_ap_hir::{AsAssocItem, AssocItem, AssocItemContainer, ModuleDef, PathResol
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
+    ast::{ArithOp, BinaryOp, HasArgList},
     ast::{Expr, LiteralKind, UnaryOp},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, Constant, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -35,6 +36,141 @@ fn core_signed_item(sema: &Sema<'_>, item: AssocItem) -> bool {
             && owner.self_ty(db).as_builtin().is_some_and(|ty| ty.is_int());
     }
     false
+}
+
+fn core_inherent_item(sema: &Sema<'_>, item: AssocItem) -> bool {
+    if let AssocItemContainer::Impl(owner) = item.container(sema.db) {
+        let krate = owner.module(sema.db).krate(sema.db);
+        return krate.is_builtin(sema.db)
+            && krate
+                .display_name(sema.db)
+                .is_some_and(|name| name.canonical_name().as_str() == "core")
+            && owner.trait_(sema.db).is_none();
+    }
+    false
+}
+
+fn core_operator(sema: &Sema<'_>, function: ra_ap_hir::Function) -> bool {
+    let Some(item) = function.as_assoc_item(sema.db) else {
+        return false;
+    };
+    let db = sema.db;
+    let owner = match item.container(db) {
+        AssocItemContainer::Trait(owner) => owner.module(db).krate(db),
+        AssocItemContainer::Impl(owner) => {
+            if !owner.self_ty(db).as_builtin().is_some_and(|ty| ty.is_int()) {
+                return false;
+            }
+            owner.module(db).krate(db)
+        },
+    };
+    owner.is_builtin(db)
+        && owner
+            .display_name(db)
+            .is_some_and(|name| name.canonical_name().as_str() == "core")
+}
+
+fn known_sign(sema: &Sema<'_>, expr: &Expr) -> Result<Option<Sign>, Reason> {
+    Ok(match crate::constant::direct(sema, expr)? {
+        Constant::Integer(value) => Some(if value < 0 {
+            Sign::MayBeNegative
+        } else {
+            Sign::Nonnegative
+        }),
+        Constant::Runtime | Constant::Unknown => None,
+    })
+}
+
+fn primitive_arithmetic(sema: &Sema<'_>, binary: &ast::BinExpr, depth: u8) -> Result<Sign, Reason> {
+    if !sema
+        .type_of_expr(&Expr::BinExpr(binary.clone()))
+        .ok_or(Reason::UnknownType)?
+        .original
+        .as_builtin()
+        .is_some_and(|ty| ty.is_int())
+    {
+        return Ok(Sign::Unsupported);
+    }
+    let function = sema.resolve_bin_expr(binary).ok_or(Reason::Unresolved)?;
+    if !core_operator(sema, function) {
+        return Ok(Sign::Unsupported);
+    }
+    if let Some(sign) = known_sign(sema, &Expr::BinExpr(binary.clone()))? {
+        return Ok(sign);
+    }
+    let BinaryOp::ArithOp(operator) = binary.op_kind().ok_or(Reason::NoNode)? else {
+        return Ok(Sign::Unsupported);
+    };
+    match operator {
+        ArithOp::Rem | ArithOp::Shr => {
+            let left = binary.lhs().ok_or(Reason::NoNode)?;
+            signed(sema, left, depth)
+        },
+        ArithOp::Add | ArithOp::Sub | ArithOp::Mul | ArithOp::Div | ArithOp::Shl => {
+            Ok(Sign::MayBeNegative)
+        },
+        ArithOp::BitXor | ArithOp::BitOr | ArithOp::BitAnd => Ok(Sign::Unsupported),
+    }
+}
+
+fn core_power(sema: &Sema<'_>, method: &ast::MethodCallExpr) -> Result<Option<Sign>, Reason> {
+    if method.name_ref().is_none_or(|name| {
+        !matches!(
+            name.text(),
+            "pow" | "saturating_pow" | "wrapping_pow" | "checked_pow"
+        )
+    }) {
+        return Ok(None);
+    }
+    let function = sema.resolve_method_call(method).ok_or(Reason::Unresolved)?;
+    if !core_signed_item(
+        sema,
+        function.as_assoc_item(sema.db).ok_or(Reason::Unresolved)?,
+    ) {
+        return Ok(None);
+    }
+    let exponent = method
+        .arg_list()
+        .ok_or(Reason::NoNode)?
+        .args()
+        .next()
+        .ok_or(Reason::NoNode)?;
+    let Constant::Integer(exponent) = crate::constant::direct(sema, &exponent)? else {
+        return Ok(Some(Sign::MayBeNegative));
+    };
+    if exponent % 2 == 0 {
+        return Ok(Some(Sign::Nonnegative));
+    }
+    Ok(Some(Sign::MayBeNegative))
+}
+
+fn checked_power_result(
+    sema: &Sema<'_>,
+    method: &ast::MethodCallExpr,
+) -> Result<Option<Sign>, Reason> {
+    if method
+        .name_ref()
+        .is_none_or(|name| !matches!(name.text(), "unwrap" | "expect"))
+    {
+        return Ok(None);
+    }
+    let function = sema.resolve_method_call(method).ok_or(Reason::Unresolved)?;
+    if !core_inherent_item(
+        sema,
+        function.as_assoc_item(sema.db).ok_or(Reason::Unresolved)?,
+    ) {
+        return Ok(None);
+    }
+    let Some(Expr::MethodCallExpr(power)) = method.receiver() else {
+        return Ok(None);
+    };
+    if power
+        .name_ref()
+        .is_none_or(|name| name.text() != "checked_pow")
+    {
+        return Ok(None);
+    }
+    core_power(sema, &power)
 }
 
 fn literal_sign(literal: &ast::Literal, negated: bool) -> Result<Sign, Reason> {
@@ -94,6 +230,19 @@ fn signed(sema: &Sema<'_>, expr: Expr, depth: u8) -> Result<Sign, Reason> {
             | PathResolution::ToolModule(_)
             | PathResolution::DeriveHelper(_) => Ok(Sign::Unsupported),
         };
+    }
+    if let Expr::BinExpr(binary) = &expr {
+        return primitive_arithmetic(sema, binary, remaining);
+    }
+    if let Expr::MethodCallExpr(method) = &expr
+        && let Some(sign) = checked_power_result(sema, method)?
+    {
+        return Ok(sign);
+    }
+    if let Expr::MethodCallExpr(method) = &expr
+        && let Some(sign) = core_power(sema, method)?
+    {
+        return Ok(sign);
     }
     if let Expr::MethodCallExpr(method) = &expr
         && let Some(name) = method.name_ref()
