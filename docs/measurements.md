@@ -5,7 +5,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
 | `python3 scripts/compare-ui.py` | 633 | 108 | 0 |
-| `python3 scripts/check-macro-reexports.py` | 8 | 0 | 0 |
+| `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 7 | 0 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (built-in adjustments only) | 9 | 0 | 0 |
 | `python3 scripts/check-nested-lifetimes.py` | 8 | 0 | 0 |
@@ -46,6 +46,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-macros.py` | 23 | 0 | 0 |
 | `python3 scripts/check-resolved.py` | 23 | 0 | 0 |
 | `python3 scripts/check-async-trait.py` | 42 | 0 | 0 |
+
+The same macro script checks statement and function levels separately. Six diagnostics agree. For `matches!`, Whippy honors both local denies as errors and both allows as suppressions. Clippy reports all four as crate-level warnings. The control expects eight Whippy diagnostics and ten Clippy diagnostics across `vec!` and `matches!`.
 
 The UI comparison matches all 39 directly written fixed-width widening casts in `ui/cast_lossless_integer.rs`. The cast expanded from a macro at line 159 remains unreported. Eleven direct identity conversions match in `ui/useless_conversion.rs`. Sixteen more sites match redundant iterator conversions. Generic argument bounds and conversion function items still need analysis. The live checks compare primary locations with multiplicity and exercise negative controls for constant contexts, type aliases, generic arguments and unrelated methods.
 

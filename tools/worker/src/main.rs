@@ -17,6 +17,7 @@ mod method_forwarding;
 mod enum_cast;
 mod expansion;
 mod listed;
+mod macro_scope;
 mod resolved;
 mod reach;
 mod view;

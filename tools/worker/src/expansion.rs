@@ -69,7 +69,11 @@ impl Walk<'_, '_> {
         let name = call
             .path()
             .map_or_else(String::new, |path| path.syntax().text().to_string());
-        let Some(item) = self.sema.resolve_macro_call(call) else {
+        let Some(resolved_item) = self.sema.resolve_macro_call(call) else {
+            self.skip(&name, Skipped::Unresolved);
+            return;
+        };
+        let Some(item) = crate::macro_scope::visible(self.sema, call, resolved_item) else {
             self.skip(&name, Skipped::Unresolved);
             return;
         };
@@ -113,12 +117,17 @@ impl Walk<'_, '_> {
         let template_casts = template_casts
             && (depth == 0 || !crate::template_cast::has_generated_scope(call.syntax()));
         let template = (template_casts && self.reach.reaches_template_cast(resolved, &arguments))
-            .then(|| crate::template_cast::local(self.sema, item, self.file))
+            .then(|| crate::macro_scope::local(self.sema, item, self.file))
             .flatten();
         if template.is_none() && !self.reach.matters(resolved, &arguments, self.unwraps) {
             if depth == 0 {
                 self.out.pruned = true;
             }
+            return;
+        }
+        // The expansion API would still use the later declaration.
+        if item != resolved_item {
+            self.skip(&name, Skipped::Failed);
             return;
         }
         let key = format!("{path} {arguments}");
@@ -270,7 +279,8 @@ pub fn named(
     call: &ast::MacroCall,
     listed: &crate::listed::Listed,
 ) -> Option<Definition> {
-    definition(sema, sema.resolve_macro_call(call)?, listed).map(|(found, _)| found)
+    let item = crate::macro_scope::visible(sema, call, sema.resolve_macro_call(call)?)?;
+    definition(sema, item, listed).map(|(found, _)| found)
 }
 
 /// Token texts separated by spaces.

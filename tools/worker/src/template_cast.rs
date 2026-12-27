@@ -1,28 +1,9 @@
-use ra_ap_hir::{HasSource, HirFileId, Macro, Semantics};
+use ra_ap_hir::{HirFileId, Semantics};
 use ra_ap_hir_expand::files::InMacroFile;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, Direction, SyntaxKind, SyntaxToken, TextRange, ast};
 use ra_ap_vfs::FileId;
 use whippy_evidence::{Span, TemplateCast, Type};
-
-/// Only real macro_rules definitions in the queried file can supply reported spans.
-pub fn local(
-    sema: &Semantics<'_, RootDatabase>,
-    item: Macro,
-    file: FileId,
-) -> Option<ast::MacroRules> {
-    let source = item.source(sema.db)?;
-    let HirFileId::FileId(definition) = source.file_id else {
-        return None;
-    };
-    if definition.file_id(sema.db) != file {
-        return None;
-    }
-    let ast::Macro::MacroRules(template) = source.value.left()? else {
-        return None;
-    };
-    Some(template)
-}
 
 fn mapped(
     sema: &Semantics<'_, RootDatabase>,
