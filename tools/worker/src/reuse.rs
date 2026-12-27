@@ -53,7 +53,7 @@ impl Seed {
         }))
     }
 
-    /// Both modes use the same loaded files and the same ordered requests.
+    /// Both modes share loaded files and macro reachability across all targets.
     pub fn fingerprint(
         mut self,
         view: crate::view::View<'_>,
@@ -61,7 +61,11 @@ impl Seed {
     ) -> anyhow::Result<Fingerprint> {
         let start = std::time::Instant::now();
         part(&mut self.hash, view.root.as_str().as_bytes());
-        serde_json::to_writer(&mut self.hash, queries)?;
+        let targets = queries
+            .iter()
+            .map(|query| &query.targets)
+            .collect::<Vec<_>>();
+        serde_json::to_writer(&mut self.hash, &targets)?;
         let mut files = view.vfs.iter().collect::<Vec<_>>();
         files.sort_unstable_by(|a, b| a.1.cmp(b.1));
         for (id, path) in files {
@@ -86,15 +90,23 @@ pub struct Fingerprint {
 }
 
 impl Fingerprint {
-    pub fn batch(&self, mode: Mode) -> Batch {
+    /// Replies carry absolute positions, so moving a query also changes its key.
+    pub fn batch(
+        &self,
+        mode: Mode,
+        packages: &std::collections::BTreeMap<&str, crate::parallel::Group<'_>>,
+    ) -> anyhow::Result<Batch> {
         let name = match mode {
             Mode::Normal => "normal.answers",
             Mode::Test => "test.answers",
         };
-        Batch {
+        let mut hash = blake3::Hasher::new_keyed(self.key.as_bytes());
+        part(&mut hash, name.as_bytes());
+        serde_json::to_writer(&mut hash, packages)?;
+        Ok(Batch {
             path: self.directory.join(name),
-            key: blake3::keyed_hash(self.key.as_bytes(), name.as_bytes()),
-        }
+            key: hash.finalize(),
+        })
     }
 }
 

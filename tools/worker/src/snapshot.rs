@@ -211,7 +211,8 @@ impl Snapshot {
             }
             let batch = fingerprint
                 .as_ref()
-                .map(|fingerprint| fingerprint.batch(mode));
+                .map(|fingerprint| fingerprint.batch(mode, &packages))
+                .transpose()?;
             let hit = match &batch {
                 Some(entry) => match entry.read() {
                     Ok(value) => value,

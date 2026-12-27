@@ -44,6 +44,7 @@ def check_requests(root):
     def replay(label, hits, *queries):
         payload = graph + b"\n" + b"".join(json.dumps(q).encode() + b"\n" for q in queries)
         replies = []
+        observed_hits = []
         for store in (cache, ""):
             run = subprocess.run(
                 ["target/release/whippy-worker", *args], input=payload, capture_output=True,
@@ -52,6 +53,7 @@ def check_requests(root):
             trace = run.stderr.decode()
             counts = (trace.count("trace semantic cache fingerprint:"),
                       trace.count("trace semantic cache hit:"))
+            observed_hits.append(counts[1])
             if counts != ((1, hits) if store else (0, 0)):
                 failures.append((label, counts, hits))
             replies.append([json.loads(line) for line in run.stdout.splitlines()])
@@ -65,7 +67,7 @@ def check_requests(root):
                 raise ValueError((label, method, reply))
             if len(query["asks"]) == 3 and reply["facts"][2]["answer"] != {"type": {"integer": "u8"}}:
                 raise ValueError((label, "missing return type", reply))
-        print(label, hits, "expected hits", flush=True)
+        print(label, "hits with cache and without", observed_hits, flush=True)
 
     replay("cold", 0, normal, test)
     replay("warm", 2, normal, test)
