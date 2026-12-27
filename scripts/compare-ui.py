@@ -79,3 +79,10 @@ divisors = Counter({site: count for site, count in left.items()
                     and 493 <= site.line <= 511})
 if divisors.total() != 9 or divisors - right:
     raise ValueError(f"missing method divisors: {(divisors - right).total()} of {divisors.total()}")
+
+operator_methods = Counter({site: count for site, count in left.items()
+                            if site.lint == "clippy::arithmetic_side_effects"
+                            and site.path == "ui/arithmetic_side_effects.rs"
+                            and site.line in {656, 661, 682, 684}})
+if operator_methods.total() != 4 or operator_methods - right:
+    raise ValueError(f"missing operator methods: {operator_methods - right}")
