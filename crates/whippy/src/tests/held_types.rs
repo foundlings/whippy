@@ -131,7 +131,7 @@ fn reverse_ordered_chain_visits_declarations_once_and_expands_each_reached_name_
         renames: &[],
     }];
     let mut visits = 0;
-    let mut expansions = BTreeMap::new();
+    let mut expansions = BTreeMap::<_, usize>::new();
     let names = grown_with_work(
         &changed,
         &all,

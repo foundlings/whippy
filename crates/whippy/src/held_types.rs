@@ -1,7 +1,7 @@
 //! Which unchanged enums can have grown because a type they hold changed.
 //! Types are joined by name alone, so a namesake only costs a question more.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 
 /// A type declaration and the type names written inside it.
@@ -81,29 +81,43 @@ fn grown_with_work<'a>(
         .flat_map(|file| file.declarations)
         .map(|declaration| declaration.name.as_str())
         .collect::<BTreeSet<_>>();
-    for &name in &names {
-        expand(name);
+    if names.is_empty() {
+        return names;
     }
-    loop {
-        let mut found = Vec::new();
-        for file in all {
-            for declaration in file.declarations {
-                visit_declaration();
-                let name = declaration.name.as_str();
-                if !names.contains(name) && declaration.holds_any(file.renames, &names) {
-                    found.push(name);
+
+    let mut holders = HashMap::<&str, Vec<&str>>::new();
+    for file in all {
+        let mut originals = HashMap::<&str, Vec<&str>>::new();
+        for (original, renamed) in file.renames {
+            originals.entry(renamed).or_default().push(original);
+        }
+        for declaration in file.declarations {
+            visit_declaration();
+            let holder = declaration.name.as_str();
+            for held in &declaration.holds {
+                // Written names and their file-local originals each reach this holder.
+                holders.entry(held).or_default().push(holder);
+                if let Some(sources) = originals.get(held.as_str()) {
+                    for &original in sources {
+                        holders.entry(original).or_default().push(holder);
+                    }
                 }
             }
         }
-        if found.is_empty() {
-            return names;
-        }
-        for name in found {
-            if names.insert(name) {
-                expand(name);
+    }
+
+    let mut pending = names.iter().copied().collect::<Vec<_>>();
+    while let Some(name) = pending.pop() {
+        expand(name);
+        if let Some(reached) = holders.get(name) {
+            for &holder in reached {
+                if names.insert(holder) {
+                    pending.push(holder);
+                }
             }
         }
     }
+    names
 }
 
 /// The enums of one file that hold a grown type.
