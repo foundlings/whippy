@@ -1,6 +1,7 @@
 """Exercise disk reuse across processes with a dependency-only source edit."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -32,7 +33,7 @@ def run(label, hit, codes, expect_source_steps=False):
     if ("semantic cache hit" in trace) != hit:
         raise ValueError((label, trace))
     for step in ("ModuleLookup", "EditionSelection", "ParseValidation"):
-        match = __import__("re").search(rf"trace {step}: ([0-9]+) in", trace)
+        match = re.search(rf"trace {step}: ([0-9]+) in", trace)
         if expect_source_steps and (match is None or int(match.group(1)) == 0):
             raise ValueError((label, step, trace))
         if hit and match is not None:

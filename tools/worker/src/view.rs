@@ -93,20 +93,26 @@ impl View<'_> {
             Some((_, FileExcluded::Yes)) => return Err(Gap::Excluded),
             None => return Err(Gap::Missing),
         };
-        let mut modules = sema.file_to_module_defs(file);
-        let Some(module) = modules.next() else {
-            return Err(Gap::Detached);
-        };
-        if modules.next().is_some() {
-            return Err(Gap::Ambiguous);
-        }
-        if !module.krate(self.db).origin(self.db).is_local() {
-            return Err(Gap::OutsideWorkspace);
-        }
-        let Some(editioned) = sema.attach_first_edition_opt(file) else {
-            return Err(Gap::Detached);
-        };
-        validate(&editioned.parse(self.db), digest)?;
+        let module = crate::trace::step(crate::trace::Step::ModuleLookup, || {
+            let mut modules = sema.file_to_module_defs(file);
+            let Some(module) = modules.next() else {
+                return Err(Gap::Detached);
+            };
+            if modules.next().is_some() {
+                return Err(Gap::Ambiguous);
+            }
+            if !module.krate(self.db).origin(self.db).is_local() {
+                return Err(Gap::OutsideWorkspace);
+            }
+            Ok(())
+        })?;
+        let editioned = crate::trace::step(crate::trace::Step::EditionSelection, || {
+            sema.attach_first_edition_opt(file)
+        })
+        .ok_or(Gap::Detached)?;
+        crate::trace::step(crate::trace::Step::ParseValidation, || {
+            validate(&editioned.parse(self.db), digest)
+        })?;
         Ok((file, sema.parse(editioned)))
     }
 

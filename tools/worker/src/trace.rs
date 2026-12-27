@@ -37,8 +37,14 @@ fn enabled() -> bool {
 /// What the worker spends its time on.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Step {
-    /// Finding the file in the crate graph and parsing it.
+    /// Aggregate workspace lookup and source validation.
     Source,
+    /// Resolve the requested path to one local module.
+    ModuleLookup,
+    /// Select the source edition from the owning crate.
+    EditionSelection,
+    /// Parse the source and validate its digest and syntax.
+    ParseValidation,
     /// Resolving the configured paths for its crate.
     Paths,
     Question(Want),
