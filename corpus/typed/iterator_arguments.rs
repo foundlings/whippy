@@ -1,0 +1,52 @@
+#![warn(clippy::useless_conversion)]
+#![allow(dead_code)]
+
+fn simple(_: impl IntoIterator) {}
+fn inline<I: IntoIterator<Item = i32>>(_: I) {}
+fn bound<I>(_: I)
+where
+    I: IntoIterator<Item = i32>,
+{}
+fn returns(_: impl IntoIterator<Item = i32>) -> Result<(), ()> { Ok(()) }
+struct Sink;
+impl Sink {
+    fn accept<I: IntoIterator<Item = i32>>(&self, _: I) {}
+}
+
+fn direct() {
+    simple([1, 2].into_iter());
+    inline(vec![1, 2].into_iter());
+    bound(vec![1, 2].into_iter());
+    let owned = vec![3, 4];
+    Sink.accept(owned.clone().into_iter());
+}
+async fn async_body() {
+    inline(vec![5, 6].into_iter());
+}
+fn question_mark() -> Result<(), ()> {
+    returns(vec![7, 8].into_iter())?;
+    Ok(())
+}
+
+fn any<T>(_: T) {}
+fn concrete(_: std::array::IntoIter<i32, 2>) {}
+fn extra<I: IntoIterator<Item = i32> + Iterator>(_: I) {}
+fn iterator<I: Iterator<Item = i32>>(_: I) {}
+
+fn retained() {
+    any([1, 2].into_iter());
+    concrete([1, 2].into_iter());
+    extra([1, 2].into_iter());
+    iterator([1, 2].into_iter());
+    inline([&1, &2].into_iter().copied());
+}
+#[allow(clippy::useless_conversion)]
+fn allowed() {
+    inline(vec![1, 2].into_iter());
+}
+#[deny(clippy::useless_conversion)]
+fn denied() {
+    inline(vec![1, 2].into_iter());
+}
+
+fn main() {}
