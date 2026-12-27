@@ -4,7 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 272 | 394 | 0 |
+| `python3 scripts/compare-ui.py` | 280 | 386 | 0 |
+| `python3 scripts/check-wrapping.py` | 20 | 0 | 0 |
+| `python3 scripts/check-widening.py` | 13 | 0 | 0 |
 | `python3 scripts/check-nested-arithmetic.py` | 9 | 0 | 0 |
 | `python3 scripts/compare-live.py` | 11 | 6 | 0 |
 | `python3 scripts/check-integer-operator-methods.py` (direct core integer calls only) | 12 | 0 | 0 |
@@ -13,7 +15,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-resolved.py` | 23 | 0 | 0 |
 | `python3 scripts/check-async-trait.py` | 42 | 0 | 0 |
 
-The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison also requires all 92 primary sites in its direct operator ranges and nine method divisors. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
+The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison requires all 131 pinned arithmetic sites at their exact primary locations, including multiplicity. Run `cargo test --offline --release -p whippy-worker extended_float_widths` after creating scratch to check direct and borrowed f16 and f128 against f32 and f64. These typed controls use the worker without compiling the fixture. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
 
 UI scores use pinned Clippy stderr for selected names and preserve duplicate primary sites. A synthetic workspace cannot reproduce every auxiliary crate, feature or harness. The live comparison uses the current driver on corpus/control/main.rs. Read comparison.json in the printed directory. Never combine these populations or infer parity from a quiet run.
 
