@@ -126,10 +126,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Direct array, slice and Vec access under default settings. Custom indexing, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
         },
     },
-    unsupported(
-        "clippy::integer_division",
-        "Division operand types are not checked",
-    ),
+    Lint {
+        name: "clippy::integer_division",
+        status: Status::Partial {
+            gap: "Direct written division for primitive integers and standard NonZero divisors, including references. Assignments, macros and custom overloads are unchecked",
+        },
+    },
     Lint {
         name: "clippy::large_enum_variant",
         status: Status::Partial {

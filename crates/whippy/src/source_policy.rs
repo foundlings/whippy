@@ -192,6 +192,17 @@ impl Active<'_> {
                     )
             })
             .flat_map(whippy_resolved_rules::cast_lossless::Cast::asks);
+        let divisions = file
+            .divisions
+            .iter()
+            .filter(|division| {
+                every
+                    || self.enabled(
+                        division.range,
+                        &whippy_resolved_rules::integer_division::LINT,
+                    )
+            })
+            .flat_map(whippy_resolved_rules::integer_division::Division::asks);
         let operations = file
             .arithmetic
             .iter()
@@ -315,6 +326,7 @@ impl Active<'_> {
             .chain(imports)
             .chain(operations)
             .chain(lossless)
+            .chain(divisions)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()
     }
@@ -987,6 +999,14 @@ fn resolved_candidates(
                     .then(|| whippy_resolved_rules::cast_possible_truncation::check(cast, facts))
                     .flatten(),
                 )
+        }))
+        .chain(file.divisions.iter().filter_map(|division| {
+            item.enabled(
+                division.range,
+                &whippy_resolved_rules::integer_division::LINT,
+            )
+            .then(|| division.check(facts))
+            .flatten()
         }))
         .chain(whippy_arithmetic_rules::Operation::checks(
             file.arithmetic.iter().filter(|operation| {
