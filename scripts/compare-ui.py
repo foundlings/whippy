@@ -64,3 +64,11 @@ for name in ("clippy::as_conversions", "clippy::too_many_arguments"):
     if not counts["found"] or counts["missed"] or counts["false"]:
         raise ValueError(f"UI regression for {name}: {counts}")
 require_ui_score(left, right)
+
+# Pin direct overloads and borrowed integer operands separately from method calls.
+operators = Counter({site: count for site, count in left.items()
+                     if site.lint == "clippy::arithmetic_side_effects"
+                     and site.path == "ui/arithmetic_side_effects.rs"
+                     and (311 <= site.line <= 489 or 517 <= site.line <= 521)})
+if operators.total() != 92 or operators - right:
+    raise ValueError(f"missing arithmetic operators: {(operators - right).total()} of {operators.total()}")
