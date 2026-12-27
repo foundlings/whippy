@@ -1,5 +1,8 @@
 use crate::{ask, code_range};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange,
+    ast::{self, RangeItem},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{
     Answer, Ask, Constant, Facts, IndexArgument, IndexedCollection, Indexing, RangeEnd, Want,
@@ -14,14 +17,26 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub struct Access {
     pub range: TextRange,
     expression: TextRange,
+    pub(super) range_start: Option<TextRange>,
+    pub(super) range_end: Option<TextRange>,
 }
 
 impl Access {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        ast::IndexExpr::can_cast(node.kind()).then(|| Self {
+        let index = ast::IndexExpr::cast(node.clone())?;
+        let (range_start, range_end) = match index.index()? {
+            ast::Expr::RangeExpr(range) => (
+                range.start().map(|start| start.syntax().text_range()),
+                range.end().map(|end| end.syntax().text_range()),
+            ),
+            _ => (None, None),
+        };
+        Some(Self {
             range: code_range(node),
             expression: node.text_range(),
+            range_start,
+            range_end,
         })
     }
 

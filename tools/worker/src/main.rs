@@ -5,6 +5,7 @@ mod consumption;
 mod variants;
 mod candidate;
 mod cast_operand;
+mod cast_sign;
 mod same_arms;
 mod wildcard;
 mod definition;

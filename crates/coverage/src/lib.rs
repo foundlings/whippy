@@ -87,6 +87,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_sign_loss",
+        status: Status::Partial {
+            gap: "Direct float-to-unsigned casts plus signed literals, bindings, simple constants and core abs methods cast to unsigned. Signed arithmetic and other methods, constant contexts, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",
@@ -138,6 +144,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::indexing_slicing",
         status: Status::Partial {
             gap: "Direct array, slice and Vec access under default settings, plus source-written local ADTs with applicable inherent get returning Option. External ADTs, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::out_of_bounds_indexing",
+        status: Status::Partial {
+            gap: "Known-length arrays, including references, direct integer constants and range endpoints. Unknown lengths, runtime bounds, slices and Vec, custom Index implementations, generated access and fixes are unchecked",
         },
     },
     Lint {

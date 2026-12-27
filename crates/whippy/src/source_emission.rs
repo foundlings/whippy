@@ -491,6 +491,11 @@ fn resolved_candidates(
                     .flatten(),
                 )
         }))
+        .chain(file.lossless_casts.iter().filter_map(|cast| {
+            item.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT)
+                .then(|| whippy_resolved_rules::cast_sign_loss::check(cast, facts))
+                .flatten()
+        }))
         .chain(file.divisions.iter().filter_map(|division| {
             item.enabled(
                 division.range,
@@ -536,6 +541,14 @@ fn resolved_candidates(
                 .iter()
                 .filter(|site| item.string_slice(site))
                 .filter_map(|site| whippy_resolved_rules::string_slice::check(site, facts)),
+        )
+        .chain(
+            file.indexing
+                .iter()
+                .filter(|site| item.out_of_bounds_indexing(site))
+                .filter_map(|site| {
+                    whippy_resolved_rules::out_of_bounds_indexing::check(site, facts)
+                }),
         )
         .chain(file.enumerations.iter().filter_map(|site| {
             whippy_resolved_rules::large_enum_variant::check(

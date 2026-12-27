@@ -60,6 +60,16 @@ impl Active<'_> {
             && self.enabled(site.range, &whippy_resolved_rules::indexing_slicing::LINT)
     }
 
+    pub(crate) fn out_of_bounds_indexing(
+        &self,
+        site: &whippy_resolved_rules::indexing_slicing::Access,
+    ) -> bool {
+        self.enabled(
+            site.range,
+            &whippy_resolved_rules::out_of_bounds_indexing::LINT,
+        )
+    }
+
     pub(crate) fn string_slice(
         &self,
         site: &whippy_resolved_rules::indexing_slicing::Access,
