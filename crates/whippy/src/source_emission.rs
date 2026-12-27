@@ -524,6 +524,14 @@ fn resolved_candidates(
                 .filter(|site| item.string_slice(site))
                 .filter_map(|site| whippy_resolved_rules::string_slice::check(site, facts)),
         )
+        .chain(
+            file.indexing
+                .iter()
+                .filter(|site| item.out_of_bounds_indexing(site))
+                .filter_map(|site| {
+                    whippy_resolved_rules::out_of_bounds_indexing::check(site, facts)
+                }),
+        )
         .chain(file.enumerations.iter().filter_map(|site| {
             whippy_resolved_rules::large_enum_variant::check(
                 *site,

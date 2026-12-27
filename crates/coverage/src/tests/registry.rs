@@ -31,6 +31,7 @@ fn every_workspace_lint_and_log_family_has_an_unambiguous_status()
             "unfulfilled_lint_expectations",
             "clippy::clone_on_copy",
             "clippy::cast_possible_truncation",
+            "clippy::out_of_bounds_indexing",
             "clippy::integer_division",
             "clippy::string_slice",
             "clippy::useless_conversion",

@@ -30,7 +30,11 @@ fn evaluate(op: ArithOp, a: i128, b: i128) -> Option<i128> {
         ArithOp::Mul => a.checked_mul(b),
         ArithOp::Div => a.checked_div(b),
         ArithOp::Rem => a.checked_rem(b),
-        ArithOp::Shl | ArithOp::Shr | ArithOp::BitXor | ArithOp::BitOr | ArithOp::BitAnd => None,
+        ArithOp::Shl => u32::try_from(b).ok().and_then(|shift| a.checked_shl(shift)),
+        ArithOp::Shr => u32::try_from(b).ok().and_then(|shift| a.checked_shr(shift)),
+        ArithOp::BitXor => Some(a ^ b),
+        ArithOp::BitOr => Some(a | b),
+        ArithOp::BitAnd => Some(a & b),
     }
 }
 
@@ -163,3 +167,7 @@ fn value(
     }
     Ok(Unknown)
 }
+
+#[cfg(test)]
+#[path = "tests/constant.rs"]
+mod tests;

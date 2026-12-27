@@ -268,7 +268,11 @@ impl<'a> Active<'a> {
             .chain(
                 file.indexing
                     .iter()
-                    .filter(|site| self.indexing(site) || self.string_slice(site))
+                    .filter(|site| {
+                        self.indexing(site)
+                            || self.string_slice(site)
+                            || self.out_of_bounds_indexing(site)
+                    })
                     .map(whippy_resolved_rules::indexing_slicing::Access::ask),
             )
             .chain(enumerations)

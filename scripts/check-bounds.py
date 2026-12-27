@@ -54,7 +54,7 @@ def clippy(path, text, folder, *, default_deny=False):
 
 
 def whippy(path, text, folder):
-    package = folder / "package"
+    package = folder / f"package-{path.stem}"
     (package / "src").mkdir(parents=True)
     (package / "src" / "main.rs").write_text(text)
     (package / "Cargo.toml").write_text(

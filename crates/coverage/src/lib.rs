@@ -129,6 +129,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::out_of_bounds_indexing",
+        status: Status::Partial {
+            gap: "Known-length arrays, including references, direct integer constants and range endpoints. Unknown lengths, runtime bounds, slices and Vec, custom Index implementations, generated access and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::integer_division",
         status: Status::Partial {
             gap: "Direct written division for primitive integers and standard NonZero divisors, including explicitly dereferenced integers. Includes primitive integer divisions written in core debug_assert_eq arguments. Assignments, other macro contexts, generated operators and custom overloads are unchecked",
