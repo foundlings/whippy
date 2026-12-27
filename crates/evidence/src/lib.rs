@@ -41,6 +41,8 @@ pub enum Want {
     Definition,
     /// Whether an expression is a compile-time integer.
     Constant,
+    /// Evaluate an integer expression without substituting local initializers.
+    DirectConstant,
     /// What a macro invocation and everything inside its expansion invoke.
     Expansion,
     /// Which listed path a method call or a path resolves to.

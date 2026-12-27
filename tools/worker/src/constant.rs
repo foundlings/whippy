@@ -7,12 +7,12 @@ use ra_ap_syntax::{
 };
 use whippy_evidence::{Constant, Reason};
 
-/// Where the value is read: the operation itself, or the initializer of an
-/// immutable local. Clippy does not follow one local into another.
+/// Operators can follow one immutable local. Method arguments and local
+/// initializers evaluate constants without following another local.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reading {
     Operand,
-    Initializer,
+    WithoutLocals,
 }
 
 fn operation(expr: &ast::BinExpr) -> Option<ArithOp> {
@@ -55,6 +55,20 @@ pub fn of(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, R
     value(sema, expr, 16, Reading::Operand)
 }
 
+pub fn direct(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, Reason> {
+    if let Expr::PrefixExpr(prefix) = expr
+        && prefix.op_kind() == Some(UnaryOp::Deref)
+        && let Some(inner) = prefix.expr()
+        && matches!(
+            inner,
+            Expr::CallExpr(_) | Expr::MethodCallExpr(_) | Expr::RefExpr(_)
+        )
+    {
+        return value(sema, &inner, 16, Reading::WithoutLocals);
+    }
+    value(sema, expr, 16, Reading::WithoutLocals)
+}
+
 fn value(
     sema: &Semantics<'_, RootDatabase>,
     expr: &Expr,
@@ -91,11 +105,11 @@ fn value(
     {
         match sema.resolve_path(&path) {
             Some(PathResolution::Local(local)) => {
-                if reading == Reading::Initializer {
+                if reading == Reading::WithoutLocals {
                     return Ok(Runtime);
                 }
                 return match initializer(sema, local) {
-                    Some(init) => value(sema, &init, next, Reading::Initializer),
+                    Some(init) => value(sema, &init, next, Reading::WithoutLocals),
                     None => Ok(Runtime),
                 };
             },
@@ -109,8 +123,8 @@ fn value(
             Some(_) | None => {},
         }
     }
-    // A call in an initializer is not a constant expression to Clippy.
-    if reading == Reading::Initializer
+    // Calls in initializers and direct method arguments require runtime evaluation.
+    if reading == Reading::WithoutLocals
         && matches!(expr, Expr::CallExpr(_) | Expr::MethodCallExpr(_))
     {
         return Ok(Runtime);
@@ -132,7 +146,7 @@ fn value(
             (Integer(a), Integer(b)) => {
                 return Ok(evaluate(op, a, b).map_or(Unknown, Integer));
             },
-            (Runtime, _) | (_, Runtime) if reading == Reading::Initializer => return Ok(Runtime),
+            (Runtime, _) | (_, Runtime) if reading == Reading::WithoutLocals => return Ok(Runtime),
             _ => {},
         }
     }

@@ -1,10 +1,10 @@
 //! `clippy::arithmetic_side_effects` for direct runtime operators.
 use ra_ap_syntax::{
     AstNode, SyntaxKind, SyntaxNode, TextRange,
-    ast::{self, ArithOp, BinaryOp, HasAttrs, UnaryOp},
+    ast::{self, ArithOp, BinaryOp, HasArgList, HasAttrs, UnaryOp},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Facts, Origin, Span, Type, Want};
+use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, Type, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::arithmetic_side_effects",
@@ -16,6 +16,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 enum Shape {
     Binary { op: ArithOp, lhs: Span, rhs: Span },
     Negation { operand: Span },
+    DivisionMethod { call: Span, receiver: Span },
 }
 
 /// One operation the lint can apply to, before any type is known.
@@ -76,6 +77,29 @@ fn covered(node: &SyntaxNode) -> bool {
 impl Operation {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+            let name = call.name_ref()?;
+            if !matches!(
+                name.text(),
+                "saturating_div" | "wrapping_div" | "wrapping_rem" | "wrapping_rem_euclid"
+            ) || covered(node)
+                || in_test_function(node)
+            {
+                return None;
+            }
+            let mut args = call.arg_list()?.args();
+            let divisor = args.next()?;
+            if args.next().is_some() {
+                return None;
+            }
+            return Some(Self {
+                range: divisor.syntax().text_range(),
+                shape: Shape::DivisionMethod {
+                    call: span(node),
+                    receiver: span(call.receiver()?.syntax()),
+                },
+            });
+        }
         let shape = if let Some(bin) = ast::BinExpr::cast(node.clone()) {
             let op = operator(&bin)?;
             if matches!(
@@ -125,7 +149,7 @@ impl Operation {
         })
     }
 
-    fn operator_span(&self) -> Span {
+    fn diagnostic_span(&self) -> Span {
         Span {
             start: self.range.start().into(),
             end: self.range.end().into(),
@@ -137,12 +161,28 @@ impl Operation {
         let spans = match self.shape {
             Shape::Binary { lhs, rhs, .. } => vec![lhs, rhs],
             Shape::Negation { operand } => vec![operand],
+            Shape::DivisionMethod { call, receiver } => {
+                return vec![
+                    Ask {
+                        span: call,
+                        want: Want::Definition,
+                    },
+                    Ask {
+                        span: receiver,
+                        want: Want::Receiver,
+                    },
+                    Ask {
+                        span: self.diagnostic_span(),
+                        want: Want::DirectConstant,
+                    },
+                ];
+            },
         };
         spans
             .into_iter()
             .flat_map(|span| [Want::Type, Want::Constant].map(|want| Ask { span, want }))
             .chain([Ask {
-                span: self.operator_span(),
+                span: self.diagnostic_span(),
                 want: Want::Operator,
             }])
             .collect()
@@ -152,11 +192,26 @@ impl Operation {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let overloaded = || {
             matches!(
-                facts.answer(self.operator_span(), Want::Operator),
+                facts.answer(self.diagnostic_span(), Want::Operator),
                 Some(Answer::Holds(true))
             )
         };
         let risky = match self.shape {
+            Shape::DivisionMethod { call, receiver } => {
+                matches!(
+                    facts.definition(call),
+                    Some(Definition::Method {
+                        owner: Owner::NonAdt,
+                        ..
+                    })
+                ) && matches!(
+                    facts.answer(receiver, Want::Receiver),
+                    Some(Answer::Type(Type::Integer(_)))
+                ) && matches!(
+                    facts.answer(self.diagnostic_span(), Want::DirectConstant),
+                    Some(Answer::Constant(Constant::Runtime | Constant::Integer(0)))
+                )
+            },
             Shape::Binary { op, lhs, rhs } => {
                 let left = facts.type_of(lhs)?;
                 let right = facts.type_of(rhs)?;
