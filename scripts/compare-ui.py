@@ -86,3 +86,10 @@ operator_methods = Counter({site: count for site, count in left.items()
                             and site.line in {656, 661, 682, 684}})
 if operator_methods.total() != 4 or operator_methods - right:
     raise ValueError(f"missing operator methods: {operator_methods - right}")
+
+nested_arithmetic = Counter({site: count for site, count in left.items()
+                             if site.lint == "clippy::arithmetic_side_effects"
+                             and site.path == "ui/arithmetic_side_effects.rs"
+                             and site.line in {523, 537, 539}})
+if nested_arithmetic.total() != 3 or nested_arithmetic - right:
+    raise ValueError(f"missing nested arithmetic: {nested_arithmetic - right}")
