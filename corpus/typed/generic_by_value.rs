@@ -18,3 +18,12 @@ fn main() {}
 trait WithArg<A> {}
 fn mixed<T: Owned + WithArg<u8>>(value: T) { inspect(&value); }
 fn reversed<T: WithArg<u8> + Owned>(value: T) { inspect(&value); }
+trait Channel<'a, A> {}
+impl<'a, T: Channel<'a, u16>> Channel<'a, u16> for &T {}
+fn named<'a, T: Channel<'a, ()>>(value: T) { inspect(&value); }
+#[deny(clippy::needless_pass_by_value)]
+fn opaque(value: impl Channel<'static, i32>) { inspect(&value); }
+fn forwarded<'a, T: Channel<'a, u16>>(value: T) { inspect(&value); }
+fn opaque_forwarded(value: impl Channel<'static, u16>) { inspect(&value); }
+fn taken<T: Channel<'static, i32>>(value: T) -> T { value }
+fn trivial<T: Channel<'static, i32> + Copy>(value: T) { inspect(&value); }
