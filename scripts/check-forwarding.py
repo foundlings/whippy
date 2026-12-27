@@ -71,3 +71,17 @@ found = Counter((d["line"], d["column"], d["severity"])
 if found != borrowed:
     raise ValueError({"missed": borrowed - found, "extra": found - borrowed})
 print("borrowed nullary callbacks", found.total(), "matched", excluded.total(), "excluded")
+
+reduce_source = Path("corpus/typed/forwarding_reduce.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(reduce_source)
+                 if s.lint == lint)
+reductions = Counter([(4, 30, "warning"), (8, 27, "error"), (9, 27, "error")])
+# Clippy also recognizes this custom consumer. Whippy requires Iterator identity.
+if driver != reductions + Counter([(18, 26, "warning")]):
+    raise ValueError(driver)
+_, report, _ = scan(reduce_source, deny_warnings=False)
+actual = Counter((d["line"], d["column"], d["severity"])
+                 for d in report["diagnostics"] if d["code"] == lint)
+if actual != reductions:
+    raise ValueError({"missed": reductions - actual, "extra": actual - reductions})
+print("binary reductions", actual.total(), "matched, custom consumer excluded")
