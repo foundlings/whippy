@@ -6,7 +6,7 @@ Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo proje
 
 The scanner joins syntax, package policy and evidence by unit and source range. The worker loads a project per mode and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata, never lint verdicts. Test on a fresh clone with sh scripts/gate.sh.
 
-Open work starts with qew 046y1xsef and 046y1xsfk. The location-only typed control can collapse duplicate sites. The UI comparison needs a global extra-site assertion. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
+The location-only typed control can collapse duplicate sites. The UI comparison rejects any extra Clippy site and guards the 181-site floor. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
 
 Both GitHub repositories are public. The initial main passed scripts/gate.sh from a fresh clone with 88 Rust and 21 Python tests. The ledger and code share only published change evidence. The first new regression in scripts/check-changed-types.py distinguishes unchanged consumers from touched ones and config-only edits from source changes.
 

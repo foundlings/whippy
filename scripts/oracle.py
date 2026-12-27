@@ -100,3 +100,12 @@ def pinned():
     if sha256(raw).hexdigest() != LOG_DIGEST:
         raise ValueError("changed control diagnostics")
     return parse(raw.decode())
+
+
+def require_ui_score(left, right):
+    """Apply to the pinned Clippy population after filtering by registered names."""
+    if extra := right - left:
+        raise ValueError(f"extra primary sites: {extra}")
+    found = (left & right).total()
+    if found < 181:
+        raise ValueError(f"only matched {found} pinned sites")

@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from oracle import Site, compare, observations
+from oracle import Site, compare, observations, require_ui_score
 from ui_cases import read_cases
 from ui_workspace import prepare
 
@@ -63,3 +63,4 @@ for name in ("clippy::as_conversions", "clippy::too_many_arguments"):
     counts = result["lints"][name]
     if not counts["found"] or counts["missed"] or counts["false"]:
         raise ValueError(f"UI regression for {name}: {counts}")
+require_ui_score(left, right)
