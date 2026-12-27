@@ -93,3 +93,11 @@ nested_arithmetic = Counter({site: count for site, count in left.items()
                              and site.line in {523, 537, 539}})
 if nested_arithmetic.total() != 3 or nested_arithmetic - right:
     raise ValueError(f"missing nested arithmetic: {nested_arithmetic - right}")
+
+arithmetic = "clippy::arithmetic_side_effects"
+expected_arithmetic = Counter({site: count for site, count in left.items() if site.lint == arithmetic})
+observed_arithmetic = Counter({site: count for site, count in right.items() if site.lint == arithmetic})
+if expected_arithmetic.total() != 131 or observed_arithmetic != expected_arithmetic:
+    raise ValueError({"expected_count": expected_arithmetic.total(),
+                      "missed": expected_arithmetic - observed_arithmetic,
+                      "extra": observed_arithmetic - expected_arithmetic})

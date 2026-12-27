@@ -20,3 +20,5 @@ nice -n 15 python3 scripts/check-lint.py arithmetic_side_effects
 nice -n 15 python3 scripts/check-integer-methods.py
 nice -n 15 python3 scripts/check-integer-operator-methods.py
 nice -n 15 python3 scripts/check-nested-arithmetic.py
+nice -n 15 python3 scripts/check-wrapping.py
+nice -n 15 python3 scripts/check-widening.py
