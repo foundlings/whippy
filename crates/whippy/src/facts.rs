@@ -20,6 +20,8 @@ pub struct File {
     pub renames: Vec<(String, String)>,
     pub discards: Vec<whippy_resolved_rules::Discard>,
     pub clonings: Vec<whippy_resolved_rules::clone_on_copy::Cloning>,
+    pub method_forwarding:
+        Vec<whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding>,
     pub forwarding: Vec<whippy_resolved_rules::redundant_closure::Forwarding>,
     pub borrow_arguments: Vec<whippy_resolved_rules::needless_borrow::BorrowArgument>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
@@ -60,6 +62,7 @@ impl Extract for File {
         let mut renames = Vec::new();
         let mut discards = Vec::new();
         let mut clonings = Vec::new();
+        let mut method_forwarding = Vec::new();
         let mut forwarding = Vec::new();
         let mut borrow_arguments = Vec::new();
         let mut numeric_fallbacks = Vec::new();
@@ -128,6 +131,7 @@ impl Extract for File {
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
                     clonings.extend(whippy_resolved_rules::clone_on_copy::Cloning::lower(node));
+                    method_forwarding.extend(whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding::lower(node));
                     forwarding.extend(whippy_resolved_rules::redundant_closure::Forwarding::lower(
                         node,
                     ));
@@ -189,6 +193,7 @@ impl Extract for File {
             renames,
             discards,
             clonings,
+            method_forwarding,
             forwarding,
             borrow_arguments,
             numeric_fallbacks,

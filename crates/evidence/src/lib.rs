@@ -65,6 +65,7 @@ pub enum Want {
     CopyClone,
     NeedlessBorrow,
     ForwardingClosure,
+    MethodForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
     AssertionDivisions,

@@ -17,14 +17,14 @@ pub struct Forwarding {
     closure: TextRange,
 }
 
-fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
+pub(crate) fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
     while let ast::Expr::ParenExpr(group) = expression {
         expression = group.expr()?;
     }
     Some(expression)
 }
 
-fn forwards(parameter: &ast::Param, argument: ast::Expr) -> Option<()> {
+pub(crate) fn forwards(parameter: &ast::Param, argument: ast::Expr) -> Option<()> {
     if parameter
         .ty()
         .is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)))
@@ -47,32 +47,36 @@ fn forwards(parameter: &ast::Param, argument: ast::Expr) -> Option<()> {
     (path.segment()?.name_ref()?.text() == binding.name()?.text()).then_some(())
 }
 
+pub(crate) fn argument_range(closure: &ast::ClosureExpr) -> Option<TextRange> {
+    if closure.ret_type().is_some()
+        || closure.for_binder().is_some()
+        || closure.async_token().is_some()
+        || closure.gen_token().is_some()
+        || closure.const_token().is_some()
+        || closure.static_token().is_some()
+    {
+        return None;
+    }
+    let mut argument = closure.syntax().clone();
+    while let Some(group) = argument
+        .parent()
+        .filter(|node| ast::ParenExpr::can_cast(node.kind()))
+    {
+        argument = group;
+    }
+    let arguments = ast::ArgList::cast(argument.parent()?)?;
+    let outer = arguments.syntax().parent()?;
+    if !ast::CallExpr::can_cast(outer.kind()) && !ast::MethodCallExpr::can_cast(outer.kind()) {
+        return None;
+    }
+    Some(crate::code_range(&argument))
+}
+
 impl Forwarding {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let closure = ast::ClosureExpr::cast(node.clone())?;
-        if closure.ret_type().is_some()
-            || closure.for_binder().is_some()
-            || closure.async_token().is_some()
-            || closure.gen_token().is_some()
-            || closure.const_token().is_some()
-            || closure.static_token().is_some()
-        {
-            return None;
-        }
-        let mut argument = node.clone();
-        while let Some(group) = argument
-            .parent()
-            .filter(|node| ast::ParenExpr::can_cast(node.kind()))
-        {
-            argument = group;
-        }
-        let arguments = ast::ArgList::cast(argument.parent()?)?;
-        let outer = arguments.syntax().parent()?;
-        if !ast::CallExpr::can_cast(outer.kind()) && !ast::MethodCallExpr::can_cast(outer.kind()) {
-            return None;
-        }
-
+        let range = argument_range(&closure)?;
         let ast::Expr::CallExpr(call) = ungroup(closure.body()?)? else {
             return None;
         };
@@ -96,7 +100,7 @@ impl Forwarding {
         }
 
         Some(Self {
-            range: crate::code_range(&argument),
+            range,
             closure: node.text_range(),
         })
     }

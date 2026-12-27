@@ -1,5 +1,7 @@
 //! Function item and adjustment evidence for directly forwarding closures.
-use ra_ap_hir::{Adt, GenericDef, HirFileId, ModuleDef, PathResolution, Semantics, StructKind, Type};
+use ra_ap_hir::{
+    Adt, Function, GenericDef, HirFileId, ModuleDef, PathResolution, Semantics, StructKind, Type,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
@@ -9,30 +11,39 @@ use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
-fn ungroup(mut expression: ast::Expr) -> Result<ast::Expr, Reason> {
+pub(crate) fn ungroup(mut expression: ast::Expr) -> Result<ast::Expr, Reason> {
     while let ast::Expr::ParenExpr(group) = expression {
         expression = group.expr().ok_or(Reason::NoNode)?;
     }
     Ok(expression)
 }
 
+pub(crate) fn safe_function(
+    sema: &Sema<'_>,
+    function: Function,
+) -> Result<Option<ast::Fn>, Reason> {
+    let db = sema.db;
+    if function.is_unsafe(db) || function.is_async(db) || function.is_varargs(db) {
+        return Ok(None);
+    }
+    let source = sema.source(function).ok_or(Reason::NoNode)?;
+    Ok((matches!(source.file_id, HirFileId::FileId(_))
+        && source.value.abi().is_none()
+        && !source.value.attrs().any(|attr| {
+            attr.syntax().descendants_with_tokens().any(|element| {
+                element
+                    .as_token()
+                    .is_some_and(|token| matches!(token.text(), "track_caller" | "target_feature"))
+            })
+        }))
+    .then_some(source.value))
+}
+
 fn written_callable(sema: &Sema<'_>, path: &ast::Path) -> Result<bool, Reason> {
     let db = sema.db;
     let definition = sema.resolve_path(path).ok_or(Reason::Unresolved)?;
     if let PathResolution::Def(ModuleDef::Function(function)) = definition {
-        if function.is_unsafe(db) || function.is_async(db) || function.is_varargs(db) {
-            return Ok(false);
-        }
-        let source = sema.source(function).ok_or(Reason::NoNode)?;
-        return Ok(matches!(source.file_id, HirFileId::FileId(_))
-            && source.value.abi().is_none()
-            && !source.value.attrs().any(|attr| {
-                attr.syntax().descendants_with_tokens().any(|element| {
-                    element.as_token().is_some_and(|token| {
-                        matches!(token.text(), "track_caller" | "target_feature")
-                    })
-                })
-            }));
+        return safe_function(sema, function).map(|source| source.is_some());
     }
     if let PathResolution::Def(ModuleDef::Adt(Adt::Struct(item))) = definition {
         let source = sema.source(item).ok_or(Reason::NoNode)?;

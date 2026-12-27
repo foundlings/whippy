@@ -213,6 +213,16 @@ impl<'a> Active<'a> {
                 self.enabled(cloning.range, &whippy_resolved_rules::clone_on_copy::LINT)
             })
             .map(|cloning| whippy_resolved_rules::clone_on_copy::question(*cloning));
+        let method_forwarding = file
+            .method_forwarding
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::redundant_closure_for_method_calls::LINT,
+                )
+            })
+            .map(|site| site.question());
         let forwarding = file
             .forwarding
             .iter()
@@ -321,6 +331,7 @@ impl<'a> Active<'a> {
             .chain(references)
             .chain(discards)
             .chain(clonings)
+            .chain(method_forwarding)
             .chain(forwarding)
             .chain(borrow_arguments)
             .chain(numeric_fallbacks)
