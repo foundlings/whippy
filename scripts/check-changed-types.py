@@ -108,3 +108,41 @@ verify("config-only", [("clippy::disallowed_methods", "outer/src/configured.rs",
                        ("clippy::disallowed_types", "outer/src/configured.rs", 5)])
 if failures:
     raise ValueError(failures)
+
+pair = "pub struct Pair { pub x: u8 }\n"
+write("inner/src/lib.rs", pair)
+write("outer/src/lib.rs", """use inner::Pair;
+pub fn make() -> Pair { Pair { x: 1 } }
+pub fn update(base: Pair) -> Pair { Pair { x: 2, ..base } }
+""")
+git("add", "inner", "outer", "clippy.toml")
+base = git("commit-tree", git("write-tree"), "-m", "before field")
+
+
+def check_site(label, code, line, column, exit_code):
+    reference = subprocess.run(["cargo", "clippy", "--offline", "--workspace",
+                                "--message-format=json", "--target-dir", "target"],
+                               cwd=root, stdout=subprocess.PIPE)
+    sites = [(span["file_name"], span["line_start"], span["column_start"])
+             for record in reference.stdout.splitlines()
+             if (msg := json.loads(record).get("message"))
+             and (msg.get("code") or {}).get("code") == code
+             for span in msg["spans"] if span["is_primary"]]
+    if reference.returncode != exit_code or sites != [("outer/src/lib.rs", line, column)]:
+        raise ValueError((code, sites))
+    verify(label, [(code, "outer/src/lib.rs", line)])
+    if [d["column"] for d in json.loads((root / f"{label}.json").read_text())["diagnostics"]] != [column]:
+        failures.append((label, column))
+
+
+write("inner/src/lib.rs", "pub struct Pair { pub x: u8, pub y: u8 }\n")
+check_site("missing", "E0063", 2, 25, 101)
+write("inner/src/lib.rs", pair)
+write("outer/src/lib.rs", (root / "outer/src/lib.rs").read_text() + """#[expect(clippy::needless_pass_by_value, reason = "ownership")]
+pub async fn size(value: String) -> usize { value.len() }
+#[expect(clippy::needless_pass_by_value)]
+pub fn size_sync(value: String) -> usize { value.len() }
+""")
+check_site("pending", "unfulfilled_lint_expectations", 4, 10, 0)
+if failures:
+    raise ValueError(failures)
