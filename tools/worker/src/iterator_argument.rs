@@ -1,6 +1,7 @@
 //! The written generic parameter that receives an explicit iterator conversion.
 use ra_ap_hir::{
-    Adjust, Function, HirFileId, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type,
+    Adjust, AutoBorrow, Function, HirFileId, LangItem, ModuleDef, PathResolution, Semantics, Trait,
+    Type,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
@@ -167,7 +168,6 @@ pub fn accepts_receiver<'db>(
     sema: &Sema<'db>,
     call: &ast::MethodCallExpr,
     receiver: &ast::Expr,
-    receiver_type: &Type<'db>,
     iterator_type: &Type<'db>,
 ) -> Result<bool, Reason> {
     let Some((function, index)) = receiving_parameter(sema, call) else {
@@ -189,22 +189,29 @@ pub fn accepts_receiver<'db>(
         return Ok(false);
     }
     let info = sema.type_of_expr(receiver).ok_or(Reason::UnknownType)?;
-    if info
-        .adjusted
-        .as_ref()
-        .is_some_and(|adjusted| adjusted != receiver_type)
-        || sema.expr_adjustments(receiver).is_some_and(|steps| {
-            steps
+    let effective = if let Some(adjusted) = info.adjusted {
+        let steps = sema.expr_adjustments(receiver).ok_or(Reason::UnknownType)?;
+        let derefs = match steps.split_last() {
+            Some((last, before)) if matches!(last.kind, Adjust::Borrow(AutoBorrow::Ref(_))) => {
+                before
+            },
+            _ if adjusted.is_copy(sema.db) => steps.as_slice(),
+            _ => return Ok(false),
+        };
+        if adjusted.contains_unknown()
+            || !derefs
                 .iter()
-                .any(|step| matches!(step.kind, Adjust::Deref(Some(_))))
-        })
-    {
-        return Ok(false);
-    }
-    // The unadjusted receiver must provide exactly the iterator produced by
-    // this call. IntoIterator binds its Item to IntoIter's Iterator::Item.
-    Ok(receiver_type
-        .clone()
+                .all(|step| matches!(step.kind, Adjust::Deref(_)))
+        {
+            return Ok(false);
+        }
+        adjusted
+    } else {
+        info.original
+    };
+    // Preserve the actual receiver adjustments. Passing this type to the
+    // consumer selects the same IntoIter and therefore the same Item.
+    Ok(effective
         .into_iterator_iter(sema.db)
         .is_some_and(|direct| direct == *iterator_type && !direct.contains_unknown()))
 }

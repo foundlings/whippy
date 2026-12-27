@@ -89,3 +89,13 @@ impl<B> Bucket<B> {
         inline(self.0.into_iter());
     }
 }
+
+struct Other;
+impl Other {
+    fn into_iter(&self) -> std::ops::Range<i32> { 0..2 }
+}
+fn keep_adjusted(items: &&[u8; 4]) {
+    fn exact(_: impl IntoIterator + ExactSizeIterator) {}
+    exact(items.into_iter());
+    inline(Other.into_iter());
+}

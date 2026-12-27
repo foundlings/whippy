@@ -112,13 +112,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     {
         return Ok(Answer::Holds(true));
     }
-    let accepts_receiver = crate::iterator_argument::accepts_receiver(
-        sema,
-        call,
-        &receiver,
-        &receiver_type,
-        &output_type,
-    )?;
+    let accepts_receiver =
+        crate::iterator_argument::accepts_receiver(sema, call, &receiver, &output_type)?;
     Ok(if accepts_receiver {
         Answer::IteratorArgument
     } else {
