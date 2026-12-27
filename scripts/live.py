@@ -10,7 +10,7 @@ import tempfile
 from oracle import Site, observations
 
 
-def reference(path):
+def reference(path, *, invocation_sites=True):
     if not path.resolve().is_relative_to(Path("corpus").resolve()):
         raise ValueError("expected a checked-in control")
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
@@ -31,7 +31,7 @@ def reference(path):
         if not item["code"] or re.fullmatch("E[0-9]+", item["code"]["code"]):
             raise ValueError(item["message"])
         primary = next(span for span in item["spans"] if span["is_primary"])
-        while primary.get("expansion"):
+        while invocation_sites and primary.get("expansion"):
             primary = primary["expansion"]["span"]
         if Path(primary["file_name"]).resolve() != path.resolve():
             raise ValueError(primary["file_name"])
