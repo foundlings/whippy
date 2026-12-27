@@ -147,6 +147,8 @@ def whippy(root):
         check=False,
     )
     report = json.loads(run.stdout)
+    if run.returncode != {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]:
+        raise ValueError((run.returncode, report["outcome"]))
     sites = Counter()
     for diagnostic in report["diagnostics"]:
         if diagnostic["code"] != LINT:

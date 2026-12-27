@@ -15,6 +15,8 @@ Use Clippy as the per-rule diagnostic reference. Use nagz release documentation 
 - [x] Compare direct core identity conversions and fixed-width integer widening against Clippy. See [measurements](measurements.md) for controls and remaining gaps.
 - [x] Verify iterator identity, direct sequence access and float truncation at [pinned and live sites](measurements.md), including same-file macro templates.
 - [x] Compare direct integer narrowing, integer division and local custom indexing against the pinned and live [controls](measurements.md).
+- [x] Separate typed questions from emission without changing the dependency graph. Check scope and target selection with `python3 scripts/check-policy.py`.
+- [x] Check conventional external module paths and independently inferred numbers with the [live controls](measurements.md#inference-and-scan-scope). Broader inference remains open.
 - [ ] Choose the next rules by usefulness, false-positive risk and measured cost. Keep paired controls and exact per-site comparisons. Preserve the existing gate and document unsupported cases.
 
 The epic groups review decisions. Individual fixtures may cover multiple lints and each lint may use several evidence sources. Retain those links through per-lint observations and jj evidence. Only require another task when an agreed check depends on it.

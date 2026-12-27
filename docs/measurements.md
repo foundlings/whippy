@@ -4,7 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 415 | 251 | 0 |
+| `python3 scripts/compare-ui.py` | 430 | 236 | 0 |
+| `python3 scripts/check-numeric-fallback.py` (independent literals) | 14 | 0 | 0 |
+| `python3 scripts/check-module-files.py` (library, binary and pinned module) | 3 | 0 | 0 |
 | `python3 scripts/check-map-fallback.py` | 12 | 0 | 0 |
 | `python3 scripts/check-string-slice.py` (six original and four pinned sites) | 10 | 0 | 0 |
 | `python3 scripts/check-custom-index.py` | 5 | 0 | 0 |
@@ -37,6 +39,12 @@ UI scores use pinned Clippy stderr for selected names and preserve duplicate pri
 `python3 scripts/check-lint.py needless_pass_by_value match_same_arms must_use_candidate large_enum_variant collapsible_if dropping_copy_types too_many_arguments` checks selected locations in synthetic packages. `python3 scripts/check-changed-types.py` compares affected enum diagnostics to Clippy. It also checks an untouched dependent, configuration changes, E0063 and an unmet expectation.
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
+
+## Inference and scan scope
+
+Run `python3 scripts/check-inference.py` to see why the final numeric type alone cannot establish fallback. In `python3 scripts/check-numeric-fallback.py`, a separate constrained fixture yields five Clippy warnings and zero Whippy warnings. Explicit type arguments, an annotated generic result and later calls constrain those literals. Whippy reports `unknown_numeric_origin` when it cannot prove independence. The pinned UI totals and independent-literal row exclude this separate fixture.
+
+Run `python3 scripts/check-policy.py` to compare selection modes against fixed primary spans, target and module identities, multiplicities and configuration gaps. The fixture expects eight diagnostics and four gaps on a full scan, two and three with `--changed`, and seven and three with `--base`. Run `python3 scripts/check-module-files.py` to verify that an unavailable generated file produces a read diagnostic.
 
 ## Disk reuse
 

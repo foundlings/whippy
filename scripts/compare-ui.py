@@ -115,6 +115,8 @@ for lint, path, lines, count in (
 
 # Both casts on line 68 start at the same location.
 for lint, fixture, lines in (
+    ("default_numeric_fallback", "default_numeric_fallback_i32",
+     [12, 14, 14, 14, 18, 18, 18, 18, 48, 57, 64, 73, 110, 114]),
     ("indexing_slicing", "indexing_slicing_index", [13, 42, 60, 63, 74, 76, 78, 90, 92]),
     ("indexing_slicing", "indexing_slicing_slice",
      [108, 110, 112, 114, 114, 117, 120, 122, 138, 140, 143, 145, 163, 167, 171]),
@@ -131,7 +133,8 @@ for lint, fixture, lines in (
     if required.total() != len(lines) or required - right:
         raise ValueError(f"missing {fixture} sites: {required - right} of {len(lines)}")
 
-for lint, count in (("clippy::map_unwrap_or", 17), ("clippy::string_slice", 4)):
+for lint, count in (("clippy::map_unwrap_or", 17), ("clippy::string_slice", 4),
+                    ("clippy::mod_module_files", 1)):
     required = Counter({site: n for site, n in left.items() if site.lint == lint})
     if required.total() != count or required - right:
         raise ValueError(f"missing {lint} sites: {required - right} of {count}")

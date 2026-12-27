@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 26 partial, 8 unsupported and 798 untracked.
+Of 832 driver lints, 0 are exact, 28 partial, 6 unsupported and 798 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -104,7 +104,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::declare_interior_mutable_const` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::default_constructed_unit_structs` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::default_instead_of_iter_empty` | warn | clippy::default, clippy::style | untracked |
-| `clippy::default_numeric_fallback` | allow | clippy::restriction | unsupported |
+| `clippy::default_numeric_fallback` | allow | clippy::restriction | partial |
 | `clippy::default_trait_access` | allow | clippy::pedantic | untracked |
 | `clippy::default_union_representation` | allow | clippy::restriction | untracked |
 | `clippy::definition_in_module_root` | allow | clippy::restriction | untracked |
@@ -433,7 +433,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::mixed_attributes_style` | warn | clippy::default, clippy::style | untracked |
 | `clippy::mixed_case_hex_literals` | warn | clippy::default, clippy::style | untracked |
 | `clippy::mixed_read_write_in_expression` | allow | clippy::restriction | untracked |
-| `clippy::mod_module_files` | allow | clippy::restriction | unsupported |
+| `clippy::mod_module_files` | allow | clippy::restriction | partial |
 | `clippy::module_inception` | warn | clippy::default, clippy::style | untracked |
 | `clippy::module_name_repetitions` | allow | clippy::restriction | untracked |
 | `clippy::modulo_arithmetic` | allow | clippy::restriction | untracked |

@@ -25,7 +25,10 @@ driver_constraints = Counter((site.line, site.column) for site in reference(cons
                              if site.lint == lint)
 if driver_constraints != Counter([(11, 20), (12, 20), (13, 27), (14, 17), (16, 17)]):
     raise ValueError(f"unexpected constrained Clippy controls: {driver_constraints}")
-_, _, sites = scan(constrained)
+_, report, sites = scan(constrained)
+unknown = {"kind": "unanswered", "path": constrained.name, "reason": "unknown_numeric_origin"}
+if unknown not in report["configuration_gaps"]:
+    raise ValueError({"missing inference gap": report["configuration_gaps"]})
 if found := Counter(site for site in sites if site.lint == lint):
     raise ValueError({"constrained literals reported": found})
 print("constrained numeric literals", 0, "findings",
