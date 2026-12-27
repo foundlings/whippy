@@ -20,6 +20,7 @@ Use Clippy as the per-rule diagnostic reference. Use nagz release documentation 
 - [x] Check direct reference lifetimes and argument borrows with `python3 scripts/check-lifetimes.py` and `python3 scripts/check-needless-borrow.py`.
 - [x] Protect [retained locations and independent replay](measurements.md#retained-locations-and-independent-replay), including grouped divisions and written assertion arguments.
 - [x] Compare primitive cast risks and constant array bounds, verify lint severity in JSON and [measure scan costs](measurements.md#cast-and-array-bounds-cost).
+- [x] Bring every lint in the current pinned sample into the scored comparison. Check fieldless enum truncation, repeated operands and both module layouts with the [live comparisons](measurements.md).
 - [ ] Choose the next rules by usefulness, false-positive risk and measured cost. Keep paired controls and exact per-site comparisons. Preserve the existing gate and document unsupported cases.
 
 The epic groups review decisions. Individual fixtures may cover multiple lints and each lint may use several evidence sources. Retain those links through per-lint observations and jj evidence. Only require another task when an agreed check depends on it.

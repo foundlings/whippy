@@ -159,9 +159,9 @@ def clippy(root, target_args=(), *, allow_failure=False, lint=LINT):
     return run.returncode, sites, levels, errors
 
 
-def whippy(root, lint=LINT):
+def whippy(root, lint=LINT, *, binary=WHIPPY):
     run = subprocess.run(
-        [str(WHIPPY), str(root), "--message-format=json"],
+        [str(binary), str(root), "--message-format=json"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -186,10 +186,10 @@ def whippy(root, lint=LINT):
 def compare(root, label, target_args=("--lib", "--bins"), lint=LINT):
     status, expected, expected_levels, _ = clippy(root, target_args, lint=lint)
     _, report, actual, actual_levels = whippy(root, lint)
-    targets = {target for _, target in expected}
-    actual = Counter({key: count for key, count in actual.items() if key[1] in targets})
-    actual_levels = Counter({key: count for key, count in actual_levels.items()
-                             if key[1] in targets})
+    # The integration target has its own driver invocation and comparison.
+    if root == control and lint == SELF_LINT:
+        actual = Counter({k: n for k, n in actual.items() if k[1] != "module_target"})
+        actual_levels = Counter({k: n for k, n in actual_levels.items() if k[1] != "module_target"})
     if status or expected != actual or expected_levels != actual_levels:
         raise ValueError({"case": label, "outcome": report["outcome"],
                           "missed": expected - actual, "extra": actual - expected,
@@ -244,7 +244,13 @@ expected_test_levels = Counter({
 })
 if test_clippy_levels != expected_test_levels:
     raise ValueError({"unexpected integration-test severity": test_clippy_levels})
-_, _, self_all_sites, self_all_levels = whippy(control, SELF_LINT)
+_, original, self_all_sites, self_all_levels = whippy(control, SELF_LINT)
+# Naming can be checked with no sibling worker executable.
+standalone = scratch / WHIPPY.name
+shutil.copy2(WHIPPY, standalone)
+_, isolated, _, _ = whippy(control, SELF_LINT, binary=standalone)
+if isolated != original:
+    raise ValueError("module layout report changed without the worker")
 test_site = Site(SELF_LINT, "tests/target/inner.rs", 1, 1)
 test_actual = Counter({key: count for key, count in self_all_sites.items()
                        if key[1] == "module_target"})

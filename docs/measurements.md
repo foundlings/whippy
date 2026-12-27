@@ -4,7 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 499 | 237 | 0 |
+| `python3 scripts/compare-ui.py` | 509 | 232 | 0 |
+| `python3 scripts/check-enum-casts.py` | 8 | 0 | 0 |
+| `python3 scripts/check-equal.py` (primitive path operands) | 16 | 0 | 0 |
 | `python3 scripts/check-cast-widths.py` (direct casts) | 23 | 0 | 0 |
 | `python3 scripts/check-sign-loss.py` | 11 | 0 | 0 |
 | `python3 scripts/check-bounds.py` (array sites and level controls) | 14 | 0 | 0 |
@@ -12,7 +14,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-needless-borrow.py` | 6 | 0 | 0 |
 | `python3 scripts/check-replay.py` (integer division in itoa and arrayvec) | 3 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (independent literals) | 14 | 0 | 0 |
-| `python3 scripts/check-module-files.py` (library, binary and pinned module) | 3 | 0 | 0 |
+| `python3 scripts/check-module-files.py` (both layout rules across original and pinned targets) | 11 | 0 | 0 |
 | `python3 scripts/check-map-fallback.py` | 12 | 0 | 0 |
 | `python3 scripts/check-string-slice.py` (six original and four pinned sites) | 10 | 0 | 0 |
 | `python3 scripts/check-custom-index.py` | 5 | 0 | 0 |
@@ -36,7 +38,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 The UI comparison matches all 39 directly written fixed-width widening casts in `ui/cast_lossless_integer.rs`. The cast expanded from a macro at line 159 remains unreported. Eleven direct identity conversions match in `ui/useless_conversion.rs`. Sixteen more sites match redundant iterator conversions. Generic argument bounds and conversion function items still need analysis. The live checks compare primary locations with multiplicity and exercise negative controls for constant contexts, type aliases, generic arguments and unrelated methods.
 
-The UI check covers 21 standard indexing and slicing sites including both ranges on line 114. All three local custom index controls at lines 163, 167 and 171 match. Each has an applicable inherent get returning Option. In `ui/cast.rs` the float rule covers nine direct casts and the same-file macro definition at line 538. Ten integer sites also match, including the outer cast at line 68. Both casts have the same start location. Range-reducing expressions, integer macro templates and enum casts need separate evidence. The template control also checks two direct and two macro findings enabled by individual and group attributes. Unannotated truncations stay quiet. Templates with generated lint-level scopes are conservatively skipped.
+The UI check covers 21 standard indexing and slicing sites including both ranges on line 114. All three local custom index controls at lines 163, 167 and 171 match. Each has an applicable inherent get returning Option. In `ui/cast.rs` the float rule covers nine direct casts and the same-file macro definition at line 538. Ten integer sites also match, including the outer cast at line 68. Both casts have the same start location. Fieldless enum values account for five additional possible truncations and explicit variants account for two definite truncations. Range-reducing expressions, integer macro templates and data-carrying enums still need separate evidence. The template control also checks two direct and two macro findings enabled by individual and group attributes. Unannotated truncations stay quiet. Templates with generated lint-level scopes are conservatively skipped.
 
 The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison requires all 131 pinned arithmetic sites at their exact primary locations, including multiplicity. Run `cargo test --offline --release -p whippy-worker extended_float_widths` after creating scratch to check direct and borrowed f16 and f128 against f32 and f64. These typed controls use the worker without compiling the fixture. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
 
@@ -48,11 +50,13 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 ## Retained locations and independent replay
 
-`python3 scripts/compare-ui.py` scores 736 reference occurrences from registered Clippy names. Another five occurrences across three names appear under `unscored_reference` in comparison.json. The [baseline](../corpus/control/ui-matches.json) protects 499 occurrences at 496 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 509 occurrences at 506 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
 The four additional registered lints account for 70 previously unscored positions. All 14 wrap, six precision, nine array bounds and nine of 41 sign-loss sites match. The remaining 32 sign-loss sites contribute to the missed count. The separate live width control excludes a macro operand on line 80. The bounds control substitutes an empty local macro for an unavailable auxiliary procedural macro. It compares warning and error levels by primary site, including source and group overrides.
+
+The equal-operand comparison includes a warning, deny-level errors and a test-only suppression. It keeps the custom comparison at line 51 as an explicit Clippy finding outside the primitive rule. Module checks compare severity and multiplicity separately by target and repeat the layout scan with a standalone scanner to verify that no worker is needed.
 
 ## Inference and scan scope
 

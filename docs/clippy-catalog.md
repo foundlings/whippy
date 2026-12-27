@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 34 partial, 4 unsupported and 794 untracked.
+Of 832 driver lints, 0 are exact, 37 partial, 4 unsupported and 791 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -58,7 +58,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::case_sensitive_file_extension_comparisons` | allow | clippy::pedantic | untracked |
 | `clippy::cast_abs_to_unsigned` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::cast_enum_constructor` | warn | clippy::default, clippy::suspicious | untracked |
-| `clippy::cast_enum_truncation` | warn | clippy::default, clippy::suspicious | untracked |
+| `clippy::cast_enum_truncation` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::cast_lossless` | allow | clippy::pedantic | partial |
 | `clippy::cast_nan_to_int` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::cast_possible_truncation` | allow | clippy::pedantic | partial |
@@ -160,7 +160,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::enum_clike_unportable_variant` | deny | clippy::correctness, clippy::default | untracked |
 | `clippy::enum_glob_use` | allow | clippy::pedantic | untracked |
 | `clippy::enum_variant_names` | warn | clippy::default, clippy::style | untracked |
-| `clippy::eq_op` | deny | clippy::correctness, clippy::default | untracked |
+| `clippy::eq_op` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::equatable_if_let` | allow | clippy::nursery | untracked |
 | `clippy::erasing_op` | deny | clippy::correctness, clippy::default | untracked |
 | `clippy::err_expect` | warn | clippy::default, clippy::style | untracked |
@@ -629,7 +629,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::seek_to_start_instead_of_rewind` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::self_assignment` | deny | clippy::correctness, clippy::default | untracked |
 | `clippy::self_named_constructors` | warn | clippy::default, clippy::style | untracked |
-| `clippy::self_named_module_files` | allow | clippy::restriction | untracked |
+| `clippy::self_named_module_files` | allow | clippy::restriction | partial |
 | `clippy::self_only_used_in_recursion` | allow | clippy::pedantic | untracked |
 | `clippy::semicolon_if_nothing_returned` | allow | clippy::pedantic | untracked |
 | `clippy::semicolon_inside_block` | allow | clippy::restriction | untracked |

@@ -1,7 +1,7 @@
 """Compare Whippy's primary lint locations against the pinned Clippy UI output.
 
-The retained baseline records cb6357b2, reproduced from 3556167e with the
-same scanner and worker sources. From the repo root, build both binaries
+The retained baseline protects previously matched primary locations.
+From the repo root, build both binaries
 with `cargo build --offline --release -j 2 -p whippy -p whippy-worker`
 and run `python3 scripts/compare-ui.py`. To propose an update, run
 `python3 scripts/compare-ui.py --write-baseline scratch/ui-matches.json`.

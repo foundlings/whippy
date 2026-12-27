@@ -45,3 +45,5 @@ nice -n 15 python3 scripts/check-replay.py
 nice -n 15 python3 scripts/check-cast-widths.py
 nice -n 15 python3 scripts/check-sign-loss.py
 nice -n 15 python3 scripts/check-bounds.py
+nice -n 15 python3 scripts/check-enum-casts.py
+nice -n 15 python3 scripts/check-equal.py
