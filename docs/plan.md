@@ -4,7 +4,8 @@
 
 Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Compare Clippy and nagz independently. The current selected UI suite measures a subset. Never treat its result as catalog parity. Use only release documentation and original black-box controls for nagz.
 
-- [ ] Pin the nagz inventory and compare conflicting behavior with the [pinned Clippy inventory](clippy-catalog.md).
+- [x] Pin the [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md).
+- [ ] Compare conflicting behavior with independent controls for each release.
 - [ ] Resolve each Clippy UI miss and verify the corresponding negative cases. Keep per-site multiplicity.
 - [ ] Compare nagz lint levels, changed scans and observable CLI behavior on original fixtures.
 - [ ] Check independent projects, spans, fixes, configuration, macro behavior and cold and warm equivalence.

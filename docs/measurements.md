@@ -33,3 +33,23 @@ For a checkout with a known changed-file diagnostic, run `nice -n 15 python3 scr
 The [driver catalog](clippy-catalog.md) measures breadth separately from the UI suite. Generate it with `python3 scripts/clippy_catalog.py > docs/clippy-catalog.md` after regenerating lint status. Check it with `python3 scripts/clippy_catalog.py --check`. The script reads the pinned driver's `-W help`, preserves overlapping groups and converts the diagnostic spelling from hyphens to underscores. The driver lists the group `clippy::default`. Group aliases are outside this inventory.
 
 The table uses the existing generated coverage registry. Its smaller population cannot detect missing driver entries by itself. The gate adds two local driver queries and a text comparison without building an inspected crate. Run `python3 -m unittest discover -s scripts -p test_clippy_catalog.py` for independent readback and malformed input controls. A matching catalog proves the inventory only. It cannot establish diagnostic parity or distinguish silent changes to lint behavior.
+
+## nagz inventory
+
+The [release inventory](nagz-inventory.md) records which selectors the pinned executable accepts. It also checks severity and location for an original unwrap example. The executable has no working help listing. No upstream source, fixture or binary is included in Whippy.
+
+On Apple Silicon macOS with Git, Python and this checkout's Clippy toolchain, run the following from the project root. Use the [published archive](https://github.com/tinkworks/nagz/releases/tag/v0.1.0) and its pinned README. Keep both under ignored scratch.
+
+```sh
+set -e
+mkdir -p scratch
+probe=$(mktemp -d "$PWD/scratch/nagz.XXXXXXXX")
+curl -fsSL https://github.com/tinkworks/nagz/releases/download/v0.1.0/nagz-aarch64-apple-darwin-v0.1.0.tar.gz -o "$probe/release.tgz"
+printf '%s  %s\n' e74b77fe365b7050b2198f12481b5b202250891ddcc0dffd4a8c0616be20580f "$probe/release.tgz" | shasum -a 256 -c -
+tar -xzf "$probe/release.tgz" -C "$probe" nagz
+curl -fsSL https://raw.githubusercontent.com/tinkworks/nagz/v0.1.0/README.md -o "$probe/README.md"
+nice -n 15 python3 scripts/nagz_inventory.py "$probe/nagz" "$probe/README.md" > "$probe/report.md"
+cmp "$probe/report.md" docs/nagz-inventory.md
+```
+
+The script verifies the executable and documentation hashes before launching any probes. The default test suite checks the parser on original examples without downloading anything. Reproducing the inventory separately exercises the real binary. A rejected name counts as negative evidence only with the specific unknown-selector response. A successful name lookup cannot tell whether a lint emits correct findings. The optional documentation checks require a feature absent from the binary and remain unverified.
