@@ -477,6 +477,19 @@ fn resolved_candidates(
                     .then(|| whippy_resolved_rules::cast_possible_truncation::check(cast, facts))
                     .flatten(),
                 )
+                .chain(
+                    item.enabled(cast.range, &whippy_resolved_rules::cast_possible_wrap::LINT)
+                        .then(|| whippy_resolved_rules::cast_possible_wrap::check(cast, facts))
+                        .flatten(),
+                )
+                .chain(
+                    item.enabled(
+                        cast.range,
+                        &whippy_resolved_rules::cast_precision_loss::LINT,
+                    )
+                    .then(|| whippy_resolved_rules::cast_precision_loss::check(cast, facts))
+                    .flatten(),
+                )
         }))
         .chain(file.divisions.iter().filter_map(|division| {
             item.enabled(

@@ -14,20 +14,44 @@ pub struct Cast {
     pub range: TextRange,
     expression: TextRange,
     operand: TextRange,
+    context: CastContext,
+    has_macro_tokens: bool,
+}
+
+#[derive(Clone, Copy)]
+enum CastContext {
+    Runtime,
+    Constant,
 }
 
 impl Cast {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let cast = ast::CastExpr::cast(node.clone())?;
-        if in_constant_context(node) {
-            return None;
-        }
+        let context = if in_constant_context(node) {
+            CastContext::Constant
+        } else {
+            CastContext::Runtime
+        };
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
             operand: cast.expr()?.syntax().text_range(),
+            context,
+            has_macro_tokens: node
+                .descendants()
+                .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
         })
+    }
+
+    #[must_use]
+    pub fn is_runtime(&self) -> bool {
+        matches!(self.context, CastContext::Runtime)
+    }
+
+    #[must_use]
+    pub fn has_macro_tokens(&self) -> bool {
+        self.has_macro_tokens
     }
 
     #[must_use]
@@ -40,6 +64,9 @@ impl Cast {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        if !self.is_runtime() {
+            return None;
+        }
         let [operand, expression] = self.asks();
         let (from_sign, from_bits) = fixed_integer(facts.type_of(operand.span)?)?;
         let (to_sign, to_bits) = fixed_integer(facts.type_of(expression.span)?)?;
@@ -77,6 +104,22 @@ pub(crate) fn fixed_integer(ty: &Type) -> Option<(Signedness, u8)> {
         "u128" => (Unsigned, 128),
         _ => return None,
     })
+}
+
+pub(crate) enum IntegerWidth {
+    Pointer,
+    Fixed(u8),
+}
+
+pub(crate) fn integer_width(ty: &Type) -> Option<(Signedness, IntegerWidth)> {
+    if let Type::Integer(name) = ty {
+        match name.as_str() {
+            "isize" => return Some((Signedness::Signed, IntegerWidth::Pointer)),
+            "usize" => return Some((Signedness::Unsigned, IntegerWidth::Pointer)),
+            _ => {},
+        }
+    }
+    fixed_integer(ty).map(|(sign, width)| (sign, IntegerWidth::Fixed(width)))
 }
 
 fn in_constant_context(node: &SyntaxNode) -> bool {

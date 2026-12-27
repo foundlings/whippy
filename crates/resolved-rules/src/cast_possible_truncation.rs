@@ -1,4 +1,4 @@
-use crate::cast_lossless::{Cast, fixed_integer};
+use crate::cast_lossless::{Cast, IntegerWidth, integer_width};
 use whippy_candidate::Candidate;
 use ra_ap_syntax::TextRange;
 use whippy_evidence::{Ask, Facts, TemplateCast, Type, Want};
@@ -20,6 +20,9 @@ pub fn operand_question(cast: &Cast) -> Ask {
 
 #[must_use]
 pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
+    if !cast.is_runtime() {
+        return None;
+    }
     let [source_ask, target_ask] = cast.asks();
     let source = facts.type_of(source_ask.span)?;
     let target = facts.type_of(target_ask.span)?;
@@ -30,7 +33,9 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     if !facts.holds(operand.span, operand.want) {
         return None;
     }
-    let message = integer_message(integer_width(source)?, integer_width(target)?)?;
+    let (_, from) = integer_width(source)?;
+    let (_, to) = integer_width(target)?;
+    let message = integer_message(from, to)?;
     Some(Candidate {
         lint: &LINT,
         range: cast.range,
@@ -56,19 +61,6 @@ fn truncates(source: &Type, target: &Type) -> bool {
         (Type::Float(from), Type::Integer(_)) => matches!(from.as_str(), "f32" | "f64"),
         (Type::Float(from), Type::Float(to)) => from == "f64" && to == "f32",
         _ => false,
-    }
-}
-
-enum IntegerWidth {
-    Pointer,
-    Fixed(u8),
-}
-
-fn integer_width(ty: &Type) -> Option<IntegerWidth> {
-    if matches!(ty, Type::Integer(name) if matches!(name.as_str(), "isize" | "usize")) {
-        Some(IntegerWidth::Pointer)
-    } else {
-        fixed_integer(ty).map(|(_, bits)| IntegerWidth::Fixed(bits))
     }
 }
 

@@ -8,6 +8,8 @@ use whippy_evidence::{Ask, Span, Want};
 
 pub mod cast_lossless;
 pub mod cast_possible_truncation;
+pub mod cast_possible_wrap;
+pub mod cast_precision_loss;
 pub mod clone_on_copy;
 pub mod needless_borrow;
 pub mod default_numeric_fallback;

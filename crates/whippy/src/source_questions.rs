@@ -117,8 +117,18 @@ impl<'a> Active<'a> {
             .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
         let casts = file.lossless_casts.iter().flat_map(|cast| {
             use whippy_resolved_rules::{cast_lossless, cast_possible_truncation};
-            let truncation = every || self.enabled(cast.range, &cast_possible_truncation::LINT);
-            let types = truncation || self.enabled(cast.range, &cast_lossless::LINT);
+            let truncation = cast.is_runtime()
+                && (every || self.enabled(cast.range, &cast_possible_truncation::LINT));
+            let widths = !cast.has_macro_tokens()
+                && (every
+                    || self.enabled(cast.range, &whippy_resolved_rules::cast_possible_wrap::LINT)
+                    || self.enabled(
+                        cast.range,
+                        &whippy_resolved_rules::cast_precision_loss::LINT,
+                    ));
+            let types = truncation
+                || widths
+                || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
             types
                 .then(|| cast.asks())
                 .into_iter()

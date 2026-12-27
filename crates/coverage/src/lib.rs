@@ -75,6 +75,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_possible_wrap",
+        status: Status::Partial {
+            gap: "Direct primitive unsigned-to-signed casts of equal width, including 16-, 32- and 64-bit pointer widths. Macro casts, enum sources, custom targets and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::cast_precision_loss",
+        status: Status::Partial {
+            gap: "Direct primitive integer casts to f32 or f64, with the portable pointer-width bound. Macro casts, enum sources, custom targets and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",
