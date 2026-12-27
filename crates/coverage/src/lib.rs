@@ -141,6 +141,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::eq_op",
+        status: Status::Partial {
+            gap: "Direct primitive operations on matching paths, including grouped paths. Calls, fields, generated expressions, overloaded operators, arbitrary equivalence and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::expect_used",
         status: Status::Partial {
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
@@ -196,6 +202,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::mod_module_files",
         status: Status::Partial {
             gap: "Conventional external modules resolving to mod.rs outside tests. Explicit path attributes and inline modules are not reported; unavailable generated modules remain read diagnostics",
+        },
+    },
+    Lint {
+        name: "clippy::self_named_module_files",
+        status: Status::Partial {
+            gap: "Conventional external .rs files with child modules in selected Cargo targets, including test targets. Roots, explicit path override files, inline modules, mod.rs, leaves and generated sources are excluded",
         },
     },
     Lint {

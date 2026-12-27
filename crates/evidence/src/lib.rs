@@ -89,6 +89,8 @@ pub enum Want {
     MissingFields,
     /// Whether this operator resolved to a trait method.
     Operator,
+    /// Whether both path operands resolve to the same value with a primitive operator.
+    SamePrimitiveOperands,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

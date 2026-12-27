@@ -1,36 +1,16 @@
 """Compare exact enum cast primary locations and severity with live Clippy."""
 from collections import Counter
-import json
 from pathlib import Path
-import subprocess
-import tempfile
 
-from live import scan
+from live import reference_levels, scan
 
 source = Path("corpus/typed/enum_casts.rs")
 certain = "clippy::cast_enum_truncation"
 possible = "clippy::cast_possible_truncation"
 lints = {certain, possible}
 
-with tempfile.TemporaryDirectory(dir="scratch") as output:
-    run = subprocess.run(
-        ["clippy-driver", "--edition=2024", "--emit=metadata", "--check-cfg=cfg()",
-         "--error-format=json", "--out-dir", output, source],
-        capture_output=True, text=True, check=False,
-    )
-expected = Counter()
-for line in run.stderr.splitlines():
-    diagnostic = json.loads(line)
-    code = (diagnostic.get("code") or {}).get("code")
-    if code not in lints:
-        if diagnostic["level"] == "error" and not diagnostic["message"].startswith("aborting due to "):
-            raise ValueError(f"unexpected Clippy error: {diagnostic['message']}")
-        continue
-    primary = [span for span in diagnostic["spans"] if span["is_primary"]]
-    if len(primary) != 1 or Path(primary[0]["file_name"]).resolve() != source.resolve():
-        raise ValueError(f"invalid Clippy primary locations: {primary}")
-    span = primary[0]
-    expected[code, span["line_start"], span["column_start"], diagnostic["level"]] += 1
+expected = Counter((site.lint, site.line, site.column, severity)
+                   for site, severity in reference_levels(source) if site.lint in lints)
 
 known = Counter([
     (possible, 12, 17, "warning"), (certain, 13, 17, "warning"),
@@ -38,7 +18,7 @@ known = Counter([
     (possible, 41, 13, "warning"), (certain, 42, 13, "warning"),
     (possible, 55, 13, "error"), (certain, 62, 13, "error"),
 ])
-if run.returncode != 1 or expected != known:
+if expected != known:
     raise ValueError(f"unexpected Clippy controls: {expected}")
 
 _, report, _ = scan(source, deny_warnings=False)

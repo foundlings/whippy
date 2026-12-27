@@ -1,4 +1,5 @@
 mod answer;
+mod equal_operands;
 mod assertion_division;
 mod constant;
 mod consumption;

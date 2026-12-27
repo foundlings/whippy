@@ -321,6 +321,14 @@ impl<'a> Active<'a> {
             .chain(invocations)
             .chain(imports)
             .chain(operations)
+            .chain(
+                file.equal_operands
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_resolved_rules::eq_op::LINT)
+                    })
+                    .map(whippy_resolved_rules::eq_op::Operation::ask),
+            )
             .chain(casts)
             .chain(divisions)
             .chain(sign_loss)

@@ -17,6 +17,7 @@ pub(crate) struct Active<'a> {
     pub(crate) context: Context<'a>,
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
+    pub(crate) has_child_modules: bool,
 }
 
 /// How much of a file is judged. Every walked file passes its lint levels on to
@@ -146,11 +147,13 @@ pub fn check(
         }
         let mut context = match source.origin {
             Origin::Root => Context::default(),
-            Origin::External { parent, range, .. } => contexts
-                .get(&parent.index())
-                .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?
-                .context
-                .child(range),
+            Origin::External { parent, range, .. } => {
+                let parent = contexts
+                    .get_mut(&parent.index())
+                    .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?;
+                parent.has_child_modules = true;
+                parent.context.child(range)
+            },
         };
         let manifest = visit.target.package.manifest_path.as_std_path();
         let package = policies
@@ -174,6 +177,7 @@ pub fn check(
                 context,
                 excluded,
                 checked: checked(source, selection, &grown, package),
+                has_child_modules: false,
             },
         );
     }

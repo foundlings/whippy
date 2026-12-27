@@ -401,6 +401,13 @@ fn module_file(item: &Active<'_>) -> Option<whippy_candidate::Candidate> {
         } => whippy_resolved_rules::mod_module_files::ModulePathSource::Override,
     };
     whippy_resolved_rules::mod_module_files::check(package_path, module_path_source)
+        .or_else(|| {
+            whippy_resolved_rules::self_named_module_files::check(
+                package_path,
+                module_path_source,
+                item.has_child_modules,
+            )
+        })
         .filter(|candidate| item.enabled(candidate.range, candidate.lint))
 }
 
@@ -525,6 +532,11 @@ fn resolved_candidates(
             }),
             facts,
         ))
+        .chain(
+            file.equal_operands
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(macros)
         .chain(file.references.iter().flat_map(|reference| {
             whippy_resolved_rules::disallowed_methods::check(reference, facts, settings)
