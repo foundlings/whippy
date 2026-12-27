@@ -259,7 +259,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_closure",
         status: Status::Partial {
-            gap: "Direct call arguments forwarding unchanged parameters to safe written functions, tuple constructors, immutable safe pointers and noncapturing local closures with lifetime-independent types. Stored wrappers, stateful callees, receiver forwarding, expansions and suggestions are unchecked",
+            gap: "Direct call arguments forwarding unchanged parameters to safe written functions, tuple constructors, immutable safe pointers and noncapturing local closures with lifetime-independent types. Borrowed stateful closures are checked for Option::map and Iterator::for_each. Stored wrappers, moving stateful callees, receiver forwarding, expansions and suggestions are unchecked",
         },
     },
     Lint {

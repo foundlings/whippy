@@ -112,6 +112,40 @@ fn stateless_local<'db>(sema: &Sema<'db>, local: ra_ap_hir::Local<'db>) -> Resul
     Ok(safe_function(sema, function)?.is_some() && ty == function.fn_ptr_type(db))
 }
 
+// A borrow of the callable can replace the wrapper for these consumers.
+// Neither retains the callback past the call, even across repeated iterations.
+fn immediate_consumer(sema: &Sema<'_>, wrapper: &ast::ClosureExpr) -> Result<bool, Reason> {
+    use crate::definition;
+    use whippy_evidence::{Definition, Origin, Owner};
+
+    if wrapper.move_token().is_some() {
+        return Ok(false);
+    }
+    let Some(call) = wrapper
+        .syntax()
+        .parent()
+        .and_then(ast::ArgList::cast)
+        .and_then(|args| args.syntax().parent())
+        .and_then(ast::MethodCallExpr::cast)
+    else {
+        return Ok(false);
+    };
+    let name = call.name_ref().ok_or(Reason::NoNode)?;
+    match name.text() {
+        "map" => Ok(
+            matches!(definition::method(sema, &call).ok_or(Reason::Unresolved)?,
+            Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, .. }
+            if path == "option::Option"),
+        ),
+        "for_each" => Ok(definition::builtin_trait_method(
+            sema.db,
+            sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?,
+            "iter::traits::iterator::Iterator",
+        )),
+        _ => Ok(false),
+    }
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let closure = crate::answer::node::<ast::ClosureExpr>(source, span).ok_or(Reason::NoNode)?;
     let body = ungroup(closure.body().ok_or(Reason::NoNode)?)?;
@@ -125,9 +159,6 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let path = path.path().ok_or(Reason::NoNode)?;
     let definition = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
     let expected_capture = if let PathResolution::Local(local) = definition {
-        if !stateless_local(sema, local)? {
-            return Ok(Answer::Holds(false));
-        }
         Some(local)
     } else {
         if !written_callable(sema, definition)? || !unchanged(sema, &callee)? {
@@ -146,15 +177,30 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             return Ok(Answer::Holds(false));
         }
     }
-    let info = sema
-        .type_of_expr(&closure.into())
-        .ok_or(Reason::UnknownType)?;
-    let closure = info.original.as_closure().ok_or(Reason::UnknownType)?;
-    let captures = closure.captured_items(sema.db);
+    let wrapper = ast::Expr::ClosureExpr(closure);
+    let info = sema.type_of_expr(&wrapper).ok_or(Reason::UnknownType)?;
+    let outer = info.original.as_closure().ok_or(Reason::UnknownType)?;
+    let captures = outer.captured_items(sema.db);
+    let Some(local) = expected_capture else {
+        return Ok(Answer::Holds(captures.is_empty()));
+    };
+    let [capture] = captures.as_slice() else {
+        return Ok(Answer::Holds(false));
+    };
+    if capture.local() != local || capture.has_field_projections() {
+        return Ok(Answer::Holds(false));
+    }
+    if stateless_local(sema, local)? {
+        return Ok(Answer::Holds(true));
+    }
+    let ast::Expr::ClosureExpr(wrapper) = wrapper else {
+        return Err(Reason::NoNode);
+    };
     Ok(Answer::Holds(
-        captures
-            .iter()
-            .map(ra_ap_hir::ClosureCapture::local)
-            .eq(expected_capture),
+        matches!(
+            capture.kind(),
+            ra_ap_hir::CaptureKind::SharedRef | ra_ap_hir::CaptureKind::MutableRef
+        ) && local.ty(sema.db).as_closure().is_some()
+            && immediate_consumer(sema, &wrapper)?,
     ))
 }
