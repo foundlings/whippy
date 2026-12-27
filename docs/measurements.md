@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 696 | 45 | 0 |
+| `python3 scripts/compare-ui.py` | 698 | 43 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (built-in adjustments only) | 9 | 0 | 0 |
@@ -15,6 +15,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-conditions.py` | 8 | 0 | 0 |
 | `python3 scripts/check-qualified-clone.py` | 15 | 0 | 0 |
 | `python3 scripts/check-sign-arithmetic.py` | 12 | 0 | 0 |
+| `python3 scripts/check-forwarding.py` (borrowed generic callbacks) | 4 | 0 | 0 |
 | `python3 scripts/check-forwarding.py` | 9 | 0 | 0 |
 | `python3 scripts/check-enum-casts.py` | 8 | 0 | 0 |
 | `python3 scripts/check-equal.py` (primitive path operands) | 16 | 0 | 0 |
@@ -84,7 +85,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 696 occurrences at 693 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 698 occurrences at 695 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
@@ -215,7 +216,7 @@ Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binarie
 
 ### Local callable boundaries
 
-The forwarding comparison checks `forwarding_state.rs` separately. Both tools report six sites including repeated mutable borrows and leave the unsafe pointer and indirect call alone. Whippy skips three Clippy sites involving a custom consumer, an explicit move and a callback that consumes its state. Borrowing is checked only for standard `Option::map` and `Iterator::for_each`. No edits are emitted.
+The forwarding comparison checks four borrowed generic callbacks in `forwarding_generic.rs`. Whippy skips the consuming FnOnce case where Clippy warns. Indirect and adjusted calls stay quiet. The comparison checks `forwarding_state.rs` separately. Both tools report six sites including repeated mutable borrows and leave the unsafe pointer and indirect call alone. Whippy skips three Clippy sites involving a custom consumer, an explicit move and a callback that consumes its state. Borrowing is checked only for standard `Option::map` and `Iterator::for_each`. No edits are emitted.
 
 ### Qualified clones, signed arithmetic and forwarding closures
 

@@ -146,6 +146,39 @@ fn immediate_consumer(sema: &Sema<'_>, wrapper: &ast::ClosureExpr) -> Result<boo
     }
 }
 
+// Check the callable itself against the actual argument tuple. A successful
+// call through Deref does not imply that borrowing the wrapper would work.
+fn generic_callback<'db>(
+    sema: &Sema<'db>,
+    ty: &Type<'db>,
+    call: &ast::CallExpr,
+    kind: ra_ap_hir::CaptureKind,
+) -> Result<bool, Reason> {
+    let db = sema.db;
+    let Some(parameter) = ty.strip_references().as_type_param(db) else {
+        return Ok(false);
+    };
+    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let Some(argument) = arguments.next() else {
+        return Ok(false);
+    };
+    if arguments.next().is_some() {
+        return Ok(false);
+    }
+    let item = if kind == ra_ap_hir::CaptureKind::MutableRef {
+        ra_ap_hir::LangItem::FnMut
+    } else {
+        ra_ap_hir::LangItem::Fn
+    };
+    let callable = ra_ap_hir::Trait::lang(db, parameter.module(db).krate(db), item)
+        .ok_or(Reason::Unresolved)?;
+    let argument = sema
+        .type_of_expr(&argument)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    Ok(ty.impls_trait(db, callable, &[Type::new_tuple(db, [argument])]))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let closure = crate::answer::node::<ast::ClosureExpr>(source, span).ok_or(Reason::NoNode)?;
     let body = ungroup(closure.body().ok_or(Reason::NoNode)?)?;
@@ -196,11 +229,15 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let ast::Expr::ClosureExpr(wrapper) = wrapper else {
         return Err(Reason::NoNode);
     };
+    if !matches!(
+        capture.kind(),
+        ra_ap_hir::CaptureKind::SharedRef | ra_ap_hir::CaptureKind::MutableRef
+    ) || !immediate_consumer(sema, &wrapper)?
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let ty = local.ty(sema.db);
     Ok(Answer::Holds(
-        matches!(
-            capture.kind(),
-            ra_ap_hir::CaptureKind::SharedRef | ra_ap_hir::CaptureKind::MutableRef
-        ) && local.ty(sema.db).as_closure().is_some()
-            && immediate_consumer(sema, &wrapper)?,
+        ty.as_closure().is_some() || generic_callback(sema, &ty, call, capture.kind())?,
     ))
 }
