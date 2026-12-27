@@ -4,7 +4,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 269 | 397 | 0 |
+| `python3 scripts/compare-ui.py` | 272 | 394 | 0 |
+| `python3 scripts/check-nested-arithmetic.py` | 9 | 0 | 0 |
 | `python3 scripts/compare-live.py` | 11 | 6 | 0 |
 | `python3 scripts/check-integer-operator-methods.py` (direct core integer calls only) | 12 | 0 | 0 |
 | `python3 scripts/check-integer-methods.py` | 16 | 0 | 0 |
@@ -74,3 +75,18 @@ Both warm reports matched the cold JSON. Replacing the provider's Option with a 
 ### Worker source lookup
 
 Run `nice -n 15 python3 scripts/benchmark.py` and inspect `whippy-cold.stderr` in the reported directory. At wqkpkwwm on the same machine, the cold scan took 10.00 seconds and the warm scan took 0.99 seconds. The final cumulative Source trace covered 130 calls in 23.6 thread-seconds. ModuleLookup accounted for 23.6 thread-seconds, including time waiting for shared queries. EditionSelection and ParseValidation each recorded 130 calls and rounded to 0.0 seconds. These are overlapping elapsed intervals across threads. The trace does not distinguish the cost of computing module definitions from waiting for them. The warm scan reused both semantic batches. Run `python3 scripts/check-cache.py` to verify that a cache hit skips these steps.
+
+### One source snapshot across modes
+
+Compare release binaries built at b31f8da9 and 5a74db1e on the same b31f8da9 checkout. Keep each worker beside its matching scanner. Run `nice -n 15 python3 scripts/benchmark.py --binary PATH/whippy` in order A, B, B, A, A, B, where A is the parent. Compare each matching project and phase by parsing the saved JSON reports. The full reports agreed across all runs, including the edited provider and cache-disabled control.
+
+The table gives per-column medians for three Whippy self-scans per binary on the same M1 Max. CPU and wall times are seconds. Peak RSS and cache sizes are bytes.
+
+| Release | Phase | Wall | User | System | Peak RSS | Cache |
+|---|---|---:|---:|---:|---:|---:|
+| Parent | Cold | 9.89 | 11.72 | 1.34 | 1343176704 | 1164316 |
+| Reuse | Cold | 5.95 | 6.92 | 0.81 | 1374683136 | 1164316 |
+| Parent | Warm | 0.96 | 0.64 | 0.90 | 175325184 | 1164316 |
+| Reuse | Warm | 0.78 | 0.57 | 0.59 | 173309952 | 1164316 |
+
+Cold wall time fell by about 40% while cold peak RSS rose by about 2.3%. The worker retains one database per scan and updates its graph for each mode. Run `cargo test --offline --release -p whippy-worker mode_switch_keeps_the_loaded_dependency_sources` to check a dependency edit between modes, digest rejection and freshness on the following scan.
