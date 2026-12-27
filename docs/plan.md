@@ -44,6 +44,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
+- [x] Check integer literals and primitive limits in local macro casts with `python3 scripts/check-template-casts.py`.
 - [x] Verify discarded single-field generic constructors with `python3 scripts/check-numeric-fallback.py`.
 - [x] Check independent numeric method arguments with `python3 scripts/check-numeric-fallback.py`.
 - [x] Check numeric fallback in unused closure results with `python3 scripts/check-numeric-fallback.py`.

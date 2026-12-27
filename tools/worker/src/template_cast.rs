@@ -1,4 +1,4 @@
-use ra_ap_hir::{HirFileId, Semantics};
+use ra_ap_hir::{HirFileId, ModuleDef, PathResolution, Semantics};
 use ra_ap_hir_expand::files::InMacroFile;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, Direction, SyntaxKind, SyntaxToken, TextRange, ast};
@@ -72,6 +72,25 @@ pub fn has_generated_scope(node: &ra_ap_syntax::SyntaxNode) -> bool {
         })
 }
 
+fn direct_integer(sema: &Semantics<'_, RootDatabase>, operand: &ast::Expr) -> bool {
+    if let ast::Expr::Literal(literal) = operand {
+        return matches!(literal.kind(), ast::LiteralKind::IntNumber(_));
+    }
+    let ast::Expr::PathExpr(path) = operand else {
+        return false;
+    };
+    let Some(path) = path.path() else {
+        return false;
+    };
+    path.segment()
+        .and_then(|segment| segment.name_ref())
+        .is_some_and(|name| matches!(name.text(), "MIN" | "MAX"))
+        && matches!(
+            path.qualifier().and_then(|base| sema.resolve_path(&base)),
+            Some(PathResolution::Def(ModuleDef::BuiltinType(_)))
+        )
+}
+
 pub fn of(
     sema: &Semantics<'_, RootDatabase>,
     file: FileId,
@@ -98,9 +117,12 @@ pub fn of(
     {
         return None;
     }
-    let source = sema.type_of_expr(&cast.expr()?)?.original;
+    let operand = cast.expr()?;
+    let source = sema.type_of_expr(&operand)?.original;
     let source = crate::types::convert(sema.db, &source, 4);
-    if !matches!(source, Type::Float(_)) {
+    if !(matches!(source, Type::Float(_))
+        || matches!(source, Type::Integer(_)) && direct_integer(sema, &operand))
+    {
         return None;
     }
     let target = sema.type_of_expr(&cast.clone().into())?.original;

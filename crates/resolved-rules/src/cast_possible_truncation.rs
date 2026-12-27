@@ -33,12 +33,16 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     if !facts.holds(operand.span, operand.want) {
         return None;
     }
+    integer_finding(cast.range, source, target)
+}
+
+fn integer_finding(range: TextRange, source: &Type, target: &Type) -> Option<Candidate> {
     let (_, from) = integer_width(source)?;
     let (_, to) = integer_width(target)?;
     let message = integer_message(from, to)?;
     Some(Candidate {
         lint: &LINT,
-        range: cast.range,
+        range,
         message,
     })
 }
@@ -46,6 +50,7 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
 #[must_use]
 pub fn expanded(invocation: TextRange, cast: &TemplateCast) -> Option<Candidate> {
     float_finding(invocation, &cast.source, &cast.target)
+        .or_else(|| integer_finding(invocation, &cast.source, &cast.target))
 }
 
 fn float_finding(range: TextRange, source: &Type, target: &Type) -> Option<Candidate> {
