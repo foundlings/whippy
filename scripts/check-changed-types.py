@@ -41,7 +41,8 @@ pub enum Direct {
     Full(inner::Payload),
 }
 
-pub struct Wrapper(inner::Payload);
+pub struct Wrapper { pub payload: inner::Payload }
+pub fn wrap(payload: inner::Payload) -> Wrapper { Wrapper { payload } }
 
 pub enum Through {
     Empty,
@@ -85,7 +86,12 @@ if not kept or len(expected) != 3:
 def verify(label, expected):
     scan = subprocess.run([os.path.abspath(os.environ.get("WHIPPY", "target/release/whippy")), root,
                            "--changed", base, "--message-format=json"],
-                          stdout=subprocess.PIPE, check=False)
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          env=dict(os.environ, WHIPPY_TRACE="1", WHIPPY_CACHE_DIR=""), check=False)
+    if label == "unchanged-consumer" and b"Question(MissingFields)" in scan.stderr:
+        failures.append("a change in payload size cannot add a field to Wrapper")
+    if label == "missing" and b"Question(MissingFields)" not in scan.stderr:
+        failures.append("missing positive field-query control")
     (root / f"{label}.json").write_bytes(scan.stdout)
     report = json.loads(scan.stdout)
     actual = [(d["code"], d["path"], d["line"]) for d in report["diagnostics"]]
