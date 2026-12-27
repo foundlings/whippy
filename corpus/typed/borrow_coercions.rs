@@ -33,3 +33,15 @@ fn calls(mut x: &mut i32, flag: bool) {
     let required_again: &mut &mut i32 = &mut x;
 }
 fn main() {}
+
+fn shared(x: &i32, value: i32, flag: bool) {
+    let direct: &i32 = &x;
+    let inferred: &_ = &x;
+    let required: &&i32 = &x;
+    let selected: &i32 = match flag {
+        true => &x,
+        false => &value,
+    };
+    let string = String::new();
+    let text: &str = &string;
+}

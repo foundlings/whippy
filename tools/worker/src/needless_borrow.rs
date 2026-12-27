@@ -1,4 +1,4 @@
-//! Built-in reference adjustments at written arguments and receivers.
+//! Built-in reference adjustments in reference contexts and receivers.
 use ra_ap_hir::{Adjust, AutoBorrow, CallableKind, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast};
@@ -26,6 +26,23 @@ fn reference_parameter(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr)
     Some(parameters.get(index)?.ty().is_reference())
 }
 
+// Removing a mutable borrow in an inferred match can move the binding.
+// Require an independent reference expectation from the surrounding site.
+fn expects_reference(sema: &Semantics<'_, RootDatabase>, argument: &ast::Expr) -> Option<bool> {
+    let matched;
+    let argument = if let Some(arm) = ast::MatchArm::cast(argument.syntax().parent()?) {
+        let list = ast::MatchArmList::cast(arm.syntax().parent()?)?;
+        matched = ast::Expr::MatchExpr(ast::MatchExpr::cast(list.syntax().parent()?)?);
+        &matched
+    } else {
+        argument
+    };
+    if let Some(binding) = ast::LetStmt::cast(argument.syntax().parent()?) {
+        return Some(matches!(binding.ty(), Some(ast::Type::RefType(_))));
+    }
+    reference_parameter(sema, argument)
+}
+
 pub fn of(
     sema: &Semantics<'_, RootDatabase>,
     source: &SourceFile,
@@ -43,7 +60,10 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     let parent = argument.syntax().parent().ok_or(Reason::NoNode)?;
-    if !ast::ArgList::can_cast(parent.kind()) {
+    if !ast::ArgList::can_cast(parent.kind())
+        && !ast::MatchArm::can_cast(parent.kind())
+        && !ast::LetStmt::can_cast(parent.kind())
+    {
         return crate::borrow_receiver::of(sema, &argument, &written, borrow, &parent);
     }
     let adjustments = sema
@@ -66,7 +86,7 @@ pub fn of(
     if !reference_removed {
         return Ok(Answer::Holds(false));
     }
-    reference_parameter(sema, &argument)
+    expects_reference(sema, &argument)
         .map(Answer::Holds)
         .ok_or(Reason::Unresolved)
 }

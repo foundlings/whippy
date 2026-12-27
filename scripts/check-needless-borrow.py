@@ -21,7 +21,8 @@ coercions = Path("corpus/typed/borrow_coercions.rs")
 driver = Counter((site.line, site.column, level)
                  for site, level in reference_levels(coercions) if site.lint == lint)
 if driver != Counter([(7, 27, "warning"), (8, 28, "warning"),
-                      (14, 17, "warning"), (23, 17, "error")]):
+                      (14, 17, "warning"), (23, 17, "error"),
+                      (38, 24, "warning"), (42, 17, "warning")]):
     raise ValueError(driver)
 _, report, _ = scan(coercions, deny_warnings=False)
 found = Counter((row["line"], row["column"], row["severity"])

@@ -8,7 +8,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
-/// A written borrow in a supported argument or receiver position.
+/// A written borrow in a supported coercion or receiver position.
 #[derive(Clone, Copy)]
 pub struct Borrow {
     pub range: TextRange,
@@ -30,7 +30,16 @@ impl Borrow {
             argument = parent;
         }
         let parent = argument.parent()?;
-        let eligible = if let Some(list) = ast::ArgList::cast(parent.clone()) {
+        let eligible = if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
+            matches!(binding.ty(), Some(ast::Type::RefType(_)))
+        } else if let Some(arm) = ast::MatchArm::cast(parent.clone()) {
+            let list = ast::MatchArmList::cast(arm.syntax().parent()?)?;
+            let matched = ast::MatchExpr::cast(list.syntax().parent()?)?;
+            let outer = matched.syntax().parent()?;
+            ast::ArgList::can_cast(outer.kind())
+                || ast::LetStmt::cast(outer)
+                    .is_some_and(|binding| matches!(binding.ty(), Some(ast::Type::RefType(_))))
+        } else if let Some(list) = ast::ArgList::cast(parent.clone()) {
             let call = list.syntax().parent()?;
             ast::CallExpr::can_cast(call.kind()) || ast::MethodCallExpr::can_cast(call.kind())
         } else if let Some(call) = ast::MethodCallExpr::cast(parent.clone()) {
