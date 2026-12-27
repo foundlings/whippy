@@ -40,6 +40,7 @@ fn check(x: Option<u8>, unused: u8) -> u8 {
 }
 
 fn main() {
+    drop(42_u32);
     let _ = (check(None, 1), identity(0), quiet(None), expected(None));
 }
 
