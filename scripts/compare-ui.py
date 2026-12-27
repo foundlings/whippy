@@ -1,4 +1,15 @@
-"""Compare Whippy's primary lint locations against the pinned Clippy UI output."""
+"""Compare Whippy's primary lint locations against the pinned Clippy UI output.
+
+The retained baseline records cb6357b2, reproduced from 3556167e with the
+same scanner and worker sources. From the repo root, build both binaries
+with `cargo build --offline --release -j 2 -p whippy -p whippy-worker`
+and run `python3 scripts/compare-ui.py`. To propose an update, run
+`python3 scripts/compare-ui.py --write-baseline scratch/ui-matches.json`.
+The comparison must pass first, and the candidate must be a new file.
+Review the candidate against corpus/control/ui-matches.json before replacing
+the checked-in baseline. Ordinary comparisons never modify the baseline.
+"""
+import argparse
 from collections import Counter
 import json
 import os
@@ -6,9 +17,14 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from oracle import Site, compare, observations, require_ui_score
+from oracle import Site, compare, observations, require_ui_score, write_ui_baseline
 from ui_cases import read_cases
 from ui_workspace import prepare
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--write-baseline", type=Path, metavar="NEW_FILE",
+                    help="write a candidate baseline after all checks pass")
+args = parser.parse_args()
 
 os.environ["CARGO_NET_OFFLINE"] = "true"
 os.environ["RAYON_NUM_THREADS"] = "4"
@@ -138,3 +154,7 @@ for lint, count in (("clippy::map_unwrap_or", 17), ("clippy::string_slice", 4),
     required = Counter({site: n for site, n in left.items() if site.lint == lint})
     if required.total() != count or required - right:
         raise ValueError(f"missing {lint} sites: {required - right} of {count}")
+
+if args.write_baseline is not None:
+    write_ui_baseline(args.write_baseline, left & right)
+    print(f"wrote baseline candidate {args.write_baseline}")

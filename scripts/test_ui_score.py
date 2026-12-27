@@ -16,7 +16,7 @@ class UiScore(unittest.TestCase):
         self.pinned = self.retained + Counter({self.shifted: 1, self.improvement: 1})
 
     def check_score(self, pinned, actual, retained):
-        with patch("oracle.read_ui_baseline", return_value=retained, create=True):
+        with patch("oracle.read_ui_baseline", return_value=retained):
             require_ui_score(pinned, actual)
 
     def test_exact_and_strict_superset_match(self):

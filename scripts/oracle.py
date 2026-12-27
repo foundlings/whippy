@@ -1,12 +1,14 @@
 """Compare primary lint locations, preserving multiplicity across targets."""
 import re
 import os
-from collections import Counter
+from collections import Counter, defaultdict
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 LOG_DIGEST = "0aacf10bbbaa974a0aa9a7b6aae6fae007411af15d9708cfda4a6a89ab092dbb"
 LOG = Path("corpus/control/diagnostics.txt")
+UI_BASELINE = Path("corpus/control/ui-matches.json")
 
 
 @dataclass(frozen=True, order=True)
@@ -102,6 +104,33 @@ def pinned():
     return parse(raw.decode())
 
 
+def read_ui_baseline():
+    """Read lint and path groups of line, column and multiplicity triples."""
+    retained = Counter()
+    for lint, path, positions in json.loads(UI_BASELINE.read_text(encoding="utf-8")):
+        if not isinstance(lint, str) or not isinstance(path, str):
+            raise ValueError(f"invalid UI baseline lint or path: {lint!r}, {path!r}")
+        for line, column, count in positions:
+            site = Site(lint, path, line, column)
+            if site in retained or any(type(value) is not int or value <= 0
+                                       for value in (line, column, count)):
+                raise ValueError(f"invalid or repeated UI baseline entry: {site}, {count}")
+            retained[site] = count
+    return retained
+
+
+def write_ui_baseline(destination, matched):
+    groups = defaultdict(list)
+    for site, count in sorted(matched.items()):
+        groups[site.lint, site.path].append((site.line, site.column, count))
+    rows = ",\n".join(
+        "  " + json.dumps((lint, path, positions), separators=(",", ":"))
+        for (lint, path), positions in groups.items()
+    )
+    with destination.open("x", encoding="utf-8") as file:
+        file.write(f"[\n{rows}\n]\n")
+
+
 def require_ui_score(left, right):
     """Apply to the pinned Clippy population after filtering by registered names."""
     if extra := right - left:
@@ -109,3 +138,11 @@ def require_ui_score(left, right):
     found = (left & right).total()
     if found < 181:
         raise ValueError(f"only matched {found} pinned sites")
+
+    retained = read_ui_baseline()
+    if not retained:
+        raise ValueError("empty UI baseline")
+    if missing := retained - left:
+        raise ValueError(f"baseline sites missing from pinned Clippy UI: {missing}")
+    if lost := retained - right:
+        raise ValueError(f"lost previously matched primary sites: {lost}")
