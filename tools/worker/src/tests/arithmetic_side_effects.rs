@@ -118,17 +118,16 @@ fn referenced(
 }
 "#;
     let expected = [
-        "half_left + half_right",
-        "wide_left + wide_right",
-        "half_left + half_right",
-        "wide_left + wide_right",
+        (0, "half_left + half_right"),
+        (0, "wide_left + wide_right"),
+        (1, "half_left + half_right"),
+        (1, "wide_left + wide_right"),
     ]
     .into_iter()
-    .enumerate()
-    .map(|(index, expression)| {
+    .map(|(occurrence, expression)| {
         let start = source
             .match_indices(expression)
-            .nth(index / 2)
+            .nth(occurrence)
             .map(|(start, _)| start)
             .ok_or_else(|| anyhow::anyhow!("missing {expression}"))?;
         Ok(u32::try_from(start)?)

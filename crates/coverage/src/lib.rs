@@ -53,7 +53,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
-            gap: "Direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
+            gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
         },
     },
     Lint {
