@@ -2,7 +2,7 @@
 from collections import Counter
 from pathlib import Path
 
-from live import reference, scan
+from live import reference, reference_levels, scan
 
 source = Path("corpus/typed/numeric_fallback.rs")
 lint = "clippy::default_numeric_fallback"
@@ -33,3 +33,16 @@ if found := Counter(site for site in sites if site.lint == lint):
     raise ValueError({"constrained literals reported": found})
 print("constrained numeric literals", 0, "findings",
       driver_constraints.total(), "known Clippy heuristic findings")
+
+matches = Path("corpus/typed/numeric_match.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(matches) if site.lint == lint)
+if driver != Counter((line, column, "warning") for line, column in
+                     [(3, 24), (4, 9), (4, 14), (5, 9), (5, 14), (6, 14)]):
+    raise ValueError(driver)
+_, report, _ = scan(matches, deny_warnings=False)
+observed = Counter((row["line"], row["column"], row["severity"])
+                   for row in report["diagnostics"] if row["code"] == lint)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("numeric match locations and severity", observed.total(), "matched")
