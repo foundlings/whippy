@@ -1,0 +1,13 @@
+# Semantic worker
+
+Build with `cargo build --release --offline -p whippy-worker`. Run `target/release/whippy-worker WORKSPACE` on a locked Cargo workspace with rust-src installed. Keep the workspace immutable until EOF. Start a fresh process after edits to any input, including dependencies.
+
+Send one JSON-encoded `whippy_evidence::Query` per line on stdin: the unit, the path and the questions about byte ranges (type, receiver type, definition, constant value, macro expansion). Use workspace-relative paths and BLAKE3 of the source bytes. Read one `whippy_evidence::Response` per line on stdout. Treat startup failure, EOF before a reply or malformed output as worker failure. A digest mismatch, including a line-ending normalization difference, gives no usable evidence.
+
+`cargo test --offline -p whippy-worker` checks owner origin, unresolved calls, stale inputs, constant values and the switch between test and normal mode. A question without an answer names its reason. Build-script outputs, cross-target agreement and trait method identity remain outside the response. No response is a lint verdict.
+
+With `--graph` after the workspace argument the first input line contains host-filtered Cargo metadata. The query's unit selects the mode; the worker replaces the crate graph when it changes. The CLI supplies package names after that flag for local base comparisons. The worker retains the resolved package identities reachable from those names, including renamed dependencies and development dependencies of the requested packages. The scanner resolves the workspace once per valid session graph. Check invalidation with `nice -n 15 python3 scripts/check-graph.py`. Only the filtered graph enters the rust-analyzer database. Run `nice -n 15 cargo test --offline -p whippy-worker selected_workspace` to check both inclusion and exclusion.
+
+`WHIPPY_TRACE=1` prints CPU time and resident size after each phase on standard error. `WHIPPY_THREADS` overrides the four query threads.
+
+The experimental `--inference` mode accepts one JSON file name per line and uses test configuration. `nice -n 15 python3 scripts/check-inference.py` shows why its candidate offsets cannot serve as diagnostics.

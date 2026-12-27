@@ -1,0 +1,89 @@
+"""An unchanged enum grows with a type it holds: --changed against Clippy.
+
+Clippy sees the whole tree, so it also reports `kept.rs`, whose enum was
+already lopsided at the base and holds nothing that changed. Whippy must not.
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+os.environ["CARGO_NET_OFFLINE"] = "true"
+root = Path(tempfile.mkdtemp(prefix="changed-types.", dir="scratch")).resolve()
+
+
+def write(path, text):
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text)
+
+
+def git(*arguments):
+    environment = dict(os.environ, GIT_AUTHOR_NAME="control", GIT_COMMITTER_NAME="control",
+                       GIT_AUTHOR_EMAIL="control@example.invalid",
+                       GIT_COMMITTER_EMAIL="control@example.invalid")
+    return subprocess.run(["git", *arguments], cwd=root, env=environment, check=True,
+                          stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+write("Cargo.toml", '[workspace]\nmembers = ["inner", "outer"]\nresolver = "2"\n')
+for name, dependencies in [("inner", ""), ("outer", 'inner = { path = "../inner" }\n')]:
+    write(f"{name}/Cargo.toml",
+          f'[package]\nname = "{name}"\nversion = "0.1.0"\nedition = "2024"\n'
+          f'[dependencies]\n{dependencies}[lints.clippy]\nlarge_enum_variant = "warn"\n')
+write("inner/src/lib.rs", "pub struct Payload(pub [u8; 8]);\n")
+write("outer/src/lib.rs", "pub mod held;\npub mod kept;\npub mod touched;\n")
+write("outer/src/held.rs", """use inner::Payload as Load;
+
+pub enum Direct {
+    Empty,
+    Full(inner::Payload),
+}
+
+pub struct Wrapper(inner::Payload);
+
+pub enum Through {
+    Empty,
+    Full(Wrapper),
+}
+
+pub enum Renamed {
+    Empty,
+    Full(Load),
+}
+""")
+write("outer/src/kept.rs", "pub enum Already {\n    Empty,\n    Full([u8; 4000]),\n}\n")
+write("outer/src/touched.rs", "")
+subprocess.run(["cargo", "generate-lockfile", "--offline", "-q"], cwd=root, check=True)
+git("init", "-q")
+git("add", "Cargo.toml", "Cargo.lock", "inner", "outer")
+base = git("commit-tree", git("write-tree"), "-m", "base")
+write("inner/src/lib.rs", "pub struct Payload(pub [u8; 512]);\n")
+write("outer/src/touched.rs", "pub fn touched() {}\n")
+
+reference = subprocess.run(["cargo", "clippy", "--offline", "-q", "--workspace",
+                            "--message-format=json", "--target-dir", "target"],
+                           cwd=root, stdout=subprocess.PIPE, check=True)
+reported = set()
+for line in reference.stdout.splitlines():
+    record = json.loads(line)
+    message = record.get("message") or {}
+    if (message.get("code") or {}).get("code") == "clippy::large_enum_variant":
+        span = next(item for item in message["spans"] if item["is_primary"])
+        reported.add((span["file_name"], span["line_start"]))
+kept = {item for item in reported if item[0] == "outer/src/kept.rs"}
+expected = reported - kept
+if not kept or len(expected) != 3:
+    raise ValueError(f"missing Clippy control: {sorted(reported)}")
+
+scan = subprocess.run([os.path.abspath(os.environ.get("WHIPPY", "target/release/whippy")), root,
+                       "--changed", base, "--message-format=json"],
+                      stdout=subprocess.PIPE, check=False)
+(root / "report.json").write_bytes(scan.stdout)
+actual = {(d["path"], d["line"]) for d in json.loads(scan.stdout)["diagnostics"]
+          if d["code"] == "clippy::large_enum_variant"}
+print("found", len(expected & actual), "missed", len(expected - actual),
+      "false", len(actual - expected), root)
+if expected != actual:
+    raise SystemExit(f"missed {sorted(expected - actual)} false {sorted(actual - expected)}")

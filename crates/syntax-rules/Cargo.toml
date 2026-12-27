@@ -1,0 +1,15 @@
+[package]
+name = "whippy-syntax-rules"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+whippy-evidence = { path = "../evidence" }
+ra_ap_syntax = "=0.0.373"
+whippy-levels = { path = "../levels" }
+whippy-candidate = { path = "../candidate" }

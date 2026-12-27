@@ -1,0 +1,37 @@
+[package]
+name = "whippy"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+line-index = "0.1.2"
+ra_ap_syntax = "=0.0.373"
+whippy-resolved-rules = { path = "../resolved-rules" }
+whippy-scopes = { path = "../scopes" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+whippy-invocation-rules = { path = "../invocation-rules" }
+whippy-levels = { path = "../levels" }
+whippy-arithmetic-rules = { path = "../arithmetic-rules" }
+whippy-call-site = { path = "../call-site" }
+blake3 = "1"
+whippy-evidence = { path = "../evidence" }
+whippy-method-rules = { path = "../method-rules" }
+whippy-evidence-client = { path = "../evidence-client" }
+whippy-clippy-config = { path = "../clippy-config" }
+whippy-coverage = { path = "../coverage" }
+whippy-discovery = { path = "../discovery" }
+whippy-modules = { path = "../modules" }
+whippy-source = { path = "../source" }
+whippy-syntax-rules = { path = "../syntax-rules" }
+whippy-candidate = { path = "../candidate" }
+whippy-targets = { path = "../targets" }
+
+[dev-dependencies]
+tempfile = "3"

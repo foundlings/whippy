@@ -1,0 +1,65 @@
+"""Compare Whippy's primary lint locations against the pinned Clippy UI output."""
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+from oracle import Site, compare, observations
+from ui_cases import read_cases
+from ui_workspace import prepare
+
+os.environ["CARGO_NET_OFFLINE"] = "true"
+os.environ["RAYON_NUM_THREADS"] = "4"
+subprocess.run(["python3", "scripts/clippy-corpus.py"], check=True)
+cases = read_cases()
+control = Site("clippy::unwrap_used", "ui/unwrap_expect_used.rs", 26, 5)
+if control not in cases:
+    raise ValueError("missing positive control")
+folder = Path(tempfile.mkdtemp(prefix="ui.", dir="scratch"))
+print(folder, flush=True)
+prepare(folder)
+subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=folder, check=True)
+run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
+                     stdout=subprocess.PIPE, check=False)
+(folder / "report.json").write_bytes(run.stdout)
+report = json.loads(run.stdout)
+actual = observations(report)
+if run.returncode != {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]:
+    raise ValueError("exit mismatch")
+registry = {row["name"]: row for row in report["coverage"]}
+names = {name for name in registry if name.startswith("clippy::")}
+missing = names - {site.lint for site in cases}
+if missing:
+    raise ValueError(f"missing control cases: {missing}")
+# Only score the selected Clippy names. Rustc lints require independent controls.
+left = Counter(site for site in cases if site.lint in names)
+right = Counter(site for site in actual if site.lint in names)
+result = {
+    "scope": report["scope"], "outcome": report["outcome"],
+    "coverage": registry, "lints": compare(left, right, names),
+    "missed": [vars(site) for site in sorted((left - right).elements())],
+    "false": [vars(site) for site in sorted((right - left).elements())],
+    "outside_set": [vars(site) for site in actual if site.lint not in names],
+}
+(folder / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
+print(report["scope"], report["outcome"], len(names), "Clippy names")
+print("found", (left & right).total(), "missed", (left - right).total(),
+      "false", (right - left).total())
+
+for name in ("clippy::unwrap_used", "clippy::expect_used"):
+    required = {Site(name, "ui/unwrap_expect_used.rs", line, 5)
+                for line in ({"clippy::unwrap_used": [26, 45, 51],
+                              "clippy::expect_used": [29, 48, 54]}[name])}
+    if not required <= set(left):
+        raise ValueError(f"incorrect UI positive locations: {required - set(left)}")
+    if not required <= set(right) or result["lints"][name]["false"]:
+        raise ValueError(f"direct method regression: {required - set(right)}")
+for name in ("clippy::unwrap_used", "clippy::expect_used"):
+    if result["lints"][name]["missed"]:
+        raise ValueError(f"missed qualified calls for {name}: {result['lints'][name]}")
+for name in ("clippy::as_conversions", "clippy::too_many_arguments"):
+    counts = result["lints"][name]
+    if not counts["found"] or counts["missed"] or counts["false"]:
+        raise ValueError(f"UI regression for {name}: {counts}")

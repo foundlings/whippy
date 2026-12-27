@@ -1,0 +1,74 @@
+use super::*;
+use ra_ap_syntax::{Edition, SourceFile};
+use whippy_evidence::{Answer, Fact, Provenance};
+
+fn operations(source: &str) -> Vec<String> {
+    SourceFile::parse(source, Edition::Edition2024)
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Operation::lower(&node).map(|_| node.text().to_string()))
+        .collect()
+}
+
+#[test]
+fn constant_contexts_test_functions_and_inner_operations_are_not_candidates() {
+    assert_eq!(
+        operations(
+            "fn f(x: u8) { x + 1 + 2; -x; x << 1; }
+             const C: u8 = 1 + 1;
+             const fn c() { 1 + 1; }
+             #[test] fn t() { let f = |v| v + 1; }
+             #[tokio::test] async fn u() { a + 1; }
+             #[cfg(test)] fn h() { b + 2; }"
+        ),
+        ["x + 1 + 2", "-x", "b + 2"]
+    );
+}
+
+#[test]
+fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> {
+    let tree = SourceFile::parse("fn f() { a / b; }", Edition::Edition2024).tree();
+    let operation = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| Operation::lower(&node))
+        .ok_or("no operation")?;
+    let answered = |left: Constant, right: Constant, right_type: &str| {
+        let facts = operation
+            .asks()
+            .into_iter()
+            .map(|ask| {
+                let first = ask.span.start == operation.asks().first().map_or(0, |a| a.span.start);
+                Fact {
+                    ask,
+                    provenance: Provenance::Source,
+                    answer: match ask.want {
+                        Want::Constant => Answer::Constant(if first { left } else { right }),
+                        Want::Type
+                        | Want::Receiver
+                        | Want::Definition
+                        | Want::Expansion
+                        | Want::Listed
+                        | Want::MustUse
+                        | Want::CopyClone
+                        | Want::ByValue
+                        | Want::SameArms
+                        | Want::MustUseCandidate
+                        | Want::VariantSizes
+                        | Want::DropsCopy => Answer::Type(Type::Integer(
+                            if first { "u8" } else { right_type }.into(),
+                        )),
+                    },
+                }
+            })
+            .collect::<Facts>();
+        operation.check(&facts).is_some()
+    };
+    assert!(answered(Constant::Runtime, Constant::Runtime, "u8"));
+    assert!(!answered(Constant::Runtime, Constant::Integer(2), "u8"));
+    assert!(answered(Constant::Integer(2), Constant::Runtime, "u8"));
+    assert!(!answered(Constant::Runtime, Constant::Unknown, "u8"));
+    assert!(!answered(Constant::Runtime, Constant::Runtime, "u16"));
+    Ok(())
+}

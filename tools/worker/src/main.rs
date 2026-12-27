@@ -1,0 +1,152 @@
+mod answer;
+mod constant;
+mod consumption;
+mod variants;
+mod candidate;
+mod same_arms;
+mod definition;
+mod expansion;
+mod listed;
+mod resolved;
+mod reach;
+mod view;
+mod parallel;
+mod trace;
+mod types;
+mod inference;
+mod subgraph;
+mod snapshot;
+use std::{
+    io::{self, BufRead, Write},
+    path::Path,
+};
+use whippy_evidence::{Query, Response, Gap};
+
+/// This machine runs the gate beside the scan.
+const THREADS: usize = 4;
+
+fn main() -> anyhow::Result<()> {
+    let root = std::env::args_os()
+        .nth(1)
+        .ok_or_else(|| anyhow::anyhow!("missing workspace"))?;
+    let members = std::env::args_os()
+        .skip(2)
+        .map(|name| {
+            name.into_string()
+                .map_err(|name| anyhow::anyhow!("non UTF-8 package name {name:?}"))
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    if let Some(names) = root.to_str().and_then(|flag| flag.strip_prefix("--reach=")) {
+        return explain(
+            names,
+            &members,
+            io::stdin().lock(),
+            &mut io::stdout().lock(),
+        );
+    }
+    if let [flag, selected @ ..] = members.as_slice()
+        && flag == "--inference"
+    {
+        return inference::probe(
+            Path::new(&root),
+            selected,
+            io::stdin().lock(),
+            &mut io::stdout().lock(),
+        );
+    }
+    serve(
+        Path::new(&root),
+        &members,
+        io::stdin().lock(),
+        &mut io::stdout().lock(),
+    )
+}
+
+/// `--reach=target,target macro...` reads source paths on stdin and says why each
+/// macro would be expanded.
+fn explain(
+    targets: &str,
+    macros: &[String],
+    input: impl BufRead,
+    out: &mut impl Write,
+) -> anyhow::Result<()> {
+    let texts = input
+        .lines()
+        .map(|path| anyhow::Ok(std::fs::read_to_string(path?)?))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let names = targets.split(',').map(str::to_owned).collect();
+    let reach = reach::Reach::build(
+        &names,
+        &Default::default(),
+        texts.iter().map(String::as_str),
+    );
+    for name in macros {
+        writeln!(out, "{name} {:?}", reach.why(name))?;
+    }
+    Ok(())
+}
+
+fn serve(
+    root: &Path,
+    members: &[String],
+    mut input: impl BufRead,
+    out: &mut impl Write,
+) -> anyhow::Result<()> {
+    let start = std::time::Instant::now();
+    let mut snapshot = if let [flag, names @ ..] = members
+        && flag == "--graph"
+    {
+        let mut data = Vec::new();
+        input.read_until(b'\n', &mut data)?;
+        let graph = serde_json::from_slice(&data)?;
+        snapshot::Snapshot::configured(root, names, Some(graph))?
+    } else {
+        snapshot::Snapshot::load(root, members)?
+    };
+    trace::phase(start, "project loaded");
+    // Every question is read before the first reply, so queries can run together.
+    let mut queries = Vec::new();
+    let mut valid = Vec::new();
+    for line in input.lines() {
+        match serde_json::from_str::<Query>(&line?) {
+            Ok(query) => {
+                queries.push(query);
+                valid.push(true);
+            },
+            Err(_malformed) => valid.push(false),
+        }
+    }
+    let threads = match std::env::var("WHIPPY_THREADS") {
+        Ok(text) => text.parse()?,
+        Err(std::env::VarError::NotPresent) => THREADS,
+        Err(error) => return Err(error.into()),
+    };
+    let mut answers = snapshot.observe_all(&queries, threads)?.into_iter();
+    for is_query in valid {
+        let response = if is_query {
+            answers
+                .next()
+                .ok_or_else(|| anyhow::anyhow!("missing answer"))?
+        } else {
+            Response::Unavailable {
+                gap: Gap::InvalidRequest,
+            }
+        };
+        serde_json::to_writer(&mut *out, &response)?;
+        writeln!(out)?;
+    }
+    out.flush()?;
+    Ok(())
+}
+#[cfg(test)]
+#[path = "tests/serve.rs"]
+mod tests;
+#[cfg(test)]
+#[path = "tests/arithmetic_side_effects.rs"]
+mod arithmetic_tests;
+#[cfg(test)]
+#[path = "tests/expansion.rs"]
+mod expansion_tests;
+#[cfg(test)]
+#[path = "tests/variants.rs"]
+mod variants_tests;

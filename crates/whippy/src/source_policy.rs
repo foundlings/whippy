@@ -1,0 +1,831 @@
+use std::{collections::BTreeSet, path::Path};
+use ra_ap_syntax::TextRange;
+use whippy_evidence::{Answer, Ask, Location, Skipped, Want};
+use whippy_modules::{Visit, Origin};
+use whippy_scopes::context::Context;
+use whippy_targets::Unit;
+use crate::{
+    diagnostic::{self, Code, Diagnostic},
+    policy::{self, Gap},
+    facts::File,
+    held_types::Declared,
+};
+
+struct Active<'a> {
+    visit: &'a Visit<'a, Unit<'a>, File>,
+    source: &'a whippy_modules::Occurrence<File>,
+    package: &'a policy::Package,
+    context: Context<'a>,
+    excluded: Vec<TextRange>,
+    checked: Checked,
+}
+
+/// How much of a file is judged. Every walked file passes its lint levels on to
+/// its children.
+enum Checked {
+    Whole,
+    /// Only the enum sizes: these hold a type that a changed file declares.
+    Enums(Vec<TextRange>),
+    Nothing,
+}
+
+impl Active<'_> {
+    fn includes(&self, range: TextRange) -> bool {
+        !self
+            .excluded
+            .iter()
+            .any(|outer| outer.contains_range(range))
+    }
+
+    fn enabled(&self, range: TextRange, lint: &whippy_levels::Lint<'_>) -> bool {
+        self.includes(range)
+            && self.context.preview(range, &self.package.levels, lint)
+                != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
+    }
+
+    fn arithmetic(&self) -> bool {
+        !self
+            .package
+            .settings
+            .unhandled
+            .keys()
+            .any(|key| key.starts_with("arithmetic-side-effects-"))
+    }
+
+    /// Calls that could be `drop`: by that name or a name this file gives it.
+    fn drops(&self) -> impl Iterator<Item = whippy_resolved_rules::Calling> + '_ {
+        let file = &self.source.facts;
+        file.callings
+            .iter()
+            .filter(move |(name, _)| {
+                name == "drop"
+                    || file
+                        .renames
+                        .iter()
+                        .any(|(from, to)| from == "drop" && to == name)
+            })
+            .map(|(_, site)| *site)
+    }
+
+    /// The enums among `held` whose size is judged here.
+    fn sizes<'s>(
+        &'s self,
+        held: &'s [TextRange],
+    ) -> impl Iterator<Item = whippy_resolved_rules::Enumeration> + 's {
+        self.source
+            .facts
+            .enumerations
+            .iter()
+            .copied()
+            .filter(|site| held.contains(&site.asked))
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::large_enum_variant::LINT)
+            })
+    }
+
+    /// What the rules enabled here need to know. Observation asks everything.
+    fn asks(&self, mode: crate::methods::Mode) -> Vec<Ask> {
+        match &self.checked {
+            Checked::Whole => {},
+            Checked::Enums(held) => {
+                return self
+                    .sizes(held)
+                    .map(whippy_resolved_rules::large_enum_variant::question)
+                    .collect();
+            },
+            Checked::Nothing => return Vec::new(),
+        }
+        let file = &self.source.facts;
+        let every = matches!(mode, crate::methods::Mode::Observe);
+        let calls = file
+            .requests
+            .iter()
+            .filter(|request| {
+                let (range, lint) = request.target();
+                every || self.enabled(range, lint)
+            })
+            .flat_map(whippy_method_rules::Request::asks);
+        let imports = file
+            .imports
+            .iter()
+            .filter(|import| {
+                every
+                    || import
+                        .target()
+                        .is_some_and(|(range, lint)| self.enabled(range, lint))
+            })
+            .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
+        let operations = file
+            .arithmetic
+            .iter()
+            .filter(|operation| {
+                self.arithmetic()
+                    && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
+            })
+            .flat_map(whippy_arithmetic_rules::Operation::asks);
+        let invocations = file.invocations.iter().filter_map(|invocation| {
+            let enabled = |lint| self.enabled(invocation.range, lint);
+            let inside = every
+                || (!self.package.settings.disallowed_macros.is_empty()
+                    && enabled(&whippy_invocation_rules::disallowed_macros::LINT))
+                || (invocation.mentions_unwrap
+                    && (enabled(&whippy_method_rules::unwrap_used::LINT)
+                        || enabled(&whippy_method_rules::expect_used::LINT)));
+            let named = enabled(&whippy_invocation_rules::panic::LINT)
+                || enabled(&whippy_invocation_rules::print_stdout::LINT)
+                || enabled(&whippy_invocation_rules::print_stderr::LINT);
+            (inside || named).then(|| invocation.ask(inside))
+        });
+        let settings = &self.package.settings;
+        let spellings = whippy_resolved_rules::Spellings::new(
+            settings
+                .disallowed_methods
+                .iter()
+                .chain(&settings.disallowed_types),
+            &file.renames,
+        );
+        let references = file
+            .references
+            .iter()
+            .filter(|reference| {
+                spellings.could_name(reference)
+                    && (self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::disallowed_methods::LINT,
+                    ) || self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::disallowed_types::LINT,
+                    ))
+            })
+            .map(whippy_resolved_rules::Reference::ask);
+        let discards = file
+            .discards
+            .iter()
+            .filter(|discard| {
+                self.enabled(
+                    discard.range,
+                    &whippy_resolved_rules::let_underscore_must_use::LINT,
+                )
+            })
+            .map(|discard| whippy_resolved_rules::let_underscore_must_use::question(*discard));
+        let clonings = file
+            .clonings
+            .iter()
+            .filter(|cloning| {
+                self.enabled(cloning.range, &whippy_resolved_rules::clone_on_copy::LINT)
+            })
+            .map(|cloning| whippy_resolved_rules::clone_on_copy::question(*cloning));
+        let by_value = file
+            .by_value
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::needless_pass_by_value::LINT,
+                )
+            })
+            .map(|site| whippy_resolved_rules::needless_pass_by_value::question(*site));
+        let matches = file
+            .matches
+            .iter()
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::match_same_arms::LINT))
+            .map(|site| whippy_resolved_rules::match_same_arms::question(*site));
+        let computing = file
+            .computing
+            .iter()
+            .filter(|site| {
+                self.enabled(site.name, &whippy_resolved_rules::must_use_candidate::LINT)
+            })
+            .map(|site| whippy_resolved_rules::must_use_candidate::question(*site));
+        let enumerations = file
+            .enumerations
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::large_enum_variant::LINT)
+            })
+            .map(|site| whippy_resolved_rules::large_enum_variant::question(*site));
+        let drops = self
+            .drops()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::dropping_copy_types::LINT,
+                )
+            })
+            .map(whippy_resolved_rules::dropping_copy_types::question);
+        calls
+            .chain(drops)
+            .chain(enumerations)
+            .chain(computing)
+            .chain(matches)
+            .chain(by_value)
+            .chain(references)
+            .chain(discards)
+            .chain(clonings)
+            .chain(invocations)
+            .chain(imports)
+            .chain(operations)
+            .chain(file.calls.iter().copied().filter(|_| every))
+            .collect()
+    }
+
+    /// What could make an enabled rule report from inside an expansion.
+    fn targets(&self) -> whippy_evidence::Targets {
+        let file = &self.source.facts;
+        let names = self
+            .package
+            .settings
+            .disallowed_macros
+            .iter()
+            .filter_map(|restriction| restriction.path.rsplit("::").next())
+            .map(str::to_owned)
+            .collect();
+        let invoked = file
+            .invocations
+            .iter()
+            .flat_map(|invocation| {
+                whippy_invocation_rules::invoked_targets(|lint| {
+                    self.enabled(invocation.range, lint)
+                })
+            })
+            .map(str::to_owned)
+            .collect();
+        let unwraps = file.invocations.iter().any(|invocation| {
+            invocation.mentions_unwrap
+                && (self.enabled(invocation.range, &whippy_method_rules::unwrap_used::LINT)
+                    || self.enabled(invocation.range, &whippy_method_rules::expect_used::LINT))
+        });
+        whippy_evidence::Targets {
+            names,
+            invoked,
+            unwraps,
+            listed: self
+                .package
+                .settings
+                .disallowed_methods
+                .iter()
+                .chain(&self.package.settings.disallowed_types)
+                .map(|restriction| restriction.path.clone())
+                .collect(),
+        }
+    }
+
+    fn unit(&self) -> whippy_evidence::Unit {
+        let unit = self.visit.target;
+        whippy_evidence::Unit {
+            package: unit.package.name.to_string(),
+            target: unit.target.name.to_owned(),
+            mode: match unit.mode {
+                whippy_targets::Mode::Normal => whippy_evidence::Mode::Normal,
+                whippy_targets::Mode::Test => whippy_evidence::Mode::Test,
+            },
+            cfg: *blake3::hash(format!("{:?}", unit.options).as_bytes()).as_bytes(),
+        }
+    }
+}
+
+pub fn check(
+    root: &Path,
+    visits: &[Visit<'_, Unit<'_>, File>],
+    selection: &crate::changes::Selection<'_>,
+    policies: &mut policy::Policies<'_>,
+    mode: crate::methods::Mode,
+    graph: Option<&mut whippy_discovery::cache::GraphCache>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Result<(crate::methods::Observations, crate::methods::Expansions), diagnostic::SetupError> {
+    let grown = grown_types(visits, selection);
+    let mut contexts = std::collections::BTreeMap::<usize, Active<'_>>::new();
+    for (index, visit) in visits.iter().enumerate() {
+        let source = match &visit.result {
+            Ok(source) => source,
+            Err(_error) => {
+                diagnostic::record(root, visit, diagnostics);
+                continue;
+            },
+        };
+        if !selection.includes(visit.target) {
+            continue;
+        }
+        let mut context = match source.origin {
+            Origin::Root => Context::default(),
+            Origin::External { parent, range } => contexts
+                .get(&parent.index())
+                .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?
+                .context
+                .child(range),
+        };
+        let manifest = visit.target.package.manifest_path.as_std_path();
+        let package = policies
+            .packages
+            .get(manifest)
+            .ok_or_else(|| diagnostic::SetupError::MissingPolicy(manifest.to_owned()))?;
+        let excluded = configure(
+            root,
+            visit,
+            &source.facts,
+            &mut context,
+            &mut policies.gaps,
+            diagnostics,
+        );
+        contexts.insert(
+            index,
+            Active {
+                visit,
+                source,
+                package,
+                context,
+                excluded,
+                checked: checked(source, selection, &grown),
+            },
+        );
+    }
+    let selected = contexts
+        .values()
+        .map(|item| (item, item.asks(mode)))
+        .filter(|(_, asks)| !asks.is_empty())
+        .map(|(item, asks)| crate::methods::Demand {
+            file: item.source.physical.as_ref(),
+            key: item.source.key,
+            unit: item.unit(),
+            targets: item.targets(),
+            member: match selection {
+                crate::changes::Selection::Full => None,
+                crate::changes::Selection::Local(_) | crate::changes::Selection::Files(_) => {
+                    Some(item.visit.target.package.name.as_str())
+                },
+            },
+            asks,
+        });
+    let (observations, expansions) =
+        crate::methods::collect(root, mode, selected, graph, &mut policies.gaps)?;
+    let mut emitted = std::collections::HashMap::new();
+    let mut skipped = BTreeSet::new();
+    for item in contexts.values() {
+        match &item.checked {
+            Checked::Whole => {},
+            Checked::Enums(held) => {
+                for candidate in grown_enums(root, item, held, &observations) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        None,
+                        None,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+                continue;
+            },
+            Checked::Nothing => continue,
+        }
+        let file = &item.source.facts;
+        let mut semantic = resolved_candidates(root, item, &observations);
+        // One report per place, however many ways reach it.
+        let mut seen = std::collections::HashSet::new();
+        semantic.retain(|candidate| seen.insert((candidate.lint.name, candidate.range)));
+        for (candidate, place) in defined_elsewhere(root, item, &observations) {
+            if item.includes(candidate.range) {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    None,
+                    Some(place),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
+        unexpanded(root, item, &observations, &mut skipped);
+        semantic.extend(file.signatures.iter().filter_map(|signature| {
+            signature.check(
+                item.package.settings.too_many_arguments_threshold,
+                &item.excluded,
+            )
+        }));
+        for candidate in file.candidates.iter().chain(&semantic) {
+            if item.includes(candidate.range) {
+                emit(root, item, candidate, None, None, diagnostics, &mut emitted);
+            }
+        }
+    }
+    count_unexpanded(skipped, &mut policies.gaps);
+    // A descendant can satisfy an expectation on its parent.
+    let whole = contexts
+        .values()
+        .filter(|item| matches!(item.checked, Checked::Whole));
+    for item in whole {
+        for target in item.context.pending() {
+            let Some(candidate) = whippy_syntax_rules::unfulfilled_lint_expectations::check(
+                &target.name,
+                target.range,
+                &item.source.facts.signatures,
+            ) else {
+                policies.gaps.insert(Gap::UncheckedExpectation {
+                    target: target.name.to_owned(),
+                });
+                continue;
+            };
+            emit(
+                root,
+                item,
+                &candidate,
+                target.reason.as_deref(),
+                None,
+                diagnostics,
+                &mut emitted,
+            );
+        }
+    }
+    Ok((observations, expansions))
+}
+
+fn declared(file: &File) -> Declared<'_> {
+    Declared {
+        declarations: &file.declarations,
+        renames: &file.renames,
+    }
+}
+
+/// The type names whose size a changed-files scan has to look at again.
+fn grown_types<'a>(
+    visits: &'a [Visit<'_, Unit<'_>, File>],
+    selection: &crate::changes::Selection<'_>,
+) -> BTreeSet<&'a str> {
+    if !matches!(selection, crate::changes::Selection::Files(_)) {
+        return BTreeSet::new();
+    }
+    let walked = visits
+        .iter()
+        .filter_map(|visit| visit.result.as_ref().ok())
+        .collect::<Vec<_>>();
+    let changed = walked
+        .iter()
+        .filter(|source| selection.checks(source.physical.as_ref()))
+        .map(|source| declared(&source.facts))
+        .collect::<Vec<_>>();
+    let all = walked
+        .iter()
+        .map(|source| declared(&source.facts))
+        .collect::<Vec<_>>();
+    crate::held_types::grown(&changed, &all)
+}
+
+fn checked(
+    source: &whippy_modules::Occurrence<File>,
+    selection: &crate::changes::Selection<'_>,
+    grown: &BTreeSet<&str>,
+) -> Checked {
+    if selection.checks(source.physical.as_ref()) {
+        return Checked::Whole;
+    }
+    let held = crate::held_types::enumerations(declared(&source.facts), grown);
+    if held.is_empty() {
+        Checked::Nothing
+    } else {
+        Checked::Enums(held)
+    }
+}
+
+fn grown_enums(
+    root: &Path,
+    item: &Active<'_>,
+    held: &[TextRange],
+    observations: &crate::methods::Observations,
+) -> Vec<whippy_candidate::Candidate> {
+    let Some(facts) = item
+        .source
+        .physical
+        .strip_prefix(root)
+        .ok()
+        .and_then(|relative| observations.get(relative))
+    else {
+        return Vec::new();
+    };
+    item.sizes(held)
+        .filter_map(|site| {
+            whippy_resolved_rules::large_enum_variant::check(
+                site,
+                facts,
+                item.package.settings.enum_variant_size_threshold,
+            )
+        })
+        .collect()
+}
+
+#[derive(PartialEq, Eq, Hash)]
+struct FindingKey<'a> {
+    manifest: &'a Path,
+    target: &'a str,
+    entry: &'a Path,
+    file: &'a Path,
+    module: Vec<&'a str>,
+    lint: &'static str,
+    range: TextRange,
+    message: &'static str,
+    place: Option<Location>,
+}
+
+fn emit<'a>(
+    root: &Path,
+    item: &Active<'a>,
+    candidate: &whippy_candidate::Candidate,
+    reason: Option<&str>,
+    place: Option<Location>,
+    diagnostics: &mut Vec<Diagnostic>,
+    emitted: &mut std::collections::HashMap<FindingKey<'a>, whippy_targets::Mode>,
+) {
+    let file = &item.source.facts;
+    let visit = item.visit;
+    use whippy_levels::Level;
+    use whippy_scopes::Decision;
+    match item
+        .context
+        .record(candidate.range, &item.package.levels, candidate.lint)
+    {
+        Decision::Expected | Decision::Set(Level::Allow) => {},
+        Decision::Set(Level::Warn | Level::Deny | Level::Forbid) => {
+            let unit = visit.target;
+            let key = FindingKey {
+                manifest: unit.package.manifest_path.as_std_path(),
+                target: &unit.target.name,
+                entry: unit.target.src_path.as_std_path(),
+                file: &visit.path,
+                module: visit.logical.iter().map(|name| name.0.as_str()).collect(),
+                lint: candidate.lint.name,
+                range: candidate.range,
+                message: candidate.message,
+                place: place.clone(),
+            };
+            if *emitted.entry(key).or_insert(unit.mode) != unit.mode {
+                return;
+            }
+            diagnostics.push(Diagnostic {
+                code: Code::Lint(candidate.lint),
+                message: match reason {
+                    Some(reason) => format!("{} ({reason})", candidate.message),
+                    None => candidate.message.to_owned(),
+                },
+                site: Some(match place {
+                    None => diagnostic::site(root, visit, file.position(candidate.range.start())),
+                    Some(Location { path, line, column }) => diagnostic::Site {
+                        path,
+                        ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
+                    },
+                }),
+            });
+        },
+    }
+}
+
+fn configure<'a>(
+    root: &Path,
+    visit: &'a Visit<'_, Unit<'_>, File>,
+    file: &'a File,
+    context: &mut Context<'a>,
+    gaps: &mut BTreeSet<Gap>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Vec<TextRange> {
+    let mut excluded: Vec<TextRange> = Vec::new();
+    for (range, scope) in &file.scopes {
+        if excluded
+            .last()
+            .is_some_and(|outer| outer.contains_range(*range))
+        {
+            continue;
+        }
+        match scope.select(&visit.target.options) {
+            Ok(None) => excluded.push(*range),
+            Ok(Some(frame)) => {
+                policy::track(gaps, frame.enabled_names());
+                context.push(*range, frame);
+            },
+            Err(error) => diagnostics.push(Diagnostic {
+                code: Code::LintAttribute,
+                message: error.to_string(),
+                site: Some(diagnostic::site(
+                    root,
+                    visit,
+                    file.position(error.range().start()),
+                )),
+            }),
+        }
+    }
+    excluded
+}
+
+/// Where a macro was left unexpanded, one entry per site across all compilations.
+type Skips = BTreeSet<(std::path::PathBuf, Skipped, u32, String)>;
+
+fn unexpanded(
+    root: &Path,
+    item: &Active<'_>,
+    observations: &crate::methods::Observations,
+    skipped: &mut Skips,
+) {
+    let path = item.source.physical.as_ref();
+    let Ok(relative) = path.strip_prefix(root) else {
+        return;
+    };
+    let file = &item.source.facts;
+    for (range, name) in file
+        .opaque
+        .iter()
+        .filter(|(range, _)| item.includes(*range))
+    {
+        skipped.insert((
+            relative.to_owned(),
+            Skipped::ProcMacro,
+            range.start().into(),
+            name.clone(),
+        ));
+    }
+    let Some(facts) = observations.get(relative) else {
+        return;
+    };
+    for invocation in &file.invocations {
+        let span = invocation.ask(true).span;
+        if matches!(
+            facts.answer(span, Want::Definition),
+            Some(Answer::Unavailable(_))
+        ) {
+            skipped.insert((
+                relative.to_owned(),
+                Skipped::Unresolved,
+                span.start,
+                String::new(),
+            ));
+        }
+        for left in facts
+            .expansion(span)
+            .into_iter()
+            .flat_map(|expansion| &expansion.unexpanded)
+        {
+            skipped.insert((
+                relative.to_owned(),
+                left.reason,
+                span.start,
+                left.name.clone(),
+            ));
+        }
+    }
+}
+
+fn count_unexpanded(skipped: Skips, gaps: &mut BTreeSet<Gap>) {
+    let mut counts = std::collections::BTreeMap::<_, usize>::new();
+    for (path, reason, _, name) in skipped {
+        let count = counts.entry((path, reason, name)).or_default();
+        *count = count.saturating_add(1);
+    }
+    gaps.extend(
+        counts
+            .into_iter()
+            .map(|((path, reason, name), count)| Gap::Unexpanded {
+                path,
+                reason,
+                name,
+                count,
+            }),
+    );
+}
+
+/// Findings a macro definition wrote, checked at the invocation and shown there.
+fn defined_elsewhere(
+    root: &Path,
+    item: &Active<'_>,
+    observations: &crate::methods::Observations,
+) -> Vec<(whippy_candidate::Candidate, Location)> {
+    let Some(facts) = item
+        .source
+        .physical
+        .strip_prefix(root)
+        .ok()
+        .and_then(|relative| observations.get(relative))
+    else {
+        return Vec::new();
+    };
+    item.source
+        .facts
+        .invocations
+        .iter()
+        .flat_map(|invocation| {
+            whippy_invocation_rules::disallowed_macros::in_definitions(
+                invocation,
+                facts,
+                &item.package.settings,
+            )
+        })
+        .collect()
+}
+
+fn resolved_candidates(
+    root: &Path,
+    item: &Active<'_>,
+    observations: &crate::methods::Observations,
+) -> Vec<whippy_candidate::Candidate> {
+    let path = item.source.physical.as_ref();
+    let Ok(relative) = path.strip_prefix(root) else {
+        return Vec::new();
+    };
+    let Some(facts) = observations.get(relative) else {
+        return Vec::new();
+    };
+    let target = match item.visit.target.mode {
+        whippy_targets::Mode::Normal => whippy_method_rules::Target::Normal,
+        whippy_targets::Mode::Test => whippy_method_rules::Target::Test,
+    };
+    let file = &item.source.facts;
+    let invoked = match item.visit.target.mode {
+        whippy_targets::Mode::Normal if item.visit.target.target.is_custom_build() => {
+            whippy_invocation_rules::Target::BuildScript
+        },
+        whippy_targets::Mode::Normal => whippy_invocation_rules::Target::Normal,
+        whippy_targets::Mode::Test => whippy_invocation_rules::Target::Test,
+    };
+    let settings = &item.package.settings;
+    let macros = file.invocations.iter().flat_map(|invocation| {
+        let context = if invocation.constant {
+            whippy_method_rules::Context::Constant
+        } else {
+            whippy_method_rules::Context::Runtime
+        };
+        let inside = facts
+            .expansion(invocation.ask(true).span)
+            .into_iter()
+            .flat_map(|expansion| &expansion.sites)
+            .filter_map(move |site| {
+                whippy_method_rules::Request::expanded(site, context, settings, target)
+            });
+        whippy_invocation_rules::direct(invocation, facts, settings, invoked)
+            .into_iter()
+            .chain(whippy_invocation_rules::disallowed_macros::check(
+                invocation, facts, settings,
+            ))
+            .chain(inside)
+    });
+    // An unexpanded macro can use any import.
+    let opaque = file.invocations.iter().any(|invocation| {
+        facts
+            .expansion(invocation.ask(true).span)
+            .is_some_and(|expansion| !expansion.unexpanded.is_empty())
+    });
+    file.requests
+        .iter()
+        .filter_map(|request| request.check(facts, settings, target))
+        .chain(
+            file.imports
+                .iter()
+                .filter(|_| !opaque)
+                .filter_map(|import| import.check(facts)),
+        )
+        .chain(
+            file.arithmetic
+                .iter()
+                .filter(|_| item.arithmetic())
+                .filter_map(|operation| operation.check(facts)),
+        )
+        .chain(macros)
+        .chain(file.references.iter().flat_map(|reference| {
+            whippy_resolved_rules::disallowed_methods::check(reference, facts, settings)
+                .into_iter()
+                .chain(whippy_resolved_rules::disallowed_types::check(
+                    reference, facts, settings,
+                ))
+        }))
+        .chain(file.discards.iter().filter_map(|discard| {
+            whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
+        }))
+        .chain(
+            item.drops()
+                .filter_map(|site| whippy_resolved_rules::dropping_copy_types::check(site, facts)),
+        )
+        .chain(file.enumerations.iter().filter_map(|site| {
+            whippy_resolved_rules::large_enum_variant::check(
+                *site,
+                facts,
+                settings.enum_variant_size_threshold,
+            )
+        }))
+        .chain(
+            file.computing
+                .iter()
+                .filter_map(|site| whippy_resolved_rules::must_use_candidate::check(*site, facts)),
+        )
+        .chain(
+            file.matches
+                .iter()
+                .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
+        )
+        .chain(
+            file.by_value.iter().filter_map(|site| {
+                whippy_resolved_rules::needless_pass_by_value::check(*site, facts)
+            }),
+        )
+        .chain(
+            file.clonings
+                .iter()
+                .filter_map(|cloning| whippy_resolved_rules::clone_on_copy::check(*cloning, facts)),
+        )
+        .collect()
+}

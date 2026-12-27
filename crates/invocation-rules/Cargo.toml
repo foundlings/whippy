@@ -1,0 +1,16 @@
+[package]
+name = "whippy-invocation-rules"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ra_ap_syntax = "=0.0.373"
+whippy-candidate = { path = "../candidate" }
+whippy-clippy-config = { path = "../clippy-config" }
+whippy-evidence = { path = "../evidence" }
+whippy-levels = { path = "../levels" }

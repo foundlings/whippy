@@ -1,0 +1,16 @@
+[qew]
+minimum_version = "7.3.0"
+
+[ledger]
+url = "git@github.com:foundlings/whippy-ledger.git"
+path = "../whippy-ledger"
+
+[code]
+target = "main"
+
+[[mirror]]
+forge = "github"
+repo = "https://github.com/foundlings/whippy"
+
+[authority]
+primary = "foundlings-whippy"

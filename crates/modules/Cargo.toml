@@ -1,0 +1,20 @@
+[package]
+name = "whippy-modules"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ra_ap_cfg = { version = "=0.0.373", features = ["syntax"] }
+ra_ap_syntax = "=0.0.373"
+thiserror = "2"
+whippy-attributes = { path = "../attributes" }
+whippy-source = { path = "../source" }
+
+[dev-dependencies]
+ra_ap_intern = "=0.0.373"
+tempfile = "3"

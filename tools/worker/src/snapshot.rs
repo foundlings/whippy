@@ -1,0 +1,204 @@
+use std::{collections::BTreeMap, path::Path};
+use ra_ap_hir::Semantics;
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_load_cargo::{LoadCargoConfig, ProcMacroServerChoice, load_workspace};
+use ra_ap_paths::AbsPathBuf;
+use ra_ap_project_model::{
+    CargoConfig, ProjectManifest, ProjectWorkspace, ProjectWorkspaceKind, RustLibSource,
+};
+use ra_ap_base_db::SourceDatabase;
+use crate::view::View;
+use crate::reach::Reach;
+use ra_ap_vfs::Vfs;
+use whippy_evidence::{Gap, Mode, Query, Response, Targets};
+
+fn load_config() -> LoadCargoConfig {
+    LoadCargoConfig {
+        load_out_dirs_from_check: false,
+        with_proc_macro_server: ProcMacroServerChoice::None,
+        prefill_caches: false,
+        num_worker_threads: 4,
+        proc_macro_processes: 1,
+    }
+}
+
+/// One semantic project; the loaded database follows the mode of the question.
+pub struct Snapshot {
+    root: AbsPathBuf,
+    db: RootDatabase,
+    vfs: Vfs,
+    project: ProjectWorkspace,
+    environment: rustc_hash::FxHashMap<String, Option<String>>,
+    mode: Mode,
+}
+
+impl Snapshot {
+    pub fn load(root: &Path, members: &[String]) -> anyhow::Result<Self> {
+        Self::configured(root, members, None)
+    }
+
+    pub fn configured(
+        root: &Path,
+        members: &[String],
+        graph: Option<cargo_metadata::Metadata>,
+    ) -> anyhow::Result<Self> {
+        let path = root.canonicalize()?;
+        let root = AbsPathBuf::try_from(
+            path.to_str()
+                .ok_or_else(|| anyhow::anyhow!("non UTF-8 root"))?,
+        )
+        .map_err(|path| anyhow::anyhow!("expected absolute root {path}"))?;
+        let manifest = ProjectManifest::from_manifest_file(root.join("Cargo.toml"))?;
+        let cargo = CargoConfig {
+            set_test: false,
+            sysroot: Some(RustLibSource::Discover),
+            metadata_extra_args: vec!["--offline".into(), "--locked".into()],
+            ..CargoConfig::default()
+        };
+        let project = if let Some(metadata) = graph {
+            crate::subgraph::supplied(manifest.manifest_path(), &cargo, members, metadata)?
+        } else if members.is_empty() {
+            ProjectWorkspace::load(manifest, &cargo, &|_| {})?
+        } else {
+            crate::subgraph::project(manifest.manifest_path(), &cargo, members)?
+        };
+        let ProjectWorkspaceKind::Cargo { error, .. } = &project.kind else {
+            anyhow::bail!("expected Cargo project")
+        };
+        if let Some(error) = error {
+            anyhow::bail!("incomplete Cargo graph: {error:#}")
+        }
+        anyhow::ensure!(
+            !project.sysroot.is_rust_lib_src_empty(),
+            "missing rust-src: {:?}",
+            project.sysroot.error()
+        );
+        let (db, vfs, _server) = load_workspace(project.clone(), &cargo.extra_env, &load_config())?;
+        Ok(Self {
+            root,
+            db,
+            vfs,
+            project,
+            environment: cargo.extra_env,
+            mode: Mode::Normal,
+        })
+    }
+
+    /// Loads the same project under the other mode. The old database goes first,
+    /// so two modes' results are never held at once.
+    pub fn enter(&mut self, mode: Mode) -> anyhow::Result<()> {
+        if mode == self.mode {
+            return Ok(());
+        }
+        let mut project = self.project.clone();
+        project.set_test = mode == Mode::Test;
+        self.db = RootDatabase::new(None);
+        let (db, vfs, _server) = load_workspace(project, &self.environment, &load_config())?;
+        self.db = db;
+        self.vfs = vfs;
+        self.mode = mode;
+        Ok(())
+    }
+
+    pub fn infer(
+        &mut self,
+        file: &Path,
+        digest: blake3::Hash,
+    ) -> anyhow::Result<serde_json::Value> {
+        self.enter(Mode::Test)?;
+        Ok(ra_ap_hir::attach_db(&self.db, || {
+            let sema = Semantics::new(&self.db);
+            match self.view().source(&sema, file, digest) {
+                Ok((_, source)) => {
+                    serde_json::json!({"evidence":crate::inference::candidates(&sema, &source)})
+                },
+                Err(gap) => serde_json::json!({"gap":gap}),
+            }
+        }))
+    }
+
+    /// Built once from everything any query looks for: reading every source
+    /// costs seconds, and a larger set only expands more.
+    fn reach<'q>(&self, queries: impl Iterator<Item = &'q Query>) -> Reach {
+        let mut targets = Targets::default();
+        for query in queries {
+            targets.names.extend(query.targets.names.iter().cloned());
+            targets
+                .invoked
+                .extend(query.targets.invoked.iter().cloned());
+        }
+        let texts = self
+            .vfs
+            .iter()
+            .map(|(file, _)| self.db.file_text(file).text(&self.db).clone())
+            .collect::<Vec<_>>();
+        Reach::build(
+            &targets.names,
+            &targets.invoked,
+            texts.iter().map(|text| &**text),
+        )
+    }
+
+    fn view(&self) -> View<'_> {
+        View {
+            db: &self.db,
+            vfs: &self.vfs,
+            root: &self.root,
+        }
+    }
+
+    /// One query on the calling thread.
+    #[cfg(test)]
+    pub fn observe(&mut self, query: &Query) -> Response {
+        if let Err(_reload) = self.enter(query.unit.mode) {
+            return Response::Unavailable { gap: Gap::Failed };
+        }
+        let reach = self.reach(std::iter::once(query));
+        self.view().respond(query, &reach, &mut Default::default())
+    }
+
+    /// Answers in request order. One mode is loaded at a time; its queries are
+    /// shared by package among threads that each read their own database handle.
+    pub fn observe_all(
+        &mut self,
+        queries: &[Query],
+        threads: usize,
+    ) -> anyhow::Result<Vec<Response>> {
+        let start = std::time::Instant::now();
+        let mut reach = None;
+        let mut replies = queries.iter().map(|_| None).collect::<Vec<_>>();
+        for mode in [Mode::Normal, Mode::Test] {
+            let mut packages = BTreeMap::<&str, Vec<(usize, &Query)>>::new();
+            for (index, query) in queries.iter().enumerate() {
+                if query.unit.mode == mode {
+                    packages
+                        .entry(query.unit.package.as_str())
+                        .or_default()
+                        .push((index, query));
+                }
+            }
+            if packages.is_empty() {
+                continue;
+            }
+            self.enter(mode)?;
+            let reach = &*reach.get_or_insert_with(|| self.reach(queries.iter()));
+            let work = packages.into_values().collect::<Vec<_>>();
+            crate::trace::phase(start, "crate graph and reachability ready");
+            for (index, reply) in crate::parallel::answer(self.view(), reach, &work, threads) {
+                if let Some(slot) = replies.get_mut(index) {
+                    *slot = Some(reply);
+                }
+            }
+            crate::trace::phase(start, "queries of one mode answered");
+            crate::trace::questions();
+        }
+        // A thread that could not start or finish leaves its questions unanswered.
+        Ok(replies
+            .into_iter()
+            .map(|reply| reply.unwrap_or(Response::Unavailable { gap: Gap::Failed }))
+            .collect())
+    }
+}
+#[cfg(test)]
+#[path = "tests/snapshot.rs"]
+mod tests;

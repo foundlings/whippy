@@ -1,0 +1,87 @@
+use std::{path::Path, fs, sync::Arc};
+use super::{Search, Error};
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+fn fixture() -> std::io::Result<tempfile::TempDir> {
+    let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch");
+    fs::create_dir_all(&scratch)?;
+    tempfile::tempdir_in(scratch)
+}
+
+#[test]
+fn pinned_settings_retain_restriction_identity_and_reasons() -> TestResult {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/settings");
+    let settings = Search::default().load(&path)?;
+    assert_eq!(settings.too_many_arguments_threshold, 6);
+    assert_eq!(settings.large_error_threshold, 192);
+    assert!(settings.disallowed_methods.iter().any(|r| {
+        r.path == "std::env::set_var"
+            && r.reason
+                .as_deref()
+                .is_some_and(|reason| reason.contains("global env"))
+    }));
+    assert!(
+        settings
+            .disallowed_types
+            .iter()
+            .any(|r| r.path == "std::sync::Mutex")
+    );
+    assert!(
+        settings
+            .disallowed_macros
+            .iter()
+            .any(|r| r.path == "std::println")
+    );
+    Ok(())
+}
+
+#[test]
+fn nearest_file_replaces_parent_and_dot_file_wins() -> TestResult {
+    let dir = fixture()?;
+    let child = dir.path().join("child");
+    let grandchild = child.join("grandchild");
+    fs::create_dir_all(&grandchild)?;
+    fs::write(
+        dir.path().join("clippy.toml"),
+        "too-many-arguments-threshold=4",
+    )?;
+    fs::write(child.join("clippy.toml"), "too-many-arguments-threshold=9")?;
+    fs::write(
+        child.join(".clippy.toml"),
+        r#"
+       disallowed-methods=["std::fs::read",{path="f::old",replacement="f::new",allow-invalid=true}]
+    "#,
+    )?;
+    let mut search = Search::default();
+    let local = search.load(&grandchild)?;
+    assert_eq!(local.too_many_arguments_threshold, 7);
+    assert!(
+        matches!(local.disallowed_methods.as_slice(),[plain, rich] if plain.path=="std::fs::read" && plain.reason.is_none() && rich.replacement.as_deref()==Some("f::new") && rich.allow_invalid)
+    );
+    assert!(Arc::ptr_eq(&local, &search.load(&child)?));
+    assert_eq!(
+        Search::new(Some(dir.path().to_owned()))
+            .load(&child)?
+            .too_many_arguments_threshold,
+        4
+    );
+    Ok(())
+}
+
+#[test]
+fn broken_nearest_config_never_falls_through_to_ancestor() -> TestResult {
+    let dir = fixture()?;
+    let child = dir.path().join("child");
+    fs::create_dir(&child)?;
+    fs::write(
+        dir.path().join("clippy.toml"),
+        "too-many-arguments-threshold=4",
+    )?;
+    let path = child.join("clippy.toml");
+    fs::write(&path, "too-many-arguments-threshold='many'")?;
+    assert!(matches!(Search::default().load(&child),Err(Error::Parse{path:bad,..}) if bad==path));
+    fs::write(&path, [0xff_u8])?;
+    assert!(matches!(Search::default().load(&child),Err(Error::Read{path:bad,..}) if bad==path));
+    Ok(())
+}

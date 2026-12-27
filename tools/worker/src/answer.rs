@@ -1,0 +1,116 @@
+//! Answers one question about a node of a parsed source.
+use ra_ap_hir::Semantics;
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
+use whippy_evidence::{Answer, Ask, Expansion, Fact, Provenance, Reason, Span, Type, Want};
+
+/// The innermost node of the wanted kind covering exactly this range.
+pub fn node<N: AstNode>(source: &SourceFile, span: Span) -> Option<N> {
+    let range = TextRange::new(span.start.into(), span.end.into());
+    if !source.syntax().text_range().contains_range(range) {
+        return None;
+    }
+    let start = match source.syntax().covering_element(range) {
+        NodeOrToken::Node(node) => node,
+        NodeOrToken::Token(token) => token.parent()?,
+    };
+    start
+        .ancestors()
+        .take_while(|node| node.text_range() == range)
+        .find_map(N::cast)
+}
+
+fn definition(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let found = if let Some(call) = node::<ast::MethodCallExpr>(source, span) {
+        crate::definition::method(sema, &call)
+    } else if let Some(call) = node::<ast::CallExpr>(source, span) {
+        crate::definition::call(sema, &call)
+    } else if let Some(tree) = node::<ast::UseTree>(source, span) {
+        crate::definition::import(sema, &tree)
+    } else {
+        return Err(Reason::NoNode);
+    };
+    found.map(Answer::Definition).ok_or(Reason::Unresolved)
+}
+
+fn expression(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+    adjusted: bool,
+) -> Result<Answer, Reason> {
+    let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
+    let ty = if adjusted {
+        info.adjusted()
+    } else {
+        info.original
+    };
+    match crate::types::convert(sema.db, &ty, 4) {
+        Type::Unknown => Err(Reason::UnknownType),
+        known @ (Type::Integer(_)
+        | Type::Float(_)
+        | Type::Adt { .. }
+        | Type::Reference(_)
+        | Type::Never
+        | Type::EmptyEnum
+        | Type::Other) => Ok(Answer::Type(known)),
+    }
+}
+
+pub fn answer(
+    sema: &Semantics<'_, RootDatabase>,
+    context: &crate::expansion::Context<'_>,
+    source: &SourceFile,
+    ask: Ask,
+) -> Fact {
+    let skipped = matches!(ask.want, Want::Definition | Want::Expansion)
+        && node::<ast::MacroCall>(source, ask.span)
+            .is_some_and(|call| crate::expansion::irrelevant(context, &call));
+    let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
+        Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
+            pruned: true,
+            ..Expansion::default()
+        })),
+        Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
+            Some(call) => crate::expansion::named(sema, &call)
+                .map(Answer::Definition)
+                .ok_or(Reason::Unresolved),
+            None => definition(sema, source, ask.span),
+        },
+        Want::Expansion => node::<ast::MacroCall>(source, ask.span)
+            .ok_or(Reason::NoNode)
+            .map(|call| Answer::Expansion(crate::expansion::of(sema, context, &call))),
+        Want::Type => expression(sema, source, ask.span, false),
+        Want::Receiver => expression(sema, source, ask.span, true),
+        Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
+        Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
+        Want::CopyClone => crate::resolved::copy_clone(sema, source, ask.span),
+        Want::MustUseCandidate => crate::candidate::must_use_candidate(
+            sema,
+            source,
+            ask.span,
+            &mut context.exported.borrow_mut(),
+        ),
+        Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
+        Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
+        Want::SameArms => crate::same_arms::of(sema, source, ask.span),
+        Want::ByValue => crate::consumption::needless(sema, source, ask.span),
+        Want::Constant => node::<ast::Expr>(source, ask.span)
+            .ok_or(Reason::NoNode)
+            .and_then(|expr| crate::constant::of(sema, &expr))
+            .map(Answer::Constant),
+    });
+    Fact {
+        ask,
+        provenance: Provenance::Source,
+        answer: match result {
+            Ok(answer) => answer,
+            Err(reason) => Answer::Unavailable(reason),
+        },
+    }
+}

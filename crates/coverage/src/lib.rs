@@ -1,0 +1,235 @@
+use serde::Serialize;
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum Status {
+    Exact,
+    Partial { gap: &'static str },
+    Unsupported { gap: &'static str },
+}
+
+#[derive(Debug, Serialize)]
+pub struct Lint {
+    pub name: &'static str,
+    #[serde(flatten)]
+    pub status: Status,
+}
+
+const fn unsupported(name: &'static str, gap: &'static str) -> Lint {
+    Lint {
+        name,
+        status: Status::Unsupported { gap },
+    }
+}
+
+pub const REGISTRY: &[Lint] = &[
+    unsupported("dead_code", "No cross-module reachability analysis"),
+    unsupported("unexpected_cfgs", "No check-cfg vocabulary comparison"),
+    Lint {
+        name: "unfulfilled_lint_expectations",
+        status: Status::Partial {
+            gap: "Only direct too_many_arguments expectations on functions with known attributes. Generated items and other targets remain unchecked",
+        },
+    },
+    Lint {
+        name: "unreachable_patterns",
+        status: Status::Partial {
+            gap: "Only identical literal patterns after an unguarded attribute-free arm. No general pattern usefulness analysis",
+        },
+    },
+    Lint {
+        name: "unsafe_code",
+        status: Status::Partial {
+            gap: "Direct functions, traits, impls, extern blocks and unsafe blocks only. Attributes and macro expansion are missing",
+        },
+    },
+    Lint {
+        name: "unused_imports",
+        status: Status::Partial {
+            gap: "Only resolved private data and function imports absent by spelling in a direct file without external modules. Traits, aliases, globs, expansion and cfg-specific uses remain unchecked",
+        },
+    },
+    unsupported("unused_variables", "No binding-use analysis"),
+    Lint {
+        name: "clippy::arithmetic_side_effects",
+        status: Status::Partial {
+            gap: "Direct primitive integer locals with simple evaluated constants only. No overloaded operators, references, shifts, method calls, expansions or custom arithmetic allow lists",
+        },
+    },
+    Lint {
+        name: "clippy::as_conversions",
+        status: Status::Partial {
+            gap: "Only direct cast expressions. Macro expansion is missing",
+        },
+    },
+    unsupported(
+        "clippy::cast_lossless",
+        "No source and destination type comparison",
+    ),
+    unsupported(
+        "clippy::cast_possible_truncation",
+        "No target-width and value range analysis",
+    ),
+    Lint {
+        name: "clippy::clone_on_copy",
+        status: Status::Partial {
+            gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",
+        },
+    },
+    unsupported(
+        "clippy::default_numeric_fallback",
+        "Inference fallback provenance is unavailable",
+    ),
+    Lint {
+        name: "clippy::collapsible_if",
+        status: Status::Partial {
+            gap: "Source only; macro arguments and definitions are not checked",
+        },
+    },
+    Lint {
+        name: "dropping_copy_types",
+        status: Status::Partial {
+            gap: "Calls written in the source; macro arguments and definitions are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::disallowed_macros",
+        status: Status::Partial {
+            gap: "Derive, attribute and procedural macros and re-exported paths are missed",
+        },
+    },
+    Lint {
+        name: "clippy::disallowed_methods",
+        status: Status::Partial {
+            gap: "Calls and paths in the source. Calls inside macro arguments and definitions, renames made in another file and primitive methods are missed. With --changed, a new clippy.toml entry does not recheck unchanged files",
+        },
+    },
+    Lint {
+        name: "clippy::disallowed_types",
+        status: Status::Partial {
+            gap: "Paths and imports in the source. Uses inside macro arguments and definitions and renames made in another file are missed. With --changed, a new clippy.toml entry does not recheck unchanged files",
+        },
+    },
+    Lint {
+        name: "clippy::expect_used",
+        status: Status::Partial {
+            gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
+        },
+    },
+    unsupported(
+        "clippy::indexing_slicing",
+        "No indexing bounds or range analysis",
+    ),
+    unsupported(
+        "clippy::integer_division",
+        "Division operand types are not checked",
+    ),
+    Lint {
+        name: "clippy::large_enum_variant",
+        status: Status::Partial {
+            gap: "Field sizes from host layouts. Enums under a path attribute macro or written by a macro are missed. With --changed, an unchanged enum is rechecked for a held type that a changed file declares, but only in packages that have a changed source",
+        },
+    },
+    Lint {
+        name: "clippy::let_underscore_must_use",
+        status: Status::Partial {
+            gap: "Statements in the source. Macro arguments and definitions are missed",
+        },
+    },
+    unsupported(
+        "clippy::map_err_ignore",
+        "Error closure bindings are not checked",
+    ),
+    unsupported(
+        "clippy::map_unwrap_or",
+        "Method chains lack receiver resolution",
+    ),
+    Lint {
+        name: "clippy::match_same_arms",
+        status: Status::Partial {
+            gap: "Matches written in the source with textually equal bodies that declare no item. Arms are merged only where the patterns between certainly match other values",
+        },
+    },
+    unsupported(
+        "clippy::mod_module_files",
+        "Module file naming policy is not applied",
+    ),
+    Lint {
+        name: "clippy::must_use_candidate",
+        status: Status::Partial {
+            gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",
+        },
+    },
+    unsupported(
+        "clippy::needless_borrow",
+        "Implicit reference adjustments are unavailable",
+    ),
+    unsupported(
+        "clippy::needless_lifetimes",
+        "Lifetime elision rules are not evaluated",
+    ),
+    Lint {
+        name: "clippy::needless_pass_by_value",
+        status: Status::Partial {
+            gap: "Parameters of free functions and inherent methods bound by a plain name. Generic parameters with any trait bound, impl Trait and patterns are missed",
+        },
+    },
+    unsupported(
+        "clippy::needless_update",
+        "Record updates lack a complete field comparison",
+    ),
+    Lint {
+        name: "clippy::panic",
+        status: Status::Partial {
+            gap: "Direct invocations only. Test exemptions follow the compilation mode",
+        },
+    },
+    Lint {
+        name: "clippy::print_stderr",
+        status: Status::Partial {
+            gap: "Direct invocations only. Test exemptions follow the compilation mode",
+        },
+    },
+    Lint {
+        name: "clippy::print_stdout",
+        status: Status::Partial {
+            gap: "Direct invocations only. Test exemptions follow the compilation mode",
+        },
+    },
+    unsupported(
+        "clippy::redundant_closure",
+        "Call forwarding and adjustments are not checked",
+    ),
+    unsupported(
+        "clippy::redundant_closure_for_method_calls",
+        "No method forwarding analysis",
+    ),
+    unsupported(
+        "clippy::string_slice",
+        "Slice receiver types are not resolved",
+    ),
+    Lint {
+        name: "clippy::too_many_arguments",
+        status: Status::Partial {
+            gap: "Direct Rust signatures only. Explicit ABIs, expansions and target-specific parameter selection remain partial",
+        },
+    },
+    Lint {
+        name: "clippy::unwrap_used",
+        status: Status::Partial {
+            gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
+        },
+    },
+    unsupported(
+        "clippy::useless_conversion",
+        "No normalized source and destination comparison or conversion identity",
+    ),
+    unsupported(
+        "clippy::wildcard_enum_match_arm",
+        "Enum coverage and visibility are not computed",
+    ),
+];
+
+#[cfg(test)]
+#[path = "tests/registry.rs"]
+mod tests;

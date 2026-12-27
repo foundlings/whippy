@@ -1,0 +1,451 @@
+//! The typed facts rules read: what a rule asks about a source range and what
+//! the semantic worker answers.
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
+};
+use serde::{Serialize, Deserialize};
+
+/// Byte offsets into the source whose digest the query carries.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Span {
+    pub start: u32,
+    pub end: u32,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    Normal,
+    Test,
+}
+
+/// The compilation a fact holds in.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Unit {
+    pub package: String,
+    pub target: String,
+    pub mode: Mode,
+    /// Digest of the unit's cfg options.
+    pub cfg: [u8; 32],
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum Want {
+    /// The type of an expression before adjustments.
+    Type,
+    /// The type of an expression after autoref, autoderef and coercions.
+    Receiver,
+    /// What a call or an import resolves to.
+    Definition,
+    /// Whether an expression is a compile-time integer.
+    Constant,
+    /// What a macro invocation and everything inside its expansion invoke.
+    Expansion,
+    /// Which listed path a method call or a path resolves to.
+    Listed,
+    /// Whether dropping this expression's value is what `must_use` forbids.
+    MustUse,
+    /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
+    CopyClone,
+    /// Whether a by-value parameter, asked at its binding, is only borrowed.
+    ByValue,
+    /// Whether the function named here is exported and only computes a result.
+    MustUseCandidate,
+    /// Whether a call is the standard `drop` of a `Copy` value.
+    DropsCopy,
+    /// The sizes of an enum's variants.
+    VariantSizes,
+    /// Where the mergeable arms of a `match` are reported.
+    SameArms,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Ask {
+    pub span: Span,
+    pub want: Want,
+}
+
+/// What could make a rule report something from inside an expansion.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Targets {
+    /// Names that matter where a macro definition or its caller spells them.
+    pub names: BTreeSet<String>,
+    /// Macros whose direct invocation is a finding.
+    pub invoked: BTreeSet<String>,
+    /// Paths of functions and types a configuration lists.
+    #[serde(default)]
+    pub listed: BTreeSet<String>,
+    /// Methods of the unwrap family that the caller writes.
+    pub unwraps: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Query {
+    pub unit: Unit,
+    pub path: PathBuf,
+    pub digest: blake3::Hash,
+    pub targets: Targets,
+    pub asks: Vec<Ask>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum Response {
+    Facts { facts: Vec<Fact> },
+    Unavailable { gap: Gap },
+}
+
+/// Why nothing can be said about a whole file.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Gap {
+    InvalidRequest,
+    OutsideWorkspace,
+    Missing,
+    Excluded,
+    Detached,
+    Ambiguous,
+    Changed,
+    Syntax,
+    /// The worker failed while answering.
+    Failed,
+}
+
+/// Why one question has no answer.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Reason {
+    NoNode,
+    Unresolved,
+    UnknownType,
+    InvalidLiteral,
+    /// A field's size could not be computed.
+    UnknownLayout,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Fact {
+    pub ask: Ask,
+    pub provenance: Provenance,
+    pub answer: Answer,
+}
+
+/// Where the code a fact speaks about was written.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Provenance {
+    Source,
+    Expansion {
+        invocation: Span,
+        definition: String,
+        depth: u8,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Answer {
+    Type(Type),
+    Definition(Definition),
+    Constant(Constant),
+    Expansion(Expansion),
+    /// The listed path it resolves to, if any.
+    Listed(Option<String>),
+    Holds(bool),
+    /// Byte offsets in the queried source.
+    Offsets(Vec<u32>),
+    /// Bytes, largest first.
+    Sizes(Vec<u64>),
+    Unavailable(Reason),
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Constant {
+    Integer(#[serde(with = "text")] i128),
+    /// Not a compile-time value.
+    Runtime,
+    /// It may be one, its value is not established.
+    Unknown,
+}
+
+/// Internally tagged replies are buffered, which has no 128-bit integers.
+mod text {
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    pub fn serialize<S: Serializer>(value: &i128, out: S) -> Result<S::Ok, S::Error> {
+        out.collect_str(value)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<i128, D::Error> {
+        String::deserialize(input)?
+            .parse()
+            .map_err(D::Error::custom)
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Type {
+    /// A builtin integer by name.
+    Integer(String),
+    Float(String),
+    Adt {
+        origin: Origin,
+        path: String,
+        arguments: Vec<Type>,
+    },
+    Reference(Box<Type>),
+    Never,
+    /// An enum without variants.
+    EmptyEnum,
+    /// A known type no rule distinguishes yet.
+    Other,
+    Unknown,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Definition {
+    /// An associated function, keyed by the implementation that provides it.
+    Method {
+        owner: Owner,
+        name: String,
+    },
+    Item(Item),
+    /// A macro, by the crate that defines it and its path there.
+    Macro {
+        origin: Origin,
+        path: String,
+    },
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Expansion {
+    /// The invocation itself first, then what its expansion invokes.
+    pub sites: Vec<Site>,
+    pub unexpanded: Vec<Unexpanded>,
+    /// Not expanded because nothing inside can reach a rule.
+    pub pruned: bool,
+}
+
+/// A place in a file other than the queried one.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Location {
+    pub path: PathBuf,
+    pub line: usize,
+    pub column: usize,
+}
+
+/// Where a reader sees an expanded call, and who wrote its tokens.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Written {
+    /// By the caller: the span is the code itself.
+    Caller,
+    /// By a macro definition: the span is the invocation.
+    Macro,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Site {
+    pub at: Span,
+    pub written: Written,
+    pub provenance: Provenance,
+    pub definition: Definition,
+    /// The type of a method call's receiver.
+    pub receiver: Option<Type>,
+    /// Where a definition wrote a macro invocation that a rule may report.
+    pub defined_at: Option<Location>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Unexpanded {
+    pub name: String,
+    pub reason: Skipped,
+}
+
+/// Why the inside of a macro invocation was not examined.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Skipped {
+    Unresolved,
+    Failed,
+    TooDeep,
+    TooLarge,
+    Cycle,
+    /// Derive, attribute and procedural macros are not executed.
+    ProcMacro,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Owner {
+    Inherent {
+        origin: Origin,
+        path: String,
+    },
+    Trait,
+    NonAdt,
+    Unnamed,
+    /// A function outside any implementation.
+    Free,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Item {
+    /// A data type, constant, static, variant or function.
+    Value,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    Builtin,
+    Local,
+    Dependency,
+}
+
+/// The facts of one file in one compilation, looked up by question.
+#[derive(Debug, Default)]
+pub struct Facts(BTreeMap<Ask, Fact>);
+
+impl FromIterator<Fact> for Facts {
+    fn from_iter<I: IntoIterator<Item = Fact>>(facts: I) -> Self {
+        Self(facts.into_iter().map(|fact| (fact.ask, fact)).collect())
+    }
+}
+
+impl Facts {
+    #[must_use]
+    pub fn into_vec(self) -> Vec<Fact> {
+        self.0.into_values().collect()
+    }
+
+    #[must_use]
+    pub fn answer(&self, span: Span, want: Want) -> Option<&Answer> {
+        self.0.get(&Ask { span, want }).map(|fact| &fact.answer)
+    }
+
+    #[must_use]
+    pub fn type_of(&self, span: Span) -> Option<&Type> {
+        match self.answer(span, Want::Type)? {
+            Answer::Type(value) => Some(value),
+            Answer::Definition(_)
+            | Answer::Constant(_)
+            | Answer::Expansion(_)
+            | Answer::Listed(_)
+            | Answer::Holds(_)
+            | Answer::Offsets(_)
+            | Answer::Sizes(_)
+            | Answer::Unavailable(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub fn definition(&self, span: Span) -> Option<&Definition> {
+        match self.answer(span, Want::Definition)? {
+            Answer::Definition(value) => Some(value),
+            Answer::Type(_)
+            | Answer::Constant(_)
+            | Answer::Expansion(_)
+            | Answer::Listed(_)
+            | Answer::Holds(_)
+            | Answer::Offsets(_)
+            | Answer::Sizes(_)
+            | Answer::Unavailable(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub fn expansion(&self, span: Span) -> Option<&Expansion> {
+        match self.answer(span, Want::Expansion)? {
+            Answer::Expansion(value) => Some(value),
+            Answer::Type(_)
+            | Answer::Definition(_)
+            | Answer::Constant(_)
+            | Answer::Listed(_)
+            | Answer::Holds(_)
+            | Answer::Offsets(_)
+            | Answer::Sizes(_)
+            | Answer::Unavailable(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub fn offsets(&self, span: Span, want: Want) -> &[u32] {
+        match self.answer(span, want) {
+            Some(Answer::Offsets(found)) => found,
+            Some(
+                Answer::Type(_)
+                | Answer::Definition(_)
+                | Answer::Constant(_)
+                | Answer::Expansion(_)
+                | Answer::Listed(_)
+                | Answer::Holds(_)
+                | Answer::Sizes(_)
+                | Answer::Unavailable(_),
+            )
+            | None => &[],
+        }
+    }
+
+    #[must_use]
+    pub fn sizes(&self, span: Span) -> Option<&[u64]> {
+        match self.answer(span, Want::VariantSizes)? {
+            Answer::Sizes(found) => Some(found),
+            Answer::Type(_)
+            | Answer::Definition(_)
+            | Answer::Constant(_)
+            | Answer::Expansion(_)
+            | Answer::Listed(_)
+            | Answer::Holds(_)
+            | Answer::Offsets(_)
+            | Answer::Unavailable(_) => None,
+        }
+    }
+
+    /// Whether a yes-or-no question was answered with yes.
+    #[must_use]
+    pub fn holds(&self, span: Span, want: Want) -> bool {
+        matches!(self.answer(span, want), Some(Answer::Holds(true)))
+    }
+
+    #[must_use]
+    pub fn listed(&self, span: Span) -> Option<&str> {
+        match self.answer(span, Want::Listed)? {
+            Answer::Listed(path) => path.as_deref(),
+            Answer::Type(_)
+            | Answer::Definition(_)
+            | Answer::Constant(_)
+            | Answer::Expansion(_)
+            | Answer::Holds(_)
+            | Answer::Offsets(_)
+            | Answer::Sizes(_)
+            | Answer::Unavailable(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub fn constant(&self, span: Span) -> Option<Constant> {
+        match self.answer(span, Want::Constant)? {
+            Answer::Constant(value) => Some(*value),
+            Answer::Type(_)
+            | Answer::Definition(_)
+            | Answer::Expansion(_)
+            | Answer::Listed(_)
+            | Answer::Holds(_)
+            | Answer::Offsets(_)
+            | Answer::Sizes(_)
+            | Answer::Unavailable(_) => None,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/wire.rs"]
+mod tests;

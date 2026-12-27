@@ -1,0 +1,37 @@
+[workspace]
+resolver = "3"
+members = ["crates/arithmetic-rules", "crates/attributes", "crates/call-site", "crates/candidate", "crates/clippy-config", "crates/coverage", "crates/discovery", "crates/invocation-rules", "crates/levels", "crates/evidence-client", "crates/method-rules", "crates/evidence", "crates/modules", "crates/resolved-rules", "crates/scopes", "crates/source", "crates/syntax-rules", "crates/targets", "crates/whippy", "tools/probe", "tools/worker"]
+
+[workspace.package]
+license = "Apache-2.0"
+
+[profile.dev]
+debug = 0
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "deny", check-cfg = ["cfg(whippy_fixture)", "cfg(loom)"] }
+
+[workspace.lints.clippy]
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+cast_lossless = "deny"
+cast_possible_truncation = "deny"
+default_numeric_fallback = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+integer_division = "deny"
+let_underscore_must_use = "deny"
+map_err_ignore = "deny"
+map_unwrap_or = "deny"
+match_same_arms = "deny"
+mod_module_files = "deny"
+must_use_candidate = "deny"
+needless_pass_by_value = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+redundant_closure_for_method_calls = "deny"
+string_slice = "deny"
+unwrap_used = "deny"
+wildcard_enum_match_arm = "deny"

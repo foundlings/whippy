@@ -1,0 +1,15 @@
+[package]
+name = "whippy-arithmetic-rules"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ra_ap_syntax = "=0.0.373"
+whippy-candidate = { path = "../candidate" }
+whippy-evidence = { path = "../evidence" }
+whippy-levels = { path = "../levels" }

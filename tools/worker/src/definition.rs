@@ -1,0 +1,95 @@
+//! What calls and imports resolve to.
+use ra_ap_hir::{Semantics, AsAssocItem, AssocItemContainer, ModuleDef};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::ast;
+use whippy_evidence::{Definition, Item, Origin, Owner};
+
+pub fn origin(db: &RootDatabase, krate: ra_ap_hir::Crate) -> Origin {
+    if krate.is_builtin(db) {
+        Origin::Builtin
+    } else if krate.origin(db).is_local() {
+        Origin::Local
+    } else {
+        Origin::Dependency
+    }
+}
+
+pub fn method(
+    sema: &Semantics<'_, RootDatabase>,
+    call: &ast::MethodCallExpr,
+) -> Option<Definition> {
+    sema.resolve_method_call(call)
+        .map(|function| function_definition(sema.db, function))
+}
+
+pub fn call(sema: &Semantics<'_, RootDatabase>, call: &ast::CallExpr) -> Option<Definition> {
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    match sema.resolve_path(&callee.path()?)? {
+        ra_ap_hir::PathResolution::Def(ModuleDef::Function(function)) => {
+            Some(function_definition(sema.db, function))
+        },
+        ra_ap_hir::PathResolution::Def(_)
+        | ra_ap_hir::PathResolution::Local(_)
+        | ra_ap_hir::PathResolution::TypeParam(_)
+        | ra_ap_hir::PathResolution::ConstParam(_)
+        | ra_ap_hir::PathResolution::SelfType(_)
+        | ra_ap_hir::PathResolution::BuiltinAttr(_)
+        | ra_ap_hir::PathResolution::ToolModule(_)
+        | ra_ap_hir::PathResolution::DeriveHelper(_) => None,
+    }
+}
+
+fn function_definition(db: &RootDatabase, function: ra_ap_hir::Function) -> Definition {
+    let name = function.name(db).as_str().to_owned();
+    let owner = owner(db, function);
+    Definition::Method { owner, name }
+}
+
+fn owner(db: &RootDatabase, function: ra_ap_hir::Function) -> Owner {
+    let Some(item) = function.as_assoc_item(db) else {
+        return Owner::Free;
+    };
+    let AssocItemContainer::Impl(implementation) = item.container(db) else {
+        return Owner::Trait;
+    };
+    if implementation.trait_(db).is_some() {
+        return Owner::Trait;
+    }
+    let Some(adt) = implementation.self_ty(db).as_adt() else {
+        return Owner::NonAdt;
+    };
+    let krate = adt.module(db).krate(db);
+    let Some(path) = ModuleDef::Adt(adt).canonical_path(db, krate.edition(db)) else {
+        return Owner::Unnamed;
+    };
+    Owner::Inherent {
+        origin: origin(db, krate),
+        path,
+    }
+}
+
+pub fn import(sema: &Semantics<'_, RootDatabase>, tree: &ast::UseTree) -> Option<Definition> {
+    if tree.star_token().is_some() || tree.use_tree_list().is_some() || tree.rename().is_some() {
+        return None;
+    }
+    let item = match sema.resolve_path(&tree.path()?)? {
+        ra_ap_hir::PathResolution::Def(
+            ModuleDef::Adt(_)
+            | ModuleDef::Const(_)
+            | ModuleDef::Static(_)
+            | ModuleDef::EnumVariant(_)
+            | ModuleDef::Function(_),
+        ) => Item::Value,
+        ra_ap_hir::PathResolution::Def(_)
+        | ra_ap_hir::PathResolution::Local(_)
+        | ra_ap_hir::PathResolution::TypeParam(_)
+        | ra_ap_hir::PathResolution::ConstParam(_)
+        | ra_ap_hir::PathResolution::SelfType(_)
+        | ra_ap_hir::PathResolution::BuiltinAttr(_)
+        | ra_ap_hir::PathResolution::ToolModule(_)
+        | ra_ap_hir::PathResolution::DeriveHelper(_) => Item::Other,
+    };
+    Some(Definition::Item(item))
+}

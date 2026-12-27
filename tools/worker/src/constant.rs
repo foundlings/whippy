@@ -1,0 +1,135 @@
+//! Whether an expression is a compile-time integer, as Clippy's evaluator sees it.
+use ra_ap_hir::{Semantics, PathResolution, ModuleDef};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{
+    AstNode,
+    ast::{self, Expr, BinaryOp, ArithOp, UnaryOp, LiteralKind},
+};
+use whippy_evidence::{Constant, Reason};
+
+/// Where the value is read: the operation itself, or the initializer of an
+/// immutable local. Clippy does not follow one local into another.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reading {
+    Operand,
+    Initializer,
+}
+
+fn operation(expr: &ast::BinExpr) -> Option<ArithOp> {
+    match expr.op_kind()? {
+        BinaryOp::ArithOp(op) => Some(op),
+        BinaryOp::Assignment { op } => op,
+        BinaryOp::LogicOp(_) | BinaryOp::CmpOp(_) => None,
+    }
+}
+
+fn evaluate(op: ArithOp, a: i128, b: i128) -> Option<i128> {
+    match op {
+        ArithOp::Add => a.checked_add(b),
+        ArithOp::Sub => a.checked_sub(b),
+        ArithOp::Mul => a.checked_mul(b),
+        ArithOp::Div => a.checked_div(b),
+        ArithOp::Rem => a.checked_rem(b),
+        ArithOp::Shl | ArithOp::Shr | ArithOp::BitXor | ArithOp::BitOr | ArithOp::BitAnd => None,
+    }
+}
+
+/// The initializer of a plain `let name = init;` binding. Parameters, mutable,
+/// destructured, deferred and pattern bindings have none.
+fn initializer(sema: &Semantics<'_, RootDatabase>, local: ra_ap_hir::Local<'_>) -> Option<Expr> {
+    let source = local.primary_source(sema.db);
+    let binding = source.as_ident_pat()?;
+    if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some() {
+        return None;
+    }
+    // Register the tree so that names inside the initializer resolve.
+    sema.parse_or_expand(source.source.file_id);
+    let statement = ast::LetStmt::cast(binding.syntax().parent()?)?;
+    if statement.let_else().is_some() {
+        return None;
+    }
+    statement.initializer()
+}
+
+pub fn of(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, Reason> {
+    value(sema, expr, 16, Reading::Operand)
+}
+
+fn value(
+    sema: &Semantics<'_, RootDatabase>,
+    expr: &Expr,
+    depth: u8,
+    reading: Reading,
+) -> Result<Constant, Reason> {
+    use Constant::{Unknown, Integer, Runtime};
+    let Some(next) = depth.checked_sub(1) else {
+        return Ok(Unknown);
+    };
+    if let Expr::ParenExpr(paren) = expr
+        && let Some(inner) = paren.expr()
+    {
+        return value(sema, &inner, next, reading);
+    }
+    if let Expr::Literal(literal) = expr
+        && let LiteralKind::IntNumber(number) = literal.kind()
+    {
+        let raw = number
+            .value()
+            .map_err(|_invalid_integer| Reason::InvalidLiteral)?;
+        return Ok(match i128::try_from(raw) {
+            Ok(n) => Integer(n),
+            Err(_outside_signed_range) => Unknown,
+        });
+    }
+    if let Expr::PathExpr(path) = expr
+        && let Some(path) = path.path()
+    {
+        match sema.resolve_path(&path) {
+            Some(PathResolution::Local(local)) => {
+                if reading == Reading::Initializer {
+                    return Ok(Runtime);
+                }
+                return match initializer(sema, local) {
+                    Some(init) => value(sema, &init, next, Reading::Initializer),
+                    None => Ok(Runtime),
+                };
+            },
+            Some(PathResolution::Def(ModuleDef::Const(item))) => {
+                if let Some(source) = sema.source(item)
+                    && let Some(body) = source.value.body()
+                {
+                    return value(sema, &body, next, Reading::Operand);
+                }
+            },
+            Some(_) | None => {},
+        }
+    }
+    // A call in an initializer is not a constant expression to Clippy.
+    if reading == Reading::Initializer
+        && matches!(expr, Expr::CallExpr(_) | Expr::MethodCallExpr(_))
+    {
+        return Ok(Runtime);
+    }
+    if let Expr::PrefixExpr(prefix) = expr
+        && prefix.op_kind() == Some(UnaryOp::Neg)
+        && let Some(inner) = prefix.expr()
+        && let Integer(n) = value(sema, &inner, next, reading)?
+    {
+        return Ok(n.checked_neg().map_or(Unknown, Integer));
+    }
+    if let Expr::BinExpr(bin) = expr
+        && let (Some(op), Some(lhs), Some(rhs)) = (operation(bin), bin.lhs(), bin.rhs())
+    {
+        match (
+            value(sema, &lhs, next, reading)?,
+            value(sema, &rhs, next, reading)?,
+        ) {
+            (Integer(a), Integer(b)) => {
+                return Ok(evaluate(op, a, b).map_or(Unknown, Integer));
+            },
+            (Runtime, _) | (_, Runtime) if reading == Reading::Initializer => return Ok(Runtime),
+            _ => {},
+        }
+    }
+    Ok(Unknown)
+}

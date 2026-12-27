@@ -1,0 +1,121 @@
+use std::{
+    collections::{BTreeSet, HashMap},
+    fs,
+    path::{Path, PathBuf},
+};
+use serde::Serialize;
+use whippy_clippy_config::Search;
+use whippy_coverage::REGISTRY;
+use whippy_discovery::resolution::Resolution;
+use whippy_levels::Workspace;
+use crate::diagnostic::SetupError;
+
+#[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Gap {
+    DeclaredFeatures,
+    TraversalOnly,
+    WorkerMissing,
+    /// The dependency graph could not be kept for the next run.
+    GraphNotStored {
+        reason: String,
+    },
+    Untracked {
+        lint: String,
+    },
+    /// No rule needing types ran on this file.
+    Unavailable {
+        path: PathBuf,
+        reason: whippy_evidence::Gap,
+    },
+    /// A changed source that no walked unit compiles, so nothing checked it.
+    NotCompiled {
+        path: PathBuf,
+    },
+    /// Manifests or configuration changed; unchanged files were not rechecked.
+    ChangedInputs {
+        count: usize,
+    },
+    /// Macros whose inside was not examined.
+    Unexpanded {
+        path: PathBuf,
+        reason: whippy_evidence::Skipped,
+        /// The macro as written; empty where it could not be named.
+        name: String,
+        count: usize,
+    },
+    /// Some questions about this file had no answer.
+    Unanswered {
+        path: PathBuf,
+        reason: whippy_evidence::Reason,
+    },
+    UncheckedExpectation {
+        target: String,
+    },
+    Unhandled {
+        option: String,
+    },
+}
+
+fn read(path: &Path) -> Result<String, SetupError> {
+    fs::read_to_string(path).map_err(|source| SetupError::ManifestRead {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+pub struct Package {
+    pub levels: whippy_levels::Levels,
+    pub settings: std::sync::Arc<whippy_clippy_config::settings::Settings>,
+}
+
+pub struct Policies<'a> {
+    pub packages: HashMap<&'a Path, Package>,
+    pub gaps: BTreeSet<Gap>,
+}
+pub fn load(workspace: &Resolution) -> Result<Policies<'_>, SetupError> {
+    let mut packages = HashMap::new();
+    let manifest = workspace.root.join("Cargo.toml");
+    let shared =
+        Workspace::parse(&read(&manifest)?).map_err(|source| SetupError::ManifestPolicy {
+            path: manifest,
+            source: Box::new(source),
+        })?;
+    let mut search = Search::new(std::env::var_os("CLIPPY_CONF_DIR").map(PathBuf::from));
+    let mut gaps = BTreeSet::new();
+    for member in &workspace.members {
+        let path = member.package.manifest_path.as_std_path();
+        let levels = shared
+            .package(&read(path)?)
+            .map_err(|source| SetupError::ManifestPolicy {
+                path: path.to_owned(),
+                source: Box::new(source),
+            })?;
+        track(&mut gaps, levels.enabled_names());
+
+        let package = path.parent().ok_or_else(|| SetupError::ManifestRead {
+            path: path.to_owned(),
+            source: std::io::ErrorKind::InvalidInput.into(),
+        })?;
+        let settings = search
+            .load(package)
+            .map_err(|source| SetupError::ClippyConfig(Box::new(source)))?;
+        for option in settings.unhandled.keys() {
+            gaps.insert(Gap::Unhandled {
+                option: option.to_owned(),
+            });
+        }
+        packages.insert(path, Package { levels, settings });
+    }
+    Ok(Policies { packages, gaps })
+}
+
+pub fn track<'a>(gaps: &mut BTreeSet<Gap>, names: impl Iterator<Item = &'a str>) {
+    for lint in names {
+        if !REGISTRY.iter().any(|tracked| tracked.name == lint) {
+            gaps.insert(Gap::Untracked {
+                lint: lint.to_owned(),
+            });
+        }
+    }
+}

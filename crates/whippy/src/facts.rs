@@ -1,0 +1,153 @@
+use line_index::{LineIndex, WideEncoding};
+use ra_ap_syntax::{ast, AstNode, TextRange, TextSize};
+use whippy_modules::Extract;
+use whippy_scopes::Scope;
+use whippy_source::Parsed;
+use crate::diagnostic::Position;
+
+pub struct File {
+    pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
+    pub invocations: Vec<whippy_invocation_rules::Invocation>,
+    /// Derive and attribute macros, which are never expanded.
+    pub opaque: Vec<(TextRange, String)>,
+    pub references: Vec<whippy_resolved_rules::Reference>,
+    /// `use a as b` pairs of this file.
+    pub renames: Vec<(String, String)>,
+    pub discards: Vec<whippy_resolved_rules::Discard>,
+    pub clonings: Vec<whippy_resolved_rules::Cloning>,
+    pub by_value: Vec<whippy_resolved_rules::ByValue>,
+    pub matches: Vec<whippy_resolved_rules::Matching>,
+    pub computing: Vec<whippy_resolved_rules::Computing>,
+    pub enumerations: Vec<whippy_resolved_rules::Enumeration>,
+    pub declarations: Vec<crate::held_types::Declaration>,
+    /// One-argument calls with the callee's last name.
+    pub callings: Vec<(String, whippy_resolved_rules::Calling)>,
+    /// What the observation mode asks about every method call.
+    pub calls: Vec<whippy_evidence::Ask>,
+    pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
+    pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
+    pub candidates: Vec<whippy_candidate::Candidate>,
+    pub requests: Vec<whippy_method_rules::Request>,
+    pub scopes: Vec<(TextRange, Scope)>,
+    lines: LineIndex,
+}
+
+impl Extract for File {
+    fn extract(parsed: &Parsed<'_>) -> Self {
+        let chains = parsed.key.edition.at_least_2024();
+        let mut operations = Vec::new();
+        let mut calls = Vec::new();
+        let mut invocations = Vec::new();
+        let mut opaque = Vec::new();
+        let mut references = Vec::new();
+        let mut renames = Vec::new();
+        let mut discards = Vec::new();
+        let mut clonings = Vec::new();
+        let mut by_value = Vec::new();
+        let mut matches = Vec::new();
+        let mut computing = Vec::new();
+        let mut enumerations = Vec::new();
+        let mut declarations = Vec::new();
+        let mut callings = Vec::new();
+        let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
+        let mut requests = Vec::new();
+        let mut signatures = Vec::new();
+        let mut candidates = Vec::new();
+        let mut scopes = Vec::new();
+        let mut last = None;
+        for attr in
+            parsed
+                .file
+                .syntax()
+                .descendants()
+                .inspect(|node| {
+                    if ast::MethodCallExpr::can_cast(node.kind())
+                        || ast::CallExpr::can_cast(node.kind())
+                    {
+                        calls.extend(whippy_call_site::CallSite::lower(node).map(|_call| {
+                            let range = node.text_range();
+                            whippy_evidence::Ask {
+                                span: whippy_evidence::Span {
+                                    start: range.start().into(),
+                                    end: range.end().into(),
+                                },
+                                want: whippy_evidence::Want::Definition,
+                            }
+                        }));
+                        requests.extend(whippy_method_rules::Request::lower(node));
+                    }
+                })
+                .inspect(|node| {
+                    use whippy_syntax_rules::{
+                        unsafe_code, as_conversions, too_many_arguments::Signature,
+                    };
+                    operations.extend(whippy_arithmetic_rules::Operation::lower(node));
+                    invocations.extend(whippy_invocation_rules::Invocation::lower(node));
+                    opaque.extend(whippy_invocation_rules::opaque::macros(node));
+                    references.extend(whippy_resolved_rules::Reference::lower(node));
+                    renames.extend(whippy_resolved_rules::rename(node));
+                    discards.extend(whippy_resolved_rules::Discard::lower(node));
+                    clonings.extend(whippy_resolved_rules::Cloning::lower(node));
+                    by_value.extend(whippy_resolved_rules::ByValue::lower(node));
+                    matches.extend(whippy_resolved_rules::Matching::lower(node));
+                    computing.extend(whippy_resolved_rules::Computing::lower(node));
+                    enumerations.extend(whippy_resolved_rules::Enumeration::lower(node));
+                    declarations.extend(crate::held_types::Declaration::lower(node));
+                    callings.extend(whippy_resolved_rules::Calling::lower(node));
+                    imports.observe(node);
+                    candidates.extend(unsafe_code::check(node));
+                    candidates.extend(as_conversions::check(node));
+                    whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
+                    candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
+                    signatures.extend(Signature::lower(node));
+                })
+                .filter_map(ast::Attr::cast)
+        {
+            let Some(owner) = attr.syntax().parent() else {
+                continue;
+            };
+            let range = owner.text_range();
+            if last == Some(range) {
+                continue;
+            }
+            last = Some(range);
+            scopes.push((
+                range,
+                Scope::lower(owner.children().filter_map(ast::Attr::cast)),
+            ));
+        }
+        Self {
+            arithmetic: operations,
+            calls,
+            invocations,
+            opaque,
+            references,
+            renames,
+            discards,
+            clonings,
+            by_value,
+            matches,
+            computing,
+            enumerations,
+            declarations,
+            callings,
+            imports: imports.finish(parsed.text),
+            signatures,
+            candidates,
+            requests,
+            scopes,
+            lines: LineIndex::new(parsed.text),
+        }
+    }
+}
+impl File {
+    pub fn position(&self, offset: TextSize) -> Option<Position> {
+        let pos = self
+            .lines
+            .to_wide(WideEncoding::Utf32, self.lines.try_line_col(offset)?)?;
+        Some(Position {
+            line: usize::from(TextSize::from(pos.line)).saturating_add(1),
+            column: usize::from(TextSize::from(pos.col)).saturating_add(1),
+        })
+    }
+}

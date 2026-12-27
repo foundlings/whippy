@@ -1,0 +1,98 @@
+use std::collections::BTreeMap;
+use serde::Deserialize;
+
+/// Clippy TOML wire fields. Unknown keys remain visible to the caller.
+#[derive(Debug, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Settings {
+    pub msrv: Option<String>,
+    pub too_many_arguments_threshold: u64,
+    pub too_many_lines_threshold: u64,
+    pub large_error_threshold: u64,
+    pub cognitive_complexity_threshold: u64,
+    pub enum_variant_size_threshold: u64,
+    pub allow_unwrap_in_tests: bool,
+    pub allow_expect_in_tests: bool,
+    pub allow_panic_in_tests: bool,
+    pub allow_print_in_tests: bool,
+    pub allow_indexing_slicing_in_tests: bool,
+    pub allow_unwrap_in_consts: bool,
+    pub allow_expect_in_consts: bool,
+    pub avoid_breaking_exported_api: bool,
+    pub disallowed_methods: Vec<Restriction>,
+    pub disallowed_macros: Vec<Restriction>,
+    pub disallowed_types: Vec<Restriction>,
+    #[serde(flatten)]
+    pub unhandled: BTreeMap<String, toml::Value>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            msrv: None,
+            too_many_arguments_threshold: 7,
+            too_many_lines_threshold: 100,
+            large_error_threshold: 128,
+            cognitive_complexity_threshold: 25,
+            enum_variant_size_threshold: 200,
+            allow_unwrap_in_tests: false,
+            allow_expect_in_tests: false,
+            allow_panic_in_tests: false,
+            allow_print_in_tests: false,
+            allow_indexing_slicing_in_tests: false,
+            allow_unwrap_in_consts: true,
+            allow_expect_in_consts: true,
+            avoid_breaking_exported_api: true,
+            disallowed_methods: Vec::new(),
+            disallowed_macros: Vec::new(),
+            disallowed_types: Vec::new(),
+            unhandled: BTreeMap::new(),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(from = "Entry")]
+pub struct Restriction {
+    pub path: String,
+    pub reason: Option<String>,
+    pub replacement: Option<String>,
+    pub allow_invalid: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Entry {
+    Plain(String),
+    Details {
+        path: String,
+        reason: Option<String>,
+        replacement: Option<String>,
+        #[serde(default, rename = "allow-invalid")]
+        allow_invalid: bool,
+    },
+}
+
+impl From<Entry> for Restriction {
+    fn from(entry: Entry) -> Self {
+        match entry {
+            Entry::Plain(path) => Self {
+                path,
+                reason: None,
+                replacement: None,
+                allow_invalid: false,
+            },
+            Entry::Details {
+                path,
+                reason,
+                replacement,
+                allow_invalid,
+            } => Self {
+                path,
+                reason,
+                replacement,
+                allow_invalid,
+            },
+        }
+    }
+}
