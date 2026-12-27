@@ -365,7 +365,7 @@ fn template_casts(
     item: &Active<'_>,
     observations: &crate::methods::Observations,
 ) -> Vec<(whippy_candidate::Candidate, Location)> {
-    use whippy_resolved_rules::{cast_possible_truncation, cast_sign_loss};
+    use whippy_resolved_rules::{cast_lossless, cast_possible_truncation, cast_sign_loss};
 
     let file = &item.source.facts;
     let Ok(path) = item.source.physical.strip_prefix(root) else {
@@ -385,6 +385,11 @@ fn template_casts(
                 .flat_map(|expansion| &expansion.casts)
                 .flat_map(move |cast| {
                     [
+                        if cast.constant {
+                            None
+                        } else {
+                            cast_lossless::expanded(invocation.range, cast)
+                        },
                         cast_possible_truncation::expanded(invocation.range, cast),
                         cast_sign_loss::expanded(invocation.range, cast),
                     ]

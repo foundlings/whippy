@@ -71,7 +71,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_lossless",
         status: Status::Partial {
-            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Same-file declarative macro templates cover integer literals and primitive limits at runtime. Other generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
         },
     },
     Lint {

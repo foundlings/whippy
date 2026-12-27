@@ -65,7 +65,11 @@ pub fn has_generated_scope(node: &ra_ap_syntax::SyntaxNode) -> bool {
                 element.as_token().is_some_and(|token| {
                     matches!(
                         token.text(),
-                        "cast_possible_truncation" | "cast_sign_loss" | "pedantic" | "warnings"
+                        "cast_lossless"
+                            | "cast_possible_truncation"
+                            | "cast_sign_loss"
+                            | "pedantic"
+                            | "warnings"
                     )
                 })
             })
@@ -136,7 +140,24 @@ pub fn of(
     } else {
         Ok(false)
     };
+    // A runtime invocation may generate a constant around a nested invocation.
+    let constant = sema
+        .ancestors_with_macros(cast.syntax().clone())
+        .any(|node| {
+            matches!(
+                node.kind(),
+                SyntaxKind::CONST
+                    | SyntaxKind::STATIC
+                    | SyntaxKind::CONST_ARG
+                    | SyntaxKind::ARRAY_TYPE
+                    | SyntaxKind::VARIANT
+            ) || matches!(node.kind(), SyntaxKind::FN | SyntaxKind::BLOCK_EXPR)
+                && node
+                    .children_with_tokens()
+                    .any(|token| token.kind() == SyntaxKind::CONST_KW)
+        });
     Some(TemplateCast {
+        constant,
         sign_loss,
         at: Span {
             start: start.start().into(),

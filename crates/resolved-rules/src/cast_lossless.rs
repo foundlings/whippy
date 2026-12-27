@@ -137,16 +137,28 @@ impl Cast {
             return None;
         }
         let [operand, expression] = self.asks();
-        let (from_sign, from_bits) = fixed_integer(facts.type_of(operand.span)?)?;
-        let (to_sign, to_bits) = fixed_integer(facts.type_of(expression.span)?)?;
-        (from_bits < to_bits
-            && (from_sign == Signedness::Unsigned || to_sign == Signedness::Signed))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "lossless cast between integer types",
-            })
+        widening(
+            self.range,
+            facts.type_of(operand.span)?,
+            facts.type_of(expression.span)?,
+        )
     }
+}
+
+#[must_use]
+pub fn expanded(range: TextRange, cast: &whippy_evidence::TemplateCast) -> Option<Candidate> {
+    widening(range, &cast.source, &cast.target)
+}
+
+fn widening(range: TextRange, source: &Type, target: &Type) -> Option<Candidate> {
+    let (from_sign, from_bits) = fixed_integer(source)?;
+    let (to_sign, to_bits) = fixed_integer(target)?;
+    (from_bits < to_bits && (from_sign == Signedness::Unsigned || to_sign == Signedness::Signed))
+        .then_some(Candidate {
+            lint: &LINT,
+            range,
+            message: "lossless cast between integer types",
+        })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

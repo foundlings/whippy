@@ -312,6 +312,7 @@ pub struct Expansion {
 /// A cast with a verified source span inside a template in the queried file.
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TemplateCast {
+    pub constant: bool,
     pub sign_loss: Result<bool, Reason>,
     pub at: Span,
     pub source: Type,

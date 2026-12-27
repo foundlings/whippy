@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 695 | 46 | 0 |
+| `python3 scripts/compare-ui.py` | 696 | 45 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (built-in adjustments only) | 9 | 0 | 0 |
@@ -41,6 +41,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-indexing.py` | 14 | 0 | 0 |
 | `python3 scripts/check-iterator.py` | 11 | 0 | 0 |
 | `python3 scripts/check-float-casts.py` (float and chained integer cases) | 17 | 0 | 0 |
+| `python3 scripts/check-template-casts.py` (runtime widening) | 3 | 0 | 0 |
 | `python3 scripts/check-template-casts.py` (combined sign and truncation levels) | 8 | 0 | 0 |
 | `python3 scripts/check-template-casts.py` (float and integer template sites) | 11 | 0 | 0 |
 | `python3 scripts/check-lossless.py` | 14 | 0 | 0 |
@@ -65,7 +66,7 @@ The one reduction difference is intentional. Clippy warns about `(x % 256) as u8
 
 The same macro script checks statement and function levels separately. Six diagnostics agree. For `matches!`, Whippy honors both local denies as errors and both allows as suppressions. Clippy reports all four as crate-level warnings. The control expects eight Whippy diagnostics and ten Clippy diagnostics across `vec!` and `matches!`.
 
-The UI comparison matches all 39 directly written fixed-width widening casts in `ui/cast_lossless_integer.rs`. The cast expanded from a macro at line 159 remains unreported. Eleven direct identity conversions match in `ui/useless_conversion.rs`. Sixteen more sites match redundant iterator conversions. Generic argument bounds and conversion function items still need analysis. The live checks compare primary locations with multiplicity and exercise negative controls for constant contexts, type aliases, generic arguments and unrelated methods.
+The UI comparison matches all 39 directly written fixed-width widening casts in `ui/cast_lossless_integer.rs`. The macro cast at line 159 also matches. The live template comparison checks repeated calls, denied widening and constants introduced by nested expansions. Eleven direct identity conversions match in `ui/useless_conversion.rs`. Sixteen more sites match redundant iterator conversions. Generic argument bounds and conversion function items still need analysis. The live checks compare primary locations with multiplicity and exercise negative controls for constant contexts, type aliases, generic arguments and unrelated methods.
 
 The UI check covers 21 standard indexing and slicing sites including both ranges on line 114. All three local custom index controls at lines 163, 167 and 171 match. Each has an applicable inherent get returning Option. In `ui/cast.rs` the float rule covers nine direct casts and the same-file macro definition at line 538. Ten integer sites also match, including the outer cast at line 68. Both casts have the same start location. Fieldless enum values account for five additional possible truncations and explicit variants account for two definite truncations. The integer template check covers literals and primitive limits, including sign loss at line 532 and the narrowing of `u32::MAX` at line 535. Computed macro operands and data-carrying enums remain outside this check. The template control also checks two direct and two macro findings enabled by individual and group attributes. Unannotated truncations stay quiet. Templates with generated lint-level scopes are conservatively skipped.
 
@@ -83,7 +84,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 695 occurrences at 692 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 696 occurrences at 693 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
