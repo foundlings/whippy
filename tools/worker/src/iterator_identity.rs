@@ -105,10 +105,23 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     };
     let receiver_type = ty(&receiver)?;
     let output_type = ty(&expression)?;
-    Ok(Answer::Holds(
-        receiver_type == output_type
-            && !receiver_type.is_copy(sema.db)
-            && !immutable_local(sema, receiver)?
-            && !kept_by_method(sema, call, &receiver_type)?,
-    ))
+    if receiver_type == output_type
+        && !receiver_type.is_copy(sema.db)
+        && !immutable_local(sema, receiver.clone())?
+        && !kept_by_method(sema, call, &receiver_type)?
+    {
+        return Ok(Answer::Holds(true));
+    }
+    let accepts_receiver = crate::iterator_argument::accepts_receiver(
+        sema,
+        call,
+        &receiver,
+        &receiver_type,
+        &output_type,
+    )?;
+    Ok(if accepts_receiver {
+        Answer::IteratorArgument
+    } else {
+        Answer::Holds(false)
+    })
 }

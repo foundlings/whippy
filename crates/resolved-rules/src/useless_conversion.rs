@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasAttrs},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Want};
+use whippy_evidence::{Answer, Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::useless_conversion",
@@ -89,12 +89,20 @@ impl Conversion {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = self.question();
-        facts
-            .holds(question.span, question.want)
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "useless conversion to the same type",
-            })
+        let message = if facts.holds(question.span, question.want) {
+            "useless conversion to the same type"
+        } else if matches!(
+            facts.answer(question.span, question.want),
+            Some(Answer::IteratorArgument)
+        ) {
+            "explicit iterator conversion in an argument accepting IntoIterator"
+        } else {
+            return None;
+        };
+        Some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message,
+        })
     }
 }

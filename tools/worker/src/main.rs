@@ -31,6 +31,7 @@ mod fallback_borrow;
 mod needless_borrow;
 mod map_fallback;
 mod indexing;
+mod iterator_argument;
 mod iterator_identity;
 mod subgraph;
 mod snapshot;

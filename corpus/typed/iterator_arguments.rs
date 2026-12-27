@@ -49,4 +49,14 @@ fn denied() {
     inline(vec![1, 2].into_iter());
 }
 
+mod unrelated {
+    trait IntoIterator {}
+    impl IntoIterator for std::array::IntoIter<i32, 2> {}
+    fn accept(_: impl IntoIterator) {}
+
+    fn retained() {
+        accept([1, 2].into_iter());
+    }
+}
+
 fn main() {}

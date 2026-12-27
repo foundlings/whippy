@@ -204,6 +204,8 @@ pub enum Answer {
     /// Bytes, largest first.
     Sizes(Vec<u64>),
     EnumCast(EnumCastEvidence),
+    /// An unadjusted receiver provides the iterator required by a generic argument.
+    IteratorArgument,
     Unavailable(Reason),
 }
 
@@ -427,6 +429,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::IteratorArgument
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -446,6 +449,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::IteratorArgument
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -465,6 +469,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::IteratorArgument
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -485,6 +490,7 @@ impl Facts {
                 | Answer::Expansion(_)
                 | Answer::Listed(_)
                 | Answer::Holds(_)
+                | Answer::IteratorArgument
                 | Answer::EnumCast(_)
                 | Answer::Sizes(_)
                 | Answer::Unavailable(_),
@@ -497,7 +503,8 @@ impl Facts {
     pub fn sizes(&self, span: Span) -> Option<&[u64]> {
         match self.answer(span, Want::VariantSizes)? {
             Answer::Sizes(found) => Some(found),
-            Answer::EnumCast(_)
+            Answer::IteratorArgument
+            | Answer::EnumCast(_)
             | Answer::Type(_)
             | Answer::Definition(_)
             | Answer::Constant(_)
@@ -531,6 +538,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::IteratorArgument
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -550,6 +558,7 @@ impl Facts {
             | Answer::Holds(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::IteratorArgument
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
