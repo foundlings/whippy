@@ -1,10 +1,10 @@
-//! `clippy::arithmetic_side_effects` for primitive integers in direct runtime code.
+//! `clippy::arithmetic_side_effects` for direct runtime operators.
 use ra_ap_syntax::{
     AstNode, SyntaxKind, SyntaxNode, TextRange,
     ast::{self, ArithOp, BinaryOp, HasAttrs, UnaryOp},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Constant, Facts, Span, Type, Want};
+use whippy_evidence::{Answer, Ask, Constant, Facts, Origin, Span, Type, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::arithmetic_side_effects",
@@ -107,6 +107,31 @@ impl Operation {
         })
     }
 
+    /// Primitive shifts are exempt. Only a resolved overload may report one.
+    #[must_use]
+    pub fn overloaded_shift(node: &SyntaxNode) -> Option<Self> {
+        let bin = ast::BinExpr::cast(node.clone())?;
+        let op = operator(&bin)?;
+        if !matches!(op, ArithOp::Shl | ArithOp::Shr) || covered(node) || in_test_function(node) {
+            return None;
+        }
+        Some(Self {
+            range: node.text_range(),
+            shape: Shape::Binary {
+                op,
+                lhs: span(bin.lhs()?.syntax()),
+                rhs: span(bin.rhs()?.syntax()),
+            },
+        })
+    }
+
+    fn operator_span(&self) -> Span {
+        Span {
+            start: self.range.start().into(),
+            end: self.range.end().into(),
+        }
+    }
+
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
         let spans = match self.shape {
@@ -116,23 +141,44 @@ impl Operation {
         spans
             .into_iter()
             .flat_map(|span| [Want::Type, Want::Constant].map(|want| Ask { span, want }))
+            .chain([Ask {
+                span: self.operator_span(),
+                want: Want::Operator,
+            }])
             .collect()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let overloaded = || {
+            matches!(
+                facts.answer(self.operator_span(), Want::Operator),
+                Some(Answer::Holds(true))
+            )
+        };
         let risky = match self.shape {
             Shape::Binary { op, lhs, rhs } => {
-                let (Some(Type::Integer(left)), Some(Type::Integer(right))) =
-                    (facts.type_of(lhs), facts.type_of(rhs))
-                else {
-                    return None;
-                };
-                left == right && risky(op, facts.constant(lhs)?, facts.constant(rhs)?)
+                let left = facts.type_of(lhs)?;
+                let right = facts.type_of(rhs)?;
+                match (base(left), base(right)) {
+                    (Type::Integer(a), Type::Integer(b))
+                        if a == b && !matches!(op, ArithOp::Shl | ArithOp::Shr) =>
+                    {
+                        let x = facts.constant(lhs)?;
+                        let y = facts.constant(rhs)?;
+                        let borrowed = matches!(left, Type::Reference(_))
+                            || matches!(right, Type::Reference(_));
+                        (borrowed && matches!((x, y), (Constant::Integer(_), Constant::Integer(_))))
+                            || risky(op, x, y)
+                    },
+                    (a, b) => (custom(a) || custom(b)) && overloaded(),
+                }
             },
             Shape::Negation { operand } => {
-                matches!(facts.type_of(operand), Some(Type::Integer(name)) if name.starts_with('i'))
-                    && facts.constant(operand)? == Constant::Runtime
+                let ty = base(facts.type_of(operand)?);
+                (custom(ty) && overloaded())
+                    || (matches!(ty, Type::Integer(name) if name.starts_with('i'))
+                        && facts.constant(operand)? == Constant::Runtime)
             },
         };
         risky.then_some(Candidate {
@@ -141,6 +187,23 @@ impl Operation {
             message: "arithmetic operation that can potentially result in unexpected side-effects",
         })
     }
+}
+
+fn base(mut ty: &Type) -> &Type {
+    while let Type::Reference(inner) = ty {
+        ty = inner;
+    }
+    ty
+}
+
+fn custom(ty: &Type) -> bool {
+    matches!(
+        ty,
+        Type::Adt {
+            origin: Origin::Local | Origin::Dependency,
+            ..
+        }
+    )
 }
 
 /// An unknown value is never reported.

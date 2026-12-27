@@ -65,6 +65,11 @@ fn value(
     let Some(next) = depth.checked_sub(1) else {
         return Ok(Unknown);
     };
+    if let Expr::RefExpr(reference) = expr
+        && let Some(inner) = reference.expr()
+    {
+        return value(sema, &inner, next, reading);
+    }
     if let Expr::ParenExpr(paren) = expr
         && let Some(inner) = paren.expr()
     {

@@ -6,16 +6,18 @@ Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo proje
 
 The scanner joins syntax, package policy and evidence by unit and source range. The worker loads a project per mode and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata and semantic evidence. The scanner applies lint policy on every run. Test on a fresh clone with sh scripts/gate.sh.
 
-The location-only typed control can collapse duplicate sites. The UI comparison rejects any extra Clippy site and guards the 181-site floor. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
+The location-only typed control can collapse duplicate sites. The UI comparison rejects any extra Clippy site and guards the overall floor and the direct arithmetic operator sites. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
 
 Both GitHub repositories are public. The initial main passed scripts/gate.sh from a fresh clone with 88 Rust and 21 Python tests. The ledger and code share only published change evidence. The first new regression in scripts/check-changed-types.py distinguishes unchanged consumers from touched ones and config-only edits from source changes.
 
 Changed mode follows reverse local path dependencies and compares previous Clippy settings through a Git-backed overlay. Run python3 scripts/check-changed-types.py for touched and untouched consumers and configuration-only changes. Name-based type propagation can overselect unrelated enums. Aliased and generated types and constant-only edits need stronger evidence.
 
-The wildcard rule uses resolved enum variants. Run python3 scripts/check-lint.py wildcard_enum_match_arm and python3 scripts/compare-ui.py. The three direct sites match and UI now scores 181 found, 485 missed, zero extra. Guarded catch-alls and more complex patterns remain partial.
+The wildcard rule uses resolved enum variants. Run python3 scripts/check-lint.py wildcard_enum_match_arm and python3 scripts/compare-ui.py. The three direct sites match and the original wildcard comparison reached 181 found, 485 missed, zero extra. Guarded catch-alls and more complex patterns remain partial.
 
 The changed-types control also pins E0063 at a direct initializer in an unchanged dependent and a pending needless_pass_by_value on a plain async function. The struct update and fulfilled synchronous expectation stay quiet. These are partial checks, with no general compiler error recovery or generated item support.
 
 Run scripts/check-cache.py for fresh, reused, provider-edited, damaged and disabled caches. The worker reuses a batch only with matching project, requests and loaded text. Review cold selection costs separately from warm inference savings.
 
 Layout reachability and initializer selection are separate. Only changed record declarations with potentially absent fields trigger new checks in untouched files. Path resolution runs for listed paths and expansions. A cached batch preserves deterministic coverage gaps alongside facts. Worker failures, changed snapshots and incomplete batches are never persisted.
+
+Full parity is tracked in qew epic A. Review proposed terms and claim only a reviewed finishable delivery. For task 046y82vh2 run `python3 scripts/check-lint.py arithmetic_side_effects` and `python3 scripts/compare-ui.py`. Nine direct sites match Clippy. The UI run recovered 75 sites with no lost matches, reaching 256 found, 410 missed and zero extras. The remaining arithmetic misses need separate deliveries for method calls, constants, nested expressions, unusual floats and wrappers. Neither catalog is fully covered.

@@ -1,5 +1,18 @@
 # Plan
 
+## Full parity
+
+Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Compare Clippy and nagz independently. The current selected UI suite measures a subset. Never treat its result as catalog parity. Use only release documentation and original black-box controls for nagz.
+
+- [ ] Pin each complete upstream inventory and expose unsupported entries and conflicting behavior.
+- [ ] Resolve each Clippy UI miss and verify the corresponding negative cases. Keep per-site multiplicity.
+- [ ] Compare nagz lint levels, changed scans and observable CLI behavior on original fixtures.
+- [ ] Check independent projects, spans, fixes, configuration, macro behavior and cold and warm equivalence.
+
+The epic groups review decisions. Individual fixtures may cover multiple lints and each lint may use several evidence sources. Retain those links through per-lint observations and jj evidence. Only require another task when an agreed check depends on it.
+
+## Standalone foundation
+
 - [x] Verify standalone fixtures and the issue mirror. Keep private history local.
 - [x] Follow local path dependents and newly configured restrictions in changed mode. Files, units, dependencies and policies retain their many-to-many links through explicit visits. A directory tree alone loses cross-package use.
 - [x] Compare wildcard enum arms, direct missing fields and pending async expectations against live controls.

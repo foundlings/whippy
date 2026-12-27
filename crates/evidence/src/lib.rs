@@ -61,6 +61,8 @@ pub enum Want {
     SameArms,
     Wildcard,
     MissingFields,
+    /// Whether this operator resolved to a trait method.
+    Operator,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

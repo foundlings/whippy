@@ -4,11 +4,13 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 181 | 485 | 0 |
+| `python3 scripts/compare-ui.py` | 256 | 410 | 0 |
 | `python3 scripts/compare-live.py` | 11 | 6 | 0 |
 | `python3 scripts/check-macros.py` | 23 | 0 | 0 |
 | `python3 scripts/check-resolved.py` | 23 | 0 | 0 |
 | `python3 scripts/check-async-trait.py` | 42 | 0 | 0 |
+
+The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison also requires all 92 primary sites in its direct operator ranges.
 
 UI scores use pinned Clippy stderr for selected names and preserve duplicate primary sites. A synthetic workspace cannot reproduce every auxiliary crate, feature or harness. The live comparison uses the current driver on corpus/control/main.rs. Read comparison.json in the printed directory. Never combine these populations or infer parity from a quiet run.
 

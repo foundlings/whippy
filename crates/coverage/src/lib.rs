@@ -53,7 +53,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
-            gap: "Direct primitive integer locals with simple evaluated constants only. No overloaded operators, references, shifts, method calls, expansions or custom arithmetic allow lists",
+            gap: "Direct primitive integers, borrowed operands and resolved custom operators including shifts. Gaps include nested operations, library wrappers, methods, expansions and configured exemptions",
         },
     },
     Lint {

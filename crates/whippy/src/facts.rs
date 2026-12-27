@@ -83,7 +83,10 @@ impl Extract for File {
                     use whippy_syntax_rules::{
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
-                    operations.extend(whippy_arithmetic_rules::Operation::lower(node));
+                    operations
+                        .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
+                            whippy_arithmetic_rules::Operation::overloaded_shift(node)
+                        }));
                     invocations.extend(whippy_invocation_rules::Invocation::lower(node));
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));

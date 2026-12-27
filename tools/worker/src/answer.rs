@@ -98,6 +98,14 @@ pub fn answer(
         ),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
+        Want::Operator => {
+            if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {
+                Ok(Answer::Holds(sema.resolve_bin_expr(&binary).is_some()))
+            } else {
+                let unary = node::<ast::PrefixExpr>(source, ask.span).ok_or(Reason::NoNode)?;
+                Ok(Answer::Holds(sema.resolve_prefix_expr(&unary).is_some()))
+            }
+        },
         Want::MissingFields => {
             let literal = node::<ast::RecordExpr>(source, ask.span).ok_or(Reason::NoNode)?;
             Ok(Answer::Holds(
