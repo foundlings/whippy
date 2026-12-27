@@ -87,6 +87,16 @@ for name in ("clippy::as_conversions", "clippy::too_many_arguments"):
     counts = result["lints"][name]
     if not counts["found"] or counts["missed"] or counts["false"]:
         raise ValueError(f"UI regression for {name}: {counts}")
+macro_path = "ui-toml/disallowed_macros/disallowed_macros.rs"
+macro_sites = Counter(Site("clippy::disallowed_macros", macro_path, line, column)
+                      for line, column in ((11, 5), (13, 5), (15, 5), (17, 5), (24, 13),
+                                           (26, 5), (28, 9), (30, 12), (32, 5), (34, 13),
+                                           (40, 1), (46, 5), (51, 5), (56, 5)))
+observed = Counter(site for site in right.elements()
+                   if site.path == macro_path and site.lint == "clippy::disallowed_macros")
+if macro_sites - left or observed != macro_sites:
+    raise ValueError(f"macro calls missing {macro_sites - observed}, extra {observed - macro_sites}")
+
 require_ui_score(left, right)
 
 # Pin direct overloads and borrowed integer operands separately from method calls.
