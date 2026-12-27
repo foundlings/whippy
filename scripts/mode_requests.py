@@ -1,0 +1,79 @@
+"""Replay the two-mode control with independent changes to each question list."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+
+def capture(root):
+    # Record the real protocol without adding instrumentation to the scanner.
+    directory = root / "capture"
+    directory.mkdir()
+    scanner = directory / "whippy"
+    shutil.copy2("target/release/whippy", scanner)
+    recorder = directory / "whippy-worker"
+    recorder.write_text("""#!/usr/bin/env python3
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+directory = Path(__file__).parent
+payload = sys.stdin.buffer.read()
+(directory / "input").write_bytes(payload)
+(directory / "args").write_text(json.dumps(sys.argv[1:]))
+subprocess.run(["target/release/whippy-worker", *sys.argv[1:]], input=payload, check=True)
+""")
+    recorder.chmod(0o700)
+    scan = subprocess.run([scanner, root, "--message-format=json"], capture_output=True,
+                          env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
+    if scan.returncode != 1 or len(json.loads(scan.stdout)["diagnostics"]) != 2:
+        raise ValueError((scan.returncode, scan.stderr))
+    graph, normal, test = (directory / "input").read_bytes().splitlines()
+    return json.loads((directory / "args").read_text()), graph, json.loads(normal), json.loads(test)
+
+
+def check_requests(root):
+    args, graph, normal, test = capture(root)
+    if [q["unit"]["mode"] for q in (normal, test)] != ["normal", "test"]:
+        raise ValueError((normal, test))
+    cache = root / "answers"
+    failures = []
+
+    def replay(label, hits, *queries):
+        payload = graph + b"\n" + b"".join(json.dumps(q).encode() + b"\n" for q in queries)
+        replies = []
+        for store in (cache, ""):
+            run = subprocess.run(
+                ["target/release/whippy-worker", *args], input=payload, capture_output=True,
+                check=True, env=dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_TRACE="1",
+                                     WHIPPY_ANSWER_DIR=str(store)))
+            trace = run.stderr.decode()
+            counts = (trace.count("trace semantic cache fingerprint:"),
+                      trace.count("trace semantic cache hit:"))
+            if counts != ((1, hits) if store else (0, 0)):
+                failures.append((label, counts, hits))
+            replies.append([json.loads(line) for line in run.stdout.splitlines()])
+        if replies[0] != replies[1]:
+            raise ValueError((label, replies))
+        for query, reply in zip(queries, replies[0], strict=True):
+            if [fact["ask"] for fact in reply["facts"]] != query["asks"] or not reply["facts"]:
+                raise ValueError((label, query, reply))
+            method = {"normal": "unwrap", "test": "expect"}[query["unit"]["mode"]]
+            if reply["facts"][1]["answer"]["definition"]["method"]["name"] != method:
+                raise ValueError((label, method, reply))
+            if len(query["asks"]) == 3 and reply["facts"][2]["answer"] != {"type": {"integer": "u8"}}:
+                raise ValueError((label, "missing return type", reply))
+        print(label, hits, "expected hits", flush=True)
+
+    replay("cold", 0, normal, test)
+    replay("warm", 2, normal, test)
+    for label, query in (("test", test), ("normal", normal)):
+        query["asks"].append(dict(query["asks"][1], want="type"))
+        replay(label, 1, normal, test)
+    replay("reordered", 0, test, normal)
+    test["targets"]["names"].append("extra_target")
+    replay("shared reach", 0, test, normal)
+    if failures:
+        raise ValueError(failures)

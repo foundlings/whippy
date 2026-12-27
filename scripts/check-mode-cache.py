@@ -7,6 +7,8 @@ import re
 import subprocess
 import tempfile
 
+from mode_requests import check_requests
+
 scratch = Path("scratch")
 scratch.mkdir(exist_ok=True)
 root = Path(tempfile.mkdtemp(dir=scratch, prefix="mode-cache.")).resolve()
@@ -84,3 +86,5 @@ if any(report != cold for report in (warm, replaced_test, damaged_normal, disabl
     failures.append("scan JSON changed across cache states")
 if failures:
     raise ValueError(failures)
+
+check_requests(root)
