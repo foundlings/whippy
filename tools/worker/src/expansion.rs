@@ -20,6 +20,7 @@ struct Walk<'a, 'db> {
     tokens: usize,
     out: Expansion,
     reach: &'a crate::reach::Reach,
+    listed: &'a crate::listed::Listed,
     unwraps: bool,
     place: &'a dyn Fn(ra_ap_vfs::FileId, ra_ap_syntax::TextSize) -> Option<Location>,
 }
@@ -72,7 +73,7 @@ impl Walk<'_, '_> {
             self.skip(&name, Skipped::Unresolved);
             return;
         };
-        let Some((definition, path)) = definition(self.sema, item) else {
+        let Some((definition, path)) = definition(self.sema, item, self.listed) else {
             self.skip(&name, Skipped::Unresolved);
             return;
         };
@@ -221,6 +222,7 @@ impl Walk<'_, '_> {
 fn definition(
     sema: &Semantics<'_, RootDatabase>,
     item: ra_ap_hir::Macro,
+    listed: &crate::listed::Listed,
 ) -> Option<(Definition, String)> {
     let db = sema.db;
     let krate = item.module(db).krate(db);
@@ -234,6 +236,9 @@ fn definition(
         Definition::Macro {
             origin: crate::definition::origin(db, krate),
             path: path.clone(),
+            listed: listed
+                .path_of(db, ModuleDef::Macro(item))
+                .map(str::to_owned),
         },
         path,
     ))
@@ -260,8 +265,12 @@ pub fn irrelevant(context: &Context<'_>, call: &ast::MacroCall) -> bool {
 }
 
 /// The macro an invocation names, without expanding it.
-pub fn named(sema: &Semantics<'_, RootDatabase>, call: &ast::MacroCall) -> Option<Definition> {
-    definition(sema, sema.resolve_macro_call(call)?).map(|(found, _)| found)
+pub fn named(
+    sema: &Semantics<'_, RootDatabase>,
+    call: &ast::MacroCall,
+    listed: &crate::listed::Listed,
+) -> Option<Definition> {
+    definition(sema, sema.resolve_macro_call(call)?, listed).map(|(found, _)| found)
 }
 
 /// Token texts separated by spaces.
@@ -293,6 +302,7 @@ pub fn of(
         sema,
         file: context.file,
         reach: context.reach,
+        listed: context.listed,
         unwraps: context.unwraps,
         place: context.place,
         invocation: span(call.syntax().text_range()),

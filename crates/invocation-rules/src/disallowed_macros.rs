@@ -25,13 +25,12 @@ fn matches(configured: &str, path: &str) -> bool {
 }
 
 fn disallowed(definition: &Definition, settings: &Settings) -> bool {
-    let Definition::Macro { path, .. } = definition else {
+    let Definition::Macro { path, listed, .. } = definition else {
         return false;
     };
-    settings
-        .disallowed_macros
-        .iter()
-        .any(|restriction| matches(&restriction.path, path))
+    settings.disallowed_macros.iter().any(|restriction| {
+        listed.as_ref() == Some(&restriction.path) || matches(&restriction.path, path)
+    })
 }
 
 fn candidate(range: TextRange) -> Candidate {

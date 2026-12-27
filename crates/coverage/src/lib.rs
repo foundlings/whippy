@@ -125,7 +125,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::disallowed_macros",
         status: Status::Partial {
-            gap: "Derive, attribute and procedural macros and re-exported paths are missed",
+            gap: "Function-like macros including resolved standard re-exports and renamed imports. Derives, attributes, procedural expansion and unresolved exports are unchecked",
         },
     },
     Lint {

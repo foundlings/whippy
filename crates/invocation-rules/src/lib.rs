@@ -89,7 +89,7 @@ impl Invocation {
                 .first()
                 .map(|site| &site.definition)
         })?;
-        let Definition::Macro { origin, path } = definition else {
+        let Definition::Macro { origin, path, .. } = definition else {
             return None;
         };
         Some((*origin, path))

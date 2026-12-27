@@ -397,6 +397,7 @@ impl<'a> Active<'a> {
                 .disallowed_methods
                 .iter()
                 .chain(&self.package.settings.disallowed_types)
+                .chain(&self.package.settings.disallowed_macros)
                 .map(|restriction| restriction.path.clone())
                 .collect(),
         }

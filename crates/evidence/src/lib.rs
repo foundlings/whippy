@@ -108,7 +108,7 @@ pub struct Targets {
     pub names: BTreeSet<String>,
     /// Macros whose direct invocation is a finding.
     pub invoked: BTreeSet<String>,
-    /// Paths of functions and types a configuration lists.
+    /// Paths of functions, macros and types a configuration lists.
     #[serde(default)]
     pub listed: BTreeSet<String>,
     /// Methods of the unwrap family that the caller writes.
@@ -292,6 +292,9 @@ pub enum Definition {
     Macro {
         origin: Origin,
         path: String,
+        /// Configured export resolving to the same macro as the canonical path.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        listed: Option<String>,
     },
 }
 

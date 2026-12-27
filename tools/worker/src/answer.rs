@@ -77,7 +77,7 @@ pub fn answer(
             ..Expansion::default()
         })),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
-            Some(call) => crate::expansion::named(sema, &call)
+            Some(call) => crate::expansion::named(sema, &call, context.listed)
                 .map(Answer::Definition)
                 .ok_or(Reason::Unresolved),
             None => definition(sema, source, ask.span),
