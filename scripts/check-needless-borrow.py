@@ -31,3 +31,17 @@ found = Counter((row["line"], row["column"], row["severity"])
 if found != driver:
     raise ValueError({"missed": driver - found, "extra": found - driver})
 print("reference coercions and severity", found.total(), "matched")
+
+tuples = Path("corpus/typed/borrow_tuples.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(tuples) if site.lint == lint)
+if driver != Counter([(11, 25, "warning"), (12, 31, "warning"), (12, 35, "warning"),
+                      (13, 37, "warning"), (24, 31, "error"), (25, 37, "error"),
+                      (25, 41, "error"), (26, 42, "error")]):
+    raise ValueError(driver)
+_, report, _ = scan(tuples, deny_warnings=False)
+found = Counter((row["line"], row["column"], row["severity"])
+                for row in report["diagnostics"] if row["code"] == lint)
+if found != driver:
+    raise ValueError({"missed": driver - found, "extra": found - driver})
+print("tuple field borrows and severity", found.total(), "matched")
