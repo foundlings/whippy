@@ -1,0 +1,1 @@
+disallowed-macros = ["std::vec", "std::cfg", "std::format", "std::matches"]
