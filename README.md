@@ -1,3 +1,56 @@
 # Whippy
 
-Check locked Rust workspaces without compiling their packages. See [coverage](docs/lint-status.md) for gaps. Keep Clippy in the gate.
+Whippy is an Apache-2.0 linter for Rust. It looks for diagnostics you would see from Clippy and rustc **without compiling the project you inspect**. Use it to review a change while another part of the workspace is broken, or to check a project before paying for a full build.
+
+The scanner reads Cargo metadata, configuration, attributes and Rust source. A separate worker uses rust-analyzer libraries to answer questions about types, methods, constants and macros. For example, Whippy distinguishes an Option unwrap from a method named unwrap on your own type.
+
+## Install from source
+
+Use rustup with the pinned stable toolchain. Build both binaries and keep them in the same directory. These commands assume a Unix shell.
+
+```sh
+git clone https://github.com/foundlings/whippy.git
+cd whippy
+cargo build --locked --release -p whippy -p whippy-worker
+mkdir -p "$HOME/.local/bin"
+install -m 755 target/release/whippy target/release/whippy-worker "$HOME/.local/bin/"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## Try it
+
+The inspected Cargo project needs a lockfile and locally available dependencies. Install rust-src for the toolchain selected by the project. Whippy runs Cargo metadata offline. Missing dependencies and broken manifests can prevent setup.
+
+```sh
+demo=$(mktemp -d)
+cargo new --quiet --vcs none --name example "$demo/example"
+cd "$demo/example"
+rustup component add rust-src
+cargo generate-lockfile --offline
+printf '%s\n' '#![deny(clippy::unwrap_used)]' 'pub fn read(x: Option<u8>) -> u8 { x.unwrap() }' > src/lib.rs
+whippy .
+```
+
+Expect a finding on line 2 and exit code 1. Use the same commands in a locked Rust package or workspace. For an existing Git checkout, choose a base commit present locally.
+
+```sh
+whippy . --message-format=json
+whippy . --changed HEAD
+whippy . --base HEAD --evidence --message-format=json
+whippy --lint-status
+```
+
+- `--changed` focuses on modified and untracked Rust files and selected affected consumers. Check the reported gaps for inputs outside that scope.
+- `--base` selects target units containing changes, falling back to full selection for uncertain inputs.
+- `--evidence` shows the worker's answers. `--serve` reads one `scan` line per request and writes JSON lines.
+- Exit codes are 0 for complete and clean, 1 for findings, 2 for setup or usage errors and 3 for incomplete coverage without findings. Read coverage and configuration gaps even on 1.
+
+## Coverage and limits
+
+Whippy checks selected casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
+
+Clippy runs with the compiler. Whippy uses an independent project model and can miss target-specific features, generated code and type information. It does not run build scripts or procedural macros, borrow-check the program or prove it builds. No rule has full parity yet. **Keep running Clippy.**
+
+Cargo may update local caches. Whippy caches resolved metadata under `$XDG_CACHE_HOME/whippy` or `~/.cache/whippy`. Set `WHIPPY_CACHE_DIR` to a directory you control or an empty string to disable disk reuse. Treat metadata as private to your machine.
+
+[Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE) · [Third-party notices](THIRD_PARTY.md)

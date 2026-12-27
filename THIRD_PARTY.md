@@ -29,3 +29,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+# Analysis libraries
+
+Whippy links [rust-analyzer](https://github.com/rust-lang/rust-analyzer) libraries from crates.io under MIT or Apache-2.0. Cargo.lock pins the packages. The worker uses their HIR, project model and macro expansion interfaces.
