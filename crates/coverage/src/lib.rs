@@ -80,10 +80,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Method calls in the source. Macro arguments, definitions and qualified Clone::clone calls are missed",
         },
     },
-    unsupported(
-        "clippy::default_numeric_fallback",
-        "Inference fallback provenance is unavailable",
-    ),
+    Lint {
+        name: "clippy::default_numeric_fallback",
+        status: Status::Partial {
+            gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments. Other inference origins, patterns, generated and macro input literals, and custom targets remain unchecked",
+        },
+    },
     Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
@@ -160,10 +162,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Matches written in the source with textually equal bodies that declare no item. Arms are merged only where the patterns between certainly match other values",
         },
     },
-    unsupported(
-        "clippy::mod_module_files",
-        "Module file naming policy is not applied",
-    ),
+    Lint {
+        name: "clippy::mod_module_files",
+        status: Status::Partial {
+            gap: "Conventional external modules resolving to mod.rs outside tests. Explicit path attributes and inline modules are not reported; unavailable generated modules remain read diagnostics",
+        },
+    },
     Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {

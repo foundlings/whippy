@@ -63,6 +63,7 @@ pub(crate) fn append<'a>(
         }
         let file = &item.source.facts;
         let mut semantic = resolved_candidates(root, item, observations);
+        semantic.extend(module_file(item));
         // One report per place, however many ways reach it.
         let mut seen = std::collections::HashSet::new();
         semantic.retain(|candidate| seen.insert((candidate.lint.name, candidate.range)));
@@ -375,6 +376,34 @@ fn template_casts(
         .collect()
 }
 
+fn module_file(item: &Active<'_>) -> Option<whippy_candidate::Candidate> {
+    use whippy_modules::{ExternalPath, Origin};
+    let package_root = item
+        .visit
+        .target
+        .package
+        .manifest_path
+        .as_std_path()
+        .parent()?;
+    // A shared file outside the package still participates in all other rules.
+    let Ok(package_path) = item.source.physical.strip_prefix(package_root) else {
+        return None;
+    };
+    let module_path_source = match item.source.origin {
+        Origin::Root => whippy_resolved_rules::mod_module_files::ModulePathSource::Root,
+        Origin::External {
+            path: ExternalPath::Conventional,
+            ..
+        } => whippy_resolved_rules::mod_module_files::ModulePathSource::Conventional,
+        Origin::External {
+            path: ExternalPath::Override,
+            ..
+        } => whippy_resolved_rules::mod_module_files::ModulePathSource::Override,
+    };
+    whippy_resolved_rules::mod_module_files::check(package_path, module_path_source)
+        .filter(|candidate| item.enabled(candidate.range, candidate.lint))
+}
+
 fn resolved_candidates(
     root: &Path,
     item: &Active<'_>,
@@ -521,6 +550,11 @@ fn resolved_candidates(
             file.clonings
                 .iter()
                 .filter_map(|cloning| whippy_resolved_rules::clone_on_copy::check(*cloning, facts)),
+        )
+        .chain(
+            file.numeric_fallbacks
+                .iter()
+                .flat_map(|site| site.check(facts)),
         )
         .chain(
             file.map_fallbacks

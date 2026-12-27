@@ -60,6 +60,8 @@ pub enum Want {
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
+    /// Literal spans with proven numeric fallback in an independent context.
+    NumericFallback,
     /// Whether a written core map chain admits a direct fallback.
     MapFallback,
     /// Whether a direct core conversion has identical resolved input and output types.
@@ -146,6 +148,8 @@ pub enum Reason {
     NoNode,
     Unresolved,
     UnknownType,
+    /// The literal's expected type or downstream constraints cannot be ruled out.
+    UnknownNumericOrigin,
     InvalidLiteral,
     /// A field's size could not be computed.
     UnknownLayout,
@@ -184,6 +188,8 @@ pub enum Answer {
     Holds(bool),
     /// Byte offsets in the queried source.
     Offsets(Vec<u32>),
+    /// Verified byte ranges in the queried source.
+    Spans(Vec<Span>),
     /// Bytes, largest first.
     Sizes(Vec<u64>),
     Unavailable(Reason),
@@ -391,6 +397,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
+            | Answer::Spans(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -408,6 +415,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
+            | Answer::Spans(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -425,6 +433,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
+            | Answer::Spans(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -435,7 +444,8 @@ impl Facts {
         match self.answer(span, want) {
             Some(Answer::Offsets(found)) => found,
             Some(
-                Answer::Type(_)
+                Answer::Spans(_)
+                | Answer::Type(_)
                 | Answer::Definition(_)
                 | Answer::Constant(_)
                 | Answer::UnsignedOperands(_)
@@ -463,6 +473,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
+            | Answer::Spans(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -485,6 +496,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
+            | Answer::Spans(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -502,6 +514,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
+            | Answer::Spans(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }

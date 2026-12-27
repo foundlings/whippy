@@ -136,7 +136,7 @@ pub fn check(
         }
         let mut context = match source.origin {
             Origin::Root => Context::default(),
-            Origin::External { parent, range } => contexts
+            Origin::External { parent, range, .. } => contexts
                 .get(&parent.index())
                 .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?
                 .context

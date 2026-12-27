@@ -3,7 +3,7 @@ use ra_ap_cfg::CfgOptions;
 use ra_ap_intern::Symbol;
 use ra_ap_syntax::Edition;
 use whippy_source::{Input, SourceError};
-use super::{ModuleError, Root, Visit, walk};
+use super::{ExternalPath, ModuleError, Origin, Root, Visit, walk};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -91,6 +91,46 @@ fn aliases_and_target_specific_paths_remain_independent() -> TestResult {
             "test:original::child"
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn external_visits_preserve_conventional_and_override_path_sources() -> TestResult {
+    let dir = fixture(&[
+        (
+            "root.rs",
+            "mod conventional; #[path=\"explicit/mod.rs\"] mod explicit;",
+        ),
+        ("conventional/mod.rs", "pub fn f() {}"),
+        ("explicit/mod.rs", "pub fn g() {}"),
+    ])?;
+    let path = dir.path().join("root.rs");
+    let cfg = CfgOptions::default();
+    let visits = walk(&[Root {
+        source: Input {
+            path: &path,
+            edition: Edition::Edition2024,
+        },
+        options: &cfg,
+        target: &(),
+    }]);
+    let Ok([_, conventional, explicit]) = <[_; 3]>::try_from(visits) else {
+        return Err("expected both external modules".into());
+    };
+    assert!(matches!(
+        conventional.result?.origin,
+        Origin::External {
+            path: ExternalPath::Conventional,
+            ..
+        }
+    ));
+    assert!(matches!(
+        explicit.result?.origin,
+        Origin::External {
+            path: ExternalPath::Override,
+            ..
+        }
+    ));
     Ok(())
 }
 
@@ -212,7 +252,7 @@ fn aliases_share_facts_and_retain_distinct_declaration_ranges() -> TestResult {
     assert!(Arc::ptr_eq(&a.facts, &b.facts));
     assert_eq!(a.facts.0, "pub fn f() {}");
     for (source, level) in [(&a, "allow"), (&b, "deny")] {
-        let Origin::External { parent, range } = source.origin else {
+        let Origin::External { parent, range, .. } = source.origin else {
             return Err("missing edge".into());
         };
         assert_eq!(parent.index(), 0);

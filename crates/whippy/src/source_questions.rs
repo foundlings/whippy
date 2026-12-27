@@ -177,6 +177,16 @@ impl<'a> Active<'a> {
                 self.enabled(cloning.range, &whippy_resolved_rules::clone_on_copy::LINT)
             })
             .map(|cloning| whippy_resolved_rules::clone_on_copy::question(*cloning));
+        let numeric_fallbacks = file
+            .numeric_fallbacks
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::default_numeric_fallback::LINT,
+                )
+            })
+            .map(whippy_resolved_rules::default_numeric_fallback::NumericFallback::question);
         let map_fallbacks = file
             .map_fallbacks
             .iter()
@@ -259,6 +269,7 @@ impl<'a> Active<'a> {
             .chain(references)
             .chain(discards)
             .chain(clonings)
+            .chain(numeric_fallbacks)
             .chain(map_fallbacks)
             .chain(identity_conversions)
             .chain(invocations)

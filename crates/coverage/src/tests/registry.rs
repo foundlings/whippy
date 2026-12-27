@@ -40,6 +40,7 @@ fn every_workspace_lint_and_log_family_has_an_unambiguous_status()
             "clippy::needless_lifetimes",
             "clippy::needless_update",
             "clippy::large_enum_variant",
+            "clippy::mod_module_files",
             "clippy::disallowed_methods",
             "clippy::disallowed_macros",
             "clippy::disallowed_types",
