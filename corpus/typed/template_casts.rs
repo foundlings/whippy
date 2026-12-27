@@ -48,3 +48,20 @@ fn substituted() {
     let _ = operand!(2.25_f64);
     let _ = operand!(1_u8);
 }
+
+macro_rules! allowed_statement {
+    () => {{
+        #[allow(clippy::cast_possible_truncation)]
+        let _ = 3.25_f64 as f32;
+    }};
+}
+macro_rules! allowed_nested_statement {
+    () => {{
+        #[allow(clippy::cast_possible_truncation)]
+        let _ = narrow!();
+    }};
+}
+fn generated_scopes() {
+    allowed_statement!();
+    allowed_nested_statement!();
+}
