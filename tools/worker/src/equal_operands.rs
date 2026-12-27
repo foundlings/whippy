@@ -1,7 +1,7 @@
 use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
-    SourceFile,
+    AstNode, SourceFile,
     ast::{self, ArithOp, BinaryOp, Expr},
 };
 use whippy_evidence::{Answer, Reason, Span};
@@ -22,6 +22,15 @@ pub fn of(
     span: Span,
 ) -> Result<Answer, Reason> {
     let expression = crate::answer::node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
+    if expression
+        .syntax()
+        .ancestors()
+        .filter_map(ast::Fn::cast)
+        .filter_map(|function| sema.to_fn_def(&function))
+        .any(|function| function.is_test(sema.db))
+    {
+        return Ok(Answer::Holds(false));
+    }
     let lhs = path(expression.lhs().ok_or(Reason::NoNode)?)?;
     let rhs = path(expression.rhs().ok_or(Reason::NoNode)?)?;
     let left = sema
