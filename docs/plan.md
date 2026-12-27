@@ -43,6 +43,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check conversions into sole IntoIterator bounds with `python3 scripts/check-iterator-arguments.py`.
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
+- [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
 
 ## Remaining limits
 

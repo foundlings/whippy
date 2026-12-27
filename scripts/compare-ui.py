@@ -1,7 +1,7 @@
 """Compare Whippy's primary lint locations against the pinned Clippy UI output.
 
 The retained baseline protects previously matched primary locations.
-From the repo root, build both binaries
+From the repo root, run `python3 scripts/ui_workspace.py fetch` once, build both binaries
 with `cargo build --offline --release -j 2 -p whippy -p whippy-worker`
 and run `python3 scripts/compare-ui.py`. To propose an update, run
 `python3 scripts/compare-ui.py --write-baseline scratch/ui-matches.json`.
@@ -16,10 +16,11 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 from oracle import Site, compare, observations, require_ui_score, write_ui_baseline
 from ui_cases import read_cases
-from ui_workspace import prepare
+from ui_workspace import check_output, prepare
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--write-baseline", type=Path, metavar="NEW_FILE",
@@ -36,9 +37,13 @@ if control not in cases:
 folder = Path(tempfile.mkdtemp(prefix="ui.", dir="scratch"))
 print(folder, flush=True)
 prepare(folder)
-subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=folder, check=True)
-run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
-                     stdout=subprocess.PIPE, check=False)
+with tempfile.TemporaryDirectory(dir="scratch") as output:
+    # Metadata may restore already-built dependency libraries from the local cache.
+    start = time.time_ns()
+    run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
+                         env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
+                         stdout=subprocess.PIPE, check=False)
+    check_output(folder, Path(output), start)
 (folder / "report.json").write_bytes(run.stdout)
 report = json.loads(run.stdout)
 actual = observations(report)

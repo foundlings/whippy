@@ -1,10 +1,24 @@
-"""Create a disposable, dependency-free syntax workspace for upstream fixtures."""
+"""Create a disposable locked workspace for upstream fixtures."""
 from collections import defaultdict
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
+import tempfile
 
 from ui_cases import ROOT
+
+
+DEPENDENCIES = {
+    "ui-toml/toml_disallowed_methods": [
+        'futures = "=0.3.34"', 'regex = "=1.13.2"',
+    ],
+    "ui-toml/toml_disallowed_types": [
+        'proc-macro2 = "=1.0.109"', 'quote = "=1.0.47"',
+        'syn = { version = "=2.0.119", features = ["full"] }',
+    ],
+}
 
 
 def prepare(root):
@@ -30,6 +44,30 @@ def prepare(root):
             manifest.extend(["", "[[test]]" if harness else "[[bin]]",
                              f'name = "{path.stem}"', f'path = "{path.name}"',
                              "test = true" if harness else "test = false"])
+        if directory in DEPENDENCIES:
+            manifest.extend(["", "[dependencies]", *DEPENDENCIES[directory]])
         (root / directory / "Cargo.toml").write_text("\n".join(manifest) + "\n")
     (root / "Cargo.toml").write_text(
         '[workspace]\nresolver = "3"\nmembers = ' + json.dumps(sorted(members)) + "\n")
+    shutil.copyfile("corpus/control/ui-Cargo.lock", root / "Cargo.lock")
+
+
+def check_output(root, output, start):
+    """Cargo metadata can restore cached dependencies with their original timestamps."""
+    created = [path for path in output.rglob("*")
+               if path.suffix in {".rlib", ".rmeta"} and path.stat().st_mtime_ns >= start]
+    if created or (root / "target").exists():
+        raise ValueError(("unexpected UI build output", created))
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["fetch"], help="populate the Cargo cache for offline tests")
+    parser.parse_args()
+    Path("scratch").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir="scratch") as directory:
+        prepare(Path(directory))
+        subprocess.run(["cargo", "fetch", "--locked"], cwd=directory, check=True,
+                       env=dict(os.environ, CARGO_TARGET_DIR=str(Path(directory).resolve() / "metadata-output")))
