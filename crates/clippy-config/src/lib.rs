@@ -26,6 +26,7 @@ pub enum Error {
 #[derive(Default)]
 pub struct Search {
     directory: Option<PathBuf>,
+    overlay: HashMap<PathBuf, Option<String>>,
     known: HashMap<PathBuf, Arc<Settings>>,
 }
 
@@ -34,8 +35,17 @@ impl Search {
     pub fn new(directory: Option<PathBuf>) -> Self {
         Self {
             directory,
+            overlay: HashMap::new(),
             known: HashMap::new(),
         }
+    }
+
+    /// Replace changed files with their base contents. None means absent at the base.
+    #[must_use]
+    pub fn with_base(mut self, overlay: HashMap<PathBuf, Option<String>>) -> Self {
+        self.overlay = overlay;
+        self.known.clear();
+        self
     }
 
     pub fn load(&mut self, package: &Path) -> Result<Arc<Settings>, Error> {
@@ -50,7 +60,7 @@ impl Search {
                 break Arc::clone(cached);
             }
             seen.push(dir);
-            if let Some(found) = in_directory(dir)? {
+            if let Some(found) = in_directory(dir, &self.overlay)? {
                 break Arc::new(found);
             }
         };
@@ -62,9 +72,18 @@ impl Search {
     }
 }
 
-fn in_directory(directory: &Path) -> Result<Option<Settings>, Error> {
+fn in_directory(
+    directory: &Path,
+    overlay: &HashMap<PathBuf, Option<String>>,
+) -> Result<Option<Settings>, Error> {
     for filename in [".clippy.toml", "clippy.toml"] {
         let path = directory.join(filename);
+        if let Some(base) = overlay.get(&path) {
+            let Some(text) = base else { continue };
+            return toml::from_str(text)
+                .map(Some)
+                .map_err(|source| Error::Parse { path, source });
+        }
         match fs::symlink_metadata(&path) {
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => continue,
             Err(source) => return Err(Error::Read { path, source }),

@@ -165,6 +165,47 @@ fn rust(path: &Path) -> bool {
 }
 
 impl Changes {
+    pub fn base_configs(&self, root: &Path) -> Result<Option<whippy_clippy_config::Search>, Error> {
+        let mut overlay = std::collections::HashMap::new();
+        for file in self.paths.iter().filter(|p| {
+            matches!(
+                p.file_name().and_then(|n| n.to_str()),
+                Some("clippy.toml" | ".clippy.toml")
+            )
+        }) {
+            let Some(relative) = file.strip_prefix(root).ok().and_then(Path::to_str) else {
+                continue;
+            };
+            let tracked = git(
+                root,
+                "ls-tree",
+                &[
+                    "-z",
+                    "--name-only",
+                    &self.commit,
+                    "--",
+                    &format!(":(literal){relative}"),
+                ],
+            )?;
+            let original = if tracked.is_empty() {
+                None
+            } else {
+                Some(git(
+                    root,
+                    "show",
+                    &[&format!("{}:./{relative}", self.commit)],
+                )?)
+            };
+            overlay.insert(file.clone(), original);
+        }
+        Ok((!overlay.is_empty()).then(|| {
+            whippy_clippy_config::Search::new(
+                std::env::var_os("CLIPPY_CONF_DIR").map(PathBuf::from),
+            )
+            .with_base(overlay)
+        }))
+    }
+
     /// Changed Rust sources that still exist.
     fn sources(&self) -> impl Iterator<Item = &PathBuf> {
         self.paths

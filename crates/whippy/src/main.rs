@@ -1,3 +1,4 @@
+mod impact;
 mod facts;
 mod changes;
 mod methods;
@@ -91,6 +92,10 @@ fn scan(
         })
         .collect::<Vec<_>>();
     let mut diagnostics = Vec::new();
+    let base_config = match (&against, &changes) {
+        (Against::Files(_), Some(edit)) => edit.base_configs(&workspace.root)?,
+        _ => None,
+    };
     let owners = changes
         .as_ref()
         .filter(|_| matches!(against, Against::Files(_)))
@@ -99,7 +104,11 @@ fn scan(
                 .iter()
                 .map(|unit| unit.package.manifest_path.as_std_path())
                 .collect::<Vec<_>>();
-            changes.owners(&manifests)
+            if base_config.is_some() {
+                (0..units.len()).collect()
+            } else {
+                impact::consumers(&units, &changes.owners(&manifests))
+            }
         });
     let mut visits = if let Some(indices) = owners.as_ref().or(restricted) {
         let subset = roots
@@ -176,7 +185,7 @@ fn scan(
             configuration_gaps: gaps,
         });
     };
-    let mut policies = policy::load(&workspace)?;
+    let mut policies = policy::load(&workspace, base_config)?;
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
         &workspace.root,

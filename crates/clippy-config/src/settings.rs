@@ -51,7 +51,7 @@ impl Default for Settings {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(from = "Entry")]
 pub struct Restriction {
     pub path: String,
@@ -93,6 +93,26 @@ impl From<Entry> for Restriction {
                 replacement,
                 allow_invalid,
             },
+        }
+    }
+}
+
+impl Settings {
+    /// Only new restrictions can make an unchanged site newly reportable.
+    #[must_use]
+    pub fn additions(&self, base: &Self) -> Self {
+        fn added(current: &[Restriction], previous: &[Restriction]) -> Vec<Restriction> {
+            current
+                .iter()
+                .filter(|entry| !previous.iter().any(|old| old.path == entry.path))
+                .cloned()
+                .collect()
+        }
+        Self {
+            disallowed_methods: added(&self.disallowed_methods, &base.disallowed_methods),
+            disallowed_types: added(&self.disallowed_types, &base.disallowed_types),
+            disallowed_macros: added(&self.disallowed_macros, &base.disallowed_macros),
+            ..Self::default()
         }
     }
 }

@@ -24,8 +24,8 @@ struct Active<'a> {
 /// its children.
 enum Checked {
     Whole,
-    /// Only the enum sizes: these hold a type that a changed file declares.
-    Enums(Vec<TextRange>),
+    /// Only affected enum layouts and newly configured restrictions.
+    Affected(Vec<TextRange>),
     Nothing,
 }
 
@@ -83,15 +83,61 @@ impl Active<'_> {
             })
     }
 
+    fn references<'s>(
+        &'s self,
+        settings: &'s whippy_clippy_config::settings::Settings,
+    ) -> impl Iterator<Item = Ask> + 's {
+        let file = &self.source.facts;
+        let spellings = whippy_resolved_rules::Spellings::new(
+            settings
+                .disallowed_methods
+                .iter()
+                .chain(&settings.disallowed_types),
+            &file.renames,
+        );
+        file.references
+            .iter()
+            .filter(move |reference| {
+                spellings.could_name(reference)
+                    && (self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::disallowed_methods::LINT,
+                    ) || self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::disallowed_types::LINT,
+                    ))
+            })
+            .map(whippy_resolved_rules::Reference::ask)
+    }
+
     /// What the rules enabled here need to know. Observation asks everything.
     fn asks(&self, mode: crate::methods::Mode) -> Vec<Ask> {
         match &self.checked {
             Checked::Whole => {},
-            Checked::Enums(held) => {
-                return self
+            Checked::Affected(held) => {
+                let mut questions = self
                     .sizes(held)
                     .map(whippy_resolved_rules::large_enum_variant::question)
-                    .collect();
+                    .collect::<Vec<_>>();
+                if let Some(settings) = &self.package.added {
+                    questions.extend(self.references(settings));
+                    if !settings.disallowed_macros.is_empty() {
+                        questions.extend(
+                            self.source
+                                .facts
+                                .invocations
+                                .iter()
+                                .filter(|inv| {
+                                    self.enabled(
+                                        inv.range,
+                                        &whippy_invocation_rules::disallowed_macros::LINT,
+                                    )
+                                })
+                                .map(|inv| inv.ask(true)),
+                        );
+                    }
+                }
+                return questions;
             },
             Checked::Nothing => return Vec::new(),
         }
@@ -137,27 +183,7 @@ impl Active<'_> {
             (inside || named).then(|| invocation.ask(inside))
         });
         let settings = &self.package.settings;
-        let spellings = whippy_resolved_rules::Spellings::new(
-            settings
-                .disallowed_methods
-                .iter()
-                .chain(&settings.disallowed_types),
-            &file.renames,
-        );
-        let references = file
-            .references
-            .iter()
-            .filter(|reference| {
-                spellings.could_name(reference)
-                    && (self.enabled(
-                        reference.range,
-                        &whippy_resolved_rules::disallowed_methods::LINT,
-                    ) || self.enabled(
-                        reference.range,
-                        &whippy_resolved_rules::disallowed_types::LINT,
-                    ))
-            })
-            .map(whippy_resolved_rules::Reference::ask);
+        let references = self.references(settings);
         let discards = file
             .discards
             .iter()
@@ -335,7 +361,7 @@ pub fn check(
                 package,
                 context,
                 excluded,
-                checked: checked(source, selection, &grown),
+                checked: checked(source, selection, &grown, package),
             },
         );
     }
@@ -363,8 +389,8 @@ pub fn check(
     for item in contexts.values() {
         match &item.checked {
             Checked::Whole => {},
-            Checked::Enums(held) => {
-                for candidate in grown_enums(root, item, held, &observations) {
+            Checked::Affected(held) => {
+                for candidate in affected_candidates(root, item, held, &observations) {
                     emit(
                         root,
                         item,
@@ -476,19 +502,20 @@ fn checked(
     source: &whippy_modules::Occurrence<File>,
     selection: &crate::changes::Selection<'_>,
     grown: &BTreeSet<&str>,
+    package: &policy::Package,
 ) -> Checked {
     if selection.checks(source.physical.as_ref()) {
         return Checked::Whole;
     }
     let held = crate::held_types::enumerations(declared(&source.facts), grown);
-    if held.is_empty() {
+    if held.is_empty() && package.added.is_none() {
         Checked::Nothing
     } else {
-        Checked::Enums(held)
+        Checked::Affected(held)
     }
 }
 
-fn grown_enums(
+fn affected_candidates(
     root: &Path,
     item: &Active<'_>,
     held: &[TextRange],
@@ -503,15 +530,32 @@ fn grown_enums(
     else {
         return Vec::new();
     };
-    item.sizes(held)
-        .filter_map(|site| {
-            whippy_resolved_rules::large_enum_variant::check(
-                site,
-                facts,
-                item.package.settings.enum_variant_size_threshold,
-            )
-        })
-        .collect()
+    let mut result = Vec::new();
+    if let Some(settings) = &item.package.added {
+        for reference in &item.source.facts.references {
+            result.extend(whippy_resolved_rules::disallowed_methods::check(
+                reference, facts, settings,
+            ));
+            result.extend(whippy_resolved_rules::disallowed_types::check(
+                reference, facts, settings,
+            ));
+        }
+        for call in &item.source.facts.invocations {
+            result.extend(whippy_invocation_rules::disallowed_macros::check(
+                call, facts, settings,
+            ));
+        }
+        let mut seen = std::collections::HashSet::new();
+        result.retain(|c| item.includes(c.range) && seen.insert((c.lint.name, c.range)));
+    }
+    result.extend(item.sizes(held).filter_map(|site| {
+        whippy_resolved_rules::large_enum_variant::check(
+            site,
+            facts,
+            item.package.settings.enum_variant_size_threshold,
+        )
+    }));
+    result
 }
 
 #[derive(PartialEq, Eq, Hash)]

@@ -66,6 +66,7 @@ fn read(path: &Path) -> Result<String, SetupError> {
 
 pub struct Package {
     pub levels: whippy_levels::Levels,
+    pub added: Option<Box<whippy_clippy_config::settings::Settings>>,
     pub settings: std::sync::Arc<whippy_clippy_config::settings::Settings>,
 }
 
@@ -73,7 +74,7 @@ pub struct Policies<'a> {
     pub packages: HashMap<&'a Path, Package>,
     pub gaps: BTreeSet<Gap>,
 }
-pub fn load(workspace: &Resolution) -> Result<Policies<'_>, SetupError> {
+pub fn load(workspace: &Resolution, mut base: Option<Search>) -> Result<Policies<'_>, SetupError> {
     let mut packages = HashMap::new();
     let manifest = workspace.root.join("Cargo.toml");
     let shared =
@@ -105,7 +106,26 @@ pub fn load(workspace: &Resolution) -> Result<Policies<'_>, SetupError> {
                 option: option.to_owned(),
             });
         }
-        packages.insert(path, Package { levels, settings });
+        let added = if let Some(old) = &mut base {
+            let previous = old
+                .load(package)
+                .map_err(|source| SetupError::ClippyConfig(Box::new(source)))?;
+            let delta = settings.additions(&previous);
+            (!delta.disallowed_methods.is_empty()
+                || !delta.disallowed_types.is_empty()
+                || !delta.disallowed_macros.is_empty())
+            .then(|| Box::new(delta))
+        } else {
+            None
+        };
+        packages.insert(
+            path,
+            Package {
+                levels,
+                settings,
+                added,
+            },
+        );
     }
     Ok(Policies { packages, gaps })
 }
