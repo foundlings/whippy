@@ -3,10 +3,11 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
-from oracle import Site
+from oracle import Site, observations
 
 
 def reference(path):
@@ -39,3 +40,31 @@ def reference(path):
     if bool(run.returncode) != bool(sites):
         raise ValueError("driver status inconsistent with diagnostics")
     return sites
+
+
+def scan(source):
+    folder = Path(tempfile.mkdtemp(prefix="live.", dir="scratch"))
+    print(folder, flush=True)
+    shutil.copyfile(source, folder / source.name)
+    (folder / "Cargo.toml").write_text(f"""
+[workspace]
+[package]
+name = "live"
+edition = "2024"
+version = "0.1.0"
+[[bin]]
+name = "live"
+path = "{source.name}"
+test = false
+[lints.rust]
+warnings = "deny"
+""")
+    subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=folder, check=True)
+    run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
+                         stdout=subprocess.PIPE, check=False)
+    (folder / "report.json").write_bytes(run.stdout)
+    report = json.loads(run.stdout)
+    actual = observations(report)
+    if run.returncode != {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]:
+        raise ValueError("exit mismatch")
+    return folder, report, actual
