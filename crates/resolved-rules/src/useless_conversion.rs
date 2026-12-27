@@ -28,16 +28,28 @@ pub struct Conversion {
 impl Conversion {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let form = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-            let form = match call.name_ref()?.text() {
-                "into" => Form::Value,
-                "into_iter" => Form::Iterator,
+        let (form, range) = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+            let mut arguments = call.arg_list()?.args();
+            match call.name_ref()?.text() {
+                "into" if arguments.next().is_none() => (Form::Value, code_range(node)),
+                "into_iter" if arguments.next().is_none() => (Form::Iterator, code_range(node)),
+                "map" | "map_err" | "map_break" | "map_continue" => {
+                    let mut argument = arguments.next()?;
+                    while let ast::Expr::ParenExpr(group) = argument {
+                        argument = group.expr()?;
+                    }
+                    let ast::Expr::PathExpr(function) = argument else {
+                        return None;
+                    };
+                    let name = function.path()?.segment()?.name_ref()?;
+                    if !matches!(name.text(), "from" | "into") || arguments.next().is_some() {
+                        return None;
+                    }
+                    let start = call.dot_token()?.text_range().start();
+                    (Form::Value, TextRange::new(start, node.text_range().end()))
+                },
                 _ => return None,
-            };
-            if call.arg_list()?.args().next().is_some() {
-                return None;
             }
-            form
         } else {
             let call = ast::CallExpr::cast(node.clone())?;
             let ast::Expr::PathExpr(callee) = call.expr()? else {
@@ -56,10 +68,10 @@ impl Conversion {
             {
                 return None;
             }
-            Form::Value
+            (Form::Value, code_range(node))
         };
         Some(Self {
-            range: code_range(node),
+            range,
             expression: node.text_range(),
             form,
         })

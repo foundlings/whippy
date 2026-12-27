@@ -1,9 +1,12 @@
 //! An identity conversion is a core trait call between two fully inferred types.
-use crate::{answer::node, definition::builtin_trait_method};
-use ra_ap_hir::{AsAssocItem, ModuleDef, PathResolution, Semantics};
+use crate::{
+    answer::node,
+    definition::{self, builtin_trait_method},
+};
+use ra_ap_hir::{AsAssocItem, CallableKind, Function, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, Definition, Origin, Owner, Reason, Span};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
 
@@ -55,8 +58,69 @@ fn equal_types(
     Ok(Answer::Holds(output == input))
 }
 
+fn core_conversion(sema: &Sema<'_>, function: Function) -> bool {
+    let owner = match function.name(sema.db).as_str() {
+        "into" => "convert::Into",
+        "from" => "convert::From",
+        _ => return false,
+    };
+    builtin_trait_method(sema.db, function, owner)
+}
+
+fn mapping(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<Answer, Reason> {
+    let method = call.name_ref().ok_or(Reason::NoNode)?;
+    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let mut argument = arguments.next().ok_or(Reason::NoNode)?;
+    while let ast::Expr::ParenExpr(group) = argument {
+        argument = group.expr().ok_or(Reason::NoNode)?;
+    }
+    if !matches!(argument, ast::Expr::PathExpr(_)) || arguments.next().is_some() {
+        return Ok(Answer::Holds(false));
+    }
+    let owner = match method.text() {
+        "map" | "map_err" => "result::Result",
+        "map_break" | "map_continue" => "ops::control_flow::ControlFlow",
+        _ => return Ok(Answer::Holds(false)),
+    };
+    let function = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    let standard_map = matches!(
+        definition::method(sema, call),
+        Some(Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, .. })
+            if path == owner
+    ) || (method.text() == "map"
+        && builtin_trait_method(sema.db, function, "iter::traits::iterator::Iterator"));
+    if !standard_map {
+        return Ok(Answer::Holds(false));
+    }
+    let callable = sema
+        .resolve_expr_as_callable(&argument)
+        .ok_or(Reason::Unresolved)?;
+    let CallableKind::Function(conversion) = callable.kind() else {
+        return Ok(Answer::Holds(false));
+    };
+    if !core_conversion(sema, conversion) {
+        return Ok(Answer::Holds(false));
+    }
+    let parameters = callable.params(sema.db);
+    let [parameter] = parameters.as_slice() else {
+        return Ok(Answer::Holds(false));
+    };
+    let input = parameter.ty();
+    let output = callable.return_type(sema.db);
+    if input.contains_unknown() || output.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Holds(*input == output))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     if let Some(call) = node::<ast::MethodCallExpr>(source, span) {
+        if matches!(
+            call.name_ref().ok_or(Reason::NoNode)?.text(),
+            "map" | "map_err" | "map_break" | "map_continue"
+        ) {
+            return mapping(sema, &call);
+        }
         let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
         if function.name(sema.db).as_str() != "into"
             || !builtin_trait_method(sema.db, function, "convert::Into")

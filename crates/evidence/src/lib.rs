@@ -70,7 +70,7 @@ pub enum Want {
     AssertionDivisions,
     /// Whether a written core map chain admits a direct fallback.
     MapFallback,
-    /// Whether a direct core conversion has identical resolved input and output types.
+    /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
     IteratorIdentity,

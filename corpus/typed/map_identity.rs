@@ -74,3 +74,8 @@ macro_rules! generated {
 fn main() {
     let _: Result<u16, ()> = generated!(Ok(0_u16));
 }
+
+#[allow(clippy::double_parens)]
+fn grouped(input: Result<&u16, ()>) {
+    let _: Result<&u16, ()> = input.map((<&u16 as Into<&u16>>::into));
+}
