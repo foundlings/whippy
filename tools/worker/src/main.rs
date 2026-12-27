@@ -6,6 +6,7 @@ mod equal_operands;
 mod assertion_division;
 mod constant;
 mod consumption;
+mod value_bounds;
 mod variants;
 mod candidate;
 mod cast_limits;

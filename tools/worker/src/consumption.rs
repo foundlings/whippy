@@ -1,14 +1,11 @@
 //! Whether a by-value parameter is ever given away, or only read through.
 //!
 //! Every use not recognised as a borrow counts as consuming, so doubt is silence.
-use ra_ap_hir::{
-    GenericDef, LangItem, Local, ModuleDef, Mutability, PathResolution, Semantics, Trait, Type,
-    TypeParam,
-};
+use ra_ap_hir::{Local, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SyntaxKind, SyntaxNode, SyntaxToken,
-    ast::{self, BinaryOp, Expr, HasName, HasTypeBounds, UnaryOp},
+    ast::{self, BinaryOp, Expr, HasName, UnaryOp},
 };
 use whippy_evidence::{Answer, Reason, Span};
 use crate::answer::node;
@@ -199,69 +196,6 @@ fn harmless(sema: &Sema<'_>, token: SyntaxToken, local: Local<'_>, body: &Syntax
     })
 }
 
-/// Callers can already lend a value if its reference satisfies every
-/// meaningful bound. Sized alone places no such restriction on the caller.
-fn exempt_generic<'db>(
-    sema: &Sema<'db>,
-    ty: &Type<'db>,
-    parameter: TypeParam,
-) -> Result<bool, Reason> {
-    let db = sema.db;
-    let Some(ast::TypeOrConstParam::Type(written)) = sema
-        .source(parameter.merge())
-        .and_then(|source| source.value.left())
-    else {
-        return Ok(true);
-    };
-    let sized = Trait::lang(db, parameter.module(db).krate(db), LangItem::Sized)
-        .ok_or(Reason::Unresolved)?;
-    let mut requirements = Vec::new();
-    for bound in written
-        .type_bound_list()
-        .into_iter()
-        .flat_map(|list| list.bounds())
-    {
-        let Some(ast::Type::PathType(path)) = bound.ty() else {
-            return Ok(true);
-        };
-        let Some(PathResolution::Def(ModuleDef::Trait(required))) =
-            sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
-        else {
-            return Err(Reason::Unresolved);
-        };
-        if required == sized {
-            continue;
-        }
-        if path
-            .syntax()
-            .descendants()
-            .any(|node| ast::GenericArgList::can_cast(node.kind()))
-            || required.type_or_const_param_count(db, false) != 0
-            || !GenericDef::Trait(required).lifetime_params(db).is_empty()
-            || required.is_auto(db)
-        {
-            return Ok(true);
-        }
-        requirements.push(required);
-    }
-    // Other obligations, including separate where predicates, need their
-    // substitutions checked before we can draw a conclusion.
-    if parameter
-        .trait_bounds(db)
-        .iter()
-        .any(|item| *item != sized && !requirements.contains(item))
-    {
-        return Ok(true);
-    }
-    if requirements.is_empty() {
-        return Ok(false);
-    }
-    let reference = ty.add_reference(db, Mutability::Shared);
-    Ok(requirements
-        .into_iter()
-        .all(|required| reference.impls_trait(db, required, &[])))
-}
-
 pub fn needless(sema: &Sema<'_>, source: &ast::SourceFile, span: Span) -> Result<Answer, Reason> {
     let binding = node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
     let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
@@ -269,17 +203,10 @@ pub fn needless(sema: &Sema<'_>, source: &ast::SourceFile, span: Span) -> Result
     if ty.is_unknown() {
         return Err(Reason::UnknownType);
     }
-    if local.is_mut(sema.db)
-        || ty.is_copy(sema.db)
-        || ty.is_reference()
-        || ty.is_raw_ptr()
-        || ty.as_impl_traits(sema.db).is_some()
-    {
+    if local.is_mut(sema.db) || ty.is_copy(sema.db) || ty.is_reference() || ty.is_raw_ptr() {
         return Ok(Answer::Holds(false));
     }
-    if let Some(parameter) = ty.as_type_param(sema.db)
-        && exempt_generic(sema, &ty, parameter)?
-    {
+    if crate::value_bounds::exempt(sema, &ty, &binding)? {
         return Ok(Answer::Holds(false));
     }
     let name = binding.name().ok_or(Reason::NoNode)?;
