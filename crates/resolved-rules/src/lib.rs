@@ -16,6 +16,7 @@ pub mod clone_on_copy;
 pub mod redundant_closure;
 pub mod redundant_closure_for_method_calls;
 pub mod needless_borrow;
+pub mod needless_update;
 pub mod default_numeric_fallback;
 pub mod map_unwrap_or;
 pub mod useless_conversion;

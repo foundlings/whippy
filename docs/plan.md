@@ -44,6 +44,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
+- [x] Check complete struct updates against resolved fields with `python3 scripts/check-record-updates.py`.
 - [x] Resolve concrete arguments in inline bounds and verify standard trait exemptions with `python3 scripts/check-generic-by-value.py`.
 - [x] Check named generic parameters and shared reference blanket implementations with `python3 scripts/check-generic-by-value.py`.
 - [x] Check mutable union projections and verify inner borrow removals with `python3 scripts/check-borrow-receivers.py`.

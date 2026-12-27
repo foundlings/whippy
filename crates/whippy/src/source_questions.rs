@@ -317,6 +317,14 @@ impl<'a> Active<'a> {
                     })
                     .map(whippy_resolved_rules::indexing_slicing::Access::ask),
             )
+            .chain(
+                file.updates
+                    .iter()
+                    .filter(|site| {
+                        self.enabled(site.range, &whippy_resolved_rules::needless_update::LINT)
+                    })
+                    .map(whippy_resolved_rules::needless_update::Update::question),
+            )
             .chain(enumerations)
             .chain(computing)
             .chain(matches)

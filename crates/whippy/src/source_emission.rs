@@ -609,6 +609,7 @@ fn resolved_candidates(
                     whippy_resolved_rules::out_of_bounds_indexing::check(site, facts)
                 }),
         )
+        .chain(file.updates.iter().filter_map(|site| site.check(facts)))
         .chain(file.enumerations.iter().filter_map(|site| {
             whippy_resolved_rules::large_enum_variant::check(
                 *site,

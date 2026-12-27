@@ -28,6 +28,7 @@ pub struct File {
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
+    pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub computing: Vec<whippy_resolved_rules::Computing>,
@@ -69,6 +70,7 @@ impl Extract for File {
         let mut map_fallbacks = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut by_value = Vec::new();
+        let mut updates = Vec::new();
         let mut records = Vec::new();
         let mut matches = Vec::new();
         let mut computing = Vec::new();
@@ -149,6 +151,7 @@ impl Extract for File {
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
+                    updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
                     records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
                     computing.extend(whippy_resolved_rules::Computing::lower(node));
@@ -200,6 +203,7 @@ impl Extract for File {
             map_fallbacks,
             identity_conversions,
             by_value,
+            updates,
             records,
             matches,
             computing,

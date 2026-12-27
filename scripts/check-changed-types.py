@@ -125,30 +125,34 @@ git("add", "inner", "outer", "clippy.toml")
 base = git("commit-tree", git("write-tree"), "-m", "before field")
 
 
-def check_site(label, code, line, column, exit_code):
+def check_sites(label, expected, exit_code):
     reference = subprocess.run(["cargo", "clippy", "--offline", "--workspace",
                                 "--message-format=json", "--target-dir", "target"],
                                cwd=root, stdout=subprocess.PIPE)
-    sites = [(span["file_name"], span["line_start"], span["column_start"])
+    sites = [(code, span["file_name"], span["line_start"], span["column_start"])
              for record in reference.stdout.splitlines()
              if (msg := json.loads(record).get("message"))
-             and (msg.get("code") or {}).get("code") == code
+             and (code := (msg.get("code") or {}).get("code")) in {row[0] for row in expected}
              for span in msg["spans"] if span["is_primary"]]
-    if reference.returncode != exit_code or sites != [("outer/src/lib.rs", line, column)]:
-        raise ValueError((code, sites))
-    verify(label, [(code, "outer/src/lib.rs", line)])
-    if [d["column"] for d in json.loads((root / f"{label}.json").read_text())["diagnostics"]] != [column]:
-        failures.append((label, column))
+    wanted = [(code, "outer/src/lib.rs", line, column) for code, line, column in expected]
+    if reference.returncode != exit_code or sorted(sites) != sorted(wanted):
+        raise ValueError((wanted, sites))
+    verify(label, [site[:3] for site in wanted])
+    diagnostics = json.loads((root / f"{label}.json").read_text())["diagnostics"]
+    actual = [(d["code"], d["path"], d["line"], d["column"]) for d in diagnostics]
+    if sorted(actual) != sorted(wanted):
+        failures.append((label, wanted, actual))
 
 
 write("inner/src/lib.rs", "pub struct Pair { pub x: u8, pub y: u8 }\n")
-check_site("missing", "E0063", 2, 25, 101)
+check_sites("missing", [("E0063", 2, 25)], 101)
 write("inner/src/lib.rs", pair)
 write("outer/src/lib.rs", (root / "outer/src/lib.rs").read_text() + """#[expect(clippy::needless_pass_by_value, reason = "ownership")]
 pub async fn size(value: String) -> usize { value.len() }
 #[expect(clippy::needless_pass_by_value)]
 pub fn size_sync(value: String) -> usize { value.len() }
 """)
-check_site("pending", "unfulfilled_lint_expectations", 4, 10, 0)
+check_sites("pending", [("clippy::needless_update", 3, 52),
+                        ("unfulfilled_lint_expectations", 4, 10)], 0)
 if failures:
     raise ValueError(failures)

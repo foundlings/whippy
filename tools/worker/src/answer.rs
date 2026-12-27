@@ -115,6 +115,7 @@ pub fn answer(
             }
         },
         Want::SamePrimitiveOperands => crate::equal_operands::of(sema, source, ask.span),
+        Want::CompleteUpdate => crate::record_update::of(sema, source, ask.span),
         Want::MissingFields => {
             let literal = node::<ast::RecordExpr>(source, ask.span).ok_or(Reason::NoNode)?;
             Ok(Answer::Holds(

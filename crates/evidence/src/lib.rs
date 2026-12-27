@@ -89,6 +89,7 @@ pub enum Want {
     SameArms,
     Wildcard,
     MissingFields,
+    CompleteUpdate,
     /// Whether this operator resolved to a trait method.
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.

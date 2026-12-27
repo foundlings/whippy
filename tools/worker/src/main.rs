@@ -23,6 +23,7 @@ mod listed;
 mod macro_scope;
 mod resolved;
 mod reach;
+mod record_update;
 mod view;
 mod parallel;
 mod trace;

@@ -234,10 +234,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Parameters of free functions and inherent methods bound by a plain name, including direct shared borrows in single-argument standard dbg! calls. Named and impl Trait inputs check reference implementations for plain inline bounds or one primitive or unit argument with an optional lifetime. Standard Borrow and RangeBounds are exempt. Dependent arguments, separate where bounds and patterns remain incomplete",
         },
     },
-    unsupported(
-        "clippy::needless_update",
-        "Record updates lack a complete field comparison",
-    ),
+    Lint {
+        name: "clippy::needless_update",
+        status: Status::Partial {
+            gap: "Written exhaustive struct updates with all fields resolved, including aliases and shorthand. Generated declarations, conditional fields, changed-only propagation from other files and fixes are unchecked",
+        },
+    },
     Lint {
         name: "clippy::panic",
         status: Status::Partial {
