@@ -90,3 +90,53 @@ fn immutable_initializers_and_test_functions_are_quiet() -> anyhow::Result<()> {
     assert_eq!(reported, serde_json::json!(expected));
     Ok(())
 }
+
+#[test]
+fn extended_float_widths_are_reported_directly_and_through_references() -> anyhow::Result<()> {
+    let source = r#"#![feature(f16, f128)]
+fn direct(
+    half_left: f16, half_right: f16,
+    single_left: f32, single_right: f32,
+    double_left: f64, double_right: f64,
+    wide_left: f128, wide_right: f128,
+) {
+    let _ = half_left + half_right;
+    let _ = single_left + single_right;
+    let _ = double_left + double_right;
+    let _ = wide_left + wide_right;
+}
+fn referenced(
+    half_left: &f16, half_right: &f16,
+    single_left: &f32, single_right: &f32,
+    double_left: &f64, double_right: &f64,
+    wide_left: &f128, wide_right: &f128,
+) {
+    let _ = half_left + half_right;
+    let _ = single_left + single_right;
+    let _ = double_left + double_right;
+    let _ = wide_left + wide_right;
+}
+"#;
+    let expected = [
+        "half_left + half_right",
+        "wide_left + wide_right",
+        "half_left + half_right",
+        "wide_left + wide_right",
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, expression)| {
+        let start = source
+            .match_indices(expression)
+            .nth(index / 2)
+            .map(|(start, _)| start)
+            .ok_or_else(|| anyhow::anyhow!("missing {expression}"))?;
+        Ok(u32::try_from(start)?)
+    })
+    .collect::<anyhow::Result<Vec<_>>>()?;
+    assert_eq!(
+        arithmetic_starts(source, Mode::Normal)?,
+        serde_json::json!(expected)
+    );
+    Ok(())
+}

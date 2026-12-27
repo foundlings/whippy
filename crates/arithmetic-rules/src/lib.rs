@@ -4,7 +4,10 @@ use ra_ap_syntax::{
     ast::{self, ArithOp, BinaryOp, HasArgList, HasAttrs, UnaryOp},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, Type, Want};
+use whippy_evidence::{
+    Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, Type, UnsignedOperand,
+    UnsignedOperands, Want,
+};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::arithmetic_side_effects",
@@ -18,6 +21,7 @@ enum Shape {
         op: ArithOp,
         lhs: Span,
         rhs: Span,
+        unsigned_call: bool,
     },
     Negation {
         operand: Span,
@@ -126,6 +130,22 @@ fn written_reference(mut expr: ast::Expr) -> bool {
     matches!(expr, ast::Expr::RefExpr(_))
 }
 
+fn direct_call(mut expr: ast::Expr) -> bool {
+    loop {
+        let inner = if let ast::Expr::ParenExpr(paren) = expr {
+            paren.expr()
+        } else if let ast::Expr::RefExpr(reference) = expr {
+            reference.expr()
+        } else {
+            return matches!(expr, ast::Expr::CallExpr(_));
+        };
+        let Some(inner) = inner else {
+            return false;
+        };
+        expr = inner;
+    }
+}
+
 impl Operation {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
@@ -178,10 +198,14 @@ impl Operation {
             ) {
                 return None;
             }
+            let lhs = bin.lhs()?;
+            let rhs = bin.rhs()?;
             Shape::Binary {
                 op,
-                lhs: span(bin.lhs()?.syntax()),
-                rhs: span(bin.rhs()?.syntax()),
+                lhs: span(lhs.syntax()),
+                rhs: span(rhs.syntax()),
+                unsigned_call: matches!(op, ArithOp::Add | ArithOp::Mul)
+                    && (direct_call(lhs) || direct_call(rhs)),
             }
         } else {
             let prefix = ast::PrefixExpr::cast(node.clone())?;
@@ -243,6 +267,7 @@ impl Operation {
                 op,
                 lhs: span(bin.lhs()?.syntax()),
                 rhs: span(bin.rhs()?.syntax()),
+                unsigned_call: false,
             },
         })
     }
@@ -256,8 +281,13 @@ impl Operation {
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        let spans = match self.shape {
-            Shape::Binary { lhs, rhs, .. } => vec![lhs, rhs],
+        let (spans, unsigned_call) = match self.shape {
+            Shape::Binary {
+                lhs,
+                rhs,
+                unsigned_call,
+                ..
+            } => ([lhs, rhs], unsigned_call),
             Shape::Negation {
                 operand,
                 dereferenced,
@@ -341,6 +371,10 @@ impl Operation {
                 span: self.expression,
                 want: Want::Operator,
             }))
+            .chain(unsigned_call.then_some(Ask {
+                span: self.expression,
+                want: Want::UnsignedOperands,
+            }))
             .collect()
     }
 
@@ -373,10 +407,29 @@ impl Operation {
                     Some(Answer::Constant(Constant::Runtime | Constant::Integer(0)))
                 )
             },
-            Shape::Binary { op, lhs, rhs } => {
+            Shape::Binary { op, .. }
+                if let Some(risky) = unsigned_risk(facts, self.expression, op) =>
+            {
+                risky
+            },
+            Shape::Binary { op, lhs, rhs, .. } => {
                 let left = facts.type_of(lhs)?;
                 let right = facts.type_of(rhs)?;
                 match (base(left), base(right)) {
+                    (Type::Float(a), Type::Float(b))
+                        if a == b
+                            && matches!(a.as_str(), "f16" | "f128")
+                            && matches!(
+                                op,
+                                ArithOp::Add
+                                    | ArithOp::Sub
+                                    | ArithOp::Mul
+                                    | ArithOp::Div
+                                    | ArithOp::Rem
+                            ) =>
+                    {
+                        true
+                    },
                     (Type::Integer(a), Type::Integer(b))
                         if a == b && !matches!(op, ArithOp::Shl | ArithOp::Shr) =>
                     {
@@ -476,6 +529,38 @@ fn operator_method(
             _ => true,
         },
     )
+}
+
+fn unsigned_risk(facts: &Facts, expression: Span, op: ArithOp) -> Option<bool> {
+    use UnsignedOperand::{Exact, OpaqueCall, Runtime, WidenedFrom};
+    let combine: fn(u128, u128) -> Option<u128> = match op {
+        ArithOp::Add => u128::checked_add,
+        ArithOp::Mul => u128::checked_mul,
+        ArithOp::Sub
+        | ArithOp::Div
+        | ArithOp::Rem
+        | ArithOp::Shl
+        | ArithOp::Shr
+        | ArithOp::BitXor
+        | ArithOp::BitOr
+        | ArithOp::BitAnd => return None,
+    };
+    let Answer::UnsignedOperands(Some(UnsignedOperands { width, left, right })) =
+        facts.answer(expression, Want::UnsignedOperands)?
+    else {
+        return None;
+    };
+    let maximum = width.maximum();
+    let (value, bound) = match (*left, *right) {
+        (Exact(value), WidenedFrom(source)) | (WidenedFrom(source), Exact(value)) => {
+            (value, source.maximum())
+        },
+        (Exact(value), OpaqueCall) | (OpaqueCall, Exact(value)) => (value, maximum),
+        (Runtime | OpaqueCall | WidenedFrom(_), OpaqueCall | WidenedFrom(_))
+        | (OpaqueCall | WidenedFrom(_), Runtime) => return Some(true),
+        _ => return None,
+    };
+    Some(combine(value, bound).is_none_or(|result| result > maximum))
 }
 
 fn base(mut ty: &Type) -> &Type {

@@ -14,6 +14,7 @@ mod view;
 mod parallel;
 mod trace;
 mod types;
+mod unsigned;
 mod inference;
 mod subgraph;
 mod snapshot;
