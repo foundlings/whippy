@@ -7,6 +7,7 @@ mod constant;
 mod consumption;
 mod variants;
 mod candidate;
+mod cast_limits;
 mod cast_operand;
 mod cast_sign;
 mod same_arms;

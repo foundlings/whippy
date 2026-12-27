@@ -10,7 +10,7 @@ use whippy_evidence::{Answer, Reason, Span, UnsignedWidth};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
 
-fn peel(mut expr: ast::Expr) -> Result<ast::Expr, Reason> {
+pub(crate) fn peel(mut expr: ast::Expr) -> Result<ast::Expr, Reason> {
     while let ast::Expr::ParenExpr(paren) = expr {
         expr = paren.expr().ok_or(Reason::NoNode)?;
     }
@@ -152,8 +152,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let cast = expr.syntax().parent().and_then(ast::CastExpr::cast);
     let expr = peel(expr)?;
-    if let (ast::Expr::BinExpr(binary), Some(cast)) = (&expr, cast) {
-        return reduction(sema, binary, cast).map(Answer::Holds);
+    if let Some(cast) = cast {
+        if let ast::Expr::BinExpr(binary) = &expr {
+            return reduction(sema, binary, cast).map(Answer::Holds);
+        }
+        if let ast::Expr::MethodCallExpr(call) = &expr
+            && call
+                .name_ref()
+                .is_some_and(|name| matches!(name.text(), "min" | "clamp"))
+        {
+            return crate::cast_limits::truncates(sema, call, cast).map(Answer::Holds);
+        }
     }
     let ty = sema
         .type_of_expr(&expr)
