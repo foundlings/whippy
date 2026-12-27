@@ -1,6 +1,7 @@
 """Compare written receiver borrow sites, multiplicity and effective severity."""
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from live import reference_levels, scan
 from oracle import Site
@@ -39,3 +40,29 @@ print("borrow receivers", (expected & actual).total(), "matched",
       (expected - actual).total(), "missed", (actual - expected).total(), "extra")
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+union = Path("corpus/typed/borrow_union.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(union) if site.lint == lint)
+if driver != Counter([(23, 22, "warning"), (24, 22, "warning"),
+                      (26, 22, "error"), (27, 22, "warning")]):
+    raise ValueError(driver)
+# Type-check only the isolated control, preserving block copies and outer borrows.
+lines = union.read_text().splitlines(keepends=True)
+for line, column, _ in driver:
+    text = lines[line - 1]
+    start = column  # The primary span starts on the opening parenthesis.
+    if not text.startswith("&mut ", start):
+        raise ValueError(text)
+    lines[line - 1] = text[:start] + text[start + len("&mut "):]
+with TemporaryDirectory(dir=union.parent) as folder:
+    fixed = Path(folder) / union.name
+    fixed.write_text("".join(lines))
+    if any(site.lint == lint for site, _ in reference_levels(fixed)):
+        raise ValueError("remaining borrow after removing the four inner references")
+_, report, _ = scan(union, deny_warnings=False)
+observed = Counter((row["line"], row["column"], row["severity"])
+                   for row in report["diagnostics"] if row["code"] == lint)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("union field reborrows", observed.total(), "matched and removals checked")
