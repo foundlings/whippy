@@ -42,3 +42,26 @@ with tempfile.TemporaryDirectory(dir="scratch") as folder:
     if (root / "target/debug/build").exists():
         raise ValueError("unexpected build output")
     print(observations)
+
+    # An external rule must work from the capture alone, even without scanner diagnostics.
+    report.pop("diagnostics")
+    consumer = "target/release/option-unwrap"
+    expected = {"src/lib.rs": [fact for fact in files["src/lib.rs"]
+                               if fact["answer"] in observations[1:]]}
+    def consume():
+        output = subprocess.run([consumer], input=json.dumps(report), text=True,
+                                capture_output=True, check=True)
+        return json.loads(output.stdout)
+
+    if consume() != expected:
+        raise ValueError("expected the Option call and unresolved evidence only")
+    observations[1]["definition"]["method"]["owner"]["origin"] = "local"
+    if consume() != {"src/lib.rs": expected["src/lib.rs"][1:]}:
+        raise ValueError("local lookalike with the same path must stay quiet")
+    tree = subprocess.check_output(
+        ["cargo", "tree", "--locked", "-p", "option-unwrap", "--edges", "normal",
+         "--prefix", "none"], text=True)
+    packages = {row.split()[0] for row in tree.splitlines()}
+    if {name for name in packages if name.startswith(("whippy", "ra_ap_", "rustc_"))} != {"whippy-evidence"}:
+        raise ValueError(tree)
+    print("external rule normal dependencies", sorted(packages))
