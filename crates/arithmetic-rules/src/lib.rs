@@ -379,6 +379,13 @@ impl Operation {
                         (borrowed && matches!((x, y), (Constant::Integer(_), Constant::Integer(_))))
                             || risky(op, x, y)
                     },
+                    (a, b)
+                        if matches!(op, ArithOp::Div | ArithOp::Rem)
+                            && wrapping_integer(a)
+                                .is_some_and(|name| wrapping_integer(b) == Some(name)) =>
+                    {
+                        self.placement == Placement::Root && overloaded()
+                    },
                     (a, b) => {
                         self.placement == Placement::Root
                             && (custom(a) || custom(b))
@@ -468,6 +475,20 @@ fn base(mut ty: &Type) -> &Type {
         ty = inner;
     }
     ty
+}
+
+fn wrapping_integer(ty: &Type) -> Option<&str> {
+    if let Type::Adt {
+        origin: Origin::Builtin,
+        path,
+        arguments,
+    } = ty
+        && path == "num::wrapping::Wrapping"
+        && let [Type::Integer(name)] = arguments.as_slice()
+    {
+        return Some(name);
+    }
+    None
 }
 
 fn custom(ty: &Type) -> bool {
