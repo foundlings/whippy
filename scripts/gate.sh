@@ -41,6 +41,7 @@ nice -n 15 python3 scripts/check-generic-by-value.py
 nice -n 15 python3 scripts/check-numeric-fallback.py
 nice -n 15 python3 scripts/check-module-files.py
 nice -n 15 python3 scripts/check-variant-tuples.py
+nice -n 15 python3 scripts/check-record-updates.py
 nice -n 15 python3 scripts/check-policy.py
 nice -n 15 python3 scripts/check-lifetimes.py
 nice -n 15 python3 scripts/check-needless-borrow.py
