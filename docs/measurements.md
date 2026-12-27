@@ -219,3 +219,14 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy 
 | B | Cold | 6.71 | 9.07 | 0.89 | 1529430016 | 1402004 |
 | A | Warm | 0.68 | 0.51 | 0.56 | 207732736 | 1402004 |
 | B | Warm | 0.69 | 0.51 | 0.58 | 209584128 | 1402004 |
+
+### Iterator arguments, receiver borrows and nested lifetime elision
+
+Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy checkout f30be518 with release binaries A (f30be518) and B (6233a785) in order ABBAAB on the same M1 Max. Three-run median wall times were within 0.02 seconds. The cache size was unchanged. Reports excluding registry coverage agreed within each project and phase. Peak RSS varies between runs, so the lower median here does not establish a memory saving.
+
+| Binary | Phase | Wall s | User s | System s | Peak RSS bytes | Cache bytes |
+|---|---|---:|---:|---:|---:|---:|
+| A | Cold | 7.06 | 9.45 | 0.99 | 1514717184 | 1402929 |
+| B | Cold | 7.08 | 9.46 | 1.00 | 1499070464 | 1402929 |
+| A | Warm | 0.76 | 0.53 | 0.68 | 222674944 | 1402929 |
+| B | Warm | 0.74 | 0.53 | 0.69 | 182321152 | 1402929 |
