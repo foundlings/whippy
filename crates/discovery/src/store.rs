@@ -79,7 +79,7 @@ pub(crate) fn toolchain(root: &Path) -> io::Result<String> {
     Ok(hash.finalize().to_hex().to_string())
 }
 
-fn file(directory: &Path, root: &Path) -> PathBuf {
+pub(crate) fn file(directory: &Path, root: &Path) -> PathBuf {
     let name = blake3::hash(root.as_os_str().as_encoded_bytes()).to_hex();
     directory.join(format!("{name}.json"))
 }
