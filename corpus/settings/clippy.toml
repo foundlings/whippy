@@ -1,0 +1,5 @@
+too-many-arguments-threshold = 6
+large-error-threshold = 192
+disallowed-methods = [{path = "std::env::set_var", reason = "global env changes affect other tests"}]
+disallowed-types = ["std::sync::Mutex"]
+disallowed-macros = ["std::println"]

@@ -1,0 +1,16 @@
+error: argument is only borrowed
+  --> src/input.rs:4:8
+  = note: `-D clippy::needless-pass-by-value` implied by `-D warnings`
+
+error: argument is only borrowed
+  --> src/input.rs:4:8
+  = note: `-D clippy::needless-pass-by-value` implied by `-D warnings`
+
+error: redundant update
+  --> src/update.rs:7:10
+  = note: `-D clippy::needless-update` implied by `-D warnings`
+
+error[E0062]: duplicate field
+  --> src/update.rs:8:11
+
+error: could not compile `example` (lib) due to 4 previous errors

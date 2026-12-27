@@ -5,6 +5,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+LOG_DIGEST = "0aacf10bbbaa974a0aa9a7b6aae6fae007411af15d9708cfda4a6a89ab092dbb"
 LOG = Path("corpus/control/diagnostics.txt")
 
 
