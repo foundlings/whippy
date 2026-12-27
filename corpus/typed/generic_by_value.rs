@@ -15,3 +15,6 @@ impl<T> Holder<T> {
     fn other(&self, value: T) { inspect(&value); }
 }
 fn main() {}
+trait WithArg<A> {}
+fn mixed<T: Owned + WithArg<u8>>(value: T) { inspect(&value); }
+fn reversed<T: WithArg<u8> + Owned>(value: T) { inspect(&value); }

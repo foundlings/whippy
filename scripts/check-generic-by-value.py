@@ -8,6 +8,10 @@ source = Path("corpus/typed/generic_by_value.rs")
 lint = "clippy::needless_pass_by_value"
 driver = Counter((site.line, site.column, level)
                  for site, level in reference_levels(source) if site.lint == lint)
+# Bounds with type arguments are outside the proof in either order.
+for location in [(19, 41, "warning"), (20, 44, "warning")]:
+    if driver.pop(location, 0) != 1:
+        raise ValueError(f"unexpected mixed bound control at {location}")
 if driver != Counter([(7, 20, "warning"), (9, 29, "error"), (15, 28, "warning")]):
     raise ValueError(f"unexpected generic parameter controls {driver}")
 _, report, _ = scan(source, deny_warnings=False)
