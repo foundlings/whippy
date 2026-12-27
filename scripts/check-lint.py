@@ -17,6 +17,13 @@ for name in sys.argv[1:]:
     (root / "Cargo.toml").write_text(
         '[workspace]\n[package]\nname = "control"\nversion = "0.1.0"\nedition = "2024"\n'
         f'[lints.{group}]\n{name} = "warn"\n')
+    if name == "wildcard_enum_match_arm":
+        (root / "shapes/src").mkdir(parents=True)
+        (root / "shapes/Cargo.toml").write_text('[package]\nname="shapes"\nversion="0.1.0"\nedition="2024"\n')
+        (root / "shapes/src/lib.rs").write_text(
+            "#[non_exhaustive] pub enum Open { First, Last }\n")
+        with (root / "Cargo.toml").open("a") as manifest:
+            manifest.write('[dependencies]\nshapes={path="shapes"}\n')
     (root / "src").mkdir()
     shutil.copyfile(f"corpus/typed/{name}.rs", root / "src/lib.rs")
     subprocess.run(["cargo", "generate-lockfile", "--offline", "-q"], cwd=root, check=True)
