@@ -6,6 +6,15 @@ Install rustup, Git, Python 3.11+ and cargo-nextest. Run `cargo fetch --locked` 
 
 Keep reusable syntax facts separate from type evidence and lint decisions. Put a narrow question in crates/evidence, implement the answer in tools/worker and apply policy in the scanner. Use typed errors and preserve unknown evidence. Update the coverage registry and regenerate the table with `target/release/whippy --lint-status > docs/lint-status.md`. Commit failing controls separately from implementation.
 
-Use GitHub issues for discussion. Maintainers track work with [qew](https://github.com/foundlings/qew). The issue mirror is configured in .qew/config.toml. From this checkout run `qew ready`, `qew start ID`, then `qew evidence ID --change CHANGE` and `qew complete ID` after the change lands. A ledger checkout is unnecessary for building, scanning or testing.
+Use GitHub issues for discussion. Maintainers track work with [qew](https://github.com/foundlings/qew). The issue mirror is configured in .qew/config.toml. A ledger checkout is unnecessary for building, scanning or testing.
 
 Unless you explicitly state otherwise, contributions you intentionally submit for inclusion in Whippy are licensed under both MIT and Apache-2.0, allowing recipients to choose either license.
+
+## Planning with Qew
+
+- Use `qew plan review --from-file plan.jsonl` to review a proposed batch. State the expected result for each check.
+- Declare every epic, issue and task. Directions use `--scope goal --goal TEXT --review-point TEXT`. Split into deliveries with `--scope finishable --problem TEXT --where BOUNDS --done-when CHECK`.
+- Before filing run `qew plan review` on the proposal. Require a fixed-price boundary, exclusions and independent checks that catch plausible wrong results. Never invent or weaken checks after implementation.
+- Review existing work with `qew plan review ID`. Amend incomplete terms before claiming with `qew start ID --reviewed REV`.
+- Record measured outcomes with `qew evidence ID --change JJID --pass-check 1 "observed result"` or `--fail-check`. Once all checks pass and changes land, run `qew complete ID` and stop that delivery.
+- File tangents separately with `--discovered-from ID`. Add dependencies only when a check cannot pass without them.

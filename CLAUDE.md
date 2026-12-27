@@ -9,4 +9,12 @@ Scan locked Rust workspaces offline. Never compile inspected packages or run the
 - Keep Clippy alongside Whippy. Name gaps per lint and report incomplete coverage. Regenerate docs/lint-status.md with target/release/whippy --lint-status. Never copy nagz. Preserve upstream notices in THIRD_PARTY.md.
 - Commit a failing control before its fix. Never weaken tests or squash changes. Run sh scripts/gate.sh. End commits with a model Co-Authored-By trailer when applicable.
 - Use jj in colocated checkouts. Push only reviewed main. Never push local archives, customer inputs or private history. Releases and crate publication require the owner's approval.
-- Track work in qew using .qew/config.toml. Run qew ready, start, evidence and complete. Keep HANDOFF.md and docs/plan.md current.
+
+## Qew
+
+- Use this checkout's .qew/config.toml. Keep HANDOFF.md and docs/plan.md current.
+- Declare every epic, issue and task. Directions use `--scope goal --goal TEXT --review-point TEXT`. Split into deliveries with `--scope finishable --problem TEXT --where BOUNDS --done-when CHECK`.
+- Before filing run `qew plan review` on the proposal. Require a fixed-price boundary, exclusions and independent checks that catch plausible wrong results. Never invent or weaken checks after implementation.
+- Review existing work with `qew plan review ID`. Amend incomplete terms before claiming with `qew start ID --reviewed REV`.
+- Record measured outcomes with `qew evidence ID --change JJID --pass-check 1 "observed result"` or `--fail-check`. Once all checks pass and changes land, run `qew complete ID` and stop that delivery.
+- File tangents separately with `--discovered-from ID`. Add dependencies only when a check cannot pass without them.
