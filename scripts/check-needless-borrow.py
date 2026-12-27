@@ -2,7 +2,7 @@
 from collections import Counter
 from pathlib import Path
 
-from live import reference, scan
+from live import reference, reference_levels, scan
 
 source = Path("corpus/typed/needless_borrow.rs")
 lint = "clippy::needless_borrow"
@@ -16,3 +16,16 @@ print("needless borrows", (expected & actual).total(), "matched",
       (expected - actual).total(), "missed", (actual - expected).total(), "extra")
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+coercions = Path("corpus/typed/borrow_coercions.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(coercions) if site.lint == lint)
+if driver != Counter([(7, 27, "warning"), (8, 28, "warning"),
+                      (14, 17, "warning"), (23, 17, "error")]):
+    raise ValueError(driver)
+_, report, _ = scan(coercions, deny_warnings=False)
+found = Counter((row["line"], row["column"], row["severity"])
+                for row in report["diagnostics"] if row["code"] == lint)
+if found != driver:
+    raise ValueError({"missed": driver - found, "extra": found - driver})
+print("reference coercions and severity", found.total(), "matched")
