@@ -262,10 +262,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Direct call arguments forwarding unchanged parameters to safe written functions and tuple constructors with lifetime-independent types. Stored closures, local callable state, receiver forwarding, expansions and suggestions are unchecked",
         },
     },
-    unsupported(
-        "clippy::redundant_closure_for_method_calls",
-        "No method forwarding analysis",
-    ),
+    Lint {
+        name: "clippy::redundant_closure_for_method_calls",
+        status: Status::Partial {
+            gap: "Written single-parameter call arguments forwarding to safe nullary methods with unchanged by-value, shared or mutable receiver types. Stored closures, non-nullary calls, explicitly typed or lifetime-bound receivers, expansions and suggestions are unchecked",
+        },
+    },
     Lint {
         name: "clippy::string_slice",
         status: Status::Partial {
