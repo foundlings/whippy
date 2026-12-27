@@ -1,0 +1,1 @@
+disallowed-methods = [{path = "f32::clamp", reason="use project bounds"}, "slice::sort_unstable", "str::trim", "u32::count_ones"]
