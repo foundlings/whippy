@@ -44,9 +44,7 @@ fn arithmetic_starts(source: &str, mode: Mode) -> anyhow::Result<serde_json::Val
     };
     let facts = facts.into_iter().collect::<Facts>();
     Ok(serde_json::json!(
-        operations
-            .iter()
-            .filter_map(|operation| operation.check(&facts))
+        Operation::checks(operations.iter(), &facts)
             .map(|candidate| u32::from(candidate.range.start()))
             .collect::<Vec<_>>()
     ))

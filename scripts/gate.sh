@@ -19,3 +19,4 @@ nice -n 15 python3 scripts/check-lint.py wildcard_enum_match_arm
 nice -n 15 python3 scripts/check-lint.py arithmetic_side_effects
 nice -n 15 python3 scripts/check-integer-methods.py
 nice -n 15 python3 scripts/check-integer-operator-methods.py
+nice -n 15 python3 scripts/check-nested-arithmetic.py

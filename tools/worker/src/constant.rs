@@ -146,6 +146,14 @@ fn value(
             (Integer(a), Integer(b)) => {
                 return Ok(evaluate(op, a, b).map_or(Unknown, Integer));
             },
+            (Runtime, Integer(_) | Runtime) | (Integer(_), Runtime)
+                if matches!(
+                    op,
+                    ArithOp::Add | ArithOp::Sub | ArithOp::Mul | ArithOp::Div | ArithOp::Rem
+                ) =>
+            {
+                return Ok(Runtime);
+            },
             (Runtime, _) | (_, Runtime) if reading == Reading::WithoutLocals => return Ok(Runtime),
             _ => {},
         }

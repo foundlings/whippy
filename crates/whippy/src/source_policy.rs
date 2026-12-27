@@ -882,12 +882,12 @@ fn resolved_candidates(
                 .filter(|_| !opaque)
                 .filter_map(|import| import.check(facts)),
         )
-        .chain(
-            file.arithmetic
-                .iter()
-                .filter(|_| item.arithmetic())
-                .filter_map(|operation| operation.check(facts)),
-        )
+        .chain(whippy_arithmetic_rules::Operation::checks(
+            file.arithmetic.iter().filter(|operation| {
+                item.arithmetic() && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
+            }),
+            facts,
+        ))
         .chain(macros)
         .chain(file.references.iter().flat_map(|reference| {
             whippy_resolved_rules::disallowed_methods::check(reference, facts, settings)

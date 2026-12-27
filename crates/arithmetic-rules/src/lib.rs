@@ -21,9 +21,9 @@ enum Shape {
     },
     Negation {
         operand: Span,
+        dereferenced: Option<Span>,
     },
     DivisionMethod {
-        call: Span,
         receiver: Span,
     },
     OperatorMethod {
@@ -33,10 +33,18 @@ enum Shape {
     },
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Placement {
+    Root,
+    Nested,
+}
+
 /// One operation the lint can apply to, before any type is known.
 #[derive(Clone, Copy)]
 pub struct Operation {
     pub range: TextRange,
+    expression: Span,
+    placement: Placement,
     shape: Shape,
 }
 
@@ -70,10 +78,12 @@ fn in_test_function(node: &SyntaxNode) -> bool {
         })
 }
 
-/// Constant contexts are the compiler's, and only the outermost operation of a chain counts.
-fn covered(node: &SyntaxNode) -> bool {
-    node.ancestors().skip(1).any(|parent| {
-        matches!(
+/// Constant contexts belong to the compiler. A nested operation can only
+/// report with evidence for a supported primitive operation.
+fn placement(node: &SyntaxNode) -> Option<Placement> {
+    let mut placement = Placement::Root;
+    for parent in node.ancestors().skip(1) {
+        if matches!(
             parent.kind(),
             SyntaxKind::CONST
                 | SyntaxKind::STATIC
@@ -84,8 +94,26 @@ fn covered(node: &SyntaxNode) -> bool {
             && parent
                 .children_with_tokens()
                 .any(|token| token.kind() == SyntaxKind::CONST_KW))
-            || ast::BinExpr::cast(parent).is_some_and(|outer| operator(&outer).is_some())
-    })
+        {
+            return None;
+        }
+        if ast::BinExpr::cast(parent).is_some_and(|outer| operator(&outer).is_some()) {
+            placement = Placement::Nested;
+        }
+    }
+    Some(placement)
+}
+
+fn dereferenced(mut expr: ast::Expr) -> Option<ast::Expr> {
+    while let ast::Expr::ParenExpr(paren) = expr {
+        expr = paren.expr()?;
+    }
+    let ast::Expr::PrefixExpr(prefix) = expr else {
+        return None;
+    };
+    (prefix.op_kind() == Some(UnaryOp::Deref))
+        .then(|| prefix.expr())
+        .flatten()
 }
 
 fn written_reference(mut expr: ast::Expr) -> bool {
@@ -108,7 +136,7 @@ impl Operation {
                 "saturating_div" | "wrapping_div" | "wrapping_rem" | "wrapping_rem_euclid"
             );
             if !(division || matches!(name.text(), "add" | "add_assign" | "sub_assign"))
-                || covered(node)
+                || placement(node)? != Placement::Root
                 || in_test_function(node)
             {
                 return None;
@@ -119,17 +147,21 @@ impl Operation {
                 return None;
             }
             let receiver = call.receiver()?;
+            let expression = span(node);
             return if division {
                 Some(Self {
                     range: argument.syntax().text_range(),
+                    expression,
+                    placement: Placement::Root,
                     shape: Shape::DivisionMethod {
-                        call: span(node),
                         receiver: span(receiver.syntax()),
                     },
                 })
             } else {
                 Some(Self {
                     range: node.text_range(),
+                    expression,
+                    placement: Placement::Root,
                     shape: Shape::OperatorMethod {
                         receiver: span(receiver.syntax()),
                         argument: span(argument.syntax()),
@@ -156,15 +188,38 @@ impl Operation {
             if prefix.op_kind() != Some(UnaryOp::Neg) {
                 return None;
             }
+            let operand = prefix.expr()?;
             Shape::Negation {
-                operand: span(prefix.expr()?.syntax()),
+                operand: span(operand.syntax()),
+                dereferenced: dereferenced(operand).map(|expr| span(expr.syntax())),
             }
         };
-        if covered(node) || in_test_function(node) {
+        let placement = placement(node)?;
+        if in_test_function(node)
+            || (placement == Placement::Nested
+                && matches!(
+                    shape,
+                    Shape::Negation {
+                        dereferenced: None,
+                        ..
+                    }
+                ))
+        {
             return None;
         }
+        let range = if placement == Placement::Nested {
+            node.ancestors()
+                .skip(1)
+                .take_while(|parent| ast::ParenExpr::can_cast(parent.kind()))
+                .last()
+                .map_or_else(|| node.text_range(), |parent| parent.text_range())
+        } else {
+            node.text_range()
+        };
         Some(Self {
-            range: node.text_range(),
+            range,
+            expression: span(node),
+            placement,
             shape,
         })
     }
@@ -174,11 +229,16 @@ impl Operation {
     pub fn overloaded_shift(node: &SyntaxNode) -> Option<Self> {
         let bin = ast::BinExpr::cast(node.clone())?;
         let op = operator(&bin)?;
-        if !matches!(op, ArithOp::Shl | ArithOp::Shr) || covered(node) || in_test_function(node) {
+        if !matches!(op, ArithOp::Shl | ArithOp::Shr)
+            || placement(node)? != Placement::Root
+            || in_test_function(node)
+        {
             return None;
         }
         Some(Self {
             range: node.text_range(),
+            expression: span(node),
+            placement: Placement::Root,
             shape: Shape::Binary {
                 op,
                 lhs: span(bin.lhs()?.syntax()),
@@ -198,7 +258,31 @@ impl Operation {
     pub fn asks(&self) -> Vec<Ask> {
         let spans = match self.shape {
             Shape::Binary { lhs, rhs, .. } => vec![lhs, rhs],
-            Shape::Negation { operand } => vec![operand],
+            Shape::Negation {
+                operand,
+                dereferenced,
+            } => {
+                return vec![
+                    Ask {
+                        span: operand,
+                        want: Want::Type,
+                    },
+                    Ask {
+                        span: operand,
+                        want: Want::Constant,
+                    },
+                    Ask {
+                        span: self.expression,
+                        want: Want::Operator,
+                    },
+                ]
+                .into_iter()
+                .chain(dereferenced.map(|span| Ask {
+                    span,
+                    want: Want::Type,
+                }))
+                .collect();
+            },
             Shape::OperatorMethod {
                 receiver, argument, ..
             } => {
@@ -225,10 +309,10 @@ impl Operation {
                     },
                 ];
             },
-            Shape::DivisionMethod { call, receiver } => {
+            Shape::DivisionMethod { receiver } => {
                 return vec![
                     Ask {
-                        span: call,
+                        span: self.expression,
                         want: Want::Definition,
                     },
                     Ask {
@@ -245,10 +329,10 @@ impl Operation {
         spans
             .into_iter()
             .flat_map(|span| [Want::Type, Want::Constant].map(|want| Ask { span, want }))
-            .chain([Ask {
-                span: self.diagnostic_span(),
+            .chain((self.placement == Placement::Root).then_some(Ask {
+                span: self.expression,
                 want: Want::Operator,
-            }])
+            }))
             .collect()
     }
 
@@ -256,7 +340,7 @@ impl Operation {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let overloaded = || {
             matches!(
-                facts.answer(self.diagnostic_span(), Want::Operator),
+                facts.answer(self.expression, Want::Operator),
                 Some(Answer::Holds(true))
             )
         };
@@ -265,10 +349,10 @@ impl Operation {
                 receiver,
                 argument,
                 borrowed,
-            } => operator_method(facts, self.diagnostic_span(), receiver, argument, borrowed)?,
-            Shape::DivisionMethod { call, receiver } => {
+            } => operator_method(facts, self.expression, receiver, argument, borrowed)?,
+            Shape::DivisionMethod { receiver } => {
                 matches!(
-                    facts.definition(call),
+                    facts.definition(self.expression),
                     Some(Definition::Method {
                         owner: Owner::NonAdt,
                         ..
@@ -295,20 +379,50 @@ impl Operation {
                         (borrowed && matches!((x, y), (Constant::Integer(_), Constant::Integer(_))))
                             || risky(op, x, y)
                     },
-                    (a, b) => (custom(a) || custom(b)) && overloaded(),
+                    (a, b) => {
+                        self.placement == Placement::Root
+                            && (custom(a) || custom(b))
+                            && overloaded()
+                    },
                 }
             },
-            Shape::Negation { operand } => {
+            Shape::Negation {
+                operand,
+                dereferenced,
+            } => {
                 let ty = base(facts.type_of(operand)?);
-                (custom(ty) && overloaded())
+                let from_box = dereferenced.is_some_and(|span| {
+                    matches!(
+                        facts.type_of(span),
+                        Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "boxed::Box"
+                    )
+                });
+                let root = self.placement == Placement::Root;
+                (root && custom(ty) && overloaded())
                     || (matches!(ty, Type::Integer(name) if name.starts_with('i'))
-                        && facts.constant(operand)? == Constant::Runtime)
+                        && (from_box || (root && facts.constant(operand)? == Constant::Runtime)))
             },
         };
         risky.then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "arithmetic operation that can potentially result in unexpected side-effects",
+        })
+    }
+
+    /// Check operations in syntax preorder. A reported operation covers its operands.
+    pub fn checks<'a>(
+        operations: impl Iterator<Item = &'a Self> + 'a,
+        facts: &'a Facts,
+    ) -> impl Iterator<Item = Candidate> + 'a {
+        let mut covered: Option<TextRange> = None;
+        operations.filter_map(move |operation| {
+            if covered.is_some_and(|outer| outer.contains_range(operation.range)) {
+                return None;
+            }
+            let candidate = operation.check(facts)?;
+            covered = Some(candidate.range);
+            Some(candidate)
         })
     }
 }
