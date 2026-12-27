@@ -37,6 +37,7 @@ nice -n 15 python3 scripts/check-map-fallback.py
 nice -n 15 python3 scripts/check-string-slice.py
 nice -n 15 python3 scripts/check-inference.py
 nice -n 15 python3 scripts/check-debug-borrows.py
+nice -n 15 python3 scripts/check-generic-by-value.py
 nice -n 15 python3 scripts/check-numeric-fallback.py
 nice -n 15 python3 scripts/check-module-files.py
 nice -n 15 python3 scripts/check-variant-tuples.py
