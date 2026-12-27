@@ -35,12 +35,10 @@ print("reference coercions and severity", found.total(), "matched")
 tuples = Path("corpus/typed/borrow_tuples.rs")
 driver = Counter((site.line, site.column, level)
                  for site, level in reference_levels(tuples) if site.lint == lint)
-# The custom method also coerces its argument but lies outside Option coverage.
-if driver.pop((35, 22, "warning"), 0) != 1:
-    raise ValueError("missing custom method control")
 if driver != Counter([(11, 25, "warning"), (12, 31, "warning"), (12, 35, "warning"),
                       (13, 37, "warning"), (24, 31, "error"), (25, 37, "error"),
-                      (25, 41, "error"), (26, 42, "error")]):
+                      (25, 41, "error"), (26, 42, "error"), (35, 22, "warning"),
+                      (46, 25, "error"), (47, 23, "error"), (48, 19, "error")]):
     raise ValueError(driver)
 _, report, _ = scan(tuples, deny_warnings=False)
 found = Counter((row["line"], row["column"], row["severity"])
