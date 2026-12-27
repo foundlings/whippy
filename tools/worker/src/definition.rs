@@ -86,6 +86,25 @@ fn owner(db: &RootDatabase, function: ra_ap_hir::Function) -> Owner {
     }
 }
 
+/// Whether an associated function is declared by the named sysroot trait.
+pub fn builtin_trait_method(db: &RootDatabase, function: ra_ap_hir::Function, path: &str) -> bool {
+    let Some(item) = function.as_assoc_item(db) else {
+        return false;
+    };
+    let owner = match item.container(db) {
+        AssocItemContainer::Trait(owner) => Some(owner),
+        AssocItemContainer::Impl(implementation) => implementation.trait_(db),
+    };
+    owner.is_some_and(|owner| {
+        let krate = owner.module(db).krate(db);
+        krate.is_builtin(db)
+            && ModuleDef::Trait(owner)
+                .canonical_path(db, krate.edition(db))
+                .as_deref()
+                == Some(path)
+    })
+}
+
 pub fn import(sema: &Semantics<'_, RootDatabase>, tree: &ast::UseTree) -> Option<Definition> {
     if tree.star_token().is_some() || tree.use_tree_list().is_some() || tree.rename().is_some() {
         return None;

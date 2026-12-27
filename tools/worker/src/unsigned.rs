@@ -1,5 +1,5 @@
 //! Fixed-width unsigned arithmetic operands and the origins of their bounds.
-use crate::answer::node;
+use crate::{answer::node, definition::builtin_trait_method};
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, ModuleDef, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
@@ -33,20 +33,8 @@ fn standard_source(sema: &Sema<'_>, call: &ast::CallExpr) -> Option<UnsignedWidt
     else {
         return None;
     };
-    let db = sema.db;
-    if function.name(db).as_str() != "from" {
-        return None;
-    }
-    let owner = match function.as_assoc_item(db)?.container(db) {
-        AssocItemContainer::Trait(owner) => owner,
-        AssocItemContainer::Impl(implementation) => implementation.trait_(db)?,
-    };
-    let krate = owner.module(db).krate(db);
-    if !krate.is_builtin(db)
-        || ModuleDef::Trait(owner)
-            .canonical_path(db, krate.edition(db))
-            .as_deref()
-            != Some("convert::From")
+    if function.name(sema.db).as_str() != "from"
+        || !builtin_trait_method(sema.db, function, "convert::From")
     {
         return None;
     }

@@ -56,6 +56,8 @@ pub enum Want {
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
+    /// Whether a direct core conversion has identical resolved input and output types.
+    IdentityConversion,
     /// Whether a by-value parameter, asked at its binding, is only borrowed.
     ByValue,
     /// Whether the function named here is exported and only computes a result.
