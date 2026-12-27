@@ -1,4 +1,4 @@
-//! Identify written integer operands that need no reduction analysis.
+//! Identify written integer operands and bounded unsigned reductions.
 use crate::{answer::node, constant::initializer};
 use ra_ap_hir::{PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -6,7 +6,7 @@ use ra_ap_syntax::{
     AstNode, SourceFile, ast,
     ast::{ArithOp, BinaryOp, HasArgList, UnaryOp},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, Reason, Span, UnsignedWidth};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
 
@@ -91,9 +91,70 @@ fn supported(sema: &Sema<'_>, mut expr: ast::Expr) -> Result<bool, Reason> {
     Ok(false)
 }
 
+// For an unrestricted unsigned parameter these maxima are attainable.
+// A nested operation or initialized local may already have a tighter bound.
+fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Result<bool, Reason> {
+    let Some(BinaryOp::ArithOp(
+        op @ (ArithOp::Div | ArithOp::Rem | ArithOp::Shr | ArithOp::BitAnd),
+    )) = binary.op_kind()
+    else {
+        return Ok(false);
+    };
+    let left = peel(binary.lhs().ok_or(Reason::NoNode)?)?;
+    let ast::Expr::PathExpr(path) = &left else {
+        return Ok(false);
+    };
+    let Some(PathResolution::Local(local)) = sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+    else {
+        return Ok(false);
+    };
+    if !local.is_param(sema.db) {
+        return Ok(false);
+    }
+    let width = |expr| {
+        let ty = sema.type_of_expr(expr).ok_or(Reason::UnknownType)?.original;
+        Ok(ty
+            .as_builtin()
+            .and_then(|kind| UnsignedWidth::named(kind.name().as_str())))
+    };
+    let (Some(source), Some(target)) = (width(&left)?, width(&ast::Expr::CastExpr(cast))?) else {
+        return Ok(false);
+    };
+    let ast::Expr::Literal(literal) = peel(binary.rhs().ok_or(Reason::NoNode)?)? else {
+        return Ok(false);
+    };
+    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+        return Ok(false);
+    };
+    let operand = number.value().map_err(|_invalid| Reason::InvalidLiteral)?;
+    let max = source.maximum();
+    if op != ArithOp::Shr && operand > max {
+        return Err(Reason::InvalidLiteral);
+    }
+    let bound = match op {
+        ArithOp::Div => max.checked_div(operand),
+        ArithOp::Rem => operand.checked_sub(1),
+        ArithOp::BitAnd => Some(max & operand),
+        ArithOp::Shr => {
+            max.checked_shr(u32::try_from(operand).map_err(|_too_large| Reason::InvalidLiteral)?)
+        },
+        ArithOp::Add
+        | ArithOp::Mul
+        | ArithOp::Sub
+        | ArithOp::Shl
+        | ArithOp::BitXor
+        | ArithOp::BitOr => None,
+    };
+    Ok(bound.is_some_and(|value| value > target.maximum()))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let cast = expr.syntax().parent().and_then(ast::CastExpr::cast);
     let expr = peel(expr)?;
+    if let (ast::Expr::BinExpr(binary), Some(cast)) = (&expr, cast) {
+        return reduction(sema, binary, cast).map(Answer::Holds);
+    }
     let ty = sema
         .type_of_expr(&expr)
         .ok_or(Reason::UnknownType)?

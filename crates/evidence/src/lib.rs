@@ -50,7 +50,7 @@ pub enum Want {
     DirectConstant,
     /// Bounds of the two operands of a fixed-width unsigned binary expression.
     UnsignedOperands,
-    /// Whether a cast operand is a written integer expression without reduction.
+    /// Whether the integer cast is direct or a proven reduction can still truncate.
     DirectIntegerCastOperand,
     CastSignLoss,
     EnumVariantCast,

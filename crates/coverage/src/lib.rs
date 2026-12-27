@@ -77,7 +77,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_possible_truncation",
         status: Status::Partial {
-            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing including invoked local same-file macro templates. Direct fieldless enum value casts use resolved discriminants. Primitive constant contexts, integer reductions, data variants, generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
+            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing including invoked local same-file macro templates. Direct fieldless enum value casts use resolved discriminants. Fixed unsigned parameters reduced by literal shifts to the right, division, remainder and masks are checked for fixed unsigned targets. Primitive constant contexts, other reductions, data variants, generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
         },
     },
     Lint {
