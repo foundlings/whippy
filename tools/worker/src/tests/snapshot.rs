@@ -245,3 +245,103 @@ fn parallel_answers_match_single_ones_in_request_order() -> anyhow::Result<()> {
     assert_eq!(together.len(), 10);
     Ok(())
 }
+
+#[test]
+fn mode_switch_keeps_the_loaded_dependency_sources() -> anyhow::Result<()> {
+    use std::{fs, path::Path};
+    use whippy_evidence::{Answer, Ask, Definition, Mode, Owner, Query, Response, Span, Unit, Want};
+
+    let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch");
+    fs::create_dir_all(&scratch)?;
+    let dir = tempfile::tempdir_in(scratch)?;
+    let root = dir.path();
+    fs::create_dir_all(root.join("src"))?;
+    fs::create_dir_all(root.join("provider/src"))?;
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\n[package]\nname='control'\nversion='0.1.0'\nedition='2024'\n[dependencies]\nprovider={path='provider'}",
+    )?;
+    fs::write(
+        root.join("provider/Cargo.toml"),
+        "[package]\nname='provider'\nversion='0.1.0'\nedition='2024'",
+    )?;
+    let provider_path = "provider/src/lib.rs";
+    let original = "pub struct Before; impl Before { pub fn read(self) {} } pub fn value() -> Before { Before }";
+    let edited = original.replace("Before", "After");
+    fs::write(root.join(provider_path), original)?;
+    let source = "#[cfg(not(test))] fn normal() { provider::value().read(); } #[cfg(test)] fn testing() { provider::value().read(); }";
+    fs::write(root.join("src/lib.rs"), source)?;
+    anyhow::ensure!(
+        std::process::Command::new("cargo")
+            .args(["generate-lockfile", "--offline"])
+            .current_dir(root)
+            .status()?
+            .success()
+    );
+
+    let query = |mode, path: &str, text: &str| Query {
+        unit: Unit {
+            package: "control".into(),
+            target: "control".into(),
+            mode,
+            cfg: [0; 32],
+        },
+        path: path.into(),
+        digest: blake3::hash(text.as_bytes()),
+        targets: Default::default(),
+        asks: Vec::new(),
+    };
+    let owners = |snapshot: &mut super::Snapshot, mode| -> anyhow::Result<Vec<Option<String>>> {
+        let mut query = query(mode, "src/lib.rs", source);
+        for (start, call) in source.match_indices("provider::value().read()") {
+            query.asks.push(Ask {
+                span: Span {
+                    start: u32::try_from(start)?,
+                    end: u32::try_from(start + call.len())?,
+                },
+                want: Want::Definition,
+            });
+        }
+        let response = snapshot.observe(&query);
+        let Response::Facts { facts } = response else {
+            anyhow::bail!("{response:?}");
+        };
+        Ok(facts
+            .into_iter()
+            .map(|fact| match fact.answer {
+                Answer::Definition(Definition::Method {
+                    owner: Owner::Inherent { path, .. },
+                    ..
+                }) => Some(path),
+                _ => None,
+            })
+            .collect())
+    };
+
+    let mut snapshot = super::Snapshot::load(root, &[])?;
+    assert_eq!(
+        owners(&mut snapshot, Mode::Normal)?,
+        [Some("Before".into()), None]
+    );
+    fs::write(root.join(provider_path), &edited)?;
+    assert_eq!(
+        owners(&mut snapshot, Mode::Test)?,
+        [None, Some("Before".into())]
+    );
+    assert!(matches!(
+        snapshot.observe(&query(Mode::Test, provider_path, &edited)),
+        Response::Unavailable { gap: Gap::Changed }
+    ));
+    assert_eq!(
+        owners(&mut snapshot, Mode::Normal)?,
+        [Some("Before".into()), None]
+    );
+    drop(snapshot);
+
+    let mut fresh = super::Snapshot::load(root, &[])?;
+    assert_eq!(
+        owners(&mut fresh, Mode::Test)?,
+        [None, Some("After".into())]
+    );
+    Ok(())
+}
