@@ -1,5 +1,5 @@
 use crate::{ask, code_range};
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 
@@ -32,6 +32,42 @@ enum CastContext {
     Constant,
 }
 
+/// A direct parameter names an enum value at most. A block-local import
+/// can shadow it, so leave those paths to the resolver.
+fn parameter(path: &ast::PathExpr) -> bool {
+    let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+        return false;
+    };
+    let name = name.text();
+    if name == "self" {
+        return true;
+    }
+    let Some(function) = path.syntax().ancestors().find_map(ast::Fn::cast) else {
+        return false;
+    };
+    let Some(params) = function.param_list() else {
+        return false;
+    };
+    if !params.params().any(|param| {
+        let Some(ast::Pat::IdentPat(binding)) = param.pat() else {
+            return false;
+        };
+        binding.name().is_some_and(|ident| ident.text() == name)
+    }) {
+        return false;
+    }
+    !path
+        .syntax()
+        .ancestors()
+        .take_while(|node| node != function.syntax())
+        .filter_map(ast::StmtList::cast)
+        .any(|scope| {
+            scope
+                .statements()
+                .any(|stmt| matches!(stmt, ast::Stmt::Item(ast::Item::Use(_))))
+        })
+}
+
 impl Cast {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
@@ -41,8 +77,12 @@ impl Cast {
         while let ast::Expr::ParenExpr(paren) = ungrouped {
             ungrouped = paren.expr()?;
         }
-        let operand_kind = if matches!(ungrouped, ast::Expr::PathExpr(_)) {
-            CastOperand::Path
+        let operand_kind = if let ast::Expr::PathExpr(path) = &ungrouped {
+            if parameter(path) {
+                CastOperand::PossibleEnum
+            } else {
+                CastOperand::Path
+            }
         } else if matches!(ungrouped, ast::Expr::Literal(_) | ast::Expr::CastExpr(_)) {
             CastOperand::Other
         } else {
