@@ -118,9 +118,6 @@ fn immediate_consumer(sema: &Sema<'_>, wrapper: &ast::ClosureExpr) -> Result<boo
     use crate::definition;
     use whippy_evidence::{Definition, Origin, Owner};
 
-    if wrapper.move_token().is_some() {
-        return Ok(false);
-    }
     let Some(call) = wrapper
         .syntax()
         .parent()
@@ -232,11 +229,24 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if !matches!(
         capture.kind(),
         ra_ap_hir::CaptureKind::SharedRef | ra_ap_hir::CaptureKind::MutableRef
-    ) || !immediate_consumer(sema, &wrapper)?
+    ) || wrapper.move_token().is_some()
     {
         return Ok(Answer::Holds(false));
     }
     let ty = local.ty(sema.db);
+    if call
+        .arg_list()
+        .ok_or(Reason::NoNode)?
+        .args()
+        .next()
+        .is_none()
+    {
+        return crate::nullary_consumer::accepts(sema, &wrapper, &ty, capture.kind())
+            .map(Answer::Holds);
+    }
+    if !immediate_consumer(sema, &wrapper)? {
+        return Ok(Answer::Holds(false));
+    }
     Ok(Answer::Holds(
         ty.as_closure().is_some() || generic_callback(sema, &ty, call, capture.kind())?,
     ))

@@ -1,0 +1,118 @@
+//! A synchronous consumer with only a callable bound can accept a short reborrow.
+use ra_ap_hir::{
+    AsAssocItem, CaptureKind, Function, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type,
+};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{
+    AstNode,
+    ast::{self, HasGenericParams, HasTypeBounds},
+};
+use whippy_evidence::Reason;
+
+type Sema<'db> = Semantics<'db, RootDatabase>;
+
+fn sole_bound(sema: &Sema<'_>, function: Function, declaration: &ast::Fn) -> Option<ast::Path> {
+    if declaration.where_clause().is_some() {
+        return None;
+    }
+    let mut params = declaration.param_list()?.params();
+    let ty = params.next()?.ty()?;
+    if params.next().is_some() {
+        return None;
+    }
+    let bounds = if let ast::Type::ImplTraitType(opaque) = ty {
+        opaque.type_bound_list()?
+    } else {
+        let mut generics = declaration.generic_param_list()?.generic_params();
+        let ast::GenericParam::TypeParam(parameter) = generics.next()? else {
+            return None;
+        };
+        let formal = function.params_without_self(sema.db);
+        if generics.next().is_some()
+            || formal.first()?.ty().as_type_param(sema.db)? != sema.to_def(&parameter)?
+        {
+            return None;
+        }
+        parameter.type_bound_list()?
+    };
+    let mut bounds = bounds.bounds();
+    let bound = bounds.next()?;
+    if bounds.next().is_some() || bound.for_binder().is_some() {
+        return None;
+    }
+    let ast::Type::PathType(ty) = bound.ty()? else {
+        return None;
+    };
+    let path = ty.path()?;
+    let segment = path.segment()?;
+    if segment.ret_type().is_some()
+        || segment
+            .parenthesized_arg_list()?
+            .type_args()
+            .next()
+            .is_some()
+    {
+        return None;
+    }
+    Some(path)
+}
+
+pub fn accepts<'db>(
+    sema: &Sema<'db>,
+    wrapper: &ast::ClosureExpr,
+    callback: &Type<'db>,
+    capture: CaptureKind,
+) -> Result<bool, Reason> {
+    let Some(call) = wrapper
+        .syntax()
+        .parent()
+        .and_then(ast::ArgList::cast)
+        .and_then(|args| args.syntax().parent())
+        .and_then(ast::CallExpr::cast)
+    else {
+        return Ok(false);
+    };
+    let Some(ast::Expr::PathExpr(path)) = call.expr() else {
+        return Ok(false);
+    };
+    if path
+        .syntax()
+        .descendants()
+        .any(|node| ast::GenericArgList::can_cast(node.kind()))
+    {
+        return Ok(false);
+    }
+    let Some(PathResolution::Def(ModuleDef::Function(function))) =
+        sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+    else {
+        return Ok(false);
+    };
+    let db = sema.db;
+    if function.as_assoc_item(db).is_some() || !function.ret_type(db).is_unit() {
+        return Ok(false);
+    }
+    let Some(declaration) = crate::forwarding::safe_function(sema, function)? else {
+        return Ok(false);
+    };
+    let Some(bound) = sole_bound(sema, function, &declaration) else {
+        return Ok(false);
+    };
+    let Some(PathResolution::Def(ModuleDef::Trait(required))) = sema.resolve_path(&bound) else {
+        return Ok(false);
+    };
+    let krate = function.module(db).krate(db);
+    if ![LangItem::FnMut, LangItem::FnOnce]
+        .into_iter()
+        .any(|item| Trait::lang(db, krate, item) == Some(required))
+    {
+        return Ok(false);
+    }
+    // Only Fn and FnMut support repeated invocation through a borrow.
+    let item = if capture == CaptureKind::MutableRef {
+        LangItem::FnMut
+    } else {
+        LangItem::Fn
+    };
+    let callable = Trait::lang(db, krate, item).ok_or(Reason::Unresolved)?;
+    Ok(callback.impls_trait(db, callable, &[Type::new_unit(db)]))
+}

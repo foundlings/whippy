@@ -29,6 +29,7 @@ mod types;
 mod template_cast;
 mod unsigned;
 mod inference;
+mod nullary_consumer;
 mod numeric_fallback;
 mod numeric_parameter;
 mod identity;
