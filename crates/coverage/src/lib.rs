@@ -131,7 +131,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::disallowed_methods",
         status: Status::Partial {
-            gap: "Calls and paths in the source. Calls inside macro arguments and definitions, renames made in another file and primitive methods are missed. Changed mode compares configured paths at package scope only",
+            gap: "Written calls and paths including inherent primitive and slice methods. Calls in macro arguments and definitions and renames made in another file are missed. Changed mode compares configured paths at package scope only",
         },
     },
     Lint {

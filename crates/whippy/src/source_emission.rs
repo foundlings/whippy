@@ -43,6 +43,33 @@ pub(crate) fn append<'a>(
                 }
             }
         }
+        let restrictions = match &item.checked {
+            Checked::Whole => Some(item.package.settings.as_ref()),
+            Checked::Affected(_) => item.package.added.as_deref(),
+            Checked::Nothing => None,
+        };
+        if let Some(settings) = restrictions
+            && !settings.disallowed_methods.is_empty()
+            && let Ok(path) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(path)
+        {
+            let mut seen = std::collections::HashSet::new();
+            for (candidate, reason) in file.references.iter().filter_map(|reference| {
+                whippy_resolved_rules::disallowed_methods::check(reference, facts, settings)
+            }) {
+                if item.includes(candidate.range) && seen.insert(candidate.range) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        reason,
+                        None,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+        }
         match &item.checked {
             Checked::Whole => {},
             Checked::Affected(held) => {
@@ -142,9 +169,6 @@ fn affected_candidates(
     let mut result = Vec::new();
     if let Some(settings) = &item.package.added {
         for reference in &item.source.facts.references {
-            result.extend(whippy_resolved_rules::disallowed_methods::check(
-                reference, facts, settings,
-            ));
             result.extend(whippy_resolved_rules::disallowed_types::check(
                 reference, facts, settings,
             ));
@@ -538,12 +562,8 @@ fn resolved_candidates(
                 .filter_map(|site| site.check(facts)),
         )
         .chain(macros)
-        .chain(file.references.iter().flat_map(|reference| {
-            whippy_resolved_rules::disallowed_methods::check(reference, facts, settings)
-                .into_iter()
-                .chain(whippy_resolved_rules::disallowed_types::check(
-                    reference, facts, settings,
-                ))
+        .chain(file.references.iter().filter_map(|reference| {
+            whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
         }))
         .chain(file.discards.iter().filter_map(|discard| {
             whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)

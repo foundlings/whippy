@@ -10,20 +10,27 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 #[must_use]
-pub fn check(reference: &Reference, facts: &Facts, settings: &Settings) -> Option<Candidate> {
+pub fn check<'a>(
+    reference: &Reference,
+    facts: &Facts,
+    settings: &'a Settings,
+) -> Option<(Candidate, Option<&'a str>)> {
     if reference.kind == Kind::Import {
         return None;
     }
     let path = facts.listed(reference.ask().span)?;
-    settings
+    let restriction = settings
         .disallowed_methods
         .iter()
-        .any(|restriction| restriction.path == path)
-        .then_some(Candidate {
+        .find(|restriction| restriction.path == path)?;
+    Some((
+        Candidate {
             lint: &LINT,
             range: reference.range,
             message: "use of a disallowed method",
-        })
+        },
+        restriction.reason.as_deref(),
+    ))
 }
 
 #[cfg(test)]

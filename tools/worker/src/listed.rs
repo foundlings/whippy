@@ -15,6 +15,8 @@ pub struct Listed {
     definitions: Vec<(ModuleDef, String)>,
     /// Single names, which only a primitive type can be.
     primitives: Vec<String>,
+    /// Two-segment paths can also name a primitive method without a crate prefix.
+    primitive_methods: Vec<String>,
 }
 
 fn associated(db: &RootDatabase, adt: Adt, name: &str) -> Vec<ModuleDef> {
@@ -158,6 +160,7 @@ impl Listed {
         Self {
             definitions: Vec::new(),
             primitives: Vec::new(),
+            primitive_methods: Vec::new(),
         }
     }
 
@@ -169,7 +172,10 @@ impl Listed {
     ) -> Self {
         let mut listed = Self::nothing();
         for path in paths {
-            if path.contains("::") {
+            if let Some((_, rest)) = path.split_once("::") {
+                if !rest.contains("::") {
+                    listed.primitive_methods.push(path.clone());
+                }
                 let found = lookup(db, from, path, known);
                 listed.definitions.extend(
                     found
@@ -191,6 +197,29 @@ impl Listed {
                 .iter()
                 .find(|path| path.as_str() == name.as_str())
                 .map(String::as_str);
+        }
+        if !self.primitive_methods.is_empty()
+            && let ModuleDef::Function(function) = definition
+            && let Some(item) = function.as_assoc_item(db)
+            && let AssocItemContainer::Impl(owner) = item.container(db)
+            && owner.module(db).krate(db).is_builtin(db)
+            && owner.trait_(db).is_none()
+        {
+            let ty = owner.self_ty(db);
+            let name = function.name(db);
+            let builtin = ty.as_builtin().map(ra_ap_hir::BuiltinType::name);
+            let prefix = if ty.as_slice().is_some() {
+                Some("slice")
+            } else {
+                builtin.as_ref().map(ra_ap_hir::Name::as_str)
+            };
+            if let Some(prefix) = prefix {
+                return self
+                    .primitive_methods
+                    .iter()
+                    .find(|path| path.split_once("::") == Some((prefix, name.as_str())))
+                    .map(String::as_str);
+            }
         }
         let declaration = declared(db, definition);
         self.definitions
