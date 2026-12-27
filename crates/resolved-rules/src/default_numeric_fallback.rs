@@ -1,5 +1,8 @@
 use crate::{ask, code_range};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasGenericArgs},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 
@@ -29,11 +32,19 @@ impl NumericFallback {
                 value
             }
         } else {
-            let call = ast::CallExpr::cast(node.clone())?;
-            let ast::Expr::PathExpr(_) = call.expr()? else {
-                return None;
+            let list = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                if call.generic_arg_list().is_some() {
+                    return None;
+                }
+                call.arg_list()?
+            } else {
+                let call = ast::CallExpr::cast(node.clone())?;
+                let ast::Expr::PathExpr(_) = call.expr()? else {
+                    return None;
+                };
+                call.arg_list()?
             };
-            let mut arguments = call.arg_list()?.args();
+            let mut arguments = list.args();
             let first = arguments.next()?;
             if arguments.next().is_some() {
                 return None;

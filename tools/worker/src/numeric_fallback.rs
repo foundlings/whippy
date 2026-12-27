@@ -1,11 +1,12 @@
 //! Prove an expected-type boundary before using inferred numeric types.
 use crate::answer::node;
-use ra_ap_hir::{AsAssocItem, BuiltinType, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{AsAssocItem, BuiltinType, Function, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
     ast::{
-        ArrayExprKind, ElseBranch, HasAttrs, HasArgList, HasGenericParams, HasTypeBounds, UnaryOp,
+        ArrayExprKind, ElseBranch, HasAttrs, HasArgList, HasGenericArgs, HasGenericParams,
+        HasTypeBounds, UnaryOp,
     },
 };
 use whippy_evidence::{Answer, Reason, Span};
@@ -80,9 +81,7 @@ fn unused_binding(sema: &Sema<'_>, stmt: &ast::LetStmt) -> Result<ast::Expr, Rea
     Ok(value)
 }
 
-/// A bare type parameter used only as a single argument does not choose a
-/// numeric type. The return type and other arguments cannot constrain it.
-fn independent_argument(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<ast::Expr, Reason> {
+fn free_argument(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<ast::Expr, Reason> {
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
         return Err(Reason::UnknownNumericOrigin);
     };
@@ -99,11 +98,32 @@ fn independent_argument(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<ast::Ex
     else {
         return Err(Reason::UnknownNumericOrigin);
     };
+    if function.as_assoc_item(sema.db).is_some() {
+        return Err(Reason::UnknownNumericOrigin);
+    }
+    independent_argument(sema, function, &call.arg_list().ok_or(Reason::NoNode)?)
+}
+
+/// A bare type parameter used only as a single argument does not choose a
+/// numeric type. The return type and other arguments cannot constrain it.
+fn independent_argument(
+    sema: &Sema<'_>,
+    function: Function,
+    arguments: &ast::ArgList,
+) -> Result<ast::Expr, Reason> {
     let db = sema.db;
-    if function.as_assoc_item(db).is_some() || !function.ret_type(db).is_unit() {
+    if !function.ret_type(db).is_unit() {
         return Err(Reason::UnknownNumericOrigin);
     }
     let declaration = sema.source(function).ok_or(Reason::Unresolved)?.value;
+    if declaration
+        .param_list()
+        .ok_or(Reason::NoNode)?
+        .self_param()
+        .is_some_and(|receiver| receiver.ty().is_some())
+    {
+        return Err(Reason::UnknownNumericOrigin);
+    }
     let mut generics = declaration
         .generic_param_list()
         .ok_or(Reason::UnknownNumericOrigin)?
@@ -126,7 +146,7 @@ fn independent_argument(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<ast::Ex
     if parameter.ty().as_type_param(db) != Some(generic) {
         return Err(Reason::UnknownNumericOrigin);
     }
-    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let mut arguments = arguments.args();
     let argument = arguments.next().ok_or(Reason::NoNode)?;
     if arguments.next().is_some() {
         return Err(Reason::UnknownNumericOrigin);
@@ -298,9 +318,17 @@ fn literal_match(
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let value = if let Some(stmt) = node::<ast::LetStmt>(source, span) {
         unused_binding(sema, &stmt)?
+    } else if let Some(call) = node::<ast::CallExpr>(source, span) {
+        free_argument(sema, &call)?
     } else {
-        let call = node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
-        independent_argument(sema, &call)?
+        let method = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+        if method.generic_arg_list().is_some() {
+            return Err(Reason::UnknownNumericOrigin);
+        }
+        let function = sema
+            .resolve_method_call(&method)
+            .ok_or(Reason::Unresolved)?;
+        independent_argument(sema, function, &method.arg_list().ok_or(Reason::NoNode)?)?
     };
     let mut spans = Vec::new();
     if let ast::Expr::MatchExpr(expr) = value {
