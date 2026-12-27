@@ -55,6 +55,7 @@ impl Access {
                     end: RangeEnd::Unbounded,
                 },
             )
+            | (IndexedCollection::StringLike, _)
             | (IndexedCollection::Array { .. }, IndexArgument::Element(_)) => return None,
             (
                 IndexedCollection::SliceOrVec | IndexedCollection::LocalWithGet,

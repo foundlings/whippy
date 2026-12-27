@@ -212,10 +212,12 @@ pub const REGISTRY: &[Lint] = &[
         "clippy::redundant_closure_for_method_calls",
         "No method forwarding analysis",
     ),
-    unsupported(
-        "clippy::string_slice",
-        "Slice receiver types are not resolved",
-    ),
+    Lint {
+        name: "clippy::string_slice",
+        status: Status::Partial {
+            gap: "Direct range indexing of str, String and Cow<str>, including explicit borrows. Generated code, custom Index implementations and suggestions are unchecked",
+        },
+    },
     Lint {
         name: "clippy::too_many_arguments",
         status: Status::Partial {

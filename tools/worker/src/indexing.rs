@@ -13,6 +13,9 @@ use whippy_evidence::{
 
 fn collection(db: &RootDatabase, ty: &Type<'_>) -> Option<IndexedCollection> {
     let ty = ty.strip_references();
+    if ty.is_str() {
+        return Some(IndexedCollection::StringLike);
+    }
     if ty.is_array() {
         return Some(IndexedCollection::Array {
             length: ty.as_array(db).map(|(_, length)| length),
@@ -21,16 +24,22 @@ fn collection(db: &RootDatabase, ty: &Type<'_>) -> Option<IndexedCollection> {
     if ty.as_slice().is_some() {
         return Some(IndexedCollection::SliceOrVec);
     }
-    let adt @ Adt::Struct(_) = ty.as_adt()? else {
-        return None;
-    };
+    let adt = ty.as_adt()?;
     let krate = adt.module(db).krate(db);
-    (krate.is_builtin(db)
-        && ModuleDef::Adt(adt)
-            .canonical_path(db, krate.edition(db))
-            .as_deref()
-            == Some("vec::Vec"))
-    .then_some(IndexedCollection::SliceOrVec)
+    if !krate.is_builtin(db) {
+        return None;
+    }
+    let path = ModuleDef::Adt(adt).canonical_path(db, krate.edition(db));
+    match (adt, path.as_deref()) {
+        (Adt::Struct(_), Some("vec::Vec")) => Some(IndexedCollection::SliceOrVec),
+        (Adt::Struct(_), Some("string::String")) => Some(IndexedCollection::StringLike),
+        (Adt::Enum(_), Some("borrow::Cow"))
+            if ty.type_arguments().any(|argument| argument.is_str()) =>
+        {
+            Some(IndexedCollection::StringLike)
+        },
+        _ => None,
+    }
 }
 
 fn local_with_get(

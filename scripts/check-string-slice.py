@@ -7,13 +7,15 @@ from live import reference, scan
 lint = "clippy::string_slice"
 controls = Path("corpus/typed/string_slice.rs")
 pinned = Path("corpus/clippy/ui/string_slice.rs")
+default = Path("corpus/typed/string_slice_default.rs")
 
 known = {
     controls: Counter((line, 14) for line in range(7, 13)),
     pinned: Counter((line, 6) for line in (7, 11, 15, 19)),
+    default: Counter(),
 }
 
-for source in (controls, pinned):
+for source in (controls, pinned, default):
     expected = Counter(site for site in reference(source) if site.lint == lint)
     if Counter((site.line, site.column) for site in expected.elements()) != known[source]:
         raise ValueError(f"unexpected Clippy controls for {source}: {expected}")

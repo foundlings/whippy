@@ -61,6 +61,15 @@ impl Active<'_> {
             && self.enabled(site.range, &whippy_resolved_rules::indexing_slicing::LINT)
     }
 
+    fn string_slice(&self, site: &whippy_resolved_rules::indexing_slicing::Access) -> bool {
+        self.package
+            .settings
+            .unhandled
+            .get("suppress-restriction-lint-in-const")
+            .is_none_or(|value| value.as_bool() == Some(false))
+            && self.enabled(site.range, &whippy_resolved_rules::string_slice::LINT)
+    }
+
     /// Calls that could be `drop`: by that name or a name this file gives it.
     fn drops(&self) -> impl Iterator<Item = whippy_resolved_rules::Calling> + '_ {
         let file = &self.source.facts;
@@ -302,7 +311,7 @@ impl Active<'_> {
             .chain(
                 file.indexing
                     .iter()
-                    .filter(|site| self.indexing(site))
+                    .filter(|site| self.indexing(site) || self.string_slice(site))
                     .map(whippy_resolved_rules::indexing_slicing::Access::ask),
             )
             .chain(enumerations)
@@ -1032,6 +1041,12 @@ fn resolved_candidates(
                 .iter()
                 .filter(|site| item.indexing(site))
                 .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.indexing
+                .iter()
+                .filter(|site| item.string_slice(site))
+                .filter_map(|site| whippy_resolved_rules::string_slice::check(site, facts)),
         )
         .chain(file.enumerations.iter().filter_map(|site| {
             whippy_resolved_rules::large_enum_variant::check(
