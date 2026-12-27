@@ -37,6 +37,7 @@ mod numeric_parameter;
 mod identity;
 mod fallback_borrow;
 mod needless_borrow;
+mod error_mapping;
 mod map_fallback;
 mod indexing;
 mod iterator_argument;

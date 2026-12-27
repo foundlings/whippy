@@ -95,6 +95,7 @@ pub fn answer(
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
+        Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
         Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),

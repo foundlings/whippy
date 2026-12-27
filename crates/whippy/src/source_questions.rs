@@ -161,6 +161,13 @@ impl<'a> Active<'a> {
                     )
             })
             .flat_map(whippy_resolved_rules::integer_division::Division::asks);
+        let error_mappings = file
+            .error_mappings
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::map_err_ignore::LINT)
+            })
+            .map(|site| site.question());
         let division_assertions = file
             .division_assertions
             .iter()
@@ -360,6 +367,7 @@ impl<'a> Active<'a> {
             .chain(divisions)
             .chain(sign_loss)
             .chain(enum_casts)
+            .chain(error_mappings)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect()

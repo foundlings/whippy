@@ -8,6 +8,7 @@ use crate::diagnostic::Position;
 pub struct File {
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
+    pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
@@ -52,6 +53,7 @@ impl Extract for File {
         let chains = parsed.key.edition.at_least_2024();
         let mut lossless_casts = Vec::new();
         let mut divisions = Vec::new();
+        let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut equal_operands = Vec::new();
         let mut operations = Vec::new();
@@ -114,7 +116,8 @@ impl Extract for File {
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,
                     ));
-                    division_assertions.extend(
+                    error_mappings.extend(whippy_resolved_rules::map_err_ignore::Mapping::lower(node));
+ division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
                     );
                     equal_operands.extend(whippy_resolved_rules::eq_op::Operation::lower(node));
@@ -185,6 +188,7 @@ impl Extract for File {
         Self {
             lossless_casts,
             divisions,
+            error_mappings,
             division_assertions,
             equal_operands,
             arithmetic: operations,

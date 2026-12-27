@@ -70,6 +70,7 @@ pub enum Want {
     NumericFallback,
     AssertionDivisions,
     /// Whether a written core map chain admits a direct fallback.
+    IgnoredErrors,
     MapFallback,
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,

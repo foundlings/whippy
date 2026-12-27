@@ -563,6 +563,11 @@ fn resolved_candidates(
             .flatten()
         }))
         .chain(
+            file.error_mappings
+                .iter()
+                .flat_map(|site| site.check(facts)),
+        )
+        .chain(
             file.division_assertions
                 .iter()
                 .flat_map(|assertion| assertion.check(facts)),

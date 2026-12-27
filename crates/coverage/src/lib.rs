@@ -182,10 +182,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Statements in the source. Macro arguments and definitions are missed",
         },
     },
-    unsupported(
-        "clippy::map_err_ignore",
-        "Error closure bindings are not checked",
-    ),
+    Lint {
+        name: "clippy::map_err_ignore",
+        status: Status::Partial {
+            gap: "Wildcard closures passed directly to Result::map_err using method syntax, including println arguments. Qualified calls, generated callbacks, other macros and suggestions are unchecked",
+        },
+    },
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
