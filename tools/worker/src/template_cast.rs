@@ -68,12 +68,38 @@ fn fragment(keyword: &SyntaxToken, direction: Direction) -> Option<TextRange> {
         .then(|| dollar.text_range().cover(name.text_range()))
 }
 
+/// The caller checks source scopes. An expansion can add a lint level that
+/// has no source scope frame, so those casts require more policy evidence.
+pub fn has_generated_scope(node: &ra_ap_syntax::SyntaxNode) -> bool {
+    node.ancestors()
+        .flat_map(|node| node.children().filter_map(ast::Attr::cast))
+        .filter(|attr| {
+            matches!(
+                attr.simple_name().as_deref(),
+                Some("allow" | "expect" | "warn" | "deny" | "forbid" | "cfg_attr")
+            )
+        })
+        .any(|attr| {
+            attr.syntax().descendants_with_tokens().any(|element| {
+                element.as_token().is_some_and(|token| {
+                    matches!(
+                        token.text(),
+                        "cast_possible_truncation" | "pedantic" | "warnings"
+                    )
+                })
+            })
+        })
+}
+
 pub fn of(
     sema: &Semantics<'_, RootDatabase>,
     file: FileId,
     definition: &ast::MacroRules,
     cast: &ast::CastExpr,
 ) -> Option<TemplateCast> {
+    if has_generated_scope(cast.syntax()) {
+        return None;
+    }
     let template = definition.token_tree()?;
     let keyword = mapped(sema, file, &template, &cast.as_token()?)?;
     let start = mapped(sema, file, &template, &cast.syntax().first_token()?)

@@ -21,7 +21,6 @@ struct Walk<'a, 'db> {
     out: Expansion,
     reach: &'a crate::reach::Reach,
     unwraps: bool,
-    template_casts: bool,
     place: &'a dyn Fn(ra_ap_vfs::FileId, ra_ap_syntax::TextSize) -> Option<Location>,
 }
 
@@ -59,7 +58,13 @@ impl Walk<'_, '_> {
         });
     }
 
-    fn walk(&mut self, call: &ast::MacroCall, depth: u8, enclosing: Option<&str>) {
+    fn walk(
+        &mut self,
+        call: &ast::MacroCall,
+        depth: u8,
+        enclosing: Option<&str>,
+        template_casts: bool,
+    ) {
         let name = call
             .path()
             .map_or_else(String::new, |path| path.syntax().text().to_string());
@@ -104,10 +109,11 @@ impl Walk<'_, '_> {
         };
         let item_name = item.name(self.sema.db);
         let resolved = item_name.as_str();
-        let template = (self.template_casts
-            && self.reach.reaches_template_cast(resolved, &arguments))
-        .then(|| crate::template_cast::local(self.sema, item, self.file))
-        .flatten();
+        let template_casts = template_casts
+            && (depth == 0 || !crate::template_cast::has_generated_scope(call.syntax()));
+        let template = (template_casts && self.reach.reaches_template_cast(resolved, &arguments))
+            .then(|| crate::template_cast::local(self.sema, item, self.file))
+            .flatten();
         if template.is_none() && !self.reach.matters(resolved, &arguments, self.unwraps) {
             if depth == 0 {
                 self.out.pruned = true;
@@ -140,6 +146,7 @@ impl Walk<'_, '_> {
             depth.saturating_add(1),
             &path,
             template.as_ref(),
+            template_casts,
         );
         self.stack.pop();
     }
@@ -161,11 +168,12 @@ impl Walk<'_, '_> {
         depth: u8,
         enclosing: &str,
         template: Option<&ast::MacroRules>,
+        template_casts: bool,
     ) {
         for node in root.descendants() {
             if node.kind() == SyntaxKind::MACRO_CALL {
                 if let Some(call) = ast::MacroCall::cast(node) {
-                    self.walk(&call, depth, Some(enclosing));
+                    self.walk(&call, depth, Some(enclosing), template_casts);
                 }
                 continue;
             }
@@ -286,13 +294,12 @@ pub fn of(
         file: context.file,
         reach: context.reach,
         unwraps: context.unwraps,
-        template_casts: context.template_casts,
         place: context.place,
         invocation: span(call.syntax().text_range()),
         stack: Vec::new(),
         tokens: 0,
         out: Expansion::default(),
     };
-    walk.walk(call, 0, None);
+    walk.walk(call, 0, None, context.template_casts);
     walk.out
 }
