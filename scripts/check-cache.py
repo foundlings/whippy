@@ -20,7 +20,7 @@ provider.write_text("pub fn get() -> Option<u8> { Some(1) }\n")
 subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True)
 
 
-def run(label, hit, codes):
+def run(label, hit, codes, expect_source_steps=False):
     start = time.monotonic()
     process = subprocess.run(["target/release/whippy", root, "--message-format=json"],
                              env=env, capture_output=True)
@@ -31,11 +31,17 @@ def run(label, hit, codes):
         raise ValueError(report["diagnostics"])
     if ("semantic cache hit" in trace) != hit:
         raise ValueError((label, trace))
+    for step in ("ModuleLookup", "EditionSelection", "ParseValidation"):
+        match = __import__("re").search(rf"trace {step}: ([0-9]+) in", trace)
+        if expect_source_steps and (match is None or int(match.group(1)) == 0):
+            raise ValueError((label, step, trace))
+        if hit and match is not None:
+            raise ValueError((label, f"warm cache hit unexpectedly traced {step}", trace))
     return report
 
 
 expected = ["clippy::unwrap_used"]
-if run("cold", False, expected) != run("warm", True, expected):
+if run("cold", False, expected, True) != run("warm", True, expected):
     raise ValueError("cache changed report")
 provider.write_text("""pub struct Custom;
 impl Custom { pub fn unwrap(self) -> u8 { 2 } }
@@ -50,4 +56,4 @@ for path in entries:
     path.write_bytes(b"truncated")
 run("damaged", False, [])
 env["WHIPPY_CACHE_DIR"] = ""
-run("disabled", False, [])
+run("disabled", False, [], True)
