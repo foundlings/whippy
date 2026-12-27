@@ -79,7 +79,7 @@ fn in_test_function(node: &SyntaxNode) -> bool {
 }
 
 /// Constant contexts belong to the compiler. A nested operation can only
-/// report with evidence for a supported primitive operation.
+/// report with evidence for a supported operation.
 fn placement(node: &SyntaxNode) -> Option<Placement> {
     let mut placement = Placement::Root;
     for parent in node.ancestors().skip(1) {
@@ -326,10 +326,18 @@ impl Operation {
                 ];
             },
         };
+        let resolves_overload = self.placement == Placement::Root
+            || matches!(
+                self.shape,
+                Shape::Binary {
+                    op: ArithOp::Div | ArithOp::Rem,
+                    ..
+                }
+            );
         spans
             .into_iter()
             .flat_map(|span| [Want::Type, Want::Constant].map(|want| Ask { span, want }))
-            .chain((self.placement == Placement::Root).then_some(Ask {
+            .chain(resolves_overload.then_some(Ask {
                 span: self.expression,
                 want: Want::Operator,
             }))
@@ -384,7 +392,7 @@ impl Operation {
                             && wrapping_integer(a)
                                 .is_some_and(|name| wrapping_integer(b) == Some(name)) =>
                     {
-                        self.placement == Placement::Root && overloaded()
+                        overloaded()
                     },
                     (a, b) => {
                         self.placement == Placement::Root
