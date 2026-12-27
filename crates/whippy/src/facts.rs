@@ -21,6 +21,7 @@ pub struct File {
     pub records: Vec<crate::record::Record>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub computing: Vec<whippy_resolved_rules::Computing>,
+    pub indexing: Vec<whippy_resolved_rules::indexing_slicing::Access>,
     pub enumerations: Vec<whippy_resolved_rules::Enumeration>,
     pub declarations: Vec<crate::held_types::Declaration>,
     /// One-argument calls with the callee's last name.
@@ -52,6 +53,7 @@ impl Extract for File {
         let mut records = Vec::new();
         let mut matches = Vec::new();
         let mut computing = Vec::new();
+        let mut indexing = Vec::new();
         let mut enumerations = Vec::new();
         let mut declarations = Vec::new();
         let mut callings = Vec::new();
@@ -104,6 +106,7 @@ impl Extract for File {
                     records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
                     computing.extend(whippy_resolved_rules::Computing::lower(node));
+                    indexing.extend(whippy_resolved_rules::indexing_slicing::Access::lower(node));
                     enumerations.extend(whippy_resolved_rules::Enumeration::lower(node));
                     declarations.extend(crate::held_types::Declaration::lower(node));
                     callings.extend(whippy_resolved_rules::Calling::lower(node));
@@ -144,6 +147,7 @@ impl Extract for File {
             records,
             matches,
             computing,
+            indexing,
             enumerations,
             declarations,
             callings,

@@ -118,10 +118,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
         },
     },
-    unsupported(
-        "clippy::indexing_slicing",
-        "No indexing bounds or range analysis",
-    ),
+    Lint {
+        name: "clippy::indexing_slicing",
+        status: Status::Partial {
+            gap: "Direct array, slice and Vec access under default settings. Custom indexing, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
+        },
+    },
     unsupported(
         "clippy::integer_division",
         "Division operand types are not checked",

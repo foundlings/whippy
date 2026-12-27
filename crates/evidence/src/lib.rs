@@ -6,6 +6,8 @@ use std::{
 };
 use serde::{Serialize, Deserialize};
 
+mod indexing;
+pub use indexing::{IndexArgument, IndexedCollection, Indexing, RangeEnd};
 mod unsigned;
 pub use unsigned::{UnsignedOperand, UnsignedOperands, UnsignedWidth};
 
@@ -66,6 +68,8 @@ pub enum Want {
     DropsCopy,
     /// The sizes of an enum's variants.
     VariantSizes,
+    /// Collection type and written bounds of a direct index expression.
+    Indexing,
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
     Wildcard,
@@ -164,6 +168,7 @@ pub enum Answer {
     Definition(Definition),
     Constant(Constant),
     UnsignedOperands(Option<UnsignedOperands>),
+    Indexing(Option<Indexing>),
     Expansion(Expansion),
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
@@ -362,6 +367,7 @@ impl Facts {
             Answer::Definition(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
@@ -378,6 +384,7 @@ impl Facts {
             Answer::Type(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
@@ -395,6 +402,7 @@ impl Facts {
             | Answer::Definition(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
@@ -412,6 +420,7 @@ impl Facts {
                 | Answer::Definition(_)
                 | Answer::Constant(_)
                 | Answer::UnsignedOperands(_)
+                | Answer::Indexing(_)
                 | Answer::Expansion(_)
                 | Answer::Listed(_)
                 | Answer::Holds(_)
@@ -430,6 +439,7 @@ impl Facts {
             | Answer::Definition(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
@@ -452,6 +462,7 @@ impl Facts {
             | Answer::Definition(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)
@@ -468,6 +479,7 @@ impl Facts {
             | Answer::Definition(_)
             | Answer::Expansion(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)

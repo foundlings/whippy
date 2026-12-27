@@ -12,6 +12,7 @@ pub mod useless_conversion;
 pub mod disallowed_methods;
 pub mod disallowed_types;
 pub mod dropping_copy_types;
+pub mod indexing_slicing;
 pub mod large_enum_variant;
 pub mod let_underscore_must_use;
 pub mod match_same_arms;

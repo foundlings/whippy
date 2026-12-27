@@ -17,6 +17,7 @@ mod types;
 mod unsigned;
 mod inference;
 mod identity;
+mod indexing;
 mod subgraph;
 mod snapshot;
 mod reuse;

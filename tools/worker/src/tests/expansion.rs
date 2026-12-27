@@ -67,6 +67,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::Definition(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
+            | Answer::Indexing(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Offsets(_)

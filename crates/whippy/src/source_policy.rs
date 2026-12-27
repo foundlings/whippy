@@ -52,6 +52,15 @@ impl Active<'_> {
             .any(|key| key.starts_with("arithmetic-side-effects-"))
     }
 
+    fn indexing(&self, site: &whippy_resolved_rules::indexing_slicing::Access) -> bool {
+        self.package
+            .settings
+            .unhandled
+            .get("suppress-restriction-lint-in-const")
+            .is_none_or(|value| value.as_bool() == Some(false))
+            && self.enabled(site.range, &whippy_resolved_rules::indexing_slicing::LINT)
+    }
+
     /// Calls that could be `drop`: by that name or a name this file gives it.
     fn drops(&self) -> impl Iterator<Item = whippy_resolved_rules::Calling> + '_ {
         let file = &self.source.facts;
@@ -275,6 +284,12 @@ impl Active<'_> {
             .map(whippy_resolved_rules::dropping_copy_types::question);
         calls
             .chain(drops)
+            .chain(
+                file.indexing
+                    .iter()
+                    .filter(|site| self.indexing(site))
+                    .map(whippy_resolved_rules::indexing_slicing::Access::ask),
+            )
             .chain(enumerations)
             .chain(computing)
             .chain(matches)
@@ -923,6 +938,12 @@ fn resolved_candidates(
         .chain(
             item.drops()
                 .filter_map(|site| whippy_resolved_rules::dropping_copy_types::check(site, facts)),
+        )
+        .chain(
+            file.indexing
+                .iter()
+                .filter(|site| item.indexing(site))
+                .filter_map(|site| site.check(facts)),
         )
         .chain(file.enumerations.iter().filter_map(|site| {
             whippy_resolved_rules::large_enum_variant::check(
