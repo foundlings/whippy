@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ra_ap_syntax::{
     AstNode, NodeOrToken, SyntaxKind, SyntaxNode, SyntaxToken,
-    ast::{self, HasGenericParams, HasTypeBounds},
+    ast::{self, HasGenericParams, HasName, HasTypeBounds},
 };
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -16,64 +16,74 @@ static LINT: Lint<'static> = Lint {
 #[derive(Default)]
 struct Inputs {
     direct: Vec<Option<SyntaxToken>>,
+    /// An opaque type might contribute another lifetime even without a written reference.
     opaque: bool,
 }
 
-fn has_higher_ranked_impl_trait(ty: &ast::Type) -> bool {
-    let tokens = ty
-        .syntax()
-        .descendants_with_tokens()
-        .filter_map(NodeOrToken::into_token)
-        .filter(|token| !token.kind().is_trivia())
-        .map(|token| token.text().to_owned())
-        .collect::<Vec<_>>();
-    tokens.iter().any(|token| token == "impl")
-        && tokens
-            .windows(2)
-            .any(|pair| pair[0] == "for" && pair[1] == "<")
+fn lifetime_free(ty: ast::Type, parameters: &BTreeSet<String>) -> bool {
+    match ty {
+        ast::Type::PathType(path) => path.path().is_some_and(|path| {
+            let text = path.syntax().text().to_string();
+            parameters.contains(&text)
+                || matches!(
+                    text.as_str(),
+                    "bool"
+                        | "char"
+                        | "str"
+                        | "i8"
+                        | "i16"
+                        | "i32"
+                        | "i64"
+                        | "i128"
+                        | "isize"
+                        | "u8"
+                        | "u16"
+                        | "u32"
+                        | "u64"
+                        | "u128"
+                        | "usize"
+                        | "f16"
+                        | "f32"
+                        | "f64"
+                        | "f128"
+                )
+        }),
+        ast::Type::NeverType(_) => true,
+        ast::Type::ArrayType(array) => array.ty().is_some_and(|ty| lifetime_free(ty, parameters)),
+        ast::Type::SliceType(slice) => slice.ty().is_some_and(|ty| lifetime_free(ty, parameters)),
+        ast::Type::TupleType(tuple) => tuple.fields().all(|ty| lifetime_free(ty, parameters)),
+        ast::Type::ParenType(paren) => paren.ty().is_some_and(|ty| lifetime_free(ty, parameters)),
+        ast::Type::PtrType(ptr) => ptr.ty().is_some_and(|ty| lifetime_free(ty, parameters)),
+        // Anonymous references in a callable signature have their own binder.
+        ast::Type::FnPtrType(_) => !has_explicit_lifetime(ty.syntax()),
+        ast::Type::ImplTraitType(ref opaque) => {
+            !has_explicit_lifetime(opaque.syntax())
+                && opaque.type_bound_list().is_some_and(|list| {
+                    let mut bounds = list.bounds();
+                    let Some(bound) = bounds.next() else {
+                        return false;
+                    };
+                    let Some(ast::Type::PathType(path)) = bound.ty() else {
+                        return false;
+                    };
+                    bounds.next().is_none()
+                        && bound.for_binder().is_none()
+                        && path
+                            .path()
+                            .and_then(|path| path.segment())
+                            .is_some_and(|segment| segment.parenthesized_arg_list().is_some())
+                })
+        },
+        ast::Type::DynTraitType(_)
+        | ast::Type::ForType(_)
+        | ast::Type::InferType(_)
+        | ast::Type::MacroType(_)
+        | ast::Type::PatternType(_)
+        | ast::Type::RefType(_) => false,
+    }
 }
 
-fn contains_macro_type(ty: &ast::Type) -> bool {
-    ty.syntax()
-        .descendants()
-        .any(|node| ast::MacroType::can_cast(node.kind()))
-}
-
-fn has_lifetime_bearing_fn_pointer(ty: &ast::Type) -> bool {
-    ty.syntax().descendants().any(|node| {
-        ast::FnPtrType::can_cast(node.kind())
-            && node
-                .descendants_with_tokens()
-                .filter_map(NodeOrToken::into_token)
-                .any(|token| token.kind() == SyntaxKind::LIFETIME_IDENT)
-    })
-}
-
-fn output_is_opaque(ty: &ast::Type) -> bool {
-    ty.syntax().descendants().any(|node| {
-        ast::ImplTraitType::can_cast(node.kind())
-            || ast::DynTraitType::can_cast(node.kind())
-            || ast::MacroType::can_cast(node.kind())
-            || ast::InferType::can_cast(node.kind())
-            || ast::PatternType::can_cast(node.kind())
-            || ast::FnPtrType::can_cast(node.kind())
-                && node
-                    .descendants_with_tokens()
-                    .filter_map(NodeOrToken::into_token)
-                    .any(|token| token.kind() == SyntaxKind::LIFETIME_IDENT)
-    })
-}
-
-fn output_references(ty: &ast::Type) -> Vec<SyntaxToken> {
-    ty.syntax()
-        .descendants()
-        .filter_map(ast::RefType::cast)
-        .filter_map(|reference| reference.lifetime())
-        .filter_map(|lifetime| lifetime.lifetime_ident_token())
-        .collect()
-}
-
-fn inputs(function: &ast::Fn) -> Option<Inputs> {
+fn inputs(function: &ast::Fn, parameters: &BTreeSet<String>) -> Option<Inputs> {
     let mut result = Inputs::default();
     let list = function.param_list()?;
     if let Some(receiver) = list.self_param() {
@@ -92,13 +102,6 @@ fn inputs(function: &ast::Fn) -> Option<Inputs> {
     }
     for param in list.params() {
         let ty = param.ty()?;
-        let has_non_drop_trait_object = ty.syntax().descendants().any(|node| {
-            ast::DynTraitType::can_cast(node.kind()) && !node.to_string().contains("dyn Drop")
-        });
-        result.opaque |= has_higher_ranked_impl_trait(&ty)
-            || contains_macro_type(&ty)
-            || has_non_drop_trait_object
-            || has_lifetime_bearing_fn_pointer(&ty);
         if let ast::Type::RefType(reference) = ty {
             result.direct.push(
                 reference
@@ -106,9 +109,37 @@ fn inputs(function: &ast::Fn) -> Option<Inputs> {
                     .as_ref()
                     .and_then(ast::Lifetime::lifetime_ident_token),
             );
+            result.opaque |= !lifetime_free(reference.ty()?, parameters);
+        } else {
+            result.opaque |= !lifetime_free(ty, parameters);
         }
     }
     Some(result)
+}
+
+fn has_explicit_lifetime(node: &SyntaxNode) -> bool {
+    node.descendants_with_tokens()
+        .any(|element| element.kind() == SyntaxKind::LIFETIME_IDENT)
+}
+
+fn output_is_opaque(ty: &ast::Type) -> bool {
+    ty.syntax().descendants().any(|node| {
+        ast::ImplTraitType::can_cast(node.kind())
+            || ast::DynTraitType::can_cast(node.kind())
+            || ast::MacroType::can_cast(node.kind())
+            || ast::InferType::can_cast(node.kind())
+            || ast::PatternType::can_cast(node.kind())
+            || ast::FnPtrType::can_cast(node.kind()) && has_explicit_lifetime(&node)
+    })
+}
+
+fn output_references(ty: &ast::Type) -> Vec<SyntaxToken> {
+    ty.syntax()
+        .descendants()
+        .filter_map(ast::RefType::cast)
+        .filter_map(|reference| reference.lifetime())
+        .filter_map(|lifetime| lifetime.lifetime_ident_token())
+        .collect()
 }
 
 #[must_use]
@@ -124,19 +155,22 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     }
 
     let mut lifetimes = Vec::new();
+    let mut parameters = BTreeSet::new();
     for param in generics.generic_params() {
         match param {
             ast::GenericParam::LifetimeParam(param) if param.type_bound_list().is_none() => {
                 lifetimes.push(param.lifetime()?.lifetime_ident_token()?);
             },
-            ast::GenericParam::TypeParam(_) => {},
+            ast::GenericParam::TypeParam(param) => {
+                parameters.insert(param.name()?.text().to_string());
+            },
             ast::GenericParam::LifetimeParam(_) | ast::GenericParam::ConstParam(_) => return None,
         }
     }
     if lifetimes.is_empty() {
         return None;
     }
-    let inputs = inputs(&function)?;
+    let inputs = inputs(&function, &parameters)?;
     let (output, output_opaque) = if let Some(output) = function.ret_type() {
         let ty = output.ty()?;
         (output_references(&ty), output_is_opaque(&ty))
@@ -174,7 +208,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         if output_count > 0 && (inputs.direct.len() != 1 || inputs.opaque) {
             return false;
         }
-        occurrences.get(name) == Some(&(1 + input_count + output_count))
+        occurrences.get(name) == Some(&output_count.saturating_add(2))
     })?;
     Some(Candidate {
         lint: &LINT,

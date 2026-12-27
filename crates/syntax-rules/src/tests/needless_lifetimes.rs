@@ -17,7 +17,7 @@ fn finds_explicit_lifetime_on_direct_output_reference() {
             assert_eq!(super::output_references(&output).len(), 1);
             assert!(!super::output_is_opaque(&output));
         }
-        let inputs = super::inputs(&function);
+        let inputs = super::inputs(&function, &std::collections::BTreeSet::new());
         assert!(inputs.is_some_and(|inputs| inputs.direct.len() == 1));
         assert!(check(function.syntax()).is_some());
     }
