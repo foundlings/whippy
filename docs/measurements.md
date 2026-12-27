@@ -4,7 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 280 | 386 | 0 |
+| `python3 scripts/compare-ui.py` | 330 | 336 | 0 |
+| `python3 scripts/check-lossless.py` | 14 | 0 | 0 |
+| `python3 scripts/check-identity.py` | 11 | 0 | 0 |
 | `python3 scripts/check-wrapping.py` | 20 | 0 | 0 |
 | `python3 scripts/check-widening.py` | 13 | 0 | 0 |
 | `python3 scripts/check-nested-arithmetic.py` | 9 | 0 | 0 |
@@ -14,6 +16,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-macros.py` | 23 | 0 | 0 |
 | `python3 scripts/check-resolved.py` | 23 | 0 | 0 |
 | `python3 scripts/check-async-trait.py` | 42 | 0 | 0 |
+
+The UI comparison matches all 39 directly written fixed-width widening casts in `ui/cast_lossless_integer.rs`. The cast expanded from a macro at line 159 remains unreported. Eleven direct identity conversions match in `ui/useless_conversion.rs`. The remaining 40 sites include iterator conversions. The two live checks above compare primary locations with multiplicity and exercise negative controls for constant contexts, type aliases, generic arguments and unrelated methods.
 
 The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison requires all 131 pinned arithmetic sites at their exact primary locations, including multiplicity. Run `cargo test --offline --release -p whippy-worker extended_float_widths` after creating scratch to check direct and borrowed f16 and f128 against f32 and f64. These typed controls use the worker without compiling the fixture. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
 
@@ -92,3 +96,7 @@ The table gives per-column medians for three Whippy self-scans per binary on the
 | Reuse | Warm | 0.78 | 0.57 | 0.59 | 173309952 | 1164316 |
 
 Cold wall time fell by about 40% while cold peak RSS rose by about 2.3%. The worker retains one database per scan and updates its graph for each mode. Run `cargo test --offline --release -p whippy-worker mode_switch_keeps_the_loaded_dependency_sources` to check a dependency edit between modes, digest rejection and freshness on the following scan.
+
+### Cache invalidation matrix
+
+Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binaries available. Each fixture checks a warm semantic hit, then compares the edited report with a cache-disabled scan. The script changes a scratch copy of the worker, an environment variable, the workspace member pattern, an implicit binary target and a dependency source in separate workspaces. The glob control requires a repeated locked, host-filtered Cargo metadata call. Membership grew from one to two packages, the implicit target increased units from two to four, and the dependency edit removed the unwrap finding.

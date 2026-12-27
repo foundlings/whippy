@@ -142,7 +142,7 @@ def check_unsupported_glob():
         '[package]\nname="glob_first"\nversion="0.1.0"\nedition="2024"\n'
         '[dependencies]\nglob_second={path="../../second/nested"}\n'
     )
-    make_package(project / "packages/second/nested", "glob_second", option_source())
+    make_package(project / "packages/second/nested", "glob_second", "pub fn get() -> Option<u8> { Some(1) }\n")
     lock_workspace(project)
     cache = ARTIFACTS / "glob-cache"
     trace = ARTIFACTS / "cargo.log"
