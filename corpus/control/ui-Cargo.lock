@@ -22,6 +22,9 @@ version = "0.1.0"
 [[package]]
 name = "fixture-disallowed_macros"
 version = "0.1.0"
+dependencies = [
+ "macros",
+]
 
 [[package]]
 name = "fixture-panic"
@@ -139,6 +142,10 @@ dependencies = [
  "pin-project-lite",
  "slab",
 ]
+
+[[package]]
+name = "macros"
+version = "0.1.0"
 
 [[package]]
 name = "memchr"
