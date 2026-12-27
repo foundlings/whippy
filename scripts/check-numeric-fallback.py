@@ -49,3 +49,19 @@ observed = Counter((row["line"], row["column"], row["severity"])
 if observed != driver:
     raise ValueError({"missed": driver - observed, "extra": observed - driver})
 print("numeric match locations and severity", observed.total(), "matched")
+
+closures = Path("corpus/typed/numeric_closures.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(closures) if site.lint == lint)
+# The explicit output and a later typed call both determine the result.
+for location in [(5, 30, "warning"), (7, 20, "warning")]:
+    if driver.pop(location, 0) != 1:
+        raise ValueError(f"unexpected constrained closure result at {location}")
+if driver != Counter([(3, 30, "warning"), (4, 21, "warning")]):
+    raise ValueError(driver)
+_, report, _ = scan(closures, deny_warnings=False)
+observed = Counter((row["line"], row["column"], row["severity"])
+                   for row in report["diagnostics"] if row["code"] == lint)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("numeric closure outputs", observed.total(), "matched, two constrained warnings excluded")
