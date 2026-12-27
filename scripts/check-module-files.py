@@ -10,8 +10,9 @@ import tempfile
 from oracle import Site
 
 LINT = "clippy::mod_module_files"
+SELF_LINT = "clippy::self_named_module_files"
 ROOT = Path("scratch")
-WHIPPY = Path("target/release/whippy").resolve()
+WHIPPY = Path(os.environ.get("WHIPPY", "target/release/whippy")).resolve()
 os.environ["CARGO_NET_OFFLINE"] = "true"
 
 
@@ -38,12 +39,15 @@ name = "control_bin"
 path = "src/main.rs"
 """)
     write(root, "src/lib.rs", """#![warn(clippy::mod_module_files)]
+#![warn(clippy::self_named_module_files)]
 
 mod external;
 #[path = "override/mod.rs"] mod path_override;
 #[path = "override/plain.rs"] mod plain;
+#[path = "override/branch.rs"] mod override_branch;
 mod inline { pub struct Thing; }
 #[allow(clippy::mod_module_files)] mod allowed;
+#[allow(clippy::self_named_module_files)] mod allowed_branch;
 
 pub fn use_modules() {
     let _ = external::Thing;
@@ -51,9 +55,12 @@ pub fn use_modules() {
     let _ = plain::Thing;
     let _ = inline::Thing;
     let _ = allowed::Thing;
+    let _ = override_branch::Branch;
+    let _ = allowed_branch::Allowed;
 }
 """)
     write(root, "src/main.rs", """#![warn(clippy::mod_module_files)]
+#![warn(clippy::self_named_module_files)]
 
 mod external;
 
@@ -61,11 +68,20 @@ fn main() {
     let _ = external::Thing;
 }
 """)
-    write(root, "src/external/mod.rs", "pub struct Thing;\n")
+    write(root, "src/external/mod.rs", "pub mod inner;\npub struct Thing;\n")
+    write(root, "src/external/inner.rs", "pub mod deep;\npub struct Inner;\n")
+    write(root, "src/external/inner/deep.rs", "pub mod leaf;\npub struct Deep;\n")
+    write(root, "src/external/inner/deep/leaf.rs", "pub struct Leaf;\n")
     write(root, "src/override/mod.rs", "pub struct Thing;\n")
     write(root, "src/override/plain.rs", "pub struct Thing;\n")
+    write(root, "src/override/branch.rs", "pub mod inner;\npub struct Branch;\n")
+    write(root, "src/override/inner.rs", "pub mod leaf;\npub struct Inner;\n")
+    write(root, "src/override/inner/leaf.rs", "pub struct Leaf;\n")
     write(root, "src/allowed/mod.rs", "pub struct Thing;\n")
+    write(root, "src/allowed_branch.rs", "pub mod inner;\npub struct Allowed;\n")
+    write(root, "src/allowed_branch/inner.rs", "pub struct Inner;\n")
     write(root, "tests/module_target.rs", """#![warn(clippy::mod_module_files)]
+#![warn(clippy::self_named_module_files)]
 
 mod target;
 
@@ -74,7 +90,9 @@ fn target_module_is_reachable() {
     let _ = target::Thing;
 }
 """)
-    write(root, "tests/target/mod.rs", "pub struct Thing;\n")
+    write(root, "tests/target/mod.rs", "pub mod inner;\npub struct Thing;\n")
+    write(root, "tests/target/inner.rs", "pub mod deep;\npub struct Inner;\n")
+    write(root, "tests/target/inner/deep.rs", "pub struct Deep;\n")
 
 
 def unavailable_workspace(root):
@@ -101,7 +119,7 @@ def lock(root):
     subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True)
 
 
-def clippy(root, target_args=(), *, allow_failure=False):
+def clippy(root, target_args=(), *, allow_failure=False, lint=LINT):
     run = subprocess.run(
         ["cargo", "clippy", "--offline", *target_args, "--message-format=json"],
         cwd=root,
@@ -114,6 +132,7 @@ def clippy(root, target_args=(), *, allow_failure=False):
         raise ValueError(run.stderr[-1000:])
     records = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
     sites = Counter()
+    levels = Counter()
     errors = Counter()
     for record in records:
         if record.get("reason") != "compiler-message":
@@ -125,20 +144,22 @@ def clippy(root, target_args=(), *, allow_failure=False):
                 errors["unavailable_module"] += 1
             continue
         name = code["code"].replace("-", "_")
-        if name == LINT:
+        if name == lint:
             primary = next(span for span in message["spans"] if span["is_primary"])
             path = Path(primary["file_name"])
             if path.is_absolute():
                 path = path.relative_to(root)
             target = record.get("target", {}).get("name", "")
-            sites[Site(LINT, path.as_posix(), primary["line_start"],
-                       primary["column_start"]), target] += 1
+            site = Site(lint, path.as_posix(), primary["line_start"],
+                        primary["column_start"])
+            sites[site, target] += 1
+            levels[site, target, message["level"]] += 1
         elif name.startswith("E"):
             errors[name] += 1
-    return run.returncode, sites, errors
+    return run.returncode, sites, levels, errors
 
 
-def whippy(root):
+def whippy(root, lint=LINT):
     run = subprocess.run(
         [str(WHIPPY), str(root), "--message-format=json"],
         stdout=subprocess.PIPE,
@@ -150,22 +171,28 @@ def whippy(root):
     if run.returncode != {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]:
         raise ValueError((run.returncode, report["outcome"]))
     sites = Counter()
+    levels = Counter()
     for diagnostic in report["diagnostics"]:
-        if diagnostic["code"] != LINT:
+        if diagnostic["code"] != lint:
             continue
-        sites[Site(LINT, diagnostic["path"], diagnostic["line"],
-                   diagnostic["column"]), diagnostic["target"]] += 1
-    return run.returncode, report, sites
+        site = Site(lint, diagnostic["path"], diagnostic["line"],
+                    diagnostic["column"])
+        target = diagnostic["target"]
+        sites[site, target] += 1
+        levels[site, target, diagnostic["severity"]] += 1
+    return run.returncode, report, sites, levels
 
 
-def compare(root, label, target_args=("--lib", "--bins")):
-    status, expected, _ = clippy(root, target_args)
-    _, report, actual = whippy(root)
-    if status or expected != actual:
+def compare(root, label, target_args=("--lib", "--bins"), lint=LINT):
+    status, expected, expected_levels, _ = clippy(root, target_args, lint=lint)
+    _, report, actual, actual_levels = whippy(root, lint)
+    if status or expected != actual or expected_levels != actual_levels:
         raise ValueError({"case": label, "outcome": report["outcome"],
-                          "missed": expected - actual, "extra": actual - expected})
+                          "missed": expected - actual, "extra": actual - expected,
+                          "missed_levels": expected_levels - actual_levels,
+                          "extra_levels": actual_levels - expected_levels})
     print(label, expected.total(), "matched", (expected - actual).total(),
-          "missed", (actual - expected).total(), "extra")
+          "missed", (actual - expected).total(), "extra", "levels", expected_levels)
     return expected
 
 
@@ -181,9 +208,26 @@ required = Counter({("src/external/mod.rs", "control_lib"): 1,
                     ("src/external/mod.rs", "control_bin"): 1})
 if targets != required:
     raise ValueError({"unexpected module-file controls": targets})
-test_status, test_sites, _ = clippy(control, ("--test", "module_target"))
+test_status, test_sites, _, _ = clippy(control, ("--test", "module_target"))
 if test_status or any(target == "module_target" for _, target in test_sites):
     raise ValueError({"unexpected integration-test module lint": test_sites})
+
+self_expected = compare(control, "self-named library and binary targets", lint=SELF_LINT)
+self_targets = Counter((site.path, target) for (site, target), count in self_expected.items()
+                       for _ in range(count))
+self_required = Counter({
+    ("src/external/inner.rs", "control_lib"): 1,
+    ("src/external/inner.rs", "control_bin"): 1,
+    ("src/external/inner/deep.rs", "control_lib"): 1,
+    ("src/external/inner/deep.rs", "control_bin"): 1,
+    ("src/override/inner.rs", "control_lib"): 1,
+})
+if self_targets != self_required:
+    raise ValueError({"unexpected self-named module controls": self_targets})
+self_test_status, self_test_sites, _, _ = clippy(
+    control, ("--test", "module_target"), lint=SELF_LINT)
+if self_test_status or self_test_sites:
+    raise ValueError({"unexpected integration-test self-named module lint": self_test_sites})
 
 pinned_source = Path("corpus/clippy/ui-cargo/module_style/fail_no_mod")
 pinned = scratch / "pinned"
@@ -193,14 +237,26 @@ pinned_expected = compare(pinned, "pinned UI", ())
 if pinned_expected != Counter({(Site(LINT, "src/bad/mod.rs", 1, 1), "fail-no-mod"): 1}):
     raise ValueError({"unexpected pinned primary site": pinned_expected})
 
+pinned_self_source = Path("corpus/clippy/ui-cargo/module_style/fail_mod")
+pinned_self = scratch / "pinned-self"
+shutil.copytree(pinned_self_source, pinned_self)
+lock(pinned_self)
+pinned_self_expected = compare(pinned_self, "pinned self-named UI", (), SELF_LINT)
+if pinned_self_expected != Counter({
+    (Site(SELF_LINT, "src/bad/inner.rs", 1, 1), "fail-mod"): 1,
+    (Site(SELF_LINT, "src/bad/inner/stuff.rs", 1, 1), "fail-mod"): 1,
+}):
+    raise ValueError({"unexpected pinned self-named primary sites": pinned_self_expected})
+
 unavailable = scratch / "unavailable"
 unavailable_workspace(unavailable)
 lock(unavailable)
-clippy_status, unavailable_sites, compiler_errors = clippy(unavailable, allow_failure=True)
+clippy_status, unavailable_sites, _, compiler_errors = clippy(
+    unavailable, allow_failure=True)
 if not clippy_status or unavailable_sites or compiler_errors["unavailable_module"] == 0:
     raise ValueError({"expected unresolved generated source": compiler_errors,
                       "sites": unavailable_sites})
-_, unavailable_report, _ = whippy(unavailable)
+_, unavailable_report, _, _ = whippy(unavailable)
 if not any(diagnostic["code"] == "read"
            and diagnostic["path"] == "src/build/generated.rs"
            for diagnostic in unavailable_report["diagnostics"]):
