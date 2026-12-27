@@ -110,3 +110,10 @@ trait Explicit {
     fn older<'a>(self: &'a Arc<Self>) -> &'a str;
     fn boxed<'a>(self: Box<Self>, value: &'a str) -> &'a str;
 }
+
+fn callback<'a>(_: &'a str) -> impl Fn(fn(&str)) { |_| () }
+#[deny(clippy::needless_lifetimes)]
+fn mutable_callback<'a>(_: &'a str) -> impl FnMut(&str) { |_| () }
+fn consumed<'a>(_: &'a str) -> impl FnOnce() -> usize { || 1 }
+fn tied_callback<'a>(_: &'a str) -> impl Fn(fn(&'a str)) { |_| () }
+fn captured<'a>(value: &'a str) -> impl FnOnce() -> usize + 'a { move || value.len() }
