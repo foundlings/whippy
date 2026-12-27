@@ -23,16 +23,19 @@ print("forwarding closures and severity", (expected & actual).total(), "matched"
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
 
-# Retain stateful wrappers pending ownership analysis. A safe function can
+# Check repeated borrows and consuming wrappers separately. A safe function can
 # also be coerced to an unsafe pointer, which cannot replace a safe closure.
 state = Path("corpus/typed/forwarding_state.rs")
 _, report, _ = scan(state, deny_warnings=False)
 driver = Counter((s.line, s.column, level) for s, level in reference_levels(state) if s.lint == lint)
 found = Counter((d["line"], d["column"], d["severity"])
                 for d in report["diagnostics"] if d["code"] == lint)
-if driver != Counter([(5, 20, "warning"), (8, 25, "warning"), (14, 25, "warning")]):
+borrowed = Counter([(5, 20, "warning"), (8, 25, "warning"), (14, 25, "warning"),
+                    (22, 21, "error"), (23, 21, "error"), (25, 21, "error")])
+excluded = Counter([(37, 24, "warning"), (38, 25, "warning"), (41, 25, "warning")])
+if driver != borrowed + excluded:
     raise ValueError(driver)
-if found != Counter([(14, 25, "warning")]):
-    raise ValueError(found)
-print("callable boundaries", (driver & found).total(), "matched",
-      (driver - found).total(), "stateful wrappers excluded")
+if found != borrowed:
+    raise ValueError({"missed": borrowed - found, "extra": found - borrowed})
+print("callable boundaries", found.total(), "matched",
+      excluded.total(), "custom or moving wrappers excluded")
