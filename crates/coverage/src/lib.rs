@@ -222,10 +222,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
         },
     },
-    unsupported(
-        "clippy::useless_conversion",
-        "No normalized source and destination comparison or conversion identity",
-    ),
+    Lint {
+        name: "clippy::useless_conversion",
+        status: Status::Partial {
+            gap: "Direct core From and Into calls on equal resolved types. Other conversion traits, function item references and generated calls are missing",
+        },
+    },
     Lint {
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
