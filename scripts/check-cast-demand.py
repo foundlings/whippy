@@ -30,6 +30,7 @@ fn closure(h: u8) -> impl Fn(u16) -> u16 { |h| h as u16 }
 fn local(i: u8) -> u8 { type u16 = u8; i as u16 }
 type Bytes = *const [u8];
 fn raw(j: *const [u16]) -> Bytes { j as Bytes }
+fn bound() -> u16 { let k: Number = 3; k as u16 }
 fn main() {}
 """
 
@@ -58,13 +59,13 @@ def inspect(directory, root, expected, compat):
                 observed[("pointer", text)] += 1
     expected_asks = Counter()
     for operand, target in [("b", "u16"), ("c", "u16"), ("d", "u16"), ("e", "u16"),
-                            ("f.abs()", "u32"), ("h", "u16"), ("i", "u16")]:
+                            ("f.abs()", "u32"), ("h", "u16"), ("i", "u16"), ("k", "u16")]:
         expected_asks[("type", operand)] += 1
         expected_asks[("type", f"{operand} as {target}")] += 1
     for expression in ("g as *const [u8]", "i as u16", "j as Bytes"):
         expected_asks[("pointer", expression)] += 1
-    require("cast requests", expected_asks, observed)
     require("cast findings", expected, selected)
+    require("cast requests", expected_asks, observed)
 
 
 with TemporaryDirectory(prefix="whippy-cast-questions-") as directory:
