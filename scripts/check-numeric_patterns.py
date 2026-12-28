@@ -26,6 +26,7 @@ fn isolate(x: u32) -> u32 { x & x.wrapping_neg() }
 fn rotate(x: u32) -> u32 { (x << 7) | (x >> (32 - 7)) }
 fn finite(x: f64) -> bool { x != f64::INFINITY && x != f64::NEG_INFINITY }
 fn infinite(x: f64) -> bool { x == f64::INFINITY || x == f64::NEG_INFINITY }
+fn reversed(x: f32) -> bool { f32::NEG_INFINITY == x || x == f32::INFINITY }
 fn nan_cast() -> i32 { f64::NAN as i32 }
 fn checked(x: u32, y: u32) -> u32 { if y != 0 { x / y } else { 0 } }
 fn partial(x: f64, y: f64) -> bool { !(x < y) }
@@ -46,6 +47,9 @@ fn isolate(x: u32, y: u32) -> u32 { x & y.wrapping_neg() }
 fn rotate(x: u32, y: u32) -> u32 { (x << 7) | (y >> 25) }
 fn finite(x: f64) -> bool { x.is_finite() }
 fn infinite(x: f64) -> bool { x.is_infinite() }
+const LIMIT: f64 = 4.0;
+fn fixed() -> bool { LIMIT != f64::INFINITY && LIMIT != f64::NEG_INFINITY }
+fn mixed(x: f32, y: f32) -> bool { x == f32::INFINITY || y == f32::NEG_INFINITY }
 fn nan_cast(value: f64) -> i32 { value as i32 }
 fn checked(x: u32, y: u32) -> u32 { x.checked_div(y).unwrap_or(0) }
 fn partial(x: f64, y: f64) -> bool { x < y }
@@ -57,8 +61,8 @@ fn main() {}
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory))
-        original_driver = driver(root, SOURCE, NAMES)
-        clean_driver = driver(root, CLEAN, NAMES)
+        original_driver = driver(root.parent, SOURCE, NAMES)
+        clean_driver = driver(root.parent, CLEAN, NAMES)
         observed = {site.lint for site in locations(original_driver)}
         require("explicit positive driver set", NAMES, observed)
         require("quiet negatives", Counter(), locations(clean_driver))
@@ -69,16 +73,15 @@ def main():
         clean_compat = check(root, CLEAN, NAMES, clean_driver, clippy=True)
         edits(root, (SOURCE, original_compat), (CLEAN, clean_compat), clippy=True)
         suppressed = SOURCE.replace("#![warn(", "#![allow(", 1)
-        suppressed_driver = driver(root, suppressed, NAMES)
+        suppressed_driver = driver(root.parent, suppressed, NAMES)
         require("allow suppression", Counter(), locations(suppressed_driver))
-        check(root, suppressed, NAMES, suppressed_driver)
         escalated = SOURCE.replace("#![warn(", "#![deny(", 1)
-        escalated_driver = driver(root, escalated, NAMES)
-        require("deny escalation", {site: count for site, count in locations(original_driver).items()},
-                locations(escalated_driver))
-        if any(site.level != "error" for site in locations(escalated_driver)):
-            raise ValueError(("deny severity", locations(escalated_driver)))
-        check(root, escalated, NAMES, escalated_driver)
+        escalated_driver = driver(root.parent, escalated, NAMES)
+        expected = Counter(site._replace(level="error") for site in locations(original_driver).elements())
+        require("deny escalation", expected, locations(escalated_driver))
+        for profile in (False, True):
+            check(root, escalated, NAMES, escalated_driver, clippy=profile)
+            check(root, suppressed, NAMES, suppressed_driver, clippy=profile)
         print("pinned eight-lint set, clean negatives, suppression, escalation and both served profiles")
 
 
