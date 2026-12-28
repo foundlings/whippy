@@ -1,6 +1,6 @@
-use crate::string_sites::{fact, range, Site};
+use crate::string_sites::{fact, Site};
 use ra_ap_syntax::{
-    AstNode, SyntaxNode,
+    AstNode, SyntaxNode, TextRange,
     ast::{self, HasArgList},
 };
 use whippy_evidence::StringFact;
@@ -16,8 +16,9 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     if outer.name_ref()?.text() != "replace" {
         return None;
     }
-    let inner = ast::MethodCallExpr::cast(outer.receiver()?.syntax().clone())?;
-    if inner.name_ref()?.text() != "replace" {
+    if let Some(parent) = outer.syntax().parent().and_then(ast::MethodCallExpr::cast)
+        && parent.name_ref().is_some_and(|name| name.text() == "replace")
+    {
         return None;
     }
     let args = |call: &ast::MethodCallExpr| -> Option<(ast::Expr, ast::Expr)> {
@@ -27,24 +28,60 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         values.next().is_none().then_some((from, to))
     };
     let (outer_from, outer_to) = args(&outer)?;
-    let (inner_from, inner_to) = args(&inner)?;
-    let outer_from_literal = ast::Literal::cast(outer_from.syntax().clone())?;
-    let inner_from_literal = ast::Literal::cast(inner_from.syntax().clone())?;
-    if outer_from.syntax().text() == inner_from.syntax().text()
-        || outer_to.syntax().text() != inner_to.syntax().text()
-        || !matches!(outer_from_literal.kind(), ast::LiteralKind::Char(_))
-        || !matches!(inner_from_literal.kind(), ast::LiteralKind::Char(_))
-    {
+    let mut chain = vec![(outer.clone(), outer_from, outer_to.syntax().text().to_string())];
+    let mut receiver = outer.receiver()?;
+    loop {
+        let Some(inner) = ast::MethodCallExpr::cast(receiver.syntax().clone()) else {
+            break;
+        };
+        if inner.name_ref()?.text() != "replace" {
+            break;
+        }
+        let (from, to) = args(&inner)?;
+        chain.push((inner.clone(), from, to.syntax().text().to_string()));
+        receiver = inner.receiver()?;
+    }
+    if chain.len() < 2 {
         return None;
     }
+    let mut source_order = chain;
+    source_order.reverse();
+    let mut group: Vec<(ast::MethodCallExpr, ast::Expr)> = Vec::new();
+    let mut group_output: Option<String> = None;
+    for (call, from, output) in source_order {
+        if group_output.as_ref().is_some_and(|prior| prior != &output) {
+            if group.len() >= 2 {
+                break;
+            }
+            group.clear();
+            group_output = None;
+        }
+        if group.iter().any(|(_, prior)| prior.syntax().text() == from.syntax().text()) {
+            if group.len() >= 2 {
+                break;
+            }
+            group.clear();
+            group_output = None;
+        }
+        group_output = Some(output);
+        group.push((call, from));
+    }
+    if group.len() < 2 {
+        return None;
+    }
+    let first = group.first()?;
+    let mut requirements = Vec::with_capacity(group.len() * 2);
+    for (call, from) in &group {
+        requirements.push(fact(call, StringFact::StrMethod));
+        requirements.push(fact(from, StringFact::Character));
+    }
+    let name_start = first.0.name_ref()?.syntax().text_range().start();
+    let report_range = TextRange::new(name_start, outer.syntax().text_range().end());
     Some(Site::new(
         &LINT,
-        range(&outer),
+        report_range,
         "consecutive string replacements use the same replacement",
-        [
-            fact(&outer, StringFact::StrMethod),
-            fact(&inner, StringFact::StrMethod),
-        ],
+        requirements,
     ))
 }
 

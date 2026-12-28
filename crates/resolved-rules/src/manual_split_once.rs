@@ -13,12 +13,24 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     let terminal = ast::MethodCallExpr::cast(node.clone())?;
-    if terminal.name_ref()?.text() != "nth"
-        || terminal.arg_list()?.args().next()?.syntax().text() != "1"
+    let terminal_name = terminal.name_ref()?.text();
+    let split = if terminal_name == "nth"
+        && terminal.arg_list()?.args().next()?.syntax().text() == "1"
+        && terminal.arg_list()?.args().count() == 1
     {
+        ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone())?
+    } else if terminal_name == "next" && terminal.arg_list()?.args().next().is_none() {
+        let skip = ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone())?;
+        if skip.name_ref()?.text() != "skip"
+            || skip.arg_list()?.args().next()?.syntax().text() != "1"
+            || skip.arg_list()?.args().count() != 1
+        {
+            return None;
+        }
+        ast::MethodCallExpr::cast(skip.receiver()?.syntax().clone())?
+    } else {
         return None;
-    }
-    let split = ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone())?;
+    };
     if !matches!(split.name_ref()?.text(), "splitn" | "rsplitn") {
         return None;
     }

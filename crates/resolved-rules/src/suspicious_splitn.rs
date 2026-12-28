@@ -14,7 +14,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     let call = ast::MethodCallExpr::cast(node.clone())?;
     let name = call.name_ref()?.text().to_string();
-    if !matches!(name.as_str(), "splitn" | "rsplitn") {
+    if !matches!(name.as_str(), "splitn" | "rsplitn" | "splitn_mut" | "rsplitn_mut") {
         return None;
     }
     let mut args = call.arg_list()?.args();

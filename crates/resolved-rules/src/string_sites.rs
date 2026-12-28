@@ -121,8 +121,13 @@ pub fn lower(node: &SyntaxNode) -> [Option<Site>; 2] {
             return [None, None];
         };
         return match name.text() {
-            "splitn" | "rsplitn" => [crate::suspicious_splitn::lower(node), None],
-            "next" => [crate::needless_splitn::lower(node), None],
+            "splitn" | "rsplitn" | "splitn_mut" | "rsplitn_mut" => {
+                [crate::suspicious_splitn::lower(node), None]
+            },
+            "next" => [
+                crate::manual_split_once::lower(node),
+                crate::needless_splitn::lower(node),
+            ],
             "nth" => [
                 crate::manual_split_once::lower(node),
                 crate::needless_splitn::lower(node),
