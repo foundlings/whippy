@@ -9,7 +9,10 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Deny,
 };
 
-pub(crate) fn checks<'a>(call: &ast::MacroCall, format: &'a Format<'_>) -> impl Iterator<Item = Check> + 'a {
+pub(crate) fn checks<'a>(
+    call: &ast::MacroCall,
+    format: &'a Format<'_>,
+) -> impl Iterator<Item = Check> + 'a {
     let display_impl = call
         .syntax()
         .ancestors()
@@ -17,7 +20,9 @@ pub(crate) fn checks<'a>(call: &ast::MacroCall, format: &'a Format<'_>) -> impl 
         .filter(|function| function.name().is_some_and(|name| name.text() == "fmt"))
         .and_then(|function| function.syntax().ancestors().find_map(ast::Impl::cast))
         .and_then(|implementation| implementation.trait_())
-        .is_some_and(|trait_| trait_.syntax().text().to_string().rsplit("::").next() == Some("Display"));
+        .is_some_and(|trait_| {
+            trait_.syntax().text().to_string().rsplit("::").next() == Some("Display")
+        });
     format.plain_arguments().filter_map(move |expression| {
         if !display_impl {
             return None;

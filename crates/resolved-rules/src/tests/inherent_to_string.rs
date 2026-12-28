@@ -31,7 +31,8 @@ fn reports_only_positive_string_return_evidence_without_display() {
         answer: Answer::Holds(true),
     }]);
     assert_eq!(
-        site.check(&facts).map(|finding| finding.candidate.lint.name),
+        site.check(&facts)
+            .map(|finding| finding.candidate.lint.name),
         Some(super::LINT.name)
     );
     let quiet = Facts::from_iter([Fact {

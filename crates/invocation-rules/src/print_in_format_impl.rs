@@ -18,11 +18,7 @@ pub(crate) fn check(call: &ast::MacroCall, name: &str) -> Option<Check> {
         return None;
     }
     let implementation = function.syntax().ancestors().find_map(ast::Impl::cast)?;
-    let trait_name = implementation
-        .trait_()?
-        .syntax()
-        .text()
-        .to_string();
+    let trait_name = implementation.trait_()?.syntax().text().to_string();
     let formatting_trait = match trait_name.rsplit("::").next()? {
         "Display" => whippy_evidence::FormattingTrait::Display,
         "Debug" => whippy_evidence::FormattingTrait::Debug,

@@ -13,8 +13,20 @@ fn asks_only_for_plain_formatting_of_to_string_calls() {
                     .collect::<Vec<_>>()
             })
     };
-    assert_eq!(checks(r#"println!("{}", value.to_string())"#), Some(vec![true]));
-    assert_eq!(checks(r#"println!("{:?}", value.to_string())"#), Some(vec![]));
-    assert_eq!(checks(r#"println!("{value}", value = value.to_string())"#), Some(vec![]));
-    assert_eq!(checks(r#"println!("{}", value.to_string())"#), Some(vec![true]));
+    assert_eq!(
+        checks(r#"println!("{}", value.to_string())"#),
+        Some(vec![true])
+    );
+    assert_eq!(
+        checks(r#"println!("{:?}", value.to_string())"#),
+        Some(vec![])
+    );
+    assert_eq!(
+        checks(r#"println!("{value}", value = value.to_string())"#),
+        Some(vec![])
+    );
+    assert_eq!(
+        checks(r#"println!("{}", value.to_string())"#),
+        Some(vec![true])
+    );
 }

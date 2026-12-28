@@ -43,7 +43,10 @@ fn string_like_indexing_survives_the_wire() -> Result<(), serde_json::Error> {
 #[test]
 fn formatting_trait_questions_and_impl_checks_keep_their_wire_names()
 -> Result<(), serde_json::Error> {
-    assert_eq!(serde_json::to_string(&FormattingTrait::Display)?, "\"display\"");
+    assert_eq!(
+        serde_json::to_string(&FormattingTrait::Display)?,
+        "\"display\""
+    );
     assert_eq!(serde_json::to_string(&FormattingTrait::Debug)?, "\"debug\"");
     assert_eq!(
         serde_json::to_string(&ImplementationCheck::InherentToString)?,

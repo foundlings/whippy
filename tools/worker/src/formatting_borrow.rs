@@ -22,8 +22,12 @@ pub fn answer(
         .ok_or(Reason::NoNode)?;
     let function = sema.to_def(&function_syntax).ok_or(Reason::Unresolved)?;
     let db = sema.db;
-    let sized = Trait::lang(db, function.module(db).krate(db), ra_ap_hir::LangItem::Sized)
-        .ok_or(Reason::Unresolved)?;
+    let sized = Trait::lang(
+        db,
+        function.module(db).krate(db),
+        ra_ap_hir::LangItem::Sized,
+    )
+    .ok_or(Reason::Unresolved)?;
     let mut current = expression;
     let mut removable = false;
     loop {
@@ -59,9 +63,11 @@ fn implements_formatting(
         FormattingTrait::Display => "fmt::Display",
         FormattingTrait::Debug => "fmt::Debug",
     };
-    Impl::all_for_type(db, ty).into_iter().any(|implementation| {
-        implementation.trait_ref(db).is_some_and(|trait_ref| {
-            builtin_path(db, ModuleDef::Trait(trait_ref.trait_())).as_deref() == Some(required)
+    Impl::all_for_type(db, ty)
+        .into_iter()
+        .any(|implementation| {
+            implementation.trait_ref(db).is_some_and(|trait_ref| {
+                builtin_path(db, ModuleDef::Trait(trait_ref.trait_())).as_deref() == Some(required)
+            })
         })
-    })
 }

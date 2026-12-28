@@ -31,7 +31,8 @@ fn requires_display_evidence_for_the_shadow_diagnostic() {
         answer: Answer::Holds(true),
     }]);
     assert_eq!(
-        site.check(&display).map(|finding| finding.candidate.lint.name),
+        site.check(&display)
+            .map(|finding| finding.candidate.lint.name),
         Some(super::LINT.name)
     );
     let no_display = Facts::from_iter([Fact {

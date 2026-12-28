@@ -12,7 +12,20 @@ fn requires_display_fmt_and_a_standard_self_to_string_call() {
                     .count()
             })
     };
-    assert_eq!(count("impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { println!(\"{}\", self.to_string()); Ok(()) } }"), 1);
-    assert_eq!(count("impl std::fmt::Debug for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { println!(\"{}\", self.to_string()); Ok(()) } }"), 0);
-    assert_eq!(count("fn fmt(&self) { println!(\"{}\", self.to_string()); }"), 0);
+    assert_eq!(
+        count(
+            "impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { println!(\"{}\", self.to_string()); Ok(()) } }"
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            "impl std::fmt::Debug for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { println!(\"{}\", self.to_string()); Ok(()) } }"
+        ),
+        0
+    );
+    assert_eq!(
+        count("fn fmt(&self) { println!(\"{}\", self.to_string()); }"),
+        0
+    );
 }

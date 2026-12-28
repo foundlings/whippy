@@ -52,9 +52,18 @@ fn main() {
     );
     let value = span(source, "&value")?;
     let slice = span(source, "&values[..]")?;
-    let plain = span(source, "impl Plain { fn to_string(&self) -> String { String::new() } }")?;
-    let displayed = span(source, "impl Displayed { fn to_string(&self) -> String { String::new() } }")?;
-    let custom = span(source, "impl custom::Display for Custom {\n    fn fmt(&self) { println!(\"custom\"); }\n}")?;
+    let plain = span(
+        source,
+        "impl Plain { fn to_string(&self) -> String { String::new() } }",
+    )?;
+    let displayed = span(
+        source,
+        "impl Displayed { fn to_string(&self) -> String { String::new() } }",
+    )?;
+    let custom = span(
+        source,
+        "impl custom::Display for Custom {\n    fn fmt(&self) { println!(\"custom\"); }\n}",
+    )?;
     let asks = [
         Ask {
             span: value,
@@ -86,7 +95,9 @@ fn main() {
         },
         Ask {
             span: custom,
-            want: Want::TraitImplementation(ImplementationCheck::FormattingTrait(FormattingTrait::Display)),
+            want: Want::TraitImplementation(ImplementationCheck::FormattingTrait(
+                FormattingTrait::Display,
+            )),
         },
     ];
     let mut snapshot = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
@@ -136,7 +147,9 @@ fn main() {
     };
     let custom_display = Ask {
         span: custom,
-        want: Want::TraitImplementation(ImplementationCheck::FormattingTrait(FormattingTrait::Display)),
+        want: Want::TraitImplementation(ImplementationCheck::FormattingTrait(
+            FormattingTrait::Display,
+        )),
     };
     anyhow::ensure!(facts.holds(value_display.span, value_display.want));
     anyhow::ensure!(facts.holds(value_debug.span, value_debug.want));

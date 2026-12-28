@@ -69,6 +69,7 @@ pub fn of(
         DirectInto => direct_into(db, &trait_ref, ty),
         InfallibleTryFrom => infallible(db, imp).map(Answer::Holds),
         FormattingTrait(_) => Ok(Answer::Holds(true)),
+        InherentToString | InherentToStringShadowDisplay => Err(Reason::NoNode),
     }
 }
 
@@ -88,9 +89,7 @@ fn inherent_to_string(
             AssocItem::Function(function) if function.name(db).as_str() == "to_string" => {
                 Some(function)
             },
-            AssocItem::Function(_)
-            | AssocItem::Const(_)
-            | AssocItem::TypeAlias(_) => None,
+            AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
         })
         .ok_or(Reason::NoNode)?;
     if method.self_param(db).is_none() || !method.params_without_self(db).is_empty() {
@@ -100,10 +99,10 @@ fn inherent_to_string(
     if result.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    if !result
-        .as_adt()
-        .is_some_and(|adt| builtin_path(db, ModuleDef::Adt(adt)).as_deref() == Some("string::String"))
-    {
+    if !result.as_adt().is_some_and(|adt| {
+        crate::definition::builtin_path(db, ModuleDef::Adt(adt)).as_deref()
+            == Some("string::String")
+    }) {
         return Ok(false);
     }
     let ty = implementation.self_ty(db);

@@ -133,14 +133,12 @@ impl Template {
                 }
                 Value::Capture(decoded.range(start.checked_add(1)?, index.len())?)
             };
-            template
-                .placeholders
-                .push(Placeholder {
-                    range,
-                    value,
-                    spec,
-                    formatting,
-                });
+            template.placeholders.push(Placeholder {
+                range,
+                value,
+                spec,
+                formatting,
+            });
             text = rest;
         }
         template.literal_text |= !text.is_empty();
@@ -150,7 +148,10 @@ impl Template {
 
 fn formatting_trait(field: &str) -> Option<FormattingTrait> {
     let (_, spec) = field.split_once(':').unwrap_or((field, ""));
-    if ["x?", "X?", "?"].iter().any(|suffix| spec.ends_with(suffix)) {
+    if ["x?", "X?", "?"]
+        .iter()
+        .any(|suffix| spec.ends_with(suffix))
+    {
         return Some(FormattingTrait::Debug);
     }
     if ["x", "X", "o", "b", "e", "E", "p"]
