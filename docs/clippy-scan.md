@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 2,231 | 0 | 8,205 | 2 | 24 |
+| 2,231 | 0 | 8,205 | 2 | 12 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -211,8 +211,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::empty_enum_variants_with_brackets` | no | 0 | 0 | 11 | 0 | 0 |
 | `clippy::empty_enums` | no | 0 | 0 | 1 | 0 | 0 |
 | `clippy::empty_line_after_doc_comments` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::empty_line_after_outer_attr` | yes | 11 | 0 | 0 | 0 | 6 |
-| `clippy::empty_loop` | yes | 5 | 0 | 0 | 0 | 4 |
+| `clippy::empty_line_after_outer_attr` | yes | 11 | 0 | 0 | 0 | 0 |
+| `clippy::empty_loop` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::empty_structs_with_brackets` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::enum_clike_unportable_variant` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::enum_glob_use` | no | 0 | 0 | 3 | 0 | 0 |
@@ -662,7 +662,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::single_char_add_str` | no | 0 | 0 | 21 | 0 | 0 |
 | `clippy::single_char_lifetime_names` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::single_char_pattern` | no | 0 | 0 | 35 | 0 | 0 |
-| `clippy::single_component_path_imports` | yes | 5 | 0 | 0 | 0 | 2 |
+| `clippy::single_component_path_imports` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::single_element_loop` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::single_match` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::single_match_else` | no | 0 | 0 | 7 | 0 | 0 |

@@ -1,5 +1,5 @@
-use crate::{ask, code_range};
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasName};
+use crate::{ask, code_range, evaluation::Evaluation};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 
@@ -14,7 +14,7 @@ pub struct Cast {
     pub range: TextRange,
     expression: TextRange,
     operand: TextRange,
-    context: CastContext,
+    context: Evaluation,
     has_macro_tokens: bool,
     operand_kind: CastOperand,
 }
@@ -24,12 +24,6 @@ enum CastOperand {
     Path,
     PossibleEnum,
     Other,
-}
-
-#[derive(Clone, Copy)]
-enum CastContext {
-    Runtime,
-    Constant,
 }
 
 /// A direct parameter names an enum value at most. A block-local import
@@ -88,11 +82,7 @@ impl Cast {
         } else {
             CastOperand::PossibleEnum
         };
-        let context = if in_constant_context(node) {
-            CastContext::Constant
-        } else {
-            CastContext::Runtime
-        };
+        let context = Evaluation::of(node);
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
@@ -107,7 +97,7 @@ impl Cast {
 
     #[must_use]
     pub fn is_runtime(&self) -> bool {
-        matches!(self.context, CastContext::Runtime)
+        matches!(self.context, Evaluation::Runtime)
     }
 
     #[must_use]
@@ -201,40 +191,4 @@ pub(crate) fn integer_width(ty: &Type) -> Option<(Signedness, IntegerWidth)> {
         }
     }
     fixed_integer(ty).map(|(sign, width)| (sign, IntegerWidth::Fixed(width)))
-}
-
-fn in_constant_context(node: &SyntaxNode) -> bool {
-    for parent in node.ancestors().skip(1) {
-        if matches!(
-            parent.kind(),
-            SyntaxKind::CONST
-                | SyntaxKind::STATIC
-                | SyntaxKind::CONST_ARG
-                | SyntaxKind::ARRAY_TYPE
-                | SyntaxKind::VARIANT
-        ) || ast::BlockExpr::cast(parent.clone())
-            .is_some_and(|block| block.const_token().is_some())
-        {
-            return true;
-        }
-        if let Some(array) = ast::ArrayExpr::cast(parent.clone())
-            && let ast::ArrayExprKind::Repeat {
-                repeat: Some(count),
-                ..
-            } = array.kind()
-            && count
-                .syntax()
-                .text_range()
-                .contains_range(node.text_range())
-        {
-            return true;
-        }
-        if let Some(function) = ast::Fn::cast(parent.clone()) {
-            return function.const_token().is_some();
-        }
-        if let Some(closure) = ast::ClosureExpr::cast(parent) {
-            return closure.const_token().is_some();
-        }
-    }
-    false
 }

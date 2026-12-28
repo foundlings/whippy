@@ -64,6 +64,7 @@ fn empty_lines(space: &str) -> Option<(TextSize, usize)> {
 fn attachment(node: SyntaxNode) -> Option<Attachment> {
     if let Some(attribute) = ast::Attr::cast(node.clone()) {
         return (!attribute.kind().is_inner()
+            && attribute.simple_name().as_deref() != Some("derive")
             && !matches!(attribute.meta(), Some(ast::Meta::CfgAttrMeta(_))))
         .then_some(Attachment::Attribute);
     }

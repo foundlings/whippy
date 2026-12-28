@@ -1,5 +1,8 @@
 //! A loop containing only whitespace, comments or semicolons has no work to do.
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::HasLoopBody};
+use ra_ap_syntax::{
+    AstNode, SyntaxKind, SyntaxNode, ast,
+    ast::{HasAttrs, HasLoopBody},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -21,6 +24,13 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
                     SyntaxKind::L_CURLY | SyntaxKind::R_CURLY | SyntaxKind::SEMICOLON
                 )
         })
+    {
+        return None;
+    }
+    if let Some(ast::Item::Fn(owner)) = node.ancestors().find_map(ast::Item::cast)
+        && owner
+            .attrs()
+            .any(|attr| attr.as_simple_atom().as_deref() == Some("panic_handler"))
     {
         return None;
     }

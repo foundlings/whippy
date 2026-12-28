@@ -16,11 +16,55 @@ type Sema<'db> = Semantics<'db, RootDatabase>;
 /// What a pattern certainly requires of a value.
 enum Shape {
     Variant(ra_ap_hir::EnumVariant, Vec<Shape>),
-    Literal(String),
+    Literal(Value),
     /// Components before and after a `..`, or all of them.
     Tuple(Vec<Shape>, Option<Vec<Shape>>),
     Either(Vec<Shape>),
     Unknown,
+}
+
+#[derive(PartialEq, Eq)]
+enum Value {
+    Integer(u128),
+    Boolean(bool),
+    Text(String),
+    Bytes(Vec<u8>),
+}
+
+fn literal_shape(pat: &ast::LiteralPat) -> Result<Shape, Reason> {
+    use ast::LiteralKind;
+    // As in the pinned arm comparison, a negated pattern cannot prove
+    // two arms disjoint. This also keeps -0 from moving across 0.
+    if pat.minus_token().is_some() {
+        return Ok(Shape::Unknown);
+    }
+    let value = match pat.literal().ok_or(Reason::NoNode)?.kind() {
+        LiteralKind::IntNumber(number) => Value::Integer(
+            number
+                .value()
+                .map_err(|_bad_integer| Reason::InvalidLiteral)?,
+        ),
+        LiteralKind::Byte(byte) => Value::Integer(u128::from(
+            byte.value().map_err(|_bad_byte| Reason::InvalidLiteral)?,
+        )),
+        LiteralKind::Char(ch) => Value::Integer(u128::from(
+            ch.value().map_err(|_bad_char| Reason::InvalidLiteral)?,
+        )),
+        LiteralKind::Bool(value) => Value::Boolean(value),
+        LiteralKind::String(text) => Value::Text(
+            text.value()
+                .map_err(|_bad_string| Reason::InvalidLiteral)?
+                .into_owned(),
+        ),
+        LiteralKind::ByteString(bytes) => Value::Bytes(
+            bytes
+                .value()
+                .map_err(|_bad_bytes| Reason::InvalidLiteral)?
+                .into_owned(),
+        ),
+        LiteralKind::CString(_) | LiteralKind::FloatNumber(_) => return Ok(Shape::Unknown),
+    };
+    Ok(Shape::Literal(value))
 }
 
 fn disjoint(a: &Shape, b: &Shape) -> bool {
@@ -60,7 +104,7 @@ fn variant(found: Option<PathResolution<'_>>) -> Option<ra_ap_hir::EnumVariant> 
 fn parts(
     sema: &Sema<'_>,
     patterns: impl Iterator<Item = ast::Pat>,
-) -> (Vec<Shape>, Option<Vec<Shape>>) {
+) -> Result<(Vec<Shape>, Option<Vec<Shape>>), Reason> {
     let mut front = Vec::new();
     let mut back = None::<Vec<Shape>>;
     for pattern in patterns {
@@ -68,29 +112,36 @@ fn parts(
             back = Some(Vec::new());
             continue;
         }
-        let shape = shape(sema, &pattern);
+        let shape = shape(sema, &pattern)?;
         match &mut back {
             Some(back) => back.push(shape),
             None => front.push(shape),
         }
     }
-    (front, back)
+    Ok((front, back))
 }
 
-fn shape(sema: &Sema<'_>, pattern: &ast::Pat) -> Shape {
-    match pattern {
+fn shape(sema: &Sema<'_>, pattern: &ast::Pat) -> Result<Shape, Reason> {
+    Ok(match pattern {
         ast::Pat::ParenPat(inner) => inner
             .pat()
-            .map_or(Shape::Unknown, |inner| shape(sema, &inner)),
+            .map(|inner| shape(sema, &inner))
+            .transpose()?
+            .unwrap_or(Shape::Unknown),
         ast::Pat::RefPat(inner) => inner
             .pat()
-            .map_or(Shape::Unknown, |inner| shape(sema, &inner)),
-        ast::Pat::OrPat(either) => {
-            Shape::Either(either.pats().map(|one| shape(sema, &one)).collect())
-        },
-        ast::Pat::LiteralPat(literal) => Shape::Literal(literal.syntax().text().to_string()),
+            .map(|inner| shape(sema, &inner))
+            .transpose()?
+            .unwrap_or(Shape::Unknown),
+        ast::Pat::OrPat(either) => Shape::Either(
+            either
+                .pats()
+                .map(|one| shape(sema, &one))
+                .collect::<Result<_, _>>()?,
+        ),
+        ast::Pat::LiteralPat(literal) => return literal_shape(literal),
         ast::Pat::TuplePat(tuple) => {
-            let (front, back) = parts(sema, tuple.fields());
+            let (front, back) = parts(sema, tuple.fields())?;
             Shape::Tuple(front, back)
         },
         ast::Pat::PathPat(named) => named
@@ -100,9 +151,9 @@ fn shape(sema: &Sema<'_>, pattern: &ast::Pat) -> Shape {
         ast::Pat::TupleStructPat(named) => named
             .path()
             .and_then(|path| variant(sema.resolve_path(&path)))
-            .map_or(Shape::Unknown, |found| {
-                Shape::Variant(found, parts(sema, named.fields()).0)
-            }),
+            .map(|found| parts(sema, named.fields()).map(|(front, _)| Shape::Variant(found, front)))
+            .transpose()?
+            .unwrap_or(Shape::Unknown),
         ast::Pat::RecordPat(named) => named
             .path()
             .and_then(|path| variant(sema.resolve_path(&path)))
@@ -121,7 +172,7 @@ fn shape(sema: &Sema<'_>, pattern: &ast::Pat) -> Shape {
         | ast::Pat::RestPat(_)
         | ast::Pat::SlicePat(_)
         | ast::Pat::WildcardPat(_) => Shape::Unknown,
-    }
+    })
 }
 
 /// The body without layout and comments.
@@ -187,7 +238,7 @@ pub fn of(sema: &Sema<'_>, source: &ast::SourceFile, span: Span) -> Result<Answe
             shape: if arm.guard().is_some() {
                 Shape::Unknown
             } else {
-                shape(sema, &pattern)
+                shape(sema, &pattern)?
             },
         });
     }

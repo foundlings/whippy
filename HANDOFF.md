@@ -1,6 +1,12 @@
 # Whippy handoff
 
-Qew 0470oqw4b combines 20 rule families and the wildcard split. Compare both [selected profiles](docs/measurements.md) and the [broad scan](docs/clippy-scan.md). Reproduce the separate [project results](docs/project-comparison.md) before using a rule count to assess migration. The selected set has no extra Clippy findings. The broad scan flags differences in `empty_loop`, `single_component_path_imports`, `empty_line_after_outer_attr` and `vec_box`.
+Qew 0470rhy52 verifies both primary arm locations with `python3 scripts/check-arm-values.py`. Keep integer spellings comparable by value and negative patterns conservative.
+
+Qew 0470r1pcv checks both indexing exemptions. Run `python3 scripts/check-index-context.py` for test targets, constant expressions and configuration-only edits. Preserve bounds errors in tests and string slice warnings in ordinary functions.
+
+Qew 0470pa4ab and 0470qnzco link the [upstream decisions](docs/implementation-references.md) for 176 Clippy and ten built-in checks. Read each implementation and its shared helpers when expanding coverage. Qew 0470ppx2h corrects eight reproduced differences. Run `python3 scripts/check-decision-guards.py` for shifts, array operators, binding comments, lifetimes, imports, panic handlers, derives and packed types. Use only public documentation and original black-box controls for nagz.
+
+Qew 0470oqw4b combines 20 rule families and the wildcard split. Compare both [selected profiles](docs/measurements.md) and the [broad scan](docs/clippy-scan.md). Reproduce the separate [project results](docs/project-comparison.md) before using a rule count to assess migration. The selected set has no extra Clippy findings. The remaining extra Clippy findings on the broad scan concern `vec_box`. Check how `type_complexity` changes traversal before reporting nested types.
 
 Qew 0470nuvdp distinguishes a single uncovered variant from several. Run `python3 scripts/check-wildcards.py` after changing the shared enum answer. Keep references and aliases in the controls and skip unproven matches.
 

@@ -20,6 +20,7 @@ nice -n 15 python3 scripts/compare-live.py
 nice -n 15 python3 scripts/check-parameters.py
 nice -n 15 python3 scripts/check-statements.py
 nice -n 15 python3 scripts/check-masks.py
+nice -n 15 python3 scripts/check-decision-guards.py
 nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-bindings.py
@@ -45,6 +46,7 @@ nice -n 15 python3 scripts/check-cfg-names.py
 nice -n 15 python3 scripts/check-cfg-features.py
 nice -n 15 python3 scripts/check-dead-functions.py
 nice -n 15 python3 scripts/check-overlap.py
+nice -n 15 python3 scripts/check-arm-values.py
 nice -n 15 python3 scripts/compare-ui.py
 nice -n 15 python3 scripts/compare-ui.py --compat clippy
 nice -n 15 python3 scripts/check-changed-types.py
@@ -65,6 +67,7 @@ nice -n 15 python3 scripts/check-identity.py
 nice -n 15 python3 scripts/check-lossless.py
 nice -n 15 python3 scripts/check-cache-matrix.py
 nice -n 15 python3 scripts/check-indexing.py
+nice -n 15 python3 scripts/check-index-context.py
 nice -n 15 python3 scripts/check-iterator.py
 nice -n 15 python3 scripts/check-float-casts.py
 nice -n 15 python3 scripts/check-template-casts.py

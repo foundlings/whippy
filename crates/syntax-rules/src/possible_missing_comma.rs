@@ -1,4 +1,4 @@
-//! An array element continued by `-` or `*` can look like two elements.
+//! An array element continued by `-`, `*` or `&&` can look like two elements.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -19,6 +19,7 @@ fn check_element(element: ast::Expr, source: &str) -> Option<Candidate> {
     if !matches!(
         binary,
         ast::BinaryOp::ArithOp(ast::ArithOp::Sub | ast::ArithOp::Mul)
+            | ast::BinaryOp::LogicOp(ast::LogicOp::And)
     ) {
         return None;
     }

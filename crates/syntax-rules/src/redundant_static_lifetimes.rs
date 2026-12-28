@@ -16,7 +16,16 @@ fn references(ty: ast::Type, message: &'static str, candidates: &mut Vec<Candida
     )]
     match ty {
         ast::Type::RefType(reference) => {
-            if let Some(lifetime) = reference.lifetime()
+            let Some(inner) = reference.ty() else {
+                return;
+            };
+            if matches!(
+                &inner,
+                ast::Type::PathType(_)
+                    | ast::Type::SliceType(_)
+                    | ast::Type::ArrayType(_)
+                    | ast::Type::TupleType(_)
+            ) && let Some(lifetime) = reference.lifetime()
                 && let Some(token) = lifetime.lifetime_ident_token()
                 && token.text() == "'static"
             {
@@ -26,9 +35,7 @@ fn references(ty: ast::Type, message: &'static str, candidates: &mut Vec<Candida
                     message,
                 });
             }
-            if let Some(inner) = reference.ty() {
-                references(inner, message, candidates);
-            }
+            references(inner, message, candidates);
         },
         ast::Type::TupleType(tuple) => {
             for inner in tuple.fields() {
