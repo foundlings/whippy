@@ -112,7 +112,10 @@ pub(crate) fn standard(origin: Origin, path: &str, names: &[&str]) -> bool {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Target {
     Normal,
+    /// A test scope or a module with unknown enclosing attributes.
     Test,
+    /// Ordinary code in a test compilation.
+    Harness,
     /// A build script talks to Cargo through standard output.
     BuildScript,
 }

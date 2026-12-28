@@ -245,7 +245,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::panic",
         status: Status::Partial {
-            gap: "Direct invocations only. Test exemptions follow the compilation mode",
+            gap: "Direct panic macros. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, panic_any and generated calls are unchecked",
         },
     },
     Lint {

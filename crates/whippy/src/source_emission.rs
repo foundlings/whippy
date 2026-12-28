@@ -490,7 +490,22 @@ fn resolved_candidates(
             .filter_map(move |site| {
                 whippy_method_rules::Request::expanded(site, context, settings, target)
             });
-        whippy_invocation_rules::direct(invocation, facts, settings, invoked)
+        let macro_target = if invoked == whippy_invocation_rules::Target::Test
+            && settings.allow_panic_in_tests
+            && matches!(item.source.origin, whippy_modules::Origin::Root)
+            && !file
+                .test_scopes
+                .get(
+                    file.test_scopes
+                        .partition_point(|scope| scope.end() <= invocation.range.start()),
+                )
+                .is_some_and(|scope| scope.contains_range(invocation.range))
+        {
+            whippy_invocation_rules::Target::Harness
+        } else {
+            invoked
+        };
+        whippy_invocation_rules::direct(invocation, facts, settings, macro_target)
             .into_iter()
             .chain(whippy_invocation_rules::disallowed_macros::check(
                 invocation, facts, settings,

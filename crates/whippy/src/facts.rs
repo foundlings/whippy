@@ -13,6 +13,7 @@ pub struct File {
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
+    pub test_scopes: Vec<TextRange>,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
@@ -84,6 +85,7 @@ impl Extract for File {
         let mut requests = Vec::new();
         let mut signatures = Vec::new();
         let mut candidates = Vec::new();
+        let mut test_scopes: Vec<TextRange> = Vec::new();
         let mut scopes = Vec::new();
         let mut last = None;
         for attr in
@@ -176,6 +178,11 @@ impl Extract for File {
                 continue;
             };
             let range = owner.text_range();
+            // Source order lets us retain only disjoint outer test scopes.
+            if test_scopes.last().is_none_or(|outer| !outer.contains_range(range))
+                && whippy_invocation_rules::panic::test_scope(&attr) {
+                test_scopes.push(range);
+            }
             if last == Some(range) {
                 continue;
             }
@@ -194,6 +201,7 @@ impl Extract for File {
             arithmetic: operations,
             calls,
             template_casts,
+            test_scopes,
             invocations,
             opaque,
             references,

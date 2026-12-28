@@ -19,7 +19,8 @@ pub fn check(
     settings: &Settings,
     target: Target,
 ) -> Option<Candidate> {
-    if (target == Target::Test && settings.allow_print_in_tests) || !standard(origin, path, &NAMES)
+    if (matches!(target, Target::Test | Target::Harness) && settings.allow_print_in_tests)
+        || !standard(origin, path, &NAMES)
     {
         return None;
     }
