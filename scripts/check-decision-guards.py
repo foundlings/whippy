@@ -23,7 +23,8 @@ MAIN = [
     COMMA,
 ]
 HANDLER = [site("empty_loop", 9, 5)]
-NAMES = {finding.lint for finding in MAIN + HANDLER}
+BOUNDS = [site("out_of_bounds_indexing", 4, 13, "error")]
+NAMES = {finding.lint for finding in MAIN + HANDLER + BOUNDS}
 
 
 def pair(label, original, changed, before, after):
@@ -42,6 +43,14 @@ def pair(label, original, changed, before, after):
 
 
 def shifts():
+    pointer = """#![allow(unconditional_panic)]
+fn main() {
+    let values = [1, 2, 3, 4];
+    let _ = values[1 << 3];
+    let _ = values[1usize << 1];
+}
+"""
+    pair("pointer shifts", pointer, pointer.replace("<< 3", "<< 1"), BOUNDS, [])
     rows = ["#![allow(dead_code, clippy::identity_op, clippy::erasing_op)]"]
     before, after = [], []
     for width in (8, 16, 32, 64):
