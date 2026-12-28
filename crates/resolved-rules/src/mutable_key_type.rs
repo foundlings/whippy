@@ -21,6 +21,17 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(ty: &ast::Type) -> Option<Self> {
+        if ty.syntax().ancestors().any(|ancestor| {
+            ast::PathExpr::cast(ancestor).is_some_and(|expression| {
+                expression
+                    .path()
+                    .and_then(|path| path.qualifier())
+                    .and_then(|path| path.segment())
+                    .is_some_and(|segment| segment.generic_arg_list().is_some())
+            })
+        }) {
+            return None;
+        }
         let collection = Path::lower(ty, Standard::KeyCollection)?;
         let ast::Type::PathType(path) = ty else {
             return None;
@@ -34,15 +45,6 @@ impl Site {
         let ast::GenericArg::TypeArg(key) = first else {
             return None;
         };
-        if key
-            .ty()?
-            .syntax()
-            .descendants()
-            .any(|node| ast::PtrType::can_cast(node.kind()))
-        {
-            return None;
-        }
-        let key_ty = key.ty()?;
         let wrappers = ty
             .syntax()
             .ancestors()
@@ -55,9 +57,49 @@ impl Site {
         {
             return None;
         }
-        let range = wrappers.last().map_or(ty.syntax().text_range(), |outer| {
-            outer.syntax().text_range()
-        });
+        let range = ty
+            .syntax()
+            .ancestors()
+            .find_map(ast::LetStmt::cast)
+            .map_or_else(
+                || wrappers.last().map_or(ty.syntax().text_range(), |outer| {
+                    outer.syntax().text_range()
+                }),
+                |local| local.syntax().text_range(),
+            );
+        Self::with_key(collection, key.ty()?, range)
+    }
+
+    #[must_use]
+    pub fn lower_expression(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        let expression = ast::PathExpr::cast(node.clone())?;
+        let path = expression.path()?;
+        let written_collection = path.qualifier()?;
+        let collection = Path::lower_path(&written_collection, Standard::KeyCollection)?;
+        let key = written_collection
+            .segment()?
+            .generic_arg_list()?
+            .generic_args()
+            .next()?;
+        let ast::GenericArg::TypeArg(key) = key else {
+            return None;
+        };
+        let local = node.ancestors().find_map(ast::LetStmt::cast)?;
+        if local.ty().is_some() || !matches!(local.pat()?, ast::Pat::IdentPat(_)) {
+            return None;
+        }
+        let range = local.syntax().text_range();
+        Self::with_key(collection, key.ty()?, range)
+    }
+
+    fn with_key(collection: Path, key_ty: ast::Type, range: TextRange) -> Option<Self> {
+        if key_ty
+            .syntax()
+            .descendants()
+            .any(|node| ast::PtrType::can_cast(node.kind()))
+        {
+            return None;
+        }
         let mutable_paths = std::iter::once(key_ty.clone())
             .chain(key_ty.syntax().descendants().filter_map(ast::Type::cast))
             .filter_map(|nested| Path::lower(&nested, Standard::InteriorMutable))

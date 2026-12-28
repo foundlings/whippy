@@ -88,9 +88,18 @@ impl Standard {
                     && self.names().iter().any(|name| path.ends_with(name))
             },
             Self::InteriorMutable => {
-                path.starts_with("cell::") || path.starts_with("sync::atomic::")
+                let name = path.rsplit("::").next();
+                let cell = path.starts_with("cell::")
+                    && name.is_some_and(|name| {
+                        matches!(name, "Cell" | "RefCell" | "UnsafeCell")
+                    });
+                let atomic = path.contains("atomic::")
+                    && name.is_some_and(|name| self.names().contains(&name));
+                cell || atomic
             },
-            Self::MaybeUninit => path == "mem::maybe_uninit::MaybeUninit",
+            Self::MaybeUninit => {
+                matches!(path, "mem::maybe_uninit::MaybeUninit" | "mem::MaybeUninit")
+            },
         }
     }
 }

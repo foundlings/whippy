@@ -341,6 +341,11 @@ impl Extract for File {
                         redundant_allocations.extend(whippy_resolved_rules::redundant_allocation::Site::lower(&ty));
                         mutable_key_types.extend(whippy_resolved_rules::mutable_key_type::Site::lower(&ty));
                     }
+                    if let Some(site) =
+                        whippy_resolved_rules::mutable_key_type::Site::lower_expression(node)
+                    {
+                        mutable_key_types.push(site);
+                    }
                     crate::vectors::lower(node, &mut vector_sites);
                     box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));

@@ -72,7 +72,7 @@ fn lowers_an_inferred_map_key_in_a_constructor_call() -> Result<(), &'static str
         .descendants()
         .find(|node| ast::PathExpr::can_cast(node.kind()))
         .ok_or("missing collection path")?;
-    let site = Site::lower_expression(call).ok_or("missing inferred key site")?;
+    let site = Site::lower_expression(&call).ok_or("missing inferred key site")?;
     let answers = ["std::collections::hash::map::HashMap", "core::cell::Cell"];
     let facts = site
         .questions()

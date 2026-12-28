@@ -18,12 +18,15 @@ pub struct Site {
     paths: Vec<Path>,
     empty_container: Option<Path>,
     empty_initializer: EmptyInitializer,
+    trait_implementation_may_freeze: bool,
+    self_associated_type: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum EmptyInitializer {
     None,
     Uninitialized,
+    Missing,
     Other,
 }
 
@@ -67,12 +70,12 @@ impl Site {
         }
         let empty_container =
             Path::lower(&ty, Standard::Option).or_else(|| Path::lower(&ty, Standard::MaybeUninit));
-        let empty_initializer = item
+        let initializer = item
             .syntax()
             .children()
             .filter_map(ast::Expr::cast)
-            .last()
-            .map_or(EmptyInitializer::Other, |value| match value {
+            .last();
+        let empty_initializer = initializer.as_ref().map_or(EmptyInitializer::Missing, |value| match value {
                 ast::Expr::PathExpr(path)
                     if path
                         .path()
@@ -97,12 +100,23 @@ impl Site {
                 },
                 _ => EmptyInitializer::Other,
             });
+        let trait_implementation_may_freeze = item
+            .syntax()
+            .ancestors()
+            .filter_map(ast::Impl::cast)
+            .any(|implementation| implementation.trait_().is_some())
+            && (ty.syntax().text().to_string().trim() == "Self"
+                || (ty.syntax().text().to_string().contains("Self::")
+                    && Path::lower(&ty, Standard::InteriorMutable).is_some()));
+        let self_associated_type = ty.syntax().text().to_string().contains("Self::");
         Some(Self {
             range: name.syntax().text_range(),
             name: name.text().to_string(),
             paths,
             empty_container,
             empty_initializer,
+            trait_implementation_may_freeze,
+            self_associated_type,
         })
     }
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -117,9 +131,23 @@ impl Site {
     }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let known_empty = self.empty_container.as_ref().is_some_and(|container| {
-            container.resolves(facts) && self.empty_initializer != EmptyInitializer::Other
-        });
+        if self.trait_implementation_may_freeze {
+            return None;
+        }
+        let known_empty = match self.empty_initializer {
+            EmptyInitializer::None => {
+                self.self_associated_type
+                    || self
+                        .empty_container
+                        .as_ref()
+                        .is_some_and(|container| container.resolves(facts))
+            },
+            EmptyInitializer::Uninitialized | EmptyInitializer::Missing => self
+                .empty_container
+                .as_ref()
+                .is_some_and(|container| container.resolves(facts)),
+            EmptyInitializer::Other => false,
+        };
         if known_empty {
             return None;
         }

@@ -82,11 +82,11 @@ pub const REGISTRY: &[Lint] = &[
     },
     Lint {
         name: "clippy::declare_interior_mutable_const",
-        status: Status::Partial { gap: "Written const types and direct aggregate constructors resolved to standard interior-mutable types; raw pointer pointees and obvious empty Option or MaybeUninit values are skipped. Full const evaluation, aliases and hidden user-defined fields are unchecked" },
+        status: Status::Partial { gap: "Written const types and direct aggregate constructors resolved to standard interior-mutable types; raw pointer pointees, obvious empty Option or MaybeUninit values and selected trait-implementation associated types are skipped. Full const evaluation and aliases are unchecked" },
     },
     Lint {
         name: "clippy::extra_unused_type_parameters",
-        status: Status::Partial { gap: "Type parameters absent from written names in direct function signatures and bodies. Exported API policy, precise semantic uses, closures, macro expansion and impl method scope are not fully modeled" },
+        status: Status::Partial { gap: "Type parameters absent from written names in direct function signatures, bounds, where clauses and macro token streams. Exported API policy, hygiene, precise semantic uses and some private-bound decisions remain unmodeled" },
     },
     Lint {
         name: "clippy::implied_bounds_in_impls",
@@ -94,7 +94,7 @@ pub const REGISTRY: &[Lint] = &[
     },
     Lint {
         name: "clippy::mutable_key_type",
-        status: Status::Partial { gap: "Top-level written standard map or set types whose written key contains a resolved standard Cell, RefCell or atomic type; references are included and pointer keys are skipped. Custom type fields, aliases and macro expansion are unchecked" },
+        status: Status::Partial { gap: "Top-level standard map or set types in signatures, annotations and inferred constructor calls whose written key contains a resolved standard Cell, RefCell or atomic type; references are included and pointer keys are skipped. Custom type fields, aliases and macro expansion are unchecked" },
     },
     Lint {
         name: "clippy::redundant_allocation",
