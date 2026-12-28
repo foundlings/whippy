@@ -490,6 +490,19 @@ impl Extract for File {
                         }
                     }
                     candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
+                    if let Some(binary) = ast::BinExpr::cast(node.clone())
+                        && matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
+                    {
+                        candidates.extend(whippy_syntax_rules::self_assignment::check(node));
+                        candidates.extend(whippy_syntax_rules::assign_op_pattern::check(node));
+                        candidates.extend(whippy_syntax_rules::misrefactored_assign_op::check(node));
+                        whippy_syntax_rules::multi_assignments::check(node, &mut candidates);
+                        candidates.extend(whippy_syntax_rules::temporary_assignment::check(node));
+                    }
+                    if ast::Stmt::can_cast(node.kind()) {
+                        candidates.extend(whippy_syntax_rules::almost_swapped::check(node));
+                        candidates.extend(whippy_syntax_rules::manual_swap::check(node));
+                    }
                     candidates.extend(whippy_syntax_rules::needless_continue::check(node));
                     candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
                     candidates.extend(whippy_syntax_rules::semicolon_inside_block::check(node));
@@ -515,6 +528,7 @@ impl Extract for File {
                     }
                     if let Some(statement) = ast::LetStmt::cast(node.clone()) {
                         candidates.extend(whippy_syntax_rules::let_with_type_underscore::check(&statement));
+                        candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);

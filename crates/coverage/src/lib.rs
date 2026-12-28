@@ -95,6 +95,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::almost_swapped",
+        status: Status::Partial {
+            gap: "Adjacent written assignments and simple local declarations with matching stable places. General index equivalence and generated code are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::approx_constant",
         status: Status::Partial {
             gap: "Written f32, f64 and unsuffixed decimal literals near standard constants, including direct local MSRV overrides. Package MSRV, inherited external-module overrides, generated attributes, expanded literals and fixes are unchecked",
@@ -110,6 +116,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::as_conversions",
         status: Status::Partial {
             gap: "Only direct cast expressions. Macro expansion is missing",
+        },
+    },
+    Lint {
+        name: "clippy::assign_op_pattern",
+        status: Status::Partial {
+            gap: "Written primitive operands with local type evidence, including built-in indexing and dereferences. Overloaded operators, complex inferred types, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -527,6 +539,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_swap",
+        status: Status::Partial {
+            gap: "Written swaps of distinct roots, direct initialized fields and known array or slice indices. General borrow analysis, project-wide MSRV configuration and expansions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::many_single_char_names",
         status: Status::Partial {
             gap: "Default threshold in function bodies with written parameters, locals, nested blocks and match arms. Only the first binding span is reported. Custom thresholds, conditional scopes, ambiguous bare constant patterns, standalone constant bodies, generated bindings and fixes are unchecked",
@@ -581,6 +599,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::misrefactored_assign_op",
+        status: Status::Partial {
+            gap: "Written compound assignments with equivalent stable places. Computed index equivalence and expansions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mistyped_literal_suffixes",
         status: Status::Partial {
             gap: "Written unsuffixed integer literals with plausible fixed-width suffixes and decimal floats with suspicious exponent endings. Expansions and replacement suggestions are unchecked",
@@ -614,6 +638,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::modulo_one",
         status: Status::Partial {
             gap: "Primitive integer remainder with a literal one, an unsigned constant one or a signed constant negative one. Casts, bitwise complement, unresolved constants, borrowed divisors, overloaded operators, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::multi_assignments",
+        status: Status::Partial {
+            gap: "Written plain assignments, including single-expression blocks and parentheses. Generated assignments and fixes are unchecked",
         },
     },
     Lint {
@@ -917,6 +947,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_locals",
+        status: Status::Partial {
+            gap: "Unambiguous written rebindings of primitive locals and parameters. Destructuring, captures, nonprimitive drop behavior and expansions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_pattern",
         status: Status::Partial {
             gap: "Written identifier bindings followed by a wildcard subpattern. Generated patterns and fixes are unchecked",
@@ -944,6 +980,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::reversed_empty_ranges",
         status: Status::Partial {
             gap: "Written integer ranges with literal or selected proven constant bounds, including builtin slicing and equal exclusive bounds in direct for loops. Other constants, escaped bytes, generated ranges and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::self_assignment",
+        status: Status::Partial {
+            gap: "Equivalent written paths, fields, dereferences and structurally matching or simply evaluated indices. General index equivalence and expansions are unchecked",
         },
     },
     Lint {
@@ -1016,6 +1058,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_unary_op_formatting",
         status: Status::Partial {
             gap: "Adjacent operators in written binary expressions with negation, dereference or logical negation. Expanded expressions and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::temporary_assignment",
+        status: Status::Partial {
+            gap: "Direct projections through written tuple and record values with explicit initializers. Adjusted places, inferred projections and expansions are unchecked",
         },
     },
     Lint {

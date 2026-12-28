@@ -266,3 +266,15 @@ pub mod pub_without_shorthand;
 pub mod restricted_visibility;
 pub mod single_component_path_imports;
 pub mod unnecessary_self_imports;
+
+mod assignment_syntax;
+mod assignment_binding;
+pub mod almost_swapped;
+pub mod self_assignment;
+pub mod assign_op_pattern;
+pub mod misrefactored_assign_op;
+pub mod multi_assignments;
+pub mod manual_swap;
+pub mod temporary_assignment;
+pub mod redundant_locals;
+mod assignment_sequence;
