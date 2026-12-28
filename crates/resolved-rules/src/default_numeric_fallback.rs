@@ -63,6 +63,31 @@ impl NumericFallback {
             }
             first
         };
+        if let ast::Expr::MacroExpr(invocation) = &expr {
+            use ra_ap_syntax::SyntaxKind;
+            let call = invocation.macro_call()?;
+            if !ast::LetStmt::can_cast(node.kind())
+                || call.path()?.segment()?.name_ref()?.text() != "vec"
+            {
+                return None;
+            }
+            let tree = call.token_tree()?;
+            let mut tokens = tree
+                .syntax()
+                .children_with_tokens()
+                .filter(|part| !part.kind().is_trivia());
+            tokens.next()?;
+            if !matches!(
+                tokens.next()?.kind(),
+                SyntaxKind::INT_NUMBER | SyntaxKind::FLOAT_NUMBER
+            ) {
+                return None;
+            }
+            return Some(Self {
+                range: code_range(node),
+                expression: node.text_range(),
+            });
+        }
         if !matches!(
             expr,
             ast::Expr::Literal(_)

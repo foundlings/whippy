@@ -33,6 +33,7 @@ mod unsigned;
 mod inference;
 mod nullary_consumer;
 mod numeric_fallback;
+mod numeric_vector;
 mod numeric_parameter;
 mod identity;
 mod fallback_borrow;

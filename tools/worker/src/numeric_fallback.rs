@@ -354,6 +354,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         independent_argument(sema, function, &method.arg_list().ok_or(Reason::NoNode)?)?
     };
     let mut spans = Vec::new();
+    if let ast::Expr::MacroExpr(invocation) = &value {
+        return crate::numeric_vector::elements(sema, invocation);
+    }
     if let ast::Expr::MatchExpr(expr) = value {
         literal_match(sema, &expr, &mut spans)?;
     } else {
