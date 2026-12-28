@@ -82,6 +82,20 @@ fn main() {}
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    guard_source = r'''#![warn(clippy::collapsible_str_replace)]
+#[clippy::msrv = "1.57"]
+mod old {
+    pub fn rewrite(s: &str) -> String { s.replace('q', "!").replace('r', "!") }
+}
+fn main() {
+    let mut r = ["-", "+"].into_iter();
+    let _ = old::rewrite("qr");
+    let _ = "qr".replace('q', r.next().unwrap()).replace('r', r.next().unwrap());
+}
+'''
+    guard_names = ['clippy::collapsible_str_replace']
+    guard_driver = driver(folder, guard_source, guard_names)
+    check(root, guard_source, guard_names, guard_driver)
     expected = driver(folder, SOURCE, NAMES)
     observed = locations(expected)
     known_sites = Counter({
