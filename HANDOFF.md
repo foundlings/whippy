@@ -1,5 +1,7 @@
 # Whippy handoff
 
+[Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249) separates [edit and integration checks](CONTRIBUTING.md#choose-the-check-you-need). Run `sh scripts/gate.sh` for edits. The lead runs focused checks or `--full` against shared builds. The quick path verifies only formatting and saved data.
+
 [Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. Qew 0470uhies checks issue links and progress. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
 
 Qew epic C prioritizes default-on breadth. Issues 0470trp17 through 0470trr37
@@ -76,7 +78,7 @@ The goal is fast, high-signal Rust diagnostics without compiling inspected packa
 
 Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.
 
-The scanner joins syntax, package policy and evidence by unit and source range. The worker reuses one loaded source snapshot across mode-specific crate graphs and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata and semantic evidence. The scanner applies lint policy on every run. Test on a fresh clone with sh scripts/gate.sh.
+The scanner joins syntax, package policy and evidence by unit and source range. The worker reuses one loaded source snapshot across mode-specific crate graphs and evaluates queries on separate database handles. See tools/worker/README.md and docs/measurements.md. The disk cache holds metadata and semantic evidence. The scanner applies lint policy on every run. Verify integrated changes from a fresh clone with `sh scripts/gate.sh --full`.
 
 The location-only typed control can collapse duplicate sites. The UI comparison rejects any extra Clippy site and guards the overall floor and the full pinned arithmetic site multiset. Keep semantic inference out of the scanner and do not execute proc macros during a scan.
 

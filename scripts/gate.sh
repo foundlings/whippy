@@ -1,16 +1,66 @@
 #!/bin/sh
 set -eu
-mkdir -p scratch
 export CARGO_NET_OFFLINE=true
+
+usage() {
+    echo 'Usage: sh scripts/gate.sh [--test [PACKAGE] | --clippy [PACKAGE] | --full | --help]'
+    echo 'The default checks formatting and saved inventories without building or running tests.'
+}
+
+invalid() {
+    usage >&2
+    exit 2
+}
+
+rust_checks() {
+    case "$1" in
+        --test)
+            shift
+            nice -n 15 cargo test --locked --release "$@" --tests -- --test-threads=4
+            ;;
+        --clippy)
+            shift
+            nice -n 15 cargo clippy --locked "$@" --all-targets -- -D warnings
+            ;;
+    esac
+}
+
+if [ "$#" -gt 0 ]; then
+    case "$1" in
+        --test|--clippy)
+            case "$#" in
+                1) rust_checks "$1" --workspace ;;
+                2)
+                    case "$2" in ''|-*|*[!A-Za-z0-9_-]*) invalid ;; esac
+                    rust_checks "$1" -p "$2"
+                    ;;
+                *) invalid ;;
+            esac
+            exit 0
+            ;;
+        --help) [ "$#" = 1 ] || invalid; usage; exit 0 ;;
+        --full) [ "$#" = 1 ] || invalid ;;
+        *) invalid ;;
+    esac
+fi
+
 nice -n 15 cargo fmt --all --check
-nice -n 15 cargo clippy --locked --workspace --all-targets -- -D warnings
-nice -n 15 cargo build --locked --release -p whippy -p whippy-worker -p option-unwrap
-nice -n 15 cargo nextest run --locked --release --workspace --test-threads 1
-target/release/whippy --lint-status | cmp - docs/lint-status.md
-nice -n 15 python3 scripts/clippy_catalog.py --check
 nice -n 15 python3 scripts/clippy_suite.py --check
 nice -n 15 python3 scripts/clippy_index.py --check
 nice -n 15 python3 scripts/scan_ui.py --check
+if [ "$#" = 0 ]; then
+    exit 0
+fi
+
+mkdir -p scratch
+rust_checks --clippy --workspace
+nice -n 15 cargo build --locked --release -p whippy -p whippy-worker -p option-unwrap
+rust_checks --test --workspace
+status_file=$(mktemp scratch/gate-status.XXXXXXXX)
+trap 'rm -f "$status_file"' EXIT
+target/release/whippy --lint-status >"$status_file"
+cmp "$status_file" docs/lint-status.md
+nice -n 15 python3 scripts/clippy_catalog.py --check
 nice -n 15 python3 scripts/rustc_catalog.py --check
 nice -n 15 python3 -m unittest discover -s scripts
 if [ -n "${WHIPPY_NAGZ:-}" ]; then

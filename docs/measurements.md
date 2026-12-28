@@ -123,7 +123,7 @@ Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned
 ## Checking the expanded rules
 
 The [decision map](implementation-references.md) links each rule to the relevant
-pinned Rust implementation. The individual scripts in `sh scripts/gate.sh` compare
+pinned Rust implementation. The individual scripts in `sh scripts/gate.sh --full` compare
 original controls, including negative cases, against the installed driver. They
 check levels, edits and reversal independently of the UI baseline.
 
@@ -261,7 +261,7 @@ Run `python3 scripts/check-profiles.py` to compare the Clippy declaration anchor
 
 ## nagz inventory
 
-The [independent comparison](nagz-comparison.md) pins positive and quiet cases at warn and deny. Run `WHIPPY_NAGZ=/absolute/path/to/nagz sh scripts/gate.sh` to include the release executable in the gate. Without it, only the parser tests run for this comparison.
+The [independent comparison](nagz-comparison.md) pins positive and quiet cases at warn and deny. Run `WHIPPY_NAGZ=/absolute/path/to/nagz sh scripts/gate.sh --full` to include the release executable in the gate. Without it, only the parser tests run for this comparison.
 
 The [release inventory](nagz-inventory.md) records which selectors the pinned executable accepts. It also checks severity and location for an original unwrap example. The executable has no working help listing. No upstream source, fixture or binary is included in Whippy.
 

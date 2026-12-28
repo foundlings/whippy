@@ -3,11 +3,12 @@
 ## Breadth for large Rust projects
 
 Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
-Develop independent families in parallel and choose each worker model for the work.
+Develop independent families in parallel. Share builds and run checks centrally.
 Share typed evidence through the existing scanner. Rules overlap in the signals
 they need and the groups they serve. Keep these links explicit and avoid assigning
 a token, query or configuration to a single group.
 
+- [x] Keep the [edit gate](../CONTRIBUTING.md#choose-the-check-you-need) free of builds and tests. Verify command selection and failure handling with `python3 -m unittest discover -s scripts -p test_gate.py`. [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249).
 - [ ] Track each delivery in the [breadth checklist](https://github.com/foundlings/whippy/issues/160) and keep its verified results separate from pending checks. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) covers the initial cross-check.
 - [ ] Review [one PR per agent](https://github.com/foundlings/whippy/issues/241) for the next 20 assignments. Include per-rule controls, Qew and issue links, preserved change IDs and the observed verification results.
 - [ ] Compare the next 133 Clippy and 19 built-in checks in 20 parallel Qew issues. Require independent upstream guards and preserve earlier selected sites.
