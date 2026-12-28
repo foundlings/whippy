@@ -20,6 +20,7 @@ nice -n 15 python3 scripts/compare-live.py
 nice -n 15 python3 scripts/check-parameters.py
 nice -n 15 python3 scripts/check-statements.py
 nice -n 15 python3 scripts/check-masks.py
+nice -n 15 python3 scripts/check-decision-guards.py
 nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-bindings.py
