@@ -180,6 +180,7 @@ impl Extract for File {
                     }
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
+                    candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
                     signatures.extend(Signature::lower(node));
                 })
                 .filter_map(ast::Attr::cast)

@@ -111,6 +111,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_field_names",
+        status: Status::Partial {
+            gap: "Written record expressions with bare identifiers, including raw names and function-local MSRV. Macro output, inherited MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
             gap: "Source only; macro arguments and definitions are not checked",

@@ -4,7 +4,11 @@
 
 Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Prioritize the time from an edit to useful, trustworthy diagnostics. Never compile the inspected project or execute its build scripts or procedural macros.
 
-Use Clippy as the per-rule diagnostic reference. Use nagz release documentation and original black-box controls for design and speed comparisons. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Exhaustive compatibility is outside the product goal.
+Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.
+
+- [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.
+- [ ] Verify every applicable Clippy UI case and compare nagz with original positive and negative controls. Check macros and type-dependent behavior without running project code.
+- [ ] Compare each tool on independent projects, including workspace and changed-file scans. Check multiplicity, location, severity and fixes. Document conflicting behavior and verify compatible modes before claiming parity.
 
 - [x] [Measure first, warm and edited scans on Whippy and a portable workspace](measurements.md#full-scans-and-a-provider-edit). Report elapsed and CPU time, peak memory, disk usage, per-rule counts and gaps. Verify unchanged results on identical inputs and compare edited results to fresh analysis.
 - [x] [Separate worker source costs](measurements.md#worker-source-lookup). Module lookup dominates the measured Source interval.
@@ -36,6 +40,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Compare qualified clones and value receivers against Clippy with `python3 scripts/check-qualified-clone.py`.
 - [x] Check signed arithmetic and powers before unsigned casts with `python3 scripts/check-sign-arithmetic.py`.
 - [x] Check direct forwarding to safe functions and tuple constructors with `python3 scripts/check-forwarding.py`.
+- [x] Check redundant record field names and the Rust 1.17 boundary with `python3 scripts/check-field-names.py`.
 - [x] Check nested condition grouping and comment placement with `python3 scripts/check-conditions.py`.
 - [x] Check receiver adjustments in method forwarding with `python3 scripts/check-method-forwarding.py`.
 - [x] Check identity conversions in standard mapping methods with `python3 scripts/check-map-identity.py`.

@@ -1,10 +1,12 @@
 pub mod unsafe_code;
 pub mod as_conversions;
 pub mod collapsible_if;
+mod msrv;
 pub mod needless_lifetimes;
+pub mod redundant_field_names;
 pub mod too_many_arguments;
 
-use ra_ap_syntax::{AstNode, ast, SyntaxNode, TextRange};
+use ra_ap_syntax::{AstNode, NodeOrToken, ast, SyntaxNode, TextRange};
 
 fn item_span(node: &SyntaxNode) -> Option<TextRange> {
     let start = node
@@ -21,3 +23,14 @@ fn item_span(node: &SyntaxNode) -> Option<TextRange> {
 pub mod unfulfilled_lint_expectations;
 pub mod unreachable_patterns;
 pub mod unused_imports;
+
+fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
+    let mut tokens = node
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .filter(|token| !token.kind().is_trivia());
+    expected
+        .iter()
+        .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
+        && tokens.next().is_none()
+}
