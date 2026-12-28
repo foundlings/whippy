@@ -57,6 +57,7 @@ pub mod cast_abs_to_unsigned;
 pub mod unnecessary_cast;
 pub mod mismatched_bit_width_type;
 pub mod unnecessary_fallible_conversions;
+pub mod incompatible_msrv;
 pub mod needless_nonzero_get;
 pub mod approx_constant;
 pub mod excessive_precision;

@@ -86,14 +86,28 @@ pub fn load<'a>(
     workspace: &'a Resolution,
     mut base: Option<Search>,
     commands: &whippy_levels::Overrides,
+    diagnostics: &mut Vec<crate::diagnostic::Diagnostic>,
 ) -> Result<Policies<'a>, SetupError> {
     let mut packages = HashMap::new();
     let manifest = workspace.root.join("Cargo.toml");
-    let shared =
-        Workspace::parse(&read(&manifest)?).map_err(|source| SetupError::ManifestPolicy {
-            path: manifest,
-            source: Box::new(source),
+    let root_source = read(&manifest)?;
+    let (shared, workspace_conflicts) =
+        Workspace::parse_with_conflicts(&root_source).map_err(|source| {
+            SetupError::ManifestPolicy {
+                path: manifest.clone(),
+                source: Box::new(source),
+            }
         })?;
+    let workspace_owner = if workspace_conflicts.is_empty() {
+        None
+    } else {
+        workspace
+            .members
+            .iter()
+            .find(|member| member.package.manifest_path.as_std_path() == manifest)
+            .or_else(|| workspace.members.first())
+            .map(|member| member.package.manifest_path.as_std_path())
+    };
     let mut search = Search::new(std::env::var_os("CLIPPY_CONF_DIR").map(PathBuf::from));
     let mut gaps = BTreeSet::new();
     track(
@@ -102,12 +116,40 @@ pub fn load<'a>(
     );
     for member in &workspace.members {
         let path = member.package.manifest_path.as_std_path();
-        let levels = shared
-            .package_with(&read(path)?, commands)
-            .map_err(|source| SetupError::ManifestPolicy {
-                path: path.to_owned(),
-                source: Box::new(source),
-            })?;
+        let member_source;
+        let source = if path == manifest {
+            &root_source
+        } else {
+            member_source = read(path)?;
+            &member_source
+        };
+        let (levels, conflicts) =
+            shared
+                .package_with_conflicts(source, commands)
+                .map_err(|source| SetupError::ManifestPolicy {
+                    path: path.to_owned(),
+                    source: Box::new(source),
+                })?;
+        crate::cargo::append(
+            &workspace.root,
+            path,
+            source,
+            member,
+            &levels,
+            &conflicts,
+            diagnostics,
+        );
+        if workspace_owner == Some(path) {
+            crate::cargo::append(
+                &workspace.root,
+                &manifest,
+                &root_source,
+                member,
+                &levels,
+                &workspace_conflicts,
+                diagnostics,
+            );
+        }
         track(&mut gaps, levels.enabled_names());
 
         let package = path.parent().ok_or_else(|| SetupError::ManifestRead {

@@ -1127,6 +1127,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::incompatible_msrv",
+        status: Status::Partial {
+            gap: "Typed calls to standard Option::is_none_or are compared with written clippy::msrv attributes and explicit clippy.toml msrv settings. Other standard items, const stability, package rust-version, conditional settings, tests, expansions, external items and compiler stability metadata are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::inconsistent_digit_grouping",
         status: Status::Partial {
             gap: "Written decimal integer and fractional groups. Exponent groups, expansions and suggestions are unchecked",
@@ -1430,6 +1436,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::linkedlist",
         status: Status::Partial {
             gap: "Direct standard LinkedList in non-exported declarations. Export reachability through re-exports, explicit allocators, local annotations, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::lint_groups_priority",
+        status: Status::Partial {
+            gap: "Direct lint and known Rust or Clippy group entries in package and workspace lint tables are checked for differing levels at equal priorities. Unknown compiler groups, duplicate conflict detail, unusual quoted or inline table forms and compiler parsing diagnostics are unchecked",
         },
     },
     Lint {

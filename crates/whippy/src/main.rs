@@ -1,4 +1,5 @@
 mod impact;
+mod cargo;
 mod facts;
 mod complexity;
 mod iterator_maps;
@@ -226,7 +227,7 @@ fn scan(
             configuration_gaps: gaps,
         });
     };
-    let mut policies = policy::load(&workspace, base_config, commands)?;
+    let mut policies = policy::load(&workspace, base_config, commands, &mut diagnostics)?;
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
         &workspace.root,

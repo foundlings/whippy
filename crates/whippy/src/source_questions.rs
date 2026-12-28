@@ -102,7 +102,8 @@ impl<'a> Active<'a> {
                 .chain(&settings.disallowed_types),
             &file.renames,
         );
-        file.references
+        let listed = file
+            .references
             .iter()
             .filter(move |reference| {
                 spellings.could_name(reference)
@@ -114,7 +115,21 @@ impl<'a> Active<'a> {
                         &whippy_resolved_rules::disallowed_types::LINT,
                     ))
             })
-            .map(whippy_resolved_rules::Reference::ask)
+            .map(whippy_resolved_rules::Reference::ask);
+        let msrv = file
+            .references
+            .iter()
+            .filter(|reference| {
+                reference.kind == whippy_resolved_rules::Kind::Method
+                    && reference.name == "is_none_or"
+                    && (reference.has_local_msrv() || settings.msrv.is_some())
+                    && self.enabled(
+                        reference.range,
+                        &whippy_resolved_rules::incompatible_msrv::LINT,
+                    )
+            })
+            .map(whippy_resolved_rules::Reference::definition_ask);
+        listed.chain(msrv)
     }
 
     /// What the rules enabled here need to know. Observation asks everything.
