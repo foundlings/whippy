@@ -1339,7 +1339,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_retain",
         status: Status::Partial {
-            gap: "Written self-assignments whose right side contains a direct `filter()` and `collect()` chain. Resolved collection type, map tuple patterns, iterator adapters, MSRV, aliasing and fixes are unchecked",
+            gap: "Simple self-assignments from a direct `into_iter().filter(...).collect()` chain on resolved standard collections with written MSRV checks. Other adapters, complex places, method identity, configured MSRV and fixes are unchecked",
         },
     },
     Lint {

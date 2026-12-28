@@ -1,4 +1,5 @@
-use super::check;
+use super::Site;
+use ra_ap_syntax::ast;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
@@ -11,7 +12,8 @@ fn self_replacement_is_required() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| check(&node))
+        .filter_map(ast::BinExpr::cast)
+        .filter_map(|assignment| Site::lower(&assignment))
         .collect();
     assert_eq!(sites.len(), 1);
 }

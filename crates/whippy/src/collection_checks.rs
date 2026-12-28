@@ -20,6 +20,7 @@ pub enum Site {
     SortBy(whippy_resolved_rules::unnecessary_sort_by::Site),
     MapEntry(whippy_resolved_rules::map_entry::Site),
     FieldDefault(whippy_resolved_rules::field_reassign_with_default::Site),
+    Retain(whippy_resolved_rules::manual_retain::Site),
     ForMap(whippy_resolved_rules::for_kv_map::Site),
     ClonedCollect(whippy_resolved_rules::iter_cloned_collect::Site),
     ManualClear(whippy_resolved_rules::manual_clear::Site),
@@ -68,6 +69,13 @@ impl Site {
                     sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison))
                 },
                 _ => {},
+            }
+        } else if ast::BinExpr::can_cast(node.kind()) {
+            if let Some(assignment) = ast::BinExpr::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::manual_retain::Site::lower(&assignment)
+                        .map(Self::Retain),
+                );
             }
         } else if ast::IfExpr::can_cast(node.kind()) {
             let branch = ast::IfExpr::cast(node.clone());
@@ -136,6 +144,7 @@ impl Site {
                 site.range,
                 &whippy_resolved_rules::field_reassign_with_default::LINT,
             ),
+            Self::Retain(site) => (site.range, &whippy_resolved_rules::manual_retain::LINT),
             Self::ForMap(site) => (site.range, &whippy_resolved_rules::for_kv_map::LINT),
             Self::ClonedCollect(site) => (
                 site.range,
@@ -166,6 +175,7 @@ impl Site {
             Self::SortBy(site) => asks.push(site.ask()),
             Self::MapEntry(site) => asks.push(site.ask()),
             Self::FieldDefault(site) => asks.push(site.ask()),
+            Self::Retain(site) => asks.push(site.ask()),
             Self::ForMap(site) => asks.push(site.ask()),
             Self::ClonedCollect(site) => site.asks(asks),
             Self::ManualClear(site) => asks.push(site.ask()),
@@ -188,6 +198,7 @@ impl Site {
             Self::SortBy(site) => site.check(facts),
             Self::MapEntry(site) => site.check(facts),
             Self::FieldDefault(site) => site.check(facts),
+            Self::Retain(site) => site.check(facts),
             Self::ForMap(site) => site.check(facts),
             Self::ClonedCollect(site) => site.check(facts),
             Self::ManualClear(site) => site.check(facts),

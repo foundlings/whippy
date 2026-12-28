@@ -1,6 +1,11 @@
-use ra_ap_syntax::ast::HasArgList;
-use ra_ap_syntax::{AstNode, ast};
+//! Recognize an assignment that rebuilds its source through a single filter.
+use crate::{ask, code_range, container_type, vector::simple_name, written_msrv::supports_at};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasArgList, HasGenericArgs},
+};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -9,77 +14,129 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
-    let expression = ast::Expr::cast(node.clone())?;
-    let text = expression.syntax().text().to_string();
-    if !text.contains(".filter(") || !text.ends_with(".collect()") {
-        return None;
+pub struct Site {
+    pub range: TextRange,
+    receiver: TextRange,
+    map_parameters: bool,
+    support: RetainSupport,
+}
+
+// Each release also supports the collection families enabled by older releases.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum RetainSupport {
+    Sequence,
+    Hash,
+    Tree,
+    Heap,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(assignment: &ast::BinExpr) -> Option<Self> {
+        if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None }) {
+            return None;
+        }
+        let dest = simple_name(&assignment.lhs()?)?;
+        let ast::Expr::MethodCallExpr(filter) = nullary(assignment.rhs()?, "collect")? else {
+            return None;
+        };
+        if filter.name_ref()?.text() != "filter" {
+            return None;
+        }
+        let mut args = filter.arg_list()?.args();
+        let ast::Expr::ClosureExpr(closure) = args.next()? else {
+            return None;
+        };
+        let mut params = closure.param_list()?.params();
+        let pat = params.next()?.pat()?;
+        let receiver = nullary(filter.receiver()?, "into_iter")?;
+        if args.next().is_some()
+            || params.next().is_some()
+            || simple_name(&receiver)?.text() != dest.text()
+        {
+            return None;
+        }
+        let node = assignment.syntax();
+        let support = if supports_at(node, (1, 70)) {
+            RetainSupport::Heap
+        } else if supports_at(node, (1, 53)) {
+            RetainSupport::Tree
+        } else if supports_at(node, (1, 18)) {
+            RetainSupport::Hash
+        } else {
+            RetainSupport::Sequence
+        };
+        Some(Self {
+            range: code_range(node),
+            receiver: receiver.syntax().text_range(),
+            map_parameters: map_parameters(pat),
+            support,
+        })
     }
-    let assignment = expression
-        .syntax()
-        .ancestors()
-        .find_map(ast::BinExpr::cast)?;
-    if assignment.op_token()?.text() != "=" {
-        return None;
+
+    #[must_use]
+    pub fn ask(&self) -> Ask {
+        ask(self.receiver, Want::Type)
     }
-    let owner = expression.syntax().ancestors().find_map(ast::Stmt::cast)?;
-    let statement = owner.syntax().text().to_string();
-    let left = statement.split('=').next()?.trim();
-    let source = text
-        .split(".into_iter()")
-        .next()
-        .or_else(|| text.split(".iter()").next())?
-        .trim();
-    let filter = expression
-        .syntax()
-        .descendants()
-        .filter_map(ast::MethodCallExpr::cast)
-        .find(|call| call.name_ref().is_some_and(|name| name.text() == "filter"))?;
-    let closure = filter.arg_list()?.args().next()?;
-    let ast::Expr::ClosureExpr(closure) = closure else {
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let ty = facts.answer(self.ask().span, Want::Type);
+        let available =
+            container_type::is_builtin(ty, &["vec::Vec", "collections::vec_deque::VecDeque"])
+                || (self.support >= RetainSupport::Heap
+                    && container_type::is_builtin(ty, &["collections::binary_heap::BinaryHeap"]))
+                || (self.support >= RetainSupport::Tree
+                    && container_type::is_builtin(
+                        ty,
+                        &[
+                            "collections::btree::map::BTreeMap",
+                            "collections::btree::set::BTreeSet",
+                        ],
+                    ))
+                || (self.support >= RetainSupport::Hash
+                    && container_type::is_builtin(
+                        ty,
+                        &[
+                            "collections::hash::map::HashMap",
+                            "collections::hash::set::HashSet",
+                        ],
+                    ));
+        (available && (self.map_parameters || !container_type::is_map(ty))).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "this expression can be written more simply using `.retain()`",
+        })
+    }
+}
+
+fn nullary(expr: ast::Expr, name: &str) -> Option<ast::Expr> {
+    let ast::Expr::MethodCallExpr(call) = expr else {
         return None;
     };
-    let parameter = closure
-        .param_list()?
-        .params()
-        .next()?
-        .pat()?
-        .syntax()
-        .text()
-        .to_string();
-    let predicate = closure.body()?.syntax().text().to_string();
-    if parameter
-        .bytes()
-        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        && (predicate.contains(".0") || predicate.contains(".1"))
+    if call.name_ref()?.text() != name
+        || call.generic_arg_list().is_some()
+        || call.arg_list()?.args().next().is_some()
     {
         return None;
     }
-    if retained_method_is_unavailable(&expression) {
-        return None;
-    }
-    (left == source).then_some(Candidate {
-        lint: &LINT,
-        range: assignment.syntax().text_range(),
-        message: "this expression can be written more simply using `.retain()`",
-    })
+    call.receiver()
 }
 
-fn retained_method_is_unavailable(expression: &ast::Expr) -> bool {
-    let Some(function) = expression.syntax().ancestors().find_map(ast::Fn::cast) else {
+fn map_parameters(pat: ast::Pat) -> bool {
+    let ast::Pat::TuplePat(tuple) = pat else {
         return false;
     };
-    let source = function.syntax().text().to_string();
-    let minimum = if source.contains("BinaryHeap") {
-        (1, 70)
-    } else if source.contains("BTreeMap") || source.contains("BTreeSet") {
-        (1, 53)
-    } else if source.contains("HashMap") || source.contains("HashSet") {
-        (1, 18)
-    } else {
-        (1, 0)
-    };
-    !crate::written_msrv::supports_at(expression.syntax(), minimum)
+    let mut fields = tuple.fields();
+    let mut bindings = 0;
+    for _ in 0..2 {
+        match fields.next() {
+            Some(ast::Pat::IdentPat(binding)) if binding.at_token().is_none() => bindings += 1,
+            Some(ast::Pat::WildcardPat(_)) => {},
+            _ => return false,
+        }
+    }
+    fields.next().is_none() && bindings > 0
 }
 
 #[cfg(test)]
