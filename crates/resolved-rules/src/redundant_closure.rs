@@ -3,7 +3,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Want};
+use whippy_evidence::{Ask, Facts, ForwardingModel, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::redundant_closure",
@@ -142,13 +142,17 @@ impl Forwarding {
     }
 
     #[must_use]
-    pub fn question(self) -> Ask {
-        crate::ask(self.closure, Want::ForwardingClosure)
+    pub fn question(self, model: ForwardingModel) -> Ask {
+        let want = match model {
+            ForwardingModel::Conservative => Want::ForwardingClosure,
+            ForwardingModel::Clippy => Want::ClippyForwardingClosure,
+        };
+        crate::ask(self.closure, want)
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        let asked = self.question();
+    pub fn check(self, facts: &Facts, model: ForwardingModel) -> Option<Candidate> {
+        let asked = self.question(model);
         facts.holds(asked.span, asked.want).then_some(Candidate {
             lint: &LINT,
             range: self.range,

@@ -7,7 +7,7 @@ use ra_ap_syntax::{
     AstNode,
     ast::{self, HasGenericParams, HasTypeBounds},
 };
-use whippy_evidence::Reason;
+use whippy_evidence::{ForwardingModel, Reason};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -62,13 +62,14 @@ fn static_reference(ret: &ast::RetType) -> bool {
         && reference.lifetime().and_then(|lt| lt.lifetime_ident_token()).is_some_and(|token| token.text() == "'static"))
 }
 
-// Dereferencing a user-defined wrapper before the consumer runs may change
-// observable behavior. Only peel actual shared references to function items.
+// Peeling user-defined wrappers can change when dereference runs. Only
+// the explicit Clippy profile reports that case.
 fn borrowed_function<'db>(
     sema: &Sema<'db>,
     callback: &Type<'db>,
     expected: &ast::RetType,
     output: &Type<'db>,
+    model: ForwardingModel,
 ) -> Result<bool, Reason> {
     let db = sema.db;
     if !callback.is_reference()
@@ -78,6 +79,18 @@ fn borrowed_function<'db>(
         || !crate::forwarding::stable_type(sema, &output.strip_reference())
     {
         return Ok(false);
+    }
+    if sema
+        .resolve_type(&expected.ty().ok_or(Reason::NoNode)?)
+        .as_ref()
+        != Some(output)
+    {
+        return Ok(false);
+    }
+    if model == ForwardingModel::Clippy
+        && crate::forwarding_deref::static_pointer(sema, callback, output)
+    {
+        return Ok(true);
     }
     let Some(function) = callback
         .strip_reference()
@@ -94,11 +107,7 @@ fn borrowed_function<'db>(
         && declaration
             .ret_type()
             .as_ref()
-            .is_some_and(static_reference)
-        && sema
-            .resolve_type(&expected.ty().ok_or(Reason::NoNode)?)
-            .as_ref()
-            == Some(output))
+            .is_some_and(static_reference))
 }
 
 pub fn accepts<'db>(
@@ -107,6 +116,7 @@ pub fn accepts<'db>(
     callback: &Type<'db>,
     capture: CaptureKind,
     output: &Type<'db>,
+    model: ForwardingModel,
 ) -> Result<bool, Reason> {
     let Some(call) = wrapper
         .syntax()
@@ -149,7 +159,7 @@ pub fn accepts<'db>(
     if let Some(ret) = bound.segment().and_then(|segment| segment.ret_type()) {
         return Ok(capture == CaptureKind::SharedRef
             && Trait::lang(db, krate, LangItem::Fn) == Some(required)
-            && borrowed_function(sema, callback, &ret, output)?);
+            && borrowed_function(sema, callback, &ret, output, model)?);
     }
     if !output.is_unit()
         || ![LangItem::FnMut, LangItem::FnOnce]

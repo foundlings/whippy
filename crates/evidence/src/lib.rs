@@ -18,6 +18,13 @@ pub enum CastModel {
     Clippy,
 }
 
+/// Moving a dereference out of a wrapper may change when user code runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ForwardingModel {
+    Conservative,
+    Clippy,
+}
+
 /// Byte offsets into the source whose digest the query carries.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Span {
@@ -74,6 +81,7 @@ pub enum Want {
     CopyClone,
     NeedlessBorrow,
     ForwardingClosure,
+    ClippyForwardingClosure,
     MethodForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,

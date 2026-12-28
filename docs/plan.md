@@ -6,6 +6,7 @@ Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan st
 
 Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.
 
+- [x] Check Clippy forwarding warnings for concrete Deref wrappers and LazyCell callbacks with `python3 scripts/check-profile-forwarding.py`. Keep behavior-changing edits out of the output.
 - [x] Compare numeric closure result heuristics and cached profiles with `python3 scripts/check-numeric-fallback.py`.
 - [x] Verify Clippy cast reduction and sign heuristics with `python3 scripts/check-profile-casts.py`. Check cache isolation on profile switches.
 - [x] Verify explicit Clippy and nagz exit and argument-location profiles with `python3 scripts/check-profiles.py`.

@@ -696,7 +696,11 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|site| site.check(facts)),
         )
-        .chain(file.forwarding.iter().filter_map(|site| site.check(facts)))
+        .chain(
+            file.forwarding
+                .iter()
+                .filter_map(|site| site.check(facts, item.profile.forwarding())),
+        )
         .chain(file.borrows.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.numeric_fallbacks

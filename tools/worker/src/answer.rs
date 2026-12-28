@@ -2,7 +2,9 @@
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
-use whippy_evidence::{Answer, Ask, CastModel, Expansion, Fact, Provenance, Reason, Span, Type, Want};
+use whippy_evidence::{
+    Answer, Ask, CastModel, Expansion, ForwardingModel, Fact, Provenance, Reason, Span, Type, Want,
+};
 
 /// The innermost node of the wanted kind covering exactly this range.
 pub fn node<N: AstNode>(source: &SourceFile, span: Span) -> Option<N> {
@@ -96,7 +98,12 @@ pub fn answer(
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
-        Want::ForwardingClosure => crate::forwarding::of(sema, source, ask.span),
+        Want::ForwardingClosure => {
+            crate::forwarding::of(sema, source, ask.span, ForwardingModel::Conservative)
+        },
+        Want::ClippyForwardingClosure => {
+            crate::forwarding::of(sema, source, ask.span, ForwardingModel::Clippy)
+        },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::ClippyClosureOutputs => {

@@ -8,7 +8,7 @@ use ra_ap_syntax::{
     AstNode, SourceFile, ast,
     ast::{HasArgList, HasAttrs},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, ForwardingModel, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -216,7 +216,12 @@ fn generic_callback<'db>(
     Ok(ty.impls_trait(db, callable, &[tuple]))
 }
 
-pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+pub fn of(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    model: ForwardingModel,
+) -> Result<Answer, Reason> {
     let closure = crate::answer::node::<ast::ClosureExpr>(source, span).ok_or(Reason::NoNode)?;
     let body = ungroup(closure.body().ok_or(Reason::NoNode)?)?;
     if let ast::Expr::MacroExpr(invocation) = &body {
@@ -347,10 +352,20 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             &ty,
             capture.kind(),
             &output.original,
+            model,
         )
         .map(Answer::Holds);
     };
-    if args.next().is_some() || !immediate_consumer(sema, &wrapper, 1)? {
+    if args.next().is_some() {
+        return Ok(Answer::Holds(false));
+    }
+    if model == ForwardingModel::Clippy
+        && capture.kind() == ra_ap_hir::CaptureKind::SharedRef
+        && crate::forwarding_deref::lazy_map(sema, &wrapper, &ty, &argument, &output.original)?
+    {
+        return Ok(Answer::Holds(true));
+    }
+    if !immediate_consumer(sema, &wrapper, 1)? {
         return Ok(Answer::Holds(false));
     }
     if ty.as_closure().is_some() {

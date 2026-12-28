@@ -238,7 +238,7 @@ impl<'a> Active<'a> {
             .filter(|site| {
                 self.enabled(site.range, &whippy_resolved_rules::redundant_closure::LINT)
             })
-            .map(|site| site.question());
+            .map(|site| site.question(self.profile.forwarding()));
         let borrows = file
             .borrows
             .iter()

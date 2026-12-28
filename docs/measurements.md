@@ -5,7 +5,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
 | `python3 scripts/compare-ui.py` | 738 | 12 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 743 | 7 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 746 | 4 | 0 |
+| `python3 scripts/check-profile-forwarding.py` (Clippy profile) | 5 | 0 | 0 |
 | `python3 scripts/check-profile-casts.py` (Clippy profile) | 11 | 0 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
@@ -266,7 +267,7 @@ In `extracted_sign.rs`, Clippy also flags two custom methods returning positive 
 
 In `forwarding_shared.rs`, Whippy accepts same-type shared reborrows and excludes the three driver findings involving a static input, a mutable input and a borrowed output. Both tools reject reordered inputs and type-changing coercions.
 
-In `forwarding_borrowed.rs`, the driver also warns on a custom Deref wrapper. The original and direct function replacements both print twice. Moving the custom dereference outside the closure prints once. Whippy skips that case.
+In `forwarding_borrowed.rs`, the driver also warns on a custom Deref wrapper. The original and direct function replacements both print twice. Moving the custom dereference outside the closure prints once. Native and nagz modes skip that case. The Clippy profile reports the warning without offering a rewrite. `python3 scripts/check-profile-forwarding.py` verifies concrete and generic wrappers, a nested chain, a lazy callback and profile cache isolation.
 
 In `forwarding_static.rs`, Clippy also flags a shorter receiver lifetime and a custom consumer. The script compiles both static replacements, then checks that the shorter receiver fails with E0521 and both reborrows fail with E0597.
 
