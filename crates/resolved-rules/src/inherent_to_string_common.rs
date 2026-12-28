@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, ast, ast::HasName};
+use ra_ap_syntax::{AstNode, AstToken, ast, ast::HasGenericParams, ast::HasName};
 
 pub(crate) fn eligible(implementation: &ast::Impl, method: &ast::Fn) -> bool {
     if implementation.trait_().is_some()

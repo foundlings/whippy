@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::StringFact;
 
 use crate::format_calls::{Check, Format, question};
