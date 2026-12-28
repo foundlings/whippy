@@ -31,7 +31,7 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         .filter_map(ast::ExprStmt::cast)
         .collect::<Vec<_>>();
     let statement = statements.last()?;
-    if statements.len() > 1 && !statement.syntax().text().trim_start().starts_with("unsafe") {
+    if statements.len() > 1 && !statement.syntax().text().to_string().trim_start().starts_with("unsafe") {
         return None;
     }
     let previous = statement
