@@ -53,17 +53,18 @@ fn may_shadow(item: &SyntaxNode) -> bool {
     if ast::MacroCall::can_cast(item.kind()) {
         return true;
     }
-    if ast::Use::can_cast(item.kind()) {
+    if ast::Use::can_cast(item.kind()) || ast::ExternCrate::can_cast(item.kind()) {
         return item.descendants().any(|part| {
             ast::UseTree::cast(part.clone()).is_some_and(|tree| tree.star_token().is_some())
                 || ast::NameRef::cast(part.clone())
-                    .is_some_and(|name| number(name.text()).is_some())
-                || ast::Name::cast(part).is_some_and(|name| number(name.text()).is_some())
+                    .is_some_and(|name| number(name.text().trim_start_matches("r#")).is_some())
+                || ast::Name::cast(part)
+                    .is_some_and(|name| number(name.text().trim_start_matches("r#")).is_some())
         });
     }
     item.children()
         .filter_map(ast::Name::cast)
-        .any(|n| number(n.text()).is_some())
+        .any(|n| number(n.text().trim_start_matches("r#")).is_some())
 }
 
 impl Scopes {
