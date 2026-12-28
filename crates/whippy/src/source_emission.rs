@@ -698,6 +698,30 @@ fn resolved_candidates(
                 target_at(site.range),
             )
         }))
+        .chain(whippy_resolved_rules::written_types::outermost(
+            file.option_option
+                .iter()
+                .filter_map(|site| site.check(facts))
+                .chain(
+                    file.borrowed_box
+                        .iter()
+                        .filter_map(|site| site.check(facts)),
+                )
+                .chain(
+                    file.box_collection
+                        .iter()
+                        .filter_map(|site| site.check(facts)),
+                )
+                .chain(file.linkedlist.iter().filter_map(|site| site.check(facts)))
+                .chain(file.vec_box.iter().filter_map(|site| site.check(facts)))
+                .filter(|site| item.includes(site.range)),
+        ))
+        .chain(
+            file.ref_option_ref
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(file.box_default.iter().filter_map(|site| site.check(facts)))
         .chain(file.references.iter().filter_map(|reference| {
             whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
         }))

@@ -95,6 +95,12 @@ pub fn answer(
         Want::Type => expression(sema, source, ask.span, false),
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
+        Want::BuiltinTypePath => crate::written_types::builtin_adt(sema, source, ask.span),
+        Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
+        Want::WrittenTypeSmallerThan(bytes) => {
+            crate::written_types::smaller_than(sema, source, ask.span, bytes)
+        },
+        Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),

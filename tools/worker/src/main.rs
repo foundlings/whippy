@@ -27,6 +27,8 @@ mod expansion;
 mod listed;
 mod macro_scope;
 mod resolved;
+mod written_types;
+mod boxed_defaults;
 mod reach;
 mod record_update;
 mod view;

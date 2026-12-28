@@ -85,6 +85,14 @@ pub enum Want {
     Expansion,
     /// Which listed path a method call or a path resolves to.
     Listed,
+    /// Canonical path of an ADT defined by the standard library.
+    BuiltinTypePath,
+    /// Whether a written Box payload permits borrowing the payload directly.
+    BorrowedBoxTarget,
+    /// Whether a concrete written type is sized and smaller than these bytes.
+    WrittenTypeSmallerThan(u64),
+    /// Whether a boxed value is a standard default with a known expected type.
+    BoxDefault,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
@@ -584,7 +592,15 @@ impl Facts {
 
     #[must_use]
     pub fn listed(&self, span: Span) -> Option<&str> {
-        match self.answer(span, Want::Listed)? {
+        self.listed_for(Ask {
+            span,
+            want: Want::Listed,
+        })
+    }
+
+    #[must_use]
+    pub fn listed_for(&self, question: Ask) -> Option<&str> {
+        match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
             Answer::Type(_)
             | Answer::Definition(_)

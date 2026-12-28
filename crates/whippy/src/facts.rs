@@ -19,6 +19,13 @@ pub struct File {
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
+    pub option_option: Vec<whippy_resolved_rules::option_option::Site>,
+    pub ref_option_ref: Vec<whippy_resolved_rules::ref_option_ref::Site>,
+    pub borrowed_box: Vec<whippy_resolved_rules::borrowed_box::Site>,
+    pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
+    pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
+    pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
+    pub box_default: Vec<whippy_resolved_rules::box_default::Site>,
     pub references: Vec<whippy_resolved_rules::Reference>,
     /// `use a as b` pairs of this file.
     pub renames: Vec<(String, String)>,
@@ -70,6 +77,13 @@ impl Extract for File {
         let mut template_fields = false;
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
+        let mut option_option = Vec::new();
+        let mut ref_option_ref = Vec::new();
+        let mut borrowed_box = Vec::new();
+        let mut box_collection = Vec::new();
+        let mut linkedlist = Vec::new();
+        let mut vec_box = Vec::new();
+        let mut box_default = Vec::new();
         let mut references = Vec::new();
         let mut renames = Vec::new();
         let mut discards = Vec::new();
@@ -151,6 +165,15 @@ impl Extract for File {
                     }
                     invocations.extend(whippy_invocation_rules::Invocation::lower(node));
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
+                    if let Some(ty) = ast::Type::cast(node.clone()) {
+                        option_option.extend(whippy_resolved_rules::option_option::Site::lower(&ty));
+                        ref_option_ref.extend(whippy_resolved_rules::ref_option_ref::Site::lower(&ty));
+                        borrowed_box.extend(whippy_resolved_rules::borrowed_box::Site::lower(&ty));
+                        box_collection.extend(whippy_resolved_rules::box_collection::Site::lower(&ty));
+                        linkedlist.extend(whippy_resolved_rules::linkedlist::Site::lower(&ty));
+                        vec_box.extend(whippy_resolved_rules::vec_box::Site::lower(&ty));
+                    }
+                    box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
@@ -247,6 +270,13 @@ impl Extract for File {
             test_scopes,
             invocations,
             opaque,
+            option_option,
+            ref_option_ref,
+            borrowed_box,
+            box_collection,
+            linkedlist,
+            vec_box,
+            box_default,
             references,
             renames,
             discards,

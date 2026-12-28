@@ -17,6 +17,48 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::option_option",
+        status: Status::Partial {
+            gap: "Direct nested Option types in signatures and fields, with same-file renamed imports. Type alias bodies, locals, trait implementations, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ref_option_ref",
+        status: Status::Partial {
+            gap: "Direct shared references to Option of a shared reference, with same-file renamed imports. Aliases of the reference shape, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::borrowed_box",
+        status: Status::Partial {
+            gap: "Direct shared references to a standard Box in signatures, fields and local annotations. Explicit allocators, type aliases, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::box_collection",
+        status: Status::Partial {
+            gap: "Direct standard Box around standard collections in non-exported declarations. Export reachability through re-exports, explicit allocators, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::linkedlist",
+        status: Status::Partial {
+            gap: "Direct standard LinkedList in non-exported declarations. Export reachability through re-exports, explicit allocators, local annotations, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::vec_box",
+        status: Status::Partial {
+            gap: "Direct Vec of Box with a concrete sized payload smaller than 4096 bytes. Generic layouts, explicit allocators, configured thresholds, export reachability through re-exports, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::box_default",
+        status: Status::Partial {
+            gap: "Direct standard Box::new with a resolved default, empty Vec constructor or source-written empty vec macro. Return positions, most inferred contexts, other macros, generated expressions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

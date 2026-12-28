@@ -411,6 +411,55 @@ impl<'a> Active<'a> {
                         want: whippy_evidence::Want::Expansion,
                     }),
             )
+            // An allowed outer type still stops the recursive Clippy type visitor.
+            .chain(
+                file.option_option
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.ref_option_ref
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self
+                                .enabled(site.range, &whippy_resolved_rules::ref_option_ref::LINT)
+                    })
+                    .flat_map(|site| site.question(&file.renames)),
+            )
+            .chain(
+                file.borrowed_box
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.box_collection
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.linkedlist
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.question(&file.renames)),
+            )
+            .chain(
+                file.vec_box
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.box_default
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_resolved_rules::box_default::LINT)
+                    })
+                    .map(whippy_resolved_rules::box_default::Site::question),
+            )
             .chain(imports)
             .chain(
                 file.parameters

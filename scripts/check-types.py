@@ -103,8 +103,8 @@ with TemporaryDirectory(dir="scratch") as folder:
     original = verify_oracle(directory, SOURCE, PINNED)
     changed = verify_oracle(directory, CHANGED, PINNED - REMOVED)
     root = package(directory)
-    check(root, SOURCE, NAMES, original, clippy=True)
-    check(root, CHANGED, NAMES, changed, clippy=True)
-    edits(root, SOURCE, CHANGED)
+    cold = check(root, SOURCE, NAMES, original)
+    edited = check(root, CHANGED, NAMES, changed)
+    edits(root, (SOURCE, cold), (CHANGED, edited))
     print("written types and boxed defaults", len(PINNED),
           "exact Clippy sites with suppression, escalation and served edit reversal")
