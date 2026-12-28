@@ -286,6 +286,10 @@ impl Extract for File {
                     };
                     candidates.extend(whippy_syntax_rules::unused_parens::check(node));
                     candidates.extend(whippy_syntax_rules::unused_braces::check(node));
+                    candidates.extend(whippy_syntax_rules::blocks_in_conditions::check(node));
+                    candidates.extend(whippy_syntax_rules::block_scrutinee::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_ifs::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_unit::check(node));
                     candidates.extend(whippy_syntax_rules::unused_labels::check(node));
                     candidates.extend(whippy_syntax_rules::unused_doc_comments::check(node));
                     candidates.extend(whippy_syntax_rules::path_statements::check(node));

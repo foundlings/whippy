@@ -131,6 +131,14 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::block_scrutinee",
+        status: Status::Partial { gap: "Direct match scrutinees wrapped in an empty ordinary block. If-let and while-let scrutinees, edition gating, temporary lifetime distinctions and expansions remain unchecked" },
+    },
+    Lint {
+        name: "clippy::blocks_in_conditions",
+        status: Status::Partial { gap: "Statement-bearing ordinary blocks directly used as if, while or match conditions. Empty blocks, closures with blocks, temporary drop analysis, returns and expansion context remain unchecked" },
+    },
+    Lint {
         name: "unused_braces",
         status: Status::Partial {
             gap: "Single-line plain blocks around direct if and while conditions. Other expression contexts, temporary lifetime changes, multiline blocks, attributes and macro expansion remain unchecked",
@@ -1145,6 +1153,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_bool_assign",
+        status: Status::Partial { gap: "Boolean assignments in direct if branches. Binding resolution, extra statements, side effects and expansion are unchecked" },
+    },
+    Lint {
+        name: "clippy::needless_ifs",
+        status: Status::Partial { gap: "Empty if branches without else when the condition has no written call, method call or macro. Attribute effects, overloaded operations and expansion are unchecked" },
+    },
+    Lint {
+        name: "clippy::needless_return_with_question_mark",
+        status: Status::Partial { gap: "Direct return expressions ending in question-mark syntax. Never-type coercions, nested control flow and expansion remain unchecked" },
+    },
+    Lint {
         name: "clippy::let_and_return",
         status: Status::Partial {
             gap: "Direct untyped local bindings returned immediately from a written block without intervening comments. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
@@ -1365,6 +1385,10 @@ pub const REGISTRY: &[Lint] = &[
         status: Status::Partial {
             gap: "Written standard repeat, take and collect chains with a String result and supported string operands or character literals. Generated chains, config and manifest MSRV, and fixes are unchecked",
         },
+    },
+    Lint {
+        name: "clippy::redundant_guards",
+        status: Status::Partial { gap: "Direct literal and binding match guards only when written syntax proves an equivalent pattern. Standard methods, references, custom equality and expansion remain unchecked" },
     },
     Lint {
         name: "clippy::manual_swap",
