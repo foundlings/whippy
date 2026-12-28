@@ -22,8 +22,8 @@ def describe(family, score):
 
 
 def require_compiler_controls(expected, actual, registry):
-    """Pin the compiler portion of corpus/control/main.rs, including known misses."""
-    retained = Counter([
+    """Pin the compiler portion of corpus/control/main.rs, including repeated sites."""
+    controls = Counter([
         Site("unexpected_cfgs", "main.rs", 7, 7),
         Site("unused_variables", "main.rs", 28, 25),
         Site("unfulfilled_lint_expectations", "main.rs", 14, 10),
@@ -32,8 +32,6 @@ def require_compiler_controls(expected, actual, registry):
         Site("unreachable_patterns", "main.rs", 37, 9),
         Site("dropping_copy_types", "main.rs", 43, 5),
         Site("unfulfilled_lint_expectations", "main.rs", 47, 10),
-    ])
-    controls = retained + Counter([
         Site("dead_code", "main.rs", 10, 4),
         Site("dead_code", "main.rs", 12, 11),
         Site("dead_code", "main.rs", 59, 8),
@@ -45,8 +43,8 @@ def require_compiler_controls(expected, actual, registry):
     observed = Counter(site for site in actual if not site.lint.startswith("clippy::"))
     if reference != controls:
         raise ValueError(("rustc control drift", controls - reference, reference - controls))
-    if retained - observed or observed - controls:
-        raise ValueError(("rustc regression", retained - observed, observed - controls))
+    if observed != controls:
+        raise ValueError(("rustc regression", controls - observed, observed - controls))
 
 
 def require_rustc_only(driver, rustc):
