@@ -541,6 +541,10 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::short_circuit_statement::check(node));
                     candidates.extend(whippy_syntax_rules::while_let_loop::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_closure_call::check(node));
+                    candidates.extend(whippy_syntax_rules::non_snake_case::check(node));
+                    candidates.extend(whippy_syntax_rules::non_camel_case_types::check(node));
+                    candidates.extend(whippy_syntax_rules::non_upper_case_globals::check(node));
+                    candidates.extend(whippy_syntax_rules::non_shorthand_field_patterns::check(node));
                     if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
                         use whippy_syntax_rules::{
                             digit_grouping::GroupingIssue, inconsistent_digit_grouping,
