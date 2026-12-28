@@ -2,13 +2,21 @@
 
 [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249) separates [edit and integration checks](CONTRIBUTING.md#choose-the-check-you-need). Run `sh scripts/gate.sh` for edits. The lead runs focused checks or `--full` against shared builds. The quick path verifies only formatting and saved data.
 
-[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. Qew 0470uhies checks issue links and progress. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
+[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) verified the first 78 child links and their reviewed terms. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
 
-Qew epic C prioritizes default-on breadth. Issues 0470trp17 through 0470trr37
-cover the next 133 Clippy and 19 built-in checks. Keep independent upstream
-decision links and original positive and negative driver controls for every
-name. Verify all prior [selected sites](docs/measurements.md) before expanding
-the baseline.
+The 20 deliveries for issues #220 through #239 add 133 Clippy and 19
+built-in checks. Keep all 498 registered checks partial. Run
+`python3 scripts/compare-ui.py` with and without `--compat clippy` to check
+the 5,441 native and 5,450 compatible matches. The [ordinary scan](docs/clippy-scan.md)
+matched 5,458 of 10,438 indexed sites with no extras or level differences.
+[Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251) covers
+the two unobserved expectations in one experimental syntax input.
+
+[Qew 04715cpfj](https://github.com/foundlings/whippy/issues/250) checks
+all 29 built-in names in `python3 scripts/compare-live.py`. Keep the
+one Clippy-only expectation and the `blocks_in_conditions` miss visible.
+Run `PYTHONPATH=scripts python3 -m unittest test_rule_counts test_live test_ui_workspace`
+for multiplicity controls, helper dependencies and the selected lockfile.
 
 Qew 0470qi1b7 integrates 159 Clippy checks. Qew 0470sdt2r and 0470se0h4
 address the extra UI findings and the separate Cow diagnostic.
