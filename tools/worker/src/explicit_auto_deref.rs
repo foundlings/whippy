@@ -69,6 +69,23 @@ fn coerces<'db>(sema: &Sema<'db>, source: &Type<'db>, target: &Type<'db>) -> boo
         .is_some_and(|target| source.could_coerce_to(sema.db, &target))
 }
 
+fn direct_union_manually_drop(sema: &Sema<'_>, expression: &ast::Expr, ty: &Type<'_>) -> bool {
+    let ast::Expr::FieldExpr(field) = expression else {
+        return false;
+    };
+    crate::implicit_clone::builtin_type(sema, ty).as_deref()
+        == Some("mem::manually_drop::ManuallyDrop")
+        && field
+            .expr()
+            .and_then(|base| sema.type_of_expr(&base))
+            .is_some_and(|info| {
+                matches!(
+                    info.original.strip_references().as_adt(),
+                    Some(Adt::Union(_))
+                )
+            })
+}
+
 fn field_access(
     sema: &Sema<'_>,
     field: &ast::FieldExpr,
@@ -141,12 +158,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             .find(|node| !ast::ParenExpr::can_cast(node.kind()))
             .and_then(ast::FieldExpr::cast)
     {
-        return Ok(Answer::Holds(field_access(
-            sema,
-            &field,
-            &input,
-            &output.original,
-        )));
+        // A direct union projection can require an explicit ManuallyDrop dereference.
+        return Ok(Answer::Holds(
+            !direct_union_manually_drop(sema, &inner, &input)
+                && field_access(sema, &field, &input, &output.original),
+        ));
     }
     let Some(expected) = expected_type(sema, &expression) else {
         return Ok(Answer::Holds(false));
@@ -156,10 +172,19 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     };
     // Use an independently written target. Generic placeholders do not prove that
     // removing the dereference preserves the inferred type.
+    let block_like = matches!(
+        inner,
+        ast::Expr::BlockExpr(_)
+            | ast::Expr::IfExpr(_)
+            | ast::Expr::LoopExpr(_)
+            | ast::Expr::MatchExpr(_)
+    );
     if target.contains_unknown()
         || !target.generic_params(sema.db).is_empty()
+        || target.as_dyn_trait().is_some()
+        || target.as_associated_type_parent_trait(sema.db).is_some()
         || !coerces(sema, &output.original, &expected)
-        || matches!(inner, ast::Expr::BlockExpr(_)) && !target.is_str() && !target.is_slice()
+        || block_like && !target.is_str() && !target.is_slice()
     {
         return Ok(Answer::Holds(false));
     }
