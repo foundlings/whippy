@@ -36,8 +36,8 @@ print(describe("rustc alone", standalone_score))
 for lint, counts in result.items():
     if any(counts.values()):
         print(lint, counts)
-for required in ("dropping_copy_types", "unsafe_code", "unreachable_patterns", "clippy::unwrap_used", "clippy::expect_used"):
+for required in ("unused_variables", "dropping_copy_types", "unsafe_code", "unreachable_patterns", "clippy::unwrap_used", "clippy::expect_used"):
     if result[required] != {"found": 1, "missed": 0, "false": 0}:
         raise ValueError(f"live regression for {required}: {result[required]}")
-if result["unfulfilled_lint_expectations"] != {"found": 1, "missed": 1, "false": 0}:
-    raise ValueError("expected only the short signature to be diagnosed")
+if result["unfulfilled_lint_expectations"] != {"found": 2, "missed": 0, "false": 0}:
+    raise ValueError("expected the short signature and the identity parameter expectation")

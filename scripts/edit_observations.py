@@ -2,12 +2,34 @@
 from collections import Counter
 import json
 import math
+import os
+import selectors
+import time
 
 from benchmark import canonical_json, parse_time_output
 
 METRIC = "whippy.semantic.v1 "
 MODES = {"normal", "test"}
 LINT = "clippy::unwrap_used"
+
+
+def response(pipe, timeout):
+    deadline = time.monotonic() + timeout
+    data = bytearray()
+    with selectors.DefaultSelector() as selector:
+        selector.register(pipe, selectors.EVENT_READ)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                raise TimeoutError("served scan exceeded its reply deadline")
+            chunk = os.read(pipe.fileno(), 65536)
+            if not chunk:
+                raise ValueError("worker exited before a complete report")
+            data.extend(chunk)
+            if b"\n" in chunk:
+                if not data.endswith(b"\n") or data.count(b"\n") != 1:
+                    raise ValueError("unexpected trailing response data")
+                return data
 
 
 def batches(output, modes=MODES):

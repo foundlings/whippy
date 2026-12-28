@@ -5,14 +5,13 @@ import json
 import os
 from pathlib import Path
 import platform
-import selectors
 import signal
 import subprocess
 import tempfile
 import time
 
 from benchmark import cache_size
-from edit_observations import batches, checked_report, distribution, same_report, usage
+from edit_observations import batches, checked_report, distribution, response, same_report, usage
 from edit_workspace import STATES, generate, positive
 
 
@@ -37,25 +36,6 @@ def run_reference(command, timeout):
             if child.poll() is None:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.wait()
-
-
-def response(pipe, timeout):
-    deadline = time.monotonic() + timeout
-    data = bytearray()
-    with selectors.DefaultSelector() as selector:
-        selector.register(pipe, selectors.EVENT_READ)
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0 or not selector.select(remaining):
-                raise TimeoutError("served scan exceeded its reply deadline")
-            chunk = os.read(pipe.fileno(), 65536)
-            if not chunk:
-                raise ValueError("worker exited before a complete report")
-            data.extend(chunk)
-            if b"\n" in chunk:
-                if not data.endswith(b"\n") or data.count(b"\n") != 1:
-                    raise ValueError("unexpected trailing response data")
-                return data
 
 
 def fresh_reports(args, command, provider, output):

@@ -24,6 +24,8 @@ def describe(family, score):
 def require_compiler_controls(expected, actual, registry):
     """Pin the compiler portion of corpus/control/main.rs, including known misses."""
     retained = Counter([
+        Site("unused_variables", "main.rs", 28, 25),
+        Site("unfulfilled_lint_expectations", "main.rs", 14, 10),
         Site("unused_imports", "main.rs", 5, 5),
         Site("unsafe_code", "main.rs", 12, 1),
         Site("unreachable_patterns", "main.rs", 37, 9),
@@ -32,11 +34,9 @@ def require_compiler_controls(expected, actual, registry):
     ])
     controls = retained + Counter([
         Site("unexpected_cfgs", "main.rs", 7, 7),
-        Site("unused_variables", "main.rs", 28, 25),
         Site("dead_code", "main.rs", 10, 4),
         Site("dead_code", "main.rs", 12, 11),
         Site("dead_code", "main.rs", 59, 8),
-        Site("unfulfilled_lint_expectations", "main.rs", 14, 10),
     ])
     names = {site.lint for site in controls}
     if missing := names - set(registry):

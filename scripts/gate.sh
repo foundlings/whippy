@@ -14,6 +14,7 @@ if [ -n "${WHIPPY_NAGZ:-}" ]; then
     nice -n 15 python3 scripts/compare-nagz.py "$WHIPPY_NAGZ" --check
 fi
 nice -n 15 python3 scripts/compare-live.py
+nice -n 15 python3 scripts/check-parameters.py
 nice -n 15 python3 scripts/compare-ui.py
 nice -n 15 python3 scripts/compare-ui.py --compat clippy
 nice -n 15 python3 scripts/check-changed-types.py
