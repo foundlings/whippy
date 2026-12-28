@@ -29,8 +29,8 @@ impl Site {
             return None;
         };
         let (input, max) = match ordering {
-            Ordering::Greater => (left, right),
-            Ordering::Less => (right, left),
+            Ordering::Greater => (&left, &right),
+            Ordering::Less => (&right, &left),
         };
         let (then_expr, _) = only_expr(&branch.then_branch()?)?;
         if !same_place(&strip(then_expr)?, max) {
@@ -51,8 +51,8 @@ impl Site {
             return None;
         };
         let (inner_input, min) = match inner_ordering {
-            Ordering::Less => (inner_left, inner_right),
-            Ordering::Greater => (inner_right, inner_left),
+            Ordering::Less => (&inner_left, &inner_right),
+            Ordering::Greater => (&inner_right, &inner_left),
         };
         if !same_place(input, inner_input) {
             return None;

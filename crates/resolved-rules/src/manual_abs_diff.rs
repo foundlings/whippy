@@ -27,9 +27,9 @@ impl Site {
             return None;
         };
         let (greater, lesser) = if ordering == Ordering::Greater {
-            (left, right)
+            (&left, &right)
         } else {
-            (right, left)
+            (&right, &left)
         };
         let (then_expr, _) = only_expr(&branch.then_branch()?)?;
         let ast::ElseBranch::Block(other_block) = branch.else_branch()? else {

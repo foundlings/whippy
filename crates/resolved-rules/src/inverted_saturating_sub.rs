@@ -46,9 +46,9 @@ impl Site {
         let sub_left = strip(subtract.lhs()?)?;
         let sub_right = strip(subtract.rhs()?)?;
         let (expected_left, expected_right) = if ordering == Ordering::Greater {
-            (right, left)
+            (&right, &left)
         } else {
-            (left, right)
+            (&left, &right)
         };
         if !same_place(&sub_left, expected_left) || !same_place(&sub_right, expected_right) {
             return None;

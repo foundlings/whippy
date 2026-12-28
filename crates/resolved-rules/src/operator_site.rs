@@ -1,7 +1,7 @@
 //! Shared lowering and evidence requests for written primitive operators.
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
-    ast::{self, BinaryOp, CmpOp, Expr, LogicOp, Ordering},
+    ast::{self, ArithOp, BinaryOp, CmpOp, Expr, LogicOp, Ordering},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
