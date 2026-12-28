@@ -70,12 +70,10 @@ impl Site {
         }
         let empty_container =
             Path::lower(&ty, Standard::Option).or_else(|| Path::lower(&ty, Standard::MaybeUninit));
-        let initializer = item
-            .syntax()
-            .children()
-            .filter_map(ast::Expr::cast)
-            .last();
-        let empty_initializer = initializer.as_ref().map_or(EmptyInitializer::Missing, |value| match value {
+        let initializer = item.syntax().children().filter_map(ast::Expr::cast).last();
+        let empty_initializer = initializer
+            .as_ref()
+            .map_or(EmptyInitializer::Missing, |value| match value {
                 ast::Expr::PathExpr(path)
                     if path
                         .path()

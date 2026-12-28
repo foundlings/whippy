@@ -90,9 +90,7 @@ impl Standard {
             Self::InteriorMutable => {
                 let name = path.rsplit("::").next();
                 let cell = path.starts_with("cell::")
-                    && name.is_some_and(|name| {
-                        matches!(name, "Cell" | "RefCell" | "UnsafeCell")
-                    });
+                    && name.is_some_and(|name| matches!(name, "Cell" | "RefCell" | "UnsafeCell"));
                 let atomic = path.contains("atomic::")
                     && name.is_some_and(|name| self.names().contains(&name));
                 cell || atomic

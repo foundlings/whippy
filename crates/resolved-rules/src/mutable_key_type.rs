@@ -62,9 +62,11 @@ impl Site {
             .ancestors()
             .find_map(ast::LetStmt::cast)
             .map_or_else(
-                || wrappers.last().map_or(ty.syntax().text_range(), |outer| {
-                    outer.syntax().text_range()
-                }),
+                || {
+                    wrappers.last().map_or(ty.syntax().text_range(), |outer| {
+                        outer.syntax().text_range()
+                    })
+                },
                 |local| local.syntax().text_range(),
             );
         Self::with_key(collection, key.ty()?, range)

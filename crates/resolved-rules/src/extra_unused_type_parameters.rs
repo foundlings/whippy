@@ -1,7 +1,6 @@
 use ra_ap_syntax::{
-    AstNode,
-    TextRange,
-    ast::{self, HasGenericParams, HasName, HasTypeBounds, HasVisibility},
+    AstNode, TextRange,
+    ast::{self, HasGenericArgs, HasGenericParams, HasName, HasTypeBounds, HasVisibility},
 };
 use whippy_candidate::Candidate;
 
@@ -53,7 +52,9 @@ fn used_in_function(function: &ast::Fn, name: &str) -> bool {
                 .next()
                 .and_then(|predicate| predicate.ty())
                 .is_some_and(|ty| {
-                    ty.syntax().text_range().contains_range(reference.syntax().text_range())
+                    ty.syntax()
+                        .text_range()
+                        .contains_range(reference.syntax().text_range())
                         && bare_parameter(&ty, name)
                 });
             !is_bare_where_subject
@@ -82,7 +83,10 @@ fn has_qualified_trait_bound(parameter: &ast::TypeParam) -> bool {
         .any(|path| path.qualifier().is_some())
 }
 
-fn unused_parameters(function: &ast::Fn, parameters: &ast::GenericParamList) -> Vec<ast::TypeParam> {
+fn unused_parameters(
+    function: &ast::Fn,
+    parameters: &ast::GenericParamList,
+) -> Vec<ast::TypeParam> {
     parameters
         .generic_params()
         .filter_map(|parameter| match parameter {
@@ -98,13 +102,11 @@ fn unused_parameters(function: &ast::Fn, parameters: &ast::GenericParamList) -> 
         .collect()
 }
 
-fn diagnostic_range(
-    parameters: &ast::GenericParamList,
-    unused: &[ast::TypeParam],
-) -> TextRange {
-    let all_are_unused = parameters.generic_params().all(|parameter| {
-        matches!(parameter, ast::GenericParam::TypeParam(_))
-    }) && parameters.generic_params().count() == unused.len();
+fn diagnostic_range(parameters: &ast::GenericParamList, unused: &[ast::TypeParam]) -> TextRange {
+    let all_are_unused = parameters
+        .generic_params()
+        .all(|parameter| matches!(parameter, ast::GenericParam::TypeParam(_)))
+        && parameters.generic_params().count() == unused.len();
     if all_are_unused {
         return parameters.syntax().text_range();
     }
@@ -112,9 +114,10 @@ fn diagnostic_range(
         return parameters.syntax().text_range();
     };
     let params = parameters.generic_params().collect::<Vec<_>>();
-    let Some(index) = params.iter().position(|parameter| {
-        parameter.syntax().text_range() == first.syntax().text_range()
-    }) else {
+    let Some(index) = params
+        .iter()
+        .position(|parameter| parameter.syntax().text_range() == first.syntax().text_range())
+    else {
         return first.syntax().text_range();
     };
     let Some(previous) = index.checked_sub(1).and_then(|index| params.get(index)) else {
