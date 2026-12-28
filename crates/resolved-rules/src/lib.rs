@@ -79,6 +79,12 @@ pub mod iter_kv_map;
 pub mod unnecessary_fold;
 pub mod iter_count;
 pub mod iter_overeager_cloned;
+pub mod redundant_iter_cloned;
+pub mod iter_next_slice;
+pub mod manual_next_back;
+pub mod double_ended_iterator_last;
+pub mod by_ref_peekable_peek;
+pub mod skip_while_next;
 pub mod manual_find_map;
 pub mod iter_out_of_bounds;
 pub mod search_is_some;
@@ -325,12 +331,16 @@ fn code_range(node: &SyntaxNode) -> TextRange {
     TextRange::new(start, node.text_range().end())
 }
 
+pub(crate) fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    }
+}
+
 pub(crate) fn ask(range: TextRange, want: Want) -> Ask {
     Ask {
-        span: Span {
-            start: range.start().into(),
-            end: range.end().into(),
-        },
+        span: span(range),
         want,
     }
 }

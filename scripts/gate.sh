@@ -73,6 +73,7 @@ nice -n 15 python3 scripts/check-masks.py
 nice -n 15 python3 scripts/check-decision-guards.py
 nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-attrs.py
+nice -n 15 python3 scripts/check-iterator_ends.py
 nice -n 15 python3 scripts/check-api_types.py
 nice -n 15 python3 scripts/check-key-demand.py
 nice -n 15 python3 scripts/check-closure_values.py

@@ -324,6 +324,12 @@ pub enum IteratorCheck {
     FilterNext,
     WhileLet,
     UnboundedRange,
+    RedundantClonedItems,
+    SliceIteratorNext,
+    ReverseNext,
+    DoubleEndedLast,
+    ByRefPeekablePeek,
+    SkipWhileNext,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

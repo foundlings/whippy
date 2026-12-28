@@ -3,7 +3,7 @@ use crate::{
     answer::node,
     definition::{builtin_path, builtin_trait_method},
 };
-use ra_ap_hir::{Function, ModuleDef, Semantics};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, ModuleDef, ScopeDef, Semantics, Trait};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile,
@@ -128,8 +128,9 @@ pub fn of(
     check: IteratorCheck,
 ) -> Result<Answer, Reason> {
     use IteratorCheck::{
-        CollectionNth, FilterNext, Next, NthZero, SkipNext, SkipZero, StepByZero, UnboundedRange,
-        WhileLet,
+        ByRefPeekablePeek, CollectionNth, DoubleEndedLast, FilterNext, Next, NthZero,
+        RedundantClonedItems, ReverseNext, SkipNext, SkipWhileNext, SkipZero, SliceIteratorNext,
+        StepByZero, UnboundedRange, WhileLet,
     };
     let call = || node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode);
     let standard = |verify: fn(&Sema<'_>, &ast::MethodCallExpr) -> Result<bool, Reason>| {
@@ -153,6 +154,144 @@ pub fn of(
         FilterNext => filter_next(sema, &call()?)?,
         UnboundedRange => crate::for_unbounded_range::of(sema, source, span)?,
         WhileLet => crate::while_let_on_iterator::of(sema, source, span)?,
+        RedundantClonedItems => redundant_cloned_items(sema, &call()?)?,
+        SliceIteratorNext => slice_iterator_next(sema, &call()?)?,
+        ReverseNext => reverse_next(sema, &call()?)?,
+        DoubleEndedLast => double_ended_last(sema, &call()?)?,
+        ByRefPeekablePeek => by_ref_peekable_peek(sema, &call()?)?,
+        SkipWhileNext => skip_while_next(sema, &call()?)?,
     };
     Ok(Answer::Holds(holds))
+}
+
+fn redundant_cloned_items(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    let Some(cloned) = receiver_method(call) else {
+        return Ok(false);
+    };
+    Ok(named(call, "count")
+        && is_iterator_method(sema, call)?
+        && named(&cloned, "cloned")
+        && is_iterator_method(sema, &cloned)?)
+}
+
+fn slice_iterator_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    if !named(call, "next") || !is_iterator_method(sema, call)? {
+        return Ok(false);
+    }
+    let Some(iter) = receiver_method(call) else {
+        return Ok(false);
+    };
+    if !named(&iter, "iter") && !named(&iter, "iter_mut") {
+        return Ok(false);
+    }
+    if !method(sema, &iter)?
+        .module(sema.db)
+        .krate(sema.db)
+        .is_builtin(sema.db)
+    {
+        return Ok(false);
+    }
+    let receiver = iter.receiver().ok_or(Reason::NoNode)?;
+    Ok(slice_like(sema, &receiver)?)
+}
+
+fn reverse_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    if !named(call, "next") || !is_iterator_method(sema, call)? {
+        return Ok(false);
+    }
+    let Some(rev) = receiver_method(call) else {
+        return Ok(false);
+    };
+    Ok(named(&rev, "rev") && is_iterator_method(sema, &rev)?)
+}
+
+fn double_ended_last(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    if !named(call, "last") {
+        return Ok(false);
+    }
+    let function = method(sema, call)?;
+    let Some(item) = function.as_assoc_item(sema.db) else {
+        return Ok(false);
+    };
+    let AssocItemContainer::Trait(iterator) = item.container(sema.db) else {
+        return Ok(false);
+    };
+    if function.name(sema.db).as_str() != "last"
+        || builtin_path(sema.db, ModuleDef::Trait(iterator)).as_deref() != Some(ITERATOR)
+    {
+        return Ok(false);
+    }
+    let double_ended = double_ended_trait(sema, iterator)?;
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let receiver_type = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if receiver_type.is_mutable_reference() || receiver_type.is_raw_ptr() {
+        return Ok(false);
+    }
+    let receiver_type = receiver_type.strip_references();
+    Ok(receiver_type.impls_trait(sema.db, double_ended, &[]))
+}
+
+fn double_ended_trait(sema: &Sema<'_>, iterator: Trait) -> Result<Trait, Reason> {
+    let module = iterator
+        .module(sema.db)
+        .parent(sema.db)
+        .ok_or(Reason::Unresolved)?;
+    let Some((_, ScopeDef::ModuleDef(ModuleDef::Module(module)))) = module
+        .scope(sema.db, None)
+        .into_iter()
+        .find(|(name, _)| name.as_str() == "double_ended")
+    else {
+        return Err(Reason::Unresolved);
+    };
+    let Some((_, ScopeDef::ModuleDef(ModuleDef::Trait(trait_)))) = module
+        .scope(sema.db, None)
+        .into_iter()
+        .find(|(name, _)| name.as_str() == "DoubleEndedIterator")
+    else {
+        return Err(Reason::Unresolved);
+    };
+    if builtin_path(sema.db, ModuleDef::Trait(trait_)).as_deref() != Some(DOUBLE_ENDED) {
+        return Err(Reason::Unresolved);
+    }
+    Ok(trait_)
+}
+
+fn by_ref_peekable_peek(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    if !named(call, "peek") {
+        return Ok(false);
+    }
+    let Some(peekable) = receiver_method(call) else {
+        return Ok(false);
+    };
+    if !named(&peekable, "peekable") || !is_iterator_method(sema, &peekable)? {
+        return Ok(false);
+    }
+    let Some(by_ref) = receiver_method(&peekable) else {
+        return Ok(false);
+    };
+    Ok(named(&by_ref, "by_ref") && is_iterator_method(sema, &by_ref)?)
+}
+
+fn skip_while_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    if !named(call, "next") || !is_iterator_method(sema, call)? {
+        return Ok(false);
+    }
+    let Some(skip) = receiver_method(call) else {
+        return Ok(false);
+    };
+    Ok(named(&skip, "skip_while") && is_iterator_method(sema, &skip)?)
+}
+
+fn slice_like(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
+    let info = sema.type_of_expr(expression).ok_or(Reason::UnknownType)?;
+    let ty = info.adjusted().strip_references();
+    Ok(ty.is_slice()
+        || ty.is_array()
+        || ty
+            .as_adt()
+            .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)))
+            .is_some_and(|path| path == "vec::Vec"))
 }
