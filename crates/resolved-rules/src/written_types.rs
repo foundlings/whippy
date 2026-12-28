@@ -60,6 +60,7 @@ pub struct Path {
 }
 
 impl Path {
+    #[must_use]
     pub fn lower(ty: &ast::Type, standard: Standard) -> Option<Self> {
         let ast::Type::PathType(ty) = unparen(ty.clone())? else {
             return None;
@@ -72,6 +73,7 @@ impl Path {
         })
     }
 
+    #[must_use]
     pub fn may_match(&self, renames: &[(String, String)]) -> bool {
         self.standard.names().iter().any(|name| {
             self.name == *name
@@ -81,16 +83,19 @@ impl Path {
         })
     }
 
+    #[must_use]
     pub fn question(&self) -> Ask {
         crate::ask(self.range, Want::BuiltinTypePath)
     }
 
+    #[must_use]
     pub fn resolves(&self, facts: &Facts) -> bool {
         facts
             .listed_for(self.question())
             .is_some_and(|path| self.standard.matches(path))
     }
 
+    #[must_use]
     pub fn collection(&self, facts: &Facts) -> Option<&'static str> {
         let path = facts.listed_for(self.question())?;
         self.standard.matches(path).then_some(())?;
@@ -103,6 +108,7 @@ impl Path {
     }
 }
 
+#[must_use]
 pub fn unparen(mut ty: ast::Type) -> Option<ast::Type> {
     while let ast::Type::ParenType(parentheses) = ty {
         ty = parentheses.ty()?;
@@ -111,6 +117,7 @@ pub fn unparen(mut ty: ast::Type) -> Option<ast::Type> {
 }
 
 /// A single written type argument, with no explicit allocator or other argument.
+#[must_use]
 pub fn only_argument(ty: &ast::Type) -> Option<ast::Type> {
     let ast::Type::PathType(path) = unparen(ty.clone())? else {
         return None;
@@ -126,6 +133,7 @@ pub fn only_argument(ty: &ast::Type) -> Option<ast::Type> {
     unparen(first.ty()?)
 }
 
+#[must_use]
 pub fn shared_reference(ty: &ast::Type) -> Option<ast::Type> {
     let ast::Type::RefType(reference) = unparen(ty.clone())? else {
         return None;
@@ -137,6 +145,7 @@ pub fn shared_reference(ty: &ast::Type) -> Option<ast::Type> {
 }
 
 /// A type site's nearest non-type owner.
+#[must_use]
 pub fn owner(node: &SyntaxNode) -> Option<SyntaxNode> {
     node.ancestors().skip(1).find(|parent| {
         !ast::Type::can_cast(parent.kind())
@@ -153,6 +162,7 @@ fn trait_impl(node: &SyntaxNode) -> bool {
         .is_some_and(|item| item.trait_().is_some())
 }
 
+#[must_use]
 pub fn signature_or_field(node: &SyntaxNode) -> bool {
     let Some(owner) = owner(node) else {
         return false;
@@ -171,6 +181,7 @@ pub fn signature_or_field(node: &SyntaxNode) -> bool {
         || ast::RecordField::can_cast(owner.kind())
 }
 
+#[must_use]
 pub fn direct_collection_position(node: &SyntaxNode, associated_alias: bool) -> bool {
     if node
         .ancestors()

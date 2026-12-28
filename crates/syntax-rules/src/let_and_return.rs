@@ -45,6 +45,10 @@ pub fn check(node: &SyntaxNode, edition_2024: bool) -> Option<Candidate> {
         return None;
     }
     let input = statement.initializer()?;
+    // Expansion provenance determines whether the initializer may move.
+    if matches!(unparenthesized(input.clone())?, ast::Expr::MacroExpr(_)) {
+        return None;
+    }
     if !edition_2024
         && input.syntax().descendants().any(|child| {
             matches!(

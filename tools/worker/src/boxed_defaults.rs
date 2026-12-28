@@ -160,10 +160,12 @@ pub fn of(
         .arg_list()
         .and_then(|args| args.args().next())
         .ok_or(Reason::NoNode)?;
-    let default = match value {
-        ast::Expr::CallExpr(value) => default_call(sema, &value),
-        ast::Expr::MacroExpr(value) => empty_vec(sema, &value),
-        _ => Some(Source::Other),
+    let default = if let ast::Expr::CallExpr(call) = &value {
+        default_call(sema, call)
+    } else if let ast::Expr::MacroExpr(invocation) = &value {
+        empty_vec(sema, invocation)
+    } else {
+        Some(Source::Other)
     }
     .ok_or(Reason::Unresolved)?;
     match default {

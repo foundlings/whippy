@@ -16,6 +16,7 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(ty: &ast::Type) -> Option<Self> {
         let ast::Type::PathType(_) = ty else {
             return None;
@@ -36,6 +37,7 @@ impl Site {
             .filter(move |_| self.boxed.may_match(renames) && self.collection.may_match(renames))
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         self.boxed.resolves(facts).then_some(())?;
         Some(Candidate {

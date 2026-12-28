@@ -15,6 +15,7 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(ty: &ast::Type) -> Option<Self> {
         let ast::Type::PathType(_) = ty else {
             return None;
@@ -28,10 +29,12 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn question(&self, renames: &[(String, String)]) -> Option<Ask> {
         self.list.may_match(renames).then(|| self.list.question())
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         self.list.resolves(facts)
         .then_some(Candidate {

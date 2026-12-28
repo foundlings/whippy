@@ -77,7 +77,9 @@ pub fn smaller_than(
     if !ty.impls_trait(db, sized, &[]) {
         return Ok(Answer::Holds(false));
     }
-    Ok(Answer::Holds(
-        ty.layout(db).map_err(|_| Reason::UnknownLayout)?.size() < bytes,
-    ))
+    // The worker protocol represents every layout failure as unavailable evidence.
+    let layout = ty
+        .layout(db)
+        .map_err(|_layout_error| Reason::UnknownLayout)?;
+    Ok(Answer::Holds(layout.size() < bytes))
 }

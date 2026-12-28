@@ -16,6 +16,7 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(ty: &ast::Type) -> Option<Self> {
         let ast::Type::PathType(_) = ty else {
             return None;
@@ -37,6 +38,7 @@ impl Site {
             .map(Path::question)
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         (self.outer.resolves(facts) && self.inner.resolves(facts)).then_some(Candidate {
             lint: &LINT,

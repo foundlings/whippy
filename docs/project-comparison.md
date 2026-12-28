@@ -80,3 +80,20 @@ agreed. The largest missing groups were 44 `missing_errors_doc`, 24
 `too_many_lines`, 21 `implicit_clone` and 20 `doc_markdown` sites. All eight
 extra errors were `wildcard_enum_match_arm`. There were no paired severity
 differences. Cargo omitted the mode in all three comparisons.
+
+## Expanded rule set
+
+Repeating the same commands on the frozen inputs after adding feature checks,
+the wildcard split and 20 rule families gave these results.
+
+| Input | Matched | Missing | Unregistered | Extra | Missing edits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| itoa source | 5 | 0 | 0 | 0 | 0 |
+| arrayvec source | 10 | 7 | 7 | 0 | 3 |
+| Whippy workspace with pedantic enabled | 12 | 193 | 171 | 0 | 138 |
+
+The source replays now match all twelve feature warnings. The third row
+uses the same saved Clippy report from the earlier run. Five matches came
+from item placement, five from raw string delimiters, one from binding
+names and one from a Boolean-heavy struct. Cold and warm results agreed.
+The workspace still needs its existing Clippy job.

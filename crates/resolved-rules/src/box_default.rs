@@ -17,6 +17,7 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let call = ast::CallExpr::cast(node.clone())?;
         let ast::Expr::PathExpr(callee) = call.expr()? else {
@@ -27,19 +28,18 @@ impl Site {
         }
         let list = call.arg_list()?;
         let mut arguments = list.args();
-        let possible = match arguments.next()? {
-            ast::Expr::CallExpr(argument) => {
-                let ast::Expr::PathExpr(constructor) = argument.expr()? else {
-                    return None;
-                };
-                let name = constructor.path()?.segment()?.name_ref()?;
-                matches!(name.text(), "new" | "default" | "from")
-            },
-            ast::Expr::MacroExpr(invocation) => {
-                let call = invocation.macro_call()?;
-                call.path()?.segment()?.name_ref()?.text() == "vec"
-            },
-            _ => false,
+        let first = arguments.next()?;
+        let possible = if let ast::Expr::CallExpr(argument) = first {
+            let ast::Expr::PathExpr(constructor) = argument.expr()? else {
+                return None;
+            };
+            let name = constructor.path()?.segment()?.name_ref()?;
+            matches!(name.text(), "new" | "default" | "from")
+        } else if let ast::Expr::MacroExpr(invocation) = first {
+            let call = invocation.macro_call()?;
+            call.path()?.segment()?.name_ref()?.text() == "vec"
+        } else {
+            return None;
         };
         if !possible || arguments.next().is_some() {
             return None;
@@ -56,10 +56,12 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn question(&self) -> Ask {
         crate::ask(self.call, Want::BoxDefault)
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = self.question();
         facts

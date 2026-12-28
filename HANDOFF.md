@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470oqw4b combines 20 rule families and the wildcard split. Compare both [selected profiles](docs/measurements.md) and the [broad scan](docs/clippy-scan.md). Reproduce the separate [project results](docs/project-comparison.md) before using a rule count to assess migration. The selected set has no extra Clippy findings. The broad scan flags differences in `empty_loop`, `single_component_path_imports`, `empty_line_after_outer_attr` and `vec_box`.
+
 Qew 0470nuvdp distinguishes a single uncovered variant from several. Run `python3 scripts/check-wildcards.py` after changing the shared enum answer. Keep references and aliases in the controls and skip unproven matches.
 
 Qew 0470mhb7m compares saved project reports with [the offline command](docs/project-comparison.md). Run `python3 scripts/check-replay.py` and `python3 -m unittest discover -s scripts -p test_project_comparison.py`. Keep aggregate counts separate from lint completeness and leave private inputs local.

@@ -487,7 +487,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::let_and_return",
         status: Status::Partial {
-            gap: "Direct untyped local bindings returned immediately from a written block. Borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
+            gap: "Direct untyped local bindings returned immediately from a written block. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
         },
     },
     Lint {

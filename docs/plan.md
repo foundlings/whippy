@@ -9,7 +9,8 @@ they need and the groups they serve. Keep these links explicit and avoid assigni
 a token, query or configuration to a single group.
 
 - [x] Check both mask rules against generated input and the selected primary spans with `python3 scripts/check-masks.py` and `python3 scripts/compare-ui.py`.
-- [ ] Expand independent syntax and semantic families. Require live positive and negative controls, preserved selected findings, levels and clean versus served checks.
+- [x] Integrate 20 families with 131 additional Clippy names. Preserve prior primary locations and multiplicity in both selected profiles, compare levels on original controls and require edited and reversed reports to match clean scans.
+- [ ] Use the pinned implementations to expand default checks, starting with incorrect diagnostics and misses in the [project comparisons](project-comparison.md). Track per-rule limits separately from implementation counts.
 - [ ] Measure enabled checks and unique findings in large projects. Retire a Clippy job only where its required behavior and cost have been compared. Track unproven cases openly.
 
 ## Fast feedback for Rust projects
