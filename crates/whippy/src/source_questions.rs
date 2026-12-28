@@ -13,6 +13,34 @@ impl<'a> Active<'a> {
         if matches!(self.checked, Checked::Whole) {
             let file = &self.source.facts;
             asks.extend(file.unit_calls.asks(self, every));
+            if !self.package.settings.disallowed_fields.is_empty() {
+                asks.extend(
+                    file.field_sites
+                        .iter()
+                        .flat_map(whippy_resolved_rules::disallowed_fields::Site::questions),
+                );
+            }
+            if !self.package.settings.await_holding_invalid_types.is_empty() {
+                asks.extend(
+                    file.await_sites.iter().flat_map(
+                        whippy_resolved_rules::await_holding_invalid_type::Site::questions,
+                    ),
+                );
+            }
+            if !self.package.settings.enforced_import_renames.is_empty() {
+                asks.extend(
+                    file.references
+                        .iter()
+                        .filter(|reference| {
+                            reference.kind == whippy_resolved_rules::Kind::Import
+                                && self.enabled(
+                                    reference.range,
+                                    &whippy_resolved_rules::missing_enforced_import_renames::LINT,
+                                )
+                        })
+                        .map(whippy_resolved_rules::Reference::ask),
+                );
+            }
             file.doc_contracts.asks(self, every, &mut asks);
             asks.extend(
                 file.result_wrappers
@@ -1237,6 +1265,32 @@ impl<'a> Active<'a> {
                 .chain(&self.package.settings.disallowed_types)
                 .chain(&self.package.settings.disallowed_macros)
                 .map(|restriction| restriction.path.clone())
+                .chain(
+                    self.package
+                        .settings
+                        .disallowed_fields
+                        .iter()
+                        .filter_map(|restriction| {
+                            restriction
+                                .path
+                                .rsplit_once("::")
+                                .map(|(owner, _)| owner.to_owned())
+                        }),
+                )
+                .chain(
+                    self.package
+                        .settings
+                        .await_holding_invalid_types
+                        .iter()
+                        .map(|restriction| restriction.path.clone()),
+                )
+                .chain(
+                    self.package
+                        .settings
+                        .enforced_import_renames
+                        .iter()
+                        .map(|rename| rename.path.clone()),
+                )
                 .collect(),
         }
     }

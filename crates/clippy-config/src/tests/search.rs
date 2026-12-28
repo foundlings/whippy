@@ -85,3 +85,23 @@ fn broken_nearest_config_never_falls_through_to_ancestor() -> TestResult {
     assert!(matches!(Search::default().load(&child),Err(Error::Read{path:bad,..}) if bad==path));
     Ok(())
 }
+
+#[test]
+fn configured_policy_edits_and_invalid_forms_are_explicit() -> TestResult {
+    use super::settings::Settings;
+    let before: Settings =
+        toml::from_str("excessive-nesting-threshold = 3\ndisallowed-fields = ['a::S::x']")?;
+    let after: Settings =
+        toml::from_str("excessive-nesting-threshold = 0\ndisallowed-fields = ['a::S::y']")?;
+    assert!(after.additions(&before).policy_changed);
+    assert!(
+        toml::from_str::<Settings>("enforced-import-renames = [{ path = 'a::Value' }]").is_err()
+    );
+    assert!(
+        toml::from_str::<Settings>(
+            "await-holding-invalid-types = [{ path = 'a::Guard', unknown = true }]"
+        )
+        .is_err()
+    );
+    Ok(())
+}

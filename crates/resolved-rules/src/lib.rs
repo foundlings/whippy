@@ -154,6 +154,9 @@ pub mod while_let_on_iterator;
 pub mod for_unbounded_range;
 pub mod disallowed_methods;
 pub mod disallowed_types;
+pub mod disallowed_fields;
+pub mod await_holding_invalid_type;
+pub mod missing_enforced_import_renames;
 pub mod option_option;
 pub mod ref_option_ref;
 pub mod borrowed_box;
@@ -366,6 +369,8 @@ pub struct Reference {
     pub asked: TextRange,
     /// What a report underlines.
     pub range: TextRange,
+    pub(crate) import_as: Option<String>,
+    pub(crate) local_msrv: Option<crate::written_msrv::Msrv>,
 }
 
 /// A node's range as the compiler sees it: without the comments and attributes
@@ -404,6 +409,19 @@ impl Reference {
         ask(self.asked, Want::Listed)
     }
 
+    #[must_use]
+    pub fn definition_ask(&self) -> Ask {
+        ask(self.asked, Want::Definition)
+    }
+
+    #[must_use]
+    pub fn has_local_msrv(&self) -> bool {
+        matches!(
+            self.local_msrv,
+            Some(crate::written_msrv::Msrv::Explicit(..))
+        )
+    }
+
     /// Method calls and paths, each path once for every prefix that names something.
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
@@ -415,20 +433,31 @@ impl Reference {
                 qualifier: None,
                 asked: node.text_range(),
                 range: TextRange::new(name.syntax().text_range().start(), node.text_range().end()),
+                import_as: None,
+                local_msrv: (name.text() == "is_none_or")
+                    .then(|| crate::written_msrv::inherited(node))
+                    .flatten(),
             });
         }
         let path = ast::Path::cast(node.clone())?;
         let name = path.segment()?.name_ref()?.text().to_string();
         let import = node.ancestors().find_map(ast::Use::cast);
-        let (kind, range) = match import {
-            None => (Kind::Path, node.text_range()),
+        let (kind, range, import_as) = match import {
+            None => (Kind::Path, node.text_range(), None),
             Some(import) => {
                 // Only the path a leaf imports, not its prefixes.
                 let tree = ast::UseTree::cast(node.parent()?)?;
                 if tree.use_tree_list().is_some() || tree.star_token().is_some() {
                     return None;
                 }
-                (Kind::Import, code_range(import.syntax()))
+                let alias = tree.rename().and_then(|rename| {
+                    if rename.underscore_token().is_some() {
+                        Some(String::from("_"))
+                    } else {
+                        rename.name().map(|name| name.text().to_string())
+                    }
+                });
+                (Kind::Import, code_range(import.syntax()), alias)
             },
         };
         let qualifier = path
@@ -442,6 +471,8 @@ impl Reference {
             qualifier,
             asked: node.text_range(),
             range,
+            import_as,
+            local_msrv: None,
         })
     }
 }

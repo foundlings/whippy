@@ -269,6 +269,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::await_holding_invalid_type",
+        status: Status::Partial {
+            gap: "A directly bound configured ADT type in an async function is checked only when a named post-await use proves liveness. Destructor-only liveness, coroutine layout, multi-await paths and macros remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::await_holding_lock",
         status: Status::Partial {
             gap: "A directly initialized local whose standard MutexGuard or RwLock guard type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes, parking_lot and complex control flow remain unchecked",
@@ -653,6 +659,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::disallowed_fields",
+        status: Status::Partial {
+            gap: "Direct field accesses whose worker-proven ADT path and written field name match an exact configured path. Record patterns, aliases, generated expressions and unresolved types are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::disallowed_macros",
         status: Status::Partial {
             gap: "Function-like macros including resolved standard re-exports and renamed imports. Local lint levels can differ from Clippy for matches!. Written derive lists are resolved without executing procedural macros. Conditional derives, attribute macros, procedural expansion and unresolved exports are unchecked",
@@ -872,6 +884,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::err_expect",
         status: Status::Partial {
             gap: "Written Result::err().expect() chains when the success type implements Debug, respecting function-level MSRV. Generated and qualified calls, workspace MSRV and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::excessive_nesting",
+        status: Status::Partial {
+            gap: "Written block expressions whose block-ancestor depth exceeds the configured nonzero literal threshold. Inline item nesting, non-inline module resets and macro provenance are unchecked",
         },
     },
     Lint {
@@ -1928,6 +1946,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::missing_const_for_thread_local",
         status: Status::Partial {
             gap: "Direct literal initializers in a standard thread_local macro call. Const blocks, nonliteral constant expressions, function calls, attributes, conditional initialization and macro expansion parity remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_enforced_import_renames",
+        status: Status::Partial {
+            gap: "Direct resolved single imports configured with an exact path and required alias. Nested import shapes, glob imports, macro expansions and changed configuration replay remain unchecked",
         },
     },
     Lint {

@@ -83,6 +83,7 @@ nice -n 15 python3 scripts/check-iterator_ends.py
 nice -n 15 python3 scripts/check-macro_boundaries.py
 nice -n 15 python3 scripts/check-numeric_patterns.py
 nice -n 15 python3 scripts/check-ownership_views.py
+nice -n 15 python3 scripts/check-policy_settings.py
 nice -n 15 python3 scripts/check-recursive_calls.py
 nice -n 15 python3 scripts/check-sequence_calls.py
 nice -n 15 python3 scripts/check-standard_values.py

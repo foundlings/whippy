@@ -7,6 +7,9 @@ use crate::diagnostic::Position;
 
 pub struct File {
     pub(crate) unit_calls: crate::unit_calls::Sites,
+    pub(crate) await_sites: Vec<whippy_resolved_rules::await_holding_invalid_type::Site>,
+    pub(crate) field_sites: Vec<whippy_resolved_rules::disallowed_fields::Site>,
+    pub(crate) nesting_sites: Vec<whippy_syntax_rules::excessive_nesting::Site>,
     pub(crate) control_flow: crate::control_flow::Sites,
     pub(crate) maybe_flow: crate::maybe_flow::Sites,
     pub(crate) flow_checks: crate::flow_checks::Sites,
@@ -150,6 +153,9 @@ impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
+        let mut nesting_sites = Vec::new();
+        let mut field_sites = Vec::new();
+        let mut await_sites = Vec::new();
         let mut unit_calls = crate::unit_calls::Sites::default();
         let mut constructor_scope = crate::unit_constructors::Scope::default();
         let mut literal_results = whippy_resolved_rules::unit_arg::LiteralResults::default();
@@ -564,6 +570,9 @@ impl Extract for File {
                     crate::memory::lower(node, &mut memory_sites);
                     box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));
+                    nesting_sites.extend(whippy_syntax_rules::excessive_nesting::Site::lower(node));
+                    field_sites.extend(whippy_resolved_rules::disallowed_fields::Site::lower(node));
+                    await_sites.extend(whippy_resolved_rules::await_holding_invalid_type::Site::lower(node));
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
                     unused_results.extend(
@@ -1030,6 +1039,9 @@ impl Extract for File {
         mutable_bindings.finish(&mut candidates);
         Self {
             unit_calls,
+            nesting_sites,
+            field_sites,
+            await_sites,
             control_flow,
             maybe_flow,
             flow_checks,

@@ -129,8 +129,12 @@ pub fn load<'a>(
             let delta = settings.additions(&previous);
             (!delta.disallowed_methods.is_empty()
                 || !delta.disallowed_types.is_empty()
-                || !delta.disallowed_macros.is_empty())
-            .then(|| Box::new(delta))
+                || !delta.disallowed_macros.is_empty()
+                || !delta.disallowed_fields.is_empty()
+                || !delta.await_holding_invalid_types.is_empty()
+                || !delta.enforced_import_renames.is_empty()
+                || delta.policy_changed)
+                .then(|| Box::new(delta))
         } else {
             None
         };
