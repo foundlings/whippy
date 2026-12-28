@@ -28,7 +28,7 @@ fn nested_future() {
 }
 
 fn redundant(future: impl Future<Output = u8>) {
-    let _wrapped = async { future.await };
+    let _wrapped = async move { future.await };
 }
 
 fn discarded() { let _ = std::future::ready(1); }
@@ -63,6 +63,7 @@ fn clean_custom() {
     let _ = 3;
     custom::Waker.clone().wake();
 }
+fn main() {}
 '''
 CLEAN = r'''#![allow(dead_code)]
 mod custom {
@@ -78,11 +79,12 @@ fn clean_custom() {
     let _ = 3;
     custom::Waker.clone().wake();
 }
+fn main() {}
 '''
 SITES = (
     ("manual_async_fn", "fn manual()", "warning"),
     ("async_yields_async", "std::future::ready(1)", "warning"),
-    ("redundant_async_block", "async { future.await }", "warning"),
+    ("redundant_async_block", "async move { future.await }", "warning"),
     ("let_underscore_future", "let _ = std::future::ready(1);", "warning"),
     ("manual_noop_waker", "Wake for Noop", "warning"),
     ("waker_clone_wake", "context.waker().clone().wake();", "warning"),
@@ -100,8 +102,7 @@ def expected(source, level=None):
 
 
 def configured(kind):
-    offset = SOURCE.index("\n", SOURCE.index("#![warn(")) + 1
-    return SOURCE[:offset] + f"#![{kind}({', '.join(sorted(NAMES))})]\n" + SOURCE[offset:]
+    return SOURCE.replace("#![warn(", f"#![{kind}(", 1)
 
 
 def main():
