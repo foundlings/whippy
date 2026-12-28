@@ -53,9 +53,8 @@ fn standard_box(node: &SyntaxNode) -> bool {
         .ancestors()
         .last()
         .map_or_else(|| node.text().to_string(), |root| root.text().to_string());
-    let local_definition = text.contains("struct Box")
-        || text.contains("enum Box")
-        || text.contains("type Box");
+    let local_definition =
+        text.contains("struct Box") || text.contains("enum Box") || text.contains("type Box");
     let custom_import = text.lines().any(|line| {
         let line = line.trim();
         line.starts_with("use ")

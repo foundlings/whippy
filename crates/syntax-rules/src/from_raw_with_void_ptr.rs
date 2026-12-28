@@ -44,7 +44,8 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let source = root.text().to_string();
     let standard_owner = match owner {
         "Box" => {
-            full == "std::boxed::Box::from_raw" || full == "alloc::boxed::Box::from_raw"
+            full == "std::boxed::Box::from_raw"
+                || full == "alloc::boxed::Box::from_raw"
                 || (full == "Box::from_raw"
                     && !source.contains("struct Box")
                     && !source.contains("enum Box")
@@ -56,7 +57,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
                             && !line.starts_with("use std::boxed::Box")
                             && !line.starts_with("use alloc::boxed::Box")
                     }))
-        }
+        },
         "Rc" => full == "std::rc::Rc::from_raw" || source.contains("use std::rc::Rc"),
         "Arc" => full == "std::sync::Arc::from_raw" || source.contains("use std::sync::Arc"),
         "Weak" => {
@@ -64,7 +65,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
                 || full == "std::sync::Weak::from_raw"
                 || source.contains("use std::rc::Weak")
                 || source.contains("use std::sync::Weak")
-        }
+        },
         _ => false,
     };
     let standard_void = pointee != "c_void"
