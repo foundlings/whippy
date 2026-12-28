@@ -15,7 +15,7 @@ fn requires_resolved_collection_and_interior_mutable_key() -> Result<(), &'stati
     assert!(site.check(&Facts::default()).is_none());
     let answers = ["std::collections::hash::map::HashMap", "core::cell::Cell"];
     let facts = site
-        .questions()
+        .questions(&[])
         .zip(answers)
         .map(|(ask, path)| Fact {
             ask,
@@ -41,7 +41,7 @@ fn reports_outer_maps_once_when_a_key_contains_another_map() -> Result<(), &'sta
     assert_eq!(sites.len(), 1);
     let outer = sites.first().ok_or("missing outer map")?;
     let outer_facts = outer
-        .questions()
+        .questions(&[])
         .enumerate()
         .map(|(index, ask)| Fact {
             ask,
@@ -75,7 +75,7 @@ fn lowers_an_inferred_map_key_in_a_constructor_call() -> Result<(), &'static str
     let site = Site::lower_expression(&call).ok_or("missing inferred key site")?;
     let answers = ["std::collections::hash::map::HashMap", "core::cell::Cell"];
     let facts = site
-        .questions()
+        .questions(&[])
         .zip(answers)
         .map(|(ask, path)| Fact {
             ask,

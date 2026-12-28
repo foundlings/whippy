@@ -834,7 +834,7 @@ impl<'a> Active<'a> {
                     every
                         || self.enabled(site.range, &whippy_resolved_rules::mutable_key_type::LINT)
                 })
-                .flat_map(whippy_resolved_rules::mutable_key_type::Site::questions),
+                .flat_map(|site| site.questions(&file.renames)),
         );
         questions.extend(
             file.complexity
