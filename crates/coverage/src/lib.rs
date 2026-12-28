@@ -275,9 +275,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_include_without_cfg",
+        status: Status::Partial {
+            gap: "Direct doc attributes using an unqualified include_str with a written string argument. Included content, path validity and expanded attributes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_link_with_quotes",
         status: Status::Partial {
             gap: "Quoted bracket labels in simple written Markdown. Nested, multiline and sophisticated reference links are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_markdown",
+        status: Status::Partial {
+            gap: "Written Markdown prose with common code, headings and link forms. Full Markdown structure, configured identifiers, included text and generated docs are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_paragraphs_missing_punctuation",
+        status: Status::Partial {
+            gap: "Simple written line and block paragraphs with common terminal marks, fenced examples and list exclusions. Complex Markdown containers, literal attributes and fixes are unchecked",
         },
     },
     Lint {
@@ -1016,6 +1034,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_unary_op_formatting",
         status: Status::Partial {
             gap: "Adjacent operators in written binary expressions with negation, dereference or logical negation. Expanded expressions and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::test_attr_in_doctest",
+        status: Status::Partial {
+            gap: "First test attribute in an executable top-level written Rust fence. Nested or indented code blocks, generated documentation and additional primary spans are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::too_long_first_doc_paragraph",
+        status: Status::Partial {
+            gap: "Simple first paragraphs across line comments on directly public items. Re-exported visibility, private-item configuration, block comments and complex Markdown are unchecked",
         },
     },
     Lint {

@@ -39,6 +39,7 @@ pub(crate) struct Line<'a> {
     pub text: &'a str,
     pub start: TextSize,
     pub form: Form,
+    pub fragment: TextRange,
 }
 
 impl Line<'_> {
@@ -160,6 +161,7 @@ impl Document {
                         text,
                         start: start.checked_add(indent)?,
                         form: fragment.form,
+                        fragment: fragment.source,
                     })
                 })
         })

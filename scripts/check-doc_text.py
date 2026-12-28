@@ -122,7 +122,8 @@ def main():
                                 '#![cfg_attr(doc, doc = include_str!("note.md"))]', 1).replace(
             "Use render_tile and TileIndex", "Use `render_tile` and `TileIndex`", 1).replace(
             "A paragraph without punctuation", "A punctuated paragraph.", 1).replace(
-            "/// The routine can emit", "/// It emits", 1).replace(
+            "/// The routine can emit a collection of rectangles and keeps their relative alignment.",
+            "///", 1).replace(
             "```rust", "```no_run", 1)
         oracle = driver(directory, edited, NAMES)
         require("edited driver sites", Counter({site: count for site, count in expected.items()

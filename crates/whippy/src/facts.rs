@@ -346,6 +346,7 @@ impl Extract for File {
                     marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
                         node, parsed.text,
                     ));
+                    candidates.extend(whippy_syntax_rules::doc_include_without_cfg::check(node));
                     if let Some(document) =
                         whippy_syntax_rules::documentation::Document::lower(node)
                     {
@@ -357,6 +358,15 @@ impl Extract for File {
                         whippy_syntax_rules::doc_link_with_quotes::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_suspicious_footnotes::check(&markup, &mut candidates);
                         whippy_syntax_rules::needless_doctest_main::check(&markup, &mut candidates);
+                        whippy_syntax_rules::doc_markdown::check(&markup, &mut candidates);
+                        whippy_syntax_rules::doc_paragraphs_missing_punctuation::check(
+                            &markup,
+                            &mut candidates,
+                        );
+                        whippy_syntax_rules::test_attr_in_doctest::check(&markup, &mut candidates);
+                        candidates.extend(whippy_syntax_rules::too_long_first_doc_paragraph::check(
+                            node, &markup,
+                        ));
                     }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
                     if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
