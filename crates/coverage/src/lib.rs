@@ -2998,6 +2998,14 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Integer zero literals cast to a written raw pointer, with direct local MSRV overrides. Package MSRV, macros and fixes remain unchecked",
         },
     },
+    Lint { name: "clippy::cast_nan_to_int", status: Status::Partial { gap: "Direct f32::NAN and f64::NAN casts to written primitive integer types. Other constant expressions, aliases and generated casts are unchecked" } },
+    Lint { name: "clippy::manual_checked_ops", status: Status::Partial { gap: "Direct nonzero guards on explicitly typed unsigned parameters followed by division in the then block. Else guards, assignments, aliases, nested control flow and side effects are unchecked" } },
+    Lint { name: "clippy::manual_is_finite", status: Status::Partial { gap: "Direct f32 and f64 infinity comparisons on one explicitly typed parameter. Constant aliases, reordered operators, NaN-sensitive alternatives and expansions are unchecked" } },
+    Lint { name: "clippy::manual_is_infinite", status: Status::Partial { gap: "Direct f32 and f64 equality checks against both infinities on one explicitly typed parameter. Constant aliases, reordered operands and expansions are unchecked" } },
+    Lint { name: "clippy::manual_isolate_lowest_one", status: Status::Partial { gap: "Direct primitive integer parameter AND its wrapping_neg call. Unary negation, NonZero values, aliases and resolved method identity are unchecked" } },
+    Lint { name: "clippy::manual_rotate", status: Status::Partial { gap: "Direct complementary constant shifts of one explicitly typed fixed-width integer parameter joined by bitwise OR. Reversed direction, XOR, aliases, pointer widths and expansion are unchecked" } },
+    Lint { name: "clippy::neg_cmp_op_on_partial_ord", status: Status::Partial { gap: "Negated written ordering comparison on an explicitly typed f32 or f64 parameter. Custom PartialOrd implementations, aliases, expanded comparisons and other partial-order types are unchecked" } },
+    Lint { name: "clippy::useless_nonzero_new_unchecked", status: Status::Partial { gap: "Written NonZeroU32::new_unchecked(1) calls inside const items. Standard item identity, other integer widths, supported MSRV and const blocks are unchecked" } },
     Lint {
         name: "clippy::zst_offset",
         status: Status::Partial {

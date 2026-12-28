@@ -303,6 +303,13 @@ impl Extract for File {
                         }
                     }
                     let kind = node.kind();
+                    candidates.extend(whippy_syntax_rules::manual_isolate_lowest_one::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_rotate::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_is_finite::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_is_infinite::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_checked_ops::check(node));
+                    candidates.extend(whippy_syntax_rules::neg_cmp_op_on_partial_ord::check(node));
+                    candidates.extend(whippy_syntax_rules::useless_nonzero_new_unchecked::check(node));
                     crate::pointers::collect(node, &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
@@ -313,6 +320,7 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::from_raw_with_void_ptr::check(node));
                     }
                     if ast::CastExpr::can_cast(kind) {
+                        candidates.extend(whippy_syntax_rules::cast_nan_to_int::check(node));
                         candidates.extend(whippy_syntax_rules::manual_dangling_ptr::check(node));
                         candidates.extend(whippy_syntax_rules::fn_to_numeric_cast::check(node));
                         candidates.extend(whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node));

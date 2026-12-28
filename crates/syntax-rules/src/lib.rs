@@ -243,6 +243,14 @@ fn source_between(source: &str, start: TextSize, end: TextSize) -> Option<&str> 
 }
 
 pub mod numeric_token;
+pub mod manual_isolate_lowest_one;
+pub mod manual_rotate;
+pub mod manual_is_finite;
+pub mod manual_is_infinite;
+pub mod cast_nan_to_int;
+pub mod manual_checked_ops;
+pub mod neg_cmp_op_on_partial_ord;
+pub mod useless_nonzero_new_unchecked;
 pub mod digit_grouping;
 pub mod mistyped_literal_suffixes;
 pub mod mixed_case_hex_literals;
