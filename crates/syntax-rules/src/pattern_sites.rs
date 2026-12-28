@@ -80,7 +80,7 @@ pub(crate) fn tuple_field(tuple: &ast::TupleStructPat) -> Option<ast::Pat> {
     fields.next().is_none().then_some(field)
 }
 
-pub(crate) fn path_name(path: ast::Path) -> Option<String> {
+pub(crate) fn path_name(path: &ast::Path) -> Option<String> {
     Some(path.segment()?.name_ref()?.text().to_string())
 }
 
@@ -91,8 +91,8 @@ pub(crate) fn variant_pattern_name(pattern: &ast::Pat) -> Option<String> {
         reason = "only directly written constructor names are needed"
     )]
     match pattern {
-        ast::Pat::TupleStructPat(tuple) => path_name(tuple.path()?),
-        ast::Pat::PathPat(path) => path_name(path.path()?),
+        ast::Pat::TupleStructPat(tuple) => path_name(&tuple.path()?),
+        ast::Pat::PathPat(path) => path_name(&path.path()?),
         ast::Pat::IdentPat(binding) if binding.pat().is_none() => {
             Some(binding.name()?.text().to_string())
         },

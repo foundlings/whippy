@@ -320,6 +320,10 @@ fn identity(binding: &ast::Pat, pattern: &ast::Pat, value: ast::Expr) -> bool {
 }
 
 fn collect_bindings(pattern: ast::Pat, names: &mut BTreeSet<String>) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "other patterns may contain nested bindings"
+    )]
     match pattern {
         ast::Pat::IdentPat(binding) => {
             let Some(name) = binding.name() else {

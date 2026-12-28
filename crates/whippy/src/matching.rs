@@ -100,37 +100,18 @@ impl Sites {
             )
     }
 
-    pub fn check<'a>(
-        &'a self,
-        active: &'a Active<'_>,
-        facts: &'a Facts,
-    ) -> impl Iterator<Item = Candidate> + 'a {
-        self.borrow_matches
+    pub fn written<'a>(&'a self, active: &'a Active<'_>) -> impl Iterator<Item = Candidate> + 'a {
+        let binding_facts = Facts::default();
+        let variant_facts = Facts::default();
+        self.bindings
             .iter()
-            .filter_map(|site| site.check(facts))
-            .chain(
-                self.result_conditions
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            )
+            .filter(move |site| site.questions().next().is_none() && binding_allowed(active, site))
+            .filter_map(move |site| site.check(&binding_facts))
             .chain(
                 self.variant_tests
                     .iter()
-                    .filter_map(|site| site.check(facts)),
-            )
-            .chain(
-                self.wildcard_arms
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            )
-            .chain(
-                self.bindings
-                    .iter()
-                    .filter(|site| {
-                        !site.suppressed_by_question_mark()
-                            || !active.enabled(site.range, &manual_let_else::QUESTION_MARK)
-                    })
-                    .filter_map(|site| site.check(facts)),
+                    .filter(|site| site.questions().next().is_none())
+                    .filter_map(move |site| site.check(&variant_facts)),
             )
             .chain(
                 self.boolean_branches
@@ -150,6 +131,45 @@ impl Sites {
                     .map(|(site, _)| copy_candidate(site)),
             )
     }
+
+    pub fn resolved<'a>(
+        &'a self,
+        active: &'a Active<'_>,
+        facts: &'a Facts,
+    ) -> impl Iterator<Item = Candidate> + 'a {
+        self.borrow_matches
+            .iter()
+            .filter_map(|site| site.check(facts))
+            .chain(
+                self.result_conditions
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                self.variant_tests
+                    .iter()
+                    .filter(|site| site.questions().next().is_some())
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                self.wildcard_arms
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                self.bindings
+                    .iter()
+                    .filter(|site| {
+                        site.questions().next().is_some() && binding_allowed(active, site)
+                    })
+                    .filter_map(|site| site.check(facts)),
+            )
+    }
+}
+
+fn binding_allowed(active: &Active<'_>, site: &manual_let_else::Binding) -> bool {
+    !site.suppressed_by_question_mark()
+        || !active.enabled(site.range, &manual_let_else::QUESTION_MARK)
 }
 
 fn copy_candidate(site: &Candidate) -> Candidate {

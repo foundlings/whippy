@@ -187,11 +187,7 @@ pub(crate) fn append<'a>(
             }
         }
         let mut semantic = resolved_candidates(root, item, observations);
-        let empty_matching_facts = whippy_evidence::Facts::default();
-        let matching_facts = item.source.physical.strip_prefix(root).ok()
-            .and_then(|relative| observations.get(relative))
-            .unwrap_or(&empty_matching_facts);
-        semantic.extend(file.matching.check(item, matching_facts));
+        semantic.extend(file.matching.written(item));
         let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
             item.raw_hashes(hashes)
         };
@@ -200,6 +196,7 @@ pub(crate) fn append<'a>(
         if let Ok(relative) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(relative)
         {
+            semantic.extend(file.matching.resolved(item, facts));
             semantic.extend(
                 file.character_casts
                     .iter()

@@ -69,9 +69,7 @@ fn tuple(fields: impl Iterator<Item = ast::Pat>) -> [Option<Candidate>; 2] {
 
 #[must_use]
 pub fn check(node: &SyntaxNode, candidates: &mut Vec<Candidate>) -> Option<Candidate> {
-    let Some(pattern) = ast::Pat::cast(node.clone()) else {
-        return None;
-    };
+    let pattern = ast::Pat::cast(node.clone())?;
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "only tuple and record pattern rest syntax is covered"
