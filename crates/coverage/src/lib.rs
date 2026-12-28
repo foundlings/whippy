@@ -239,6 +239,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_slice_different_sizes",
+        status: Status::Partial {
+            gap: "Direct written casts between raw pointers to slices with different nonzero, layout-resolved element sizes. Nested cast chains, unsized or unavailable layouts, macro expansion and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_slice_from_raw_parts",
         status: Status::Partial {
             gap: "Resolved slice constructors in written casts and direct coercions. Renamed functions, package MSRV, macros and fixes remain unchecked",
@@ -1775,6 +1781,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::swap_ptr_to_ref",
+        status: Status::Partial {
+            gap: "Resolved direct standard mem::swap calls with either argument written as a mutable borrow of a raw-pointer dereference. Other pointer-derived expressions, macro expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::tabs_in_doc_comments",
         status: Status::Partial {
             gap: "Runs of literal tabs in written line and block documentation comments. Macro-generated comments and fixes are unchecked",
@@ -1829,6 +1841,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::transmute_bytes_to_str",
+        status: Status::Partial {
+            gap: "Resolved standard transmute calls from shared or mutable byte-slice references to string references with matching mutability. Const-specific unchecked UTF-8 suggestions, macro expansion and non-written type relations remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::transmute_int_to_bool",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
@@ -1838,6 +1856,30 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::transmute_int_to_non_zero",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmute_null_to_fn",
+        status: Status::Partial {
+            gap: "Resolved standard transmute calls from written zero literals, casts or standard null pointer constructors to function pointers. Constants, propagated values, pointer provenance constructors and macro expansion remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmute_ptr_to_ref",
+        status: Status::Partial {
+            gap: "Resolved standard transmute calls whose adjusted input is a raw pointer and output is a reference. Suggestions, generic or unresolved types, renamed functions and macro expansion remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmutes_expressible_as_ptr_casts",
+        status: Status::Partial {
+            gap: "Resolved standard transmute calls between written raw or function pointer inputs and integer, function-pointer or raw-pointer outputs. Compiler cast legality, const contexts, adjusted references, other cast kinds and macro expansion remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmuting_null",
+        status: Status::Partial {
+            gap: "Resolved standard transmute calls from written zero literals or standard null constructors into references. Constant evaluation, immutable binding propagation, provenance constructors and macro expansion remain unchecked",
         },
     },
     Lint {

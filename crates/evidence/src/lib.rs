@@ -333,6 +333,13 @@ pub enum PointerCheck {
     MissingTransmuteAnnotations,
     TransmuteIntToNonZero,
     TransmuteIntToBool,
+    SliceElementSizeTransmute,
+    NullReferenceTransmute,
+    NullFunctionTransmute,
+    PointerReferenceTransmute,
+    BytesStringTransmute,
+    PointerCastTransmute,
+    PointerDerivedSwap,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

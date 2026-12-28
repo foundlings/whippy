@@ -4,9 +4,11 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, PointerCheck, Want};
 use whippy_resolved_rules::pointer_site::Site;
 use whippy_resolved_rules::{
-    cast_slice_from_raw_parts, cmp_null, crosspointer_transmute, eager_transmute,
-    missing_transmute_annotations, ptr_eq, ptr_offset_with_cast, size_of_in_element_count,
-    size_of_ref, transmute_int_to_bool, transmute_int_to_non_zero, unsound_collection_transmute,
+    cast_slice_different_sizes, cast_slice_from_raw_parts, cmp_null, crosspointer_transmute,
+    eager_transmute, missing_transmute_annotations, ptr_eq, ptr_offset_with_cast,
+    size_of_in_element_count, size_of_ref, swap_ptr_to_ref, transmute_bytes_to_str,
+    transmute_int_to_bool, transmute_int_to_non_zero, transmute_null_to_fn, transmute_ptr_to_ref,
+    transmutes_expressible_as_ptr_casts, transmuting_null, unsound_collection_transmute,
     useless_transmute, wrong_transmute, zst_offset,
 };
 use whippy_syntax_rules::{msrv, zero_ptr};
@@ -21,6 +23,9 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>, syntax: &mut Vec
         if let Some(site) = cast_slice_from_raw_parts::explicit(node)
             && msrv::supports_at(node, (1, 42))
         {
+            sites.push(site);
+        }
+        if let Some(site) = cast_slice_different_sizes::lower(node) {
             sites.push(site);
         }
     } else if ast::MethodCallExpr::can_cast(kind) {
@@ -43,6 +48,12 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>, syntax: &mut Vec
         sites.extend(missing_transmute_annotations::lower(node));
         sites.extend(transmute_int_to_non_zero::lower(node));
         sites.extend(transmute_int_to_bool::lower(node));
+        sites.extend(transmuting_null::lower(node));
+        sites.extend(transmute_null_to_fn::lower(node));
+        sites.extend(transmute_ptr_to_ref::lower(node));
+        sites.extend(transmute_bytes_to_str::lower(node));
+        sites.extend(transmutes_expressible_as_ptr_casts::lower(node));
+        sites.extend(swap_ptr_to_ref::lower(node));
     }
 }
 
