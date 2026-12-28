@@ -4,7 +4,21 @@ use ra_ap_syntax::{
     ast::{self, HasAttrs},
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Msrv {
+    Explicit(u32, u32),
+    Unspecified,
+}
+
 pub(crate) fn supports_at(node: &SyntaxNode, minimum: (u32, u32)) -> bool {
+    match inherited(node) {
+        Some(Msrv::Explicit(major, minor)) => (major, minor) >= minimum,
+        Some(Msrv::Unspecified) => true,
+        None => false,
+    }
+}
+
+pub(crate) fn inherited(node: &SyntaxNode) -> Option<Msrv> {
     for owner in node.ancestors().filter_map(ast::AnyHasAttrs::cast) {
         let mut versions = owner.attrs().filter_map(|attr| attr.meta()).filter(|meta| {
             meta.path().is_some_and(|path| {
@@ -21,28 +35,28 @@ pub(crate) fn supports_at(node: &SyntaxNode, minimum: (u32, u32)) -> bool {
             continue;
         };
         if versions.next().is_some() {
-            return false;
+            return None;
         }
         let ast::Meta::KeyValueMeta(meta) = meta else {
-            return false;
+            return None;
         };
         let Some(ast::Expr::Literal(value)) = meta.expr() else {
-            return false;
+            return None;
         };
         let ast::LiteralKind::String(text) = value.kind() else {
-            return false;
+            return None;
         };
         return text
             .text()
             .strip_prefix('"')
             .and_then(|v| v.strip_suffix('"'))
-            .and_then(version)
-            .is_some_and(|v| v >= minimum);
+            .and_then(parse)
+            .map(|(major, minor)| Msrv::Explicit(major, minor));
     }
-    true
+    Some(Msrv::Unspecified)
 }
 
-fn version(text: &str) -> Option<(u32, u32)> {
+pub(crate) fn parse(text: &str) -> Option<(u32, u32)> {
     let number = |s: &str| {
         if s.is_empty() || (s.len() > 1 && s.starts_with('0')) {
             return None;

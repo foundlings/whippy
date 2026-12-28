@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, HasArgList},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Facts, StandardItem, StringFact, Want};
+use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Owner, StandardItem, StringFact, Want};
 use whippy_levels::Lint;
 
 pub struct Site {
@@ -19,6 +19,7 @@ pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
     ConstantOne(TextRange),
     StandardItem(TextRange, StandardItem),
+    BuiltinPrimitiveMethod(TextRange, &'static str),
 }
 
 impl Requirement {
@@ -27,6 +28,7 @@ impl Requirement {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
+            Self::BuiltinPrimitiveMethod(range, _) => crate::ask(range, Want::Definition),
         }
     }
 
@@ -41,6 +43,10 @@ impl Requirement {
             Self::StandardItem(_, _) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Holds(true))
+            ),
+            Self::BuiltinPrimitiveMethod(_, expected) => matches!(
+                facts.definition(question.span),
+                Some(Definition::Method { owner: Owner::NonAdt, name }) if name == expected
             ),
         }
     }
@@ -107,54 +113,84 @@ pub(crate) fn item(node: &impl AstNode, item: StandardItem) -> Requirement {
     Requirement::StandardItem(node.syntax().text_range(), item)
 }
 
+pub(crate) fn primitive_method(node: &impl AstNode, name: &'static str) -> Requirement {
+    Requirement::BuiltinPrimitiveMethod(node.syntax().text_range(), name)
+}
+
 pub(crate) fn range(node: &impl AstNode) -> TextRange {
     crate::code_range(node.syntax())
 }
 
 /// Narrow dispatch inside the scanner's existing traversal.
 #[must_use]
-pub fn lower(node: &SyntaxNode) -> [Option<Site>; 2] {
+pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
+    if ast::ForExpr::can_cast(node.kind()) {
+        return crate::char_indices_as_byte_indices::lower(node)
+            .into_iter()
+            .map(Some)
+            .collect();
+    }
     if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
         let Some(name) = call.name_ref() else {
-            return [None, None];
+            return vec![None];
         };
         return match name.text() {
-            "splitn" | "rsplitn" | "splitn_mut" | "rsplitn_mut" => {
-                [crate::suspicious_splitn::lower(node), None]
-            },
-            "next" | "nth" => [
+            "is_some" => vec![crate::to_digit_is_some::lower(&call)],
+            "is_digit" => vec![crate::is_digit_ascii_radix::lower(&call)],
+            "count" => vec![crate::bytes_count_to_len::lower(&call)],
+            "all" | "any" => vec![crate::needless_character_iteration::lower(&call)],
+            "nth" => vec![
+                crate::bytes_nth::lower(&call),
                 crate::manual_split_once::lower(node),
                 crate::needless_splitn::lower(node),
             ],
-            "contains" => [crate::manual_is_ascii_check::lower(node), None],
-            "replace" => [crate::collapsible_str_replace::lower(node), None],
-            "as_bytes" => [
+            "find" | "split" | "splitn" | "rsplit" | "rsplitn" | "trim_matches"
+            | "trim_start_matches" | "trim_end_matches" => vec![
+                crate::manual_pattern_char_comparison::lower(&call),
+                crate::suspicious_splitn::lower(node),
+            ],
+            "starts_with" | "ends_with" => vec![crate::manual_strip::lower(&call)],
+            "replace" => vec![
+                crate::no_effect_replace::lower(&call),
+                crate::collapsible_str_replace::lower(call.syntax()),
+            ],
+            "replacen" => vec![crate::no_effect_replace::lower(&call), None],
+            "splitn_mut" | "rsplitn_mut" => {
+                vec![crate::suspicious_splitn::lower(node), None]
+            },
+            "next" => [
+                crate::manual_split_once::lower(node),
+                crate::needless_splitn::lower(node),
+            ]
+            .into(),
+            "contains" => vec![crate::manual_is_ascii_check::lower(node), None],
+            "as_bytes" => vec![
                 crate::redundant_as_str::lower(&call),
                 crate::sliced_string_as_bytes::lower(&call),
             ],
-            "is_empty" => [
+            "is_empty" => vec![
                 crate::needless_as_bytes::lower(&call),
                 crate::redundant_as_str::lower(&call),
             ],
-            "len" => [crate::needless_as_bytes::lower(&call), None],
-            "push_str" | "insert_str" => [crate::single_char_add_str::lower(&call), None],
-            "extend" => [crate::string_extend_chars::lower(&call), None],
-            "split_whitespace" => [crate::trim_split_whitespace::lower(&call), None],
-            "repeat" => [crate::repeat_once::lower(&call), None],
-            "collect" => [crate::manual_str_repeat::lower(&call), None],
-            _ => [None, None],
+            "len" => vec![crate::needless_as_bytes::lower(&call), None],
+            "push_str" | "insert_str" => vec![crate::single_char_add_str::lower(&call), None],
+            "extend" => vec![crate::string_extend_chars::lower(&call), None],
+            "split_whitespace" => vec![crate::trim_split_whitespace::lower(&call), None],
+            "repeat" => vec![crate::repeat_once::lower(&call), None],
+            "collect" => vec![crate::manual_str_repeat::lower(&call), None],
+            _ => vec![None, None],
         };
     }
     if ast::MatchExpr::can_cast(node.kind()) {
-        return [crate::match_str_case_mismatch::lower(node), None];
+        return vec![crate::match_str_case_mismatch::lower(node), None];
     }
     if ast::BinExpr::can_cast(node.kind()) {
-        return [
+        return vec![
             crate::manual_ignore_case_cmp::lower(node),
             crate::chars_next_cmp::lower(node).or_else(|| crate::chars_last_cmp::lower(node)),
         ];
     }
-    [
+    vec![
         ast::CallExpr::cast(node.clone())
             .and_then(|call| crate::string_from_utf8_as_bytes::lower(&call)),
         None,
