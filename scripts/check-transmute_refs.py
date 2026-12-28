@@ -13,7 +13,7 @@ unsafe fn null_ref() { let _ = mem::transmute::<*const u8, &u8>(0 as *const u8);
 unsafe fn null_fn() { let _ = mem::transmute::<*const (), fn()>(std::ptr::null()); }
 unsafe fn ptr_ref(p: *const u8) { let _ = mem::transmute::<*const u8, &u8>(p); }
 unsafe fn bytes(value: &[u8]) { let _ = mem::transmute::<&[u8], &str>(value); }
-unsafe fn ptr_cast(p: *const u8) { let _ = mem::transmute::<*const u8, *const u16>(p); }
+unsafe fn ptr_cast(p: *const u8) { let _ = mem::transmute::<*const u8, usize>(p); }
 unsafe fn swap_ptr(p: *mut u8, value: &mut u8) { mem::swap(&mut *p, value); }
 unsafe fn clean(a: *mut u8, left: &mut u8, right: &mut u8, value: u32) {
     std::mem::swap(left, right);
