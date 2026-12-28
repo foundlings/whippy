@@ -325,6 +325,9 @@ pub enum StandardItem {
     VecReserve,
     BoxNew,
     DefaultMethod,
+    TryFrom,
+    TryInto,
+    SizeOf,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.

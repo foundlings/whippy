@@ -74,6 +74,22 @@ pub fn of(
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("convert::identity")
         ),
+        StandardItem::SizeOf => matches!(
+            resolved,
+            Some(definition @ ModuleDef::Function(_))
+                if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
+        ),
+        StandardItem::TryFrom | StandardItem::TryInto => {
+            let Some(ModuleDef::Function(function)) = resolved else {
+                return Ok(Answer::Holds(false));
+            };
+            let trait_path = if expected == StandardItem::TryFrom {
+                "convert::TryFrom"
+            } else {
+                "convert::TryInto"
+            };
+            definition::builtin_trait_method(sema.db, function, trait_path)
+        },
         StandardItem::OptionIsSome => standard("option::Option", "is_some"),
         StandardItem::OptionUnwrap => standard("option::Option", "unwrap"),
         StandardItem::OptionSome

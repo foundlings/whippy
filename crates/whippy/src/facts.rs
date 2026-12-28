@@ -14,6 +14,11 @@ pub struct File {
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
+    pub mismatched_bit_widths: Vec<whippy_resolved_rules::mismatched_bit_width_type::Site>,
+    pub unnecessary_fallible_conversions:
+        Vec<whippy_resolved_rules::unnecessary_fallible_conversions::Site>,
+    pub needless_nonzero_get: Vec<whippy_resolved_rules::needless_nonzero_get::Site>,
+    pub manual_bits: Vec<whippy_syntax_rules::manual_bits::Site>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
@@ -115,6 +120,10 @@ impl Extract for File {
         let mut matching = crate::matching::Sites::default();
         let mut pointers = Vec::new();
         let mut lossless_casts = Vec::new();
+        let mut mismatched_bit_widths = Vec::new();
+        let mut unnecessary_fallible_conversions = Vec::new();
+        let mut needless_nonzero_get = Vec::new();
+        let mut manual_bits = Vec::new();
         let mut remainders = Vec::new();
         let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
@@ -220,6 +229,12 @@ impl Extract for File {
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
+                        needless_nonzero_get.extend(
+                            whippy_resolved_rules::needless_nonzero_get::Site::lower(node).filter(|site| whippy_syntax_rules::msrv::supports_at(node, site.minimum())),
+                        );
+                        unnecessary_fallible_conversions.extend(
+                            whippy_resolved_rules::unnecessary_fallible_conversions::Site::lower(node),
+                        );
                         calls.extend(whippy_call_site::CallSite::lower(node).map(|_call| {
                             let range = node.text_range();
                             whippy_evidence::Ask {
@@ -281,6 +296,9 @@ impl Extract for File {
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     naming.observe(node, &mut candidates);
                     if ast::BinExpr::can_cast(kind) {
+                        mismatched_bit_widths.extend(
+                            whippy_resolved_rules::mismatched_bit_width_type::Site::lower(node),
+                        );
                         remainders.extend(
                             whippy_resolved_rules::modulo_one::Remainder::lower(node),
                         );
@@ -290,6 +308,7 @@ impl Extract for File {
                         candidates.extend(
                             whippy_syntax_rules::decimal_bitwise_operands::check(node),
                         );
+                        manual_bits.extend(whippy_syntax_rules::manual_bits::Site::lower(node));
                         candidates.extend(whippy_syntax_rules::precedence::check(node));
                         candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
                         candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));
@@ -300,6 +319,11 @@ impl Extract for File {
                             whippy_syntax_rules::needless_parens_on_range_literals::check(node),
                         );
                     }
+                    candidates.extend(whippy_syntax_rules::from_str_radix_10::check(node));
+                    candidates.extend(whippy_syntax_rules::legacy_numeric_constants::check(node));
+                    candidates.extend(
+                        whippy_syntax_rules::enum_clike_unportable_variant::check(node),
+                    );
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,
                     ));
@@ -740,6 +764,10 @@ impl Extract for File {
             booleans,
             pointers,
             lossless_casts,
+            mismatched_bit_widths,
+            unnecessary_fallible_conversions,
+            needless_nonzero_get,
+            manual_bits,
             remainders,
             adjusted_comparisons,
             divisions,

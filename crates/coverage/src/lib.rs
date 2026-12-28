@@ -203,6 +203,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_abs_to_unsigned",
+        status: Status::Partial {
+            gap: "Direct signed integer abs calls cast to unsigned primitives with the same width. Alias types, inferred targets, generated expressions and MSRV configuration remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_enum_constructor",
         status: Status::Partial {
             gap: "Direct local tuple enum constructors cast to written integer types. External and re-exported constructors, aliases, expansions and semantic path resolution are unchecked",
@@ -515,6 +521,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::enum_clike_unportable_variant",
+        status: Status::Partial {
+            gap: "Direct pointer-sized C-like enum discriminants with literal values outside the portable 32-bit range. Constant aliases, casts, implicit values following large variants, other repr types and generated enums are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::enum_variant_names",
         status: Status::Partial {
             gap: "Written non-public enums with at least three variants. Conditional variants, configured thresholds, effective reachability and generated names are unchecked",
@@ -644,6 +656,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::from_raw_with_void_ptr",
         status: Status::Partial {
             gap: "Direct standard Box, Rc, Arc and Weak from_raw calls whose pointer cast, named function parameter or preceding same-function let initializer spells c_void. Resolved type aliases, some import forms, standard item identity and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::from_str_radix_10",
+        status: Status::Partial {
+            gap: "Direct primitive integer from_str_radix calls with a literal radix of ten outside constant contexts. Aliased functions, macro expansions and suggestions are unchecked",
         },
     },
     Lint {
@@ -869,6 +887,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::legacy_numeric_constants",
+        status: Status::Partial {
+            gap: "Direct std-qualified primitive numeric constants. Imports, aliases, core-qualified names, generated paths and module-level glob imports are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::len_without_is_empty",
         status: Status::Partial {
             gap: "Written public length methods on same-scope local types and traits without supertraits. Cross-file methods, re-exports, explicit receivers and some conditional methods remain unchecked",
@@ -920,6 +944,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
             gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_bits",
+        status: Status::Partial {
+            gap: "A standard size_of call with a written integer type multiplied by the literal eight. Aliases, associated types, constant expressions, macros and fixes are unchecked",
         },
     },
     Lint {
@@ -1133,6 +1163,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::mismatched_bit_width_type",
+        status: Status::Partial {
+            gap: "Direct primitive BITS subtraction from leading_zeros calls with resolved operand types. NonZero types, aliases, custom methods, generated code and MSRV settings are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::misnamed_getters",
         status: Status::Partial {
             gap: "Single-expression self field accessors when two written local record field types match. Resolved aliases, dereference coercions and expanded accessors remain unchecked",
@@ -1310,6 +1346,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_maybe_sized",
         status: Status::Partial {
             gap: "Standard Sized requirements and unambiguous attribute-free same-file supertraits for type parameters and argument-position impl Trait. Other imported or qualified supertraits, macro output, associated type bounds and fixes are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::needless_nonzero_get",
+        status: Status::Partial {
+            gap: "Direct standard NonZero get calls immediately used by same-result integer methods. Operators, type aliases, trait collisions, const stability, comments, generated code and fixes are unchecked",
         },
     },
     Lint {
@@ -2102,6 +2144,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unit_return_expecting_ord",
         status: Status::Partial {
             gap: "Written sort_by_key closures with worker-proven unit output. Other Ord or PartialOrd callback bounds, custom same-named methods, function items and expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_cast",
+        status: Status::Partial {
+            gap: "Direct casts between identical resolved primitive types when the written target is the canonical primitive spelling. Inference-sensitive contexts, aliases, pointer casts, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_fallible_conversions",
+        status: Status::Partial {
+            gap: "Direct standard conversion calls with an independently proven infallible conversion. User-defined From implementations, generic obligations, renamed functions and fixes are unchecked",
         },
     },
     Lint {
