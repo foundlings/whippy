@@ -79,6 +79,7 @@ nice -n 15 python3 scripts/check-item_contracts.py
 nice -n 15 python3 scripts/check-iterator_ends.py
 nice -n 15 python3 scripts/check-numeric_patterns.py
 nice -n 15 python3 scripts/check-ownership_views.py
+nice -n 15 python3 scripts/check-recursive_calls.py
 nice -n 15 python3 scripts/check-sequence_calls.py
 nice -n 15 python3 scripts/check-text_operations.py
 nice -n 15 python3 scripts/check-trait_contracts.py

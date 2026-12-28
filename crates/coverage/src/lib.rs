@@ -1295,6 +1295,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::main_recursion",
+        status: Status::Partial {
+            gap: "Direct zero-argument main calls in a directly written main body when the source does not declare no_std. Resolution of a shadowing main, macro-generated calls, alternate entry-point attributes and other executable entry shapes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
             gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
@@ -1583,6 +1589,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_while_let_some",
+        status: Status::Partial {
+            gap: "A direct Vec-typed binding in a while !name.is_empty() loop whose first statement binds name.pop().unwrap() or expect(). Vec identity, VecDeque, arbitrary pop expressions, argument use, equivalent conditions, shadowing, macro expansion and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::many_single_char_names",
         status: Status::Partial {
             gap: "Default threshold in function bodies with written parameters, locals, nested blocks and match arms. Only the first binding span is reported. Custom thresholds, conditional scopes, ambiguous bare constant patterns, standalone constant bodies, generated bindings and fixes are unchecked",
@@ -1769,6 +1781,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_spin_loop",
+        status: Status::Partial {
+            gap: "Empty while bodies around load or compare-exchange calls when a fully qualified standard AtomicBool or AtomicUsize type is written in the function. Type aliases, other atomics, imported paths, expression normalization, custom shadowing and no_std core selection remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::missing_transmute_annotations",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
@@ -1844,6 +1862,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::mut_from_ref",
         status: Status::Partial {
             gap: "Named lifetimes shared by immutable reference inputs and a mutable reference return in functions with written unsafe code, unless any matching input lifetime occurs on a mutable reference or outside a reference. Elided or nested lifetime relations, traits, unsafe function declarations and generated items are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mut_range_bound",
+        status: Status::Partial {
+            gap: "Direct assignment operators to a written mutable name used as a for-range endpoint in the same function. Binding identity, nested scope shadowing, mutable borrows, method mutation, destructuring, macro expansion and alternate range forms remain unchecked",
         },
     },
     Lint {
@@ -2138,6 +2162,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ok_expect",
         status: Status::Partial {
             gap: "Written Result::ok().expect() chains when the error type implements Debug. Generated and qualified calls and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::only_used_in_recursion",
+        status: Status::Partial {
+            gap: "Simple named parameters appearing once as unchanged arguments to direct same-name calls. Function identity, parameter-to-argument dependency propagation, shadowing, method recursion, side effects, closures, macros and generated code remain unchecked",
         },
     },
     Lint {
@@ -2936,6 +2966,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unbuffered_bytes",
         status: Status::Partial {
             gap: "The adjusted Read receiver must lack a BufRead implementation. Unknown or incompletely modeled receiver types can be missed. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unconditional_recursion",
+        status: Status::Partial {
+            gap: "Direct self-comparison expressions in written eq and ne methods inside PartialEq impl blocks. Trait identity, resolved operand types, default/from/to_string recursion, conditional-return analysis, macros and generated impls remain unchecked",
         },
     },
     Lint {

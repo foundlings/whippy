@@ -2,13 +2,18 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
-use whippy_syntax_rules::{for_loops_over_fallibles, irrefutable_let_patterns, unused_comparisons};
+use whippy_syntax_rules::{
+    for_loops_over_fallibles, irrefutable_let_patterns, manual_while_let_some, missing_spin_loop,
+    unused_comparisons,
+};
 
 #[derive(Default)]
 pub(crate) struct Sites {
     irrefutable: Vec<irrefutable_let_patterns::Site>,
     comparisons: Vec<unused_comparisons::Comparison>,
     fallible_loops: Vec<for_loops_over_fallibles::Site>,
+    spin_loops: Vec<missing_spin_loop::Site>,
+    pop_loops: Vec<manual_while_let_some::Site>,
 }
 
 impl Sites {
@@ -27,6 +32,11 @@ impl Sites {
         if ast::ForExpr::can_cast(node.kind()) {
             self.fallible_loops
                 .extend(for_loops_over_fallibles::Site::lower(node));
+        }
+        if ast::WhileExpr::can_cast(node.kind()) {
+            self.spin_loops.extend(missing_spin_loop::Site::lower(node));
+            self.pop_loops
+                .extend(manual_while_let_some::Site::lower(node));
         }
     }
 
@@ -55,6 +65,20 @@ impl Sites {
                     })
                     .map(for_loops_over_fallibles::Site::question),
             )
+            .chain(
+                self.spin_loops
+                    .iter()
+                    .filter(move |site| every || item.enabled(site.range, &missing_spin_loop::LINT))
+                    .map(missing_spin_loop::Site::question),
+            )
+            .chain(
+                self.pop_loops
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.range, &manual_while_let_some::LINT)
+                    })
+                    .map(manual_while_let_some::Site::question),
+            )
     }
 
     pub(crate) fn candidates(
@@ -74,6 +98,8 @@ impl Sites {
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
+            .chain(self.spin_loops.iter().filter_map(|site| site.check(facts)))
+            .chain(self.pop_loops.iter().filter_map(|site| site.check(facts)))
             .filter(|candidate| item.enabled(candidate.range, candidate.lint))
             .collect()
     }
