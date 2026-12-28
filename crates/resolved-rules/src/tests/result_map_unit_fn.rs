@@ -19,8 +19,8 @@ fn standard_result_and_unit_callback_are_both_required() -> Result<(), &'static 
         answer: Answer::Holds(true),
         provenance: Provenance::Source,
     };
-    assert!(site
-        .check(
+    assert!(
+        site.check(
             &[
                 Fact {
                     ask: receiver,
@@ -36,7 +36,8 @@ fn standard_result_and_unit_callback_are_both_required() -> Result<(), &'static 
             .into_iter()
             .collect()
         )
-        .is_some());
+        .is_some()
+    );
     assert!(
         site.check(
             &[
