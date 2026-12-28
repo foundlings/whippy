@@ -111,6 +111,24 @@ pub struct Batch {
     key: blake3::Hash,
 }
 
+enum Admission {
+    Fits,
+    Oversized,
+}
+
+fn encode(
+    answers: &[(usize, Response)],
+    bytes: &mut Vec<u8>,
+    limit: usize,
+) -> anyhow::Result<Admission> {
+    *bytes = serde_json::to_vec(answers)?;
+    Ok(if bytes.len() > limit {
+        Admission::Oversized
+    } else {
+        Admission::Fits
+    })
+}
+
 impl Batch {
     pub fn read(&self) -> anyhow::Result<Option<Vec<(usize, Response)>>> {
         let file = match fs::File::open(&self.path) {
@@ -140,8 +158,9 @@ impl Batch {
         }) {
             return Ok(());
         }
-        let bytes = serde_json::to_vec(answers)?;
-        if u64::try_from(bytes.len())? > LIMIT.saturating_sub(32) {
+        let mut bytes = Vec::new();
+        let limit = usize::try_from(LIMIT.saturating_sub(32))?;
+        if matches!(encode(answers, &mut bytes, limit)?, Admission::Oversized) {
             return Ok(());
         }
         let dir = self
@@ -156,3 +175,7 @@ impl Batch {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "tests/reuse.rs"]
+mod tests;

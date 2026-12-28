@@ -1,0 +1,87 @@
+use super::{Admission, Batch, LIMIT, encode};
+use std::{fs, io::Write};
+use whippy_evidence::{Answer, Ask, Fact, Provenance, Response, Span, Want};
+
+fn answers(path: String) -> [(usize, Response); 1] {
+    [(
+        0,
+        Response::Facts {
+            facts: vec![Fact {
+                ask: Ask {
+                    span: Span { start: 0, end: 1 },
+                    want: Want::Listed,
+                },
+                provenance: Provenance::Source,
+                answer: Answer::Listed(Some(path)),
+            }],
+        },
+    )]
+}
+
+fn batch(dir: &tempfile::TempDir) -> Batch {
+    Batch {
+        path: dir.path().join("normal.answers"),
+        key: blake3::hash(b"test"),
+    }
+}
+
+#[test]
+fn exact_file_limit_requires_eof() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let entry = batch(&dir);
+    let empty = serde_json::to_vec(&answers(String::new()))?;
+    let length = usize::try_from(LIMIT)? - 32 - empty.len();
+    let full = answers("x".repeat(length));
+    entry.write(&full)?;
+    assert_eq!(fs::metadata(&entry.path)?.len(), LIMIT);
+    assert_eq!(entry.read()?.as_deref(), Some(full.as_slice()));
+    let mut file = fs::OpenOptions::new().append(true).open(&entry.path)?;
+    file.write_all(b" ")?;
+    let oversized = entry.read()?.is_some();
+    file.set_len(LIMIT - 1)?;
+    assert!(entry.read()?.is_none());
+    assert!(!oversized, "accepted a valid prefix with a trailing byte");
+    Ok(())
+}
+
+#[test]
+fn bounded_encoding_stops_before_growing_past_budget() -> anyhow::Result<()> {
+    let small = answers("small".to_owned());
+    let expected = serde_json::to_vec(&small)?;
+    let mut exact = Vec::new();
+    assert!(matches!(
+        encode(&small, &mut exact, expected.len())?,
+        Admission::Fits
+    ));
+    assert_eq!(exact, expected);
+    let mut short = Vec::new();
+    assert!(matches!(
+        encode(&small, &mut short, expected.len() - 1)?,
+        Admission::Oversized
+    ));
+    let limit = 64 * 1024;
+    let mut bytes = Vec::new();
+    let large = answers("x".repeat(1024 * 1024));
+    assert!(matches!(
+        encode(&large, &mut bytes, limit)?,
+        Admission::Oversized
+    ));
+    println!(
+        "budget {limit} length {} capacity {}",
+        bytes.len(),
+        bytes.capacity()
+    );
+    assert!(bytes.len() <= limit && bytes.capacity() <= limit);
+    Ok(())
+}
+
+#[test]
+fn oversized_write_preserves_previous_entry() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let entry = batch(&dir);
+    let small = answers("small".to_owned());
+    entry.write(&small)?;
+    entry.write(&answers("x".repeat(usize::try_from(LIMIT)?)))?;
+    assert_eq!(entry.read()?.as_deref(), Some(small.as_slice()));
+    Ok(())
+}
