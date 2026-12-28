@@ -127,6 +127,13 @@ profiles retained the previous 4,054 and 4,063 matches respectively. Each gained
 1,415 sites, including five for earlier rules on newly selected inputs. The
 broader replay retained all 4,076 earlier matches. The new checks added 1,410.
 
+`python3 scripts/check-constructor-demand.py` verifies three direct
+constructors without unit requests. Switching one child to a unit constant
+adds a request and a diagnostic. `python3 scripts/check-cast-demand.py`
+checks that a direct widening of a `u8` parameter to `u16` needs no type
+or slice questions by default. It also compares four same-type casts of
+named values against the driver. These controls do not add selected UI sites.
+
 The last 28 additions include three map iterations and 25 retain assignments.
 `python3 scripts/check-container_idioms.py` exercises map keys and values
 consumed by macros. `python3 scripts/check-iter_loops.py` checks borrowed
