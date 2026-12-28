@@ -107,9 +107,9 @@ def main():
         updated = driver(root, changed, CODES)
         require("original driver locations and levels", expected(SOURCE), locations(observed))
         require("edited driver locations and levels", expected(changed), locations(updated))
-        check(root, SOURCE, CODES, observed)
-        check(root, changed, CODES, updated)
-        edits(root, SOURCE, changed)
+        clean = check(root, SOURCE, CODES, observed)
+        edited = check(root, changed, CODES, updated)
+        edits(root, (SOURCE, clean), (changed, edited))
     print("output macro controls match the pinned driver and served reversal")
 
 

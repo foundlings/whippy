@@ -293,15 +293,33 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::print_literal",
+        status: Status::Partial {
+            gap: "Written string, character and boolean arguments used once in plain placeholders of resolved print macros. Raw formats skip literals that require decoding escapes other than quote and backslash escapes. Parenthesized arguments, generated formats and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::print_stderr",
         status: Status::Partial {
-            gap: "Direct invocations only. Test exemptions follow the compilation mode",
+            gap: "Written invocations resolved to standard macros, including aliases. Test exemptions follow compilation mode. Generated invocations are unchecked",
         },
     },
     Lint {
         name: "clippy::print_stdout",
         status: Status::Partial {
-            gap: "Direct invocations only. Test exemptions follow the compilation mode",
+            gap: "Written invocations resolved to standard macros, including aliases. Test exemptions follow compilation mode. Generated invocations are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::print_with_newline",
+        status: Status::Partial {
+            gap: "Written literal formats with a single final line feed and no carriage return in resolved print and eprint macros. Generated formats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::println_empty_string",
+        status: Status::Partial {
+            gap: "Written empty string formats passed to resolved println and eprintln macros. Generated formats and fixes are unchecked",
         },
     },
     Lint {
@@ -344,6 +362,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
             gap: "Final unguarded catch-alls over resolved enums, excluding doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::write_with_newline",
+        status: Status::Partial {
+            gap: "Written literal formats with a single final line feed and no carriage return in resolved write macros. Generated formats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::writeln_empty_string",
+        status: Status::Partial {
+            gap: "Written empty string formats passed to resolved writeln macros. Generated formats and fixes are unchecked",
         },
     },
 ];

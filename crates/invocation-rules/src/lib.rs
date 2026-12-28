@@ -1,14 +1,20 @@
 //! Lints decided by which macro is invoked.
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, Edition, SyntaxKind, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_clippy_config::settings::Settings;
 use whippy_evidence::{Ask, Definition, Facts, Origin, Span, Want};
 
 pub mod disallowed_macros;
 pub mod opaque;
+mod output_format;
 pub mod panic;
+pub mod print_literal;
 pub mod print_stderr;
 pub mod print_stdout;
+pub mod print_with_newline;
+pub mod println_empty_string;
+pub mod write_with_newline;
+pub mod writeln_empty_string;
 
 /// A macro invocation written in the source.
 pub struct Invocation {
@@ -17,6 +23,7 @@ pub struct Invocation {
     pub constant: bool,
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
+    output: Option<Box<output_format::Output>>,
 }
 
 pub(crate) fn span(range: TextRange) -> Span {
@@ -44,7 +51,7 @@ fn constant(node: &SyntaxNode) -> bool {
 
 impl Invocation {
     #[must_use]
-    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+    pub fn lower(node: &SyntaxNode, edition: Edition) -> Option<Self> {
         let call = ast::MacroCall::cast(node.clone())?;
         let tokens = call
             .token_tree()
@@ -63,6 +70,7 @@ impl Invocation {
             range: node.text_range(),
             constant: constant(node),
             mentions_unwrap,
+            output: output_format::Output::lower(&call, edition),
         })
     }
 
@@ -145,7 +153,44 @@ pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Ve
     .collect()
 }
 
-/// The lints that read only the macro an invocation names.
+/// Names whose resolution can confirm a warning about written format arguments.
+pub fn format_targets(
+    invocation: &Invocation,
+    enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool,
+) -> impl Iterator<Item = &'static str> {
+    [
+        (
+            println_empty_string::applies(invocation),
+            &println_empty_string::LINT,
+            println_empty_string::NAMES,
+        ),
+        (
+            writeln_empty_string::applies(invocation),
+            &writeln_empty_string::LINT,
+            writeln_empty_string::NAMES,
+        ),
+        (
+            print_with_newline::applies(invocation),
+            &print_with_newline::LINT,
+            print_with_newline::NAMES,
+        ),
+        (
+            write_with_newline::applies(invocation),
+            &write_with_newline::LINT,
+            write_with_newline::NAMES,
+        ),
+        (
+            print_literal::applies(invocation),
+            &print_literal::LINT,
+            print_literal::NAMES,
+        ),
+    ]
+    .into_iter()
+    .filter(move |(applies, lint, _)| *applies && enabled(lint))
+    .flat_map(|(_, _, names)| names.iter().copied())
+}
+
+/// Lint a resolved macro invocation and its written arguments.
 #[must_use]
 pub fn direct(
     invocation: &Invocation,
@@ -160,6 +205,11 @@ pub fn direct(
         panic::check(invocation, origin, path, settings, target),
         print_stdout::check(invocation, origin, path, settings, target),
         print_stderr::check(invocation, origin, path, settings, target),
+        println_empty_string::check(invocation, origin, path),
+        writeln_empty_string::check(invocation, origin, path),
+        print_with_newline::check(invocation, origin, path),
+        write_with_newline::check(invocation, origin, path),
+        print_literal::check(invocation, origin, path),
     ]
     .into_iter()
     .flatten()
@@ -172,5 +222,21 @@ pub(crate) fn example(constant: bool) -> Invocation {
         range: TextRange::new(1.into(), 9.into()),
         constant,
         mentions_unwrap: false,
+        output: None,
     }
+}
+
+#[cfg(test)]
+pub(crate) fn written(text: &str) -> Option<Invocation> {
+    written_in_edition(text, Edition::CURRENT)
+}
+
+#[cfg(test)]
+pub(crate) fn written_in_edition(text: &str, edition: Edition) -> Option<Invocation> {
+    let parsed = ast::Expr::parse(text, edition);
+    assert!(parsed.errors().is_empty());
+    let ast::Expr::MacroExpr(expression) = parsed.tree() else {
+        return None;
+    };
+    Invocation::lower(expression.macro_call()?.syntax(), edition)
 }

@@ -149,7 +149,10 @@ impl Extract for File {
                             token.as_token().is_some_and(|token| token.text() == "as")
                         });
                     }
-                    invocations.extend(whippy_invocation_rules::Invocation::lower(node));
+                    invocations.extend(whippy_invocation_rules::Invocation::lower(
+                        node,
+                        parsed.key.edition,
+                    ));
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));
                     renames.extend(whippy_resolved_rules::rename(node));

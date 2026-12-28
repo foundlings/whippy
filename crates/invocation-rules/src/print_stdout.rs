@@ -28,7 +28,11 @@ pub fn check(
     Some(Candidate {
         lint: &LINT,
         range: invocation.range,
-        message: "use of `print!`",
+        message: if standard(origin, path, &["println"]) {
+            "use of `println!`"
+        } else {
+            "use of `print!`"
+        },
     })
 }
 
