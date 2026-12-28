@@ -1,9 +1,12 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Definition, Fact, Facts, Origin, Owner, Provenance, Type};
 
-fn reports(standard: bool, output: Type) -> Option<bool> {
+fn reports_method(method: &str, standard: bool, output: Type) -> Option<bool> {
+    let source = format!(
+        "fn f(value: std::num::NonZeroU32) {{ let _ = value.get().{method}(); }}"
+    );
     let tree = SourceFile::parse(
-        "fn f(value: std::num::NonZeroU32) { let _ = value.get().leading_zeros(); }",
+        &source,
         Edition::Edition2024,
     )
     .tree();
@@ -51,9 +54,15 @@ fn reports(standard: bool, output: Type) -> Option<bool> {
     Some(site.check(&facts).is_some())
 }
 
+fn reports(standard: bool, output: Type) -> Option<bool> {
+    reports_method("leading_zeros", standard, output)
+}
+
 #[test]
 fn requires_standard_nonzero_and_the_same_integer_result_type() {
     assert_eq!(reports(true, Type::Integer("u32".to_owned())), Some(true));
     assert_eq!(reports(true, Type::Integer("u64".to_owned())), Some(false));
     assert_eq!(reports(false, Type::Integer("u32".to_owned())), Some(false));
+    assert_eq!(reports_method("is_power_of_two", true, Type::Other), Some(true));
+    assert_eq!(reports_method("ilog2", true, Type::Integer("u32".to_owned())), Some(true));
 }

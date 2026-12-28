@@ -11,7 +11,7 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
-    if cast.has_macro_tokens() {
+    if cast.has_macro_tokens() || !cast.is_same_type_source_safe() {
         return None;
     }
     let target = cast.target_primitive()?;
@@ -25,7 +25,7 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     };
     (name == target).then_some(Candidate {
         lint: &LINT,
-        range: cast.range,
+        range: cast.same_type_range(),
         message: "casting to the same type is unnecessary",
     })
 }

@@ -15,7 +15,7 @@ pub fn check(node: &SyntaxNode) -> impl Iterator<Item = Candidate> + use<> {
         .flat_map(|enumeration| enumeration.variant_list())
         .flat_map(|variants| variants.variants())
         .filter_map(|variant| {
-            let expression = variant.syntax().children().find_map(ast::Expr::cast)?;
+            let expression = variant.const_arg()?.expr()?;
             let repr = enumeration_repr(node);
             let should_report = is_unportable(&expression, repr)?;
             should_report.then_some(Candidate {

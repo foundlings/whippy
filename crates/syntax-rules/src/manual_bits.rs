@@ -79,32 +79,40 @@ fn size_of(expression: &ast::Expr) -> Option<TextRange> {
     };
     let path = path_expression.path()?;
     let segment = path.segment()?;
-    if segment.name_ref()?.text() != "size_of" {
+    if segment.name_ref()?.text() != "size_of" || path.qualifier().is_some() {
         return None;
     }
     let generic = segment.generic_arg_list()?;
-    let text = generic.syntax().text().to_string();
-    let Some(ty) = text
-        .strip_prefix('<')
-        .and_then(|value| value.strip_suffix('>'))
-    else {
+    let mut arguments = generic.generic_args();
+    let ast::GenericArg::TypeArg(type_argument) = arguments.next()? else {
         return None;
     };
-    matches!(
-        ty.trim(),
-        "u8" | "u16"
-            | "u32"
-            | "u64"
-            | "u128"
-            | "usize"
-            | "i8"
-            | "i16"
-            | "i32"
-            | "i64"
-            | "i128"
-            | "isize"
-    )
-    .then_some(path_expression.syntax().text_range())
+    if arguments.next().is_some() {
+        return None;
+    }
+    let ast::Type::PathType(ty) = type_argument.ty()? else {
+        return None;
+    };
+    let ty_path = ty.path()?;
+    if ty_path.qualifier().is_some()
+        || !matches!(
+            ty_path.segment()?.name_ref()?.text(),
+            "u8" | "u16"
+                | "u32"
+                | "u64"
+                | "u128"
+                | "usize"
+                | "i8"
+                | "i16"
+                | "i32"
+                | "i64"
+                | "i128"
+                | "isize"
+        )
+    {
+        return None;
+    }
+    Some(path_expression.syntax().text_range())
 }
 
 #[cfg(test)]

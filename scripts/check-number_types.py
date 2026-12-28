@@ -10,13 +10,18 @@ SOURCE = r'''#![allow(dead_code)]
     clippy::unnecessary_cast, clippy::needless_nonzero_get, clippy::manual_bits,
     clippy::legacy_numeric_constants, clippy::cast_abs_to_unsigned,
     clippy::from_str_radix_10, clippy::unnecessary_fallible_conversions)]
-use std::num::NonZeroU32;
+use std::num::{NonZeroI32, NonZeroU32};
+use std::mem::size_of;
 #[repr(usize)] enum Wide { TooWide = 0x1_0000_0000, Fine = 0 }
-fn values(x: u16, nz: NonZeroU32) {
+fn values(x: u16, nz: NonZeroU32, nzi: NonZeroI32) {
     let _ = u8::BITS - x.leading_zeros();
     let _ = 1u32 as u32;
     let _ = nz.get().leading_zeros();
+    let _ = nz.get().is_power_of_two();
+    let _ = nz.get().ilog2();
+    let _ = nzi.get().is_positive();
     let _ = std::mem::size_of::<u32>() * 8;
+    let _ = size_of::<u32>() * 8;
     let _ = std::f64::NAN;
     let _ = (-2i32).abs() as u32;
     let _ = u32::from_str_radix("10", 10);
@@ -28,12 +33,16 @@ fn values(x: u16, nz: NonZeroU32) {
     clippy::unnecessary_cast, clippy::needless_nonzero_get, clippy::manual_bits,
     clippy::legacy_numeric_constants, clippy::cast_abs_to_unsigned,
     clippy::from_str_radix_10, clippy::unnecessary_fallible_conversions)]
-fn suppressed(x: u16, nz: NonZeroU32) {
+fn suppressed(x: u16, nz: NonZeroU32, nzi: NonZeroI32) {
     #[repr(usize)] enum SuppressedWide { A = 0x1_0000_0000 }
     let _ = u8::BITS - x.leading_zeros();
     let _ = 1u32 as u32;
     let _ = nz.get().leading_zeros();
+    let _ = nz.get().is_power_of_two();
+    let _ = nz.get().ilog2();
+    let _ = nzi.get().is_positive();
     let _ = std::mem::size_of::<u32>() * 8;
+    let _ = size_of::<u32>() * 8;
     let _ = std::f64::NAN;
     let _ = (-2i32).abs() as u32;
     let _ = u32::from_str_radix("10", 10);
@@ -43,12 +52,16 @@ fn suppressed(x: u16, nz: NonZeroU32) {
     clippy::unnecessary_cast, clippy::needless_nonzero_get, clippy::manual_bits,
     clippy::legacy_numeric_constants, clippy::cast_abs_to_unsigned,
     clippy::from_str_radix_10, clippy::unnecessary_fallible_conversions)]
-fn escalated(x: u16, nz: NonZeroU32) {
+fn escalated(x: u16, nz: NonZeroU32, nzi: NonZeroI32) {
     #[repr(usize)] enum EscalatedWide { A = 0x1_0000_0000 }
     let _ = u8::BITS - x.leading_zeros();
     let _ = 1u32 as u32;
     let _ = nz.get().leading_zeros();
+    let _ = nz.get().is_power_of_two();
+    let _ = nz.get().ilog2();
+    let _ = nzi.get().is_positive();
     let _ = std::mem::size_of::<u32>() * 8;
+    let _ = size_of::<u32>() * 8;
     let _ = std::f64::NAN;
     let _ = (-2i32).abs() as u32;
     let _ = u32::from_str_radix("10", 10);
@@ -69,35 +82,46 @@ NAMES = [
 def expected_sites():
     lines = SOURCE.splitlines()
     result = Counter()
-    wanted = {
-        NAMES[0]: (7, "TooWide"), NAMES[1]: (9, "u8::BITS"),
-        NAMES[2]: (10, "1u32 as u32"), NAMES[3]: (11, "get()"),
-        NAMES[4]: (12, "std::mem::size_of"), NAMES[5]: (13, "std::f64::NAN"),
-        NAMES[6]: (14, "(-2i32)"), NAMES[7]: (15, "u32::from_str_radix"),
-        NAMES[8]: (16, "u64::try_from"),
-    }
-    for lint, (line, needle) in wanted.items():
-        column = lines[line - 1].index(needle) + 1
-        if lint == NAMES[0]:
-            column = lines[line - 1].index("TooWide") + 1
-        elif lint == NAMES[3]:
-            column = lines[line - 1].index("get()") + 1
-        result[Finding(lint, "main.rs", line, column, "warning")] += 1
+    values_start = next(index for index, line in enumerate(lines) if line.startswith("fn values"))
     deny_start = next(index for index, line in enumerate(lines) if line.startswith("#[deny("))
-    escalated = {
-        NAMES[0]: "EscalatedWide",
-        NAMES[1]: "u8::BITS",
-        NAMES[2]: "1u32 as u32",
-        NAMES[3]: "get()",
-        NAMES[4]: "std::mem::size_of",
-        NAMES[5]: "std::f64::NAN",
-        NAMES[6]: "(-2i32)",
-        NAMES[7]: "u32::from_str_radix",
-        NAMES[8]: "u64::try_from",
-    }
-    for lint, needle in escalated.items():
-        line = next(index for index in range(deny_start, len(lines)) if needle in lines[index])
-        result[Finding(lint, "main.rs", line + 1, lines[line].index(needle) + 1, "error")] += 1
+
+    def add(lint, needle, start, level):
+        line = next(index for index in range(start, len(lines)) if needle in lines[index])
+        anchor = "size_of::<u32>() * 8" if lint == NAMES[4] else needle
+        result[Finding(lint, "main.rs", line + 1, lines[line].index(anchor) + 1, level)] += 1
+
+    warning_sites = [
+        (NAMES[0], "TooWide"),
+        (NAMES[1], "u8::BITS"),
+        (NAMES[2], "1u32 as u32"),
+        (NAMES[3], "get()"),
+        (NAMES[3], "get().is_power_of_two"),
+        (NAMES[3], "get().ilog2"),
+        (NAMES[3], "get().is_positive"),
+        (NAMES[4], "let _ = size_of::<u32>() * 8;"),
+        (NAMES[5], "std::f64::NAN"),
+        (NAMES[6], "(-2i32)"),
+        (NAMES[7], "u32::from_str_radix"),
+        (NAMES[8], "u64::try_from"),
+    ]
+    for lint, needle in warning_sites:
+        add(lint, needle, values_start, "warning")
+    escalated = [
+        (NAMES[0], "A = 0x1_0000_0000"),
+        (NAMES[1], "u8::BITS"),
+        (NAMES[2], "1u32 as u32"),
+        (NAMES[3], "get()"),
+        (NAMES[3], "get().is_power_of_two"),
+        (NAMES[3], "get().ilog2"),
+        (NAMES[3], "get().is_positive"),
+        (NAMES[4], "let _ = size_of::<u32>() * 8;"),
+        (NAMES[5], "std::f64::NAN"),
+        (NAMES[6], "(-2i32)"),
+        (NAMES[7], "u32::from_str_radix"),
+        (NAMES[8], "u64::try_from"),
+    ]
+    for lint, needle in escalated:
+        add(lint, needle, deny_start, "error")
     return result
 
 
