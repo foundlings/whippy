@@ -777,6 +777,8 @@ impl<'a> Active<'a> {
                 )
                 .chain(error_mappings)
                 .chain(division_assertions)
+                .chain(file.branch_question_returns.iter().filter(|site| every || self.enabled(site.range, &whippy_syntax_rules::needless_return_with_question_mark::LINT)).map(|site| site.question()))
+                .chain(file.temporary_swaps.iter().filter(|site| every || self.enabled(site.range, &whippy_syntax_rules::swap_with_temporary::LINT)).map(|site| site.question()))
                 .chain(file.calls.iter().copied().filter(|_| every)),
         );
         questions.extend(

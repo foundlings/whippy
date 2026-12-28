@@ -10,8 +10,13 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let block = ast::BlockExpr::cast(node.clone())?;
     if block.label().is_some() || block.unsafe_token().is_some()
         || block.stmt_list()?.statements().next().is_some() || block.stmt_list()?.tail_expr().is_none() { return None; }
-    let direct = node.parent().and_then(ast::MatchExpr::cast).is_some_and(|item| item.expr().is_some_and(|expr| expr.syntax() == node));
-    direct.then_some(Candidate { lint: &LINT, range: node.text_range(), message: "scrutinee is wrapped in a block" })
+    let parent = node.parent()?;
+    let direct_match = ast::MatchExpr::cast(parent.clone()).is_some_and(|item| item.expr().is_some_and(|expr| expr.syntax() == node));
+    let direct_let = ast::LetExpr::cast(parent).is_some_and(|item| {
+        item.expr().is_some_and(|expr| expr.syntax() == node)
+            && item.syntax().parent().is_some_and(|owner| ast::IfExpr::can_cast(owner.kind()) || ast::WhileExpr::can_cast(owner.kind()))
+    });
+    (direct_match || direct_let).then_some(Candidate { lint: &LINT, range: node.text_range(), message: "scrutinee is wrapped in a block" })
 }
 
 #[cfg(test)]

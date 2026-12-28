@@ -7,9 +7,13 @@ pub static LINT: Lint<'static> = Lint { name: "clippy::unused_unit", groups: &["
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+    let function = node.ancestors().find_map(ast::Fn::cast)?;
+    let output = function.ret_type()?;
+    let ty = output.ty()?;
+    if ty.syntax() != node { return None; }
     let ast::Type::TupleType(tuple) = ast::Type::cast(node.clone())? else { return None; };
     if tuple.fields().next().is_some() { return None; }
-    Some(Candidate { lint: &LINT, range: node.text_range(), message: "unneeded unit type" })
+    Some(Candidate { lint: &LINT, range: output.syntax().text_range(), message: "unneeded unit return type" })
 }
 
 #[cfg(test)]

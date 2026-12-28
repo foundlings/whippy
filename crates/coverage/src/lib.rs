@@ -132,11 +132,15 @@ pub const REGISTRY: &[Lint] = &[
     },
     Lint {
         name: "clippy::block_scrutinee",
-        status: Status::Partial { gap: "Direct match scrutinees wrapped in an empty ordinary block. If-let and while-let scrutinees, edition gating, temporary lifetime distinctions and expansions remain unchecked" },
+        status: Status::Partial { gap: "Empty ordinary blocks around direct match and if-let or while-let scrutinees in pre-2024 editions. Temporary lifetime distinctions and expansions remain unchecked" },
     },
     Lint {
         name: "clippy::blocks_in_conditions",
-        status: Status::Partial { gap: "Statement-bearing ordinary blocks directly used as if, while or match conditions. Empty blocks, closures with blocks, temporary drop analysis, returns and expansion context remain unchecked" },
+        status: Status::Partial { gap: "Ordinary block expressions directly used as if, while or match conditions, including simple match scrutinees. Closures with blocks, temporary drop analysis, returns and expansion context remain unchecked" },
+    },
+    Lint {
+        name: "clippy::unused_unit",
+        status: Status::Partial { gap: "Direct function return types explicitly written as empty tuples. Callable outputs, unit expressions, never-type fallback and macro expansion remain unchecked" },
     },
     Lint {
         name: "unused_braces",
@@ -1158,11 +1162,11 @@ pub const REGISTRY: &[Lint] = &[
     },
     Lint {
         name: "clippy::needless_ifs",
-        status: Status::Partial { gap: "Empty if branches without else when the condition has no written call, method call or macro. Attribute effects, overloaded operations and expansion are unchecked" },
+        status: Status::Partial { gap: "Direct empty if bodies without else, excluding let conditions and blocks with comments. Expansion context and exact compiler side-effect classification remain unchecked" },
     },
     Lint {
         name: "clippy::needless_return_with_question_mark",
-        status: Status::Partial { gap: "Direct return expressions ending in question-mark syntax. Never-type coercions, nested control flow and expansion remain unchecked" },
+        status: Status::Partial { gap: "Non-final direct return statements whose question-mark operand calls the standard Result::Err constructor. Never-type coercions, nested control flow and expansion remain unchecked" },
     },
     Lint {
         name: "clippy::let_and_return",
@@ -1389,6 +1393,10 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_guards",
         status: Status::Partial { gap: "Direct literal and binding match guards only when written syntax proves an equivalent pattern. Standard methods, references, custom equality and expansion remain unchecked" },
+    },
+    Lint {
+        name: "clippy::swap_with_temporary",
+        status: Status::Partial { gap: "Direct standard swap imports or qualified std::mem::swap calls where one mutable reference wraps a direct temporary call and the other is a simple local place. Alias resolution, arbitrary dereference chains and macro expansions are unchecked" },
     },
     Lint {
         name: "clippy::manual_swap",

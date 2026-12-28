@@ -49,6 +49,7 @@ pub fn of(
     };
     let matches = match expected {
         StandardItem::MemoryReplace => free("mem::replace"),
+        StandardItem::MemorySwap => free("mem::swap"),
         StandardItem::MemoryUninitialized => free("mem::uninitialized"),
         StandardItem::MemoryZeroed => free("mem::zeroed"),
         StandardItem::MaybeUninitUninit => standard("mem::maybe_uninit::MaybeUninit", "uninit"),

@@ -10,9 +10,10 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let branch = ast::IfExpr::cast(node.clone())?;
     if branch.else_branch().is_some() { return None; }
     let condition = branch.condition()?;
-    if condition.syntax().descendants().any(|part| ast::CallExpr::can_cast(part.kind()) || ast::MethodCallExpr::can_cast(part.kind()) || ast::MacroCall::can_cast(part.kind())) { return None; }
+    if condition.syntax().descendants().any(|part| ast::LetExpr::can_cast(part.kind())) { return None; }
     let body = branch.then_branch()?;
-    (body.stmt_list()?.statements().next().is_none() && body.stmt_list()?.tail_expr().is_none())
+    (body.stmt_list()?.statements().next().is_none() && body.stmt_list()?.tail_expr().is_none()
+        && !body.syntax().descendants_with_tokens().any(|part| part.kind() == ra_ap_syntax::SyntaxKind::COMMENT))
         .then_some(Candidate { lint: &LINT, range: node.text_range(), message: "empty if branch" })
 }
 
