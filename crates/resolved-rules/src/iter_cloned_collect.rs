@@ -49,8 +49,10 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let source = facts.answer(self.source, Want::Type);
-        let result = facts.answer(self.result, Want::Type);
+        let source_ask = ask(self.source, Want::Type);
+        let result_ask = ask(self.result, Want::Type);
+        let source = facts.answer(source_ask.span, source_ask.want);
+        let result = facts.answer(result_ask.span, result_ask.want);
         (container_type::is_vector(source) && container_type::is_vector(result)).then_some(
             Candidate {
                 lint: &LINT,

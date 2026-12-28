@@ -1,5 +1,5 @@
 use crate::{ask, code_range};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasArgList, HasName}};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, Want};
 

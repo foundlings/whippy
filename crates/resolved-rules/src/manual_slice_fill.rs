@@ -1,5 +1,5 @@
 use crate::code_range;
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasLoopBody, HasName, HasType}};
+use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasLoopBody, HasName}};
 use whippy_candidate::Candidate;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {

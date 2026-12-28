@@ -23,7 +23,10 @@ impl Site {
         let ast::Expr::PrefixExpr(negation) = branch.condition()? else {
             return None;
         };
-        if negation.not_token().is_none() {
+        if negation
+            .op_token()
+            .is_none_or(|token| token.text() != "!")
+        {
             return None;
         }
         let ast::Expr::MethodCallExpr(contains) = negation.expr()? else {
