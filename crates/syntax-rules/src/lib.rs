@@ -41,3 +41,37 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+pub mod collapsible_else_if;
+pub mod needless_else;
+pub mod else_if_without_else;
+pub mod if_not_else;
+pub mod needless_bool;
+pub mod bool_to_int_with_if;
+pub mod empty_loop;
+pub mod double_parens;
+
+fn without_parens(mut expr: ast::Expr) -> Option<ast::Expr> {
+    loop {
+        if expr
+            .syntax()
+            .children()
+            .any(|child| ast::Attr::can_cast(child.kind()))
+        {
+            return None;
+        }
+        let ast::Expr::ParenExpr(group) = expr else {
+            return Some(expr);
+        };
+        group.r_paren_token()?;
+        expr = group.expr()?;
+    }
+}
+
+fn binds_pattern(branch: &ast::IfExpr) -> bool {
+    branch.condition().is_none_or(|condition| {
+        condition
+            .syntax()
+            .descendants()
+            .any(|node| ast::LetExpr::can_cast(node.kind()))
+    })
+}

@@ -204,6 +204,16 @@ impl Extract for File {
                         }
                     }
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
+                    if let Some(branch) = ast::IfExpr::cast(node.clone()) {
+                        candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
+                        candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::else_if_without_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::if_not_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::needless_bool::check(&branch));
+                        candidates.extend(whippy_syntax_rules::bool_to_int_with_if::check(&branch));
+                    }
+                    candidates.extend(whippy_syntax_rules::empty_loop::check(node));
+                    candidates.extend(whippy_syntax_rules::double_parens::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
                     signatures.extend(Signature::lower(node));
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);

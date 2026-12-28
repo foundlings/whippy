@@ -81,10 +81,12 @@ def main():
             observed = driver(directory, text, NAMES)
             require("pinned Clippy", want, locations(observed))
             oracle.append((text, observed))
+        clean = []
         for text, observed in oracle:
-            for clippy in (False, True):
-                check(root, text, NAMES, observed, clippy=clippy)
-        edits(root, SOURCE, changed)
+            clean.append((text, check(root, text, NAMES, observed)))
+            check(root, text, NAMES, observed, clippy=True)
+        original, edited, _, _ = clean
+        edits(root, original, edited)
 
 
 if __name__ == "__main__":

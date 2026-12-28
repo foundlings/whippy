@@ -143,6 +143,54 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::collapsible_else_if",
+        status: Status::Partial {
+            gap: "Direct else blocks whose sole expression is a nested if, including grouping; leading comments and inner attributes are excluded. Macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_else",
+        status: Status::Partial {
+            gap: "Direct empty else blocks without comments. Macro expansion, configuration-dependent emptiness and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::else_if_without_else",
+        status: Status::Partial {
+            gap: "Direct final else-if branches without a terminating else. Generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::if_not_else",
+        status: Status::Partial {
+            gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_bool",
+        status: Status::Partial {
+            gap: "Direct boolean literal branches, paired returns and simple trailing boolean guards. Wrapped constructors, annotated or generated results and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::bool_to_int_with_if",
+        status: Status::Partial {
+            gap: "Direct opposite zero and one literals in ordinary runtime if expressions. Constant contexts, let conditions, evaluated expressions, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::empty_loop",
+        status: Status::Partial {
+            gap: "Direct empty loop expressions including labels and bodies containing only comments or semicolons. Generated loops, configuration-dependent emptiness and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::double_parens",
+        status: Status::Partial {
+            gap: "Direct repeated grouping, outer grouping around tuples and single-argument grouping. Macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
             gap: "Source only; macro arguments and definitions are not checked",

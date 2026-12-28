@@ -1,0 +1,26 @@
+use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+
+#[test]
+fn spans_written_forms() {
+    let parsed = SourceFile::parse(
+        r#"fn f(a: bool) {
+    if a {} else {}
+    if a {} else { /* preserved */ }
+    if a {} else /* preserved */ {}
+    if a {} else { () }
+    if a {} else { call(); }
+    if a {} else { ; }
+}"#,
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let tree = parsed.tree();
+    let spans: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+        .filter_map(|branch| super::check(&branch))
+        .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
+        .collect();
+    assert_eq!(spans, ["else {}"]);
+}
