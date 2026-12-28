@@ -38,12 +38,20 @@ def source(positive):
     expected = Counter()
     for name, (bad, good, primary, default) in CASES.items():
         lint = "clippy::" + name
-        for label, expr, attribute, level in [
+        witnesses = [
             ("normal", bad if positive else good, None, default if positive else None),
             ("quiet", good, None, None),
             ("allowed", bad, "allow", None),
             ("denied", bad, "deny", "error"),
-        ]:
+        ]
+        if name == "crosspointer_transmute":
+            witnesses.append((
+                "integer_to_pointer",
+                "std::mem::transmute::<usize, *const usize>(n.wrapping_add(1))",
+                None,
+                None,
+            ))
+        for label, expr, attribute, level in witnesses:
             if attribute:
                 text += f"#[{attribute}({lint})]\n"
             text += f"unsafe fn {name}_{label}(p: *const u16, q: *const u16, "
