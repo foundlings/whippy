@@ -1,5 +1,36 @@
 # Whippy handoff
 
+## Paused development checkpoint
+
+The 20 deliveries for issues #273 through #292 are stacked on
+[PR #304](https://github.com/foundlings/whippy/pull/304).
+The final branch is `whippy-292-regular-expressions`. Each branch keeps
+its original failing and implementation changes. The deliveries stay open in
+[Qew epic C](https://github.com/foundlings/whippy/issues/160).
+
+- Every branch snapshot passed `cargo check --locked --workspace --all-targets`
+  and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
+  with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
+- The earlier combined release replay matched 5,942 findings on the ordinary
+  UI scan, including all 5,544 baseline matches. It recorded 11 extras,
+  4,494 misses, zero level differences and two failed inputs. Three of the
+  82 new rules with indexed expectations had no match in that run.
+- The targeted Rust suite had one failure in
+  `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
+  Clippy confirms five expected cases, including the zero-length closure repeat.
+- Rebuild the checkpoint release binaries and rerun the future and query-reuse
+  controls. The checkpoint includes fixes for canonical Waker resolution and
+  unnecessary queries when field and await restrictions are empty. Also rerun
+  synchronization, thread-local initialization and the full ordinary UI replay.
+- The PR #304 baseline has 5,527 native and 5,536 Clippy-compatible matches
+  with zero extras on the selected replay. Its broader replay measured 5,544
+  matches. The frozen project comparison matched 121 distinct locations and
+  121 of 205 occurrences. It still missed 138 suggested edits.
+
+Continue from the draft PR stack. Regenerate the coverage and reference
+documents after verification. Preserve the jj change IDs when integrating.
+Keep `main` on reviewed, verified changes.
+
 [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249) separates [edit and integration checks](CONTRIBUTING.md#choose-the-check-you-need). Run `sh scripts/gate.sh` for edits. The lead runs focused checks or `--full` against shared builds. The quick path verifies only formatting and saved data.
 
 [Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) verified the first 78 child links and their reviewed terms. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
