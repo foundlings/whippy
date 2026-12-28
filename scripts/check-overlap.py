@@ -33,6 +33,20 @@ def generated():
     return len(cases), "\n".join(rows) + "\n"
 
 
+NAMED = """#![allow(unreachable_patterns, dead_code, unused_variables, overlapping_range_endpoints)]
+const N:i64=2;
+const LO:i64= -3;
+const HI:i64= 5;
+fn singleton(x:i64){match x {N=>(),2=>(),_=>()}}
+fn catch_all(x:i64){match x {1=>(),1=>(),other=>()}}
+fn interval(x:i64){match x {LO..=2=>(),1..=HI=>(),_=>()}}
+fn signed(x:i64){match x {-8..=0=>(),LO..=1=>(),_=>()}}
+fn catch_all_interval(x:i64){match x {0..=4=>(),2..=HI=>(),other=>()}}
+fn shared_endpoint(x:i64){match x {0..=N=>(),2..=HI=>(),_=>()}}
+fn main(){}
+"""
+
+
 def oracle(directory, text):
     # Compile only the original, generated control outside the inspected workspace.
     source = directory / "main.rs"
@@ -94,6 +108,11 @@ def verify(directory):
                    [(original, cold), (edited, fresh), (original, cold)])
     source.write_text(matrix)
     scan(root, reference)
+    named = oracle(directory, NAMED)
+    if named.total() != 6 or {s.line for s in named} != set(range(5, 11)):
+        raise ValueError(("lost named-bound controls", named))
+    source.write_text(NAMED)
+    scan(root, named)
     if (root / "target").exists():
         raise ValueError("unexpected build artifacts")
     print("all sites, levels, checked expectations and served edits matched")
