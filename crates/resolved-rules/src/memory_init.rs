@@ -115,11 +115,19 @@ pub(crate) fn supports_msrv(node: &ra_ap_syntax::SyntaxNode, minimum: (u16, u16,
                 Err(_) => return false,
             };
             let mut parts = version.split('.');
-            let Some(major) = parts.next().and_then(|part| part.parse::<u16>().ok()) else {
+            let Some(major_part) = parts.next() else {
                 return false;
             };
-            let Some(minor) = parts.next().and_then(|part| part.parse::<u16>().ok()) else {
+            let major = match major_part.parse::<u16>() {
+                Ok(major) => major,
+                Err(_) => return false,
+            };
+            let Some(minor_part) = parts.next() else {
                 return false;
+            };
+            let minor = match minor_part.parse::<u16>() {
+                Ok(minor) => minor,
+                Err(_) => return false,
             };
             let patch = match parts.next() {
                 Some(part) => match part.parse::<u16>() {
