@@ -24,7 +24,8 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     let (Signedness::Signed, source_width) = fixed_integer(&Type::Integer(source.clone()))? else {
         return None;
     };
-    let (Signedness::Unsigned, target_width) = fixed_integer(&Type::Integer(target.clone()))? else {
+    let (Signedness::Unsigned, target_width) = fixed_integer(&Type::Integer(target.clone()))?
+    else {
         return None;
     };
     (source_width == target_width).then_some(Candidate {

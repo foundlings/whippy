@@ -54,7 +54,12 @@ fn is_unportable(expression: &ast::Expr, repr: Option<&str>) -> Option<bool> {
     Some(match repr {
         Some("usize") => !negative && value > u128::from(u32::MAX),
         Some("isize") | None => {
-            value > if negative { 2_147_483_648u128 } else { 2_147_483_647u128 }
+            value
+                > if negative {
+                    2_147_483_648u128
+                } else {
+                    2_147_483_647u128
+                }
         },
         Some(_) => false,
     })

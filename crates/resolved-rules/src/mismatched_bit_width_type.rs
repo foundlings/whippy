@@ -39,9 +39,18 @@ impl Site {
         let qualifier_name = qualifier_segment.name_ref()?;
         let name = qualifier_name.text();
         let expected = match name {
-            "i8" => "i8", "i16" => "i16", "i32" => "i32", "i64" => "i64",
-            "i128" => "i128", "isize" => "isize", "u8" => "u8", "u16" => "u16",
-            "u32" => "u32", "u64" => "u64", "u128" => "u128", "usize" => "usize",
+            "i8" => "i8",
+            "i16" => "i16",
+            "i32" => "i32",
+            "i64" => "i64",
+            "i128" => "i128",
+            "isize" => "isize",
+            "u8" => "u8",
+            "u16" => "u16",
+            "u32" => "u32",
+            "u64" => "u64",
+            "u128" => "u128",
+            "usize" => "usize",
             _ => return None,
         };
         let right = binary.rhs()?;
@@ -53,7 +62,10 @@ impl Site {
         {
             return None;
         }
-        if node.descendants().any(|child| ast::MacroCall::can_cast(child.kind())) {
+        if node
+            .descendants()
+            .any(|child| ast::MacroCall::can_cast(child.kind()))
+        {
             return None;
         }
         Some(Self {

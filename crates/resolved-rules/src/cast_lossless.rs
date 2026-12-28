@@ -1,5 +1,8 @@
 use crate::{ask, code_range, evaluation::Evaluation};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasArgList, HasGenericArgs, HasName}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasGenericArgs, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 
@@ -93,11 +96,21 @@ impl Cast {
                 return None;
             }
             match path.segment()?.name_ref()?.text() {
-                "i8" => Some("i8"), "i16" => Some("i16"), "i32" => Some("i32"),
-                "i64" => Some("i64"), "i128" => Some("i128"), "isize" => Some("isize"),
-                "u8" => Some("u8"), "u16" => Some("u16"), "u32" => Some("u32"),
-                "u64" => Some("u64"), "u128" => Some("u128"), "usize" => Some("usize"),
-                "f32" => Some("f32"), "f64" => Some("f64"), _ => None,
+                "i8" => Some("i8"),
+                "i16" => Some("i16"),
+                "i32" => Some("i32"),
+                "i64" => Some("i64"),
+                "i128" => Some("i128"),
+                "isize" => Some("isize"),
+                "u8" => Some("u8"),
+                "u16" => Some("u16"),
+                "u32" => Some("u32"),
+                "u64" => Some("u64"),
+                "u128" => Some("u128"),
+                "usize" => Some("usize"),
+                "f32" => Some("f32"),
+                "f64" => Some("f64"),
+                _ => None,
             }
         });
         let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)

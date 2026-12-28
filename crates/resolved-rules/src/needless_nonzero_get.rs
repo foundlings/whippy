@@ -23,8 +23,10 @@ impl Site {
         let outer = ast::MethodCallExpr::cast(node.clone())?;
         let method_name_node = outer.name_ref()?;
         let method_name = method_name_node.text();
-        if !matches!(method_name, "leading_zeros" | "trailing_zeros" | "count_ones" | "reverse_bits" | "swap_bytes")
-            || outer.arg_list()?.args().next().is_some()
+        if !matches!(
+            method_name,
+            "leading_zeros" | "trailing_zeros" | "count_ones" | "reverse_bits" | "swap_bytes"
+        ) || outer.arg_list()?.args().next().is_some()
         {
             return None;
         }
@@ -32,8 +34,11 @@ impl Site {
         let ast::Expr::MethodCallExpr(get) = receiver else {
             return None;
         };
-        if get.name_ref()?.text() != "get" || get.arg_list()?.args().next().is_some()
-            || node.descendants().any(|child| ast::MacroCall::can_cast(child.kind()))
+        if get.name_ref()?.text() != "get"
+            || get.arg_list()?.args().next().is_some()
+            || node
+                .descendants()
+                .any(|child| ast::MacroCall::can_cast(child.kind()))
         {
             return None;
         }

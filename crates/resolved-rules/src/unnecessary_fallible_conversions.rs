@@ -22,7 +22,10 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let call = ast::CallExpr::cast(node.clone())?;
-        if node.descendants().any(|child| ast::MacroCall::can_cast(child.kind())) {
+        if node
+            .descendants()
+            .any(|child| ast::MacroCall::can_cast(child.kind()))
+        {
             return None;
         }
         let ast::Expr::PathExpr(function) = call.expr()? else {
@@ -37,9 +40,17 @@ impl Site {
             return None;
         }
         let target = match qualifier.segment()?.name_ref()?.text() {
-            "i8" => "i8", "i16" => "i16", "i32" => "i32", "i64" => "i64",
-            "i128" => "i128", "u8" => "u8", "u16" => "u16", "u32" => "u32",
-            "u64" => "u64", "u128" => "u128", _ => return None,
+            "i8" => "i8",
+            "i16" => "i16",
+            "i32" => "i32",
+            "i64" => "i64",
+            "i128" => "i128",
+            "u8" => "u8",
+            "u16" => "u16",
+            "u32" => "u32",
+            "u64" => "u64",
+            "u128" => "u128",
+            _ => return None,
         };
         let mut arguments = call.arg_list()?.args();
         let argument = arguments.next()?;

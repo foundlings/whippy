@@ -20,15 +20,24 @@ fn reports(source: &str, standard: bool) -> Option<bool> {
 #[test]
 fn requires_standard_size_of_and_literal_eight_in_either_order() {
     assert_eq!(
-        reports("use std::mem::size_of; fn f() { let _ = size_of::<u32>() * 8; }", true),
+        reports(
+            "use std::mem::size_of; fn f() { let _ = size_of::<u32>() * 8; }",
+            true
+        ),
         Some(true)
     );
     assert_eq!(
-        reports("use std::mem::size_of; fn f() { let _ = 8 * size_of::<u32>(); }", true),
+        reports(
+            "use std::mem::size_of; fn f() { let _ = 8 * size_of::<u32>(); }",
+            true
+        ),
         Some(true)
     );
     assert_eq!(
-        reports("use std::mem::size_of; fn f() { let _ = size_of::<u32>() * 8; }", false),
+        reports(
+            "use std::mem::size_of; fn f() { let _ = size_of::<u32>() * 8; }",
+            false
+        ),
         Some(false)
     );
 }

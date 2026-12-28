@@ -46,10 +46,7 @@ impl Site {
         }
         Some(Self {
             range: crate::item_span(node)?,
-            function: crate::range_context::ask(
-                function,
-                Want::StandardItem(StandardItem::SizeOf),
-            ),
+            function: crate::range_context::ask(function, Want::StandardItem(StandardItem::SizeOf)),
         })
     }
 
@@ -60,11 +57,13 @@ impl Site {
 
     #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.function.span, self.function.want).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "usage of `size_of::<T>()` to obtain the size of `T` in bits",
-        })
+        facts
+            .holds(self.function.span, self.function.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "usage of `size_of::<T>()` to obtain the size of `T` in bits",
+            })
     }
 }
 
@@ -85,12 +84,27 @@ fn size_of(expression: &ast::Expr) -> Option<TextRange> {
     }
     let generic = segment.generic_arg_list()?;
     let text = generic.syntax().text().to_string();
-    let Some(ty) = text.strip_prefix('<').and_then(|value| value.strip_suffix('>')) else {
+    let Some(ty) = text
+        .strip_prefix('<')
+        .and_then(|value| value.strip_suffix('>'))
+    else {
         return None;
     };
-    matches!(ty.trim(), "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
-        | "i8" | "i16" | "i32" | "i64" | "i128" | "isize")
-        .then_some(path_expression.syntax().text_range())
+    matches!(
+        ty.trim(),
+        "u8" | "u16"
+            | "u32"
+            | "u64"
+            | "u128"
+            | "usize"
+            | "i8"
+            | "i16"
+            | "i32"
+            | "i64"
+            | "i128"
+            | "isize"
+    )
+    .then_some(path_expression.syntax().text_range())
 }
 
 #[cfg(test)]
