@@ -1,0 +1,61 @@
+"""Generate locked, dependency-free Rust fixtures. Only local path edges are used."""
+from pathlib import Path
+import subprocess
+
+PROVIDER = """fn private() -> u8 { 11 }
+pub fn get() -> Option<u8> { Some(private()) }
+"""
+
+CUSTOM = """fn private() -> u8 { 12 }
+pub struct Wrapped(u8);
+impl Wrapped { pub fn unwrap(self) -> u8 { self.0 } }
+pub fn get() -> Wrapped { Wrapped(private()) }
+"""
+
+STATES = {
+    "cold": PROVIDER,
+    "idle": PROVIDER,
+    "whitespace": "\n" + PROVIDER,
+    "private_body": "\n" + PROVIDER.replace("11", "12"),
+    "public_signature": "\n" + CUSTOM,
+    "revert": PROVIDER,
+}
+INDEPENDENT = "#![deny(clippy::unwrap_used)]\npub fn read(x: Option<u8>) -> u8 { x.unwrap() }\n"
+USER = "#![deny(clippy::unwrap_used)]\npub fn read() -> u8 { provider::get().unwrap() }\n"
+
+
+def positive(value):
+    parsed = int(value)
+    if parsed < 1:
+        raise ValueError("expected a positive count")
+    return parsed
+
+
+def member(root, name, source, *, provider=False, modules=0):
+    package = root / name
+    (package / "src").mkdir(parents=True)
+    dependency = '\n[dependencies]\nprovider = { path = "../provider" }\n' if provider else ""
+    (package / "Cargo.toml").write_text(
+        f'[package]\nname="{name}"\nversion="0.1.0"\nedition="2024"\n' + dependency)
+    declarations = []
+    for i in range(modules):
+        declarations.append(f"pub mod part{i};\n")
+        (package / "src" / f"part{i}.rs").write_text(
+            f"pub fn read_{i}() -> u8 {{ crate::read() }}\n")
+    output = package / "src/lib.rs"
+    output.write_text(source + "".join(declarations))
+    return output
+
+
+def generate(root: Path, consumers: int, modules: int):
+    if consumers < 1 or modules < 0:
+        raise ValueError("invalid workspace geometry")
+    root.mkdir()
+    (root / "Cargo.toml").write_text(
+        '[workspace]\nresolver="3"\nmembers=["provider", "independent", "user*"]\n')
+    base = member(root, "provider", PROVIDER)
+    member(root, "independent", INDEPENDENT)
+    for i in range(consumers):
+        member(root, f"user{i}", USER, provider=True, modules=modules)
+    subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True, timeout=120)
+    return base

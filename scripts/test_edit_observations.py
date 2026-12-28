@@ -1,0 +1,61 @@
+import json
+import unittest
+
+from benchmark import canonical_json
+from edit_observations import METRIC, LINT, batches, checked_report, distribution, same_report, usage
+
+
+def metric(mode, access="hit", questions=6, reused=6):
+    return METRIC + json.dumps(dict(mode=mode, access=access, questions=questions, reused=reused,
+                                    packages=2, queries=3)) + "\n"
+
+
+def report():
+    return dict(outcome="findings", evidence={"independent/src/lib.rs": [{"answer": "call"}]},
+                coverage=[{"name": LINT, "status": "partial"}], configuration_gaps=["incomplete"],
+                diagnostics=[dict(code=LINT, path="independent/src/lib.rs", severity="error",
+                                  line=2, column=12)])
+
+
+class EditObservations(unittest.TestCase):
+    def test_batches_require_complete_consistent_modes(self):
+        pair = metric("normal") + metric("test", "miss", reused=0)
+        self.assertEqual(batches("other output\n" + pair)["test"]["reused"], 0)
+        for invalid in ["", metric("normal"), pair * 2, metric("normal") + metric("unknown"),
+                        metric("normal") + metric("test", "other"),
+                        metric("normal") + metric("test", questions=1, reused=1),
+                        metric("normal") + metric("test", reused=False),
+                        metric("normal") + metric("test", "disabled", reused=1)]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                batches(invalid)
+
+    def test_rejects_invalid_or_missing_samples(self):
+        self.assertEqual(distribution([3, 1, 2]), {"p50": 2, "p95": 3, "p99": 3, "samples": 3})
+        self.assertEqual(distribution(list(range(1, 101)))["p99"], 99)
+        for invalid in ([], [True], [-1], [float("nan")], [float("inf")]):
+            with self.assertRaises(ValueError):
+                distribution(invalid)
+        with self.assertRaises(ValueError):
+            usage("1 real 1 user 1 sys")
+        self.assertEqual(usage("1 real 1 user 1 sys\n23 maximum resident set size")["max_rss_bytes"], 23)
+
+    def test_full_comparison_rejects_stale_evidence_sites_levels_and_gaps(self):
+        raw = json.dumps(report())
+        good = checked_report(raw, status=1, consumers=2, custom=True)
+        same_report(good, canonical_json(json.dumps(report(), sort_keys=True)), "same")
+        for change in [lambda r: r["diagnostics"][0].update(line=3),
+                       lambda r: r["diagnostics"][0].update(column=3),
+                       lambda r: r["diagnostics"][0].update(severity="warning"),
+                       lambda r: r["diagnostics"].append(r["diagnostics"][0]),
+                       lambda r: r["evidence"].clear(),
+                       lambda r: r["coverage"].clear(),
+                       lambda r: r["configuration_gaps"].clear()]:
+            stale = report()
+            change(stale)
+            with self.assertRaises(ValueError):
+                same_report(good, canonical_json(json.dumps(stale)), "changed")
+        for status in (0, 2, 3):
+            with self.assertRaises(ValueError):
+                checked_report(raw, status=status, consumers=2, custom=True)
+        with self.assertRaises(ValueError):
+            checked_report(raw, status=1, consumers=2, custom=False)
