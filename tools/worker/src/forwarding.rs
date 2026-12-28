@@ -172,6 +172,20 @@ fn generic_callback<'db>(
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let closure = crate::answer::node::<ast::ClosureExpr>(source, span).ok_or(Reason::NoNode)?;
     let body = ungroup(closure.body().ok_or(Reason::NoNode)?)?;
+    if let ast::Expr::MacroExpr(invocation) = &body {
+        let call = invocation.macro_call().ok_or(Reason::NoNode)?;
+        let item = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
+        let db = sema.db;
+        let krate = item.module(db).krate(db);
+        return Ok(Answer::Holds(
+            krate.is_builtin(db)
+                && krate
+                    .display_name(db)
+                    .is_some_and(|name| name.canonical_name().as_str() == "alloc")
+                && item.name(db).as_str() == "vec"
+                && unchanged(sema, &body)?,
+        ));
+    }
     let ast::Expr::CallExpr(call) = &body else {
         return Err(Reason::NoNode);
     };

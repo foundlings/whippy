@@ -77,7 +77,24 @@ impl Forwarding {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let closure = ast::ClosureExpr::cast(node.clone())?;
         let range = argument_range(&closure)?;
-        let ast::Expr::CallExpr(call) = ungroup(closure.body()?)? else {
+        let body = ungroup(closure.body()?)?;
+        if let ast::Expr::MacroExpr(invocation) = body {
+            let call = invocation.macro_call()?;
+            let path = call.path()?;
+            let tree = call.token_tree()?;
+            if closure.param_list()?.params().next().is_some()
+                || path.as_single_name_ref()?.text() != "vec"
+                || tree.right_delimiter_token().is_none()
+                || ast::TokenTreeChildren::new(&tree).next().is_some()
+            {
+                return None;
+            }
+            return Some(Self {
+                range,
+                closure: node.text_range(),
+            });
+        }
+        let ast::Expr::CallExpr(call) = body else {
             return None;
         };
         if !matches!(ungroup(call.expr()?)?, ast::Expr::PathExpr(_))
