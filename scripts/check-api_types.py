@@ -105,6 +105,24 @@ def controls(changed):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    guard_source = r'''#![allow(dead_code)]
+#![warn(clippy::declare_interior_mutable_const, clippy::extra_unused_type_parameters)]
+use std::{cell::Cell, mem::MaybeUninit};
+const EMPTY: MaybeUninit<Cell<u8>> = MaybeUninit::uninit();
+trait Slots: Sized {
+    const REQUIRED: Cell<Self>;
+    const OPTIONAL: Option<Cell<Self>>;
+}
+fn unused<T, U: Default, V: Default>() where T: Default { unimplemented!() }
+fn main() {}
+'''
+    guard_names = ['clippy::declare_interior_mutable_const', 'clippy::extra_unused_type_parameters']
+    companions = Counter()
+    guard_driver = driver(folder, guard_source, guard_names,
+                          paired_primary=("clippy::extra_unused_type_parameters", companions),
+                          companion_count=2)
+    require("grouped bound locations", Counter({(9, 14): 1, (9, 26): 1}), companions)
+    check(root, guard_source, guard_names, guard_driver)
     states = []
     for changed in (False, True):
         text = controls(changed)
