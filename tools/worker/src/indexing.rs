@@ -11,6 +11,27 @@ use whippy_evidence::{
     Answer, Constant, IndexArgument, IndexedCollection, Indexing, RangeEnd, Reason, Span,
 };
 
+pub(crate) fn shared_slice(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let expr = crate::answer::node::<Expr>(source, span).ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&expr)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Holds(
+        !ty.is_mutable_reference()
+            && ty
+                .as_reference()
+                .is_some_and(|(element, _)| element.as_slice().is_some()),
+    ))
+}
+
 fn collection(db: &RootDatabase, ty: &Type<'_>) -> Option<IndexedCollection> {
     let ty = ty.strip_references();
     if ty.is_str() {

@@ -880,6 +880,14 @@ impl<'a> Active<'a> {
                     |lint| self.enabled(invocation.range, lint),
                 ))
             })
+            .chain(file.collection_checks.iter().filter_map(|site| {
+                let crate::collection_checks::Site::SingleRange(single) = site else {
+                    return None;
+                };
+                let name = single.macro_name()?;
+                let (range, lint) = site.target();
+                self.enabled(range, lint).then_some(name)
+            }))
             .chain(
                 file.format_literals
                     .iter()

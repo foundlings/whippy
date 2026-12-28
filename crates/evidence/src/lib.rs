@@ -245,6 +245,8 @@ pub enum Want {
     VariantSizes,
     /// Collection type and written bounds of a direct index expression.
     Indexing,
+    /// Whether a full-range shared borrow preserves the base slice type.
+    SharedSlice,
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
     Wildcard,

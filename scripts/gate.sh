@@ -75,6 +75,7 @@ nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-api_types.py
 nice -n 15 python3 scripts/check-closure_values.py
+nice -n 15 python3 scripts/check-container_idioms.py
 nice -n 15 python3 scripts/check-operation-guards.py
 nice -n 15 python3 scripts/check-control_paths.py
 nice -n 15 python3 scripts/check-format-impls.py

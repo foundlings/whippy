@@ -247,6 +247,7 @@ pub fn answer(
             crate::cast_operand::of(sema, source, ask.span, CastModel::Clippy)
         },
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),
+        Want::SharedSlice => crate::indexing::shared_slice(sema, source, ask.span),
         Want::Indexing => crate::indexing::of(sema, source, ask.span),
         Want::UnitVariantPattern => crate::pattern_shape::unit_variant(sema, source, ask.span),
         Want::InfallibleTuplePattern => {

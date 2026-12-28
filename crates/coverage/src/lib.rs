@@ -641,6 +641,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::field_reassign_with_default",
+        status: Status::Partial {
+            gap: "A direct Default::default() call followed by an immediate assignment to one field of the same local binding. Inherent default methods, later mutations, field visibility, Copy and Drop constraints, generated syntax and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::filter_map_bool_then",
         status: Status::Partial {
             gap: "Written Iterator::filter_map closures returning the standard boolean then with a closure on Copy items. Generated callbacks and fixes are unchecked",
@@ -680,6 +686,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::fn_to_numeric_cast_with_truncation",
         status: Status::Partial {
             gap: "Direct paths to same-file free functions cast to i8, u8, i16, u16, i32 or u32 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::for_kv_map",
+        status: Status::Partial {
+            gap: "Direct two-binding loops over borrowed standard HashMap or BTreeMap values, including iter() and iter_mut(), when one binding is unused. Complex patterns, other iteration shapes, generated loops and fixes are unchecked",
         },
     },
     Lint {
@@ -911,6 +923,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_cloned_collect",
+        status: Status::Partial {
+            gap: "Direct Vec.iter().cloned().collect() chains with standard Vec source and result types. Other iterator adapters, custom clone behavior, generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_count",
         status: Status::Partial {
             gap: "Direct standard collection iter, values, keys or into_iter followed by count. Chained adapters and custom collection types are unchecked",
@@ -1067,6 +1085,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_clear",
+        status: Status::Partial {
+            gap: "Direct truncate(0) calls on standard Vec, VecDeque, String and OsString values. Other collection operations, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_contains",
         status: Status::Partial {
             gap: "A direct `any()` closure comparing its single binding for equality. Iterator resolution, reference adjustments, negated predicates and equality side effects are unchecked",
@@ -1211,6 +1235,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_slice_fill",
+        status: Status::Partial {
+            gap: "A direct loop over a mutably borrowed primitive array or slice parameter that assigns one literal to each element. Indexed loops, locals, side effects beyond literals, custom element Clone implementations, generated loops and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_split_once",
         status: Status::Partial {
             gap: "Standard str splitn or rsplitn with limit two and nth(1) or skip(1).next(). Indirect bindings, tuple extraction, project MSRV and expansion remain unchecked",
@@ -1268,6 +1298,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::map_collect_result_unit",
         status: Status::Partial {
             gap: "Written map followed directly by collect when worker evidence proves a standard Result with unit success type. Method resolution for map and collect, indirect chains and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_entry",
+        status: Status::Partial {
+            gap: "A direct negative contains_key check followed immediately by one matching insert on a standard HashMap or BTreeMap. Else branches, multiple statements, borrowed receiver aliases, mutation ordering and fixes are unchecked",
         },
     },
     Lint {
@@ -2039,6 +2075,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_slicing",
+        status: Status::Partial {
+            gap: "Shared full-range borrows of resolved shared slices. Mutable reborrows and direct method contexts are skipped. Strings, nested dereference adjustments, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
             gap: "Explicit static lifetimes on references to paths, arrays, slices and tuples in free constants and statics, including nested references. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
@@ -2216,6 +2258,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_match_else",
         status: Status::Partial {
             gap: "Two written unguarded arms with a multi-statement fallback or an empty comment-bearing block. Other exhaustive patterns, expanded matches and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_range_in_vec_init",
+        status: Status::Partial {
+            gap: "Written arrays and standard vec macro calls containing one range. Nested macro inputs, qualified macro paths, expanded expressions and fixes are unchecked",
         },
     },
     Lint {
@@ -2588,6 +2636,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_self_imports",
         status: Status::Partial {
             gap: "Written prefixed groups whose only leaf is self, including nested groups and aliases. Generated imports and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_sort_by",
+        status: Status::Partial {
+            gap: "A direct standard Vec.sort_by or sort_unstable_by closure over primitive integer elements that compares the left parameter with cmp on the right. Slice receivers, ordering reversals, field projections, custom Ord implementations and fixes are unchecked",
         },
     },
     Lint {
