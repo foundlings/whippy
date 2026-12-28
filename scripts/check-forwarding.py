@@ -163,3 +163,15 @@ observed = Counter((d["line"], d["column"], d["severity"])
 if observed != items:
     raise ValueError({"missed": items - observed, "extra": observed - items})
 print("borrowed function items", observed.total(), "matched, custom Deref changes evaluation count")
+
+immediate = Path("corpus/typed/forwarding_immediate.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(immediate)
+                 if s.lint == lint)
+if driver != Counter([(8, 13, "warning"), (9, 34, "warning"), (18, 10, "error")]):
+    raise ValueError(driver)
+_, report, _ = scan(immediate, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("immediate forwarding closures", observed.total(), "matched")
