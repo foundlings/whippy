@@ -23,8 +23,8 @@ struct NoDrop;
 fn positive(b: impl BuildHasher, duration: Duration) {
     std::mem::drop(NoDrop);
     std::mem::forget(NoDrop);
-    let empty: &str = "";
-    let _ = empty.is_empty();
+    let _ = "".is_empty();
+    let _ = b"".is_empty();
     let mut hasher = b.build_hasher();
     5u8.hash(&mut hasher);
     let _ = hasher.finish();
@@ -36,18 +36,28 @@ mod custom {
     pub fn drop(_: Value) {}
     pub fn forget(_: Value) {}
     pub fn is_empty(_: &Value) -> bool { false }
-    pub fn build_hasher() {}
-    pub fn finish() {}
-    pub fn subsec_nanos() -> u32 { 1 }
+    impl Value {
+        pub fn is_empty(&self) -> bool { false }
+        pub fn hash(&self, _: &mut Hasher) {}
+    }
+    pub struct Builder;
+    pub struct Hasher;
+    impl Builder { pub fn build_hasher(&self) -> Hasher { Hasher } }
+    impl Hasher { pub fn finish(&self) -> u64 { 0 } }
+    pub struct Clock;
+    impl Clock { pub fn subsec_nanos(&self) -> u32 { 1 } }
 }
 fn quiet() {
-    let value = custom::Value;
-    custom::drop(value);
-    custom::forget(value);
+    custom::drop(custom::Value);
+    custom::forget(custom::Value);
     let _ = custom::is_empty(&custom::Value);
-    let _ = custom::build_hasher();
-    let _ = custom::finish();
-    let _ = custom::subsec_nanos() / 1_000;
+    let value = custom::Value;
+    let _ = value.is_empty();
+    let builder = custom::Builder;
+    let mut hasher = builder.build_hasher();
+    value.hash(&mut hasher);
+    let _ = hasher.finish();
+    let _ = custom::Clock.subsec_nanos() / 1_000;
 }
 fn runtime_empty(value: &str, duration: Duration) {
     let _ = value.is_empty();
@@ -78,28 +88,32 @@ fn custom_calls() {
 }
 fn main() {}
 '''
-LEVEL_ATTRIBUTE = "#![warn(" + ", ".join(NAMES) + ")]"
-SUPPRESSED = SOURCE.replace(LEVEL_ATTRIBUTE, "#![allow(" + ", ".join(NAMES) + ")]", 1)
-ESCALATED = SOURCE.replace(LEVEL_ATTRIBUTE, "#![deny(" + ", ".join(NAMES) + ")]", 1)
+LEVEL_ATTRIBUTE = (
+    "#![warn(clippy::drop_non_drop, clippy::forget_non_drop, clippy::const_is_empty,\n"
+    "    clippy::manual_hash_one, clippy::missing_const_for_thread_local, clippy::duration_subsec)]"
+)
+ORDERED_NAMES = ", ".join(f"clippy::{name}" for name in SHORT_NAMES)
+SUPPRESSED = SOURCE.replace(LEVEL_ATTRIBUTE, f"#![allow({ORDERED_NAMES})]", 1)
+ESCALATED = SOURCE.replace(LEVEL_ATTRIBUTE, f"#![deny({ORDERED_NAMES})]", 1)
 
 
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory))
         for clippy in (False, True):
-            original_driver = driver(root, SOURCE, NAMES)
+            original_driver = driver(root.parent, SOURCE, NAMES)
             observed = {site.lint for site in locations(original_driver)}
             require("pinned driver has every named positive", NAMES, observed)
-            suppressed_driver = driver(root, SUPPRESSED, NAMES)
+            suppressed_driver = driver(root.parent, SUPPRESSED, NAMES)
             require("allow suppresses all named checks", Counter(), locations(suppressed_driver))
-            escalated_driver = driver(root, ESCALATED, NAMES)
+            escalated_driver = driver(root.parent, ESCALATED, NAMES)
             require("deny escalates each named check", NAMES,
                     {site.lint for site in locations(escalated_driver)
                      if site.level == "error"})
             original = check(root, SOURCE, NAMES, original_driver, clippy=clippy)
             check(root, SUPPRESSED, NAMES, suppressed_driver, clippy=clippy)
             check(root, ESCALATED, NAMES, escalated_driver, clippy=clippy)
-            clean_driver = driver(root, CLEAN, NAMES)
+            clean_driver = driver(root.parent, CLEAN, NAMES)
             require("clean negatives stay quiet in pinned driver", Counter(),
                     locations(clean_driver))
             clean = check(root, CLEAN, NAMES, clean_driver, clippy=clippy)
