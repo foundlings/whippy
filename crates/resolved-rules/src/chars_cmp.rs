@@ -1,9 +1,9 @@
-use crate::string_sites::{Site, fact, range, variant};
+use crate::string_sites::{Site, fact, item, range};
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, BinaryOp, CmpOp, HasArgList},
 };
-use whippy_evidence::{StandardVariant, StringFact};
+use whippy_evidence::{StandardItem, StringFact};
 
 pub(crate) fn lower(
     node: &SyntaxNode,
@@ -65,7 +65,7 @@ pub(crate) fn lower(
         fact(&iterator, StringFact::IteratorMethod),
     ];
     if let Some(some) = some.as_ref() {
-        requirements.push(variant(some, StandardVariant::OptionSome));
+        requirements.push(item(&some.expr()?, StandardItem::OptionSome));
     }
     Some(Site::new(
         lint,

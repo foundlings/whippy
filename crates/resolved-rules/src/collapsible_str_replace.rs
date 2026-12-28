@@ -55,6 +55,14 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     let mut group: Vec<(ast::MethodCallExpr, ast::Expr)> = Vec::new();
     let mut group_output: Option<String> = None;
     for (call, from, output) in source_order {
+        if !possible_character(&from) {
+            if group.len() >= 2 {
+                break;
+            }
+            group.clear();
+            group_output = None;
+            continue;
+        }
         if group_output.as_ref().is_some_and(|prior| prior != &output) {
             if group.len() >= 2 {
                 break;
@@ -90,6 +98,14 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         "consecutive string replacements use the same replacement",
         requirements,
     ))
+}
+
+fn possible_character(expression: &ast::Expr) -> bool {
+    match expression {
+        ast::Expr::Literal(literal) => matches!(literal.kind(), ast::LiteralKind::Char(_)),
+        ast::Expr::ArrayExpr(_) | ast::Expr::TupleExpr(_) | ast::Expr::ClosureExpr(_) => false,
+        _ => true,
+    }
 }
 
 #[cfg(test)]

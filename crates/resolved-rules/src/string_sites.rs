@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, HasArgList},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Facts, StandardVariant, StringFact, Want};
+use whippy_evidence::{Answer, Ask, Constant, Facts, StandardItem, StringFact, Want};
 use whippy_levels::Lint;
 
 pub struct Site {
@@ -18,7 +18,7 @@ pub struct Site {
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
     ConstantOne(TextRange),
-    StandardVariant(TextRange, StandardVariant),
+    StandardItem(TextRange, StandardItem),
 }
 
 impl Requirement {
@@ -26,9 +26,7 @@ impl Requirement {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
-            Self::StandardVariant(range, variant) => {
-                crate::ask(range, Want::StandardVariant(variant))
-            },
+            Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
         }
     }
 
@@ -40,7 +38,7 @@ impl Requirement {
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(1)))
             ),
-            Self::StandardVariant(_, _) => matches!(
+            Self::StandardItem(_, _) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Holds(true))
             ),
@@ -105,8 +103,8 @@ pub(crate) fn fact(node: &impl AstNode, fact: StringFact) -> Requirement {
     Requirement::Fact(node.syntax().text_range(), fact)
 }
 
-pub(crate) fn variant(node: &impl AstNode, variant: StandardVariant) -> Requirement {
-    Requirement::StandardVariant(node.syntax().text_range(), variant)
+pub(crate) fn item(node: &impl AstNode, item: StandardItem) -> Requirement {
+    Requirement::StandardItem(node.syntax().text_range(), item)
 }
 
 pub(crate) fn range(node: &impl AstNode) -> TextRange {
