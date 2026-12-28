@@ -1,3 +1,9 @@
+pub mod op_ref;
+pub mod ptr_arg;
+pub mod unnecessary_mut_passed;
+pub mod needless_borrows_for_generic_args;
+pub mod owned_cow;
+pub mod boxed_local;
 pub mod zero_ptr;
 mod constant_context;
 pub mod unsafe_code;

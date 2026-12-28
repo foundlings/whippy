@@ -317,6 +317,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::boxed_local",
+        status: Status::Partial {
+            gap: "Direct written function parameters spelled Box with small primitive payloads, used only through a direct dereference or unused. Layout thresholds, trait objects, trait methods, closures, nested and indirect escapes, moves and full ownership analysis are not checked",
+        },
+    },
+    Lint {
         name: "clippy::byte_char_slices",
         status: Status::Partial {
             gap: "Written arrays of byte characters and direct shared borrows. Repeats, arrays containing comments or attributes, generated code and fixes are unchecked",
@@ -1697,6 +1703,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_borrows_for_generic_args",
+        status: Status::Partial {
+            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows. General trait solving, one-use reference analysis, arbitrary methods and macro expansion are not checked",
+        },
+    },
+    Lint {
         name: "clippy::needless_continue",
         status: Status::Partial {
             gap: "Tail continues and sole-continue if branches within their own written loop. Cross-loop labels, non-tail nested rewrites, expansions and fixes are unchecked",
@@ -1913,6 +1925,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::op_ref",
+        status: Status::Partial {
+            gap: "Written integer literal references on binary operands. Named values, overloaded operators, type-specific Copy evidence and other operand shapes are not checked",
+        },
+    },
+    Lint {
         name: "clippy::option_as_ref_deref",
         status: Status::Partial {
             gap: "Direct Option as_ref followed by map and a written double-dereference borrow closure. Named Deref functions, mutable forms, receiver aliases, MSRV and fixes are unchecked",
@@ -1970,6 +1988,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::overly_complex_bool_expr",
         status: Status::Partial {
             gap: "Written short-circuit expressions with up to five primitive atoms and an irrelevant input. Calls, assignments, generated operands, larger formulas and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::owned_cow",
+        status: Status::Partial {
+            gap: "Function parameter types using an imported standard Cow with owned String. Cow identity through aliases, Vec, PathBuf, OsString, other type positions and macro expansion are not checked",
         },
     },
     Lint {
@@ -2060,6 +2084,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::println_empty_string",
         status: Status::Partial {
             gap: "Written empty string formats passed to resolved println and eprintln macros. Generated formats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ptr_arg",
+        status: Status::Partial {
+            gap: "Direct written function parameters spelled &Vec or &String. Type aliases, full body-use analysis, trait and foreign methods, ownership changes and fixes are not checked",
         },
     },
     Lint {
@@ -2720,6 +2750,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_min_or_max",
         status: Status::Partial {
             gap: "Written integer Ord min and max calls on simple literals or proven integer extrema. General constant pairs, noninteger values, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_mut_passed",
+        status: Status::Partial {
+            gap: "Direct calls to a unique same-scope written function with a first immutable-reference parameter and an explicit mutable-reference argument. Resolved methods, function pointers, later arguments, aliases and macro expansion are not checked",
         },
     },
     Lint {
