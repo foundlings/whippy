@@ -565,7 +565,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::match_same_arms",
         status: Status::Partial {
-            gap: "Matches written in the source with textually equal bodies that declare no item. Arms are merged only where the patterns between certainly match other values",
+            gap: "Matches written in the source with textually equal bodies that declare no item. Intervening patterns must be disjoint by value. Integer bases, separators, suffixes and byte values are normalized. Negations and unresolved overlaps stay conservative",
         },
     },
     Lint {
