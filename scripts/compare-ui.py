@@ -106,6 +106,9 @@ if macro_sites - left or observed != macro_sites:
 
 require_ui_score(left, right)
 if args.compat:
+    output = Site("clippy::default_numeric_fallback", "ui/default_numeric_fallback_i32.rs", 95, 29)
+    if left[output] != 1 or right[output] != 1:
+        raise ValueError(("Clippy profile closure output", output, left[output], right[output]))
     casts = Counter(Site("clippy::" + name, "ui/cast.rs", line, 5)
                     for name, lines in (("cast_possible_truncation", (566, 569)),
                                         ("cast_sign_loss", (169, 185))) for line in lines)

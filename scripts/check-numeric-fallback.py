@@ -3,6 +3,7 @@ from collections import Counter
 from pathlib import Path
 
 from live import reference, reference_levels, scan
+from profile_controls import compare_profiles
 
 source = Path("corpus/typed/numeric_fallback.rs")
 lint = "clippy::default_numeric_fallback"
@@ -51,20 +52,12 @@ if observed != driver:
 print("numeric match locations and severity", observed.total(), "matched")
 
 closures = Path("corpus/typed/numeric_closures.rs")
-driver = Counter((site.line, site.column, level)
-                 for site, level in reference_levels(closures) if site.lint == lint)
-# An explicit output, a later typed call or a typed early return fixes the result.
-for location in [(5, 30, "warning"), (7, 20, "warning"), (9, 72, "warning"), (9, 84, "warning")]:
-    if driver.pop(location, 0) != 1:
-        raise ValueError(f"unexpected constrained closure result at {location}")
-if driver != Counter([(3, 30, "warning"), (4, 21, "warning")]):
-    raise ValueError(driver)
-_, report, _ = scan(closures, deny_warnings=False)
-observed = Counter((row["line"], row["column"], row["severity"])
-                   for row in report["diagnostics"] if row["code"] == lint)
-if observed != driver:
-    raise ValueError({"missed": driver - observed, "extra": observed - driver})
-print("numeric closure outputs", observed.total(), "matched, four constrained warnings excluded")
+# Explicit outputs, later calls and typed condition exits constrain the native result.
+native = Counter([(lint, 3, 30, "warning"), (lint, 4, 21, "warning")])
+constrained_outputs = Counter((lint, line, column, "warning") for line, column in
+                              [(5, 30), (7, 20), (9, 72), (9, 84), (10, 31)])
+constrained_outputs.update([(lint, 17, 32, "error")])
+compare_profiles(closures, (lint,), native, native + constrained_outputs)
 
 methods = Path("corpus/typed/numeric_methods.rs")
 driver = Counter((site.line, site.column, level)
