@@ -36,6 +36,7 @@ fn negatives(x: u8, maybe: Option<u8>, values: Vec<u8>) {
 #[allow(for_loops_over_fallibles)] fn allowed_loop(value: Option<u8>) { for item in value { let _ = item; } }
 #[deny(for_loops_over_fallibles)] fn denied_loop(value: Option<u8>) { for item in value { let _ = item; } }
 fn main() {}
+'''
 
 
 def driver(directory, text, command):
