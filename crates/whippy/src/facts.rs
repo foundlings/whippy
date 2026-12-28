@@ -45,6 +45,7 @@ pub struct File {
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
+    pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
@@ -126,6 +127,7 @@ impl Extract for File {
         let mut numeric_fallbacks = Vec::new();
         let mut map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
+        let mut option_transforms = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut by_value = Vec::new();
         let mut object_lifetimes = Vec::new();
@@ -190,6 +192,7 @@ impl Extract for File {
                             }
                         }));
                         requests.extend(whippy_method_rules::Request::lower(node));
+                        crate::option_transforms::collect(node, &mut option_transforms);
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                             extractions.extend(whippy_resolved_rules::unnecessary_literal_unwrap::lower(&call));
                             extractions.extend(whippy_resolved_rules::panicking_unwrap::lower(&call));
@@ -648,6 +651,7 @@ impl Extract for File {
             numeric_fallbacks,
             map_fallbacks,
             extractions,
+            option_transforms,
             identity_conversions,
             by_value,
             object_lifetimes,

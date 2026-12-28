@@ -126,6 +126,15 @@ pub fn answer(
         Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::UnadjustedExpression => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
+            if info.original.contains_unknown() {
+                return Err(Reason::UnknownType);
+            }
+            Ok(Answer::Holds(!info.has_adjustment()))
+        },
         Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
         Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),

@@ -119,6 +119,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::bind_instead_of_map",
+        status: Status::Partial {
+            gap: "Standard Option and Result bindings with direct constructors and simple closure branches that all construct the same variant. Explicit returns, propagation, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::bool_comparison",
         status: Status::Partial {
             gap: "Written equality against boolean literals and strict ordering of proven primitive booleans. Calls, mutable static reads, overloaded operands, macros and fixes are unchecked",
@@ -539,6 +545,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::map_or_identity",
+        status: Status::Partial {
+            gap: "Standard Option and Result with a direct parameter-forwarding closure or core identity function. Destructuring, local aliases inside closures, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
             gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
@@ -773,9 +785,33 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::option_filter_map",
+        status: Status::Partial {
+            gap: "Standard Option or Iterator filter and map chains with direct Option predicates and extraction. Generated operations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_map_or_none",
+        status: Status::Partial {
+            gap: "Standard Option map_or with a resolved None fallback. Macro-generated fallbacks and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::option_option",
         status: Status::Partial {
             gap: "Direct nested Option types in signatures and fields, with same-file renamed imports. Type alias bodies, locals, trait implementations, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_zip_none",
+        status: Status::Partial {
+            gap: "Standard Option zip method and associated calls with a directly written None operand. Expanded and inferred empty operands and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::or_then_unwrap",
+        status: Status::Partial {
+            gap: "Standard Option and Result or and unwrap chains with a directly written successful constructor. Generated constructors and fixes are unchecked",
         },
     },
     Lint {
@@ -941,6 +977,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::result_map_or_into_option",
+        status: Status::Partial {
+            gap: "Standard Result map_or and map_or_else with a resolved Some function and direct None fallback. Generated operands, statements in fallback closures and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::reversed_empty_ranges",
         status: Status::Partial {
             gap: "Written integer ranges with literal or selected proven constant bounds, including builtin slicing and equal exclusive bounds in direct for loops. Other constants, escaped bytes, generated ranges and fixes remain unchecked",
@@ -986,6 +1028,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_element_loop",
         status: Status::Partial {
             gap: "Nonempty written loops over explicitly listed singleton arrays, references to them or direct iterator methods. Complex loop control flow, generated singleton collections and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::some_filter",
+        status: Status::Partial {
+            gap: "Standard Some filter with a wildcard or unused underscore-prefixed binding. Generated calls, package MSRV settings and fixes are unchecked",
         },
     },
     Lint {
@@ -1040,6 +1088,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_literal_unwrap",
         status: Status::Partial {
             gap: "Written Option and Result extraction from standard variants, including simple immutable local initializers. Generated and qualified calls, indirection and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_map_on_constructor",
+        status: Status::Partial {
+            gap: "Standard Option and Result constructors with matching map or map_err and a directly written function path. Constructor renames, expansion and fixes are unchecked",
         },
     },
     Lint {

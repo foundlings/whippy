@@ -51,6 +51,7 @@ mod needless_borrow;
 mod needless_question_mark;
 mod error_mapping;
 mod map_fallback;
+mod standard_item;
 mod extraction;
 mod literal_extraction;
 mod panicking_extraction;

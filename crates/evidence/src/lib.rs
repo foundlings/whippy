@@ -109,6 +109,10 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    /// A specific standard item used by a written expression.
+    StandardItem(StandardItem),
+    /// Whether a written expression has a known type and no implicit adjustment.
+    UnadjustedExpression,
     LiteralExtraction,
     PanickingExtraction,
     BuiltinOptionEnv,
@@ -151,6 +155,19 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum StandardItem {
+    OptionSome,
+    OptionNone,
+    ResultOk,
+    ResultErr,
+    OptionIsSome,
+    OptionUnwrap,
+    IteratorMethod,
+    Identity,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
