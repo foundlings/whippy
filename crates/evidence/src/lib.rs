@@ -162,6 +162,8 @@ pub enum Want {
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
     WrittenTypeSmallerThan(u64),
+    /// Whether the written type implements Sized in scope, including generic bounds.
+    WrittenTypeSized,
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
     /// Whether this assignment destination is a standard Box with a sized payload.

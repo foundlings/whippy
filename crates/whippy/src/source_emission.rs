@@ -802,6 +802,60 @@ fn resolved_candidates(
             invoked
         }
     };
+    let mut written_types = Vec::new();
+    written_types.extend(
+        file.option_option
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    written_types.extend(
+        file.borrowed_box
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    written_types.extend(
+        file.box_collection
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    written_types.extend(file.linkedlist.iter().filter_map(|site| site.check(facts)));
+    written_types.extend(file.vec_box.iter().filter_map(|site| site.check(facts)));
+    written_types.extend(
+        file.redundant_allocations
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    written_types.retain(|site| {
+        item.includes(site.range) && !crate::complexity::masks_nested_type(type_complexity, site)
+    });
+    candidates.extend(whippy_resolved_rules::written_types::outermost(
+        written_types.into_iter(),
+    ));
+    candidates.extend(
+        file.interior_const_declarations
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.interior_const_borrows
+            .iter()
+            .filter_map(|site| site.check(&file.interior_const_declarations, facts)),
+    );
+    candidates.extend(
+        file.large_result_errors
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.unit_result_errors
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.mutable_key_types
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
     let explicit_writes = file
         .explicit_writes
         .iter()
@@ -1037,25 +1091,6 @@ fn resolved_candidates(
                     target_at(site.range),
                 )
             }))
-            .chain(whippy_resolved_rules::written_types::outermost(
-                file.option_option
-                    .iter()
-                    .filter_map(|site| site.check(facts))
-                    .chain(
-                        file.borrowed_box
-                            .iter()
-                            .filter_map(|site| site.check(facts)),
-                    )
-                    .chain(
-                        file.box_collection
-                            .iter()
-                            .filter_map(|site| site.check(facts)),
-                    )
-                    .chain(file.linkedlist.iter().filter_map(|site| site.check(facts)))
-                    .chain(file.vec_box.iter().filter_map(|site| site.check(facts)))
-                    .filter(|site| item.includes(site.range))
-                    .filter(|site| !crate::complexity::masks_nested_type(type_complexity, site)),
-            ))
             .chain(
                 file.ref_option_ref
                     .iter()

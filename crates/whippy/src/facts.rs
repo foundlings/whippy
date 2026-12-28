@@ -46,6 +46,13 @@ pub struct File {
     pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
+    pub redundant_allocations: Vec<whippy_resolved_rules::redundant_allocation::Site>,
+    pub interior_const_declarations:
+        Vec<whippy_resolved_rules::declare_interior_mutable_const::Site>,
+    pub interior_const_borrows: Vec<whippy_resolved_rules::borrow_interior_mutable_const::Site>,
+    pub large_result_errors: Vec<whippy_resolved_rules::result_large_err::Site>,
+    pub mutable_key_types: Vec<whippy_resolved_rules::mutable_key_type::Site>,
+    pub unit_result_errors: Vec<whippy_resolved_rules::result_unit_err::Site>,
     pub vector_sites: Vec<whippy_resolved_rules::vector::Site>,
     pub memory_sites: Vec<whippy_resolved_rules::memory_init::Site>,
     pub box_default: Vec<whippy_resolved_rules::box_default::Site>,
@@ -149,6 +156,12 @@ impl Extract for File {
         let mut box_collection = Vec::new();
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
+        let mut redundant_allocations = Vec::new();
+        let mut interior_const_declarations = Vec::new();
+        let mut interior_const_borrows = Vec::new();
+        let mut large_result_errors = Vec::new();
+        let mut mutable_key_types = Vec::new();
+        let mut unit_result_errors = Vec::new();
         let mut vector_sites = Vec::new();
         let mut memory_sites = Vec::new();
         let mut box_default = Vec::new();
@@ -381,6 +394,13 @@ impl Extract for File {
                         box_collection.extend(whippy_resolved_rules::box_collection::Site::lower(&ty));
                         linkedlist.extend(whippy_resolved_rules::linkedlist::Site::lower(&ty));
                         vec_box.extend(whippy_resolved_rules::vec_box::Site::lower(&ty));
+                        redundant_allocations.extend(whippy_resolved_rules::redundant_allocation::Site::lower(&ty));
+                        mutable_key_types.extend(whippy_resolved_rules::mutable_key_type::Site::lower(&ty));
+                    }
+                    if let Some(site) =
+                        whippy_resolved_rules::mutable_key_type::Site::lower_expression(node)
+                    {
+                        mutable_key_types.push(site);
                     }
                     crate::vectors::lower(node, &mut vector_sites);
                     crate::memory::lower(node, &mut memory_sites);
@@ -411,6 +431,22 @@ impl Extract for File {
                             whippy_syntax_rules::msrv::supports_at(node, minimum)
                         });
                     }
+                    if let Some(site) = whippy_resolved_rules::declare_interior_mutable_const::Site::lower(node) {
+                        interior_const_declarations.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::borrow_interior_mutable_const::Site::lower(node) {
+                        interior_const_borrows.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::result_large_err::Site::lower(node) {
+                        large_result_errors.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::result_unit_err::Site::lower(node) {
+                        unit_result_errors.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::implied_bounds_in_impls::Site::lower(node, parsed.file.syntax()) {
+                        candidates.push(site.check());
+                    }
+                    candidates.extend(whippy_resolved_rules::extra_unused_type_parameters::check(node));
                     crate::iterator_steps::lower(node, &mut iterator_steps);
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
@@ -818,6 +854,12 @@ impl Extract for File {
             box_collection,
             linkedlist,
             vec_box,
+            redundant_allocations,
+            interior_const_declarations,
+            interior_const_borrows,
+            large_result_errors,
+            mutable_key_types,
+            unit_result_errors,
             box_default,
             vector_sites,
             memory_sites,
