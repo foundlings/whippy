@@ -228,6 +228,11 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_syntax_rules::manual_bits::LINT)
             })
             .map(|site| site.ask());
+        let useless_nonzero = file
+            .useless_nonzero
+            .iter()
+            .filter(|site| every || self.enabled(site.range, &whippy_syntax_rules::useless_nonzero_new_unchecked::LINT))
+            .map(|site| site.ask());
         let divisions = file
             .divisions
             .iter()
@@ -762,6 +767,7 @@ impl<'a> Active<'a> {
                 .chain(unnecessary_fallible_conversions)
                 .chain(needless_nonzero_get)
                 .chain(manual_bits)
+                .chain(useless_nonzero)
                 .chain(enum_casts)
                 .chain(
                     file.question_mark_wrappings

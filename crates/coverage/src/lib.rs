@@ -2897,7 +2897,7 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Written standard format calls without placeholders or with one plain string argument or capture. Generated calls, computed format strings and fixes are unchecked",
         },
     },
-    Lint { name: "clippy::useless_nonzero_new_unchecked", status: Status::Partial { gap: "Written NonZeroU32::new_unchecked(1) calls inside const items. Standard item identity, other integer widths, supported MSRV and const blocks are unchecked" } },
+    Lint { name: "clippy::useless_nonzero_new_unchecked", status: Status::Partial { gap: "Direct standard NonZero constructor calls with a literal nonzero argument in written const contexts at supported scoped MSRV. Constant aliases and expressions, multiple statements, expansions and fixes are unchecked" } },
     Lint {
         name: "clippy::useless_transmute",
         status: Status::Partial {

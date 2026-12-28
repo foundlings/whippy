@@ -998,6 +998,11 @@ fn resolved_candidates(
                     .then(|| site.check(facts))
                     .flatten()
             }))
+            .chain(file.useless_nonzero.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_syntax_rules::useless_nonzero_new_unchecked::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(file.lossless_casts.iter().filter_map(|cast| {
                 item.enabled(
                     cast.range,

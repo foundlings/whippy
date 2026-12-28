@@ -21,6 +21,7 @@ pub struct File {
         Vec<whippy_resolved_rules::unnecessary_fallible_conversions::Site>,
     pub needless_nonzero_get: Vec<whippy_resolved_rules::needless_nonzero_get::Site>,
     pub manual_bits: Vec<whippy_syntax_rules::manual_bits::Site>,
+    pub useless_nonzero: Vec<whippy_syntax_rules::useless_nonzero_new_unchecked::Site>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
@@ -134,6 +135,7 @@ impl Extract for File {
         let mut unnecessary_fallible_conversions = Vec::new();
         let mut needless_nonzero_get = Vec::new();
         let mut manual_bits = Vec::new();
+        let mut useless_nonzero = Vec::new();
         let mut remainders = Vec::new();
         let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
@@ -303,13 +305,15 @@ impl Extract for File {
                         }
                     }
                     let kind = node.kind();
+                    if ast::CallExpr::can_cast(kind) {
+                        useless_nonzero.extend(whippy_syntax_rules::useless_nonzero_new_unchecked::Site::lower(node));
+                    }
                     candidates.extend(whippy_syntax_rules::manual_isolate_lowest_one::check(node));
                     candidates.extend(whippy_syntax_rules::manual_rotate::check(node));
                     candidates.extend(whippy_syntax_rules::manual_is_finite::check(node));
                     candidates.extend(whippy_syntax_rules::manual_is_infinite::check(node));
                     candidates.extend(whippy_syntax_rules::manual_checked_ops::check(node));
                     candidates.extend(whippy_syntax_rules::neg_cmp_op_on_partial_ord::check(node));
-                    candidates.extend(whippy_syntax_rules::useless_nonzero_new_unchecked::check(node));
                     crate::pointers::collect(node, &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
@@ -856,6 +860,7 @@ impl Extract for File {
             unnecessary_fallible_conversions,
             needless_nonzero_get,
             manual_bits,
+            useless_nonzero,
             remainders,
             adjusted_comparisons,
             divisions,

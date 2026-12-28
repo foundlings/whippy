@@ -22,8 +22,12 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let unsigned = ["u8", "u16", "u32", "u64", "u128", "usize"].iter().any(|ty| {
         source.contains(&format!("{name}: {ty}")) || ["u8", "u16", "u32", "u64", "u128", "usize"].iter().any(|suffix| source.contains(&format!("let mut {name} = 5{suffix}")))
     });
-    let used = body.contains(&format!("/{name}")) || body.contains(&format!("/={name}"));
-    (unsigned && used).then_some(Candidate { lint: &LINT, range: condition.syntax().text_range(), message: "manual checked division" })
+    let first_use = body.find(name);
+    let division = body.find(&format!("/{name}"));
+    let assignment = body.find(&format!("/={name}"));
+    let used_first = division.is_some_and(|offset| first_use == offset.checked_add(1))
+        || assignment.is_some_and(|offset| first_use == offset.checked_add(2));
+    (unsigned && used_first).then_some(Candidate { lint: &LINT, range: condition.syntax().text_range(), message: "manual checked division" })
 }
 
 #[cfg(test)]
