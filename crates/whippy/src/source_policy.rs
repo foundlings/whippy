@@ -104,35 +104,46 @@ impl Active<'_> {
             .any(|key| key.starts_with("arithmetic-side-effects-"))
     }
 
+    fn test_or_integration(&self, range: TextRange) -> bool {
+        let unit = self.visit.target;
+        if self.source.facts.in_test_scope(range) {
+            return true;
+        }
+        unit.package.manifest_path.parent().is_some_and(|root| {
+            unit.target
+                .src_path
+                .strip_prefix(root)
+                .is_ok_and(|entry| entry.starts_with("tests"))
+        })
+    }
+
+    fn indexing_context(&self, site: &whippy_resolved_rules::indexing_slicing::Access) -> bool {
+        !self.package.settings.suppress_restriction_lint_in_const || !site.in_constant_context()
+    }
+
     pub(crate) fn indexing(&self, site: &whippy_resolved_rules::indexing_slicing::Access) -> bool {
-        self.package
-            .settings
-            .unhandled
-            .get("suppress-restriction-lint-in-const")
-            .is_none_or(|value| value.as_bool() == Some(false))
-            && self.enabled(site.range, &whippy_resolved_rules::indexing_slicing::LINT)
+        self.enabled(site.range, &whippy_resolved_rules::indexing_slicing::LINT)
+            && self.indexing_context(site)
+            && (!self.package.settings.allow_indexing_slicing_in_tests
+                || !self.test_or_integration(site.range))
     }
 
     pub(crate) fn out_of_bounds_indexing(
         &self,
         site: &whippy_resolved_rules::indexing_slicing::Access,
     ) -> bool {
-        self.enabled(
-            site.range,
-            &whippy_resolved_rules::out_of_bounds_indexing::LINT,
-        )
+        self.indexing_context(site)
+            && self.enabled(
+                site.range,
+                &whippy_resolved_rules::out_of_bounds_indexing::LINT,
+            )
     }
 
     pub(crate) fn string_slice(
         &self,
         site: &whippy_resolved_rules::indexing_slicing::Access,
     ) -> bool {
-        self.package
-            .settings
-            .unhandled
-            .get("suppress-restriction-lint-in-const")
-            .is_none_or(|value| value.as_bool() == Some(false))
-            && self.enabled(site.range, &whippy_resolved_rules::string_slice::LINT)
+        self.enabled(site.range, &whippy_resolved_rules::string_slice::LINT)
     }
 
     pub(crate) fn calls_named(

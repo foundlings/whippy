@@ -403,7 +403,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::indexing_slicing",
         status: Status::Partial {
-            gap: "Direct array, slice and Vec access under default settings, plus source-written local ADTs with applicable inherent get returning Option. External ADTs, strings, macro-generated operations, unresolved bounds and fixes remain unchecked",
+            gap: "Direct array, slice, Vec and local types with inherent get returning Option. Honors written const and test exemptions and conventional tests/ roots. External test module inheritance, generated access, custom external types and fixes are unchecked",
         },
     },
     Lint {
@@ -781,7 +781,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::out_of_bounds_indexing",
         status: Status::Partial {
-            gap: "Known-length arrays, including references, direct integer constants and range endpoints. Unknown lengths, runtime bounds, slices and Vec, custom Index implementations, generated access and fixes are unchecked",
+            gap: "Known-length arrays, including references, direct integer constants and range endpoints. The const exemption applies independently of test settings. Unknown lengths, runtime bounds, slices and Vec, custom Index implementations, generated access and fixes are unchecked",
         },
     },
     Lint {
@@ -991,7 +991,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::string_slice",
         status: Status::Partial {
-            gap: "Direct range indexing of str, String and Cow<str>, including explicit borrows. Generated code, custom Index implementations and suggestions are unchecked",
+            gap: "Direct range indexing of str, String and Cow<str>, including explicit borrows. Indexing exemptions do not suppress this check. Generated code, custom Index implementations and suggestions are unchecked",
         },
     },
     Lint {

@@ -1,4 +1,4 @@
-use crate::{ask, code_range};
+use crate::{ask, code_range, evaluation::Evaluation};
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
     ast::{self, RangeItem},
@@ -17,6 +17,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub struct Access {
     pub range: TextRange,
     expression: TextRange,
+    evaluation: Evaluation,
     pub(super) range_start: Option<TextRange>,
     pub(super) range_end: Option<TextRange>,
 }
@@ -36,9 +37,15 @@ impl Access {
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
+            evaluation: Evaluation::of(node),
             range_start,
             range_end,
         })
+    }
+
+    #[must_use]
+    pub fn in_constant_context(&self) -> bool {
+        self.evaluation == Evaluation::Constant
     }
 
     #[must_use]
@@ -114,3 +121,7 @@ fn bound_allows_runtime(length: Option<usize>, bound: Option<Constant>, inclusiv
         Some(Constant::Unknown) => false,
     }
 }
+
+#[cfg(test)]
+#[path = "tests/indexing_slicing.rs"]
+mod tests;

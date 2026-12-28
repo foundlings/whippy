@@ -8,6 +8,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/compare-ui.py --compat clippy` | 2216 | 143 | 0 |
 | `python3 scripts/check-decision-guards.py` (original) | 15 | 0 | 0 |
 | `python3 scripts/check-decision-guards.py` (edited) | 18 | 0 | 0 |
+| `python3 scripts/check-index-context.py` (two targets, four settings combinations) | 53 | 0 | 0 |
 | `python3 scripts/check-template-fields.py` | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (mixed lifetimes, Clippy profile) | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (Clippy profile) | 5 | 0 | 0 |

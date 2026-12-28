@@ -6,6 +6,8 @@ use ra_ap_syntax::{
 use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
+mod evaluation;
+
 pub mod cast_enum_truncation;
 pub mod approx_constant;
 pub mod excessive_precision;
