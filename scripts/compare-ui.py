@@ -48,6 +48,19 @@ with tempfile.TemporaryDirectory(dir="scratch") as output:
     run = subprocess.run(["target/release/whippy", folder, "--message-format=json", *flags],
                          env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
                          stdout=subprocess.PIPE, check=False)
+    if args.compat:
+        denied = subprocess.run(
+            ["target/release/whippy", folder, "--message-format=json", *flags, "-Dwarnings"],
+            env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
+            stdout=subprocess.PIPE, check=False)
+        (folder / "denied.json").write_bytes(denied.stdout)
+        strict = json.loads(denied.stdout)
+        if denied.returncode != 1 or not strict["diagnostics"] or any(
+                d["severity"] != "error" for d in strict["diagnostics"]
+                if d.get("code", "").startswith("clippy::")):
+            raise ValueError(("expected all Clippy sites at error level", denied.returncode))
+        if Counter(observations(strict)) != Counter(observations(json.loads(run.stdout))):
+            raise ValueError("denied warnings changed diagnostic sites")
     check_output(folder, Path(output), start)
 (folder / "report.json").write_bytes(run.stdout)
 report = json.loads(run.stdout)
