@@ -98,6 +98,71 @@ pub(crate) fn append<'a>(
                 &mut emitted,
             );
         }
+        let manifest_msrv = item.visit.target.package.rust_version.as_ref()
+            .map(|version| (version.major, version.minor));
+        for (scope, candidate) in &file.written_conditions {
+            emit(
+                root,
+                item,
+                candidate,
+                Site::Written(*scope),
+                diagnostics,
+                &mut emitted,
+            );
+        }
+        for (scope, site) in &file.legacy_rustfmt {
+            if let Some(candidate) = site.check(item.package.settings.msrv.as_deref(), manifest_msrv)
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::Written(*scope),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
+        let mut attribute_candidates = Vec::new();
+        for attributes in &file.item_attributes {
+            if !item.includes(attributes.scope) {
+                continue;
+            }
+            let active = attributes.active(|range| item.applied_attributes.contains(&range));
+            if item.visit.target.mode == whippy_targets::Mode::Normal
+                && (active.clone().any(|attr| matches!(attr.path.as_str(), "bench" | "test"))
+                    || file.test_scopes.iter().any(|range| range.contains_range(attributes.scope)))
+            {
+                continue;
+            }
+            if !file.opaque.is_empty()
+                && active.clone().any(|attr| {
+                    file.opaque.binary_search_by_key(&attr.range.start(), |(range, _)| range.start()).is_ok()
+                })
+            {
+                continue;
+            }
+            whippy_syntax_rules::duplicated_attributes::check(active.clone(), &mut attribute_candidates);
+            attribute_candidates.extend(whippy_syntax_rules::mixed_attributes_style::check(
+                attributes.first_outer,
+                active.clone(),
+            ));
+            if let Some(function) = &attributes.function {
+                attribute_candidates.extend(whippy_syntax_rules::no_mangle_with_rust_abi::check(
+                    function, active,
+                ));
+            }
+            for candidate in attribute_candidates.drain(..) {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::Attribute(attributes.scope),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         let mut semantic = resolved_candidates(root, item, observations);
         semantic.extend(module_file(item));
         if item.private_functions()
@@ -164,6 +229,9 @@ pub(crate) fn append<'a>(
     let whole = items.filter(|item| matches!(item.checked, Checked::Whole));
     for item in whole {
         for target in item.context.pending() {
+            if item.written_context.fulfilled(target.range) {
+                continue;
+            }
             let Some(candidate) = whippy_syntax_rules::unfulfilled_lint_expectations::check(
                 &target.name,
                 target.range,
@@ -254,6 +322,8 @@ enum Site<'a> {
     Source(Option<&'a str>),
     Expansion(Location),
     Condition(TextRange),
+    Written(TextRange),
+    Attribute(TextRange),
 }
 
 fn emit<'a>(
@@ -275,6 +345,17 @@ fn emit<'a>(
     let (decision, reason, place) = match site {
         Site::Source(reason) => (record(), reason, None),
         Site::Expansion(place) => (record(), None, Some(place)),
+        Site::Written(scope) => (
+            item.written_context
+                .record(scope, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
+        Site::Attribute(scope) => (
+            item.context.record(scope, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
         Site::Condition(owner) => (
             item.context
                 .record_condition(owner, &item.package.levels, candidate.lint),

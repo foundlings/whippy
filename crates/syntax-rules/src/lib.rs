@@ -41,3 +41,11 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod deprecated_cfg_attr;
+pub mod deprecated_clippy_cfg_attr;
+pub mod non_minimal_cfg;
+pub mod attribute_facts;
+pub mod duplicated_attributes;
+pub mod mixed_attributes_style;
+pub mod no_mangle_with_rust_abi;

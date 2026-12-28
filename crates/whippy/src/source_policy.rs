@@ -1,4 +1,7 @@
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeSet, HashSet},
+    path::Path,
+};
 use ra_ap_syntax::TextRange;
 use whippy_modules::{Visit, Origin};
 use whippy_scopes::context::Context;
@@ -20,6 +23,8 @@ pub(crate) struct Active<'a> {
     pub(crate) source: &'a whippy_modules::Occurrence<File>,
     pub(crate) package: &'a policy::Package,
     pub(crate) context: Context<'a>,
+    pub(crate) written_context: Context<'a>,
+    pub(crate) applied_attributes: HashSet<TextRange>,
     pub(crate) conditions: Vec<Condition>,
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
@@ -182,14 +187,17 @@ pub fn check(
         if !selection.includes(visit.target) {
             continue;
         }
-        let mut context = match source.origin {
-            Origin::Root => Context::default(),
+        let (mut context, mut written_context) = match source.origin {
+            Origin::Root => (Context::default(), Context::default()),
             Origin::External { parent, range, .. } => {
                 let parent = contexts
                     .get_mut(&parent.index())
                     .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?;
                 parent.has_child_modules = true;
-                parent.context.child(range)
+                (
+                    parent.context.child(range),
+                    parent.written_context.child(range),
+                )
             },
         };
         let manifest = visit.target.package.manifest_path.as_std_path();
@@ -197,12 +205,12 @@ pub fn check(
             .packages
             .get(manifest)
             .ok_or_else(|| diagnostic::SetupError::MissingPolicy(manifest.to_owned()))?;
-        let (excluded, conditions) = configure(
+        let configured = configure(
             root,
             visit,
             &source.facts,
             &package.vocabulary,
-            &mut context,
+            (&mut context, &mut written_context),
             &mut policies.gaps,
             diagnostics,
         );
@@ -213,8 +221,10 @@ pub fn check(
                 source,
                 package,
                 context,
-                excluded,
-                conditions,
+                written_context,
+                excluded: configured.excluded,
+                conditions: configured.conditions,
+                applied_attributes: configured.applied_attributes,
                 checked: checked(source, selection, &grown, package),
                 has_child_modules: false,
                 profile: check.profile,
@@ -292,47 +302,73 @@ fn checked(
     }
 }
 
+#[derive(Default)]
+struct Configuration {
+    excluded: Vec<TextRange>,
+    conditions: Vec<Condition>,
+    applied_attributes: HashSet<TextRange>,
+}
+
 fn configure<'a>(
     root: &Path,
     visit: &'a Visit<'_, Unit<'_>, File>,
     file: &'a File,
     vocabulary: &whippy_syntax_rules::unexpected_cfgs::Vocabulary,
-    context: &mut Context<'a>,
+    (context, written): (&mut Context<'a>, &mut Context<'a>),
     gaps: &mut BTreeSet<Gap>,
     diagnostics: &mut Vec<Diagnostic>,
-) -> (Vec<TextRange>, Vec<Condition>) {
-    let mut conditions = Vec::new();
-    let mut excluded: Vec<TextRange> = Vec::new();
+) -> Configuration {
+    let mut configured = Configuration::default();
     for (range, scope) in &file.scopes {
-        if excluded
+        let report = |error: &whippy_scopes::Error| Diagnostic {
+            code: Code::LintAttribute,
+            message: error.to_string(),
+            site: Some(diagnostic::site(
+                root,
+                visit,
+                file.position(error.range().start()),
+            )),
+        };
+        let written_error = match scope.written() {
+            Ok(frame) => {
+                written.push(*range, frame);
+                None
+            },
+            Err(error) => {
+                let range = error.range();
+                diagnostics.push(report(&error));
+                Some(range)
+            },
+        };
+        if configured
+            .excluded
             .last()
             .is_some_and(|outer| outer.contains_range(*range))
         {
             continue;
         }
-        match scope.select_observing(&visit.target.options, &mut |name, at| {
-            if let Some(candidate) = vocabulary.check(name, at) {
-                conditions.push(Condition {
-                    owner: *range,
-                    candidate,
-                });
-            }
-        }) {
-            Ok(None) => excluded.push(*range),
+        match scope.select_applying(
+            &visit.target.options,
+            &mut |name, at| {
+                if let Some(candidate) = vocabulary.check(name, at) {
+                    configured.conditions.push(Condition {
+                        owner: *range,
+                        candidate,
+                    });
+                }
+            },
+            &mut |range| {
+                configured.applied_attributes.insert(range);
+            },
+        ) {
+            Ok(None) => configured.excluded.push(*range),
             Ok(Some(frame)) => {
                 policy::track(gaps, frame.enabled_names());
                 context.push(*range, frame);
             },
-            Err(error) => diagnostics.push(Diagnostic {
-                code: Code::LintAttribute,
-                message: error.to_string(),
-                site: Some(diagnostic::site(
-                    root,
-                    visit,
-                    file.position(error.range().start()),
-                )),
-            }),
+            Err(error) if written_error == Some(error.range()) => {},
+            Err(error) => diagnostics.push(report(&error)),
         }
     }
-    (excluded, conditions)
+    configured
 }

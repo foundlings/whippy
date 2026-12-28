@@ -53,6 +53,9 @@ pub struct File {
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
+    pub written_conditions: Vec<(TextRange, whippy_candidate::Candidate)>,
+    pub legacy_rustfmt: Vec<(TextRange, whippy_syntax_rules::deprecated_cfg_attr::Site)>,
+    pub item_attributes: Vec<whippy_syntax_rules::attribute_facts::Item>,
     lines: LineIndex,
 }
 
@@ -101,6 +104,11 @@ impl Extract for File {
         let mut derives = Vec::new();
         let mut test_scopes: Vec<TextRange> = Vec::new();
         let mut scopes = Vec::new();
+        let mut written_conditions = Vec::new();
+        let mut legacy_rustfmt = Vec::new();
+        let mut item_attributes = Vec::new();
+        let mut attribute_owners = std::collections::HashSet::new();
+        let mut predicates = Vec::new();
         let mut last = None;
         for attr in
             parsed
@@ -208,8 +216,30 @@ impl Extract for File {
                     signatures.extend(Signature::lower(node));
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
-                .filter_map(ast::Attr::cast)
+                .filter_map(ast::AnyAttr::cast)
         {
+            use whippy_syntax_rules::attribute_facts::Item;
+            let owner = Item::owner(&attr);
+            if let Some(owner) = &owner
+                && attribute_owners.insert(owner.text_range())
+            {
+                item_attributes.extend(Item::lower(owner));
+            }
+            let ast::AnyAttr::Attr(attr) = attr else {
+                continue;
+            };
+            if let Some(meta) = attr.meta() {
+                whippy_syntax_rules::non_minimal_cfg::check(&meta, &mut predicates);
+                whippy_syntax_rules::deprecated_clippy_cfg_attr::check(&meta, &mut predicates);
+                let legacy = whippy_syntax_rules::deprecated_cfg_attr::Site::lower(&attr, &meta);
+                if !predicates.is_empty() || legacy.is_some() {
+                    let scope = owner.as_ref().map_or(attr.syntax().text_range(), Item::scope);
+                    written_conditions.extend(
+                        predicates.drain(..).map(|candidate| (scope, candidate)),
+                    );
+                    legacy_rustfmt.extend(legacy.map(|site| (scope, site)));
+                }
+            }
             let Some(owner) = attr.syntax().parent() else {
                 continue;
             };
@@ -275,6 +305,9 @@ impl Extract for File {
             candidates,
             requests,
             scopes,
+            written_conditions,
+            legacy_rustfmt,
+            item_attributes,
             lines: LineIndex::new(parsed.text),
         }
     }

@@ -71,9 +71,28 @@ impl Scope {
         cfg: &CfgOptions,
         visit: &mut impl FnMut(&str, TextRange),
     ) -> Result<Option<Frame<'_>>, Error> {
-        let Selection::Active(groups) = self.0.select_observing(cfg, visit)? else {
+        self.select_applying(cfg, visit, &mut |_| {})
+    }
+
+    pub fn select_applying(
+        &self,
+        cfg: &CfgOptions,
+        visit: &mut impl FnMut(&str, TextRange),
+        applied: &mut impl FnMut(TextRange),
+    ) -> Result<Option<Frame<'_>>, Error> {
+        let Selection::Active(groups) = self.0.select_applying(cfg, visit, applied)? else {
             return Ok(None);
         };
+        Self::frame(groups).map(Some)
+    }
+
+    pub fn written(&self) -> Result<Frame<'_>, Error> {
+        Self::frame(self.0.written())
+    }
+
+    fn frame<'a>(
+        groups: impl IntoIterator<Item = &'a Result<Vec<Target>, TextRange>>,
+    ) -> Result<Frame<'a>, Error> {
         let mut entries = Vec::new();
         for group in groups {
             for target in group.as_ref().map_err(|range| Error::Invalid(*range))? {
@@ -84,7 +103,7 @@ impl Scope {
                 entries.push(Entry { target, setting });
             }
         }
-        Ok(Some(Frame(entries)))
+        Ok(Frame(entries))
     }
 }
 impl Frame<'_> {
@@ -94,6 +113,13 @@ impl Frame<'_> {
             .filter(|entry| !matches!(entry.setting, Setting::Set(Level::Allow)))
             .map(|entry| entry.target.name.as_str())
     }
+    fn fulfilled(&self, range: TextRange) -> bool {
+        self.0.iter().any(|entry| {
+            entry.target.range == range
+                && matches!(&entry.setting, Setting::Expect(hit) if hit.get() == Hit::Met)
+        })
+    }
+
     /// A pending target can be reported only after all its lint inputs were covered.
     pub fn pending(&self) -> impl Iterator<Item = &Target> {
         self.0.iter().filter_map(|entry| match &entry.setting {

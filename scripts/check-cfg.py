@@ -4,7 +4,8 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from rule_controls import check, driver, edits, locations, package, require
+from edit_observations import compare_served
+from rule_controls import BINARY, check, driver, locations, package, require
 from nagz_differential import Finding
 
 CFG = """\
@@ -141,9 +142,14 @@ def main():
         initial = oracle(directory, ATTRIBUTES, ATTRIBUTE_SITES, names)
         changed = oracle(directory, CHANGED, CHANGED_SITES, names)
         check(root, CFG, names, cfg)
-        check(root, ATTRIBUTES, names, initial)
-        check(root, CHANGED, names, changed)
-        edits(root, ATTRIBUTES, CHANGED)
+        original_report = check(root, ATTRIBUTES, names, initial)
+        changed_report = check(root, CHANGED, names, changed)
+        reversed_report = check(root, ATTRIBUTES, names, initial)
+        compare_served(BINARY, root, directory / "cache", root / "main.rs",
+                       [(ATTRIBUTES, original_report), (CHANGED, changed_report),
+                        (ATTRIBUTES, reversed_report)])
+        if (root / "target").exists():
+            raise ValueError("unexpected served build output")
     print("six cfg and attribute rules match pinned driver sites, levels and served edits")
 
 

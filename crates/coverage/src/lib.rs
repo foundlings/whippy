@@ -137,6 +137,42 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::deprecated_cfg_attr",
+        status: Status::Partial {
+            gap: "Written outer cfg_attr(rustfmt, rustfmt_skip) and rustfmt::skip with supported version scopes. Inner attributes, generated conditions, external module version inheritance and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::deprecated_clippy_cfg_attr",
+        status: Status::Partial {
+            gap: "Written cargo-clippy feature atoms in cfg and cfg_attr predicates, including disabled inline items. Macro calls, conditional payload predicates, inactive external files and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duplicated_attributes",
+        status: Status::Partial {
+            gap: "Repeated active written attribute paths and flat arguments on an owner, including selected cfg_attr payloads. Documentation, derives, nested arguments, attributes split across files, generated items and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mixed_attributes_style",
+        status: Status::Partial {
+            gap: "Matching inner and outer paths on written items, including doc comments and active cfg_attr. Attributes split across module files, generated items and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::no_mangle_with_rust_abi",
+        status: Status::Partial {
+            gap: "Written free functions with bodies, implicit Rust ABI and active no_mangle or unsafe(no_mangle) attributes. Generated functions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::non_minimal_cfg",
+        status: Status::Partial {
+            gap: "Written singleton all and any, and empty all, reached through all and any in cfg predicates, even on inactive inline items. Negations, cfg_attr and macro predicates, inactive external files and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_field_names",
         status: Status::Partial {
             gap: "Written record expressions with bare identifiers, including raw names and function-local MSRV. Invoked same-file macro_rules arms cover literal field and binding names with invocation levels. Substituted names, generated lint scopes, other macro output, inherited MSRV and fixes are unchecked",
