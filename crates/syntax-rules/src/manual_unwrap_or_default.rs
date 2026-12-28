@@ -1,6 +1,6 @@
 //! Replace a direct zero fallback match with `Option::unwrap_or_default`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
@@ -81,7 +81,8 @@ fn default_fallback(expression: &ast::Expr) -> Option<Ask> {
     let ast::Expr::PathExpr(callee) = call.expr()? else {
         return None;
     };
-    let name = callee.path()?.segment()?.name_ref()?.text();
+    let name_token = callee.path()?.segment()?.name_ref()?;
+    let name = name_token.text();
     matches!(name, "default" | "new")
         .then(|| crate::pattern_sites::ask(expression, Want::StandardDefaultFallback))
 }

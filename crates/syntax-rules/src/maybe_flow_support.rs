@@ -17,7 +17,10 @@ pub(crate) fn item(node: &impl AstNode, item: StandardItem) -> Ask {
 pub(crate) fn is_variant_name(pattern: &ast::Pat, expected: &str) -> bool {
     variant_pattern_name(pattern).as_deref() == Some(expected)
         && variant_parent(pattern).is_none_or(|parent| {
-            matches!((expected, parent.as_str()), ("Some" | "None", "Option") | ("Ok" | "Err", "Result"))
+            matches!(
+                (expected, parent.as_str()),
+                ("Some" | "None", "Option") | ("Ok" | "Err", "Result")
+            )
         })
 }
 

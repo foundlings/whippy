@@ -89,8 +89,7 @@ impl Site {
         ]
         .into_iter()
         .all(|ask| holds(facts, ask))
-            || facts.answer(self.unchanged.span, self.unchanged.want)
-                != Some(&Answer::Holds(true))
+            || facts.answer(self.unchanged.span, self.unchanged.want) != Some(&Answer::Holds(true))
             || facts.answer(self.unit_result.span, self.unit_result.want)
                 != Some(&Answer::Holds(false))
         {
@@ -105,7 +104,8 @@ impl Site {
 }
 
 fn simple_some_pattern(pattern: &ast::Pat) -> bool {
-    let Some(ast::Pat::TupleStructPat(tuple)) = crate::pattern_sites::unparenthesized(pattern.clone())
+    let Some(ast::Pat::TupleStructPat(tuple)) =
+        crate::pattern_sites::unparenthesized(pattern.clone())
     else {
         return false;
     };
@@ -118,9 +118,11 @@ fn simple_some_pattern(pattern: &ast::Pat) -> bool {
     }
     match crate::pattern_sites::unparenthesized(field) {
         Some(ast::Pat::IdentPat(binding)) => {
-            binding.pat().is_none() && binding.ref_token().is_none() && binding.mut_token().is_none()
+            binding.pat().is_none()
+                && binding.ref_token().is_none()
+                && binding.mut_token().is_none()
         },
-        Some(ast::Pat::WildPat(_)) => true,
+        Some(ast::Pat::WildcardPat(_)) => true,
         _ => false,
     }
 }
