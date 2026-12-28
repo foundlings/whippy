@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub(crate) control_flow: crate::control_flow::Sites,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
@@ -159,6 +160,7 @@ impl Extract for File {
         let mut character_casts = Vec::new();
         let mut raw_hashes = Vec::new();
         let mut candidates = Vec::new();
+        let mut control_flow = crate::control_flow::Sites::default();
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
@@ -489,6 +491,7 @@ impl Extract for File {
                             overlaps.push(intervals);
                         }
                     }
+                    control_flow.observe(node, &mut candidates);
                     candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
                     candidates.extend(whippy_syntax_rules::needless_continue::check(node));
                     candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
@@ -610,6 +613,7 @@ impl Extract for File {
         candidates.extend(single_component_imports.finish());
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
+            control_flow,
             unreferenced: functions.finish(&words),
             booleans,
             lossless_casts,

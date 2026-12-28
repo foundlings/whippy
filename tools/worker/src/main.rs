@@ -46,6 +46,7 @@ mod numeric_fallback;
 mod numeric_vector;
 mod numeric_parameter;
 mod identity;
+mod identity_match;
 mod fallback_borrow;
 mod needless_borrow;
 mod needless_question_mark;

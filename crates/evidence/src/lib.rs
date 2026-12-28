@@ -151,6 +151,10 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+    /// Whether a tail expression has the unit type before coercions.
+    Unit,
+    /// Whether replacing a written match with its scrutinee preserves the type.
+    IdentityMatch,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

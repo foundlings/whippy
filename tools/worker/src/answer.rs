@@ -95,6 +95,19 @@ pub fn answer(
                 .and_then(|attr| crate::derives::resolve(sema, &attr, context.listed)),
         },
         Want::Type => expression(sema, source, ask.span, false),
+        Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
+        Want::Unit => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let ty = sema
+                .type_of_expr(&expr)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            if ty.contains_unknown() {
+                Err(Reason::UnknownType)
+            } else {
+                Ok(Answer::Holds(ty.is_unit()))
+            }
+        },
         Want::Boolean => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;

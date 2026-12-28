@@ -52,3 +52,30 @@ pub(crate) fn match_range(matching: &ast::MatchExpr) -> Option<TextRange> {
         matching.syntax().text_range().end(),
     ))
 }
+
+/// Remove plain grouping blocks without losing any executed statements.
+pub(crate) fn peel_body(mut expr: ast::Expr, allow_statement: bool) -> Option<ast::Expr> {
+    loop {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "only plain grouping expressions can be removed"
+        )]
+        match expr {
+            ast::Expr::ParenExpr(paren) => expr = paren.expr()?,
+            ast::Expr::BlockExpr(block) if block.modifier().is_none() => {
+                let body = block.stmt_list()?;
+                let mut statements = body.statements();
+                expr = match (body.tail_expr(), statements.next()) {
+                    (Some(tail), None) => tail,
+                    (None, Some(ast::Stmt::ExprStmt(statement)))
+                        if allow_statement && statements.next().is_none() =>
+                    {
+                        statement.expr()?
+                    },
+                    _ => return Some(ast::Expr::BlockExpr(block)),
+                };
+            },
+            _ => return Some(expr),
+        }
+    }
+}

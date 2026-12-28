@@ -705,14 +705,16 @@ fn resolved_candidates(
     let Ok(relative) = path.strip_prefix(root) else {
         return Vec::new();
     };
-    let Some(facts) = observations.get(relative) else {
-        return Vec::new();
+    let file = &item.source.facts;
+    let available = observations.get(relative);
+    let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
+    let Some(facts) = available else {
+        return candidates;
     };
     let target = match item.visit.target.mode {
         whippy_targets::Mode::Normal => whippy_method_rules::Target::Normal,
         whippy_targets::Mode::Test => whippy_method_rules::Target::Test,
     };
-    let file = &item.source.facts;
     let invoked = match item.visit.target.mode {
         whippy_targets::Mode::Normal if item.visit.target.target.is_custom_build() => {
             whippy_invocation_rules::Target::BuildScript
@@ -760,7 +762,8 @@ fn resolved_candidates(
             .expansion(invocation.ask(true).span)
             .is_some_and(|expansion| !expansion.unexpanded.is_empty())
     });
-    file.requests
+    let resolved: Vec<_> = file
+        .requests
         .iter()
         .filter_map(|request| request.check(facts, settings, target))
         .chain(
@@ -1066,5 +1069,7 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|site| site.check(facts)),
         )
-        .collect()
+        .collect();
+    candidates.extend(resolved);
+    candidates
 }

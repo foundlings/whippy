@@ -10,6 +10,7 @@ mod profile;
 mod lint_flags;
 mod policy;
 mod source_policy;
+mod control_flow;
 mod source_questions;
 mod source_emission;
 mod held_types;

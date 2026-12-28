@@ -209,6 +209,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::collapsible_match",
+        status: Status::Partial {
+            gap: "Nested written wildcard matches and if-let expressions with the same fallback and an unused outer binding. Longer matches, guards, reference transformations and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
             gap: "Source only; macro arguments and definitions are not checked",
@@ -410,6 +416,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ineffective_bit_mask",
         status: Status::Partial {
             gap: "Ordered comparisons with fixed-width unsigned OR and XOR masks and known thresholds. Signed values, pointer widths, expanded code and suggestions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::if_same_then_else",
+        status: Status::Partial {
+            gap: "Adjacent written if branches with identical tokens apart from comments and whitespace. Let conditions, resolved equivalence, generated branches and secondary locations are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ifs_same_cond",
+        status: Status::Partial {
+            gap: "Repeated direct conditions made of paths, literals and simple operators. Calls, overloaded operator effects, generated conditions and companion locations are unchecked",
         },
     },
     Lint {
@@ -719,6 +737,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::never_loop",
+        status: Status::Partial {
+            gap: "Written loop, while and for bodies with supported explicit control transfers. Opaque macros, complex label flow, inferred divergence and iterator reductions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_match",
+        status: Status::Partial {
+            gap: "Written matches and if-let chains that reconstruct their input with the same resolved type. Guards, compound pattern reconstruction, generated matches and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_return",
         status: Status::Partial {
             gap: "Written terminal returns in functions, closures and async blocks, including if branches and match arms. Borrow-sensitive operands, unit transfers in matches with unproven arm types, attributed returns, labeled blocks, expansions and fixes are unchecked",
@@ -980,6 +1010,24 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_component_path_imports",
         status: Status::Partial {
             gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::semicolon_if_nothing_returned",
+        status: Status::Partial {
+            gap: "Multiline written blocks with a tail proven to have unit type. Tails ending in a closing brace, unresolved types, generated blocks and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_match",
+        status: Status::Partial {
+            gap: "Two written unguarded arms with an empty fallback and a wildcard or proven standard complementary pattern. Other product patterns, expanded matches and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_match_else",
+        status: Status::Partial {
+            gap: "Two written unguarded arms with a multi-statement fallback or an empty comment-bearing block. Other exhaustive patterns, expanded matches and fixes are unchecked",
         },
     },
     Lint {
