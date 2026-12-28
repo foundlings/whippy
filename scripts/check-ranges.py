@@ -92,10 +92,11 @@ def main():
                           if site.lint == "clippy::manual_range_patterns" and site.line == 6
                           or site.lint == "clippy::reversed_empty_ranges" and site.line == 29)
         require("pinned Clippy findings after edits", pinned - removed, locations(changed_expected))
-        for clippy in (False, True):
-            check(root, SOURCE, NAMES, expected, clippy=clippy)
-            check(root, changed, NAMES, changed_expected, clippy=clippy)
-        edits(root, SOURCE, changed)
+        cold = check(root, SOURCE, NAMES, expected)
+        edited = check(root, changed, NAMES, changed_expected)
+        check(root, SOURCE, NAMES, expected, clippy=True)
+        check(root, changed, NAMES, changed_expected, clippy=True)
+        edits(root, (SOURCE, cold), (changed, edited))
         print(f"range controls matched {sum(pinned.values())} sites and agreed after edits")
 
 

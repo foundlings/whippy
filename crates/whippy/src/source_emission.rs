@@ -757,6 +757,8 @@ fn resolved_candidates(
                 .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
         )
         .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
+        .chain(file.reversed_ranges.iter().filter_map(|site| site.check(facts)))
+        .chain(file.range_offsets.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.masks
                 .iter()

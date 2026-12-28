@@ -71,6 +71,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::almost_complete_range",
+        status: Status::Partial {
+            gap: "Written exclusive ASCII character and byte ranges in expressions and patterns. Escaped or constant endpoints, expansion, MSRV settings and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
             gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
@@ -134,6 +140,24 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::default_numeric_fallback",
         status: Status::Partial {
             gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments to free functions and methods with ordinary receivers. Includes discarded single-field generic struct and qualified enum constructors, inferred literal results of unused synchronous closures and integer literal matches ending in a wildcard. The Clippy profile also checks unsuffixed i32 and f64 results of direct synchronous closures in unannotated bindings with explicit outputs or later constraints. Flat standard vec lists of unsuffixed integer or float literals are checked in isolated unused untyped bindings. Other inference origins, other patterns, generated literals, other macro inputs, and custom targets remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_range_patterns",
+        status: Status::Partial {
+            gap: "Written alternatives of integer literals and bounded literal ranges with a contiguous union. Macros, named constants, open ends and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::range_minus_one",
+        status: Status::Partial {
+            gap: "Written inclusive ranges ending in subtraction by a literal one, consumed directly by for loops, selected range methods or builtin indexing. Arbitrary call arguments, expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::range_plus_one",
+        status: Status::Partial {
+            gap: "Written exclusive ranges ending in addition by a literal one, consumed directly by for loops, selected range methods or builtin indexing. Arbitrary call arguments, expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -251,6 +275,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::reversed_empty_ranges",
+        status: Status::Partial {
+            gap: "Written integer ranges with literal or selected proven constant bounds, including builtin slicing and equal exclusive bounds in direct for loops. Other constants, escaped bytes, generated ranges and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::self_named_module_files",
         status: Status::Partial {
             gap: "Conventional external .rs files with child modules in selected Cargo targets, including test targets. Roots, explicit path override files, inline modules, mod.rs, leaves and generated sources are excluded",
@@ -314,6 +344,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_closure_for_method_calls",
         status: Status::Partial {
             gap: "Written single-parameter call arguments forwarding to safe nullary methods with unchanged by-value, shared or mutable receiver types. Stored closures, non-nullary calls, explicitly typed or lifetime-bound receivers, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_element_loop",
+        status: Status::Partial {
+            gap: "Nonempty written loops over explicitly listed singleton arrays, references to them or direct iterator methods. Complex loop control flow, generated singleton collections and fixes remain unchecked",
         },
     },
     Lint {

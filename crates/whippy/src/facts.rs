@@ -35,6 +35,8 @@ pub struct File {
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
+    pub reversed_ranges: Vec<whippy_syntax_rules::reversed_empty_ranges::Range>,
+    pub range_offsets: Vec<whippy_syntax_rules::range_offset::RangeOffset>,
     pub overlaps: Vec<whippy_syntax_rules::match_overlapping_arm::Intervals>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub masks: Vec<whippy_resolved_rules::bit_mask::Comparison>,
@@ -85,6 +87,8 @@ impl Extract for File {
         let mut updates = Vec::new();
         let mut records = Vec::new();
         let mut matches = Vec::new();
+        let mut reversed_ranges = Vec::new();
+        let mut range_offsets = Vec::new();
         let mut overlaps = Vec::new();
         let mut masks = Vec::new();
         let mut computing = Vec::new();
@@ -186,6 +190,28 @@ impl Extract for File {
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    candidates.extend(whippy_syntax_rules::almost_complete_range::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_range_patterns::check(node));
+                    candidates.extend(whippy_syntax_rules::single_element_loop::check(node));
+                    if ast::RangeExpr::can_cast(node.kind()) {
+                        if let Some(site) = whippy_syntax_rules::reversed_empty_ranges::Range::lower(node) {
+                            if site.asks().next().is_none() {
+                                candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                            } else {
+                                reversed_ranges.push(site);
+                            }
+                        }
+                        for site in whippy_syntax_rules::range_plus_one::lower(node)
+                            .into_iter()
+                            .chain(whippy_syntax_rules::range_minus_one::lower(node))
+                        {
+                            if site.asks().next().is_none() {
+                                candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                            } else {
+                                range_offsets.push(site);
+                            }
+                        }
+                    }
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
                     candidates.extend(as_conversions::check(node));
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
@@ -262,6 +288,8 @@ impl Extract for File {
             updates,
             records,
             matches,
+            reversed_ranges,
+            range_offsets,
             overlaps,
             masks,
             computing,

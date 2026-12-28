@@ -377,6 +377,18 @@ impl<'a> Active<'a> {
                     })
                     .flat_map(whippy_syntax_rules::match_overlapping_arm::Intervals::asks),
             )
+            .chain(
+                file.reversed_ranges
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::reversed_empty_ranges::LINT))
+                    .flat_map(whippy_syntax_rules::reversed_empty_ranges::Range::asks),
+            )
+            .chain(
+                file.range_offsets
+                    .iter()
+                    .filter(|site| self.enabled(site.range, site.lint()))
+                    .flat_map(whippy_syntax_rules::range_offset::RangeOffset::asks),
+            )
             .chain(wildcards)
             .chain(
                 file.records

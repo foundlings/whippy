@@ -41,3 +41,13 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod almost_complete_range;
+pub mod manual_range_patterns;
+mod range_literals;
+pub mod single_element_loop;
+mod range_context;
+pub mod range_offset;
+pub mod range_minus_one;
+pub mod range_plus_one;
+pub mod reversed_empty_ranges;
