@@ -1,0 +1,77 @@
+"""Compare original, generated Rust controls with a separate locked Whippy scan."""
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from edit_observations import compare_served
+from nagz_differential import Finding, parse_whippy, require
+
+BINARY = Path("target/release/whippy").resolve()
+
+
+def package(directory):
+    root = directory / "sample"
+    root.mkdir()
+    (root / "Cargo.toml").write_text(
+        '[workspace]\n[package]\nname="control"\nversion="0.1.0"\nedition="2024"\n'
+        '[[bin]]\nname="control"\npath="main.rs"\ntest=false\n')
+    (root / "Cargo.lock").write_text('version = 4\n[[package]]\nname="control"\nversion="0.1.0"\n')
+    return root
+
+
+def driver(directory, text, names):
+    source = directory / "main.rs"
+    source.write_text(text)
+    process = subprocess.run(
+        ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
+         "--out-dir", directory, source], timeout=180, capture_output=True,
+        env=dict(os.environ, CLIPPY_CONF_DIR=str(directory)))
+    findings = Counter()
+    for message in map(json.loads, process.stderr.splitlines()):
+        code = message["code"]
+        if code and code["code"] in names:
+            primary, = (s for s in message["spans"] if s["is_primary"])
+            if Path(primary["file_name"]) != source:
+                raise ValueError(primary)
+            site = Finding(code["code"], "main.rs", primary["line_start"],
+                           primary["column_start"], message["level"])
+            findings[(site, message["message"])] += 1
+        elif message["level"] == "error" and not message["message"].startswith("aborting due to "):
+            raise ValueError(message)
+    if process.returncode != int(any(s.level == "error" for s, _ in findings)):
+        raise ValueError(("driver status", process.returncode))
+    return findings
+
+
+def locations(messages):
+    counts = Counter()
+    for (site, _), count in messages.items():
+        counts[site] += count
+    return counts
+
+
+def check(root, text, names, expected, *, messages=False):
+    (root / "main.rs").write_text(text)
+    process = subprocess.run(
+        [BINARY, root, "--message-format=json"], capture_output=True, timeout=180,
+        env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
+    findings = parse_whippy(process.returncode, process.stdout)
+    actual = Counter({s: count for s, count in findings.items() if s.lint in names})
+    require("primary locations and levels", locations(expected), actual)
+    report = json.loads(process.stdout)
+    if messages:
+        observed = Counter((Finding(d["code"], d["path"], d["line"], d["column"], d["severity"]),
+                            d["message"]) for d in report["diagnostics"] if d["code"] in names)
+        require("messages", expected, observed)
+    if (root / "target").exists():
+        raise ValueError("unexpected build output")
+    return report
+
+
+def edits(root, original, changed):
+    compare_served(BINARY, root, root.parent / "cache", root / "main.rs",
+                   [original, changed, original])
+    if (root / "target").exists():
+        raise ValueError("unexpected served build output")
