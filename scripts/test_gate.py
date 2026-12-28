@@ -13,7 +13,7 @@ SAVED = [
 ]
 FORMAT = "cargo fmt --all --check"
 CLIPPY = "cargo clippy --locked --workspace --all-targets -- -D warnings"
-TEST = "cargo test --locked --release --workspace --lib --bins --tests -- --test-threads=4"
+TEST = "cargo test --locked --release --workspace --tests -- --test-threads=4"
 STUB = """#!/bin/sh
 set -eu
 test "$CARGO_NET_OFFLINE" = true
@@ -47,6 +47,8 @@ class DeveloperGate(unittest.TestCase):
 
     def test_focused_commands_are_independent(self):
         self.assertEqual(self.commands("--test"), [TEST])
+        self.assertEqual(self.commands("--test", "whippy"),
+                         [TEST.replace("--workspace", "-p whippy")])
         self.assertEqual(self.commands("--test", "whippy-levels"),
                          [TEST.replace("--workspace", "-p whippy-levels")])
         self.assertEqual(self.commands("--clippy"), [CLIPPY])
