@@ -7,6 +7,7 @@ use crate::diagnostic::Position;
 
 pub struct File {
     pub(crate) control_flow: crate::control_flow::Sites,
+    pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
@@ -191,6 +192,7 @@ impl Extract for File {
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
         let mut control_flow = crate::control_flow::Sites::default();
+        let mut flow_checks = crate::flow_checks::Sites::default();
         let mut naming = crate::naming::Naming::default();
         let mut ownership = Vec::new();
         let mut attribute_candidates = Vec::new();
@@ -571,6 +573,7 @@ impl Extract for File {
                         }
                     }
                     control_flow.observe(node, &mut candidates);
+                    flow_checks.observe(node, &mut candidates);
                     candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
                     if let Some(binary) = ast::BinExpr::cast(node.clone())
                         && matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
@@ -714,6 +717,7 @@ impl Extract for File {
         naming.finish(&mut candidates);
         Self {
             control_flow,
+            flow_checks,
             matching,
             unreferenced: functions.finish(&words),
             booleans,

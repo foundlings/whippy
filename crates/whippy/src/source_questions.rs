@@ -673,6 +673,7 @@ impl<'a> Active<'a> {
                 .map(whippy_resolved_rules::trait_impl::Site::ask),
         );
         questions.extend(file.control_flow.asks(self, every));
+        questions.extend(file.flow_checks.asks(self, every));
         questions.extend(
             file.operators
                 .iter()

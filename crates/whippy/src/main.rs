@@ -21,6 +21,7 @@ mod lint_flags;
 mod policy;
 mod source_policy;
 mod control_flow;
+mod flow_checks;
 mod source_questions;
 mod trait_impls;
 mod source_emission;

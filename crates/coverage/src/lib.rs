@@ -35,6 +35,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "for_loops_over_fallibles",
+        status: Status::Partial {
+            gap: "Direct for-loop iterable expressions with resolved standard Option or Result types, including one reference layer. Generic IntoIterator forwarding, aliases unresolved by the worker, expanded loops and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "irrefutable_let_patterns",
+        status: Status::Partial {
+            gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {
             gap: "Reached cfg and cfg_attr names and Cargo feature values. Other values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
@@ -44,6 +56,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "unfulfilled_lint_expectations",
         status: Status::Partial {
             gap: "Direct unused_variables on proven single-parameter identity functions, too_many_arguments on known functions and needless_pass_by_value on plain async functions without nested functions or macro calls. Generated items and other targets remain unchecked",
+        },
+    },
+    Lint {
+        name: "unreachable_code",
+        status: Status::Partial {
+            gap: "The first following statement in a directly terminated written block after return, break, continue or a direct diverging macro. Conditional exits, async or await desugaring, generated control flow and fixes remain unchecked",
         },
     },
     Lint {
@@ -59,9 +77,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "unused_comparisons",
+        status: Status::Partial {
+            gap: "Written comparisons of a known primitive unsigned integer with literal zero for the always-true or always-false minimum boundary. Signed extrema, other widths and limits, general constants, overloaded operators, expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unused_imports",
         status: Status::Partial {
             gap: "Only resolved private data and function imports absent by spelling in a direct file without external modules. Traits, aliases, globs, expansion and cfg-specific uses remain unchecked",
+        },
+    },
+    Lint {
+        name: "unused_mut",
+        status: Status::Partial {
+            gap: "Simple directly written local bindings with no visible assignment, mutable borrow or method use in their enclosing block. Shadowing, nested binding resolution, closure captures, macro expansion and indirect mutation remain unchecked",
         },
     },
     Lint {

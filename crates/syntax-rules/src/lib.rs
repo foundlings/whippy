@@ -334,3 +334,9 @@ pub mod new_ret_no_self;
 pub mod new_without_default;
 pub mod self_named_constructors;
 pub mod wrong_self_convention;
+
+pub mod unreachable_code;
+pub mod unused_mut;
+pub mod irrefutable_let_patterns;
+pub mod unused_comparisons;
+pub mod for_loops_over_fallibles;

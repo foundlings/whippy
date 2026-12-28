@@ -27,8 +27,15 @@ fn negatives(x: u8, maybe: Option<u8>, values: Vec<u8>) {
 }
 #[allow(unused_mut)] fn allowed() { let mut value = 1; let _ = value; }
 #[deny(unused_mut)] fn denied() { let mut value = 1; let _ = value; }
+#[allow(unreachable_code)] fn allowed_unreachable() { return; let _ = (); }
+#[deny(unreachable_code)] fn denied_unreachable() { return; let _ = (); }
+#[allow(irrefutable_let_patterns)] fn allowed_pattern(value: u8) { if let bound = value { let _ = bound; } }
+#[deny(irrefutable_let_patterns)] fn denied_pattern(value: u8) { if let bound = value { let _ = bound; } }
+#[allow(unused_comparisons)] fn allowed_comparison(value: u8) { let _ = value >= 0; }
+#[deny(unused_comparisons)] fn denied_comparison(value: u8) { let _ = value >= 0; }
+#[allow(for_loops_over_fallibles)] fn allowed_loop(value: Option<u8>) { for item in value { let _ = item; } }
+#[deny(for_loops_over_fallibles)] fn denied_loop(value: Option<u8>) { for item in value { let _ = item; } }
 fn main() {}
-'''
 
 
 def driver(directory, text, command):
@@ -56,7 +63,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as temp:
     directory = Path(temp).resolve()
     changed = SOURCE.replace("    return;\n    let _after_exit = ();", "    let _after_exit = ();")
     changed = changed.replace("let mut value = 1; let _ = value;", "let value = 1; let _ = value;", 1)
-    changed = changed.replace("if let bound = value", "if false && let bound = value")
+    changed = changed.replace("fn irrefutable(value: u8) { if let bound = value { let _ = bound; } }", "fn irrefutable(value: u8) { let _ = value; }")
     changed = changed.replace("value >= 0", "value < 10")
     changed = changed.replace("for value in maybe", "if let Some(value) = maybe")
     controls = []
