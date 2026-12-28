@@ -36,6 +36,10 @@ fn active() {
     loop { touch(); break; }
 }
 fn main() {}
+fn balanced(a: bool, b: bool, c: bool) {
+    if a { (if b { touch(); } else { touch(); }) }
+    else { if c { touch(); } else { touch(); } }
+}
 """
 
 SITES = {
