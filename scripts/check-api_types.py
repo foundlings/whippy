@@ -114,6 +114,11 @@ trait Slots: Sized {
     const OPTIONAL: Option<Cell<Self>>;
 }
 fn unused<T, U: Default, V: Default>() where T: Default { unimplemented!() }
+trait Records {
+    type Wrapper<T>;
+    const PROJECTED: Self::Wrapper<Cell<u32>>;
+    const DIRECT: Cell<Self::Wrapper<u32>>;
+}
 fn main() {}
 '''
     guard_names = ['clippy::declare_interior_mutable_const', 'clippy::extra_unused_type_parameters']
