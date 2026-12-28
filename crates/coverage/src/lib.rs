@@ -323,6 +323,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::empty_enum_variants_with_brackets",
+        status: Status::Partial {
+            gap: "Written empty record and non-public tuple variants with no known bare use. Aliased or expanded constructor values and effective visibility are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::empty_line_after_doc_comments",
         status: Status::Partial {
             gap: "Outer line and block doc comments on written items with blank lines outside comments. Generated comments and edits are unchecked",
@@ -338,6 +344,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::empty_loop",
         status: Status::Partial {
             gap: "Direct empty loop expressions including labels and bodies containing only comments or semicolons. Generated loops, configuration-dependent emptiness and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::empty_structs_with_brackets",
+        status: Status::Partial {
+            gap: "Written tuple and record structs with empty field lists. Expanded declarations, conditional fields and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::enum_variant_names",
+        status: Status::Partial {
+            gap: "Written non-public enums with at least three variants. Conditional variants, configured thresholds, effective reachability and generated names are unchecked",
         },
     },
     Lint {
@@ -398,6 +416,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::inconsistent_digit_grouping",
         status: Status::Partial {
             gap: "Written decimal integer and fractional groups. Exponent groups, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inconsistent_struct_constructor",
+        status: Status::Partial {
+            gap: "Reordered shorthand fields of inline local struct definitions and direct parent imports. Other paths, expanded fields and explicit initializer mode are unchecked",
         },
     },
     Lint {
@@ -608,6 +632,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::module_inception",
         status: Status::Partial {
             gap: "Written declarations directly inside a same-named inline module. Implicit parents of external files, configured private-module exemptions, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::module_name_repetitions",
+        status: Status::Partial {
+            gap: "Written public children and simple reexports of public inline modules. External module files, grouped imports and non-default configuration are unchecked",
         },
     },
     Lint {
@@ -977,6 +1007,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::similar_names",
+        status: Status::Partial {
+            gap: "Written function parameters, local bindings and match patterns with lexical scopes. Macro output and some conditional bindings are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::single_component_path_imports",
         status: Status::Partial {
             gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",
@@ -1049,6 +1085,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_wraps",
+        status: Status::Partial {
+            gap: "Private free and inherent functions with written success wrappers in their tail expressions. Early returns, inferred types, aliases, macros and effective reachability are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unneeded_field_pattern",
         status: Status::Partial {
             gap: "Written record fields with a direct wildcard, including an existing rest. Parenthesized wildcards, conditional fields, expansion and fixes are unchecked",
@@ -1088,6 +1130,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unwrap_used",
         status: Status::Partial {
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
+        },
+    },
+    Lint {
+        name: "clippy::upper_case_acronyms",
+        status: Status::Partial {
+            gap: "Written non-public type names and enum variants at the default acronym threshold. Aggressive mode, generated names and effective reachability are unchecked",
         },
     },
     Lint {

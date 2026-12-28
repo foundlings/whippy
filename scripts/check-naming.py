@@ -41,8 +41,8 @@ fn denied() -> Result<u8, ()> { Ok(9) }
 enum Denied { Empty {}, Full(u8) }
 fn main() {}
 """
-EDITED = SOURCE.replace("let pasket", "let ticket").replace(
-    "{ west, east }", "{ east, west }").replace("Empty {}", "Empty")
+EDITED = SOURCE.replace("pasket", "ticket").replace(
+    "{ west, east }", "{ east, west }").replace("struct Empty {}", "struct Empty;").replace("Empty {}", "Empty")
 
 
 def expected(source):
