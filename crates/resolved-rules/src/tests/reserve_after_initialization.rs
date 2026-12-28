@@ -7,7 +7,7 @@ fn site(body: &str) -> Option<crate::vector::Site> {
         .tree()
         .syntax()
         .descendants()
-        .find_map(|node| crate::vector::initializations(&node).find_map(super::lower))
+        .find_map(|node| crate::vector::initializations(&node).find_map(|init| super::lower(&init)))
 }
 
 #[test]
