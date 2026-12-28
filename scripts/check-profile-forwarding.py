@@ -14,3 +14,8 @@ for diagnostic in report["diagnostics"]:
     if diagnostic["code"] == lint and any(diagnostic.get(key) for key in
                                           ("fix", "fixes", "suggestions", "edits")):
         raise ValueError(("unexpected forwarding rewrite", diagnostic))
+
+regions = Path("corpus/typed/forwarding_regions.rs")
+elided = Counter([(lint, 12, 19, "warning")])
+mixed = Counter([(lint, 13, 26, "warning"), (lint, 15, 25, "error")])
+compare_profiles(regions, (lint,), elided, elided + mixed)
