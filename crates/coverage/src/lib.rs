@@ -805,7 +805,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::for_kv_map",
         status: Status::Partial {
-            gap: "Direct two-binding loops over borrowed standard HashMap or BTreeMap values, including iter() and iter_mut(), when one binding is unused. Complex patterns, other iteration shapes, generated loops and fixes are unchecked",
+            gap: "Direct two-binding loops over borrowed standard HashMap or BTreeMap values, including iter() and iter_mut(), with a wildcard or unused underscore binding. Written macro arguments count as uses. Shadowing, further macro expansion, complex patterns, other iteration shapes, generated loops and fixes are unchecked",
         },
     },
     Lint {
