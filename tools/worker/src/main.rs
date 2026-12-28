@@ -16,6 +16,7 @@ mod same_arms;
 mod wildcard;
 mod definition;
 mod forwarding;
+mod static_fallback;
 mod method_forwarding;
 mod enum_cast;
 mod derives;

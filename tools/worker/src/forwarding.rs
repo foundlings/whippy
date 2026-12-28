@@ -59,7 +59,7 @@ fn written_callable(sema: &Sema<'_>, definition: PathResolution<'_>) -> Result<b
     Ok(false)
 }
 
-fn stable_type<'db>(sema: &Sema<'db>, ty: &Type<'db>) -> bool {
+pub(crate) fn stable_type<'db>(sema: &Sema<'db>, ty: &Type<'db>) -> bool {
     if ty.contains_unknown() || !ty.generic_params(sema.db).is_empty() {
         return false;
     }
@@ -213,7 +213,15 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let generic_item = reduction && output.original.as_type_param(sema.db).is_some();
     if output.has_adjustment()
         || output.original.is_never()
-        || (!generic_item && !stable_type(sema, &output.original))
+        || (!generic_item
+            && !stable_type(sema, &output.original)
+            && !(call
+                .arg_list()
+                .ok_or(Reason::NoNode)?
+                .args()
+                .next()
+                .is_none()
+                && crate::static_fallback::proven(sema, &closure, definition, &output.original)?))
     {
         return Ok(Answer::Holds(false));
     }
