@@ -38,18 +38,6 @@ fn core_signed_item(sema: &Sema<'_>, item: AssocItem) -> bool {
     false
 }
 
-fn core_inherent_item(sema: &Sema<'_>, item: AssocItem) -> bool {
-    if let AssocItemContainer::Impl(owner) = item.container(sema.db) {
-        let krate = owner.module(sema.db).krate(sema.db);
-        return krate.is_builtin(sema.db)
-            && krate
-                .display_name(sema.db)
-                .is_some_and(|name| name.canonical_name().as_str() == "core")
-            && owner.trait_(sema.db).is_none();
-    }
-    false
-}
-
 fn core_operator(sema: &Sema<'_>, function: ra_ap_hir::Function) -> bool {
     let Some(item) = function.as_assoc_item(sema.db) else {
         return false;
@@ -144,33 +132,48 @@ fn core_power(sema: &Sema<'_>, method: &ast::MethodCallExpr) -> Result<Option<Si
     Ok(Some(Sign::MayBeNegative))
 }
 
-fn checked_power_result(
+fn extracted_sign(
     sema: &Sema<'_>,
     method: &ast::MethodCallExpr,
+    depth: u8,
 ) -> Result<Option<Sign>, Reason> {
+    use whippy_evidence::{Definition, Origin, Owner};
+
     if method
         .name_ref()
         .is_none_or(|name| !matches!(name.text(), "unwrap" | "expect"))
     {
         return Ok(None);
     }
-    let function = sema.resolve_method_call(method).ok_or(Reason::Unresolved)?;
-    if !core_inherent_item(
-        sema,
-        function.as_assoc_item(sema.db).ok_or(Reason::Unresolved)?,
-    ) {
-        return Ok(None);
-    }
-    let Some(Expr::MethodCallExpr(power)) = method.receiver() else {
-        return Ok(None);
+    let Some(remaining) = depth.checked_sub(1) else {
+        return Ok(Some(Sign::Unsupported));
     };
-    if power
-        .name_ref()
-        .is_none_or(|name| name.text() != "checked_pow")
+    let definition = crate::definition::method(sema, method).ok_or(Reason::Unresolved)?;
+    if !matches!(definition, Definition::Method {
+        owner: Owner::Inherent { origin: Origin::Builtin, path }, ..
+    } if matches!(path.as_str(), "option::Option" | "result::Result"))
     {
-        return Ok(None);
+        return Ok(Some(Sign::Unsupported));
     }
-    core_power(sema, &power)
+    let receiver = ungroup(method.receiver().ok_or(Reason::NoNode)?)?;
+    if let Expr::MethodCallExpr(inner) = receiver {
+        if inner
+            .name_ref()
+            .is_some_and(|name| name.text() == "checked_pow")
+        {
+            return core_power(sema, &inner);
+        }
+        return extracted_sign(sema, &inner, remaining);
+    }
+    if let Expr::PathExpr(path) = receiver
+        && matches!(
+            sema.resolve_path(&path.path().ok_or(Reason::NoNode)?),
+            Some(PathResolution::Local(_))
+        )
+    {
+        return Ok(Some(Sign::MayBeNegative));
+    }
+    Ok(Some(Sign::Unsupported))
 }
 
 fn literal_sign(literal: &ast::Literal, negated: bool) -> Result<Sign, Reason> {
@@ -235,7 +238,7 @@ fn signed(sema: &Sema<'_>, expr: Expr, depth: u8) -> Result<Sign, Reason> {
         return primitive_arithmetic(sema, binary, remaining);
     }
     if let Expr::MethodCallExpr(method) = &expr
-        && let Some(sign) = checked_power_result(sema, method)?
+        && let Some(sign) = extracted_sign(sema, method, remaining)?
     {
         return Ok(sign);
     }

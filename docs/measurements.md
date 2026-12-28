@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 715 | 26 | 0 |
+| `python3 scripts/compare-ui.py` | 716 | 25 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (mutable union projections) | 4 | 0 | 0 |
@@ -26,6 +26,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-enum-casts.py` | 8 | 0 | 0 |
 | `python3 scripts/check-equal.py` (primitive path operands) | 16 | 0 | 0 |
 | `python3 scripts/check-cast-widths.py` (direct casts) | 23 | 0 | 0 |
+| `python3 scripts/check-sign-loss.py` (standard extraction chains) | 4 | 0 | 0 |
 | `python3 scripts/check-sign-loss.py` | 11 | 0 | 0 |
 | `python3 scripts/check-bounds.py` (array sites and level controls) | 14 | 0 | 0 |
 | `python3 scripts/check-lifetimes.py` | 9 | 0 | 0 |
@@ -96,7 +97,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 715 occurrences at 712 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 716 occurrences at 713 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
@@ -226,6 +227,8 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on checkou
 Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binaries available. Each fixture checks a warm semantic hit, then compares the edited report with a cache-disabled scan. The script changes a scratch copy of the worker, an environment variable, the workspace member pattern, an implicit binary target and a dependency source in separate workspaces. The glob control requires a repeated locked, host-filtered Cargo metadata call. Membership grew from one to two packages, the implicit target increased units from two to four, and the dependency edit removed the unwrap finding.
 
 ### Local callable boundaries
+
+In `extracted_sign.rs`, Clippy also flags two custom methods returning positive values. Whippy requires standard Option or Result methods throughout the chain.
 
 In `forwarding_reduce.rs`, Clippy also flags a custom consumer outside the Iterator comparison. Swapped arguments and transformed results stay quiet.
 
