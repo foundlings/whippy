@@ -4,7 +4,7 @@ use ra_ap_syntax::{AstNode, Edition, SourceFile};
 #[test]
 fn matching_option_bindings_only() {
     let source = SourceFile::parse(
-        "fn f(xs: &[Option<u8>]) { xs.iter().filter(|x| x.is_some()).map(|x| x.unwrap()); xs.iter().filter(|x| x.is_some()).map(|y| y.unwrap()); }",
+        "fn maybe(x: i32) -> Option<i32> { Some(x) } fn other(x: i32) -> Option<i32> { Some(x) } fn f(xs: &[i32]) { xs.iter().filter(|x| maybe(**x).is_some()).map(|x| maybe(*x).unwrap()); xs.iter().filter(|x| maybe(**x).is_some()).map(|y| maybe(*y).unwrap()); xs.iter().filter(|x| maybe(**x).is_some()).map(|x| other(*x).unwrap()); }",
         Edition::Edition2024,
     );
     let sites: Vec<_> = source
