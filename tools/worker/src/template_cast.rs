@@ -85,7 +85,7 @@ pub fn of(
     }
     let target = sema.type_of_expr(&cast.clone().into())?.original;
     let sign_loss = if target.as_builtin().is_some_and(|ty| ty.is_uint()) {
-        crate::cast_sign::risk(sema, operand, builtin)
+        crate::cast_sign::risk(sema, operand, builtin, whippy_evidence::CastModel::Values)
     } else {
         Ok(false)
     };

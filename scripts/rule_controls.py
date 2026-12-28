@@ -79,8 +79,8 @@ def check(root, text, names, expected, *, messages=False, clippy=False):
     return report
 
 
-def edits(root, original, changed):
+def edits(root, original, changed, *, clippy=False):
     compare_served(BINARY, root, root.parent / "cache", root / "main.rs",
-                   [original, changed, original])
+                   [original, changed, original], clippy=clippy)
     if (root / "target").exists():
         raise ValueError("unexpected served build output")
