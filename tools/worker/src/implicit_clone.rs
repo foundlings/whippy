@@ -1,6 +1,6 @@
 use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, LangItem, ModuleDef, Trait, Type};
 use ra_ap_syntax::{SourceFile, ast};
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, CloneEffect, Reason, Span};
 
 use crate::{
     definition,
@@ -53,7 +53,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let call = extraction::call(source, span)?;
     let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
     let Some(conversion) = conversion(sema, function) else {
-        return Ok(Answer::Holds(false));
+        return Ok(Answer::CloneEffect(CloneEffect::Neither));
     };
     let receiver = call.receiver().ok_or(Reason::NoNode)?;
     let input = sema
@@ -64,6 +64,12 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         .type_of_expr(&ast::Expr::MethodCallExpr(call))
         .ok_or(Reason::UnknownType)?
         .original;
+    // The specific diagnostic takes precedence even when its level is allow.
+    if conversion == Conversion::Owned
+        && builtin_type(sema, &output).as_deref() == Some("borrow::Cow")
+    {
+        return Ok(Answer::CloneEffect(CloneEffect::ClonesCow));
+    }
     let implementation = input.strip_references();
     let clone_trait = Trait::lang(
         sema.db,
@@ -75,5 +81,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         && implementation.as_adt().is_some()
         && output == implementation
         && clone_trait.is_some_and(|clone_trait| output.impls_trait(sema.db, clone_trait, &[]));
-    Ok(Answer::Holds(holds))
+    Ok(Answer::CloneEffect(if holds {
+        CloneEffect::ImplicitClone
+    } else {
+        CloneEffect::Neither
+    }))
 }

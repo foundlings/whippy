@@ -2,9 +2,9 @@ use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasArgList},
 };
-use whippy_evidence::Want;
+use whippy_evidence::CloneEffect;
 use whippy_levels::{Level, Lint};
-use crate::ownership_site::{Site, grouped};
+use crate::ownership_site::Site;
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::implicit_clone",
@@ -27,11 +27,10 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         "to_os_string" => "implicitly cloning the receiver by calling `to_os_string`",
         _ => return None,
     };
-    Some(Site::new(
+    Some(Site::conversion(
         node,
-        &grouped(node),
         &LINT,
-        Want::ImplicitClone,
+        CloneEffect::ImplicitClone,
         message,
     ))
 }

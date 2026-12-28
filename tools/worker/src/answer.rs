@@ -148,7 +148,7 @@ pub fn answer(
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Clippy)
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
-        Want::ImplicitClone => crate::implicit_clone::of(sema, source, ask.span),
+        Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
         Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
         Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),

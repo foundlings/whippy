@@ -14,7 +14,8 @@ a token, query or configuration to a single group.
 - [x] Verify overlapping integer patterns across match arms and the disjoint edit using `python3 scripts/check-arm-values.py`.
 - [x] Verify test and constant exemptions independently for indexing, bounds and string slices with `python3 scripts/check-index-context.py`.
 - [x] Check default-level differences on written attributes, scope and constant operations with `python3 scripts/check-decision-guards.py`. Retain prior sites on the [broad scan](clippy-scan.md).
-- [x] Review all 186 rules at `4b484199` against [upstream decisions](implementation-references.md). Keep compiler-only inputs visible in each rule’s scope.
+- [x] Review all 346 registered checks against [upstream decisions](implementation-references.md). Keep compiler-only inputs visible in each rule’s scope.
+- [x] Share one semantic decision between `suspicious_to_owned` and `implicit_clone`. Compare the driver and edited scans with `python3 scripts/check-cow-owned.py`.
 - [x] Check both mask rules against generated input and the selected primary spans with `python3 scripts/check-masks.py` and `python3 scripts/compare-ui.py`.
 - [x] Integrate 20 families with 131 additional Clippy names. Preserve prior primary locations and multiplicity in both selected profiles, compare levels on original controls and require edited and reversed reports to match clean scans.
 - [x] Compare statement and item comments, Markdown fences, integer extrema and immediately indexed vectors with `python3 scripts/check-rule-boundaries.py` and the [full replay](clippy-scan.md).

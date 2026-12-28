@@ -113,7 +113,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FileIo(_)
                         | Want::FormatCapture(_)
                         | Want::IdentityMatch
-                        | Want::ImplicitClone
+                        | Want::CloneConversion
                         | Want::IntegerBoundary
                         | Want::IteratorCheck(_)
                         | Want::IteratorMap(_)

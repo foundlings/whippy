@@ -1,14 +1,19 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Want};
+use whippy_evidence::{Answer, Ask, CloneEffect, Facts, Want};
 use whippy_levels::Lint;
+
+enum Requirement {
+    Direct(Want),
+    Conversion(CloneEffect),
+}
 
 /// A written location and its semantic question can use different spans.
 pub struct Site {
     pub range: TextRange,
     pub lint: &'static Lint<'static>,
     asked: TextRange,
-    want: Want,
+    requirement: Requirement,
     message: &'static str,
 }
 
@@ -24,36 +29,60 @@ impl Site {
             range: crate::code_range(target),
             lint,
             asked: node.text_range(),
-            want,
+            requirement: Requirement::Direct(want),
+            message,
+        }
+    }
+
+    pub(crate) fn conversion(
+        node: &SyntaxNode,
+        lint: &'static Lint<'static>,
+        effect: CloneEffect,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            range: crate::code_range(&grouped(node)),
+            lint,
+            asked: node.text_range(),
+            requirement: Requirement::Conversion(effect),
             message,
         }
     }
 
     #[must_use]
     pub fn question(&self) -> Ask {
-        crate::ask(self.asked, self.want)
+        let want = match self.requirement {
+            Requirement::Direct(want) => want,
+            Requirement::Conversion(_) => Want::CloneConversion,
+        };
+        crate::ask(self.asked, want)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let ask = self.question();
         let answer = facts.answer(ask.span, ask.want)?;
-        let range = if let Answer::Holds(true) = answer {
-            self.range
-        } else if let Answer::Spans(spans) = answer {
-            let [span] = spans.as_slice() else {
-                return None;
-            };
-            if span.end < span.start {
-                return None;
-            }
-            let range = TextRange::new(span.start.into(), span.end.into());
-            if !self.range.contains_range(range) {
-                return None;
-            }
-            range
-        } else {
-            return None;
+        let range = match (&self.requirement, answer) {
+            (Requirement::Conversion(expected), Answer::CloneEffect(actual))
+                if expected == actual =>
+            {
+                self.range
+            },
+            (Requirement::Direct(_), Answer::Holds(true)) => self.range,
+            (Requirement::Direct(_), Answer::Spans(spans)) => {
+                let [span] = spans.as_slice() else {
+                    return None;
+                };
+                if span.end < span.start {
+                    return None;
+                }
+                let range = TextRange::new(span.start.into(), span.end.into());
+                if !self.range.contains_range(range) {
+                    return None;
+                }
+                range
+            },
+            _ => return None,
         };
         Some(Candidate {
             lint: self.lint,

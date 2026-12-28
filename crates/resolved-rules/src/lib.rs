@@ -150,6 +150,7 @@ pub mod must_use_candidate;
 pub mod needless_pass_by_value;
 pub mod ownership_site;
 pub mod implicit_clone;
+pub mod suspicious_to_owned;
 pub mod default_trait_access;
 pub mod borrow_deref_ref;
 pub mod explicit_auto_deref;

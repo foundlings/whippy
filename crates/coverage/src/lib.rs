@@ -1751,6 +1751,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_to_owned",
+        status: Status::Partial {
+            gap: "Resolved standard ToOwned calls returning Cow take precedence over implicit_clone. Generated calls, type-specific wording and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_unary_op_formatting",
         status: Status::Partial {
             gap: "Adjacent operators in written binary expressions with negation, dereference or logical negation. Expanded expressions and edits are unchecked",

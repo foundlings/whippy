@@ -160,7 +160,8 @@ pub enum Want {
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
-    ImplicitClone,
+    /// Resolve both implicit cloning and the more specific Cow conversion.
+    CloneConversion,
     DefaultTraitAccess,
     BorrowDerefRef,
     ExplicitAutoDeref,
@@ -439,6 +440,14 @@ pub enum Provenance {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+pub enum CloneEffect {
+    Neither,
+    ClonesCow,
+    ImplicitClone,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
 pub enum Wildcard {
     None,
     Single { start: u32 },
@@ -459,6 +468,7 @@ pub enum Answer {
     Holds(bool),
     /// Which wildcard rule applies at the final arm, if any.
     Wildcard(Wildcard),
+    CloneEffect(CloneEffect),
     /// Byte offsets in the queried source.
     Offsets(Vec<u32>),
     /// Verified byte ranges in the queried source.
@@ -707,6 +717,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
+            | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -728,6 +739,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
+            | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -749,6 +761,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
+            | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -765,6 +778,7 @@ impl Facts {
             Some(
                 Answer::Spans(_)
                 | Answer::Wildcard(_)
+                | Answer::CloneEffect(_)
                 | Answer::Type(_)
                 | Answer::Definition(_)
                 | Answer::Constant(_)
@@ -797,6 +811,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
+            | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::Unavailable(_) => None,
@@ -829,6 +844,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
+            | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -850,6 +866,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
+            | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
