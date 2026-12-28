@@ -13,6 +13,9 @@ a token, query or configuration to a single group.
 - [ ] Review [one PR per agent](https://github.com/foundlings/whippy/issues/241) for the next 20 assignments. Include per-rule controls, Qew and issue links, preserved change IDs and the observed verification results.
 - [x] Compare 133 additional Clippy and 19 built-in checks in 20 parallel Qew issues. [Both selected profiles](measurements.md) retain all earlier sites.
 - [x] Check the 29 built-in names and declared auxiliary sources with [the shared compiler controls](measurements.md#live-compiler-controls). [Qew 04715cpfj](https://github.com/foundlings/whippy/issues/250).
+- [x] Restrict map key and unit argument queries in [#293](https://github.com/foundlings/whippy/issues/293) and [#294](https://github.com/foundlings/whippy/issues/294). Preserve the cache replay assertions.
+- [x] Resolve bare pattern names, map components and direct retain assignments in issues #295 through #298. Keep the [measured comparisons](measurements.md#checking-the-expanded-rules) and the original quiet cases.
+- [ ] Validate the 121 proposed default Clippy checks in issues #273 through #292 against independent controls and the broad replay.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [x] Retest inferred arguments and constructor re-exports with `python3 scripts/check-trait-coercion.py` and `python3 scripts/check-constructor-visibility.py`.
 - [x] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).

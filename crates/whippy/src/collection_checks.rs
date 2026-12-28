@@ -70,13 +70,6 @@ impl Site {
                 },
                 _ => {},
             }
-        } else if ast::BinExpr::can_cast(node.kind()) {
-            if let Some(assignment) = ast::BinExpr::cast(node.clone()) {
-                sites.extend(
-                    whippy_resolved_rules::manual_retain::Site::lower(&assignment)
-                        .map(Self::Retain),
-                );
-            }
         } else if ast::IfExpr::can_cast(node.kind()) {
             let branch = ast::IfExpr::cast(node.clone());
             if let Some(branch) = branch {
@@ -118,6 +111,12 @@ impl Site {
                     .map(Self::SingleRange),
             );
         } else if ast::BinExpr::can_cast(node.kind()) {
+            if let Some(assignment) = ast::BinExpr::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::manual_retain::Site::lower(&assignment)
+                        .map(Self::Retain),
+                );
+            }
             sites.extend(len_zero::Site::lower(node).map(Self::Length));
             sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison));
         } else if ast::LetExpr::can_cast(node.kind()) {
