@@ -439,6 +439,14 @@ impl Extract for File {
                         doc_contracts.observe_owner(node, None, &mut candidates);
                     }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    candidates.extend(whippy_syntax_rules::while_immutable_condition::check(node));
+                    candidates.extend(whippy_syntax_rules::no_effect::check(node));
+                    candidates.extend(whippy_syntax_rules::unnecessary_operation::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_late_init::check(node));
+                    candidates.extend(whippy_syntax_rules::diverging_sub_expression::check(node));
+                    candidates.extend(whippy_syntax_rules::short_circuit_statement::check(node));
+                    candidates.extend(whippy_syntax_rules::while_let_loop::check(node));
+                    candidates.extend(whippy_syntax_rules::redundant_closure_call::check(node));
                     if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
                         use whippy_syntax_rules::{
                             digit_grouping::GroupingIssue, inconsistent_digit_grouping,

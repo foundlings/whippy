@@ -77,6 +77,54 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::while_immutable_condition",
+        status: Status::Partial {
+            gap: "Simple written predicates and direct assignment or mutable-borrow checks in loop bodies. Calls, fields, statics, shadowing, inferred mutation and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::no_effect",
+        status: Status::Partial {
+            gap: "Written scalar and aggregate expressions with literal operands. Constructors, paths, drop behavior, overloaded operators, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_operation",
+        status: Status::Partial {
+            gap: "Written statement expressions containing a call beneath a syntactic wrapper. Drop behavior, const contexts, overloaded operators, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_late_init",
+        status: Status::Partial {
+            gap: "Unannotated identifier locals followed immediately by a simple if or match assigning that name in multiple branches. Branch completeness, drop order, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::diverging_sub_expression",
+        status: Status::Partial {
+            gap: "Written short-circuit right operands beginning with return or continue, or containing panic and todo macros. Type-driven never results, other operands and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::short_circuit_statement",
+        status: Status::Partial {
+            gap: "Written logical expressions directly used as statements. Macro expansion and type-dependent operator distinctions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::while_let_loop",
+        status: Status::Partial {
+            gap: "Written loops whose source contains a let pattern and break in a conditional shape. Control flow, drop timing, nested breaks and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_closure_call",
+        status: Status::Partial {
+            gap: "Direct calls of written closures without return or propagation, plus a simple single-use named zero-argument closure. Nested call chains, early exits hidden in macros, stored closures and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::absurd_extreme_comparisons",
         status: Status::Partial {
             gap: "Written primitive integer and Boolean ordering with known extrema, including associated constants. Legacy minimum and maximum function calls are excluded. General constant expressions, unconventional constant names, target-dependent widths, casts, macros and fixes are incomplete",
