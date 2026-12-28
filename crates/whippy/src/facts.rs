@@ -303,6 +303,12 @@ impl Extract for File {
                         }
                     }
                     let kind = node.kind();
+                    candidates.extend(whippy_syntax_rules::suspicious_arithmetic_impl::check(node));
+                    candidates.extend(whippy_syntax_rules::suspicious_op_assign_impl::check(node));
+                    candidates.extend(whippy_syntax_rules::impl_hash_borrow_with_str_and_bytes::check(node));
+                    candidates.extend(whippy_syntax_rules::should_implement_trait::check(node));
+                    candidates.extend(whippy_syntax_rules::type_id_on_box::check(node));
+                    candidates.extend(whippy_syntax_rules::confusing_method_to_numeric_cast::check(node));
                     crate::pointers::collect(node, &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));

@@ -3004,6 +3004,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Written raw-pointer and NonNull calls with known pointee layout. Generic layouts, macros and fixes remain unchecked",
         },
     },
+    Lint { name: "clippy::confusing_method_to_numeric_cast", status: Status::Partial { gap: "Primitive min/max method paths cast directly to written integer types. Resolved method identity, aliases and non-path expressions are unchecked" } },
+    Lint { name: "clippy::impl_hash_borrow_with_str_and_bytes", status: Status::Partial { gap: "Direct same-spelled self types with written Hash, Borrow<str> and Borrow<[u8]> paths. Type aliases, imported trait aliases, generic normalization and resolved trait identity are unchecked" } },
+    Lint { name: "clippy::should_implement_trait", status: Status::Partial { gap: "Inherent next methods with a written mutable receiver and Option return. Exported visibility, resolved output identity, other standard method signatures and macro-generated methods are unchecked" } },
+    Lint { name: "clippy::suspicious_arithmetic_impl", status: Status::Partial { gap: "A single written binary operator in a written standard-path or same-file direct-import arithmetic impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked" } },
+    Lint { name: "clippy::suspicious_op_assign_impl", status: Status::Partial { gap: "A single written assignment operator in a written standard-path or same-file direct-import assignment impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked" } },
+    Lint { name: "clippy::type_id_on_box", status: Status::Partial { gap: "Direct type_id calls on locals with a written Box<dyn Trait> binding. Type aliases, adjusted receiver types, source signatures and custom method identity are unchecked" } },
 ];
 
 #[cfg(test)]
