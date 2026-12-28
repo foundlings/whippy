@@ -17,6 +17,48 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::module_inception",
+        status: Status::Partial {
+            gap: "Written declarations directly inside a same-named inline module. Implicit parents of external files, configured private-module exemptions, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_pub_self",
+        status: Status::Partial {
+            gap: "Written pub(self) and pub(in self) visibility on free items. Generated visibility and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pub_use",
+        status: Status::Partial {
+            gap: "Written unrestricted public use statements, including groups, globs and aliases. Generated re-exports and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pub_with_shorthand",
+        status: Status::Partial {
+            gap: "Written restricted visibility on free items with a bare self, super or crate scope. Generated visibility and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pub_without_shorthand",
+        status: Status::Partial {
+            gap: "Written pub(in ...) visibility on free items with a bare self, super or crate scope. Multi-segment scopes need in. Generated visibility and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_component_path_imports",
+        status: Status::Partial {
+            gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_self_imports",
+        status: Status::Partial {
+            gap: "Written prefixed groups whose only leaf is self, including nested groups and aliases. Generated imports and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

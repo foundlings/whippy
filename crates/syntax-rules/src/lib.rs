@@ -41,3 +41,12 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod module_inception;
+pub mod needless_pub_self;
+pub mod pub_use;
+pub mod pub_with_shorthand;
+pub mod pub_without_shorthand;
+pub mod restricted_visibility;
+pub mod single_component_path_imports;
+pub mod unnecessary_self_imports;

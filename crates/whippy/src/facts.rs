@@ -93,6 +93,8 @@ impl Extract for File {
         let mut declarations = Vec::new();
         let mut callings = Vec::new();
         let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
+        let mut single_component_imports =
+            whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
@@ -183,6 +185,30 @@ impl Extract for File {
                     declarations.extend(crate::held_types::Declaration::lower(node));
                     callings.extend(whippy_resolved_rules::Calling::lower(node));
                     imports.observe(node);
+                    if parsed.key.edition.at_least_2018() {
+                        single_component_imports.observe(node);
+                    }
+                    if ast::Visibility::can_cast(node.kind())
+                        && let Some(visibility) =
+                            whippy_syntax_rules::restricted_visibility::RestrictedVisibility::lower(node)
+                    {
+                        candidates.extend(whippy_syntax_rules::needless_pub_self::check(
+                            &visibility,
+                        ));
+                        candidates.extend(whippy_syntax_rules::pub_with_shorthand::check(
+                            &visibility,
+                        ));
+                        candidates.extend(whippy_syntax_rules::pub_without_shorthand::check(
+                            &visibility,
+                        ));
+                    }
+                    if ast::Use::can_cast(node.kind()) {
+                        candidates.extend(whippy_syntax_rules::pub_use::check(node));
+                        whippy_syntax_rules::unnecessary_self_imports::check(node, &mut candidates);
+                    }
+                    if ast::Module::can_cast(node.kind()) {
+                        candidates.extend(whippy_syntax_rules::module_inception::check(node));
+                    }
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
@@ -231,6 +257,7 @@ impl Extract for File {
                 Scope::lower(owner.children().filter_map(ast::Attr::cast)),
             ));
         }
+        candidates.extend(single_component_imports.finish());
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
             unreferenced: functions.finish(&words),

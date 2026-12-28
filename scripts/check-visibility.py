@@ -97,10 +97,11 @@ def main():
         require("pinned Clippy starts and levels", expected, locations(original_driver))
         require("edited Clippy starts and levels", revised, locations(changed_driver))
         root = package(directory)
-        for clippy in (False, True):
-            check(root, SOURCE, names, original_driver, clippy=clippy)
-            check(root, changed, names, changed_driver, clippy=clippy)
-        edits(root, SOURCE, changed)
+        original_report = check(root, SOURCE, names, original_driver)
+        edited_report = check(root, changed, names, changed_driver)
+        check(root, SOURCE, names, original_driver, clippy=True)
+        check(root, changed, names, changed_driver, clippy=True)
+        edits(root, (SOURCE, original_report), (changed, edited_report))
     print("seven visibility and import rules match Clippy across levels and edits")
 
 
