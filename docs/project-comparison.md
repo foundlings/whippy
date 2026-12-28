@@ -97,3 +97,12 @@ uses the same saved Clippy report from the earlier run. Five matches came
 from item placement, five from raw string delimiters, one from binding
 names and one from a Boolean-heavy struct. Cold and warm results agreed.
 The workspace still needs its existing Clippy job.
+
+## Complete primary comparisons on the source replays
+
+After the documentation, method and trait checks landed, `python3 scripts/check-replay.py`
+matched all five primary diagnostics on itoa and all 17 on arrayvec. The comparison
+checks the target, primary location, level and multiplicity. It rejects extra or
+missing diagnostics. Cold, warm and both served reports agreed. The arrayvec
+comparison still lacks three suggested edits. These inputs contain selected
+source files with controlled manifests. The results apply only to those inputs.

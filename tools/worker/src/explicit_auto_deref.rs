@@ -1,4 +1,4 @@
-use ra_ap_hir::{Adt, CallableKind, Mutability, Type};
+use ra_ap_hir::{Adt, AsAssocItem, CallableKind, Function, Mutability, Type};
 use ra_ap_syntax::{
     AstNode, SourceFile,
     ast::{self, HasArgList},
@@ -16,6 +16,19 @@ fn written_type<'db>(sema: &Sema<'db>, written: &ast::Type) -> Option<Type<'db>>
         return None;
     }
     sema.resolve_type(written)
+}
+
+// A concrete impl can hide Self or a parameter in the trait declaration.
+// Use the declared argument type before testing coercion stability.
+fn declaration(sema: &Sema<'_>, function: Function) -> Option<Function> {
+    let db = sema.db;
+    let Some(trait_) = function
+        .as_assoc_item(db)
+        .and_then(|item| item.implemented_trait(db))
+    else {
+        return Some(function);
+    };
+    trait_.function(db, function.name(db))
 }
 
 fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'db>> {
@@ -36,12 +49,11 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
             let CallableKind::Function(function) = callable.kind() else {
                 return None;
             };
-            function.assoc_fn_params(sema.db)
+            declaration(sema, function)?.assoc_fn_params(sema.db)
         } else {
             let call = ast::MethodCallExpr::cast(outer)?;
             call.arg_list()?;
-            sema.resolve_method_call(&call)?
-                .params_without_self(sema.db)
+            declaration(sema, sema.resolve_method_call(&call)?)?.params_without_self(sema.db)
         };
         return parameters
             .into_iter()

@@ -7,6 +7,16 @@ COLUMNS = ("matched", "wrong_level", "missing", "unobserved", "unregistered", "e
            "multiple_primary", "suggested_edits", "missing_edits", "unspecified_mode")
 
 
+def require_primary_matches(result, expected):
+    """Require every primary site, including its target, level and multiplicity."""
+    counts = result["counts"]
+    if (not result["cargo_success"] or result["whippy_outcome"] == "failed"
+            or result["unlocated"] or result["whippy_issues"]
+            or counts["matched"] != expected
+            or any(counts[key] for key in ("wrong_level", "missing", "extra", "unobserved"))):
+        raise ValueError(f"expected {expected} exact primary matches, observed {counts}")
+
+
 def reconcile(reference, actual, registry, failed):
     left = reference.sites.copy()
     right = actual.sites.copy()
