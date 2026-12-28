@@ -1,0 +1,83 @@
+from collections import Counter
+from pathlib import Path
+import tempfile
+import tomllib
+import unittest
+
+from oracle import Site
+from ui_scan import attempt, compare, prepare
+
+NAME = "clippy::unwrap_used"
+PATH = "ui/example.rs"
+SITE = Site(NAME, PATH, 1, 24)
+MISSING = Site("clippy::missing", PATH, 2, 4)
+
+
+def finding(column=24, severity="error", code=NAME):
+    return dict(code=code, path=PATH, line=1, column=column, severity=severity)
+
+
+def report(*diagnostics):
+    return dict(coverage=[{"name": NAME}], outcome="findings" if diagnostics else "incomplete",
+                diagnostics=diagnostics, configuration_gaps=[{"kind": "unanswered"}],
+                scope={"units": 1, "parsed_visits": 1})
+
+
+class BroadScan(unittest.TestCase):
+    def test_multiplicity_levels_columns_and_unregistered_expectations(self):
+        run = attempt([PATH], 1, report(finding(), finding(25), finding(severity="warning"),
+                                        finding(), finding(), finding(code="dead_code")))
+        score = compare([SITE, SITE, SITE, MISSING], [run])
+        self.assertEqual(score.matches, Counter({SITE: 3}))
+        self.assertEqual(score.missed, Counter({MISSING: 1}))
+        self.assertEqual(score.extra, Counter({SITE: 1, Site(NAME, PATH, 1, 25): 1}))
+        self.assertEqual(score.other, Counter(dead_code=1))
+        self.assertEqual(score.gaps, Counter(unanswered=1))
+        self.assertEqual(score.untracked, Counter({MISSING: 1}))
+        score = compare([SITE, SITE], [attempt([PATH], 1, report(finding(), finding(severity="warning")))])
+        self.assertEqual(score.levels, Counter({SITE: 1}))
+        self.assertEqual(score.matches, Counter({SITE: 1}))
+        shifted = compare([SITE], [attempt([PATH], 1, report(finding(25)))])
+        self.assertEqual(shifted.missed, Counter({SITE: 1}))
+        self.assertEqual(shifted.extra.total(), 1)
+
+    def test_failed_or_incomplete_inputs_cannot_certify_a_site(self):
+        failed = report()
+        failed.update(outcome="failed", diagnostics=[{"code": "worker_exit"}])
+        run = attempt([PATH], 2, failed)
+        observed = compare([SITE], [run])
+        self.assertEqual(observed.failed, Counter({SITE: 1}))
+        self.assertFalse(observed.matches or observed.missed)
+        self.assertEqual(compare([SITE], [attempt([PATH], 0, report())]).missed.total(), 1)
+        with self.assertRaises(ValueError):
+            compare([SITE], [])
+        with self.assertRaises(ValueError):
+            compare([SITE], [run, run])
+        for row in (finding(0), finding(severity="unknown"), finding(code="clippy::other")):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                attempt([PATH], 1, report(row))
+        with self.assertRaises(ValueError):
+            attempt([PATH], 0, report(finding()))
+
+    def test_only_verified_inputs_and_explicit_targets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "source"
+            (source / "ui").mkdir(parents=True)
+            original = b"//@edition:2018\n//@compile-flags: --test\nfn example() {}\n"
+            (source / PATH).write_bytes(original)
+            root = directory / "scan"
+            root.mkdir()
+            prepare(source, root, [PATH])
+            data = tomllib.loads((root / "Cargo.toml").read_text())
+            self.assertFalse(data["package"]["build"])
+            self.assertFalse(data["package"]["autobins"])
+            self.assertNotIn("dependencies", data)
+            self.assertEqual(data["test"][0]["edition"], "2018")
+            self.assertEqual(data["test"][0]["path"], PATH)
+            self.assertEqual((root / PATH).read_bytes(), original)
+            self.assertTrue((root / "Cargo.lock").is_file())
+            with self.assertRaises(FileNotFoundError):
+                prepare(source, root, ["ui/dropped.rs"])
+            with self.assertRaises(ValueError):
+                prepare(source, root, ["ui/../build.rs"])
