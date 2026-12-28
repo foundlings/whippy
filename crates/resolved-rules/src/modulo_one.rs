@@ -72,9 +72,11 @@ impl Remainder {
         let Type::Integer(right_type) = facts.type_of(right.span)? else {
             return None;
         };
-        let left_type = match facts.type_of(left.span)? {
-            Type::Reference(inner) => inner.as_ref(),
-            ty => ty,
+        let left_type = facts.type_of(left.span)?;
+        let left_type = if let Type::Reference(inner) = left_type {
+            inner.as_ref()
+        } else {
+            left_type
         };
         if !matches!(left_type, Type::Integer(name) if name == right_type) {
             return None;
@@ -104,7 +106,11 @@ impl Divisor {
         let mut sign = Unit::Positive;
         let mut compound = false;
         loop {
-            expression = match expression {
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Only explicit integer constant expression forms can establish a unit divisor"
+            )]
+            let next = match expression {
                 ast::Expr::ParenExpr(paren) => paren.expr()?,
                 ast::Expr::BlockExpr(block) if block.modifier().is_none() => {
                     compound = true;
@@ -146,6 +152,7 @@ impl Divisor {
                 },
                 _ => return None,
             };
+            expression = next;
         }
     }
 
@@ -163,9 +170,14 @@ impl Divisor {
             Self::Evaluate { sign, .. } => sign,
         };
         let question = self.question()?;
-        match facts.answer(question.span, question.want)? {
-            Answer::Constant(Constant::Integer(1)) => Some(sign),
-            Answer::Constant(Constant::Integer(-1)) => Some(Unit::Negative.apply(sign)),
+        let Answer::Constant(Constant::Integer(value)) =
+            facts.answer(question.span, question.want)?
+        else {
+            return None;
+        };
+        match value {
+            1 => Some(sign),
+            -1 => Some(Unit::Negative.apply(sign)),
             _ => None,
         }
     }

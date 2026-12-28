@@ -133,30 +133,26 @@ impl Extract for File {
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
-                    match node.kind() {
-                        ra_ap_syntax::SyntaxKind::BIN_EXPR => {
-                            remainders.extend(
-                                whippy_resolved_rules::modulo_one::Remainder::lower(node),
-                            );
-                            adjusted_comparisons.extend(
-                                whippy_resolved_rules::int_plus_one::Comparison::lower(node),
-                            );
-                            candidates.extend(
-                                whippy_syntax_rules::decimal_bitwise_operands::check(node),
-                            );
-                            candidates.extend(whippy_syntax_rules::precedence::check(node));
-                            candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
-                            candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));
-                        },
-                        ra_ap_syntax::SyntaxKind::METHOD_CALL_EXPR => {
-                            candidates.extend(whippy_syntax_rules::precedence::check(node));
-                        },
-                        ra_ap_syntax::SyntaxKind::RANGE_EXPR => {
-                            candidates.extend(
-                                whippy_syntax_rules::needless_parens_on_range_literals::check(node),
-                            );
-                        },
-                        _ => {},
+                    let kind = node.kind();
+                    if ast::BinExpr::can_cast(kind) {
+                        remainders.extend(
+                            whippy_resolved_rules::modulo_one::Remainder::lower(node),
+                        );
+                        adjusted_comparisons.extend(
+                            whippy_resolved_rules::int_plus_one::Comparison::lower(node),
+                        );
+                        candidates.extend(
+                            whippy_syntax_rules::decimal_bitwise_operands::check(node),
+                        );
+                        candidates.extend(whippy_syntax_rules::precedence::check(node));
+                        candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
+                        candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));
+                    } else if ast::MethodCallExpr::can_cast(kind) {
+                        candidates.extend(whippy_syntax_rules::precedence::check(node));
+                    } else if ast::RangeExpr::can_cast(kind) {
+                        candidates.extend(
+                            whippy_syntax_rules::needless_parens_on_range_literals::check(node),
+                        );
                     }
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,

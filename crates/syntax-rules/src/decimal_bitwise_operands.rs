@@ -22,7 +22,11 @@ pub fn check(node: &SyntaxNode) -> impl Iterator<Item = Candidate> + use<> {
 
 fn decimal_operand(mut expression: ast::Expr) -> Option<Candidate> {
     loop {
-        expression = match expression {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only explicit operand wrappers preserve an integer literal mask"
+        )]
+        let next = match expression {
             ast::Expr::ParenExpr(paren) => paren.expr()?,
             ast::Expr::BlockExpr(block) if block.const_token().is_none() => {
                 block.stmt_list()?.tail_expr()?
@@ -50,6 +54,7 @@ fn decimal_operand(mut expression: ast::Expr) -> Option<Candidate> {
             },
             _ => return None,
         };
+        expression = next;
     }
 }
 

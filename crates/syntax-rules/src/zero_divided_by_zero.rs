@@ -50,8 +50,14 @@ struct FloatLiteral {
 impl FloatLiteral {
     fn is_zero(&self, width: Width) -> bool {
         match width {
-            Width::Single => self.digits.parse::<f32>().is_ok_and(|value| value == 0.0),
-            Width::Double => self.digits.parse::<f64>().is_ok_and(|value| value == 0.0),
+            Width::Single => self
+                .digits
+                .parse::<f32>()
+                .is_ok_and(|value| value == 0.0_f32),
+            Width::Double => self
+                .digits
+                .parse::<f64>()
+                .is_ok_and(|value| value == 0.0_f64),
         }
     }
 }
@@ -67,10 +73,18 @@ fn float_literal(mut expression: ast::Expr) -> Option<FloatLiteral> {
         ast::LiteralKind::FloatNumber(number) => {
             (number.value_string(), number.suffix().map(str::to_owned))
         },
-        ast::LiteralKind::IntNumber(number) if number.radix() == ast::Radix::Decimal => {
+        ast::LiteralKind::IntNumber(number) => {
+            if number.radix() != ast::Radix::Decimal {
+                return None;
+            }
             (number.value_string(), Some(number.suffix()?.to_owned()))
         },
-        _ => return None,
+        ast::LiteralKind::Bool(_)
+        | ast::LiteralKind::Byte(_)
+        | ast::LiteralKind::ByteString(_)
+        | ast::LiteralKind::Char(_)
+        | ast::LiteralKind::CString(_)
+        | ast::LiteralKind::String(_) => return None,
     };
     let width = match suffix.as_deref() {
         Some("f32") => Some(Width::Single),
