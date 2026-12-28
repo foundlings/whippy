@@ -36,11 +36,13 @@ fn implied() -> impl Child + Parent { struct Both; impl Parent for Both {} impl 
 fn distinct() -> impl Parent { struct Only; impl Parent for Only {} Only }
 fn large_error() -> Result<(), [u8; 256]> { Ok(()) }
 fn small_error() -> Result<(), u8> { Ok(()) }
-fn mutable_key() { let _map = HashMap::<Cell<u8>, u8>::new(); }
+fn unknown_error<T>() -> Result<(), T> { loop {} }
+fn mutable_key() { let _map: HashMap<Cell<u8>, u8> = HashMap::new(); }
 fn stable_key() { let _: HashMap<u8, Cell<u8>> = HashMap::new(); }
-fn unit_error() -> Result<u8, ()> { Ok(0) }
+pub fn unit_error() -> Result<u8, ()> { Ok(0) }
+fn private_unit() -> Result<u8, ()> { Ok(0) }
 fn custom_error() -> Result<u8, u8> { Ok(0) }
-fn unused<T>(_: u8) {}
+fn unused<T>(_: u8) { let _ = 0; }
 fn used<T>(value: T) -> T { value }
 mod shadowed {
     struct Cell(u8);
@@ -51,13 +53,16 @@ mod custom_result {
     struct Result<T, E>(T, E);
     fn quiet() -> Result<u8, ()> { Result(0, ()) }
 }
+mod custom_box {
+    struct Box<T>(T);
+    fn quiet(_: Box<Box<u8>>) {}
+}
 fn main() {}
 '''
 
 LEVEL_SOURCE = r'''#![allow(dead_code)]
 use std::cell::Cell;
 use std::collections::HashMap;
-const QUIET_CELL: Cell<u8> = Cell::new(0);
 #[allow(clippy::declare_interior_mutable_const)] const ALLOWED_CELL: Cell<u8> = Cell::new(0);
 #[deny(clippy::declare_interior_mutable_const)] const DENIED_CELL: Cell<u8> = Cell::new(0);
 #[allow(clippy::borrow_interior_mutable_const)] fn quiet_borrow() { let _ = &ALLOWED_CELL; }
@@ -70,25 +75,25 @@ trait Child: Parent {}
 #[deny(clippy::redundant_allocation)] fn denied_alloc(_: Box<Box<u8>>) {}
 #[allow(clippy::result_large_err)] fn quiet_large() -> Result<(), [u8; 256]> { Ok(()) }
 #[deny(clippy::result_large_err)] fn denied_large() -> Result<(), [u8; 256]> { Ok(()) }
-#[allow(clippy::mutable_key_type)] fn quiet_key() { let _map = HashMap::<Cell<u8>, u8>::new(); }
-#[deny(clippy::mutable_key_type)] fn denied_key() { let _map = HashMap::<Cell<u8>, u8>::new(); }
-#[allow(clippy::result_unit_err)] fn quiet_unit() -> Result<u8, ()> { Ok(0) }
-#[deny(clippy::result_unit_err)] fn denied_unit() -> Result<u8, ()> { Ok(0) }
-#[allow(clippy::extra_unused_type_parameters)] fn quiet_unused<T>(_: u8) {}
-#[deny(clippy::extra_unused_type_parameters)] fn denied_unused<T>(_: u8) {}
+#[allow(clippy::mutable_key_type)] fn quiet_key() { let _map: HashMap<Cell<u8>, u8> = HashMap::new(); }
+#[deny(clippy::mutable_key_type)] fn denied_key() { let _map: HashMap<Cell<u8>, u8> = HashMap::new(); }
+#[allow(clippy::result_unit_err)] pub fn quiet_unit() -> Result<u8, ()> { Ok(0) }
+#[deny(clippy::result_unit_err)] pub fn denied_unit() -> Result<u8, ()> { Ok(0) }
+#[allow(clippy::extra_unused_type_parameters)] fn quiet_unused<T>(_: u8) { let _ = 0; }
+#[deny(clippy::extra_unused_type_parameters)] fn denied_unused<T>(_: u8) { let _ = 0; }
 fn main() {}
 '''
 
 
 def controls(changed):
     if changed:
-        source = SOURCE.replace("type Nested = Box<Box<u8>>;", "type Nested = Box<u8>;")
+        source = SOURCE.replace("fn nested(_: Box<Box<u8>>)", "fn nested(_: Box<u8>)")
         source = source.replace("let _ = &SHARED;", "let _ = SHARED;")
         source = source.replace("const SHARED: Cell<u8> = Cell::new(0);", "const SHARED: u8 = 0;")
         source = source.replace("impl Child + Parent", "impl Child")
         source = source.replace("[u8; 256]", "[u8; 8]")
-        source = source.replace("HashMap::<Cell<u8>, u8>::new()", "HashMap::<u8, u8>::new()")
-        source = source.replace("Result<u8, ()>", "Result<u8, u8>")
+        source = source.replace("HashMap<Cell<u8>, u8>", "HashMap<u8, u8>")
+        source = source.replace("pub fn unit_error() -> Result<u8, ()>", "pub fn unit_error() -> Result<u8, u8>")
         source = source.replace("fn unused<T>(_: u8)", "fn unused(_: u8)")
     else:
         source = SOURCE
@@ -108,14 +113,15 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
                 expected_count = 2 if name == "clippy::declare_interior_mutable_const" else 1
                 require(f"original driver control {name}", expected_count, sum(n for site, n in actual_driver.items() if site.lint == name))
         states.append((text, expected, actual_driver))
-    reports = []
-    for text, expected, _ in states:
-        reports.append(check(root, text, NAMES, locations(expected), clippy=True))
+    require("remaining atomic declaration", Counter({"clippy::declare_interior_mutable_const": 1}),
+            Counter(site.lint for site in states[1][2].elements()))
     levels = driver(folder, LEVEL_SOURCE, NAMES)
     for name in NAMES:
         found = [(site, count) for site, count in locations(levels).items() if site.lint == name]
         require(f"suppression and escalation {name}", 1, sum(count for _, count in found))
         require(f"deny severity {name}", {"error"}, {site.level for site, _ in found})
-    check(root, LEVEL_SOURCE, NAMES, locations(levels), clippy=True)
-    edits(root, (states[0][0], reports[0]), (states[1][0], reports[1]))
+    for compat in (False, True):
+        reports = [check(root, text, NAMES, expected, clippy=compat) for text, expected, _ in states]
+        check(root, LEVEL_SOURCE, NAMES, levels, clippy=compat)
+        edits(root, (states[0][0], reports[0]), (states[1][0], reports[1]), clippy=compat)
     print("eight original driver controls and full edit reversal matched")
