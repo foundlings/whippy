@@ -20,6 +20,7 @@ pub struct Site {
     empty_initializer: EmptyInitializer,
     trait_implementation_may_freeze: bool,
     self_associated_type: bool,
+    trait_declaration_without_value: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -75,11 +76,13 @@ impl Site {
             .as_ref()
             .map_or(EmptyInitializer::Missing, |value| match value {
                 ast::Expr::PathExpr(path)
-                    if path
-                        .path()
-                        .and_then(|path| path.segment())
-                        .and_then(|segment| segment.name_ref())
-                        .is_some_and(|name| name.text() == "None") =>
+                    if path.path().is_some_and(|path| {
+                        path.qualifier().is_none()
+                            && path
+                                .segment()
+                                .and_then(|segment| segment.name_ref())
+                                .is_some_and(|name| name.text() == "None")
+                    }) =>
                 {
                     EmptyInitializer::None
                 },
@@ -107,6 +110,11 @@ impl Site {
                 || (ty.syntax().text().to_string().contains("Self::")
                     && Path::lower(&ty, Standard::InteriorMutable).is_some()));
         let self_associated_type = ty.syntax().text().to_string().contains("Self::");
+        let trait_declaration_without_value = empty_initializer == EmptyInitializer::Missing
+            && item
+                .syntax()
+                .ancestors()
+                .any(|ancestor| ast::Trait::can_cast(ancestor.kind()));
         Some(Self {
             range: name.syntax().text_range(),
             name: name.text().to_string(),
@@ -115,6 +123,7 @@ impl Site {
             empty_initializer,
             trait_implementation_may_freeze,
             self_associated_type,
+            trait_declaration_without_value,
         })
     }
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -129,7 +138,7 @@ impl Site {
     }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if self.trait_implementation_may_freeze {
+        if self.trait_implementation_may_freeze || self.trait_declaration_without_value {
             return None;
         }
         let known_empty = match self.empty_initializer {

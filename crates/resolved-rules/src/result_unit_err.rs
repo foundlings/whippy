@@ -16,6 +16,7 @@ pub struct Site {
     pub range: TextRange,
     result: Path,
     exported: Ask,
+    no_std_before_core_result: bool,
 }
 
 impl Site {
@@ -34,6 +35,18 @@ impl Site {
             function.name()?.syntax().text_range(),
             Want::ExportedFunction,
         );
+        let source = node.ancestors().last()?;
+        let no_std = source
+            .children()
+            .filter_map(ast::Attr::cast)
+            .filter(|attribute| attribute.syntax().text().to_string().starts_with("#!["))
+            .filter_map(|attribute| attribute.meta())
+            .any(|meta| {
+                meta.path()
+                    .is_some_and(|path| path.syntax().text().to_string() == "no_std")
+            });
+        let no_std_before_core_result = no_std
+            && !crate::operator_site::msrv_at_least(node, (1, 81));
         let written = function.ret_type()?.ty()?;
         let ast::Type::PathType(path_type) = unparen(written)? else {
             return None;
@@ -57,6 +70,7 @@ impl Site {
             ),
             result,
             exported,
+            no_std_before_core_result,
         })
     }
 
@@ -66,7 +80,9 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        (facts.holds(self.exported.span, self.exported.want) && self.result.resolves(facts))
+        (!self.no_std_before_core_result
+            && facts.holds(self.exported.span, self.exported.want)
+            && self.result.resolves(facts))
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,

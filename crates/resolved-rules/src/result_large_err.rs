@@ -24,6 +24,14 @@ impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let function = ast::Fn::cast(node.clone())?;
+        if node
+            .parent()
+            .and_then(|list| list.parent())
+            .and_then(ast::Impl::cast)
+            .is_some_and(|implementation| implementation.trait_().is_some())
+        {
+            return None;
+        }
         let written = unparen(function.ret_type()?.ty()?)?;
         let ast::Type::PathType(path_type) = written else {
             return None;

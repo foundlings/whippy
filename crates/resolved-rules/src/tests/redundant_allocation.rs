@@ -16,14 +16,16 @@ fn reports_only_resolved_same_pointer_wrappers() -> Result<(), &'static str> {
         .find_map(|ty| Site::lower(&ty))
         .ok_or("missing nested pointer")?;
     assert!(site.check(&Facts::default()).is_none());
-    let answers = ["boxed::Box", "boxed::Box"];
     let facts = site
         .questions()
-        .zip(answers)
-        .map(|(ask, path)| Fact {
+        .map(|ask| Fact {
             ask,
             provenance: Provenance::Source,
-            answer: Answer::Listed(Some(path.into())),
+            answer: if ask.want == whippy_evidence::Want::WrittenTypeSized {
+                Answer::Holds(true)
+            } else {
+                Answer::Listed(Some("boxed::Box".into()))
+            },
         })
         .collect();
     assert!(site.check(&facts).is_some());

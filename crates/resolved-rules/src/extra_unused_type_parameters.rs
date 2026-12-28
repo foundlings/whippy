@@ -1,5 +1,5 @@
 use ra_ap_syntax::{
-    AstNode, TextRange,
+    AstNode, TextRange, TextSize,
     ast::{self, HasGenericArgs, HasGenericParams, HasName, HasTypeBounds, HasVisibility},
 };
 use whippy_candidate::Candidate;
@@ -121,7 +121,12 @@ fn diagnostic_range(parameters: &ast::GenericParamList, unused: &[ast::TypeParam
         return first.syntax().text_range();
     };
     let Some(previous) = index.checked_sub(1).and_then(|index| params.get(index)) else {
-        return first.syntax().text_range();
+        let range = first.syntax().text_range();
+        return if range.start() == parameters.syntax().text_range().start() + TextSize::new(1) {
+            range
+        } else {
+            TextRange::new(range.start() + TextSize::new(1), range.end())
+        };
     };
     TextRange::new(
         previous.syntax().text_range().end(),
