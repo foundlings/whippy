@@ -85,6 +85,7 @@ nice -n 15 python3 scripts/check-recursive_calls.py
 nice -n 15 python3 scripts/check-sequence_calls.py
 nice -n 15 python3 scripts/check-standard_values.py
 nice -n 15 python3 scripts/check-synchronization.py
+nice -n 15 python3 scripts/check-system_calls.py
 nice -n 15 python3 scripts/check-text_operations.py
 nice -n 15 python3 scripts/check-trait_contracts.py
 nice -n 15 python3 scripts/check-api_types.py

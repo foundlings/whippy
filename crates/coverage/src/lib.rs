@@ -1187,6 +1187,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::io_other_error",
+        status: Status::Partial {
+            gap: "Direct standard Error::new(ErrorKind::Other, value) calls are checked. Aliased constructors, non-direct ErrorKind expressions, MSRV variation and expanded calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::is_digit_ascii_radix",
         status: Status::Partial {
             gap: "Written resolved char::is_digit calls with literal radix ten or sixteen and primitive-character evidence. Named constants, other radix expressions, macro expansions, MSRV and fixes remain unchecked",
@@ -1274,6 +1280,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iterator_step_by_zero",
         status: Status::Partial {
             gap: "Resolve step_by to Iterator and check whether its count evaluates to zero. Some const blocks, macro values and more involved constant expressions are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::join_absolute_paths",
+        status: Status::Partial {
+            gap: "Standard Path and PathBuf joins with a directly written slash or backslash prefix are checked. Computed paths, target-specific normalization and expanded calls are unchecked",
         },
     },
     Lint {
@@ -1514,6 +1526,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_let_else",
         status: Status::Partial {
             gap: "Direct identity branches and common diverging fallbacks. Complex control flow and pattern resolution are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::manual_main_separator_str",
+        status: Status::Partial {
+            gap: "Directly written MAIN_SEPARATOR.to_string() references are checked. Aliases, non-reference contexts, MSRV and expanded expressions are unchecked",
         },
     },
     Lint {
@@ -2399,6 +2417,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::path_ends_with_ext",
+        status: Status::Partial {
+            gap: "Standard Path::ends_with with a short alphanumeric dot suffix is checked. Dotfile allowlist, computed arguments, configuration and expanded calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::permissions_set_readonly_false",
         status: Status::Partial {
             gap: "The argument must be literal false and the original receiver must be standard Permissions. Macro-generated calls are outside this check. Generated calls and fixes are unchecked",
@@ -2528,6 +2552,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::read_line_without_trim",
+        status: Status::Partial {
+            gap: "Direct Stdin::read_line into a local followed by its first direct parse of standard bool, integer or float is checked. String comparisons, complex control flow and expanded calls are unchecked",
         },
     },
     Lint {
@@ -2918,6 +2948,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_assignment_formatting",
         status: Status::Partial {
             gap: "Direct assignments with negation, dereference or logical negation. Expanded assignments and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_command_arg_space",
+        status: Status::Partial {
+            gap: "Direct Command::arg calls with a literal flag-like prefix and ASCII space are checked. Other whitespace, computed strings and expanded calls are unchecked",
         },
     },
     Lint {
@@ -3572,6 +3608,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::zero_repeat_side_effects",
         status: Status::Partial {
             gap: "Written array repeats with a literal zero and a nested call, method call, macro, try or closure expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zombie_processes",
+        status: Status::Partial {
+            gap: "Direct Command::spawn results assigned to one local or discarded in a statement are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
         },
     },
     Lint {

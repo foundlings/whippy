@@ -450,6 +450,8 @@ pub enum FileIo {
     SeekToStart,
     UnbufferedBytes,
     Amount,
+    MainSeparator,
+    ReadLineParse,
 }
 
 /// A narrow semantic decision about a directly written pointer or size operation.

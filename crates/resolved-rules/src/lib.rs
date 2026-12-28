@@ -26,6 +26,7 @@ pub mod unused_io_amount;
 pub mod seek_from_current;
 pub mod seek_to_start_instead_of_rewind;
 pub mod unbuffered_bytes;
+pub mod system_calls;
 pub mod crosspointer_transmute;
 pub mod unsound_collection_transmute;
 pub mod eager_transmute;

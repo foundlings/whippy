@@ -1,7 +1,7 @@
 //! Semantic checks for written standard library file and I/O operations.
 use ra_ap_hir::{
-    AsAssocItem, AssocItemContainer, Function, ModuleDef, PathResolution, ScopeDef, Semantics,
-    Trait, Type,
+    AsAssocItem, AssocItemContainer, Function, ModuleDef, Mutability, PathResolution, ScopeDef,
+    Semantics, Trait, Type,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
@@ -31,8 +31,90 @@ pub fn of(
         FileIo::SeekToStart => seek(sema, &call, function, "Start")?,
         FileIo::UnbufferedBytes => unbuffered(sema, &call, function)?,
         FileIo::Amount => ignored_amount(sema, &call, function)?,
+        FileIo::MainSeparator => main_separator(sema, &call, function)?,
+        FileIo::ReadLineParse => read_line_parse(sema, &call, function)?,
     };
     Ok(Answer::Holds(matches))
+}
+
+fn read_line_parse(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    function: Function,
+) -> Result<bool, Reason> {
+    if function.name(sema.db).as_str() != "parse" {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let receiver_type = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .adjusted()
+        .strip_references();
+    if !receiver_type.is_str()
+        && !crate::collection_use::standard(sema, &receiver_type, &["string::String"])
+    {
+        return Ok(false);
+    }
+    let expression = ast::Expr::MethodCallExpr(call.clone());
+    let parsed = sema
+        .type_of_expr(&expression)
+        .ok_or(Reason::UnknownType)?
+        .adjusted();
+    let Some(result) = parsed.as_adt() else {
+        return Ok(false);
+    };
+    if crate::definition::builtin_path(sema.db, ModuleDef::Adt(result)).as_deref()
+        != Some("result::Result")
+    {
+        return Ok(false);
+    }
+    let Some(output) = parsed.type_arguments().next() else {
+        return Err(Reason::UnknownType);
+    };
+    Ok(output.is_bool() || output.is_int_or_uint() || output.is_float())
+}
+
+fn main_separator(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    function: Function,
+) -> Result<bool, Reason> {
+    if !crate::definition::builtin_trait_method(sema.db, function, "string::ToString") {
+        return Ok(false);
+    }
+    if call
+        .arg_list()
+        .and_then(|args| args.args().next())
+        .is_some()
+    {
+        return Ok(false);
+    }
+    let Some(ast::Expr::PathExpr(path_expr)) = call.receiver() else {
+        return Ok(false);
+    };
+    let Some(PathResolution::Def(ModuleDef::Const(constant))) =
+        sema.resolve_path(&path_expr.path().ok_or(Reason::NoNode)?)
+    else {
+        return Ok(false);
+    };
+    if crate::definition::builtin_path(sema.db, ModuleDef::Const(constant)).as_deref()
+        != Some("path::MAIN_SEPARATOR")
+    {
+        return Ok(false);
+    }
+    let Some(reference) = call.syntax().ancestors().find_map(ast::RefExpr::cast) else {
+        return Ok(false);
+    };
+    let expression = ast::Expr::RefExpr(reference);
+    let ty = sema
+        .type_of_expr(&expression)
+        .ok_or(Reason::UnknownType)?
+        .adjusted();
+    let Some((inner, mutability)) = ty.as_reference() else {
+        return Ok(false);
+    };
+    Ok(mutability == Mutability::Shared && inner.is_str())
 }
 
 fn associated_trait(db: &RootDatabase, function: Function) -> Option<Trait> {
