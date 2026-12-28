@@ -1,5 +1,5 @@
 use crate::{ask, code_range, evaluation::Evaluation};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasArgList, HasGenericArgs, HasName}};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 
@@ -17,6 +17,8 @@ pub struct Cast {
     context: Evaluation,
     has_macro_tokens: bool,
     operand_kind: CastOperand,
+    target_primitive: Option<&'static str>,
+    abs_method: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -82,6 +84,25 @@ impl Cast {
         } else {
             CastOperand::PossibleEnum
         };
+        let target_primitive = cast.ty().and_then(|ty| {
+            let ast::Type::PathType(path) = ty else {
+                return None;
+            };
+            let path = path.path()?;
+            if path.qualifier().is_some() || path.segment()?.generic_arg_list().is_some() {
+                return None;
+            }
+            match path.segment()?.name_ref()?.text() {
+                "i8" => Some("i8"), "i16" => Some("i16"), "i32" => Some("i32"),
+                "i64" => Some("i64"), "i128" => Some("i128"), "isize" => Some("isize"),
+                "u8" => Some("u8"), "u16" => Some("u16"), "u32" => Some("u32"),
+                "u64" => Some("u64"), "u128" => Some("u128"), "usize" => Some("usize"),
+                "f32" => Some("f32"), "f64" => Some("f64"), _ => None,
+            }
+        });
+        let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)
+            if method.name_ref().is_some_and(|name| name.text() == "abs")
+                && method.arg_list().is_some_and(|args| args.args().next().is_none()));
         let context = Evaluation::of(node);
         Some(Self {
             range: code_range(node),
@@ -92,6 +113,8 @@ impl Cast {
             has_macro_tokens: node
                 .descendants()
                 .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
+            target_primitive,
+            abs_method,
         })
     }
 
@@ -103,6 +126,16 @@ impl Cast {
     #[must_use]
     pub fn has_macro_tokens(&self) -> bool {
         self.has_macro_tokens
+    }
+
+    #[must_use]
+    pub fn target_primitive(&self) -> Option<&'static str> {
+        self.target_primitive
+    }
+
+    #[must_use]
+    pub fn is_abs_method(&self) -> bool {
+        self.abs_method
     }
 
     pub(crate) fn has_path_operand(&self) -> bool {

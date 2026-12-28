@@ -898,6 +898,36 @@ fn resolved_candidates(
                     )
             }))
             .chain(file.lossless_casts.iter().filter_map(|cast| {
+                item.enabled(cast.range, &whippy_resolved_rules::unnecessary_cast::LINT)
+                    .then(|| whippy_resolved_rules::unnecessary_cast::check(cast, facts))
+                    .flatten()
+            }))
+            .chain(file.mismatched_bit_widths.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::mismatched_bit_width_type::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.unnecessary_fallible_conversions.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::unnecessary_fallible_conversions::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.needless_nonzero_get.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::needless_nonzero_get::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.manual_bits.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_syntax_rules::manual_bits::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.lossless_casts.iter().filter_map(|cast| {
+                item.enabled(cast.range, &whippy_resolved_rules::cast_abs_to_unsigned::LINT)
+                    .then(|| whippy_resolved_rules::cast_abs_to_unsigned::check(cast, facts))
+                    .flatten()
+            }))
+            .chain(file.lossless_casts.iter().filter_map(|cast| {
                 item.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT)
                     .then(|| {
                         whippy_resolved_rules::cast_sign_loss::check(

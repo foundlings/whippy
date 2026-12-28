@@ -1,0 +1,95 @@
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList, ast::HasGenericArgs};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, StandardItem, Want};
+
+pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::manual_bits",
+    groups: &["clippy::all", "clippy::default", "clippy::style"],
+    default: whippy_levels::Level::Warn,
+};
+
+#[derive(Clone, Copy)]
+pub struct Site {
+    pub range: TextRange,
+    function: Ask,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let expression = ast::BinExpr::cast(node.clone())?;
+        if expression.op_kind()? != ast::BinaryOp::ArithOp(ast::ArithOp::Mul) {
+            return None;
+        }
+        let left = expression.lhs()?;
+        let right = expression.rhs()?;
+        let (function, factor) = match (size_of(&left), size_of(&right)) {
+            (Some(function), None) => (function, &right),
+            (None, Some(function)) => (function, &left),
+            _ => return None,
+        };
+        let ast::Expr::Literal(literal) = factor else {
+            return None;
+        };
+        let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+            return None;
+        };
+        let Ok(value) = number.value() else {
+            return None;
+        };
+        if value != 8
+            || node
+                .descendants()
+                .any(|child| ast::MacroCall::can_cast(child.kind()))
+        {
+            return None;
+        }
+        Some(Self {
+            range: crate::item_span(node)?,
+            function: crate::ask(function, Want::StandardItem(StandardItem::SizeOf)),
+        })
+    }
+
+    #[must_use]
+    pub fn ask(self) -> Ask {
+        self.function
+    }
+
+    #[must_use]
+    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+        facts.holds(self.function.span, self.function.want).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "usage of `size_of::<T>()` to obtain the size of `T` in bits",
+        })
+    }
+}
+
+fn size_of(expression: &ast::Expr) -> Option<TextRange> {
+    let ast::Expr::CallExpr(call) = expression else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    let ast::Expr::PathExpr(path_expression) = call.expr()? else {
+        return None;
+    };
+    let path = path_expression.path()?;
+    let segment = path.segment()?;
+    if segment.name_ref()?.text() != "size_of" {
+        return None;
+    }
+    let generic = segment.generic_arg_list()?;
+    let text = generic.syntax().text().to_string();
+    let Some(ty) = text.strip_prefix('<').and_then(|value| value.strip_suffix('>')) else {
+        return None;
+    };
+    matches!(ty.trim(), "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+        | "i8" | "i16" | "i32" | "i64" | "i128" | "isize")
+        .then_some(path_expression.syntax().text_range())
+}
+
+#[cfg(test)]
+#[path = "tests/manual_bits.rs"]
+mod tests;

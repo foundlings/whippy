@@ -301,6 +301,9 @@ pub enum StandardItem {
     OptionUnwrap,
     IteratorMethod,
     Identity,
+    TryFrom,
+    TryInto,
+    SizeOf,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.

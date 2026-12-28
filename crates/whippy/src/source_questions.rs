@@ -150,8 +150,14 @@ impl<'a> Active<'a> {
                         cast.range,
                         &whippy_resolved_rules::cast_precision_loss::LINT,
                     ));
+            let same_type = !cast.has_macro_tokens()
+                && (every || self.enabled(cast.range, &whippy_resolved_rules::unnecessary_cast::LINT));
+            let unsigned_abs = !cast.has_macro_tokens()
+                && (every || self.enabled(cast.range, &whippy_resolved_rules::cast_abs_to_unsigned::LINT));
             let types = truncation
                 || widths
+                || same_type
+                || unsigned_abs
                 || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
             types.then(|| cast.asks()).into_iter().flatten().chain(
                 truncation.then(|| {
@@ -176,6 +182,26 @@ impl<'a> Active<'a> {
             .map(|cast| {
                 whippy_resolved_rules::cast_sign_loss::question(cast, self.profile.casts())
             });
+        let mismatched_bit_widths = file
+            .mismatched_bit_widths
+            .iter()
+            .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::mismatched_bit_width_type::LINT))
+            .flat_map(|site| site.asks());
+        let unnecessary_fallible_conversions = file
+            .unnecessary_fallible_conversions
+            .iter()
+            .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::unnecessary_fallible_conversions::LINT))
+            .flat_map(|site| site.asks());
+        let needless_nonzero_get = file
+            .needless_nonzero_get
+            .iter()
+            .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::needless_nonzero_get::LINT))
+            .flat_map(|site| site.asks());
+        let manual_bits = file
+            .manual_bits
+            .iter()
+            .filter(|site| every || self.enabled(site.range, &whippy_syntax_rules::manual_bits::LINT))
+            .map(|site| site.ask());
         let divisions = file
             .divisions
             .iter()
@@ -637,6 +663,10 @@ impl<'a> Active<'a> {
             .chain(character_casts)
             .chain(format_literals)
             .chain(sign_loss)
+            .chain(mismatched_bit_widths)
+            .chain(unnecessary_fallible_conversions)
+            .chain(needless_nonzero_get)
+            .chain(manual_bits)
             .chain(enum_casts)
             .chain(
                 file.question_mark_wrappings
