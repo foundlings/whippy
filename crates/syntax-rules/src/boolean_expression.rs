@@ -56,7 +56,7 @@ impl Operand {
 
 #[derive(Clone, Copy)]
 enum Requirement {
-    Boolean(Span),
+    Holds(Ask),
     SamePrimitive(Operand, Operand),
 }
 
@@ -73,7 +73,7 @@ impl Requirement {
             }
         }
         match self {
-            Self::Boolean(span) => [ask(span, Want::Boolean), None, None, None],
+            Self::Holds(question) => [Some(question), None, None, None],
             Self::SamePrimitive(left, right) => {
                 let [first, second] = operands(left);
                 let [third, fourth] = operands(right);
@@ -86,7 +86,7 @@ impl Requirement {
 
     fn satisfied(self, facts: &Facts) -> bool {
         match self {
-            Self::Boolean(span) => facts.holds(span, Want::Boolean),
+            Self::Holds(question) => facts.holds(question.span, question.want),
             Self::SamePrimitive(left, right) => {
                 (left.boolean(facts) && right.boolean(facts))
                     || left
@@ -101,6 +101,13 @@ impl Requirement {
 pub(crate) struct Proof(Vec<Requirement>);
 
 impl Proof {
+    pub(crate) fn require(&mut self, range: TextRange, want: Want) {
+        self.0.push(Requirement::Holds(Ask {
+            span: span(range),
+            want,
+        }));
+    }
+
     pub(crate) fn comparison(&mut self, left: &Expr, right: &Expr) -> Option<()> {
         let left = Operand::lower(left)?;
         let right = Operand::lower(right)?;
@@ -121,8 +128,7 @@ impl Proof {
         if let Expr::PathExpr(path) = &expression
             && path.path()?.as_single_name_ref().is_some()
         {
-            self.0
-                .push(Requirement::Boolean(span(path.syntax().text_range())));
+            self.require(path.syntax().text_range(), Want::Boolean);
             return Some(());
         }
         if let Some(inner) = negated(&expression) {
@@ -179,17 +185,45 @@ impl Proof {
                 message,
             },
             requirements: self.0,
+            minimum: None,
         })
     }
 }
 
-/// A prospective finding whose written operands must have primitive types.
+/// A prospective finding with semantic requirements on the written operands.
 pub struct Site {
     candidate: Candidate,
     requirements: Vec<Requirement>,
+    minimum: Option<(u64, u64)>,
 }
 
 impl Site {
+    pub(crate) fn at(mut self, range: TextRange) -> Self {
+        self.candidate.range = range;
+        self
+    }
+
+    pub(crate) fn since(mut self, node: &SyntaxNode, minimum: (u64, u64)) -> Option<Self> {
+        match crate::msrv::inherited(node)? {
+            crate::msrv::Msrv::Explicit(major, minor) => {
+                ((u64::from(major), u64::from(minor)) >= minimum).then_some(self)
+            },
+            crate::msrv::Msrv::Unspecified => {
+                self.minimum = Some(minimum);
+                Some(self)
+            },
+        }
+    }
+
+    #[must_use]
+    pub fn supported(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        self.minimum.is_none_or(|minimum| match configured {
+            Some(value) => crate::msrv::parse(value)
+                .is_some_and(|(major, minor)| (u64::from(major), u64::from(minor)) >= minimum),
+            None => manifest.is_none_or(|version| version >= minimum),
+        })
+    }
+
     #[must_use]
     pub fn range(&self) -> TextRange {
         self.candidate.range

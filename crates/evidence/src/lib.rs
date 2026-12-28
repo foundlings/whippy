@@ -228,6 +228,8 @@ pub enum Want {
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
     SamePrimitiveOperands,
+    /// Whether the resolved standard predicate and its arguments admit a direct inverse.
+    NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
     Boolean,
     /// Whether the braced pattern names an accessible unit enum variant.

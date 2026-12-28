@@ -120,6 +120,10 @@ Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned
 
 `python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 3,860 warnings and 203 errors for 336 selected names. With warnings denied, all 4,063 matched Clippy occurrences were errors at the same locations. The 490 missing occurrences, suggestions and untested configurations remain open.
 
+## Boolean predicates
+
+Run `python3 scripts/check-boolean-predicates.py`. The pinned driver and Whippy agree on 14 original and 10 edited sites, including the lint level and primary start. The control checks direct assertions, receiver identity, an ordered comparison, minimum versions, quiet overloads and served reversal.
+
 ## Checking the expanded rules
 
 The [decision map](implementation-references.md) links each rule to the relevant

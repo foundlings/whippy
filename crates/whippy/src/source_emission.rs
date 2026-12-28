@@ -851,11 +851,11 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|parameter| parameter.check(facts)),
             )
-            .chain(file.booleans.iter().filter_map(|site| {
-                item.enabled(site.range(), site.lint())
-                    .then(|| site.check(facts))
-                    .flatten()
-            }))
+            .chain(
+                file.booleans
+                    .iter()
+                    .filter_map(|site| item.boolean(site).then(|| site.check(facts)).flatten()),
+            )
             .chain(
                 file.trailing_arrays
                     .iter()

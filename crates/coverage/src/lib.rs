@@ -1273,7 +1273,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::nonminimal_bool",
         status: Status::Partial {
-            gap: "Written primitive boolean negations, identity operations, selected De Morgan transformations and repeated terms. Methods, calls, overloaded operators, general minimization, generated expressions and fixes are unchecked",
+            gap: "Written primitive negations, identities, selected De Morgan chains and repeated terms. Resolved standard predicates support direct invertible closures and simple assertion conditions. General minimization, other expansions, overloaded operators and fixes are unchecked",
         },
     },
     Lint {

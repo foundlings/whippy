@@ -592,7 +592,7 @@ impl<'a> Active<'a> {
             .chain(
                 file.booleans
                     .iter()
-                    .filter(|site| every || self.enabled(site.range(), site.lint()))
+                    .filter(|site| every || self.boolean(site))
                     .flat_map(whippy_syntax_rules::boolean_expression::Site::asks),
             )
             .chain(casts)
