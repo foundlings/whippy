@@ -133,7 +133,7 @@ pub fn load<'a>(
                 || !delta.disallowed_fields.is_empty()
                 || !delta.await_holding_invalid_types.is_empty()
                 || !delta.enforced_import_renames.is_empty()
-                || delta.excessive_nesting_threshold != 0)
+                || delta.policy_changed)
             .then(|| Box::new(delta))
         } else {
             None

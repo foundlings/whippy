@@ -29,6 +29,8 @@ pub struct Settings {
     pub await_holding_invalid_types: Vec<Restriction>,
     pub enforced_import_renames: Vec<EnforcedImportRename>,
     pub excessive_nesting_threshold: u64,
+    #[serde(skip)]
+    pub policy_changed: bool,
     #[serde(flatten)]
     pub unhandled: BTreeMap<String, toml::Value>,
 }
@@ -60,6 +62,7 @@ impl Default for Settings {
             await_holding_invalid_types: Vec::new(),
             enforced_import_renames: Vec::new(),
             excessive_nesting_threshold: 0,
+            policy_changed: false,
             unhandled: BTreeMap::new(),
         }
     }
@@ -122,6 +125,9 @@ impl Settings {
     /// Only new restrictions can make an unchanged site newly reportable.
     #[must_use]
     pub fn additions(&self, base: &Self) -> Self {
+        fn same_paths(left: &[Restriction], right: &[Restriction]) -> bool {
+            left.len() == right.len() && left.iter().zip(right).all(|(a, b)| a.path == b.path)
+        }
         fn added(current: &[Restriction], previous: &[Restriction]) -> Vec<Restriction> {
             current
                 .iter()
@@ -137,11 +143,14 @@ impl Settings {
             enforced_import_renames: self.enforced_import_renames.iter()
                 .filter(|entry| !base.enforced_import_renames.contains(entry))
                 .cloned().collect(),
-            excessive_nesting_threshold: if self.excessive_nesting_threshold != base.excessive_nesting_threshold {
-                self.excessive_nesting_threshold
-            } else {
-                0
-            },
+            excessive_nesting_threshold: self.excessive_nesting_threshold,
+            policy_changed: self.excessive_nesting_threshold != base.excessive_nesting_threshold
+                || self.enforced_import_renames != base.enforced_import_renames
+                || !same_paths(&self.disallowed_fields, &base.disallowed_fields)
+                || !same_paths(&self.await_holding_invalid_types, &base.await_holding_invalid_types)
+                || !same_paths(&self.disallowed_methods, &base.disallowed_methods)
+                || !same_paths(&self.disallowed_types, &base.disallowed_types)
+                || !same_paths(&self.disallowed_macros, &base.disallowed_macros),
             disallowed_macros: added(&self.disallowed_macros, &base.disallowed_macros),
             ..Self::default()
         }

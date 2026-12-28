@@ -340,6 +340,9 @@ fn checked(
     if selection.checks(source.physical.as_ref()) {
         return Checked::Whole;
     }
+    if package.added.as_ref().is_some_and(|settings| settings.policy_changed) {
+        return Checked::Whole;
+    }
     let mut held = crate::held_types::enumerations(declared(&source.facts), &grown.layouts);
     held.extend(
         source
