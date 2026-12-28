@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
@@ -159,6 +160,7 @@ impl Extract for File {
         let mut character_casts = Vec::new();
         let mut raw_hashes = Vec::new();
         let mut candidates = Vec::new();
+        let mut ownership = Vec::new();
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
@@ -289,6 +291,7 @@ impl Extract for File {
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
                     clonings.extend(whippy_resolved_rules::clone_on_copy::Cloning::lower(node));
+                    crate::ownership::lower(node, &mut ownership);
                     method_forwarding.extend(whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding::lower(node));
                     forwarding.extend(whippy_resolved_rules::redundant_closure::Forwarding::lower(
                         node,
@@ -505,6 +508,8 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::empty_loop::check(node));
                     candidates.extend(whippy_syntax_rules::double_parens::check(node));
+                    candidates.extend(whippy_syntax_rules::deref_addrof::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_borrowed_reference::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
                     if let Some(binding) = ast::IdentPat::cast(node.clone()) {
                         candidates.extend(whippy_syntax_rules::just_underscores_and_digits::check(&binding));
@@ -642,6 +647,7 @@ impl Extract for File {
             renames,
             discards,
             clonings,
+            ownership,
             method_forwarding,
             forwarding,
             borrows,

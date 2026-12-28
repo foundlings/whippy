@@ -118,6 +118,12 @@ pub fn answer(
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Clippy)
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
+        Want::ImplicitClone => crate::implicit_clone::of(sema, source, ask.span),
+        Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
+        Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
+        Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),
+        Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
+        Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::ClippyClosureOutputs => {
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)

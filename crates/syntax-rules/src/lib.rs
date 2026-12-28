@@ -2,6 +2,8 @@ pub mod unsafe_code;
 pub mod as_conversions;
 pub mod let_and_return;
 pub mod needless_continue;
+pub mod deref_addrof;
+pub mod needless_borrowed_reference;
 pub mod needless_question_mark;
 pub mod needless_return;
 pub mod semicolon_inside_block;

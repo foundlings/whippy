@@ -131,6 +131,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::borrow_deref_ref",
+        status: Status::Partial {
+            gap: "Written shared reborrows of shared references. Dereferencing parents, mutable places and some closure captures are skipped",
+        },
+    },
+    Lint {
         name: "clippy::borrowed_box",
         status: Status::Partial {
             gap: "Direct shared references to a standard Box in signatures, fields and local annotations. Explicit allocators, type aliases, generated types and fixes are unchecked",
@@ -203,6 +209,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cloned_ref_to_slice_refs",
+        status: Status::Partial {
+            gap: "Shared singleton array borrows from resolved clone-like calls on stable receivers. Complex receiver expressions, inherited MSRV and generated code are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_else_if",
         status: Status::Partial {
             gap: "Direct else blocks whose sole expression is a nested if, including grouping; symmetric nested decisions, leading comments and inner attributes are excluded. Macro expansion and fixes are unchecked",
@@ -227,6 +239,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::default_trait_access",
+        status: Status::Partial {
+            gap: "Written calls through the standard Default trait with a concrete algebraic result. Record updates and immediate field assignments are skipped. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::deprecated_cfg_attr",
         status: Status::Partial {
             gap: "Written outer cfg_attr(rustfmt, rustfmt_skip) and rustfmt::skip with supported version scopes. Inner attributes, generated conditions, external module version inheritance and fixes are unchecked",
@@ -242,6 +260,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::deprecated_semver",
         status: Status::Partial {
             gap: "Written deprecated since strings, including raw literals. Escaped strings, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::deref_addrof",
+        status: Status::Partial {
+            gap: "Direct dereferences of written borrows. Arrays, projected fields and expanded expressions are skipped",
         },
     },
     Lint {
@@ -365,6 +389,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_auto_deref",
+        status: Status::Partial {
+            gap: "Written dereferences with concrete reference targets or resolved field access. Closure parameters, inferred coercions, projected generic targets and expanded expressions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::extra_unused_lifetimes",
         status: Status::Partial {
             gap: "Written function signatures, impl lifetimes and higher-ranked type binders. Trait implementation methods, explicitly ABI-tagged functions, where predicate binders, types from macros and fixes are excluded",
@@ -392,6 +422,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ignore_without_reason",
         status: Status::Partial {
             gap: "Bare written ignore annotations in active source. Generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::implicit_clone",
+        status: Status::Partial {
+            gap: "Resolved clone-like method calls on algebraic types with the same cloneable result. Generated calls and fixes are unchecked",
         },
     },
     Lint {
@@ -650,6 +686,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_borrow",
         status: Status::Partial {
             gap: "Written call arguments, reference-typed let initializers, direct match arms in those contexts, shared tuple fields in typed lets, declared tuple parameters and Option::unwrap_or, shared borrows in inferred matches with an independent reference arm (including block tails and single unlabelled loop exits), field and callable-field access, and method receivers with proven built-in reference adjustments. Mutable field reborrows on Copy union members distinguish block copies from direct ManuallyDrop places. Generated expressions, pattern bindings, other union projections, other overloaded deref and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_borrowed_reference",
+        status: Status::Partial {
+            gap: "Written shared patterns with explicit shared bindings and optional wildcards. Or patterns and expanded patterns are skipped",
         },
     },
     Lint {
@@ -1046,6 +1088,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_self_imports",
         status: Status::Partial {
             gap: "Written prefixed groups whose only leaf is self, including nested groups and aliases. Generated imports and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_to_owned",
+        status: Status::Partial {
+            gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type. Generic AsRef arguments, iterator and split cases, UTF-8 optimizations and generated calls are unchecked",
         },
     },
     Lint {

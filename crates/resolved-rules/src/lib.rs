@@ -63,6 +63,13 @@ pub mod wildcard_enum_match_arm;
 pub mod match_wildcard_for_single_variants;
 pub mod must_use_candidate;
 pub mod needless_pass_by_value;
+pub mod ownership_site;
+pub mod implicit_clone;
+pub mod default_trait_access;
+pub mod borrow_deref_ref;
+pub mod explicit_auto_deref;
+pub mod unnecessary_to_owned;
+pub mod cloned_ref_to_slice_refs;
 
 /// How a name is referred to, which decides where Clippy points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

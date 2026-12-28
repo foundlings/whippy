@@ -56,6 +56,42 @@ def control(edited):
             if level is not None and body == flagged:
                 expected[Finding(name, "main.rs", len(lines) - 1,
                                  5 + COLUMNS.get(short, 0), level)] += 1
+    lines.extend("""
+#[warn(clippy::implicit_clone, clippy::default_trait_access, clippy::cloned_ref_to_slice_refs)]
+mod lookalikes {
+    struct Label;
+    impl Label {
+        fn to_owned(&self) -> Self { Self }
+        fn clone(&self) -> Self { Self }
+    }
+    trait Default {
+        fn default() -> Self;
+    }
+    impl Default for Label {
+        fn default() -> Self { Self }
+    }
+    fn construct(value: Label) {
+        let _: Label = Default::default();
+        let _: Label = value.to_owned();
+        let _ = &[value.clone()];
+    }
+}
+fn borrowed_places(value: &u16, text: String) {
+    let _: [u16; 1] = *&[1];
+    let _ = &mut &*value;
+    let &mut ref mut replaced = &mut 1;
+    *replaced = 2;
+    let _ = &*text;
+    let _ = &mut [text.clone()];
+}
+#[derive(Clone)]
+struct Measurement(u32);
+fn runtime_measurement() -> u32 { 3 }
+fn owned_temporary() {
+    let _ = &[Measurement(runtime_measurement()).clone()];
+}
+fn needed_conversion(value: &str) -> String { value.to_owned() }
+""".strip().splitlines())
     return "\n".join(lines) + "\n", expected
 
 

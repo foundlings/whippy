@@ -1,0 +1,34 @@
+use ra_ap_syntax::{SyntaxKind, SyntaxNode};
+use whippy_evidence::Ask;
+use whippy_resolved_rules::{
+    borrow_deref_ref, cloned_ref_to_slice_refs, default_trait_access, explicit_auto_deref,
+    implicit_clone, ownership_site::Site, unnecessary_to_owned,
+};
+
+use crate::source_policy::Active;
+
+pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
+    match node.kind() {
+        SyntaxKind::METHOD_CALL_EXPR => {
+            sites.extend(implicit_clone::lower(node));
+            sites.extend(unnecessary_to_owned::lower(node));
+        },
+        SyntaxKind::CALL_EXPR => sites.extend(default_trait_access::lower(node)),
+        SyntaxKind::REF_EXPR => {
+            sites.extend(borrow_deref_ref::lower(node));
+            sites.extend(explicit_auto_deref::lower(node));
+            sites.extend(cloned_ref_to_slice_refs::lower(node));
+        },
+        SyntaxKind::PREFIX_EXPR => sites.extend(explicit_auto_deref::lower(node)),
+        _ => {},
+    }
+}
+
+pub(crate) fn questions<'a>(item: &'a Active<'_>, every: bool) -> impl Iterator<Item = Ask> + 'a {
+    item.source
+        .facts
+        .ownership
+        .iter()
+        .filter(move |site| every || item.enabled(site.range, site.lint))
+        .map(Site::question)
+}

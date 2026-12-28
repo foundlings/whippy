@@ -98,6 +98,12 @@ pub enum Want {
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
+    ImplicitClone,
+    DefaultTraitAccess,
+    BorrowDerefRef,
+    ExplicitAutoDeref,
+    UnnecessaryToOwned,
+    ClonedRefToSliceRefs,
     ForwardingClosure,
     ClippyForwardingClosure,
     MethodForwardingClosure,
