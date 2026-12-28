@@ -93,18 +93,24 @@ def serde_driver(root, source):
         ["cargo", "clippy", "--offline", "--manifest-path", str(root / "Cargo.toml"),
          "--message-format=json"], capture_output=True, text=True, timeout=180,
          env=dict(os.environ, CARGO_NET_OFFLINE="true"))
-    if result.returncode:
-        raise ValueError(("offline serde reference oracle failed", result.stderr))
     findings = Counter()
+    unexpected_errors = []
     for line in result.stdout.splitlines():
         message = json.loads(line)
         diagnostic = message.get("message") if message.get("reason") == "compiler-message" else None
-        if not diagnostic or not diagnostic.get("code") or diagnostic["code"].get("code") != "clippy::serde_api_misuse":
+        if not diagnostic:
+            continue
+        code = diagnostic.get("code")
+        if code is None or code.get("code") != "clippy::serde_api_misuse":
+            if diagnostic.get("level") == "error" and not diagnostic.get("message", "").startswith("aborting due to "):
+                unexpected_errors.append(diagnostic)
             continue
         primary, = [span for span in diagnostic["spans"] if span["is_primary"]]
         site = Finding(diagnostic["code"]["code"], "main.rs", primary["line_start"],
                        primary["column_start"], diagnostic["level"])
         findings[(site, diagnostic["message"])] += 1
+    if unexpected_errors or (result.returncode and not any(site.level == "error" for site, _ in findings)):
+        raise ValueError(("offline serde reference oracle failed", unexpected_errors, result.stderr))
     return findings
 
 def main():

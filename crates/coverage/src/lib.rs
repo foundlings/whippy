@@ -485,15 +485,15 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
-        name: "clippy::default_trait_access",
-        status: Status::Partial {
-            gap: "Written calls through the standard Default trait with a concrete algebraic result. Record updates and immediate field assignments are skipped. Generated calls and fixes are unchecked",
-        },
-    },
-    Lint {
         name: "clippy::default_constructed_unit_structs",
         status: Status::Partial {
             gap: "Direct default calls on locally declared unit structs with a direct derive(Default), or the corresponding Self type, when no inherent default method is written. Standard identity, aliases, non-exhaustive types, PhantomData and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::default_trait_access",
+        status: Status::Partial {
+            gap: "Written calls through the standard Default trait with a concrete algebraic result. Record updates and immediate field assignments are skipped. Generated calls and fixes are unchecked",
         },
     },
     Lint {
@@ -2321,6 +2321,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::serde_api_misuse",
+        status: Status::Partial {
+            gap: "Direct serde::de::Visitor implementations missing visit_str beside visit_string when no local serde module is declared. External identity, aliases and generated implementations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::semicolon_if_nothing_returned",
         status: Status::Partial {
             gap: "Multiline written blocks with a tail proven to have unit type. Tails ending in a closing brace, unresolved types, generated blocks and fixes are unchecked",
@@ -2834,6 +2840,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unseparated_literal_suffix",
         status: Status::Partial {
             gap: "Written integer and float suffixes without a preceding underscore. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unsafe_removed_from_name",
+        status: Status::Partial {
+            gap: "Direct renamed imports whose final source segment contains Unsafe or unsafe and alias omits it. Nested import trees and generated imports are unchecked",
         },
     },
     Lint {
