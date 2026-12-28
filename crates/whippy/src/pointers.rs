@@ -13,7 +13,12 @@ use whippy_resolved_rules::{
 };
 use whippy_syntax_rules::{msrv, zero_ptr};
 
-pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>, syntax: &mut Vec<Candidate>) {
+pub(crate) fn collect(
+    node: &SyntaxNode,
+    cast: Option<&whippy_resolved_rules::cast_lossless::Cast>,
+    sites: &mut Vec<Site>,
+    syntax: &mut Vec<Candidate>,
+) {
     let kind = node.kind();
     if ast::BinExpr::can_cast(kind) {
         sites.extend(cmp_null::lower(node));
@@ -25,7 +30,9 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>, syntax: &mut Vec
         {
             sites.push(site);
         }
-        if let Some(site) = cast_slice_different_sizes::lower(node) {
+        if cast.is_none_or(whippy_resolved_rules::cast_lossless::Cast::may_be_slice)
+            && let Some(site) = cast_slice_different_sizes::lower(node)
+        {
             sites.push(site);
         }
     } else if ast::MethodCallExpr::can_cast(kind) {

@@ -1,7 +1,12 @@
-use crate::{ask, code_range, evaluation::Evaluation};
+use crate::{
+    ask,
+    cast_input::{self, Scopes, Target},
+    code_range,
+    evaluation::Evaluation,
+};
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange, ast,
-    ast::{HasArgList, HasGenericArgs, HasName},
+    ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
@@ -21,6 +26,7 @@ pub struct Cast {
     context: Evaluation,
     has_macro_tokens: bool,
     operand_kind: CastOperand,
+    target: Target,
     target_primitive: Option<&'static str>,
     abs_method: bool,
     same_type_source: bool,
@@ -72,6 +78,11 @@ fn parameter(path: &ast::PathExpr) -> bool {
 impl Cast {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        Self::lower_in(node, &mut Scopes::default())
+    }
+
+    #[must_use]
+    pub fn lower_in(node: &SyntaxNode, scopes: &mut Scopes) -> Option<Self> {
         let cast = ast::CastExpr::cast(node.clone())?;
         let operand = cast.expr()?;
         let mut ungrouped = operand.clone();
@@ -89,32 +100,8 @@ impl Cast {
         } else {
             CastOperand::PossibleEnum
         };
-        let target_primitive = cast.ty().and_then(|ty| {
-            let ast::Type::PathType(path) = ty else {
-                return None;
-            };
-            let path = path.path()?;
-            if path.qualifier().is_some() || path.segment()?.generic_arg_list().is_some() {
-                return None;
-            }
-            match path.segment()?.name_ref()?.text() {
-                "i8" => Some("i8"),
-                "i16" => Some("i16"),
-                "i32" => Some("i32"),
-                "i64" => Some("i64"),
-                "i128" => Some("i128"),
-                "isize" => Some("isize"),
-                "u8" => Some("u8"),
-                "u16" => Some("u16"),
-                "u32" => Some("u32"),
-                "u64" => Some("u64"),
-                "u128" => Some("u128"),
-                "usize" => Some("usize"),
-                "f32" => Some("f32"),
-                "f64" => Some("f64"),
-                _ => None,
-            }
-        });
+        let target_primitive = cast.ty().and_then(cast_input::primitive);
+        let target = scopes.target(&cast, &ungrouped, target_primitive);
         let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)
             if method.name_ref().is_some_and(|name| name.text() == "abs")
                 && method.arg_list().is_some_and(|args| args.args().next().is_none()));
@@ -132,6 +119,7 @@ impl Cast {
             expression: node.text_range(),
             operand: operand.syntax().text_range(),
             operand_kind,
+            target,
             context,
             has_macro_tokens: node
                 .descendants()
@@ -158,13 +146,33 @@ impl Cast {
     }
 
     #[must_use]
+    pub fn may_be_slice(&self) -> bool {
+        matches!(self.target, Target::Uncertain)
+    }
+
+    #[must_use]
+    pub fn may_be_same_primitive(&self) -> bool {
+        self.target_primitive.is_some() && !matches!(self.target, Target::DifferentParameter)
+    }
+
+    #[must_use]
     pub fn is_abs_method(&self) -> bool {
         self.abs_method
     }
 
     #[must_use]
-    pub fn is_same_type_source_safe(&self) -> bool {
+    pub fn binding_question(&self) -> Option<Ask> {
+        matches!(self.target, Target::NamedReturn)
+            .then(|| ask(self.operand, Want::UnadjustedExpression))
+    }
+
+    #[must_use]
+    pub fn is_same_type_source_safe(&self, facts: &Facts) -> bool {
         self.same_type_source
+            || self.binding_question().is_some_and(|question| {
+                facts.answer(question.span, question.want)
+                    == Some(&whippy_evidence::Answer::Holds(true))
+            })
     }
 
     #[must_use]

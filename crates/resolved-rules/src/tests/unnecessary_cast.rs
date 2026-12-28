@@ -69,3 +69,56 @@ fn reports_equal_primitive_casts_and_keeps_different_or_aliased_targets() {
         Some(false)
     );
 }
+
+fn local(code: &str, unadjusted: bool) -> Option<bool> {
+    let tree = SourceFile::parse(code, Edition::Edition2024).tree();
+    let cast = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| Cast::lower(&node))
+        .last()?;
+    let [source, target] = cast.asks();
+    let number = || Answer::Type(Type::Integer("u16".to_owned()));
+    let evidence = whippy_evidence::Ask {
+        span: source.span,
+        want: whippy_evidence::Want::UnadjustedExpression,
+    };
+    let facts = [
+        (source, number()),
+        (target, number()),
+        (evidence, Answer::Holds(unadjusted)),
+    ]
+    .into_iter()
+    .map(|(ask, answer)| Fact {
+        ask,
+        answer,
+        provenance: Provenance::Source,
+    })
+    .collect();
+    Some(super::check(&cast, &facts).is_some())
+}
+
+#[test]
+fn named_primitive_casts_require_unadjusted_locals() {
+    let input = "fn f(x: u16) -> u16 { x as u16 }";
+    assert_eq!(local(input, true), Some(true));
+    assert_eq!(local(input, false), Some(false));
+    assert_eq!(
+        local("fn f() -> u16 { let x = 5u16; x as u16 }", true),
+        Some(true)
+    );
+    assert_eq!(
+        local(
+            "type N = u16; fn f() -> u16 { let x: N = 5; x as u16 }",
+            true
+        ),
+        Some(false)
+    );
+    assert_eq!(
+        local(
+            "type N = u16; fn f() -> u16 { let x = 5 as N; x as u16 }",
+            true
+        ),
+        Some(false)
+    );
+}

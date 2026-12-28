@@ -17,6 +17,14 @@ The [query controls](https://github.com/foundlings/whippy/issues/293) and
 [unit argument controls](https://github.com/foundlings/whippy/issues/294)
 limit unnecessary worker requests. Run `python3 scripts/check-key-demand.py`
 and `python3 scripts/check-unit-demand.py` before adjusting those filters.
+[Qew 0471cb79d](https://github.com/foundlings/whippy/issues/300) checks direct
+unit constructors with `python3 scripts/check-constructor-demand.py`.
+[Qew 0471cb7ca](https://github.com/foundlings/whippy/issues/301) and
+[0471ciy29](https://github.com/foundlings/whippy/issues/302) use
+`python3 scripts/check-cast-demand.py` to check worker questions and
+same-type casts against the driver. Keep `check-module-files.py` and
+`check-policy.py` unchanged when testing these filters.
+
 Issues #295 through #298 cover retain chains, map iteration and bare
 pattern names. The [measurements](docs/measurements.md#checking-the-expanded-rules)
 include the added UI locations. Issues #273 through #292 are a separate

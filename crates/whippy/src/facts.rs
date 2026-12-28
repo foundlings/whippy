@@ -129,10 +129,12 @@ impl Extract for File {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
         let mut unit_calls = crate::unit_calls::Sites::default();
+        let mut constructor_scope = crate::unit_constructors::Scope::default();
         let mut literal_results = whippy_resolved_rules::unit_arg::LiteralResults::default();
         let mut matching = crate::matching::Sites::default();
         let mut pointers = Vec::new();
         let mut lossless_casts = Vec::new();
+        let mut cast_scopes = whippy_resolved_rules::cast_input::Scopes::default();
         let mut mismatched_bit_widths = Vec::new();
         let mut unnecessary_fallible_conversions = Vec::new();
         let mut needless_nonzero_get = Vec::new();
@@ -250,7 +252,7 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
-                    unit_calls.observe(node, &mut literal_results);
+                    unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
@@ -307,7 +309,8 @@ impl Extract for File {
                         }
                     }
                     let kind = node.kind();
-                    crate::pointers::collect(node, &mut pointers, &mut candidates);
+                    let cast = whippy_resolved_rules::cast_lossless::Cast::lower_in(node, &mut cast_scopes);
+                    crate::pointers::collect(node, cast.as_ref(), &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
                         candidates.extend(whippy_syntax_rules::mut_from_ref::check(node));
@@ -322,7 +325,7 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node));
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
                     }
-                    lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
+                    lossless_casts.extend(cast);
                     candidates.extend(whippy_resolved_rules::manual_pop_if::check(node));
                     candidates.extend(whippy_resolved_rules::manual_memcpy::check(node));
                     candidates.extend(whippy_resolved_rules::needless_range_loop::check(node));

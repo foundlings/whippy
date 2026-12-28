@@ -2665,7 +2665,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_cast",
         status: Status::Partial {
-            gap: "Direct casts between identical resolved primitive types when the written target is the canonical primitive spelling. Inference-sensitive contexts, aliases, pointer casts, macro expansion and fixes are unchecked",
+            gap: "Direct casts between identical resolved primitives with a canonical target. Simple returned parameters, suffixed locals and closure inputs require unadjusted expression evidence. Other inferred bindings, alias targets, pointer casts, expansions and fixes are unchecked",
         },
     },
     Lint {

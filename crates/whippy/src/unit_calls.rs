@@ -1,4 +1,5 @@
 //! Written call and binding shapes for the unit type checks.
+use crate::unit_constructors::{Exports, Scope, Value};
 use ra_ap_syntax::SyntaxNode;
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
@@ -13,20 +14,29 @@ pub(crate) struct Sites {
     hashes: Vec<unit_hash::Site>,
     ord_returns: Vec<unit_return_expecting_ord::Site>,
     arguments: Vec<unit_arg::Site>,
-    bindings: Vec<let_unit_value::Site>,
+    bindings: Vec<(let_unit_value::Site, Value)>,
+    pub(crate) exports: Exports,
     option_maps: Vec<option_map_unit_fn::Site>,
     result_maps: Vec<result_map_unit_fn::Site>,
     map_collects: Vec<map_collect_result_unit::Site>,
 }
 
 impl Sites {
-    pub(crate) fn observe(&mut self, node: &SyntaxNode, values: &mut unit_arg::LiteralResults) {
+    pub(crate) fn observe(
+        &mut self,
+        node: &SyntaxNode,
+        values: &mut unit_arg::LiteralResults,
+        scope: &mut Scope,
+    ) {
+        self.exports.observe(node);
         self.comparisons.extend(unit_cmp::Site::lower(node));
         self.hashes.extend(unit_hash::Site::lower(node));
         self.ord_returns
             .extend(unit_return_expecting_ord::Site::lower(node));
         self.arguments.extend(unit_arg::Site::lower(node, values));
-        self.bindings.extend(let_unit_value::Site::lower(node));
+        if let Some(site) = let_unit_value::Site::lower(node) {
+            self.bindings.push((site, scope.value(node)));
+        }
         self.option_maps
             .extend(option_map_unit_fn::Site::lower(node));
         self.result_maps
@@ -57,8 +67,10 @@ impl Sites {
                 asks.push(site.ask());
             }
         }
-        for site in &self.bindings {
-            if every || active.enabled(site.range, &let_unit_value::LINT) {
+        for (site, value) in &self.bindings {
+            if (every || active.enabled(site.range, &let_unit_value::LINT))
+                && !active.child_units.known(value)
+            {
                 asks.push(site.ask());
             }
         }
@@ -86,7 +98,11 @@ impl Sites {
         candidates.extend(self.hashes.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.ord_returns.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.arguments.iter().filter_map(|site| site.check(facts)));
-        candidates.extend(self.bindings.iter().filter_map(|site| site.check(facts)));
+        candidates.extend(
+            self.bindings
+                .iter()
+                .filter_map(|(site, _)| site.check(facts)),
+        );
         candidates.extend(self.option_maps.iter().filter_map(|site| site.check(facts)));
         candidates.extend(self.result_maps.iter().filter_map(|site| site.check(facts)));
         candidates.extend(

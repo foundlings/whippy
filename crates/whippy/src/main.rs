@@ -26,6 +26,7 @@ mod maybe_flow;
 mod flow_checks;
 mod source_questions;
 mod unit_calls;
+mod unit_constructors;
 mod trait_impls;
 mod source_emission;
 mod held_types;

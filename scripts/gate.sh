@@ -97,6 +97,7 @@ nice -n 15 python3 scripts/check-slice-chains.py
 nice -n 15 python3 scripts/check-transmute_refs.py
 nice -n 15 python3 scripts/check-unit_calls.py
 nice -n 15 python3 scripts/check-unit-demand.py
+nice -n 15 python3 scripts/check-constructor-demand.py
 nice -n 15 python3 scripts/check-assignments.py
 nice -n 15 python3 scripts/check-complexity.py
 nice -n 15 python3 scripts/check-control_flow.py
@@ -176,6 +177,7 @@ nice -n 15 python3 scripts/check-float-casts.py
 nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
+nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-mode-cache.py
 nice -n 15 python3 scripts/check-semantic-metrics.py
