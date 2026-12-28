@@ -279,6 +279,18 @@ pub(crate) fn append<'a>(
                 );
             }
         }
+        for length in &file.length_methods {
+            if item.includes(length.candidate.range) && item.includes(length.declaration) {
+                emit(
+                    root,
+                    item,
+                    &length.candidate,
+                    Site::WithDeclaration(length.declaration),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         let attributes = file.attribute_candidates.iter().filter(|candidate| {
             item.visit.target.mode == whippy_targets::Mode::Test
                 || !file.in_test_scope(candidate.range)
@@ -406,6 +418,7 @@ enum Site<'a> {
     Condition(TextRange),
     Written(TextRange),
     Attribute(TextRange),
+    WithDeclaration(TextRange),
 }
 
 fn emit<'a>(
@@ -430,7 +443,8 @@ fn emit<'a>(
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
-        | Site::Attribute(_) => candidate.range.start(),
+        | Site::Attribute(_)
+        | Site::WithDeclaration(_) => candidate.range.start(),
     };
     let (decision, reason, place) = match site {
         Site::SourceAt(_) => (record(), None, None),
@@ -448,6 +462,17 @@ fn emit<'a>(
             None,
             None,
         ),
+        Site::WithDeclaration(declaration) => {
+            let decision = record();
+            let declaration_decision =
+                item.context.record(declaration, &item.package.levels, candidate.lint);
+            if matches!(decision, Decision::Expected | Decision::Set(Level::Allow))
+                || matches!(declaration_decision, Decision::Expected | Decision::Set(Level::Allow))
+            {
+                return;
+            }
+            (decision, None, None)
+        },
         Site::Condition(owner) => (
             item.context
                 .record_condition(owner, &item.package.levels, candidate.lint),

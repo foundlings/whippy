@@ -266,3 +266,14 @@ pub mod pub_without_shorthand;
 pub mod restricted_visibility;
 pub mod single_component_path_imports;
 pub mod unnecessary_self_imports;
+
+pub mod method_signature;
+pub mod method_types;
+pub mod double_must_use;
+pub mod len_without_is_empty;
+pub mod misnamed_getters;
+pub mod must_use_unit;
+pub mod new_ret_no_self;
+pub mod new_without_default;
+pub mod self_named_constructors;
+pub mod wrong_self_convention;

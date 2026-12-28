@@ -79,6 +79,7 @@ pub struct File {
     pub character_casts: Vec<whippy_syntax_rules::char_lit_as_u8::Cast>,
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub length_methods: Vec<whippy_syntax_rules::len_without_is_empty::LengthMethod>,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
@@ -151,6 +152,7 @@ impl Extract for File {
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
         let mut parameters = Vec::new();
+        let mut trait_methods = crate::trait_methods::Checks::default();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
         let mut marked_items = Vec::new();
@@ -176,6 +178,7 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    trait_methods.observe(node);
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
@@ -608,6 +611,7 @@ impl Extract for File {
         }
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());
+        let length_methods = trait_methods.finish(&mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
             unreferenced: functions.finish(&words),
@@ -677,6 +681,7 @@ impl Extract for File {
             character_casts,
             raw_hashes,
             candidates,
+            length_methods,
             attribute_candidates,
             requests,
             scopes,

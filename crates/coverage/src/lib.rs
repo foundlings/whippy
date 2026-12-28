@@ -293,6 +293,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::double_must_use",
+        status: Status::Partial {
+            gap: "Written reasonless attributes with directly recognized must-use return types, tuples and nonempty literal arrays. Resolved aliases, external declarations and expanded attributes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::double_parens",
         status: Status::Partial {
             gap: "Direct repeated grouping, outer grouping around tuples and single-argument grouping. Macro expansion and fixes are unchecked",
@@ -485,6 +491,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::len_without_is_empty",
+        status: Status::Partial {
+            gap: "Written public length methods on same-scope local types and traits without supertraits. Cross-file methods, re-exports, explicit receivers and some conditional methods remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::let_and_return",
         status: Status::Partial {
             gap: "Direct untyped local bindings returned immediately from a written block. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
@@ -581,6 +593,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::misnamed_getters",
+        status: Status::Partial {
+            gap: "Single-expression self field accessors when two written local record field types match. Resolved aliases, dereference coercions and expanded accessors remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mistyped_literal_suffixes",
         status: Status::Partial {
             gap: "Written unsuffixed integer literals with plausible fixed-width suffixes and decimal floats with suspicious exponent endings. Expansions and replacement suggestions are unchecked",
@@ -626,6 +644,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::must_use_candidate",
         status: Status::Partial {
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",
+        },
+    },
+    Lint {
+        name: "clippy::must_use_unit",
+        status: Status::Partial {
+            gap: "Written must-use attributes on functions with omitted, unit or never return types. Generated attributes and suggestions remain unchecked",
         },
     },
     Lint {
@@ -728,6 +752,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_update",
         status: Status::Partial {
             gap: "Written exhaustive struct updates with all fields resolved, including aliases and shorthand. Generated declarations, conditional fields, changed-only propagation from other files and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::new_ret_no_self",
+        status: Status::Partial {
+            gap: "Written new methods on directly named local implementors and traits. Qualified types, return aliases and opaque type predicates requiring resolution remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::new_without_default",
+        status: Status::Partial {
+            gap: "Written exported safe zero-argument constructors returning the implementing type, with same-scope written Default evidence. Cross-file defaults, re-exports and generated declarations remain unchecked",
         },
     },
     Lint {
@@ -947,6 +983,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::self_named_constructors",
+        status: Status::Partial {
+            gap: "Written associated functions with the type name and a written return type containing the same local type. Type aliases, macros and async constructor expansion remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::self_named_module_files",
         status: Status::Partial {
             gap: "Conventional external .rs files with child modules in selected Cargo targets, including test targets. Roots, explicit path override files, inline modules, mod.rs, leaves and generated sources are excluded",
@@ -1118,6 +1160,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::writeln_empty_string",
         status: Status::Partial {
             gap: "Written empty string formats passed to resolved writeln macros. Generated formats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::wrong_self_convention",
+        status: Status::Partial {
+            gap: "Written shorthand receivers on non-exported inherent methods and trait declarations. Effective re-exports, explicit receivers, Copy resolution and non-default configuration remain unchecked",
         },
     },
     Lint {
