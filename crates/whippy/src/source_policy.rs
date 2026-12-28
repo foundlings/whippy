@@ -357,17 +357,9 @@ fn configure<'a>(
                 file.position(error.range().start()),
             )),
         };
-        let written_error = match scope.written() {
-            Ok(frame) => {
-                written.push(*range, frame);
-                None
-            },
-            Err(error) => {
-                let range = error.range();
-                diagnostics.push(report(&error));
-                Some(range)
-            },
-        };
+        // Early cfg checks see written levels even inside disabled modules.
+        // Only a selected owner can report an invalid lint directive.
+        let direct = scope.written().map(|frame| written.push(*range, frame));
         if configured
             .excluded
             .last()
@@ -391,10 +383,12 @@ fn configure<'a>(
         ) {
             Ok(None) => configured.excluded.push(*range),
             Ok(Some(frame)) => {
+                if let Err(error) = direct {
+                    diagnostics.push(report(&error));
+                }
                 policy::track(gaps, frame.enabled_names());
                 context.push(*range, frame);
             },
-            Err(error) if written_error == Some(error.range()) => {},
             Err(error) => diagnostics.push(report(&error)),
         }
     }
