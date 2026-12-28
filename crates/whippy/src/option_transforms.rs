@@ -1,0 +1,36 @@
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use whippy_resolved_rules::{
+    bind_instead_of_map, map_or_identity, option_filter_map, option_map_or_none,
+    option_transform::Site, option_zip_none, or_then_unwrap, result_map_or_into_option,
+    some_filter, unnecessary_map_on_constructor,
+};
+
+pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
+    let Some(call) = ast::MethodCallExpr::cast(node.clone()) else {
+        sites.extend(option_zip_none::lower(node));
+        return;
+    };
+    let Some(method) = call.name_ref() else {
+        return;
+    };
+    match method.text() {
+        "and_then" | "or_else" => sites.extend(bind_instead_of_map::lower(&call)),
+        "map_or" => {
+            sites.extend(map_or_identity::lower(&call));
+            sites.extend(option_map_or_none::lower(&call));
+            sites.extend(result_map_or_into_option::lower(&call));
+        },
+        "map_or_else" => sites.extend(result_map_or_into_option::lower(&call)),
+        "map" => {
+            sites.extend(option_filter_map::lower(&call));
+            sites.extend(unnecessary_map_on_constructor::lower(&call));
+        },
+        "map_err" => sites.extend(unnecessary_map_on_constructor::lower(&call)),
+        "unwrap" => sites.extend(or_then_unwrap::lower(&call)),
+        "zip" => sites.extend(option_zip_none::lower(node)),
+        "filter" if whippy_syntax_rules::msrv::supports_at(node, (1, 62)) => {
+            sites.extend(some_filter::lower(&call));
+        },
+        _ => {},
+    }
+}

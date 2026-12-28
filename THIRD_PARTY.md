@@ -2,6 +2,8 @@
 
 Whippy uses the [Rust compiler and Clippy implementations](docs/implementation-references.md) as references for its checks. The Rust Project generally offers [MIT or Apache-2.0](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/COPYRIGHT). The following MIT notice also applies to adaptations of Rust Project code under that option.
 
+The default identifier spellings for `doc_markdown` come from [Clippy’s configuration](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_config/src/conf.rs#L20-L45). The MIT notice below covers that list.
+
 ## Clippy UI cases
 
 The files enumerated by `corpus/clippy/blobs.json` are unmodified Clippy UI tests, configurations and compiler output from [rust-lang/rust](https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/tests), licensed under the MIT option. Check content against the pinned Git blob identifiers with `python3 scripts/clippy-corpus.py`. The same notice covers the full [test inventory](docs/clippy-suite.md) and optional test data retrieved by `python3 scripts/clippy_suite.py --fetch`.

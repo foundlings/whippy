@@ -1,0 +1,32 @@
+//! Lower written map and enumerate sites during the shared file walk.
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use whippy_resolved_rules::{self as rules, iterator_map_site::Site};
+
+pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
+    if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+        let Some(name) = call.name_ref() else {
+            return;
+        };
+        match name.text() {
+            "filter_map" => {
+                sites.extend(rules::filter_map_identity::lower(&call));
+                sites.extend(rules::unnecessary_filter_map::lower(&call));
+                sites.extend(rules::filter_map_bool_then::lower(&call));
+            },
+            "flat_map" => sites.extend(rules::flat_map_identity::lower(&call)),
+            "find_map" => sites.extend(rules::unnecessary_find_map::lower(&call)),
+            "flatten" => sites.extend(rules::map_flatten::lower(&call)),
+            "all" | "any" => sites.extend(rules::map_all_any_identity::lower(&call)),
+            "map" => sites.extend(rules::map_clone::lower(&call)),
+            _ => {},
+        }
+        if matches!(
+            name.text(),
+            "all" | "any" | "for_each" | "filter_map" | "find_map" | "flat_map" | "map"
+        ) {
+            sites.extend(rules::unused_enumerate_index::lower(node));
+        }
+    } else if ast::ForExpr::can_cast(node.kind()) {
+        sites.extend(rules::unused_enumerate_index::lower(node));
+    }
+}

@@ -1,0 +1,93 @@
+//! Gather control-flow evidence during the existing syntax walk.
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts};
+use whippy_syntax_rules::{
+    collapsible_match, if_same_then_else, ifs_same_cond, match_bool, needless_match, never_loop,
+    semicolon_if_nothing_returned, single_match, single_match_else,
+};
+
+#[derive(Default)]
+pub(crate) struct Sites {
+    tails: Vec<semicolon_if_nothing_returned::Tail>,
+    single_patterns: Vec<single_match::TwoArms>,
+    rebuilt: Vec<needless_match::Rebuilt>,
+}
+
+impl Sites {
+    pub(crate) fn observe(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "other syntax does not begin a control-flow check"
+        )]
+        match node.kind() {
+            SyntaxKind::BLOCK_EXPR => {
+                self.tails
+                    .extend(semicolon_if_nothing_returned::Tail::lower(node));
+            },
+            SyntaxKind::MATCH_EXPR | SyntaxKind::IF_EXPR => {
+                candidates.extend(collapsible_match::check(node));
+                self.rebuilt.extend(needless_match::Rebuilt::lower(node));
+                if let Some(branch) = ast::IfExpr::cast(node.clone()) {
+                    candidates.extend(if_same_then_else::check(&branch));
+                    ifs_same_cond::check(&branch, candidates);
+                } else {
+                    self.single_patterns
+                        .extend(single_match::TwoArms::lower(node));
+                }
+            },
+            SyntaxKind::LOOP_EXPR | SyntaxKind::WHILE_EXPR | SyntaxKind::FOR_EXPR => {
+                candidates.extend(never_loop::check(node));
+            },
+            _ => {},
+        }
+    }
+
+    pub(crate) fn asks<'a>(
+        &'a self,
+        item: &'a crate::source_policy::Active<'_>,
+        every: bool,
+    ) -> impl Iterator<Item = Ask> + 'a {
+        self.tails
+            .iter()
+            .filter(move |site| {
+                every || item.enabled(site.range, &semicolon_if_nothing_returned::LINT)
+            })
+            .map(semicolon_if_nothing_returned::Tail::question)
+            .chain(
+                self.rebuilt
+                    .iter()
+                    .filter(move |site| every || item.enabled(site.range, &needless_match::LINT))
+                    .map(needless_match::Rebuilt::question),
+            )
+            .chain(
+                self.single_patterns
+                    .iter()
+                    .filter(move |site| every || item.enabled(site.range, site.lint()))
+                    .filter_map(single_match::TwoArms::question),
+            )
+    }
+
+    pub(crate) fn candidates<'a>(
+        &'a self,
+        item: &'a crate::source_policy::Active<'_>,
+        facts: Option<&'a Facts>,
+    ) -> impl Iterator<Item = Candidate> + 'a {
+        self.tails
+            .iter()
+            .filter_map(move |site| site.check(facts?))
+            .chain(
+                self.rebuilt
+                    .iter()
+                    .filter_map(move |site| site.check(facts?)),
+            )
+            .chain(self.single_patterns.iter().filter_map(move |site| {
+                if site.boolean && item.enabled(site.range, &match_bool::LINT) {
+                    return None;
+                }
+                let empty = Facts::default();
+                let facts = facts.unwrap_or(&empty);
+                single_match::check(site, facts).or_else(|| single_match_else::check(site, facts))
+            }))
+    }
+}

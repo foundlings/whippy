@@ -4,6 +4,8 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
 };
+pub mod collection_use;
+use collection_use::CollectionUse;
 use serde::{Serialize, Deserialize};
 
 /// A served request starts with this frame and commits only on its exact echo.
@@ -59,17 +61,65 @@ pub struct Unit {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum StringFact {
+    StrMethod,
+    StringMethod,
+    StringOrStrMethod,
+    ByteLength,
+    Extend,
+    ToString,
+    FromUtf8,
+    RepeatFunction,
+    IteratorMethod,
+    RepeatMethod,
+    OwnedString,
+    StringLike,
+    RepeatElement,
+    Character,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FormatCapture {
+    String,
+    Str,
+    Arguments,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum MacroOperand {
+    StandardFormat,
+    StandardConcat,
+    Type(FormatCapture),
+    BooleanComparison,
+    ConstantAssertion,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Evidence about an explicitly written expression passed to a macro.
+    MacroOperand(MacroOperand),
+    /// Type of a name captured by a written format template.
+    FormatCapture(FormatCapture),
+    /// Whether an unwrap writes formatting arguments directly to standard I/O.
+    ExplicitWrite,
+    /// Resolve a directly written trait implementation in its own generic environment.
+    TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
     Type,
     /// The type of an expression after autoref, autoderef and coercions.
     Receiver,
     /// What a call or an import resolves to.
     Definition,
+    FileIo(FileIo),
     /// Whether an expression is a compile-time integer.
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Whether a written MIN or MAX denotes an inherent primitive integer bound.
+    IntegerBoundary,
     /// A named integer at the end of a written range or standalone pattern.
     PatternInteger,
     /// Bounds of the two operands of a fixed-width unsigned binary expression.
@@ -93,11 +143,29 @@ pub enum Want {
     WrittenTypeSmallerThan(u64),
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
+    /// A directly written standard empty vector macro or default call.
+    EmptyVector,
+    /// The standard iterator repeat function.
+    StandardRepeat,
+    /// A vector repetition with a capacity constructor and more than one element.
+    RepeatVectorCapacity,
+    /// A reference-counted constructor in the repeated argument of a vector macro.
+    RepeatedReferenceCounted,
+    /// A small vector literal with exclusively slice-compatible uses.
+    ArrayInsteadOfVector,
+    /// The original collection and the collected drain have equal standard types.
+    SameDrainCollection,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
+    ImplicitClone,
+    DefaultTraitAccess,
+    BorrowDerefRef,
+    ExplicitAutoDeref,
+    UnnecessaryToOwned,
+    ClonedRefToSliceRefs,
     ForwardingClosure,
     ClippyForwardingClosure,
     MethodForwardingClosure,
@@ -106,9 +174,19 @@ pub enum Want {
     /// Unsuffixed i32 and f64 closure output literals under Clippy's heuristic.
     ClippyClosureOutputs,
     AssertionDivisions,
+    AssertionEmptiness,
+    CollectionUse(CollectionUse),
+    OrdMinMax,
+    PrimitiveIntegerBound,
+    PartialEqualityMethod,
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    IteratorMap(IteratorMap),
+    /// A specific standard item used by a written expression.
+    StandardItem(StandardItem),
+    /// Whether a written expression has a known type and no implicit adjustment.
+    UnadjustedExpression,
     LiteralExtraction,
     PanickingExtraction,
     BuiltinOptionEnv,
@@ -120,12 +198,18 @@ pub enum Want {
     /// Whether a core constructor wraps a question-mark operand of exactly the same type.
     NeedlessQuestionMark,
     IteratorIdentity,
+    /// Whether a directly written iterator site meets a rule's semantic guards.
+    IteratorCheck(IteratorCheck),
     /// Whether a binding is a local parameter whose uses are visible in source.
     Parameter,
     /// Whether a by-value parameter, asked at its binding, is only borrowed.
     ByValue,
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
+    /// Whether a function is reachable through public names outside its crate.
+    ExportedFunction,
+    /// Whether this written return type resolves to the standard Result.
+    ResultReturn,
     /// Whether a call is the standard `drop` of a `Copy` value.
     PanicAny,
     DropsCopy,
@@ -151,6 +235,109 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+    /// Whether a tail expression has the unit type before coercions.
+    Unit,
+    /// Whether replacing a written match with its scrutinee preserves the type.
+    IdentityMatch,
+    /// A standard string type, method or constructor needed by a written call.
+    StringFact(StringFact),
+    PointerCheck(PointerCheck),
+    /// Whether a written pattern or constructor names the specified sysroot variant.
+    StandardVariant(StandardVariant),
+    /// Whether the scrutinee has a known type without a non-exhaustive declaration.
+    ExhaustiveType,
+}
+
+/// Semantic conditions on a written trait implementation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum ImplementationCheck {
+    CloneOnCopy,
+    PartialOrdOnOrd,
+    DerivedOrd,
+    ManualOrd,
+    DerivedHash,
+    DirectToString,
+    DirectInto,
+    InfallibleTryFrom,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum IteratorCheck {
+    Next,
+    SkipZero,
+    StepByZero,
+    NthZero,
+    SkipNext,
+    CollectionNth,
+    FilterNext,
+    WhileLet,
+    UnboundedRange,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum IteratorMap {
+    FilterMapIdentity,
+    FlatMapIdentity,
+    MapFlatten,
+    UnnecessaryOptionMap,
+    FilterMapBoolThen,
+    MapAllAnyIdentity,
+    MapClone,
+    UnusedEnumerateIndex,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum StandardItem {
+    OptionSome,
+    OptionNone,
+    ResultOk,
+    ResultErr,
+    OptionIsSome,
+    OptionUnwrap,
+    IteratorMethod,
+    Identity,
+}
+
+/// Type and definition evidence for written standard file and I/O calls.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FileIo {
+    UnixMode,
+    SeekFromCurrent,
+    SeekToStart,
+    UnbufferedBytes,
+    Amount,
+}
+
+/// A narrow semantic decision about a directly written pointer or size operation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum PointerCheck {
+    NullComparison,
+    PointerEquality,
+    OffsetCast,
+    ZeroSizedOffset,
+    RawSliceCast,
+    ReferenceSize,
+    ByteCount,
+    PointeeTransmute,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum StandardVariant {
+    OptionSome,
+    OptionNone,
+    ResultOk,
+    ResultErr,
+    PollReady,
+    PollPending,
+    IpV4,
+    IpV6,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

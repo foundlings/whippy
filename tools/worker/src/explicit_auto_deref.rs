@@ -1,0 +1,218 @@
+use ra_ap_hir::{Adt, CallableKind, Mutability, Type};
+use ra_ap_syntax::{
+    AstNode, SourceFile,
+    ast::{self, HasArgList},
+};
+use whippy_evidence::{Answer, Reason, Span};
+
+use crate::extraction::{Sema, ungroup};
+
+fn written_type<'db>(sema: &Sema<'db>, written: &ast::Type) -> Option<Type<'db>> {
+    if written
+        .syntax()
+        .descendants()
+        .any(|node| ast::InferType::can_cast(node.kind()))
+    {
+        return None;
+    }
+    sema.resolve_type(written)
+}
+
+fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'db>> {
+    let argument = expression
+        .syntax()
+        .ancestors()
+        .take_while(|node| node == expression.syntax() || ast::ParenExpr::can_cast(node.kind()))
+        .last()?;
+    let parent = argument.parent()?;
+    if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
+        return written_type(sema, &binding.ty()?);
+    }
+    if let Some(list) = ast::ArgList::cast(parent.clone()) {
+        let index = list.args().position(|arg| arg.syntax() == &argument)?;
+        let outer = list.syntax().parent()?;
+        let parameters = if let Some(call) = ast::CallExpr::cast(outer.clone()) {
+            let callable = sema.resolve_expr_as_callable(&call.expr()?)?;
+            let CallableKind::Function(function) = callable.kind() else {
+                return None;
+            };
+            function.assoc_fn_params(sema.db)
+        } else {
+            let call = ast::MethodCallExpr::cast(outer)?;
+            call.arg_list()?;
+            sema.resolve_method_call(&call)?
+                .params_without_self(sema.db)
+        };
+        return parameters
+            .into_iter()
+            .nth(index)
+            .map(|parameter| parameter.ty().clone());
+    }
+    let owner = if ast::ReturnExpr::can_cast(parent.kind()) {
+        parent.ancestors().skip(1).find(|node| {
+            ast::Fn::can_cast(node.kind()) || ast::ClosureExpr::can_cast(node.kind())
+        })?
+    } else {
+        let block = ast::StmtList::cast(parent)?.syntax().parent()?;
+        block.ancestors().skip(1).find(|node| {
+            !ast::StmtList::can_cast(node.kind()) && !ast::BlockExpr::can_cast(node.kind())
+        })?
+    };
+    written_type(sema, &ast::Fn::cast(owner)?.ret_type()?.ty()?)
+}
+
+fn coerces<'db>(sema: &Sema<'db>, source: &Type<'db>, target: &Type<'db>) -> bool {
+    // A parameter's declared type can belong to a different function owner.
+    // The coercion API requires both types to share an owner.
+    target
+        .try_rebase_into(sema.db, source)
+        .is_some_and(|target| source.could_coerce_to(sema.db, &target))
+}
+
+fn direct_union_manually_drop(sema: &Sema<'_>, expression: &ast::Expr, ty: &Type<'_>) -> bool {
+    let ast::Expr::FieldExpr(field) = expression else {
+        return false;
+    };
+    crate::implicit_clone::builtin_type(sema, ty).as_deref()
+        == Some("mem::manually_drop::ManuallyDrop")
+        && field
+            .expr()
+            .and_then(|base| sema.type_of_expr(&base))
+            .is_some_and(|info| {
+                matches!(
+                    info.original.strip_references().as_adt(),
+                    Some(Adt::Union(_))
+                )
+            })
+}
+
+fn field_access(
+    sema: &Sema<'_>,
+    field: &ast::FieldExpr,
+    input: &Type<'_>,
+    base: &Type<'_>,
+) -> bool {
+    let Some(name) = field.name_ref() else {
+        return false;
+    };
+    if sema.resolve_field(field).is_none() {
+        return false;
+    }
+    for ty in input.autoderef(sema.db) {
+        if &ty == base {
+            return true;
+        }
+        match ty.as_adt() {
+            Some(Adt::Union(_)) => return false,
+            Some(Adt::Struct(record))
+                if record
+                    .fields(sema.db)
+                    .iter()
+                    .any(|field| field.name(sema.db).as_str() == name.text()) =>
+            {
+                return false;
+            },
+            _ => {},
+        }
+    }
+    false
+}
+
+pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let expression = crate::answer::node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let (mut inner, borrow) = if let ast::Expr::RefExpr(reference) = &expression {
+        let referent = reference.expr().and_then(ungroup).ok_or(Reason::NoNode)?;
+        let mutability = if reference.mut_token().is_some() {
+            Mutability::Mut
+        } else {
+            Mutability::Shared
+        };
+        (referent, Some(mutability))
+    } else {
+        (expression.clone(), None)
+    };
+    let mut dereferences = 0_u8;
+    while let ast::Expr::PrefixExpr(prefix) = &inner {
+        if prefix.op_kind() != Some(ast::UnaryOp::Deref) {
+            break;
+        }
+        dereferences = dereferences.saturating_add(1);
+        inner = prefix.expr().and_then(ungroup).ok_or(Reason::NoNode)?;
+    }
+    let input = sema
+        .type_of_expr(&inner)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if matches!(inner, ast::Expr::MacroExpr(_))
+        || input.contains_unknown()
+        || input.strip_references().as_raw_ptr().is_some()
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let output = sema.type_of_expr(&expression).ok_or(Reason::UnknownType)?;
+    if borrow.is_none()
+        && let Some(field) = expression
+            .syntax()
+            .ancestors()
+            .skip(1)
+            .find(|node| !ast::ParenExpr::can_cast(node.kind()))
+            .and_then(ast::FieldExpr::cast)
+    {
+        // A direct union projection can require an explicit ManuallyDrop dereference.
+        return Ok(Answer::Holds(
+            !direct_union_manually_drop(sema, &inner, &input)
+                && field_access(sema, &field, &input, &output.original),
+        ));
+    }
+    let Some(expected) = expected_type(sema, &expression) else {
+        return Ok(Answer::Holds(false));
+    };
+    let Some((target, mutability)) = expected.as_reference() else {
+        return Ok(Answer::Holds(false));
+    };
+    // Use an independently written target. Generic placeholders do not prove that
+    // removing the dereference preserves the inferred type.
+    let block_like = matches!(
+        inner,
+        ast::Expr::BlockExpr(_)
+            | ast::Expr::IfExpr(_)
+            | ast::Expr::LoopExpr(_)
+            | ast::Expr::MatchExpr(_)
+    );
+    if target.contains_unknown()
+        || !target.generic_params(sema.db).is_empty()
+        || target.as_dyn_trait().is_some()
+        || target.as_associated_type_parent_trait(sema.db).is_some()
+        || !coerces(sema, &output.original, &expected)
+        || block_like && !target.is_str() && !target.is_slice()
+    {
+        return Ok(Answer::Holds(false));
+    }
+    // Coercion cannot unsize an array through two or more reference layers.
+    if target.is_slice()
+        && input
+            .as_reference_inner()
+            .is_some_and(|inner| inner.is_reference())
+        && input.strip_references().as_array(sema.db).is_some()
+    {
+        return Ok(Answer::Holds(false));
+    }
+    // A single built-in reference dereference forms a reborrow.
+    if borrow.is_some() && dereferences == 1 && input.is_reference() {
+        return Ok(Answer::Holds(false));
+    }
+    let replacement = if let Some(borrow) = borrow {
+        if input.is_reference()
+            && (mutability == Mutability::Shared || input.is_mutable_reference())
+        {
+            input
+        } else {
+            input.add_reference(sema.db, borrow)
+        }
+    } else {
+        input
+    };
+    Ok(Answer::Holds(
+        replacement.is_reference() && coerces(sema, &replacement, &expected),
+    ))
+}

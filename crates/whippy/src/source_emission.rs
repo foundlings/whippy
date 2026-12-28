@@ -186,7 +186,12 @@ pub(crate) fn append<'a>(
                 );
             }
         }
-        let mut semantic = resolved_candidates(root, item, observations);
+        let type_complexity = file.complexity.type_candidates(&item.package.settings);
+        let mut semantic = resolved_candidates(root, item, observations, &type_complexity);
+        semantic.extend(type_complexity);
+        semantic.extend(file.complexity.function_candidates(&item.package.settings));
+        semantic.extend(file.matching.written(item));
+        semantic.extend(crate::trait_impls::findings(root, item, observations));
         let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
             item.raw_hashes(hashes)
         };
@@ -196,10 +201,33 @@ pub(crate) fn append<'a>(
             && let Some(facts) = observations.get(relative)
         {
             semantic.extend(
+                file.complexity.constants.iter().filter_map(|site| {
+                    site.check(facts, item.package.settings.array_size_threshold)
+                }),
+            );
+            semantic.extend(
+                file.file_options
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
+            semantic.extend(file.matching.resolved(item, facts));
+            semantic.extend(
+                file.string_sites
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
+            semantic.extend(
                 file.character_casts
                     .iter()
                     .filter_map(|cast| cast.check(facts)),
             );
+            file.doc_contracts.candidates(item, facts, &mut semantic);
+            semantic.extend(file.collection_checks.iter().filter_map(|site| {
+                let (range, lint) = site.target();
+                item.enabled(range, lint)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }));
             for format in file
                 .format_literals
                 .iter()
@@ -274,6 +302,18 @@ pub(crate) fn append<'a>(
                     item,
                     &marked.candidate,
                     Site::SourceAt(marked.line_start),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
+        for length in &file.length_methods {
+            if item.includes(length.candidate.range) && item.includes(length.declaration) {
+                emit(
+                    root,
+                    item,
+                    &length.candidate,
+                    Site::WithDeclaration(length.declaration),
                     diagnostics,
                     &mut emitted,
                 );
@@ -406,6 +446,7 @@ enum Site<'a> {
     Condition(TextRange),
     Written(TextRange),
     Attribute(TextRange),
+    WithDeclaration(TextRange),
 }
 
 fn emit<'a>(
@@ -430,7 +471,8 @@ fn emit<'a>(
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
-        | Site::Attribute(_) => candidate.range.start(),
+        | Site::Attribute(_)
+        | Site::WithDeclaration(_) => candidate.range.start(),
     };
     let (decision, reason, place) = match site {
         Site::SourceAt(_) => (record(), None, None),
@@ -448,6 +490,21 @@ fn emit<'a>(
             None,
             None,
         ),
+        Site::WithDeclaration(declaration) => {
+            let decision = record();
+            let declaration_decision =
+                item.context
+                    .record(declaration, &item.package.levels, candidate.lint);
+            if matches!(decision, Decision::Expected | Decision::Set(Level::Allow))
+                || matches!(
+                    declaration_decision,
+                    Decision::Expected | Decision::Set(Level::Allow)
+                )
+            {
+                return;
+            }
+            (decision, None, None)
+        },
         Site::Condition(owner) => (
             item.context
                 .record_condition(owner, &item.package.levels, candidate.lint),
@@ -700,19 +757,22 @@ fn resolved_candidates(
     root: &Path,
     item: &Active<'_>,
     observations: &crate::methods::Observations,
+    type_complexity: &[whippy_candidate::Candidate],
 ) -> Vec<whippy_candidate::Candidate> {
     let path = item.source.physical.as_ref();
     let Ok(relative) = path.strip_prefix(root) else {
         return Vec::new();
     };
-    let Some(facts) = observations.get(relative) else {
-        return Vec::new();
+    let file = &item.source.facts;
+    let available = observations.get(relative);
+    let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
+    let Some(facts) = available else {
+        return candidates;
     };
     let target = match item.visit.target.mode {
         whippy_targets::Mode::Normal => whippy_method_rules::Target::Normal,
         whippy_targets::Mode::Test => whippy_method_rules::Target::Test,
     };
-    let file = &item.source.facts;
     let invoked = match item.visit.target.mode {
         whippy_targets::Mode::Normal if item.visit.target.target.is_custom_build() => {
             whippy_invocation_rules::Target::BuildScript
@@ -732,6 +792,12 @@ fn resolved_candidates(
             invoked
         }
     };
+    let explicit_writes = file
+        .explicit_writes
+        .iter()
+        .copied()
+        .filter(|range| item.explicit_write(*range))
+        .filter_map(|range| whippy_invocation_rules::explicit_write::check(range, facts));
     let macros = file.invocations.iter().flat_map(|invocation| {
         let context = if invocation.constant {
             whippy_method_rules::Context::Constant
@@ -753,6 +819,10 @@ fn resolved_candidates(
                 settings,
             ))
             .chain(inside)
+            .filter(|candidate| {
+                candidate.lint.name != whippy_invocation_rules::explicit_write::LINT.name
+                    || item.explicit_write(candidate.range)
+            })
     });
     // An unexpanded macro can use any import.
     let opaque = file.invocations.iter().any(|invocation| {
@@ -760,311 +830,337 @@ fn resolved_candidates(
             .expansion(invocation.ask(true).span)
             .is_some_and(|expansion| !expansion.unexpanded.is_empty())
     });
-    file.requests
-        .iter()
-        .filter_map(|request| request.check(facts, settings, target))
-        .chain(
-            file.imports
-                .iter()
-                .filter(|_| !opaque)
-                .filter_map(|import| import.check(facts)),
-        )
-        .chain(
-            file.parameters
-                .iter()
-                .filter_map(|parameter| parameter.check(facts)),
-        )
-        .chain(file.booleans.iter().filter_map(|site| {
-            item.enabled(site.range(), site.lint())
-                .then(|| site.check(facts))
-                .flatten()
-        }))
-        .chain(
-            file.trailing_arrays
-                .iter()
-                .filter(|site| {
-                    item.enabled(site.range, &whippy_syntax_rules::trailing_empty_array::LINT)
-                })
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(file.lossless_casts.iter().flat_map(|cast| {
-            item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
-                .then(|| cast.check(facts))
-                .flatten()
-                .into_iter()
-                .chain(
-                    item.enabled(
-                        cast.range,
-                        &whippy_resolved_rules::cast_possible_truncation::LINT,
+    candidates.extend(
+        file.requests
+            .iter()
+            .filter_map(|request| request.check(facts, settings, target))
+            .chain(
+                file.imports
+                    .iter()
+                    .filter(|_| !opaque)
+                    .filter_map(|import| import.check(facts)),
+            )
+            .chain(
+                file.parameters
+                    .iter()
+                    .filter_map(|parameter| parameter.check(facts)),
+            )
+            .chain(file.booleans.iter().filter_map(|site| {
+                item.enabled(site.range(), site.lint())
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(
+                file.trailing_arrays
+                    .iter()
+                    .filter(|site| {
+                        item.enabled(site.range, &whippy_syntax_rules::trailing_empty_array::LINT)
+                    })
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(file.lossless_casts.iter().flat_map(|cast| {
+                item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
+                    .then(|| cast.check(facts))
+                    .flatten()
+                    .into_iter()
+                    .chain(
+                        item.enabled(
+                            cast.range,
+                            &whippy_resolved_rules::cast_possible_truncation::LINT,
+                        )
+                        .then(|| {
+                            whippy_resolved_rules::cast_possible_truncation::check(
+                                cast,
+                                facts,
+                                item.profile.casts(),
+                            )
+                        })
+                        .flatten(),
                     )
+                    .chain(
+                        item.enabled(cast.range, &whippy_resolved_rules::cast_possible_wrap::LINT)
+                            .then(|| whippy_resolved_rules::cast_possible_wrap::check(cast, facts))
+                            .flatten(),
+                    )
+                    .chain(
+                        item.enabled(
+                            cast.range,
+                            &whippy_resolved_rules::cast_precision_loss::LINT,
+                        )
+                        .then(|| whippy_resolved_rules::cast_precision_loss::check(cast, facts))
+                        .flatten(),
+                    )
+            }))
+            .chain(file.lossless_casts.iter().filter_map(|cast| {
+                item.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT)
                     .then(|| {
-                        whippy_resolved_rules::cast_possible_truncation::check(
+                        whippy_resolved_rules::cast_sign_loss::check(
                             cast,
                             facts,
                             item.profile.casts(),
                         )
                     })
-                    .flatten(),
+                    .flatten()
+            }))
+            .chain(file.lossless_casts.iter().flat_map(|cast| {
+                use whippy_resolved_rules::cast_enum_truncation::Source;
+                [Source::Variant, Source::Value]
+                    .into_iter()
+                    .filter_map(move |source| {
+                        item.enabled(cast.range, source.lint())
+                            .then(|| source.check(cast, facts))
+                            .flatten()
+                    })
+            }))
+            .chain(file.remainders.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.adjusted_comparisons.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::int_plus_one::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.divisions.iter().filter_map(|division| {
+                item.enabled(
+                    division.range,
+                    &whippy_resolved_rules::integer_division::LINT,
                 )
-                .chain(
-                    item.enabled(cast.range, &whippy_resolved_rules::cast_possible_wrap::LINT)
-                        .then(|| whippy_resolved_rules::cast_possible_wrap::check(cast, facts))
-                        .flatten(),
-                )
-                .chain(
-                    item.enabled(
-                        cast.range,
-                        &whippy_resolved_rules::cast_precision_loss::LINT,
-                    )
-                    .then(|| whippy_resolved_rules::cast_precision_loss::check(cast, facts))
-                    .flatten(),
-                )
-        }))
-        .chain(file.lossless_casts.iter().filter_map(|cast| {
-            item.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT)
-                .then(|| {
-                    whippy_resolved_rules::cast_sign_loss::check(cast, facts, item.profile.casts())
-                })
+                .then(|| division.check(facts))
                 .flatten()
-        }))
-        .chain(file.lossless_casts.iter().flat_map(|cast| {
-            use whippy_resolved_rules::cast_enum_truncation::Source;
-            [Source::Variant, Source::Value]
-                .into_iter()
-                .filter_map(move |source| {
-                    item.enabled(cast.range, source.lint())
-                        .then(|| source.check(cast, facts))
-                        .flatten()
-                })
-        }))
-        .chain(file.remainders.iter().filter_map(|site| {
-            item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
-                .then(|| site.check(facts))
-                .flatten()
-        }))
-        .chain(file.adjusted_comparisons.iter().filter_map(|site| {
-            item.enabled(site.range, &whippy_resolved_rules::int_plus_one::LINT)
-                .then(|| site.check(facts))
-                .flatten()
-        }))
-        .chain(file.divisions.iter().filter_map(|division| {
-            item.enabled(
-                division.range,
-                &whippy_resolved_rules::integer_division::LINT,
+            }))
+            .chain(
+                file.question_mark_wrappings
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
             )
-            .then(|| division.check(facts))
-            .flatten()
-        }))
-        .chain(
-            file.question_mark_wrappings
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.error_mappings
-                .iter()
-                .flat_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.division_assertions
-                .iter()
-                .flat_map(|assertion| assertion.check(facts)),
-        )
-        .chain(whippy_arithmetic_rules::Operation::checks(
-            file.arithmetic.iter().filter(|operation| {
-                item.arithmetic() && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
-            }),
-            facts,
-        ))
-        .chain(
-            file.equal_operands
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(macros)
-        .chain(
-            file.float_literals
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.float_comparisons
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(file.derives.iter().flat_map(|range| {
-            whippy_invocation_rules::disallowed_macros::check(*range, facts, settings)
-        }))
-        .chain(item.calls_named("panic_any").filter_map(|site| {
-            whippy_invocation_rules::panic::function(
-                site.range,
-                facts,
-                settings,
-                target_at(site.range),
+            .chain(
+                file.error_mappings
+                    .iter()
+                    .flat_map(|site| site.check(facts)),
             )
-        }))
-        .chain(whippy_resolved_rules::written_types::outermost(
-            file.option_option
-                .iter()
-                .filter_map(|site| site.check(facts))
-                .chain(
-                    file.borrowed_box
-                        .iter()
-                        .filter_map(|site| site.check(facts)),
-                )
-                .chain(
-                    file.box_collection
-                        .iter()
-                        .filter_map(|site| site.check(facts)),
-                )
-                .chain(file.linkedlist.iter().filter_map(|site| site.check(facts)))
-                .chain(file.vec_box.iter().filter_map(|site| site.check(facts)))
-                .filter(|site| item.includes(site.range)),
-        ))
-        .chain(
-            file.ref_option_ref
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(file.box_default.iter().filter_map(|site| site.check(facts)))
-        .chain(file.references.iter().filter_map(|reference| {
-            whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
-        }))
-        .chain(file.discards.iter().filter_map(|discard| {
-            whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
-        }))
-        .chain(
-            item.calls_named("drop")
-                .filter_map(|site| whippy_resolved_rules::dropping_copy_types::check(site, facts)),
-        )
-        .chain(
-            file.indexing
-                .iter()
-                .filter(|site| item.indexing(site))
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.indexing
-                .iter()
-                .filter(|site| item.string_slice(site))
-                .filter_map(|site| whippy_resolved_rules::string_slice::check(site, facts)),
-        )
-        .chain(
-            file.indexing
-                .iter()
-                .filter(|site| item.out_of_bounds_indexing(site))
-                .filter_map(|site| {
-                    whippy_resolved_rules::out_of_bounds_indexing::check(site, facts)
+            .chain(
+                file.division_assertions
+                    .iter()
+                    .flat_map(|assertion| assertion.check(facts)),
+            )
+            .chain(whippy_arithmetic_rules::Operation::checks(
+                file.arithmetic.iter().filter(|operation| {
+                    item.arithmetic()
+                        && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
                 }),
-        )
-        .chain(
-            file.object_lifetimes
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(file.updates.iter().filter_map(|site| site.check(facts)))
-        .chain(file.enumerations.iter().filter_map(|site| {
-            whippy_resolved_rules::large_enum_variant::check(
-                *site,
                 facts,
-                settings.enum_variant_size_threshold,
+            ))
+            .chain(
+                file.equal_operands
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
             )
-        }))
-        .chain(
-            file.computing
-                .iter()
-                .filter_map(|site| whippy_resolved_rules::must_use_candidate::check(*site, facts)),
-        )
-        .chain(
-            file.matches.iter().filter_map(|site| {
+            .chain(macros)
+            .chain(
+                file.float_literals
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.float_comparisons
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(file.derives.iter().flat_map(|range| {
+                whippy_invocation_rules::disallowed_macros::check(*range, facts, settings)
+            }))
+            .chain(item.calls_named("panic_any").filter_map(|site| {
+                whippy_invocation_rules::panic::function(
+                    site.range,
+                    facts,
+                    settings,
+                    target_at(site.range),
+                )
+            }))
+            .chain(whippy_resolved_rules::written_types::outermost(
+                file.option_option
+                    .iter()
+                    .filter_map(|site| site.check(facts))
+                    .chain(
+                        file.borrowed_box
+                            .iter()
+                            .filter_map(|site| site.check(facts)),
+                    )
+                    .chain(
+                        file.box_collection
+                            .iter()
+                            .filter_map(|site| site.check(facts)),
+                    )
+                    .chain(file.linkedlist.iter().filter_map(|site| site.check(facts)))
+                    .chain(file.vec_box.iter().filter_map(|site| site.check(facts)))
+                    .filter(|site| item.includes(site.range))
+                    .filter(|site| !crate::complexity::masks_nested_type(type_complexity, site)),
+            ))
+            .chain(
+                file.ref_option_ref
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(file.box_default.iter().filter_map(|site| site.check(facts)))
+            .chain(file.references.iter().filter_map(|reference| {
+                whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
+            }))
+            .chain(file.discards.iter().filter_map(|discard| {
+                whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
+            }))
+            .chain(
+                item.calls_named("drop").filter_map(|site| {
+                    whippy_resolved_rules::dropping_copy_types::check(site, facts)
+                }),
+            )
+            .chain(
+                file.indexing
+                    .iter()
+                    .filter(|site| item.indexing(site))
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.indexing
+                    .iter()
+                    .filter(|site| item.string_slice(site))
+                    .filter_map(|site| whippy_resolved_rules::string_slice::check(site, facts)),
+            )
+            .chain(
+                file.indexing
+                    .iter()
+                    .filter(|site| item.out_of_bounds_indexing(site))
+                    .filter_map(|site| {
+                        whippy_resolved_rules::out_of_bounds_indexing::check(site, facts)
+                    }),
+            )
+            .chain(
+                file.object_lifetimes
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(file.updates.iter().filter_map(|site| site.check(facts)))
+            .chain(file.enumerations.iter().filter_map(|site| {
+                whippy_resolved_rules::large_enum_variant::check(
+                    *site,
+                    facts,
+                    settings.enum_variant_size_threshold,
+                )
+            }))
+            .chain(
+                file.computing.iter().filter_map(|site| {
+                    whippy_resolved_rules::must_use_candidate::check(*site, facts)
+                }),
+            )
+            .chain(file.matches.iter().filter_map(|site| {
                 whippy_resolved_rules::wildcard_enum_match_arm::check(*site, facts)
-            }),
-        )
-        .chain(file.matches.iter().filter_map(|site| {
-            whippy_resolved_rules::match_wildcard_for_single_variants::check(*site, facts)
-        }))
-        .chain(
-            file.matches
-                .iter()
-                .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
-        )
-        .chain(
-            file.unit_patterns
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.reference_matches
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.single_bindings
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.destructuring_matches
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.boolean_matches
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
-        .chain(
-            file.reversed_ranges
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.range_offsets
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.masks
-                .iter()
-                .filter_map(|site| site.check(facts, item.profile.mask_verdict())),
-        )
-        .chain(
-            file.by_value.iter().filter_map(|site| {
+            }))
+            .chain(file.matches.iter().filter_map(|site| {
+                whippy_resolved_rules::match_wildcard_for_single_variants::check(*site, facts)
+            }))
+            .chain(
+                file.matches
+                    .iter()
+                    .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
+            )
+            .chain(
+                file.unit_patterns
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.reference_matches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.single_bindings
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.destructuring_matches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.boolean_matches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
+            .chain(
+                file.reversed_ranges
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.range_offsets
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.masks
+                    .iter()
+                    .filter_map(|site| site.check(facts, item.profile.mask_verdict())),
+            )
+            .chain(file.by_value.iter().filter_map(|site| {
                 whippy_resolved_rules::needless_pass_by_value::check(*site, facts)
-            }),
-        )
-        .chain(
-            file.clonings
-                .iter()
-                .filter_map(|cloning| whippy_resolved_rules::clone_on_copy::check(*cloning, facts)),
-        )
-        .chain(
-            file.method_forwarding
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.forwarding
-                .iter()
-                .filter_map(|site| site.check(facts, item.profile.forwarding())),
-        )
-        .chain(file.borrows.iter().filter_map(|site| site.check(facts)))
-        .chain(
-            file.numeric_fallbacks
-                .iter()
-                .flat_map(|site| site.check(facts, item.profile.numeric_closures())),
-        )
-        .chain(file.extractions.iter().filter_map(|site| site.check(facts)))
-        .chain(
-            file.map_fallbacks
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .chain(
-            file.identity_conversions
-                .iter()
-                .filter_map(|site| site.check(facts)),
-        )
-        .collect()
+            }))
+            .chain(
+                file.clonings.iter().filter_map(|cloning| {
+                    whippy_resolved_rules::clone_on_copy::check(*cloning, facts)
+                }),
+            )
+            .chain(
+                file.method_forwarding
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.forwarding
+                    .iter()
+                    .filter_map(|site| site.check(facts, item.profile.forwarding())),
+            )
+            .chain(file.borrows.iter().filter_map(|site| site.check(facts)))
+            .chain(
+                file.numeric_fallbacks
+                    .iter()
+                    .flat_map(|site| site.check(facts, item.profile.numeric_closures())),
+            )
+            .chain(file.extractions.iter().filter_map(|site| site.check(facts)))
+            .chain(
+                file.map_fallbacks
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.identity_conversions
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            ),
+    );
+    candidates.extend(file.operators.iter().flat_map(|site| site.check(facts)));
+    candidates.extend(crate::iterator_steps::candidates(item, facts));
+    candidates.extend(
+        file.iterator_maps
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.option_transforms
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(file.ownership.iter().filter_map(|site| site.check(facts)));
+    candidates.extend(explicit_writes);
+    candidates.extend(item.vector_candidates(facts));
+    candidates.extend(
+        file.pointers
+            .iter()
+            .copied()
+            .filter_map(|site| crate::pointers::finding(site, item, facts)),
+    );
+    candidates
 }

@@ -50,7 +50,7 @@ pub fn call(sema: &Semantics<'_, RootDatabase>, call: &ast::CallExpr) -> Option<
     }
 }
 
-fn function_definition(db: &RootDatabase, function: ra_ap_hir::Function) -> Definition {
+pub(crate) fn function_definition(db: &RootDatabase, function: ra_ap_hir::Function) -> Definition {
     let name = function.name(db).as_str().to_owned();
     let owner = owner(db, function);
     Definition::Method { owner, name }

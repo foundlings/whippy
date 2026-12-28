@@ -1,18 +1,32 @@
 mod impact;
 mod facts;
+mod complexity;
+mod iterator_maps;
+mod option_transforms;
+mod pointers;
 mod format_literals;
+mod doc_sections;
 mod record;
 mod changes;
 mod methods;
+mod iterator_steps;
+mod collection_checks;
+mod matching;
+mod naming;
+mod ownership;
 mod diagnostic;
 mod report;
 mod profile;
 mod lint_flags;
 mod policy;
 mod source_policy;
+mod control_flow;
 mod source_questions;
+mod trait_impls;
 mod source_emission;
 mod held_types;
+mod trait_methods;
+mod vectors;
 
 use std::{
     ffi::OsString,

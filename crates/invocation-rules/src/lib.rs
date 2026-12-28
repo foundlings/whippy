@@ -4,7 +4,13 @@ use whippy_candidate::Candidate;
 use whippy_clippy_config::settings::Settings;
 use whippy_evidence::{Ask, Definition, Facts, Origin, Span, Want};
 
+pub mod assertions_on_constants;
+pub mod bool_assert_comparison;
 pub mod disallowed_macros;
+pub mod explicit_write;
+mod format_calls;
+pub mod format_in_format_args;
+mod format_template;
 pub mod opaque;
 mod output_format;
 pub mod panic;
@@ -13,6 +19,10 @@ pub mod print_stderr;
 pub mod print_stdout;
 pub mod print_with_newline;
 pub mod println_empty_string;
+pub mod unused_format_specs;
+pub mod useless_concat;
+pub mod useless_format;
+pub mod write_literal;
 pub mod write_with_newline;
 pub mod writeln_empty_string;
 
@@ -24,6 +34,7 @@ pub struct Invocation {
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
     output: Option<Box<output_format::Output>>,
+    written: Option<format_calls::Written>,
 }
 
 pub(crate) fn span(range: TextRange) -> Span {
@@ -66,11 +77,18 @@ impl Invocation {
                 "unwrap" | "expect" | "unwrap_err" | "expect_err"
             )
         });
+        let parsed = std::cell::OnceCell::new();
+        let parse = || {
+            parsed
+                .get_or_init(|| output_format::parse_arguments(&call.token_tree()?, edition))
+                .as_ref()
+        };
         Some(Self {
             range: node.text_range(),
             constant: constant(node),
             mentions_unwrap,
-            output: output_format::Output::lower(&call, edition),
+            output: output_format::Output::lower(&call, parse),
+            written: format_calls::Written::lower(&call, edition, parse),
         })
     }
 
@@ -158,6 +176,11 @@ pub fn format_targets(
     invocation: &Invocation,
     enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool,
 ) -> impl Iterator<Item = &'static str> {
+    let written = invocation
+        .written
+        .as_ref()
+        .filter(|call| call.checks.iter().any(|check| enabled(check.lint)))
+        .map(|call| call.name);
     [
         (
             println_empty_string::applies(invocation),
@@ -184,10 +207,29 @@ pub fn format_targets(
             &print_literal::LINT,
             print_literal::NAMES,
         ),
+        (
+            write_literal::applies(invocation),
+            &write_literal::LINT,
+            write_literal::NAMES,
+        ),
     ]
     .into_iter()
     .filter(move |(applies, lint, _)| *applies && enabled(lint))
     .flat_map(|(_, _, names)| names.iter().copied())
+    .chain(written)
+}
+
+impl Invocation {
+    pub fn format_questions(
+        &self,
+        enabled: impl Fn(TextRange, &whippy_levels::Lint<'_>) -> bool,
+    ) -> impl Iterator<Item = Ask> {
+        self.written
+            .iter()
+            .flat_map(|call| &call.checks)
+            .filter(move |check| enabled(check.range, check.lint))
+            .filter_map(|check| check.evidence)
+    }
 }
 
 /// Lint a resolved macro invocation and its written arguments.
@@ -210,9 +252,16 @@ pub fn direct(
         print_with_newline::check(invocation, origin, path),
         write_with_newline::check(invocation, origin, path),
         print_literal::check(invocation, origin, path),
+        write_literal::check(invocation, origin, path),
     ]
     .into_iter()
     .flatten()
+    .chain(
+        invocation
+            .written
+            .iter()
+            .flat_map(|call| call.findings(origin, path, facts)),
+    )
     .collect()
 }
 
@@ -223,6 +272,7 @@ pub(crate) fn example(constant: bool) -> Invocation {
         constant,
         mentions_unwrap: false,
         output: None,
+        written: None,
     }
 }
 

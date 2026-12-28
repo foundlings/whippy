@@ -20,6 +20,10 @@ name = "fail-no-mod"
 version = "0.1.0"
 
 [[package]]
+name = "fixture-branches_sharing_code"
+version = "0.1.0"
+
+[[package]]
 name = "fixture-checked_unwrap"
 version = "0.1.0"
 
@@ -29,6 +33,10 @@ version = "0.1.0"
 dependencies = [
  "ui-proc-macros",
 ]
+
+[[package]]
+name = "fixture-crate_level_checks"
+version = "0.1.0"
 
 [[package]]
 name = "fixture-disallowed_macros"
@@ -60,6 +68,14 @@ version = "0.1.0"
 
 [[package]]
 name = "fixture-panic"
+version = "0.1.0"
+
+[[package]]
+name = "fixture-rc_clone_in_vec_init"
+version = "0.1.0"
+
+[[package]]
+name = "fixture-size_of_in_element_count"
 version = "0.1.0"
 
 [[package]]

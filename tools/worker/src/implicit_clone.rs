@@ -1,0 +1,79 @@
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, LangItem, ModuleDef, Trait, Type};
+use ra_ap_syntax::{SourceFile, ast};
+use whippy_evidence::{Answer, Reason, Span};
+
+use crate::{
+    definition,
+    extraction::{self, Sema},
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Conversion {
+    Owned,
+    String,
+    Vector,
+    Path,
+    OsString,
+    Cow,
+}
+
+pub(crate) fn conversion(sema: &Sema<'_>, function: Function) -> Option<Conversion> {
+    let db = sema.db;
+    let name = function.name(db);
+    let trait_method = |path| definition::builtin_trait_method(db, function, path);
+    match name.as_str() {
+        "to_owned" if trait_method("borrow::ToOwned") => return Some(Conversion::Owned),
+        "to_string" if trait_method("string::ToString") => return Some(Conversion::String),
+        _ => {},
+    }
+    if !function.module(db).krate(db).is_builtin(db) {
+        return None;
+    }
+    let AssocItemContainer::Impl(owner) = function.as_assoc_item(db)?.container(db) else {
+        return None;
+    };
+    if owner.trait_(db).is_some() {
+        return None;
+    }
+    let ty = owner.self_ty(db);
+    match (name.as_str(), builtin_type(sema, &ty).as_deref()) {
+        ("to_vec", _) if ty.is_slice() => Some(Conversion::Vector),
+        ("to_path_buf", Some("path::Path")) => Some(Conversion::Path),
+        ("to_os_string", Some("ffi::os_str::OsStr")) => Some(Conversion::OsString),
+        ("into_owned", Some("borrow::Cow")) => Some(Conversion::Cow),
+        _ => None,
+    }
+}
+
+pub(crate) fn builtin_type(sema: &Sema<'_>, ty: &Type<'_>) -> Option<String> {
+    definition::builtin_path(sema.db, ModuleDef::Adt(ty.as_adt()?))
+}
+
+pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let call = extraction::call(source, span)?;
+    let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+    let Some(conversion) = conversion(sema, function) else {
+        return Ok(Answer::Holds(false));
+    };
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let input = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let output = sema
+        .type_of_expr(&ast::Expr::MethodCallExpr(call))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let implementation = input.strip_references();
+    let clone_trait = Trait::lang(
+        sema.db,
+        function.module(sema.db).krate(sema.db),
+        LangItem::Clone,
+    );
+    let holds = conversion != Conversion::Cow
+        && !(input.is_reference() && conversion == Conversion::Owned)
+        && implementation.as_adt().is_some()
+        && output == implementation
+        && clone_trait.is_some_and(|clone_trait| output.impls_trait(sema.db, clone_trait, &[]));
+    Ok(Answer::Holds(holds))
+}

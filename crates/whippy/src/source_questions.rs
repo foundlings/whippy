@@ -8,7 +8,18 @@ use whippy_evidence::Ask;
 
 impl<'a> Active<'a> {
     pub(crate) fn demand(&self, selection: &Selection<'_>, mode: Mode) -> Option<Demand<'a>> {
-        let asks = self.asks(mode);
+        let mut asks = self.asks(mode);
+        let every = matches!(mode, Mode::Observe);
+        if matches!(self.checked, Checked::Whole) {
+            let file = &self.source.facts;
+            file.doc_contracts.asks(self, every, &mut asks);
+            asks.extend(
+                file.string_sites
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range, site.lint))
+                    .flat_map(whippy_resolved_rules::string_sites::Site::questions),
+            );
+        }
         if asks.is_empty() {
             return None;
         }
@@ -16,7 +27,7 @@ impl<'a> Active<'a> {
             file: self.source.physical.as_ref(),
             key: self.source.key,
             unit: self.unit(),
-            targets: self.targets(),
+            targets: self.targets(every),
             member: match selection {
                 Selection::Full => None,
                 Selection::Local(_) | Selection::Files(_) => {
@@ -200,6 +211,21 @@ impl<'a> Active<'a> {
             })
             .flat_map(whippy_arithmetic_rules::Operation::asks);
         let private_functions = !file.invocations.is_empty() && self.private_functions();
+        let explicit_writes = file
+            .explicit_writes
+            .iter()
+            .copied()
+            .filter(|range| self.explicit_write(*range))
+            .map(whippy_invocation_rules::explicit_write::ask);
+        let format_questions = file.invocations.iter().flat_map(|invocation| {
+            invocation.format_questions(move |range, lint| {
+                if lint.name == whippy_invocation_rules::explicit_write::LINT.name {
+                    self.explicit_write(range)
+                } else {
+                    self.enabled(range, lint)
+                }
+            })
+        });
         let invocations = file.invocations.iter().filter_map(|invocation| {
             let enabled = |lint: &whippy_levels::Lint<'_>| self.enabled(invocation.range, lint);
             let inside = every
@@ -270,6 +296,11 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| site.question(self.profile.numeric_closures()));
+        let iterator_maps = file
+            .iterator_maps
+            .iter()
+            .filter(|site| self.enabled(site.range, site.lint))
+            .map(whippy_resolved_rules::iterator_map_site::Site::question);
         let map_fallbacks = file
             .map_fallbacks
             .iter()
@@ -337,7 +368,7 @@ impl<'a> Active<'a> {
             .calls_named("panic_any")
             .filter(|site| self.enabled(site.range, &whippy_invocation_rules::panic::LINT))
             .map(|site| whippy_invocation_rules::panic::question(site.range));
-        calls
+        let mut questions: Vec<Ask> = calls
             .chain(panics)
             .chain(drops)
             .chain(
@@ -605,11 +636,78 @@ impl<'a> Active<'a> {
             .chain(error_mappings)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
-            .collect()
+            .collect();
+        questions.extend(
+            file.complexity
+                .constants
+                .iter()
+                .filter(|site| {
+                    every
+                        || self
+                            .enabled(site.range, &whippy_resolved_rules::large_const_arrays::LINT)
+                })
+                .flat_map(|site| site.questions(settings.array_size_threshold)),
+        );
+        questions.extend(
+            file.trait_impls
+                .iter()
+                .filter(|site| {
+                    crate::trait_impls::active(self, site)
+                        && (every
+                            || site.uses_derive_location()
+                            || self.enabled(site.active_range(), site.lint))
+                })
+                .map(whippy_resolved_rules::trait_impl::Site::ask),
+        );
+        questions.extend(file.control_flow.asks(self, every));
+        questions.extend(
+            file.operators
+                .iter()
+                .flat_map(|site| site.asks(|range, lint| every || self.enabled(range, lint))),
+        );
+        questions.extend(crate::iterator_steps::asks(self, every));
+        questions.extend(iterator_maps);
+        questions.extend(
+            file.option_transforms
+                .iter()
+                .filter(|site| every || self.enabled(site.range, site.lint))
+                .flat_map(whippy_resolved_rules::option_transform::Site::questions),
+        );
+        questions.extend(crate::ownership::questions(self, every));
+        for site in &file.collection_checks {
+            let (range, lint) = site.target();
+            if every || self.enabled(range, lint) {
+                site.ask(&mut questions);
+            }
+        }
+        questions.extend(explicit_writes);
+        questions.extend(format_questions);
+        questions.extend(self.vector_questions(every));
+        questions.extend(
+            file.file_options
+                .iter()
+                .filter(|site| {
+                    let (range, lint) = site.target();
+                    every || self.enabled(range, lint)
+                })
+                .flat_map(whippy_resolved_rules::file_options::Site::questions),
+        );
+        questions.extend(
+            file.pointers
+                .iter()
+                .copied()
+                .filter(|site| every || self.enabled(site.range, site.lint))
+                .map(whippy_resolved_rules::pointer_site::Site::question),
+        );
+        questions.extend(
+            file.matching
+                .questions(|range, lint| every || self.enabled(range, lint)),
+        );
+        questions
     }
 
     /// What could make an enabled rule report from inside an expansion.
-    fn targets(&self) -> whippy_evidence::Targets {
+    fn targets(&self, every: bool) -> whippy_evidence::Targets {
         let file = &self.source.facts;
         let names = self
             .package
@@ -638,6 +736,14 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|format| self.format_literals(format))
                     .map(|format| format.name),
+            )
+            .chain(
+                file.doc_contracts
+                    .seeks_macros(self, every)
+                    .then_some(whippy_syntax_rules::missing_panics_doc::MACROS)
+                    .into_iter()
+                    .flatten()
+                    .copied(),
             )
             .map(str::to_owned)
             .collect();

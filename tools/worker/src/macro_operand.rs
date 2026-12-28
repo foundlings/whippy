@@ -1,0 +1,206 @@
+//! Semantic questions for an argument with an exact source mapping through standard macros.
+use ra_ap_hir::{AssocItem, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{AstNode, AstToken, Edition, SourceFile, TextRange, ast};
+use whippy_evidence::{Answer, FormatCapture, MacroOperand, Reason, Span};
+
+type Sema<'db> = Semantics<'db, RootDatabase>;
+
+pub(crate) fn builtin_macro(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<ra_ap_hir::Macro> {
+    let item = sema.resolve_macro_call(call)?;
+    if crate::macro_scope::visible(sema, call, item)? != item {
+        return None;
+    }
+    let krate = item.module(sema.db).krate(sema.db);
+    (krate.is_builtin(sema.db) && !item.is_proc_macro()).then_some(item)
+}
+
+fn enclosing(source: &SourceFile, range: TextRange) -> Option<ast::MacroCall> {
+    if !source.syntax().text_range().contains_range(range) {
+        return None;
+    }
+    source
+        .syntax()
+        .covering_element(range)
+        .ancestors()
+        .find_map(ast::MacroCall::cast)
+}
+
+fn find<T>(
+    sema: &Sema<'_>,
+    call: &ast::MacroCall,
+    range: TextRange,
+    depth: u8,
+    read: &impl Fn(ast::Expr) -> Option<T>,
+) -> Option<T> {
+    let depth = depth.checked_sub(1)?;
+    builtin_macro(sema, call)?;
+    let origin = sema.original_range(call.syntax()).file_id;
+    let root = sema.expand_macro_call(call)?.value;
+    for expression in root.descendants().filter_map(ast::Expr::cast) {
+        if sema
+            .original_range_opt(expression.syntax())
+            .is_some_and(|mapped| mapped.file_id == origin && mapped.range == range)
+            && let Some(answer) = read(expression.clone())
+        {
+            return Some(answer);
+        }
+        if let ast::Expr::MacroExpr(expression) = expression
+            && let Some(nested) = expression.macro_call()
+            && sema
+                .original_range_opt(nested.syntax())
+                .is_none_or(|mapped| mapped.file_id != origin || mapped.range.contains_range(range))
+            && let Some(answer) = find(sema, &nested, range, depth, read)
+        {
+            return Some(answer);
+        }
+    }
+    None
+}
+
+pub(crate) fn written_operand<T>(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    read: impl Fn(ast::Expr) -> Option<T>,
+) -> Option<T> {
+    if let Some(expression) = crate::answer::node::<ast::Expr>(source, span) {
+        return read(expression);
+    }
+    let range = TextRange::new(span.start.into(), span.end.into());
+    find(sema, &enclosing(source, range)?, range, 5, &read)
+}
+
+fn has_type(sema: &Sema<'_>, ty: &Type<'_>, kind: FormatCapture) -> bool {
+    let ty = ty.strip_references();
+    let path = match kind {
+        FormatCapture::Str => return ty.is_str(),
+        FormatCapture::String => "string::String",
+        FormatCapture::Arguments => "fmt::Arguments",
+    };
+    let Some(adt) = ty.as_adt() else {
+        return false;
+    };
+    let db = sema.db;
+    let krate = adt.module(db).krate(db);
+    krate.is_builtin(db)
+        && ModuleDef::Adt(adt)
+            .canonical_path(db, krate.edition(db))
+            .as_deref()
+            == Some(path)
+}
+
+pub(crate) fn of(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    operand: MacroOperand,
+) -> Result<Answer, Reason> {
+    let named_assertion = if operand == MacroOperand::ConstantAssertion {
+        let range = TextRange::new(span.start.into(), span.end.into());
+        let call = enclosing(source, range).ok_or(Reason::NoNode)?;
+        let constant_context = call.syntax().ancestors().any(|node| {
+            matches!(
+                node.kind(),
+                ra_ap_syntax::SyntaxKind::CONST | ra_ap_syntax::SyntaxKind::STATIC
+            ) || ast::BlockExpr::cast(node).is_some_and(|block| block.const_token().is_some())
+        });
+        !constant_context && crate::written_msrv::supports(call.syntax(), (1, 57, 0))?
+    } else {
+        false
+    };
+    let answer = written_operand(sema, source, span, |expr| match operand {
+        MacroOperand::StandardFormat | MacroOperand::StandardConcat => {
+            let ast::Expr::MacroExpr(expression) = expr else {
+                return None;
+            };
+            let item = builtin_macro(sema, &expression.macro_call()?)?;
+            let name = if operand == MacroOperand::StandardFormat {
+                "format"
+            } else {
+                "concat"
+            };
+            Some(item.name(sema.db).as_str() == name)
+        },
+        MacroOperand::Type(kind) => {
+            let ty = sema.type_of_expr(&expr)?.original;
+            (!ty.is_unknown()).then(|| has_type(sema, &ty, kind))
+        },
+        MacroOperand::BooleanComparison => comparison(sema, &expr),
+        MacroOperand::ConstantAssertion => {
+            let evaluated = crate::assertion_constant::boolean(sema, &expr)?;
+            Some(!evaluated.named || named_assertion)
+        },
+    });
+    // A token inside an argument can disappear or be given an artificial
+    // span by a built-in. Only use exact original expression matches.
+    Ok(Answer::Holds(answer == Some(true)))
+}
+
+fn comparison(sema: &Sema<'_>, expr: &ast::Expr) -> Option<bool> {
+    let ty = sema.type_of_expr(expr)?.original;
+    if ty.is_unknown() {
+        return None;
+    }
+    let db = sema.db;
+    if !ty.is_copy(db) {
+        return Some(false);
+    }
+    if ty.is_bool() {
+        return Some(true);
+    }
+    let krate = sema.scope(expr.syntax())?.krate();
+    let not = Trait::lang(db, krate, LangItem::Not)?;
+    let output = not.items(db).into_iter().find_map(|item| match item {
+        AssocItem::TypeAlias(alias) if alias.name(db).as_str() == "Output" => Some(alias),
+        AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
+    })?;
+    Some(
+        ty.impls_trait(db, not, &[])
+            && ty
+                .normalize_trait_assoc_type(db, &[], output)
+                .is_some_and(|output| output.is_bool()),
+    )
+}
+
+pub(crate) fn capture(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    kind: FormatCapture,
+) -> Result<Answer, Reason> {
+    let range = TextRange::new(span.start.into(), span.end.into());
+    let call = enclosing(source, range).ok_or(Reason::NoNode)?;
+    builtin_macro(sema, &call).ok_or(Reason::Unresolved)?;
+    let token = source
+        .syntax()
+        .covering_element(range)
+        .into_token()
+        .and_then(ast::String::cast)
+        .ok_or(Reason::NoNode)?;
+    let offset = range
+        .checked_sub(token.syntax().text_range().start())
+        .ok_or(Reason::NoNode)?;
+    let name = token
+        .text()
+        .get(usize::from(offset.start())..usize::from(offset.end()))
+        .ok_or(Reason::NoNode)?;
+    let parsed = ast::Expr::parse(name, Edition::CURRENT);
+    if !parsed.errors().is_empty() {
+        return Ok(Answer::Holds(false));
+    }
+    let ast::Expr::PathExpr(path) = parsed.tree() else {
+        return Ok(Answer::Holds(false));
+    };
+    let path = path.path().ok_or(Reason::NoNode)?;
+    let scope = sema.scope(call.syntax()).ok_or(Reason::Unresolved)?;
+    let resolved = scope.speculative_resolve(&path);
+    let ty = if let Some(PathResolution::Local(local)) = resolved {
+        local.ty(sema.db)
+    } else if let Some(PathResolution::Def(ModuleDef::Const(item))) = resolved {
+        item.ty(sema.db)
+    } else {
+        return Ok(Answer::Holds(false));
+    };
+    Ok(Answer::Holds(has_type(sema, &ty, kind)))
+}

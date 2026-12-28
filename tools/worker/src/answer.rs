@@ -94,12 +94,35 @@ pub fn answer(
                 .ok_or(Reason::NoNode)
                 .and_then(|attr| crate::derives::resolve(sema, &attr, context.listed)),
         },
+        Want::FileIo(kind) => crate::file_io::of(sema, source, ask.span, kind),
+        Want::MacroOperand(operand) => crate::macro_operand::of(sema, source, ask.span, operand),
+        Want::FormatCapture(kind) => crate::macro_operand::capture(sema, source, ask.span, kind),
+        Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
+        Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false),
+        Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
+        Want::Unit => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let ty = sema
+                .type_of_expr(&expr)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            if ty.contains_unknown() {
+                Err(Reason::UnknownType)
+            } else {
+                Ok(Answer::Holds(ty.is_unit()))
+            }
+        },
+        Want::StandardVariant(variant) => {
+            crate::pattern_shape::standard_variant(sema, source, ask.span, variant)
+        },
+        Want::ExhaustiveType => crate::pattern_shape::exhaustive_type(sema, source, ask.span),
         Want::Boolean => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
             Ok(Answer::Holds(info.original.is_bool()))
         },
+        Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::BuiltinTypePath => crate::written_types::builtin_adt(sema, source, ask.span),
@@ -108,8 +131,15 @@ pub fn answer(
             crate::written_types::smaller_than(sema, source, ask.span, bytes)
         },
         Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
+        Want::EmptyVector => crate::vector::empty(sema, source, ask.span),
+        Want::StandardRepeat => crate::vector::standard_repeat(sema, source, ask.span),
+        Want::RepeatVectorCapacity => crate::vector::repeated_capacity(sema, source, ask.span),
+        Want::RepeatedReferenceCounted => crate::vector::repeated_pointer(sema, source, ask.span),
+        Want::ArrayInsteadOfVector => crate::useless_vec::of(sema, source, ask.span),
+        Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
+        Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
         Want::ForwardingClosure => {
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Conservative)
@@ -118,20 +148,42 @@ pub fn answer(
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Clippy)
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
+        Want::ImplicitClone => crate::implicit_clone::of(sema, source, ask.span),
+        Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
+        Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
+        Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),
+        Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
+        Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
+        Want::AssertionEmptiness => crate::assertion_emptiness::of(sema, source, ask.span),
+        Want::CollectionUse(kind) => crate::collection_use::of(sema, source, ask.span, kind),
+        Want::OrdMinMax => crate::collection_use::ord(sema, source, ask.span),
+        Want::PrimitiveIntegerBound => crate::integer_bound::of(sema, source, ask.span),
+        Want::PartialEqualityMethod => crate::collection_use::partial_eq(sema, source, ask.span),
         Want::ClippyClosureOutputs => {
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)
         },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
         Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
+        Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::UnadjustedExpression => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
+            if info.original.contains_unknown() {
+                return Err(Reason::UnknownType);
+            }
+            Ok(Answer::Holds(!info.has_adjustment()))
+        },
         Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
         Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
         Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
         Want::StandardDefaultFallback => crate::default_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
+        Want::IteratorCheck(check) => crate::iterator_steps::of(sema, source, ask.span, check),
         Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),
         Want::MustUseCandidate => crate::candidate::must_use_candidate(
             sema,
@@ -139,6 +191,13 @@ pub fn answer(
             ask.span,
             &mut context.exported.borrow_mut(),
         ),
+        Want::ExportedFunction => crate::documentation::exported_function(
+            sema,
+            source,
+            ask.span,
+            &mut context.exported.borrow_mut(),
+        ),
+        Want::ResultReturn => crate::documentation::result_return(sema, source, ask.span),
         Want::PanicAny => crate::resolved::panic_any(sema, source, ask.span),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
@@ -189,6 +248,7 @@ pub fn answer(
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
         },
+        Want::IntegerBoundary => crate::integer_boundary::of(sema, source, ask.span),
         Want::DirectConstant => node::<ast::Expr>(source, ask.span)
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))

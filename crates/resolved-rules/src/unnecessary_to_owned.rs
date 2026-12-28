@@ -1,0 +1,46 @@
+use ra_ap_syntax::{
+    AstNode, SyntaxNode,
+    ast::{self, HasArgList},
+};
+use whippy_evidence::Want;
+use whippy_levels::{Level, Lint};
+use crate::ownership_site::{Site, grouped, outside_group};
+
+pub static LINT: Lint<'static> = Lint {
+    name: "clippy::unnecessary_to_owned",
+    groups: &["clippy::perf", "clippy::all"],
+    default: Level::Warn,
+};
+
+#[must_use]
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    let call = ast::MethodCallExpr::cast(node.clone())?;
+    let name = call.name_ref()?;
+    let message = match name.text() {
+        "to_owned" => "unnecessary use of `to_owned`",
+        "to_string" => "unnecessary use of `to_string`",
+        "to_vec" => "unnecessary use of `to_vec`",
+        "to_path_buf" => "unnecessary use of `to_path_buf`",
+        "to_os_string" => "unnecessary use of `to_os_string`",
+        "into_owned" => "unnecessary use of `into_owned`",
+        _ => return None,
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    let target = outside_group(node)?;
+    if !ast::RefExpr::can_cast(target.kind()) {
+        return None;
+    }
+    Some(Site::new(
+        node,
+        &grouped(&target),
+        &LINT,
+        Want::UnnecessaryToOwned,
+        message,
+    ))
+}
+
+#[cfg(test)]
+#[path = "tests/unnecessary_to_owned.rs"]
+mod tests;

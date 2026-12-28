@@ -20,7 +20,7 @@ impl<'a> Markup<'a> {
     #[must_use]
     pub fn lower(document: &'a Document) -> Self {
         let lines: Vec<_> = document.lines().collect();
-        let roles = roles(&lines);
+        let roles = roles(lines.iter().map(|line| line.text)).collect();
         Self { lines, roles }
     }
 
@@ -32,52 +32,45 @@ impl<'a> Markup<'a> {
     }
 }
 
-fn roles<'a>(lines: &[Line<'a>]) -> Vec<Role<'a>> {
+pub(crate) fn roles<'a>(lines: impl Iterator<Item = &'a str>) -> impl Iterator<Item = Role<'a>> {
     let mut fence = None;
     let mut html_comment = false;
-    lines
-        .iter()
-        .map(|line| {
-            let text = line.text.trim_start_matches(' ');
-            let indent = line.text.len().saturating_sub(text.len());
-            let marker = text
-                .as_bytes()
-                .first()
-                .copied()
-                .filter(|m| matches!(m, b'`' | b'~'));
-            let run = marker.map_or(0, |marker| {
-                text.bytes().take_while(|byte| *byte == marker).count()
-            });
-            let suffix = text.get(run..).unwrap_or_default().trim();
-            if let Some((delimiter, minimum)) = fence {
-                if indent < 4 && marker == Some(delimiter) && run >= minimum && suffix.is_empty() {
-                    fence = None;
-                    return Role::Close;
-                }
-                return Role::Code;
+    lines.map(move |line| {
+        let text = line.trim_start_matches(' ');
+        let indent = line.len().saturating_sub(text.len());
+        let marker = text
+            .as_bytes()
+            .first()
+            .copied()
+            .filter(|m| matches!(m, b'`' | b'~'));
+        let run = marker.map_or(0, |marker| {
+            text.bytes().take_while(|byte| *byte == marker).count()
+        });
+        let suffix = text.get(run..).unwrap_or_default().trim();
+        if let Some((delimiter, minimum)) = fence {
+            if indent < 4 && marker == Some(delimiter) && run >= minimum && suffix.is_empty() {
+                fence = None;
+                return Role::Close;
             }
-            if html_comment || text.starts_with("<!--") {
-                html_comment = !text.contains("-->");
-                return Role::Other;
-            }
-            if let Some(marker) = marker
-                && indent < 4
-                && run >= 3
-                && (marker != b'`' || !suffix.contains('`'))
-            {
-                fence = Some((marker, run));
-                return Role::Open(suffix);
-            }
-            if indent >= 4
-                || text.starts_with('\t')
-                || text.starts_with('<')
-                || text.starts_with('>')
-            {
-                return Role::Other;
-            }
-            Role::Prose
-        })
-        .collect()
+            return Role::Code;
+        }
+        if html_comment || text.starts_with("<!--") {
+            html_comment = !text.contains("-->");
+            return Role::Other;
+        }
+        if let Some(marker) = marker
+            && indent < 4
+            && run >= 3
+            && (marker != b'`' || !suffix.contains('`'))
+        {
+            fence = Some((marker, run));
+            return Role::Open(suffix);
+        }
+        if indent >= 4 || text.starts_with('\t') || text.starts_with('<') || text.starts_with('>') {
+            return Role::Other;
+        }
+        Role::Prose
+    })
 }
 
 pub(crate) fn escaped(text: &str, offset: usize) -> bool {
@@ -92,7 +85,7 @@ pub(crate) fn escaped(text: &str, offset: usize) -> bool {
 }
 
 /// Byte ranges occupied by matched backtick runs, including multiline inline code.
-fn inline_code(text: &str) -> Vec<std::ops::Range<usize>> {
+pub(crate) fn inline_code(text: &str) -> Vec<std::ops::Range<usize>> {
     let mut delimiters = Vec::new();
     let mut bytes = text.bytes().enumerate().peekable();
     while let Some((start, byte)) = bytes.next() {
@@ -209,4 +202,45 @@ fn prose_lines<'a>(
 pub(crate) fn inside_range(offset: usize, code: &[std::ops::Range<usize>]) -> bool {
     code.get(code.partition_point(|range| range.end <= offset))
         .is_some_and(|range| range.contains(&offset))
+}
+
+/// A simple atx heading, permitting up to three spaces before its marker.
+pub(crate) fn heading(line: &str) -> Option<(usize, &str)> {
+    let text = line.trim_start_matches(' ');
+    let indent = line.len().checked_sub(text.len())?;
+    let marker = text.bytes().take_while(|byte| *byte == b'#').count();
+    let tail = text.get(marker..)?;
+    if indent > 3 || !(1..=6).contains(&marker) || !tail.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let content = tail.trim_start();
+    Some((line.len().checked_sub(content.len())?, content))
+}
+
+/// Opening marker of a written unordered or ordered list item.
+pub(crate) fn list_item(line: &str) -> Option<(usize, &str)> {
+    let text = line.trim_start_matches(' ');
+    let indent = line.len().checked_sub(text.len())?;
+    if indent > 3 {
+        return None;
+    }
+    let tail = if let Some(tail) = text.strip_prefix(['-', '+', '*']) {
+        tail
+    } else {
+        let digits = text.bytes().take_while(u8::is_ascii_digit).count();
+        if !(1..=9).contains(&digits) {
+            return None;
+        }
+        text.get(digits..)?.strip_prefix(['.', ')'])?
+    };
+    if !tail.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let content = tail.trim_start();
+    Some((line.len().checked_sub(content.len())?, content))
+}
+
+pub(crate) fn definition(line: &str) -> Option<(&str, &str)> {
+    let (label, target) = line.trim_start().strip_prefix('[')?.split_once("]:")?;
+    (!label.is_empty() && !label.contains('[')).then_some((label, target.trim_start()))
 }

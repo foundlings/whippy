@@ -1,0 +1,88 @@
+//! Gather related written impl checks within the existing source traversal.
+use ra_ap_syntax::{AstNode, ast, ast::HasName};
+use whippy_resolved_rules::{
+    derive_ord_xor_partial_ord::{self, WrittenOrder},
+    derived_hash_with_manual_eq, from_over_into, infallible_try_from, non_canonical_clone_impl,
+    non_canonical_partial_ord_impl, to_string_trait_impl,
+    trait_impl::Site,
+};
+
+pub(crate) fn collect(implementation: &ast::Impl, output: &mut Vec<Site>) {
+    if implementation.trait_().is_none() {
+        return;
+    }
+    let Some(items) = implementation.assoc_item_list() else {
+        return;
+    };
+    for method in items.assoc_items().filter_map(|item| {
+        if let ast::AssocItem::Fn(method) = item {
+            Some(method)
+        } else {
+            None
+        }
+    }) {
+        let Some(name) = method.name() else { continue };
+        match name.text() {
+            "clone" | "clone_from" => {
+                output.extend(non_canonical_clone_impl::lower(implementation, &method))
+            },
+            "partial_cmp" => {
+                output.extend(non_canonical_partial_ord_impl::lower(implementation));
+                output.extend(derive_ord_xor_partial_ord::lower(
+                    implementation,
+                    WrittenOrder::PartialOrd,
+                ));
+            },
+            "cmp" => output.extend(derive_ord_xor_partial_ord::lower(
+                implementation,
+                WrittenOrder::Ord,
+            )),
+            "eq" => output.extend(derived_hash_with_manual_eq::lower(implementation)),
+            "to_string" => output.push(to_string_trait_impl::lower(implementation)),
+            "into" if whippy_syntax_rules::msrv::supports_at(implementation.syntax(), (1, 41)) => {
+                output.extend(from_over_into::lower(implementation));
+            },
+            "try_from" => output.push(infallible_try_from::lower(implementation)),
+            _ => {},
+        }
+    }
+}
+
+pub(crate) fn active(item: &crate::source_policy::Active<'_>, site: &Site) -> bool {
+    item.includes(site.owner)
+        && site
+            .required_allow
+            .is_none_or(|other| !item.enabled(site.active_range(), other))
+}
+
+pub(crate) fn findings(
+    root: &std::path::Path,
+    item: &crate::source_policy::Active<'_>,
+    observations: &crate::methods::Observations,
+) -> Vec<whippy_candidate::Candidate> {
+    let Ok(relative) = item.source.physical.strip_prefix(root) else {
+        return Vec::new();
+    };
+    let Some(facts) = observations.get(relative) else {
+        return Vec::new();
+    };
+    item.source.facts.trait_impls.iter()
+        .filter(|site| active(item, site))
+        .filter_map(|site| site.check(facts))
+        .filter_map(|finding| {
+            if let Some(companion) = finding.companion {
+                use whippy_levels::Level;
+                use whippy_scopes::Decision;
+                if !item.includes(companion)
+                    || !matches!(
+                        item.context.record(companion, &item.package.levels, finding.candidate.lint),
+                        Decision::Set(level) if level != Level::Allow
+                    )
+                {
+                    return None;
+                }
+            }
+            Some(finding.candidate)
+        })
+        .collect()
+}

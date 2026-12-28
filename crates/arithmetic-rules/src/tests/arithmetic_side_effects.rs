@@ -99,6 +99,41 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::MustUseCandidate
                         | Want::VariantSizes
                         | Want::PanicAny
+                        | Want::ArrayInsteadOfVector
+                        | Want::AssertionEmptiness
+                        | Want::BorrowDerefRef
+                        | Want::ClonedRefToSliceRefs
+                        | Want::CollectionUse(_)
+                        | Want::DefaultTraitAccess
+                        | Want::EmptyVector
+                        | Want::ExhaustiveType
+                        | Want::ExplicitAutoDeref
+                        | Want::ExplicitWrite
+                        | Want::ExportedFunction
+                        | Want::FileIo(_)
+                        | Want::FormatCapture(_)
+                        | Want::IdentityMatch
+                        | Want::ImplicitClone
+                        | Want::IntegerBoundary
+                        | Want::IteratorCheck(_)
+                        | Want::IteratorMap(_)
+                        | Want::MacroOperand(_)
+                        | Want::OrdMinMax
+                        | Want::PartialEqualityMethod
+                        | Want::PointerCheck(_)
+                        | Want::PrimitiveIntegerBound
+                        | Want::RepeatVectorCapacity
+                        | Want::RepeatedReferenceCounted
+                        | Want::ResultReturn
+                        | Want::SameDrainCollection
+                        | Want::StandardItem(_)
+                        | Want::StandardRepeat
+                        | Want::StandardVariant(_)
+                        | Want::StringFact(_)
+                        | Want::TraitImplementation(_)
+                        | Want::UnadjustedExpression
+                        | Want::Unit
+                        | Want::UnnecessaryToOwned
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
                         )),
