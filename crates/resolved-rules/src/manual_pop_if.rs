@@ -19,7 +19,8 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         return None;
     }
     let collection = condition.split(".last()").next()?.trim();
-    if has_explicit_nonstandard_type(&expression, collection) || msrv_is_below(&expression, (1, 86)) {
+    if has_explicit_nonstandard_type(&expression, collection) || msrv_is_below(&expression, (1, 86))
+    {
         return None;
     }
     body.contains(&format!("{collection}.pop().unwrap()"))
@@ -36,11 +37,24 @@ fn has_explicit_nonstandard_type(expression: &ast::IfExpr, collection: &str) -> 
     };
     let text = function.syntax().text().to_string();
     let declaration = format!("{collection}:");
-    text.lines().filter_map(|line| line.split_once(&declaration).map(|(_, tail)| tail.trim()))
+    text.lines()
+        .filter_map(|line| line.split_once(&declaration).map(|(_, tail)| tail.trim()))
         .any(|tail| {
-            let ty = tail.split(['=', ',', ')', ';']).next().unwrap_or_default().trim();
-            !["Vec<", "VecDeque<", "BinaryHeap<", "std::vec::Vec<", "std::collections::VecDeque<", "std::collections::BinaryHeap<"]
-                .iter().any(|known| ty.starts_with(known))
+            let ty = tail
+                .split(['=', ',', ')', ';'])
+                .next()
+                .unwrap_or_default()
+                .trim();
+            ![
+                "Vec<",
+                "VecDeque<",
+                "BinaryHeap<",
+                "std::vec::Vec<",
+                "std::collections::VecDeque<",
+                "std::collections::BinaryHeap<",
+            ]
+            .iter()
+            .any(|known| ty.starts_with(known))
         })
 }
 

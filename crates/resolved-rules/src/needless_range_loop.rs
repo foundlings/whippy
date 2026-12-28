@@ -11,7 +11,12 @@ pub static LINT: Lint<'static> = Lint {
 pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let loop_expr = ast::ForExpr::cast(node.clone())?;
     let pattern = loop_expr.pat()?.syntax().text().to_string();
-    let Some(_range) = loop_expr.syntax().children().filter_map(ast::RangeExpr::cast).next() else {
+    let Some(_range) = loop_expr
+        .syntax()
+        .children()
+        .filter_map(ast::RangeExpr::cast)
+        .next()
+    else {
         return None;
     };
     if crate::manual_memcpy::check(node).is_some() {
@@ -25,7 +30,11 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let body_text = body.syntax().text().to_string();
     if body_text.lines().any(|line| {
         let line = line.trim();
-        line.starts_with("let ") && line.split('=').next().is_some_and(|left| left.trim().ends_with(&pattern))
+        line.starts_with("let ")
+            && line
+                .split('=')
+                .next()
+                .is_some_and(|left| left.trim().ends_with(&pattern))
     }) {
         return None;
     }

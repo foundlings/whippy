@@ -18,22 +18,33 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let mut borrowed = false;
     if let ast::Expr::PathExpr(path) = &receiver {
         let name = path.path()?.syntax().text().to_string();
-        borrowed = call.syntax().ancestors().find_map(ast::Fn::cast).is_some_and(|function| {
-            function.param_list().is_some_and(|params| {
-                params.params().any(|parameter| {
-                    parameter.pat().is_some_and(|pattern| pattern.syntax().text().to_string() == name)
-                        && parameter.ty().is_some_and(|ty| ty.syntax().text().to_string().starts_with('&'))
+        borrowed = call
+            .syntax()
+            .ancestors()
+            .find_map(ast::Fn::cast)
+            .is_some_and(|function| {
+                function.param_list().is_some_and(|params| {
+                    params.params().any(|parameter| {
+                        parameter
+                            .pat()
+                            .is_some_and(|pattern| pattern.syntax().text().to_string() == name)
+                            && parameter
+                                .ty()
+                                .is_some_and(|ty| ty.syntax().text().to_string().starts_with('&'))
+                    })
                 })
-            })
-        });
+            });
     }
     loop {
-        #[expect(clippy::wildcard_enum_match_arm, reason = "only written borrows are peeled")]
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "only written borrows are peeled"
+        )]
         match receiver {
             ast::Expr::RefExpr(reference) => {
                 borrowed = true;
                 receiver = ungroup(reference.expr()?)?;
-            }
+            },
             _ => break,
         }
     }

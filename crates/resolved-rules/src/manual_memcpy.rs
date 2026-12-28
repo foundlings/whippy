@@ -28,7 +28,10 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .filter_map(ast::BlockExpr::cast)
         .next()?;
     let body_text = body.syntax().text().to_string();
-    if ["break", "continue", "return"].iter().any(|control| body_text.contains(control)) {
+    if ["break", "continue", "return"]
+        .iter()
+        .any(|control| body_text.contains(control))
+    {
         return None;
     }
     let indexed = format!("[{pattern}]");
@@ -64,8 +67,12 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
             left_base != right_base
                 && (left_base == range_collection || right_base == range_collection)
         });
-    let function_text = loop_expr.syntax().ancestors().find_map(ast::Fn::cast)
-        .map(|function| function.syntax().text().to_string()).unwrap_or_default();
+    let function_text = loop_expr
+        .syntax()
+        .ancestors()
+        .find_map(ast::Fn::cast)
+        .map(|function| function.syntax().text().to_string())
+        .unwrap_or_default();
     let uses_vec_deque = [range_collection, "src", "dst"].iter().any(|name| {
         function_text.contains(&format!("{name}: VecDeque"))
             || function_text.contains(&format!("{name} = std::collections::VecDeque"))

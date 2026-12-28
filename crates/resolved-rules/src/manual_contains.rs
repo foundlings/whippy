@@ -34,20 +34,23 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     }
     let left = binary.lhs()?.syntax().text().to_string();
     let right = binary.rhs()?.syntax().text().to_string();
+    let left_deref = left.trim_start().starts_with('*');
+    let right_deref = right.trim_start().starts_with('*');
     let left = left.trim().trim_start_matches('*').trim();
     let right = right.trim().trim_start_matches('*').trim();
-    let left_uses = left.split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
+    let left_uses = left
+        .split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
         .any(|part| part == parameter);
-    let right_uses = right.split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
+    let right_uses = right
+        .split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
         .any(|part| part == parameter);
-    let left_is_item = left == parameter && (by_reference || binary.lhs()?.syntax().text().starts_with('*'));
-    let right_is_item = right == parameter && (by_reference || binary.rhs()?.syntax().text().starts_with('*'));
-    ((left_is_item && !right_uses) || (right_is_item && !left_uses))
-        .then_some(Candidate {
-            lint: &LINT,
-            range: call.syntax().text_range(),
-            message: "using `contains()` instead of `iter().any()`",
-        })
+    let left_is_item = left == parameter && (by_reference || left_deref);
+    let right_is_item = right == parameter && (by_reference || right_deref);
+    ((left_is_item && !right_uses) || (right_is_item && !left_uses)).then_some(Candidate {
+        lint: &LINT,
+        range: call.syntax().text_range(),
+        message: "using `contains()` instead of `iter().any()`",
+    })
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasArgList;
 use ra_ap_syntax::{AstNode, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -29,15 +30,27 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .next()
         .or_else(|| text.split(".iter()").next())?
         .trim();
-    let filter = expression.syntax().descendants().filter_map(ast::MethodCallExpr::cast)
+    let filter = expression
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
         .find(|call| call.name_ref().is_some_and(|name| name.text() == "filter"))?;
     let closure = filter.arg_list()?.args().next()?;
     let ast::Expr::ClosureExpr(closure) = closure else {
         return None;
     };
-    let parameter = closure.param_list()?.params().next()?.pat()?.syntax().text().to_string();
+    let parameter = closure
+        .param_list()?
+        .params()
+        .next()?
+        .pat()?
+        .syntax()
+        .text()
+        .to_string();
     let predicate = closure.body()?.syntax().text().to_string();
-    if parameter.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    if parameter
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
         && (predicate.contains(".0") || predicate.contains(".1"))
     {
         return None;
