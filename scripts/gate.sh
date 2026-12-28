@@ -47,6 +47,7 @@ nice -n 15 python3 scripts/check-mode-cache.py
 nice -n 15 python3 scripts/check-semantic-metrics.py
 nice -n 15 python3 scripts/check-query-reuse.py
 nice -n 15 python3 scripts/check-worker-session.py
+nice -n 15 python3 scripts/check-database.py
 nice -n 15 python3 scripts/check-map-fallback.py
 nice -n 15 python3 scripts/check-string-slice.py
 nice -n 15 python3 scripts/check-inference.py
