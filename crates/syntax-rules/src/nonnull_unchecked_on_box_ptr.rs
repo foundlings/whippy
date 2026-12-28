@@ -13,6 +13,9 @@ pub static LINT: Lint<'static> = Lint {
 
 /// Finds the direct standard `NonNull::new_unchecked(Box::into_raw(value))` form.
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+    if !crate::msrv::supports_at(node, (1, 99)) {
+        return None;
+    }
     let outer = ast::CallExpr::cast(node.clone())?;
     let name = path_name(outer.expr()?)?;
     if name != "new_unchecked" || !standard_non_null(node) {
@@ -26,11 +29,13 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     if path_name(inner.expr()?)? != "into_raw" || !standard_box(node) {
         return None;
     }
+    let unsafe_argument = argument_has_unsafe_operation(node, argument);
     let range = node
         .ancestors()
         .find_map(ast::BlockExpr::cast)
         .filter(|block| {
-            block.unsafe_token().is_some()
+            !unsafe_argument
+                && block.unsafe_token().is_some()
                 && block
                     .stmt_list()
                     .is_none_or(|statements| statements.statements().next().is_none())
@@ -46,6 +51,54 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         range,
         message: "use of `NonNull::new_unchecked` with `Box::into_raw`",
     })
+}
+
+fn argument_has_unsafe_operation(node: &SyntaxNode, argument: &ast::Expr) -> bool {
+    let Some(root) = node.ancestors().last() else {
+        return false;
+    };
+    argument
+        .syntax()
+        .descendants()
+        .filter_map(ast::CallExpr::cast)
+        .any(|call| {
+            if inside_unsafe_block(call.syntax(), argument.syntax()) {
+                return false;
+            }
+            let Some(callee) = call.expr() else {
+                return false;
+            };
+            let ast::Expr::PathExpr(path) = &callee else {
+                return false;
+            };
+            let path_text = path.syntax().text().to_string();
+            if path_text == "std::num::NonZeroI32::new_unchecked" {
+                return true;
+            }
+            let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+                return false;
+            };
+            let mut matching_functions = root
+                .descendants()
+                .filter_map(ast::Fn::cast)
+                .filter(|function| {
+                    function
+                        .name()
+                        .is_some_and(|function_name| function_name.text() == name.text())
+                });
+            matching_functions
+                .next()
+                .is_some_and(|function| function.unsafe_token().is_some() && matching_functions.next().is_none())
+        })
+}
+
+fn inside_unsafe_block(node: &SyntaxNode, boundary: &SyntaxNode) -> bool {
+    let range = boundary.text_range();
+    node.ancestors()
+        .skip(1)
+        .take_while(|ancestor| range.contains_range(ancestor.text_range()))
+        .filter_map(ast::BlockExpr::cast)
+        .any(|block| block.unsafe_token().is_some())
 }
 
 fn path_name(expression: ast::Expr) -> Option<String> {
