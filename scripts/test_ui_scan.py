@@ -97,3 +97,19 @@ class BroadScan(unittest.TestCase):
         missing["scope"]["parsed_visits"] = 0
         with self.assertRaises(ValueError):
             attempt([PATH], 1, missing)
+
+    def test_failed_root_explains_lost_visit_without_losing_other_diagnostics(self):
+        good = Site(NAME, "ui/other.rs", 1, 24)
+        parse = dict(code="parse", path=PATH)
+        diagnostic = dict(finding(), path=good.path)
+        r = report(parse, parse, diagnostic, dict(code="read", path="ui/aux/helper.rs"))
+        r["scope"]["units"] = 2
+        run = attempt([PATH, good.path], 1, r)
+        score = compare([SITE, good], [run])
+        self.assertEqual(score.failed, Counter({SITE: 1}))
+        self.assertEqual(score.matches, Counter({good: 1}))
+        self.assertEqual(score.other, Counter(parse=2, read=1))
+        self.assertFalse(score.missed or score.extra)
+        r["scope"]["parsed_visits"] = 0
+        with self.assertRaises(ValueError):
+            attempt([PATH, good.path], 1, r)
