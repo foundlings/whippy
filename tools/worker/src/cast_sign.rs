@@ -13,6 +13,7 @@ type Sema<'db> = Semantics<'db, RootDatabase>;
 #[derive(Clone, Copy)]
 enum Sign {
     Nonnegative,
+    WrappingToZeroPower,
     MayBeNegative,
     Unsupported,
 }
@@ -126,6 +127,17 @@ fn core_power(sema: &Sema<'_>, method: &ast::MethodCallExpr) -> Result<Option<Si
     let Constant::Integer(exponent) = crate::constant::direct(sema, &exponent)? else {
         return Ok(Some(Sign::MayBeNegative));
     };
+    // A signed square can wrap below zero. The only safe exponent here is zero.
+    if method
+        .name_ref()
+        .is_some_and(|name| name.text() == "wrapping_pow")
+    {
+        return Ok(Some(if exponent == 0 {
+            Sign::WrappingToZeroPower
+        } else {
+            Sign::MayBeNegative
+        }));
+    }
     if exponent % 2 == 0 {
         return Ok(Some(Sign::Nonnegative));
     }
@@ -340,17 +352,22 @@ pub fn of(
     {
         return Ok(Answer::Holds(true));
     }
-    risk(sema, operand, source.original.as_builtin()).map(Answer::Holds)
+    risk(sema, operand, source.original.as_builtin(), model).map(Answer::Holds)
 }
 
 pub(crate) fn risk(
     sema: &Sema<'_>,
     operand: Expr,
     source: Option<ra_ap_hir::BuiltinType>,
+    model: CastModel,
 ) -> Result<bool, Reason> {
     Ok(match source {
         Some(ty) if ty.is_float() => true,
-        Some(ty) if ty.is_int() => matches!(signed(sema, operand, 16)?, Sign::MayBeNegative),
+        Some(ty) if ty.is_int() => match signed(sema, operand, 16)? {
+            Sign::Nonnegative | Sign::Unsupported => false,
+            Sign::MayBeNegative => true,
+            Sign::WrappingToZeroPower => model == CastModel::Clippy,
+        },
         Some(_) | None => false,
     })
 }

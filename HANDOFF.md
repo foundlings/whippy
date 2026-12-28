@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470ri67a compares wrapping powers in both cast profiles with `python3 scripts/check-wrapping-powers.py`. Retain the native zero-exponent distinction.
+
 Qew 0470rhy52 verifies both primary arm locations with `python3 scripts/check-arm-values.py`. Keep integer spellings comparable by value and negative patterns conservative.
 
 Qew 0470r1pcv checks both indexing exemptions. Run `python3 scripts/check-index-context.py` for test targets, constant expressions and configuration-only edits. Preserve bounds errors in tests and string slice warnings in ordinary functions.
