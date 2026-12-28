@@ -13,6 +13,7 @@ pub(crate) fn append<'a>(
     root: &Path,
     items: impl Iterator<Item = &'a Active<'a>> + Clone,
     observations: &Observations,
+    profile: crate::profile::Profile,
     gaps: &mut BTreeSet<Gap>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -112,9 +113,10 @@ pub(crate) fn append<'a>(
         }
         unexpanded(root, item, observations, &mut skipped);
         semantic.extend(file.signatures.iter().filter_map(|signature| {
-            signature.check(
+            signature.anchored(
                 item.package.settings.too_many_arguments_threshold,
                 &item.excluded,
+                profile.argument_anchor(),
             )
         }));
         for candidate in file.candidates.iter().chain(&semantic) {

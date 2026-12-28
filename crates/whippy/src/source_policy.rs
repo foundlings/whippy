@@ -137,10 +137,11 @@ pub fn check(
     visits: &[Visit<'_, Unit<'_>, File>],
     selection: &crate::changes::Selection<'_>,
     policies: &mut policy::Policies<'_>,
-    mode: crate::methods::Mode,
+    check: crate::Check,
     graph: Option<&mut whippy_discovery::cache::GraphCache>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Result<(crate::methods::Observations, crate::methods::Expansions), diagnostic::SetupError> {
+    let mode = check.mode;
     let grown = grown_types(visits, selection);
     let mut contexts = std::collections::BTreeMap::<usize, Active<'_>>::new();
     for (index, visit) in visits.iter().enumerate() {
@@ -199,6 +200,7 @@ pub fn check(
         root,
         contexts.values(),
         &observations,
+        check.profile,
         &mut policies.gaps,
         diagnostics,
     );

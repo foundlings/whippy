@@ -150,6 +150,10 @@ The [driver catalog](clippy-catalog.md) measures breadth separately from the UI 
 
 The table uses the existing generated coverage registry. Its smaller population cannot detect missing driver entries by itself. The gate adds two local driver queries and a text comparison without building an inspected crate. Run `python3 -m unittest discover -s scripts -p test_clippy_catalog.py` for independent readback and malformed input controls. A matching catalog proves the inventory only. It cannot establish diagnostic parity or distinguish silent changes to lint behavior.
 
+## Diagnostic profiles
+
+Run `python3 scripts/check-profiles.py` to compare the Clippy declaration anchor and statuses with live Clippy and verify both profiles in JSON, human output and repeated scans. The control checks setup and parse failures and requires incomplete coverage to remain visible. The [nagz comparison](nagz-comparison.md) verifies that profile independently. The native location and exit defaults are preserved.
+
 ## nagz inventory
 
 The [independent comparison](nagz-comparison.md) pins positive and quiet cases at warn and deny. Run `WHIPPY_NAGZ=/absolute/path/to/nagz sh scripts/gate.sh` to include the release executable in the gate. Without it, only the parser tests run for this comparison.

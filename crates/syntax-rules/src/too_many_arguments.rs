@@ -1,4 +1,4 @@
-use ra_ap_syntax::{SyntaxNode, TextRange, ast, AstNode};
+use ra_ap_syntax::{SyntaxNode, TextRange, ast, ast::HasName, AstNode};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -8,10 +8,17 @@ pub(super) static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[derive(Clone, Copy)]
+pub enum Anchor {
+    Declaration,
+    Name,
+}
+
 pub struct Signature {
     pub(super) plain_async: bool,
     pub(super) attributes: Option<TextRange>,
     range: TextRange,
+    name: TextRange,
     parameters: Vec<TextRange>,
 }
 impl Signature {
@@ -72,11 +79,22 @@ impl Signature {
                 }),
             attributes,
             range,
+            name: function.name()?.syntax().text_range(),
             parameters,
         })
     }
     #[must_use]
     pub fn check(&self, threshold: u64, excluded: &[TextRange]) -> Option<Candidate> {
+        self.anchored(threshold, excluded, Anchor::Declaration)
+    }
+
+    #[must_use]
+    pub fn anchored(
+        &self,
+        threshold: u64,
+        excluded: &[TextRange],
+        anchor: Anchor,
+    ) -> Option<Candidate> {
         let count = self
             .parameters
             .iter()
@@ -84,7 +102,10 @@ impl Signature {
             .fold(0u64, |n, _| n.saturating_add(1));
         (count > threshold).then_some(Candidate {
             lint: &LINT,
-            range: self.range,
+            range: match anchor {
+                Anchor::Declaration => self.range,
+                Anchor::Name => self.name,
+            },
             message: "this function has too many arguments",
         })
     }

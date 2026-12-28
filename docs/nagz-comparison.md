@@ -4,12 +4,12 @@ Run `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check` with the pinned [0.1.
 
 The [original controls](../corpus/black-box) use one locked package and explicit Cargo levels. Matches require the same code, path, line, column and severity, including multiplicity. This comparison excludes diagnostic prose and edits.
 
-| Level | Control | nagz | Whippy | Matched | nagz exit | Whippy exit |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| warn | shared | 11 | 11 | 10 | 0 | 1 |
-| warn | quiet | 0 | 0 | 0 | 0 | 3 |
-| deny | shared | 11 | 11 | 10 | 1 | 1 |
-| deny | quiet | 0 | 0 | 0 | 0 | 3 |
+| Level | Control | nagz | Whippy | Native matches | Profile matches | nagz exit | Native exit | Profile exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| warn | shared | 11 | 11 | 10 | 11 | 0 | 1 | 0 |
+| warn | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| deny | shared | 11 | 11 | 10 | 11 | 1 | 1 | 1 |
+| deny | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 
 ## Positive locations in src/lib.rs
 
@@ -27,4 +27,4 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 | `clippy::disallowed_methods` | 17:25 | 17:25 |
 | `unsafe_code` | 20:1 | 20:1 |
 
-For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage.
+For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage. The `--compat=nagz` column and exit conventions match the reference in these controls. The profile keeps Whippy coverage and gap reporting.

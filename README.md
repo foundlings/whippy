@@ -48,6 +48,12 @@ whippy --lint-status
 - JSON lint findings include `severity`. Warn produces `warning`, and deny or forbid produces `error`. Setup and source inspection diagnostics keep their existing format. Run `python3 scripts/check-bounds.py` for level controls.
 - Exit codes are 0 for complete and clean, 1 for findings, 2 for setup or usage errors and 3 for incomplete coverage without findings. Read coverage and configuration gaps even on 1.
 
+## Diagnostic profiles
+
+Use `whippy . --compat=clippy` or `whippy . --compat=nagz` for the corresponding exit convention and `too_many_arguments` location. Both profiles return 0 for warnings alone or an incomplete scan with no findings, 1 for error findings and 2 for setup errors. **Exit 0 can still mean incomplete coverage.** Check the JSON outcome, coverage and configuration gaps. For gates that require a complete scan, keep the default exit policy.
+
+The Clippy profile points to the start of the declaration. The nagz profile points to the function name. Both work with `--serve` and `--message-format=json`. These options cover the measured conventions only. See [the nagz comparison](docs/nagz-comparison.md) and run `python3 scripts/check-profiles.py` for the scope.
+
 ## Coverage and limits
 
 Whippy checks selected casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [full Clippy inventory](docs/clippy-catalog.md), the [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.

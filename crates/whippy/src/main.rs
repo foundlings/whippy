@@ -5,6 +5,7 @@ mod changes;
 mod methods;
 mod diagnostic;
 mod report;
+mod profile;
 mod policy;
 mod source_policy;
 mod source_questions;
@@ -19,6 +20,7 @@ use std::{
 };
 use diagnostic::SetupError;
 use report::{Format, Scan, Scope};
+use profile::Profile;
 use whippy_discovery::resolution::Resolution;
 use whippy_modules::{Root, Session};
 use whippy_source::Input;
@@ -36,9 +38,24 @@ fn main() -> io::Result<ExitCode> {
 }
 
 #[derive(Clone, Copy)]
+struct Check {
+    mode: methods::Mode,
+    profile: Profile,
+}
+
+#[derive(Clone, Copy)]
 enum Action {
     Traverse,
-    Check(methods::Mode),
+    Check(Check),
+}
+
+impl Action {
+    fn profile(self) -> Profile {
+        match self {
+            Self::Traverse => Profile::Native,
+            Self::Check(check) => check.profile,
+        }
+    }
 }
 
 /// What a base revision is used for.
@@ -161,7 +178,7 @@ fn scan(
         units: units.len(),
         parsed_visits: visits.iter().filter(|visit| visit.result.is_ok()).count(),
     };
-    let Action::Check(mode) = action else {
+    let Action::Check(check) = action else {
         let mut paths = std::collections::HashSet::new();
         let mut keys = std::collections::HashSet::new();
         for visit in &visits {
@@ -195,11 +212,11 @@ fn scan(
         &visits,
         &selection,
         &mut policies,
-        mode,
+        check,
         graph,
         &mut diagnostics,
     )?;
-    let evidence = match mode {
+    let evidence = match check.mode {
         methods::Mode::Automatic => None,
         methods::Mode::Observe => Some(
             observations
@@ -237,7 +254,7 @@ fn run_with_input(
         if arg == "--help" {
             writeln!(
                 out,
-                "Usage: whippy [directory] [--changed REV | --base REV] [--evidence | --traversal-only] [--message-format=json]\n       whippy [directory] --serve (send scan on each line for JSON)\n       whippy --lint-status"
+                "Usage: whippy [directory] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json]\n       whippy [directory] [--compat=clippy|nagz] --serve (send scan on each line for JSON)\n       whippy --lint-status"
             )?;
             return Ok(ExitCode::SUCCESS);
         }
@@ -250,14 +267,34 @@ fn run_with_input(
     };
     let mut root = None;
     let mut base = Against::Nothing;
-    let mut action = Action::Check(methods::Mode::Automatic);
+    let mut action = Action::Check(Check {
+        mode: methods::Mode::Automatic,
+        profile: Profile::Native,
+    });
     let mut remaining = args.iter();
     while let Some(arg) = remaining.next() {
-        if arg == "--evidence" && matches!(action, Action::Check(_)) {
-            action = Action::Check(methods::Mode::Observe);
-            continue;
+        if let Action::Check(check) = &mut action {
+            if arg == "--evidence" {
+                check.mode = methods::Mode::Observe;
+                continue;
+            }
+            if check.profile == Profile::Native
+                && let Some(profile) = Profile::parse(arg)
+            {
+                check.profile = profile;
+                continue;
+            }
         }
-        if arg == "--traversal-only" && !matches!(action, Action::Check(methods::Mode::Observe)) {
+        if arg == "--traversal-only"
+            && matches!(
+                action,
+                Action::Traverse
+                    | Action::Check(Check {
+                        mode: methods::Mode::Automatic,
+                        profile: Profile::Native
+                    })
+            )
+        {
             action = Action::Traverse;
             continue;
         }
@@ -267,7 +304,12 @@ fn run_with_input(
                 .and_then(|value| value.to_str())
                 .filter(|value| !value.is_empty() && !value.starts_with('-'))
             else {
-                return report::emit(Err(SetupError::Arguments(arg.to_owned())), format, out);
+                return report::emit(
+                    Err(SetupError::Arguments(arg.to_owned())),
+                    format,
+                    action.profile(),
+                    out,
+                );
             };
             base = if arg == "--changed" {
                 Against::Files(reference)
@@ -283,7 +325,12 @@ fn run_with_input(
             continue;
         }
         if arg.as_encoded_bytes().starts_with(b"-") || root.is_some() {
-            return report::emit(Err(SetupError::Arguments(arg.to_owned())), format, out);
+            return report::emit(
+                Err(SetupError::Arguments(arg.to_owned())),
+                format,
+                action.profile(),
+                out,
+            );
         }
         root = Some(Path::new(arg));
     }
@@ -294,6 +341,7 @@ fn run_with_input(
         return report::emit(
             scan(root, base, action, &mut session, None, None, &mut observed),
             format,
+            action.profile(),
             out,
         );
     }
@@ -315,7 +363,7 @@ fn run_with_input(
         } else {
             Err(SetupError::Arguments(request.into()))
         };
-        status = report::emit(result, Format::Json, out)?;
+        status = report::emit(result, Format::Json, action.profile(), out)?;
         out.flush()?;
     }
     Ok(status)

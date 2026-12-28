@@ -6,6 +6,7 @@ use std::{
 };
 use serde::Serialize;
 use crate::policy::Gap;
+use crate::profile::Profile;
 use std::collections::BTreeSet;
 use whippy_coverage::{Lint, REGISTRY, Status};
 use crate::diagnostic::{Diagnostic, SetupError};
@@ -81,7 +82,7 @@ pub fn markdown(out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
-fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
+fn human(report: &Report, profile: Profile, out: &mut impl Write) -> io::Result<()> {
     let diagnostics: &[Diagnostic] = match &report.outcome {
         Outcome::Failed { diagnostics } => diagnostics,
         Outcome::Clean(scan) | Outcome::Findings(scan) | Outcome::Incomplete(scan) => {
@@ -180,7 +181,12 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
     };
     for diagnostic in diagnostics {
         let code: &str = diagnostic.code.into();
-        writeln!(out, "error[{code}]: {}", diagnostic.message)?;
+        let level = if profile.fails(diagnostic.code) {
+            "error"
+        } else {
+            "warning"
+        };
+        writeln!(out, "{level}[{code}]: {}", diagnostic.message)?;
         if let Some(site) = &diagnostic.site {
             write!(out, "  --> {}", site.path.display())?;
             if let Some(pos) = &site.position {
@@ -201,6 +207,7 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
 pub fn emit(
     result: Result<Scan, SetupError>,
     format: Format,
+    profile: Profile,
     out: &mut impl Write,
 ) -> io::Result<ExitCode> {
     let outcome = match result {
@@ -223,7 +230,7 @@ pub fn emit(
         coverage: REGISTRY,
     };
     match format {
-        Format::Human => human(&report, out)?,
+        Format::Human => human(&report, profile, out)?,
         Format::Json => {
             serde_json::to_writer(&mut *out, &report).map_err(io::Error::other)?;
             writeln!(out)?;
@@ -231,8 +238,17 @@ pub fn emit(
     }
     Ok(match report.outcome {
         Outcome::Clean(_) => ExitCode::SUCCESS,
-        Outcome::Findings(_) => ExitCode::FAILURE,
+        Outcome::Findings(scan) => {
+            if scan.diagnostics.iter().any(|d| profile.fails(d.code)) {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::SUCCESS
+            }
+        },
         Outcome::Failed { .. } => ExitCode::from(2),
-        Outcome::Incomplete(_) => ExitCode::from(3),
+        Outcome::Incomplete(_) => match profile {
+            Profile::Native => ExitCode::from(3),
+            Profile::Clippy | Profile::Nagz => ExitCode::SUCCESS,
+        },
     })
 }

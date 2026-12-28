@@ -75,7 +75,7 @@ def compare(binary, scanner):
                 if (root / "target").exists():
                     raise ValueError("unexpected project target directory")
                 rows.append(f"| {level} | {control} | {left.total()} | {right.total()} | "
-                            f"{(left & right).total()} | {reference.returncode} | {scan.returncode} |")
+                            f"{(left & right).total()} | {with_profile.total()} | {reference.returncode} | {scan.returncode} | {compatible.returncode} |")
     return "\n".join([
         "# nagz diagnostic comparison", "",
         "Run `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check` with the pinned "
@@ -84,14 +84,16 @@ def compare(binary, scanner):
         "", "The [original controls](../corpus/black-box) use one locked package and explicit "
         "Cargo levels. Matches require the same code, path, line, column and severity, "
         "including multiplicity. This comparison excludes diagnostic prose and edits.", "",
-        "| Level | Control | nagz | Whippy | Matched | nagz exit | Whippy exit |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |", *rows, "",
+        "| Level | Control | nagz | Whippy | Native matches | Profile matches | nagz exit | Native exit | Profile exit |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |", *rows, "",
         "## Positive locations in src/lib.rs", "",
         "| Lint | nagz | Whippy |", "| --- | --- | --- |",
         *[f"| `{name}` | {line}:{nagz} | {line}:{whippy} |" for name, line, nagz, whippy in SITES],
         "", "For `too_many_arguments`, nagz points at the function name and Whippy at the "
         "start of the declaration. nagz returns success for warnings and quiet scans. "
-        "Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage.",
+        "Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage. "
+        "The `--compat=nagz` column and exit conventions match the reference in these controls. "
+        "The profile keeps Whippy coverage and gap reporting.",
         "",
     ])
 
