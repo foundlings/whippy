@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 from edit_observations import batches, checked_report, same_report
-from edit_workspace import INDEPENDENT, PROVIDER, CUSTOM, STATES, generate, member
+from edit_workspace import CALL_QUESTIONS, INDEPENDENT, PROVIDER, CUSTOM, STATES, generate, member
 
 
 def add_relay(root):
@@ -57,11 +57,11 @@ def verify(directory):
             expected = "miss" if not reused else "hit" if reused == size else "partial"
             observed = (row["access"], row["packages"], row["queries"], row["questions"],
                         row["reused"])
-            if observed != (expected, size, size, size * 2, reused * 2):
+            if observed != (expected, size, size, size * CALL_QUESTIONS, reused * CALL_QUESTIONS):
                 raise ValueError((label, mode, expected, size, reused, observed))
         if sources != sum(sizes) - normal - test:
             raise ValueError((label, "source lookups", sources, metrics))
-        print(label, "reused", 2 * (normal + test), "questions, source lookups", sources, flush=True)
+        print(label, "reused", CALL_QUESTIONS * (normal + test), "questions, source lookups", sources, flush=True)
 
     check("cold", 0, 0)
     check("idle", 3, 1)

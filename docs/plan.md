@@ -11,6 +11,7 @@ a token, query or configuration to a single group.
 - [ ] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
 - [x] Verify checked powers under unwrap and expect in both profiles with `python3 scripts/check-checked-powers.py`.
 - [x] Test signed wrapping powers through a served edit in both profiles with `python3 scripts/check-wrapping-powers.py`.
+- [x] Verify typed worker replies including literal extraction and appended return types with `python3 scripts/check-mode-cache.py`. Check dependency fan-out and eviction with `python3 scripts/check-query-reuse.py` and `python3 scripts/check-database.py`.
 - [x] Verify overlapping integer patterns across match arms and the disjoint edit using `python3 scripts/check-arm-values.py`.
 - [x] Verify test and constant exemptions independently for indexing, bounds and string slices with `python3 scripts/check-index-context.py`.
 - [x] Check default-level differences on written attributes, scope and constant operations with `python3 scripts/check-decision-guards.py`. Retain prior sites on the [broad scan](clippy-scan.md).
