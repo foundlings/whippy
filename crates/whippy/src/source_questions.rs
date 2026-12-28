@@ -377,6 +377,9 @@ impl<'a> Active<'a> {
                     })
                     .flat_map(whippy_syntax_rules::match_overlapping_arm::Intervals::asks),
             )
+            .chain(file.trailing_arrays.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::trailing_empty_array::LINT))
+                .map(whippy_syntax_rules::trailing_empty_array::ArrayLength::question))
             .chain(wildcards)
             .chain(
                 file.records

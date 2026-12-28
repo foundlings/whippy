@@ -174,15 +174,15 @@ def main():
         test_edited_expected = test_driver(directory, test_edited)
         require("edited test module driver quiet", Counter(), test_edited_expected)
 
-        check(root, SOURCE, NAMES, expected)
-        check(root, edited, NAMES, edited_expected)
-        edits(root, SOURCE, edited)
+        first = check(root, SOURCE, NAMES, expected)
+        changed = check(root, edited, NAMES, edited_expected)
+        edits(root, (SOURCE, first), (edited, changed))
 
         manifest = root / "Cargo.toml"
         manifest.write_text(manifest.read_text().replace("test=false", "test=true"))
-        check(root, TEST_SOURCE, NAMES, test_expected)
-        check(root, test_edited, NAMES, test_edited_expected)
-        edits(root, TEST_SOURCE, test_edited)
+        first = check(root, TEST_SOURCE, NAMES, test_expected)
+        changed = check(root, test_edited, NAMES, test_edited_expected)
+        edits(root, (TEST_SOURCE, first), (test_edited, changed))
         print("All seven item checks match pinned Clippy sites and served edits.")
 
 

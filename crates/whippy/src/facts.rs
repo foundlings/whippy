@@ -50,6 +50,7 @@ pub struct File {
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
+    pub trailing_arrays: Vec<whippy_syntax_rules::trailing_empty_array::ArrayLength>,
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
@@ -97,6 +98,7 @@ impl Extract for File {
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
+        let mut trailing_arrays = Vec::new();
         let mut candidates = Vec::new();
         let mut derives = Vec::new();
         let mut test_scopes: Vec<TextRange> = Vec::new();
@@ -205,6 +207,19 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
+                    whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
+                    candidates.extend(whippy_syntax_rules::items_after_test_module::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_non_exhaustive::check(node));
+                    candidates.extend(whippy_syntax_rules::partialeq_ne_impl::check(node));
+                    candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
+                    candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
+                    if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
+                        use whippy_syntax_rules::trailing_empty_array::Length;
+                        match length {
+                            Length::Literal(candidate) => candidates.push(candidate),
+                            Length::Expression(length) => trailing_arrays.push(length),
+                        }
+                    }
                     signatures.extend(Signature::lower(node));
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
@@ -272,6 +287,7 @@ impl Extract for File {
             imports: imports.finish(&words),
             signatures,
             parameters,
+            trailing_arrays,
             candidates,
             requests,
             scopes,

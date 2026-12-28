@@ -17,6 +17,48 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::items_after_statements",
+        status: Status::Partial {
+            gap: "Written items following an unconditional statement in the same block. Macro-generated statements and items and conditional ordering are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::items_after_test_module",
+        status: Status::Partial {
+            gap: "Written inline cfg(test) modules in an active test unit followed by ordinary items. Imported tests, multiple test modules, external attribute expansion and conditional ordering are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_non_exhaustive",
+        status: Status::Partial {
+            gap: "Written public structs with one nonpublic unit field and public enums with one unused hidden unit variant. Reexports, cross-file visibility and uses, generated declarations, aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::partialeq_ne_impl",
+        status: Status::Partial {
+            gap: "Written ne overrides using the prelude name without visible shadowing or explicit core or std paths. Imported aliases, cross-file shadowing, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::struct_excessive_bools",
+        status: Status::Partial {
+            gap: "Written named and tuple fields of primitive bool with the default threshold and default representation. Type aliases, conditional fields and configured thresholds are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::init_numbered_fields",
+        status: Status::Partial {
+            gap: "Written numbered record initializers without a base, with ordered fields or independently evaluated names and literals. Cross-file type aliases, other reorderable values and expanded code are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::trailing_empty_array",
+        status: Status::Partial {
+            gap: "Written structs with default representation and zero-length final array fields, including resolved integer constants and supported arithmetic. Array aliases, constant calls, expanded attributes and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

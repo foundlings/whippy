@@ -147,6 +147,11 @@ pub(crate) fn append<'a>(
             )
         }));
         for candidate in file.candidates.iter().chain(&semantic) {
+            if candidate.lint.name == whippy_syntax_rules::struct_excessive_bools::LINT.name
+                && item.package.settings.unhandled.contains_key("max-struct-bools")
+            {
+                continue;
+            }
             if item.includes(candidate.range) {
                 emit(
                     root,
@@ -607,6 +612,9 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|parameter| parameter.check(facts)),
         )
+        .chain(file.trailing_arrays.iter()
+            .filter(|site| item.enabled(site.range, &whippy_syntax_rules::trailing_empty_array::LINT))
+            .filter_map(|site| site.check(facts)))
         .chain(file.lossless_casts.iter().flat_map(|cast| {
             item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
                 .then(|| cast.check(facts))

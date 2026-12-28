@@ -41,3 +41,21 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod items_after_statements;
+pub mod items_after_test_module;
+pub mod manual_non_exhaustive;
+pub mod partialeq_ne_impl;
+pub mod struct_excessive_bools;
+pub mod init_numbered_fields;
+pub mod trailing_empty_array;
+
+fn is_test_cfg(attr: &ast::Attr) -> bool {
+    spelling(attr.syntax(), &["#", "[", "cfg", "(", "test", ")", "]"])
+}
+
+fn has_cfg_attribute(node: &SyntaxNode) -> bool {
+    node.children().filter_map(ast::Attr::cast).any(|attr| {
+        matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr"))
+    })
+}
