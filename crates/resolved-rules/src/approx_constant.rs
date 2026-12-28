@@ -87,7 +87,7 @@ pub(crate) fn check(
 }
 
 fn matching_constant(spelling: &Spelling<'_>, value: f64) -> Option<&'static Constant> {
-    if !(0.3..6.3).contains(&value) {
+    if !(0.3_f64..6.3_f64).contains(&value) {
         return None;
     }
     let fractional = spelling
@@ -98,7 +98,7 @@ fn matching_constant(spelling: &Spelling<'_>, value: f64) -> Option<&'static Con
     let canonical = value.to_string();
     CONSTANTS.iter().find(|constant| {
         places >= constant.places
-            && (value - constant.value).abs() < 0.01
+            && (value - constant.value).abs() < 0.01_f64
             && (value == constant.value
                 || truncated(&canonical, constant)
                 || (places <= 17

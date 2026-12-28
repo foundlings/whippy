@@ -60,7 +60,7 @@ impl Rounded {
         precision: Precision,
     ) -> Result<Option<Self>, ParseFloatError> {
         macro_rules! round {
-            ($type:ty) => {{
+            ($type:ty, $zero:expr) => {{
                 let value = spelling.text.parse::<$type>()?;
                 value.is_finite().then(|| {
                     let shortest = if spelling.exponent.is_some() {
@@ -68,7 +68,7 @@ impl Rounded {
                     } else {
                         value.to_string()
                     };
-                    if value.fract() == 0.0 {
+                    if value.fract() == $zero {
                         Self::Integral(shortest)
                     } else {
                         Self::Fractional(shortest)
@@ -77,8 +77,8 @@ impl Rounded {
             }};
         }
         Ok(match precision {
-            Precision::Single => round!(f32),
-            Precision::Double => round!(f64),
+            Precision::Single => round!(f32, 0.0_f32),
+            Precision::Double => round!(f64, 0.0_f64),
         })
     }
 }
@@ -126,6 +126,7 @@ impl Inferred {
         ask(self.range, Want::Type)
     }
 
+    #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         let Type::Float(width) = facts.type_of(self.ask().span)? else {
             return None;

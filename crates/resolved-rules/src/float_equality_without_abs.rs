@@ -19,6 +19,7 @@ pub struct Comparison {
 }
 
 impl Comparison {
+    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let compare = ast::BinExpr::cast(node.clone())?;
         let ast::BinaryOp::CmpOp(ast::CmpOp::Ord {
@@ -67,6 +68,7 @@ impl Comparison {
         ]
     }
 
+    #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         let [left, right, epsilon, definition] = self.asks();
         let epsilon_type = facts.type_of(epsilon.span)?;
