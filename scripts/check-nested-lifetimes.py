@@ -47,3 +47,15 @@ if expected != actual:
         "outcome": report["outcome"],
     })
 print("nested needless lifetimes", expected.total(), "matched exact primary locations and levels")
+
+objects = Path("corpus/typed/object_lifetimes.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(objects)
+                 if s.lint == lint)
+if driver != Counter([(8, 10, "warning"), (9, 13, "warning"), (11, 10, "error")]):
+    raise ValueError(driver)
+_, report, _ = scan(objects, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if driver != observed:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+print("borrowed trait objects", observed.total(), "matched exact primary locations and levels")
