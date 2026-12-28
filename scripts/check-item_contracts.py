@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Compare direct item contract controls with pinned Clippy and Whippy."""
 from collections import Counter
+import json
+import os
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 
 from rule_controls import check, driver, edits, locations, package, require
+from nagz_differential import Finding
 
 NAMES = {f"clippy::{name}" for name in (
     "default_constructed_unit_structs", "derivable_impls", "serde_api_misuse",
@@ -24,8 +28,8 @@ impl Default for Settings {
 mod serde {
     pub mod de {
         pub trait Visitor<'de> {
-            fn visit_str(&self, value: &str) -> Result<(), ()>;
-            fn visit_string(&self, value: String) -> Result<(), ()>;
+            fn visit_str(&self, _: &str) -> Result<(), ()> { Ok(()) }
+            fn visit_string(&self, _: String) -> Result<(), ()> { Ok(()) }
         }
     }
 }
@@ -63,10 +67,53 @@ mod api { pub fn safe_read() {} }
 use api::safe_read as read;
 fn main() {}
 '''
+SERDE_SOURCE = r'''#![allow(dead_code)]
+#![warn(clippy::serde_api_misuse)]
+extern crate serde;
+struct TextVisitor;
+impl<'de> serde::de::Visitor<'de> for TextVisitor {
+    type Value = ();
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("text")
+    }
+    fn visit_string<E>(self, _: String) -> Result<Self::Value, E>
+    where E: serde::de::Error { Ok(()) }
+}
+fn main() {}
+'''
+SERDE_CLEAN = SERDE_SOURCE.replace(
+    "    fn visit_string<E>",
+    "    fn visit_str<E>(self, _: &str) -> Result<Self::Value, E> where E: serde::de::Error { Ok(()) }\n    fn visit_string<E>",
+    1,
+)
+
+def serde_driver(root, source):
+    (root / "main.rs").write_text(source)
+    result = subprocess.run(
+        ["cargo", "clippy", "--offline", "--manifest-path", str(root / "Cargo.toml"),
+         "--message-format=json"], capture_output=True, text=True, timeout=180,
+         env=dict(os.environ, CARGO_NET_OFFLINE="true"))
+    if result.returncode:
+        raise ValueError(("offline serde reference oracle failed", result.stderr))
+    findings = Counter()
+    for line in result.stdout.splitlines():
+        message = json.loads(line)
+        diagnostic = message.get("message") if message.get("reason") == "compiler-message" else None
+        if not diagnostic or not diagnostic.get("code") or diagnostic["code"].get("code") != "clippy::serde_api_misuse":
+            continue
+        primary, = [span for span in diagnostic["spans"] if span["is_primary"]]
+        site = Finding(diagnostic["code"]["code"], "main.rs", primary["line_start"],
+                       primary["column_start"], diagnostic["level"])
+        findings[(site, diagnostic["message"])] += 1
+    return findings
 
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory))
+        manifest = (root / "Cargo.toml").read_text()
+        (root / "Cargo.toml").write_text(
+            manifest.replace("[[bin]]", '[dependencies]\nserde = "=1.0.230"\n\n[[bin]]', 1)
+        )
         original_driver = driver(root, SOURCE, NAMES)
         clean_driver = driver(root, CLEAN, NAMES)
         observed = {site.lint for site in locations(original_driver)}
@@ -76,6 +123,29 @@ def main():
         }, observed)
         if "clippy::serde_api_misuse" in observed:
             raise ValueError("a local same-named Visitor trait must not satisfy serde identity")
+        serde_names = {"clippy::serde_api_misuse"}
+        serde_expected = serde_driver(root, SERDE_SOURCE)
+        if locations(serde_expected) != Counter({
+            Finding("clippy::serde_api_misuse", "main.rs", 10, 5, "warning"): 1
+        }):
+            raise ValueError(("original serde positive", locations(serde_expected)))
+        serde_report = check(root, SERDE_SOURCE, serde_names, serde_expected)
+        serde_clean_expected = serde_driver(root, SERDE_CLEAN)
+        require("serde clean visitor negative", Counter(), locations(serde_clean_expected))
+        serde_clean_report = check(root, SERDE_CLEAN, serde_names, serde_clean_expected)
+        serde_allow = SERDE_SOURCE.replace("#![warn(clippy::serde_api_misuse)]", "#![allow(clippy::serde_api_misuse)]", 1)
+        serde_deny = SERDE_SOURCE.replace("#![warn(clippy::serde_api_misuse)]", "#![deny(clippy::serde_api_misuse)]", 1)
+        serde_allow_expected = serde_driver(root, serde_allow)
+        serde_deny_expected = serde_driver(root, serde_deny)
+        require("serde suppression", Counter(), locations(serde_allow_expected))
+        if any(site.level != "error" for site in locations(serde_deny_expected)):
+            raise ValueError(("serde deny escalation", locations(serde_deny_expected)))
+        check(root, serde_allow, serde_names, serde_allow_expected)
+        check(root, serde_deny, serde_names, serde_deny_expected)
+        for profile in (False, True):
+            edits(root, (SERDE_SOURCE, check(root, SERDE_SOURCE, serde_names, serde_expected, clippy=profile)),
+                  (SERDE_CLEAN, check(root, SERDE_CLEAN, serde_names, serde_clean_expected, clippy=profile)),
+                  clippy=profile)
         allow_source = SOURCE.replace("#![warn(", "#![allow(", 1)
         deny_source = SOURCE.replace("#![warn(", "#![deny(", 1)
         allow_driver = driver(root, allow_source, NAMES)

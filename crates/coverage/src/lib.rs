@@ -287,6 +287,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::builtin_type_shadow",
+        status: Status::Partial {
+            gap: "Direct generic type parameters matching primitive spellings. Const parameters, raw identifiers, resolved aliases and generated declarations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::borrow_deref_ref",
         status: Status::Partial {
             gap: "Written shared reborrows of shared references. Dereferencing parents, mutable places and some closure captures are skipped",
@@ -485,6 +491,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::default_constructed_unit_structs",
+        status: Status::Partial {
+            gap: "Direct default calls on locally declared unit structs with a direct derive(Default), or the corresponding Self type, when no inherent default method is written. Standard identity, aliases, non-exhaustive types, PhantomData and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::deprecated_cfg_attr",
         status: Status::Partial {
             gap: "Written outer cfg_attr(rustfmt, rustfmt_skip) and rustfmt::skip with supported version scopes. Inner attributes, generated conditions, external module version inheritance and fixes are unchecked",
@@ -518,6 +530,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::derived_hash_with_manual_eq",
         status: Status::Partial {
             gap: "Written same-type PartialEq implementations paired with a resolved built-in Hash derive in the same file. Conditional derives, const and lifetime parameters, multi-file pairs and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::derivable_impls",
+        status: Status::Partial {
+            gap: "Direct standard Default implementations with one method returning a Self record literal containing false, zero or None. Generic bounds, enum defaults, field-specific derive semantics, other default values and generated implementations are unchecked",
         },
     },
     Lint {
