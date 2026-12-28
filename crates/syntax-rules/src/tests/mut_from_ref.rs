@@ -26,5 +26,13 @@ fn a_matching_mutable_input_or_generic_lifetime_blocks_the_finding() {
         "struct Holder<'a>(&'a u8); fn blocked<'a>(shared: &'a u8, mutable: &'a mut u8) -> &'a mut u8 { unsafe { unimplemented!() } } fn generic<'a>(value: Holder<'a>) -> &'a mut u8 { unsafe { unimplemented!() } }",
         Edition::CURRENT,
     );
-    assert_eq!(source.tree().syntax().descendants().filter_map(|node| check(&node)).count(), 0);
+    assert_eq!(
+        source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| check(&node))
+            .count(),
+        0
+    );
 }

@@ -22,10 +22,7 @@ fn requires_the_nested_box_conversion() {
 #[test]
 fn reports_the_unsafe_keyword_for_a_direct_empty_block() {
     let text = "use std::ptr::NonNull; fn f() { let _ = unsafe { NonNull::new_unchecked(Box::into_raw(Box::new(1))) }; }";
-    let source = SourceFile::parse(
-        text,
-        Edition::CURRENT,
-    );
+    let source = SourceFile::parse(text, Edition::CURRENT);
     let start = source
         .tree()
         .syntax()

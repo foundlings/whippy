@@ -106,23 +106,34 @@ fn local_binding_type(call: &SyntaxNode, argument: &SyntaxNode) -> Option<ast::T
     };
     let name = path.path()?.as_single_name_ref()?.text().to_owned();
     let function = call.ancestors().find_map(ast::Fn::cast)?;
-    function.syntax().descendants().filter_map(ast::LetStmt::cast).filter_map(|statement| {
-        if statement.syntax().text_range().start() >= call.text_range().start() {
-            return None;
-        }
-        let ast::Pat::IdentPat(binding) = statement.pat()? else {
-            return None;
-        };
-        if !binding.name().is_some_and(|binding| binding.text() == name) {
-            return None;
-        }
-        statement.ty().or_else(|| {
-            let initializer = statement.initializer()?;
-            ast::CastExpr::cast(initializer.syntax().clone())
-                .and_then(|cast| cast.ty())
-                .or_else(|| initializer.syntax().descendants().filter_map(ast::CastExpr::cast).find_map(|cast| cast.ty()))
+    function
+        .syntax()
+        .descendants()
+        .filter_map(ast::LetStmt::cast)
+        .filter_map(|statement| {
+            if statement.syntax().text_range().start() >= call.text_range().start() {
+                return None;
+            }
+            let ast::Pat::IdentPat(binding) = statement.pat()? else {
+                return None;
+            };
+            if !binding.name().is_some_and(|binding| binding.text() == name) {
+                return None;
+            }
+            statement.ty().or_else(|| {
+                let initializer = statement.initializer()?;
+                ast::CastExpr::cast(initializer.syntax().clone())
+                    .and_then(|cast| cast.ty())
+                    .or_else(|| {
+                        initializer
+                            .syntax()
+                            .descendants()
+                            .filter_map(ast::CastExpr::cast)
+                            .find_map(|cast| cast.ty())
+                    })
+            })
         })
-    }).last()
+        .last()
 }
 
 fn path_name(expression: ast::Expr) -> Option<String> {

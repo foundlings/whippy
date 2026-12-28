@@ -38,10 +38,17 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let mut blocked = false;
     for ty in inputs {
         for lifetime in ty.syntax().descendants().filter_map(ast::Lifetime::cast) {
-            if !lifetime.lifetime_ident_token().is_some_and(|token| token.text() == output_lifetime) {
+            if !lifetime
+                .lifetime_ident_token()
+                .is_some_and(|token| token.text() == output_lifetime)
+            {
                 continue;
             }
-            let reference = lifetime.syntax().ancestors().skip(1).find_map(ast::RefType::cast);
+            let reference = lifetime
+                .syntax()
+                .ancestors()
+                .skip(1)
+                .find_map(ast::RefType::cast);
             match reference {
                 Some(reference) if reference.mut_token().is_some() => blocked = true,
                 Some(_) => shares_input = true,

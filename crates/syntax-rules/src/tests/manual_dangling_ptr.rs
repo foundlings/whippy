@@ -24,5 +24,13 @@ fn accepts_only_standard_matching_alignment_calls() {
         "use std::mem; fn f() { let _ = mem::align_of::<u32>() as *const u32; let _ = mem::align_of::<u32>() as *const u8; fn align_of<T>() -> usize { 1 } let _ = align_of::<u16>() as *const u16; }",
         Edition::CURRENT,
     );
-    assert_eq!(source.tree().syntax().descendants().filter_map(|node| check(&node)).count(), 1);
+    assert_eq!(
+        source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| check(&node))
+            .count(),
+        1
+    );
 }

@@ -24,5 +24,13 @@ fn follows_a_local_binding_initializer_but_keeps_typed_pointers_quiet() {
         "use std::ffi::c_void; fn f() { let pointer = 1 as *mut c_void; let _ = unsafe { Box::from_raw(pointer) }; let typed = 1 as *mut i32; let _ = unsafe { Box::from_raw(typed) }; }",
         Edition::CURRENT,
     );
-    assert_eq!(source.tree().syntax().descendants().filter_map(|node| check(&node)).count(), 1);
+    assert_eq!(
+        source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| check(&node))
+            .count(),
+        1
+    );
 }

@@ -39,20 +39,34 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
             return false;
         };
         let path_text = path.syntax().text().to_string().replace(' ', "");
-        let root = node.ancestors().last().map(|root| root.text().to_string()).unwrap_or_default();
+        let root = node
+            .ancestors()
+            .last()
+            .map(|root| root.text().to_string())
+            .unwrap_or_default();
         let standard = path_text.starts_with("std::mem::align_of::<")
             || path_text.starts_with("core::mem::align_of::<")
             || (path_text.starts_with("mem::align_of::<")
-                && (root.contains("use std::mem") || root.contains("use core::mem")
-                    || root.contains("use std::mem::align_of") || root.contains("use core::mem::align_of")));
+                && (root.contains("use std::mem")
+                    || root.contains("use core::mem")
+                    || root.contains("use std::mem::align_of")
+                    || root.contains("use core::mem::align_of")));
         standard && path_text.contains(&format!("::<{pointee}>"))
     });
     let literal_one = if let ast::Expr::Literal(literal) = expression {
         if let ast::LiteralKind::IntNumber(number) = literal.kind() {
             let (_, digits, suffix) = number.split_into_parts();
-            digits == "1" && matches!(suffix, "" | "i32" | "u32" | "i64" | "u64" | "usize" | "isize")
-        } else { false }
-    } else { false };
+            digits == "1"
+                && matches!(
+                    suffix,
+                    "" | "i32" | "u32" | "i64" | "u64" | "usize" | "isize"
+                )
+        } else {
+            false
+        }
+    } else {
+        false
+    };
     if !literal_one && !aligned_call {
         return None;
     }
