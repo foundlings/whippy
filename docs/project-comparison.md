@@ -113,7 +113,7 @@ missing diagnostics. Cold, warm and both served reports agreed. The arrayvec
 comparison still lacks three suggested edits. These inputs contain selected
 source files with controlled manifests. The results apply only to those inputs.
 
-On the same frozen Whippy revision with pedantic checks, the comparison above
+Before the five targeted changes, the frozen Whippy comparison with pedantic checks
 matched 106 of 205 primary occurrences. Both cold and warm scans give the same
 report. The 99 misses include 22 `missing_errors_doc`, 17 `nonminimal_bool`
 and 11 `too_many_lines`. Four misses are for unregistered lints. No extra sites
@@ -130,3 +130,23 @@ misses came from `nonminimal_bool`, two from `unnecessary_wraps` and one each
 from `stable_sort_primitive`, `unicode_not_nfc` and `unnecessary_debug_formatting`.
 The cause of the other 84 repeated occurrences is unknown. Matching a key
 once does not establish that all builds or test configurations were covered.
+
+## Rechecking the frozen workspace
+
+On the same source and saved Cargo stream, `python3 scripts/compare-project.py`
+now matches **121 of 121 distinct keys** on cold and warm scans. Neither scan
+added a key or changed a level. The two Whippy JSON reports agree. The strict
+comparison still fails. Whippy reported 121 of 205 occurrences and supplied
+none of the 138 expected edits. Cargo omitted the mode from every record.
+There is no evidence that the 84 repeated occurrences are redundant.
+
+| Change | Additional distinct keys | Independent comparison |
+| --- | ---: | --- |
+| Negated standard predicates | 10 | `python3 scripts/check-boolean-predicates.py` |
+| Success constructors and aliases | 2 | `python3 scripts/check-result-wraps.py` |
+| Standard slice sorting | 1 | `python3 scripts/check-primitive-sort.py` |
+| Literal normalization | 1 | `python3 scripts/check-nfc.py` |
+| Debug formatting of OS strings | 1 | `python3 scripts/check-debug-output.py` |
+
+This is one workspace at one revision. Use the existing project job and a
+matching Whippy scan to repeat the comparison before changing a merge gate.

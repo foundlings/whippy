@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 469 partial, 0 unsupported and 363 untracked.
+Of 832 driver lints, 0 are exact, 472 partial, 0 unsupported and 360 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -662,7 +662,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::sliced_string_as_bytes` | warn | clippy::default, clippy::perf | partial |
 | `clippy::slow_vector_initialization` | warn | clippy::default, clippy::perf | partial |
 | `clippy::some_filter` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::stable_sort_primitive` | allow | clippy::pedantic | untracked |
+| `clippy::stable_sort_primitive` | allow | clippy::pedantic | partial |
 | `clippy::std_instead_of_alloc` | allow | clippy::restriction | untracked |
 | `clippy::std_instead_of_core` | allow | clippy::restriction | untracked |
 | `clippy::str_split_at_newline` | allow | clippy::pedantic | untracked |
@@ -728,7 +728,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unchecked_time_subtraction` | allow | clippy::pedantic | untracked |
 | `clippy::unconditional_recursion` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::undocumented_unsafe_blocks` | allow | clippy::restriction | untracked |
-| `clippy::unicode_not_nfc` | allow | clippy::pedantic | untracked |
+| `clippy::unicode_not_nfc` | allow | clippy::pedantic | partial |
 | `clippy::unimplemented` | allow | clippy::restriction | untracked |
 | `clippy::uninhabited_references` | allow | clippy::nursery | untracked |
 | `clippy::uninit_assumed_init` | deny | clippy::correctness, clippy::default | partial |
@@ -741,7 +741,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unnecessary_box_returns` | allow | clippy::pedantic | untracked |
 | `clippy::unnecessary_cast` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unnecessary_clippy_cfg` | warn | clippy::default, clippy::suspicious | untracked |
-| `clippy::unnecessary_debug_formatting` | allow | clippy::pedantic | untracked |
+| `clippy::unnecessary_debug_formatting` | allow | clippy::pedantic | partial |
 | `clippy::unnecessary_fallible_conversions` | warn | clippy::default, clippy::style | partial |
 | `clippy::unnecessary_filter_map` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unnecessary_find_map` | warn | clippy::complexity, clippy::default | partial |
