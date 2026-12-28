@@ -35,7 +35,9 @@ impl Site {
         if qualifier.qualifier().is_some() {
             return None;
         }
-        let name = qualifier.segment()?.name_ref()?.text();
+        let qualifier_segment = qualifier.segment()?;
+        let qualifier_name = qualifier_segment.name_ref()?;
+        let name = qualifier_name.text();
         let expected = match name {
             "i8" => "i8", "i16" => "i16", "i32" => "i32", "i64" => "i64",
             "i128" => "i128", "isize" => "isize", "u8" => "u8", "u16" => "u16",

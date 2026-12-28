@@ -46,7 +46,10 @@ impl Site {
         }
         Some(Self {
             range: crate::item_span(node)?,
-            function: crate::ask(function, Want::StandardItem(StandardItem::SizeOf)),
+            function: crate::range_context::ask(
+                function,
+                Want::StandardItem(StandardItem::SizeOf),
+            ),
         })
     }
 

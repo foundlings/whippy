@@ -26,7 +26,9 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     }
     let qualifier = path.qualifier()?;
-    let primitive = qualifier.segment()?.name_ref()?.text();
+    let primitive_segment = qualifier.segment()?;
+    let primitive_name = primitive_segment.name_ref()?;
+    let primitive = primitive_name.text();
     if !matches!(
         primitive,
         "i8" | "i16"

@@ -21,7 +21,8 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let outer = ast::MethodCallExpr::cast(node.clone())?;
-        let method_name = outer.name_ref()?.text();
+        let method_name_node = outer.name_ref()?;
+        let method_name = method_name_node.text();
         if !matches!(method_name, "leading_zeros" | "trailing_zeros" | "count_ones" | "reverse_bits" | "swap_bytes")
             || outer.arg_list()?.args().next().is_some()
         {

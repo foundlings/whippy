@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasAttrs};
 use whippy_candidate::Candidate;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -24,6 +24,8 @@ pub fn check(node: &SyntaxNode) -> impl Iterator<Item = Candidate> + use<> {
                 message: "C-like enum variant discriminant is not portable to 32-bit targets",
             })
         })
+        .collect::<Vec<_>>()
+        .into_iter()
 }
 
 fn is_unportable(expression: &ast::Expr, repr: Option<&str>) -> Option<bool> {
@@ -50,15 +52,15 @@ fn is_unportable(expression: &ast::Expr, repr: Option<&str>) -> Option<bool> {
         return None;
     };
     Some(match repr {
-        Some("usize") => !negative && value > u32::MAX,
+        Some("usize") => !negative && value > u128::from(u32::MAX),
         Some("isize") | None => {
-            value > if negative { 2_147_483_648u64 } else { 2_147_483_647u64 }
+            value > if negative { 2_147_483_648u128 } else { 2_147_483_647u128 }
         },
         Some(_) => false,
     })
 }
 
-fn enumeration_repr(node: &SyntaxNode) -> Option<&str> {
+fn enumeration_repr(node: &SyntaxNode) -> Option<&'static str> {
     let enumeration = ast::Enum::cast(node.clone())?;
     for attribute in enumeration.attrs() {
         let text = attribute.syntax().text().to_string();
