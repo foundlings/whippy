@@ -106,3 +106,13 @@ checks the target, primary location, level and multiplicity. It rejects extra or
 missing diagnostics. Cold, warm and both served reports agreed. The arrayvec
 comparison still lacks three suggested edits. These inputs contain selected
 source files with controlled manifests. The results apply only to those inputs.
+
+On the same frozen Whippy revision with pedantic checks, the comparison above
+now matches 106 of 205 primary sites. Both cold and warm scans give the same
+report. The 99 misses include 22 `missing_errors_doc`, 17 `nonminimal_bool`
+and 11 `too_many_lines`. Four misses are for unregistered lints. No extra sites
+or severity differences remain in this run. All 138 suggested edits are still
+missing. The driver omitted the mode on all 205 sites, so mode agreement is
+unverified. A constructor in a private module had produced an extra finding.
+`python3 scripts/check-constructor-visibility.py` checks when re-exporting its
+type makes the constructor reachable.

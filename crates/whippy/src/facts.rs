@@ -94,7 +94,7 @@ pub struct File {
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub doc_contracts: crate::doc_sections::Contracts,
     pub candidates: Vec<whippy_candidate::Candidate>,
-    pub length_methods: Vec<whippy_syntax_rules::len_without_is_empty::LengthMethod>,
+    pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub iterator_steps: Vec<whippy_resolved_rules::iterator_steps::Site>,
@@ -709,7 +709,7 @@ impl Extract for File {
         }
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());
-        let length_methods = trait_methods.finish(&mut candidates);
+        let method_sites = trait_methods.finish(&mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         naming.finish(&mut candidates);
         Self {
@@ -795,7 +795,7 @@ impl Extract for File {
             raw_hashes,
             doc_contracts,
             candidates,
-            length_methods,
+            method_sites,
             attribute_candidates,
             requests,
             iterator_steps,

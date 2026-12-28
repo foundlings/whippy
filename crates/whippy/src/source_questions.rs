@@ -14,6 +14,19 @@ impl<'a> Active<'a> {
             let file = &self.source.facts;
             file.doc_contracts.asks(self, every, &mut asks);
             asks.extend(
+                file.method_sites
+                    .constructors
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_syntax_rules::new_without_default::LINT,
+                            )
+                    })
+                    .map(whippy_syntax_rules::new_without_default::Constructor::question),
+            );
+            asks.extend(
                 file.string_sites
                     .iter()
                     .filter(|site| every || self.enabled(site.range, site.lint))

@@ -1231,7 +1231,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::new_without_default",
         status: Status::Partial {
-            gap: "Written exported safe zero-argument constructors returning the implementing type, with same-scope written Default evidence. Cross-file defaults, re-exports and generated declarations remain unchecked",
+            gap: "Safe zero-argument constructors returning the implementing type require worker-confirmed reachability. Direct re-exports of types from file modules are checked. Cross-file defaults, hidden inline modules, generated declarations and fixes remain unchecked",
         },
     },
     Lint {

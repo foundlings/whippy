@@ -1,8 +1,9 @@
 use ra_ap_syntax::{
-    AstNode,
+    AstNode, TextRange,
     ast::{self, HasAttrs, HasGenericParams, HasName},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 use crate::{
     item_span,
@@ -16,13 +17,38 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+pub struct Constructor {
+    pub range: TextRange,
+    name: Span,
+}
+
+impl Constructor {
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: self.name,
+            want: Want::ExportedFunction,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let Ask { span, want } = self.question();
+        facts.holds(span, want).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "consider adding a `Default` implementation for the type",
+        })
+    }
+}
+
 #[must_use]
-pub fn check(
+pub fn lower(
     function: &ast::Fn,
     implementation: &ast::Impl,
     name: &str,
     types: &WrittenTypes,
-) -> Option<Candidate> {
+) -> Option<Constructor> {
     let node = implementation.syntax();
     let parameters = function.param_list()?;
     if function.name()?.text() != "new"
@@ -63,10 +89,13 @@ pub fn check(
     {
         return None;
     }
-    Some(Candidate {
-        lint: &LINT,
+    let name = function.name()?.syntax().text_range();
+    Some(Constructor {
         range: item_span(function.syntax())?,
-        message: "consider adding a `Default` implementation for the type",
+        name: Span {
+            start: name.start().into(),
+            end: name.end().into(),
+        },
     })
 }
 

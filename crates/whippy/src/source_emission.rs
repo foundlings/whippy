@@ -222,6 +222,12 @@ pub(crate) fn append<'a>(
                     .filter_map(|cast| cast.check(facts)),
             );
             file.doc_contracts.candidates(item, facts, &mut semantic);
+            semantic.extend(
+                file.method_sites
+                    .constructors
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
             semantic.extend(file.collection_checks.iter().filter_map(|site| {
                 let (range, lint) = site.target();
                 item.enabled(range, lint)
@@ -307,7 +313,7 @@ pub(crate) fn append<'a>(
                 );
             }
         }
-        for length in &file.length_methods {
+        for length in &file.method_sites.lengths {
             if item.includes(length.candidate.range) && item.includes(length.declaration) {
                 emit(
                     root,

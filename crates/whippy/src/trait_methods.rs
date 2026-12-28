@@ -15,6 +15,12 @@ use whippy_syntax_rules::{
 };
 
 #[derive(Default)]
+pub(crate) struct Sites {
+    pub lengths: Vec<LengthMethod>,
+    pub constructors: Vec<new_without_default::Constructor>,
+}
+
+#[derive(Default)]
 pub(crate) struct Checks {
     types: WrittenTypes,
     functions: Vec<ast::Fn>,
@@ -44,8 +50,8 @@ impl Checks {
         }
     }
 
-    pub(crate) fn finish(&self, candidates: &mut Vec<Candidate>) -> Vec<LengthMethod> {
-        let mut lengths = Vec::new();
+    pub(crate) fn finish(&self, candidates: &mut Vec<Candidate>) -> Sites {
+        let mut sites = Sites::default();
         candidates.extend(
             self.traits
                 .iter()
@@ -68,7 +74,7 @@ impl Checks {
                         &implementation,
                         name.as_deref(),
                         candidates,
-                        &mut lengths,
+                        &mut sites,
                     );
                 }
             } else if let Some(trait_item) = owner.and_then(ast::Trait::cast) {
@@ -94,7 +100,7 @@ impl Checks {
                 ));
             }
         }
-        lengths
+        sites
     }
 
     fn inherent(
@@ -103,7 +109,7 @@ impl Checks {
         implementation: &ast::Impl,
         name: Option<&str>,
         candidates: &mut Vec<Candidate>,
-        lengths: &mut Vec<LengthMethod>,
+        sites: &mut Sites,
     ) {
         let node = implementation.syntax();
         let Some(name) = name else {
@@ -152,13 +158,13 @@ impl Checks {
                 &self.types,
             ));
             candidates.extend(self_named_constructors::check(function, name));
-            candidates.extend(new_without_default::check(
+            sites.constructors.extend(new_without_default::lower(
                 function,
                 implementation,
                 name,
                 &self.types,
             ));
-            lengths.extend(len_without_is_empty::check(
+            sites.lengths.extend(len_without_is_empty::check(
                 function,
                 implementation,
                 name,

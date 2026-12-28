@@ -1,4 +1,4 @@
-use super::check;
+use super::lower;
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
 #[test]
@@ -44,7 +44,7 @@ fn checks_written_syntax() {
             methods
                 .filter_map(|function| {
                     let name = crate::method_signature::bare_name(&implementation.self_ty()?)?;
-                    check(&function, &implementation, &name, &types)
+                    lower(&function, &implementation, &name, &types)
                 })
                 .collect::<Vec<_>>()
         })
