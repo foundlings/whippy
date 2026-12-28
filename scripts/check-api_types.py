@@ -41,7 +41,7 @@ fn mutable_key() { let _map = HashMap::<Cell<u8>, u8>::new(); }
 fn stable_key() { let _: HashMap<u8, Cell<u8>> = HashMap::new(); }
 fn unit_error() -> Result<u8, ()> { Ok(0) }
 fn custom_error() -> Result<u8, u8> { Ok(0) }
-fn unused<T>(_: u8) {}
+fn unused<T>(_: u8) { let _ = 0; }
 fn used<T>(value: T) -> T { value }
 mod shadowed {
     struct Cell(u8);
@@ -78,8 +78,8 @@ trait Child: Parent {}
 #[deny(clippy::mutable_key_type)] fn denied_key() { let _map = HashMap::<Cell<u8>, u8>::new(); }
 #[allow(clippy::result_unit_err)] fn quiet_unit() -> Result<u8, ()> { Ok(0) }
 #[deny(clippy::result_unit_err)] fn denied_unit() -> Result<u8, ()> { Ok(0) }
-#[allow(clippy::extra_unused_type_parameters)] fn quiet_unused<T>(_: u8) {}
-#[deny(clippy::extra_unused_type_parameters)] fn denied_unused<T>(_: u8) {}
+#[allow(clippy::extra_unused_type_parameters)] fn quiet_unused<T>(_: u8) { let _ = 0; }
+#[deny(clippy::extra_unused_type_parameters)] fn denied_unused<T>(_: u8) { let _ = 0; }
 fn main() {}
 '''
 
