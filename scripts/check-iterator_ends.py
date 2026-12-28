@@ -21,8 +21,12 @@ SOURCE = r'''#![allow(dead_code)]
 fn positive(values: Vec<String>, array: [u8; 3]) {
     let _ = values.iter().filter(|item| item.len() > 0).cloned().count();
     let _ = array.iter().next();
+    let option = Some(1u8);
+    let _ = option.iter().next();
     let _ = (0..8).rev().next();
     let _ = values.iter().last();
+    let _ = "prefix:rest".split(':').last();
+    let _ = (0..8).last();
     let mut iter = array.into_iter();
     let _ = iter.by_ref().peekable().peek();
     let _ = values.iter().skip_while(|item| item.is_empty()).next();
@@ -40,13 +44,12 @@ impl Custom {
     fn count(self) -> usize { 0 }
 }
 fn custom() {
-    let custom = Custom;
-    let _ = custom.iter().next();
-    let _ = custom.rev().next();
-    let _ = custom.last();
-    let _ = custom.skip_while().next();
-    let _ = custom.peekable().peek();
-    let _ = custom.cloned().count();
+    let _ = Custom.iter().next();
+    let _ = Custom.rev().next();
+    let _ = Custom.last();
+    let _ = Custom.skip_while().next();
+    let _ = Custom.peekable().peek();
+    let _ = Custom.cloned().count();
 }
 #[allow(clippy::iter_next_slice)]
 fn suppressed(array: [u8; 3]) { let _ = array.iter().next(); }
@@ -69,13 +72,12 @@ impl Custom {
     fn count(self) -> usize { 0 }
 }
 fn custom() {
-    let custom = Custom;
-    let _ = custom.iter().next();
-    let _ = custom.rev().next();
-    let _ = custom.last();
-    let _ = custom.skip_while().next();
-    let _ = custom.peekable().peek();
-    let _ = custom.cloned().count();
+    let _ = Custom.iter().next();
+    let _ = Custom.rev().next();
+    let _ = Custom.last();
+    let _ = Custom.skip_while().next();
+    let _ = Custom.peekable().peek();
+    let _ = Custom.cloned().count();
 }
 fn main() {}
 '''
@@ -84,7 +86,7 @@ fn main() {}
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory))
-        original_driver = driver(root, SOURCE, NAMES)
+        original_driver = driver(root.parent, SOURCE, NAMES)
         observed = Counter(site.lint for site in locations(original_driver).elements())
         expected = {
             "clippy::redundant_iter_cloned",
@@ -107,7 +109,7 @@ def main():
                   if site.lint == "clippy::iter_next_slice" and site.line == denied_line]
         if len(denied) != 1 or denied[0].level != "error":
             raise ValueError(("deny escalation failed", denied))
-        clean_driver = driver(root, CLEAN, NAMES)
+        clean_driver = driver(root.parent, CLEAN, NAMES)
         require("clean driver negatives", Counter(), locations(clean_driver))
 
         for clippy in (False, True):
