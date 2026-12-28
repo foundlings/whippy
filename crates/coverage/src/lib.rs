@@ -2092,6 +2092,60 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Written raw-pointer and NonNull calls with known pointee layout. Generic layouts, macros and fixes remain unchecked",
         },
     },
+    Lint {
+        name: "clippy::field_reassign_with_default",
+        status: Status::Partial {
+            gap: "A direct Default::default() call followed by an immediate assignment to one field of the same local binding. Inherent default methods, later mutations, field visibility, Copy and Drop constraints, generated syntax and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::for_kv_map",
+        status: Status::Partial {
+            gap: "Direct two-binding loops over standard HashMap or BTreeMap iterators when one binding is unused. Complex patterns, other iteration shapes, generated loops and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_cloned_collect",
+        status: Status::Partial {
+            gap: "Direct Vec.iter().cloned().collect() chains with standard Vec source and result types. Other iterator adapters, custom clone behavior, generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_clear",
+        status: Status::Partial {
+            gap: "Direct truncate(0) calls on standard Vec, VecDeque, String and OsString values. Other collection operations, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_slice_fill",
+        status: Status::Partial {
+            gap: "A direct loop over a mutably borrowed primitive array or slice parameter that assigns one literal to each element. Indexed loops, locals, side effects beyond literals, custom element Clone implementations, generated loops and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_entry",
+        status: Status::Partial {
+            gap: "A direct negative contains_key check followed immediately by one matching insert on a standard HashMap or BTreeMap. Else branches, multiple statements, borrowed receiver aliases, mutation ordering and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_slicing",
+        status: Status::Partial {
+            gap: "A direct shared borrow of a standard slice or Vec indexed with the full range. Mutable reborrows, other reference depths, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_range_in_vec_init",
+        status: Status::Partial {
+            gap: "Direct arrays and resolved standard vec! macros containing one explicit bounded range. Other macro spellings, open bounds, generated expressions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_sort_by",
+        status: Status::Partial {
+            gap: "A direct standard Vec.sort_by closure that forwards two parameters unchanged to cmp. Slice receivers, sort_unstable_by, ordering reversals, field projections, custom Ord implementations and fixes are unchecked",
+        },
+    },
 ];
 
 #[cfg(test)]

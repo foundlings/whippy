@@ -30,7 +30,7 @@ fn examples(mut values: Vec<i32>, mut map: HashMap<i32, i32>, slice: &mut [u8]) 
     values.sort_by(|left, right| left.cmp(right));
     let key = 1;
     if !map.contains_key(&key) { map.insert(key, 2); }
-    let mut settings = Settings::default();
+    let mut settings: Settings = Default::default();
     settings.count = 3;
     for (_key, value) in &map { let _ = value; }
     let _copy: Vec<_> = values.iter().cloned().collect();
@@ -56,7 +56,19 @@ impl Cache {
 fn quiet(mut cache: Cache, mut lookalike: Lookalike, ranges: Vec<std::ops::Range<i32>>) {
     if !cache.contains_key(&1) { cache.insert(1, 2); }
     lookalike.truncate(0);
+    let mut settings: Settings = Default::default();
+    let pause = 0;
+    settings.count = pause;
+    let map: HashMap<i32, i32> = HashMap::new();
+    for (key, value) in &map { let _ = (key, value); }
+    let _references: Vec<_> = map.keys().collect();
+    let _whole = &ranges[..];
+    let _several = vec![0..3, 3..5];
     let _ = ranges;
+}
+fn next_value() -> u8 { 0 }
+fn side_effecting_fill(slice: &mut [u8; 4]) {
+    for slot in slice { *slot = next_value(); }
 }
 
 #[allow(clippy::manual_clear)]
