@@ -108,7 +108,7 @@ fn de_morgan(expression: &Expr) -> Option<Site> {
         return None;
     }
     let mut proof = Proof::default();
-    for _ in 0..5 {
+    for _ in 0..5usize {
         let term = if let Some((op, head, tail)) = logical(&left) {
             if op != join {
                 return None;

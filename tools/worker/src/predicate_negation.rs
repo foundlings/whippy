@@ -74,34 +74,36 @@ fn predicate(sema: &Sema<'_>, call: &ast::MethodCallExpr, depth: u8) -> Result<b
             while let ast::Expr::ParenExpr(group) = body {
                 body = group.expr().ok_or(Reason::NoNode)?;
             }
-            match body {
-                ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Not) => {
-                    let inner = prefix.expr().ok_or(Reason::NoNode)?;
-                    Ok(sema
-                        .type_of_expr(&inner)
-                        .ok_or(Reason::UnknownType)?
-                        .original
-                        .is_bool())
-                },
-                ast::Expr::BinExpr(binary)
-                    if matches!(binary.op_kind(), Some(ast::BinaryOp::CmpOp(_))) =>
-                {
-                    let left = binary.lhs().ok_or(Reason::NoNode)?;
-                    let ty = sema
-                        .type_of_expr(&left)
-                        .ok_or(Reason::UnknownType)?
-                        .original;
-                    if ty.contains_unknown() {
-                        return Err(Reason::UnknownType);
-                    }
-                    let scope = sema.scope(left.syntax()).ok_or(Reason::Unresolved)?;
-                    let ord = Trait::lang(sema.db, scope.krate(), LangItem::Ord)
-                        .ok_or(Reason::Unresolved)?;
-                    Ok(ty.impls_trait(sema.db, ord, &[]))
-                },
-                ast::Expr::MethodCallExpr(inner) => predicate(sema, &inner, depth),
-                _ => Ok(false),
+            if let ast::Expr::PrefixExpr(prefix) = &body
+                && prefix.op_kind() == Some(ast::UnaryOp::Not)
+            {
+                let inner = prefix.expr().ok_or(Reason::NoNode)?;
+                return Ok(sema
+                    .type_of_expr(&inner)
+                    .ok_or(Reason::UnknownType)?
+                    .original
+                    .is_bool());
             }
+            if let ast::Expr::BinExpr(binary) = &body
+                && matches!(binary.op_kind(), Some(ast::BinaryOp::CmpOp(_)))
+            {
+                let left = binary.lhs().ok_or(Reason::NoNode)?;
+                let ty = sema
+                    .type_of_expr(&left)
+                    .ok_or(Reason::UnknownType)?
+                    .original;
+                if ty.contains_unknown() {
+                    return Err(Reason::UnknownType);
+                }
+                let scope = sema.scope(left.syntax()).ok_or(Reason::Unresolved)?;
+                let ord =
+                    Trait::lang(sema.db, scope.krate(), LangItem::Ord).ok_or(Reason::Unresolved)?;
+                return Ok(ty.impls_trait(sema.db, ord, &[]));
+            }
+            let ast::Expr::MethodCallExpr(inner) = body else {
+                return Ok(false);
+            };
+            predicate(sema, &inner, depth)
         },
         _ => Ok(false),
     }
