@@ -8,6 +8,7 @@ nice -n 15 cargo build --locked --release -p whippy -p whippy-worker -p option-u
 nice -n 15 cargo nextest run --locked --release --workspace --test-threads 1
 target/release/whippy --lint-status | cmp - docs/lint-status.md
 nice -n 15 python3 scripts/clippy_catalog.py --check
+nice -n 15 python3 scripts/rustc_catalog.py --check
 nice -n 15 python3 -m unittest discover -s scripts
 if [ -n "${WHIPPY_NAGZ:-}" ]; then
     nice -n 15 python3 scripts/compare-nagz.py "$WHIPPY_NAGZ" --check
