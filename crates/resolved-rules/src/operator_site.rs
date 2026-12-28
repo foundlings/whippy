@@ -62,6 +62,10 @@ impl Site {
                     }
                 },
                 BinaryOp::CmpOp(CmpOp::Ord { ordering, strict }) => {
+                    questions.extend(
+                        crate::manual_is_multiple_of::Site::lower(&bin)
+                            .map(Self::ManualIsMultipleOf),
+                    );
                     let (less, greater) = if ordering == Ordering::Less {
                         (&lhs, &rhs)
                     } else {
@@ -96,10 +100,10 @@ impl Site {
                     crate::manual_range_contains::Site::lower(lhs, rhs, range, false)
                         .map(Self::ManualRangeContains),
                 ),
-                BinaryOp::CmpOp(CmpOp::Eq { .. } | CmpOp::Ord { .. }) => questions.extend(
+                BinaryOp::CmpOp(CmpOp::Eq { .. }) => questions.extend(
                     crate::manual_is_multiple_of::Site::lower(&bin).map(Self::ManualIsMultipleOf),
                 ),
-                BinaryOp::LogicOp(LogicOp::Or) | BinaryOp::Assignment { .. } => {},
+                BinaryOp::Assignment { .. } => {},
             }
         } else if let Some(branch) = ast::IfExpr::cast(node.clone()) {
             questions.extend(

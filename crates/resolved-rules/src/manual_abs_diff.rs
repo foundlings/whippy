@@ -78,8 +78,14 @@ impl Site {
         {
             return None;
         }
-        let Type::Integer(name) = first else { return None };
-        match (name.strip_prefix('i'), name.strip_prefix('u'), &self.cast_type) {
+        let Type::Integer(name) = first else {
+            return None;
+        };
+        match (
+            name.strip_prefix('i'),
+            name.strip_prefix('u'),
+            &self.cast_type,
+        ) {
             (Some(width), None, Some(target)) if target == &format!("u{width}") => {},
             (None, Some(_), None) => {},
             _ => return None,

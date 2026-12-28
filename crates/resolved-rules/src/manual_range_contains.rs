@@ -1,4 +1,7 @@
-use ra_ap_syntax::{TextRange, ast::{Expr, Ordering}};
+use ra_ap_syntax::{
+    TextRange,
+    ast::{Expr, Ordering},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::Facts;
 use whippy_levels::{Level, Lint};
@@ -36,13 +39,19 @@ impl Site {
             return None;
         }
         let lower_strict = if self.conjunction {
-            if proof.lhs == Ordering::Greater { proof.left_strict } else { proof.right_strict }
+            if proof.lhs == Ordering::Greater {
+                proof.left_strict
+            } else {
+                proof.right_strict
+            }
         } else if proof.lhs == Ordering::Less {
             proof.left_strict
         } else {
             proof.right_strict
         };
-        if self.conjunction == lower_strict { return None; }
+        if self.conjunction == lower_strict {
+            return None;
+        }
         let ordered = match (self.conjunction, proof.lhs) {
             (true, Ordering::Greater) => proof.constants.is_lt() || proof.constants.is_eq(),
             (true, Ordering::Less) => proof.constants.is_gt() || proof.constants.is_eq(),

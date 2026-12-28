@@ -30,24 +30,41 @@ impl Site {
             return None;
         }
         let (then_expr, then_body) = only_expr(&branch.then_branch()?)?;
-        let ast::ElseBranch::Block(other_block) = branch.else_branch()? else { return None };
+        let ast::ElseBranch::Block(other_block) = branch.else_branch()? else {
+            return None;
+        };
         let (other, other_body) = only_expr(&other_block)?;
-        if then_body != Body::Tail || other_body != Body::Tail { return None; }
-        let (subtract_expr, reversed) = if literal_integer(other.clone()).is_some_and(|(value, _)| value == 0) {
-            (strip(then_expr)?, true)
-        } else if literal_integer(then_expr.clone()).is_some_and(|(value, _)| value == 0) {
-            (strip(other)?, false)
-        } else { return None };
-        let Expr::BinExpr(subtract) = subtract_expr else { return None };
+        if then_body != Body::Tail || other_body != Body::Tail {
+            return None;
+        }
+        let (subtract_expr, reversed) =
+            if literal_integer(other.clone()).is_some_and(|(value, _)| value == 0) {
+                (strip(then_expr)?, true)
+            } else if literal_integer(then_expr.clone()).is_some_and(|(value, _)| value == 0) {
+                (strip(other)?, false)
+            } else {
+                return None;
+            };
+        let Expr::BinExpr(subtract) = subtract_expr else {
+            return None;
+        };
         if subtract.op_kind()? != BinaryOp::ArithOp(ArithOp::Sub) {
             return None;
         }
         let sub_left = strip(subtract.lhs()?)?;
         let sub_right = strip(subtract.rhs()?)?;
         let (expected_left, expected_right) = if ordering == Ordering::Greater {
-            if reversed { (&right, &left) } else { (&left, &right) }
+            if reversed {
+                (&right, &left)
+            } else {
+                (&left, &right)
+            }
         } else {
-            if reversed { (&left, &right) } else { (&right, &left) }
+            if reversed {
+                (&left, &right)
+            } else {
+                (&right, &left)
+            }
         };
         if !same_place(&sub_left, expected_left) || !same_place(&sub_right, expected_right) {
             return None;

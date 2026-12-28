@@ -33,8 +33,14 @@ impl Site {
         let remainder = match op {
             CmpOp::Eq { .. } if zero(&right) => left,
             CmpOp::Eq { .. } if zero(&left) => right,
-            CmpOp::Ord { ordering: ast::Ordering::Greater, strict: true } if zero(&right) => left,
-            CmpOp::Ord { ordering: ast::Ordering::Less, strict: true } if zero(&left) => right,
+            CmpOp::Ord {
+                ordering: ast::Ordering::Greater,
+                strict: true,
+            } if zero(&right) => left,
+            CmpOp::Ord {
+                ordering: ast::Ordering::Less,
+                strict: true,
+            } if zero(&left) => right,
             _ => return None,
         };
         let Expr::BinExpr(rem) = remainder.clone() else {

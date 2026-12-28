@@ -91,7 +91,9 @@ impl Site {
 fn has_declared_integer(expr: &Expr) -> bool {
     let node = expr.syntax();
     if let Some(local) = node.ancestors().find_map(ast::LetStmt::cast) {
-        return local.ty().is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)));
+        return local
+            .ty()
+            .is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)));
     }
     node.ancestors()
         .find_map(ast::Param::cast)

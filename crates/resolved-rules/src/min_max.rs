@@ -54,7 +54,9 @@ impl Site {
                 "max" => outer >= inside,
                 _ => false,
             };
-            if !constant_result { return None; }
+            if !constant_result {
+                return None;
+            }
         }
         Some(Self {
             range: crate::operator_site::location(node),
