@@ -57,4 +57,3 @@ impl crate::source_policy::Active<'_> {
             .filter_map(move |site| site.check(facts))
     }
 }
-

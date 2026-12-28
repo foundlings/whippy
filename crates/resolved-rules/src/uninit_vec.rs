@@ -31,7 +31,14 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         .filter_map(ast::ExprStmt::cast)
         .collect::<Vec<_>>();
     let statement = statements.last()?;
-    if statements.len() > 1 && !statement.syntax().text().to_string().trim_start().starts_with("unsafe") {
+    if statements.len() > 1
+        && !statement
+            .syntax()
+            .text()
+            .to_string()
+            .trim_start()
+            .starts_with("unsafe")
+    {
         return None;
     }
     let previous = statement
@@ -47,11 +54,19 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     site.standard(set_len.syntax().text_range(), StandardItem::VecSetLen);
     match previous {
         ast::Stmt::LetStmt(local) => {
-            let ast::Pat::IdentPat(pat) = local.pat()? else { return None; };
-            if pat.name()?.text() != binding { return None; }
-            let ast::Expr::CallExpr(alloc) = local.initializer()? else { return None; };
+            let ast::Pat::IdentPat(pat) = local.pat()? else {
+                return None;
+            };
+            if pat.name()?.text() != binding {
+                return None;
+            }
+            let ast::Expr::CallExpr(alloc) = local.initializer()? else {
+                return None;
+            };
             let fn_expr = alloc.expr()?;
-            let ast::Expr::PathExpr(path) = fn_expr.clone() else { return None; };
+            let ast::Expr::PathExpr(path) = fn_expr.clone() else {
+                return None;
+            };
             let name = path.path()?.segment()?.name_ref()?.text().to_string();
             let (item, capacity) = match name.as_str() {
                 "with_capacity" => (StandardItem::VecCapacity, true),
@@ -59,16 +74,24 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
                 _ => return None,
             };
             site.standard(fn_expr.syntax().text_range(), item);
-            if capacity { site.valid_vec_elements(receiver.syntax().text_range()); }
-        }
+            if capacity {
+                site.valid_vec_elements(receiver.syntax().text_range());
+            }
+        },
         ast::Stmt::ExprStmt(stmt) => {
-            let ast::Expr::MethodCallExpr(reserve) = stmt.expr()? else { return None; };
-            if reserve.name_ref()?.text() != "reserve" || reserve.arg_list()?.args().count() != 1 { return None; }
+            let ast::Expr::MethodCallExpr(reserve) = stmt.expr()? else {
+                return None;
+            };
+            if reserve.name_ref()?.text() != "reserve" || reserve.arg_list()?.args().count() != 1 {
+                return None;
+            }
             let reserve_receiver = reserve.receiver()?;
-            if crate::vector::simple_name(&reserve_receiver)?.text() != binding { return None; }
+            if crate::vector::simple_name(&reserve_receiver)?.text() != binding {
+                return None;
+            }
             site.standard(reserve.syntax().text_range(), StandardItem::VecReserve);
             site.valid_vec_elements(receiver.syntax().text_range());
-        }
+        },
         ast::Stmt::Item(_) => return None,
     }
     Some(site)

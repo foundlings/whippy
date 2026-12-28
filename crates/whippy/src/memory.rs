@@ -25,10 +25,25 @@ pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
 }
 
 impl crate::source_policy::Active<'_> {
-    pub(crate) fn memory_questions(&self, every: bool) -> impl Iterator<Item = whippy_evidence::Ask> + '_ {
-        self.source.facts.memory_sites.iter().filter(move |site| every || self.enabled(site.range, site.lint)).flat_map(Site::asks)
+    pub(crate) fn memory_questions(
+        &self,
+        every: bool,
+    ) -> impl Iterator<Item = whippy_evidence::Ask> + '_ {
+        self.source
+            .facts
+            .memory_sites
+            .iter()
+            .filter(move |site| every || self.enabled(site.range, site.lint))
+            .flat_map(Site::asks)
     }
-    pub(crate) fn memory_candidates<'a>(&'a self, facts: &'a whippy_evidence::Facts) -> impl Iterator<Item = whippy_candidate::Candidate> + 'a {
-        self.source.facts.memory_sites.iter().filter_map(move |site| site.check(facts))
+    pub(crate) fn memory_candidates<'a>(
+        &'a self,
+        facts: &'a whippy_evidence::Facts,
+    ) -> impl Iterator<Item = whippy_candidate::Candidate> + 'a {
+        self.source
+            .facts
+            .memory_sites
+            .iter()
+            .filter_map(move |site| site.check(facts))
     }
 }

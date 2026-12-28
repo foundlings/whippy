@@ -1,7 +1,4 @@
-use ra_ap_syntax::{
-    AstNode, AstToken,
-    ast::{self},
-};
+use ra_ap_syntax::{AstNode, ast};
 use crate::memory_init::Site;
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::manual_take",
@@ -13,16 +10,20 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     let ast::Expr::IfExpr(expr) = ast::Expr::cast(node.clone())? else {
         return None;
     };
-    let cond = expr.condition()?;
-    let ast::Expr::PathExpr(path) = cond.clone() else {
+    let condition = expr.condition()?;
+    let binding = crate::vector::simple_name(&condition)?;
+    let success = expr.then_branch()?.stmt_list()?;
+    let ast::ElseBranch::Block(other) = expr.else_branch()? else {
         return None;
     };
-    let binding = path.path()?.segment()?.name_ref()?.text().to_owned();
-    let then_branch = expr.then_branch()?;
-    let ast::Expr::BlockExpr(then_block) = then_branch.clone() else {
+    let other = other.stmt_list()?;
+    if other.statements().next().is_some()
+        || other.tail_expr()?.syntax().text() != "false"
+        || success.tail_expr()?.syntax().text() != "true"
+    {
         return None;
-    };
-    let mut stmts = then_block.stmt_list()?.statements();
+    }
+    let mut stmts = success.statements();
     let ast::Stmt::ExprStmt(assign_stmt) = stmts.next()? else {
         return None;
     };
@@ -36,15 +37,7 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         return None;
     }
     let lhs = crate::vector::simple_name(&assign.lhs()?)?;
-    if lhs.text() != binding || assign.rhs()?.syntax().text().to_string().trim() != "false" {
-        return None;
-    }
-    let Some(otherwise) = expr.else_branch() else {
-        return None;
-    };
-    if !otherwise.syntax().text().to_string().contains("false")
-        || !then_branch.syntax().text().to_string().contains("true")
-    {
+    if lhs.text() != binding.text() || assign.rhs()?.syntax().text() != "false" {
         return None;
     }
     let site = Site::new(
