@@ -217,30 +217,28 @@ impl Initialization {
     }
 
     fn creation(value: &ast::Expr) -> Option<Creation> {
-        match value {
-            ast::Expr::CallExpr(call) => {
-                let list = call.arg_list()?;
-                let mut args = list.args();
-                match (call_name(call)?.text(), args.next(), args.next()) {
-                    ("new", None, None) => Some(Creation::EmptyCall),
-                    ("default", None, None) => Some(Creation::Default),
-                    ("with_capacity", Some(len), None) => Some(Creation::Capacity(len)),
-                    _ => None,
-                }
-            },
-            ast::Expr::MacroExpr(expr) => {
-                let call = vec_macro(expr.macro_call()?.syntax())?;
-                (call
-                    .token_tree()?
-                    .syntax()
-                    .children_with_tokens()
-                    .filter(|e| !e.kind().is_trivia())
-                    .count()
-                    == 2)
-                    .then_some(Creation::EmptyMacro)
-            },
-            _ => None,
+        if let ast::Expr::CallExpr(call) = value {
+            let list = call.arg_list()?;
+            let mut args = list.args();
+            return match (call_name(call)?.text(), args.next(), args.next()) {
+                ("new", None, None) => Some(Creation::EmptyCall),
+                ("default", None, None) => Some(Creation::Default),
+                ("with_capacity", Some(len), None) => Some(Creation::Capacity(len)),
+                _ => None,
+            };
         }
+        let ast::Expr::MacroExpr(expr) = value else {
+            return None;
+        };
+        let call = vec_macro(expr.macro_call()?.syntax())?;
+        (call
+            .token_tree()?
+            .syntax()
+            .children_with_tokens()
+            .filter(|e| !e.kind().is_trivia())
+            .count()
+            == 2)
+            .then_some(Creation::EmptyMacro)
     }
 
     pub(crate) fn confirm(&self, site: &mut Site) {

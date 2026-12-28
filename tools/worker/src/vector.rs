@@ -45,28 +45,26 @@ fn vector_inherent(sema: &Sema<'_>, call: &ast::CallExpr, expected: &str) -> boo
 
 pub(crate) fn empty(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
-    let result = match expr {
-        ast::Expr::MacroExpr(expr) => {
-            let call = expr.macro_call().ok_or(Reason::NoNode)?;
-            builtin_macro(sema, &call)
-                && call.token_tree().is_some_and(|tree| {
-                    tree.syntax()
-                        .children_with_tokens()
-                        .filter(|e| !e.kind().is_trivia())
-                        .count()
-                        == 2
-                })
-        },
-        ast::Expr::CallExpr(call) => {
-            let item = function(sema, &call).ok_or(Reason::Unresolved)?;
-            let info = sema
-                .type_of_expr(&ast::Expr::CallExpr(call))
-                .ok_or(Reason::UnknownType)?;
-            item.name(sema.db).as_str() == "default"
-                && definition::builtin_trait_method(sema.db, item, "default::Default")
-                && builtin_type(sema, &info.original).as_deref() == Some("vec::Vec")
-        },
-        _ => false,
+    let result = if let ast::Expr::MacroExpr(expr) = expr {
+        let call = expr.macro_call().ok_or(Reason::NoNode)?;
+        builtin_macro(sema, &call)
+            && call.token_tree().is_some_and(|tree| {
+                tree.syntax()
+                    .children_with_tokens()
+                    .filter(|e| !e.kind().is_trivia())
+                    .count()
+                    == 2
+            })
+    } else if let ast::Expr::CallExpr(call) = expr {
+        let item = function(sema, &call).ok_or(Reason::Unresolved)?;
+        let info = sema
+            .type_of_expr(&ast::Expr::CallExpr(call))
+            .ok_or(Reason::UnknownType)?;
+        item.name(sema.db).as_str() == "default"
+            && definition::builtin_trait_method(sema.db, item, "default::Default")
+            && builtin_type(sema, &info.original).as_deref() == Some("vec::Vec")
+    } else {
+        false
     };
     Ok(Answer::Holds(result))
 }
