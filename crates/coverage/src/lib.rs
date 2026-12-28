@@ -643,7 +643,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_as_bytes",
         status: Status::Partial {
-            gap: "Written as_bytes and bytes followed by standard len or is_empty on str and String. Calls in macro arguments or expansions and other dereferenced wrappers are unchecked",
+            gap: "Written as_bytes and bytes followed by standard len or is_empty on str and String. Calls in macro arguments or expansions, custom methods on String and other dereferenced wrappers are unchecked",
         },
     },
     Lint {

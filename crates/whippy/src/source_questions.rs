@@ -16,7 +16,7 @@ impl<'a> Active<'a> {
                     .string_sites
                     .iter()
                     .filter(|site| self.enabled(site.range, site.lint))
-                    .flat_map(|site| site.questions()),
+                    .flat_map(whippy_resolved_rules::string_sites::Site::questions),
             );
         }
         if asks.is_empty() {
