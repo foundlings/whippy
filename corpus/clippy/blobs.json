@@ -11,6 +11,7 @@
   "ui-cargo/module_style/fail_no_mod/src/bad/mod.rs": "f19ab10d5fb06c14bd8138abdfe9d782e61dc85d",
   "ui-cargo/module_style/fail_no_mod/src/main.rs": "c6e9045b8dc47c6c0d0911a6e26eacbb23d4c0ea",
   "ui-toml/disallowed_macros/auxiliary/macros.rs": "f4166b227fc687007c06541a8fce15f691911838",
+  "ui-toml/disallowed_macros/auxiliary/proc_macros.rs": "dbfce16858aca023910595a8447c88f6ca111054",
   "ui-toml/disallowed_macros/clippy.toml": "8b4f3b713bbb52642147a2a1aec3a428342ce8ca",
   "ui-toml/disallowed_macros/disallowed_macros.rs": "4cdc89ef190d4114c1d54b5923e85728315dc480",
   "ui-toml/disallowed_macros/disallowed_macros.stderr": "8e375a418bf8ff74fd719216a7f0511f5d81a2f4",

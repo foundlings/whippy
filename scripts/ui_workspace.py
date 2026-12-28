@@ -11,7 +11,11 @@ from ui_cases import ROOT
 
 
 DEPENDENCIES = {
-    "ui-toml/disallowed_macros": ['macros = { path = "auxiliary" }'],
+    "ui-toml/disallowed_macros": [
+        'macros = { path = "auxiliary" }',
+        'proc_macros = { path = "auxiliary/derive" }',
+        'serde = { version = "=1.0.230", features = ["derive"] }',
+    ],
     "ui-toml/toml_disallowed_methods": [
         'futures = "=0.3.34"', 'regex = "=1.13.2"',
     ],
@@ -32,6 +36,14 @@ def prepare(root):
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / path, target)
+        if name == "ui-toml/disallowed_macros/auxiliary/proc_macros.rs":
+            package = path.parent / "derive"
+            members.add(str(package))
+            (root / package).mkdir(exist_ok=True)
+            (root / package / "Cargo.toml").write_text(
+                '[package]\nname = "proc_macros"\nversion = "0.1.0"\nedition = "2024"\n'
+                '[lib]\npath = "../proc_macros.rs"\nproc-macro = true\ntest = false\ndoctest = false\n')
+            continue
         if name == "ui-toml/disallowed_macros/auxiliary/macros.rs":
             members.add(str(path.parent))
             target.with_name("Cargo.toml").write_text(

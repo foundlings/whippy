@@ -18,7 +18,7 @@ class Workspace(unittest.TestCase):
             external = {key: set(value["dependencies"]) for key, value in manifests.items()
                         if value.get("dependencies")}
             self.assertEqual(external, {
-                "disallowed_macros": {"macros"},
+                "disallowed_macros": {"macros", "proc_macros", "serde"},
                 "toml_disallowed_methods": {"futures", "regex"},
                 "toml_disallowed_types": {"proc-macro2", "quote", "syn"},
             })
