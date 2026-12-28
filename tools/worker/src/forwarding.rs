@@ -195,6 +195,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     };
     let path = path.path().ok_or(Reason::NoNode)?;
     let definition = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
+    // Immediately called closures are only checked for direct function items.
+    if !matches!(definition, PathResolution::Def(ModuleDef::Function(_)))
+        && closure
+            .syntax()
+            .ancestors()
+            .skip(1)
+            .find(|node| !ast::ParenExpr::can_cast(node.kind()))
+            .is_some_and(|node| ast::CallExpr::can_cast(node.kind()))
+    {
+        return Ok(Answer::Holds(false));
+    }
     let expected_capture = if let PathResolution::Local(local) = definition {
         Some(local)
     } else {

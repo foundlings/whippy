@@ -47,7 +47,7 @@ pub(crate) fn forwards(parameter: &ast::Param, argument: ast::Expr) -> Option<()
     (path.segment()?.name_ref()?.text() == binding.name()?.text()).then_some(())
 }
 
-pub(crate) fn argument_range(closure: &ast::ClosureExpr) -> Option<TextRange> {
+fn grouped(closure: &ast::ClosureExpr) -> Option<SyntaxNode> {
     if closure.ret_type().is_some()
         || closure.for_binder().is_some()
         || closure.async_token().is_some()
@@ -64,25 +64,44 @@ pub(crate) fn argument_range(closure: &ast::ClosureExpr) -> Option<TextRange> {
     {
         argument = group;
     }
+    Some(argument)
+}
+
+pub(crate) fn argument_range(closure: &ast::ClosureExpr) -> Option<TextRange> {
+    as_argument(&grouped(closure)?)
+}
+
+fn as_argument(argument: &SyntaxNode) -> Option<TextRange> {
     let arguments = ast::ArgList::cast(argument.parent()?)?;
     let outer = arguments.syntax().parent()?;
     if !ast::CallExpr::can_cast(outer.kind()) && !ast::MethodCallExpr::can_cast(outer.kind()) {
         return None;
     }
-    Some(crate::code_range(&argument))
+    Some(crate::code_range(argument))
 }
 
 impl Forwarding {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let closure = ast::ClosureExpr::cast(node.clone())?;
-        let range = argument_range(&closure)?;
+        let group = grouped(&closure)?;
+        let range = if let Some(immediate) = group.parent().and_then(ast::CallExpr::cast) {
+            if immediate.expr()?.syntax() != &group
+                || immediate.arg_list()?.args().count() != closure.param_list()?.params().count()
+            {
+                return None;
+            }
+            crate::code_range(&group)
+        } else {
+            as_argument(&group)?
+        };
         let body = ungroup(closure.body()?)?;
         if let ast::Expr::MacroExpr(invocation) = body {
             let call = invocation.macro_call()?;
             let path = call.path()?;
             let tree = call.token_tree()?;
-            if closure.param_list()?.params().next().is_some()
+            if as_argument(&group).is_none()
+                || closure.param_list()?.params().next().is_some()
                 || path.as_single_name_ref()?.text() != "vec"
                 || tree.right_delimiter_token().is_none()
                 || ast::TokenTreeChildren::new(&tree).next().is_some()
