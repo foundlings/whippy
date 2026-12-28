@@ -27,7 +27,7 @@ fn is_other(argument: &ast::Expr, call: &ast::CallExpr) -> bool {
         .any(|binding| {
             binding.syntax().text_range().start() < call.syntax().text_range().start()
                 && binding.syntax().ancestors().find_map(ast::BlockExpr::cast).is_some_and(|owner| owner.syntax().text_range() == block.syntax().text_range())
-                && matches!(binding.pat(), Some(ast::Pat::IdentPat(pattern)) if pattern.name().is_some_and(|found| found.text() == name))
+                && matches!(binding.pat(), Some(ast::Pat::IdentPat(pattern)) if pattern.name().is_some_and(|found| found.text() == name.as_str()))
                 && binding.expr().is_some_and(|value| value.syntax().text().to_string().contains("ErrorKind::Other"))
         })
 }
