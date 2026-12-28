@@ -126,6 +126,10 @@ pub enum Want {
     ByValue,
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
+    /// Whether a function is reachable through public names outside its crate.
+    ExportedFunction,
+    /// Whether this written return type resolves to the standard Result.
+    ResultReturn,
     /// Whether a call is the standard `drop` of a `Copy` value.
     PanicAny,
     DropsCopy,

@@ -147,6 +147,10 @@ def main():
         edited_report = check(root, changed, NAMES, changed_reference)
         check(root, denied, NAMES, denied_reference)
         edits(root, (SOURCE, original_report), (changed, edited_report))
+        print(
+            f"Matched {len(SITES)} sites across {len(NAMES)} lints at warning and error levels. "
+            "The repaired source was quiet, and served reports matched clean scans through reversal."
+        )
 
 
 if __name__ == "__main__":

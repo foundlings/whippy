@@ -9,6 +9,7 @@ pub struct Document {
 
 struct Fragment {
     text: String,
+    decoded: Option<String>,
     source: TextRange,
     contents: TextSize,
     form: Form,
@@ -55,6 +56,12 @@ impl Line<'_> {
 impl Document {
     #[must_use]
     pub fn lower(owner: &SyntaxNode) -> Option<Self> {
+        Self::written(owner).filter(Self::has_fragments)
+    }
+
+    /// Include owners without written documentation. Return None if the owner cannot be lowered.
+    #[must_use]
+    pub fn written(owner: &SyntaxNode) -> Option<Self> {
         if !ast::AnyHasAttrs::can_cast(owner.kind()) {
             return None;
         }
@@ -96,7 +103,11 @@ impl Document {
                 document.extend(&list, true)?;
             }
         }
-        (!document.fragments.is_empty()).then_some(document)
+        Some(document)
+    }
+
+    fn has_fragments(&self) -> bool {
+        !self.fragments.is_empty()
     }
 
     fn extend(&mut self, owner: &SyntaxNode, inner_only: bool) -> Option<()> {
@@ -109,6 +120,7 @@ impl Document {
                     let text = comment.text();
                     self.fragments.push(Fragment {
                         text: text.to_owned(),
+                        decoded: None,
                         source,
                         contents: source.start().checked_add(ast::DocComment::PREFIX_LEN)?,
                         form: if comment.shape().is_line() {
@@ -144,25 +156,23 @@ impl Document {
     }
 
     pub(crate) fn lines(&self) -> impl Iterator<Item = Line<'_>> {
+        self.fragments.iter().flat_map(Fragment::lines)
+    }
+
+    pub(crate) fn decoded_lines(&self) -> impl Iterator<Item = &str> {
         self.fragments.iter().flat_map(|fragment| {
-            fragment
-                .text
-                .split_inclusive('\n')
-                .chain(fragment.text.is_empty().then_some(""))
+            let text = fragment.decoded.as_deref().unwrap_or(&fragment.text);
+            text.lines()
+                .chain(text.is_empty().then_some(""))
                 .enumerate()
-                .scan(fragment.contents, move |position, (index, chunk)| {
-                    let start = *position;
-                    *position = position.checked_add(TextSize::of(chunk))?;
-                    let raw = chunk.trim_end_matches(['\r', '\n']);
-                    let text = line_text(raw, index, fragment.form);
-                    let indent = TextSize::of(raw).checked_sub(TextSize::of(text))?;
-                    Some(Line {
-                        text,
-                        start: start.checked_add(indent)?,
-                        form: fragment.form,
-                    })
-                })
+                .map(move |(index, line)| line_text(line, index, fragment.form))
         })
+    }
+
+    pub(crate) fn has_decoded_literals(&self) -> bool {
+        self.fragments
+            .iter()
+            .any(|fragment| fragment.decoded.is_some())
     }
 
     pub(crate) fn empty(&self) -> Option<TextRange> {
@@ -184,7 +194,28 @@ impl Document {
     }
 }
 
-fn hidden(meta: &ast::TokenTreeMeta) -> bool {
+impl Fragment {
+    fn lines(&self) -> impl Iterator<Item = Line<'_>> {
+        self.text
+            .split_inclusive('\n')
+            .chain(self.text.is_empty().then_some(""))
+            .enumerate()
+            .scan(self.contents, move |position, (index, chunk)| {
+                let start = *position;
+                *position = position.checked_add(TextSize::of(chunk))?;
+                let raw = chunk.trim_end_matches(['\r', '\n']);
+                let text = line_text(raw, index, self.form);
+                let indent = TextSize::of(raw).checked_sub(TextSize::of(text))?;
+                Some(Line {
+                    text,
+                    start: start.checked_add(indent)?,
+                    form: self.form,
+                })
+            })
+    }
+}
+
+pub(crate) fn hidden(meta: &ast::TokenTreeMeta) -> bool {
     meta.token_tree().is_some_and(|tree| {
         tree.syntax()
             .children_with_tokens()
@@ -235,13 +266,16 @@ fn literal(value: &ast::KeyValueMeta) -> Option<Fragment> {
     let ast::LiteralKind::String(string) = expr.kind() else {
         return None;
     };
-    let empty = match string.value() {
-        Ok(decoded) => decoded.trim().is_empty(),
+    let decoded = match string.value() {
+        Ok(decoded) => decoded,
         // An invalid literal has no reliable documentation text.
         Err(_) => return None,
     };
     let raw = string.text_without_quotes();
+    let empty = decoded.trim().is_empty();
+    let escaped = !string.is_raw() && raw.contains('\\');
     Some(Fragment {
+        decoded: escaped.then(|| decoded.into_owned()),
         // Retain the part of a cooked literal before its first escape, where source offsets agree.
         text: if string.is_raw() {
             raw
@@ -255,7 +289,7 @@ fn literal(value: &ast::KeyValueMeta) -> Option<Fragment> {
             empty,
             spelling: if string.is_raw() {
                 LiteralSpelling::Raw
-            } else if raw.contains('\\') {
+            } else if escaped {
                 LiteralSpelling::CookedWithEscapes
             } else {
                 LiteralSpelling::Plain

@@ -78,6 +78,7 @@ pub struct File {
     pub format_literals: Vec<crate::format_literals::FormatLiterals>,
     pub character_casts: Vec<whippy_syntax_rules::char_lit_as_u8::Cast>,
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
+    pub doc_contracts: crate::doc_sections::Contracts,
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
@@ -158,6 +159,7 @@ impl Extract for File {
         let mut format_literals = Vec::new();
         let mut character_casts = Vec::new();
         let mut raw_hashes = Vec::new();
+        let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
@@ -346,6 +348,7 @@ impl Extract for File {
                     marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
                         node, parsed.text,
                     ));
+                    doc_contracts.observe_source(node, &mut candidates);
                     if let Some(document) =
                         whippy_syntax_rules::documentation::Document::lower(node)
                     {
@@ -357,6 +360,9 @@ impl Extract for File {
                         whippy_syntax_rules::doc_link_with_quotes::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_suspicious_footnotes::check(&markup, &mut candidates);
                         whippy_syntax_rules::needless_doctest_main::check(&markup, &mut candidates);
+                        doc_contracts.observe_owner(node, Some((&document, &markup)), &mut candidates);
+                    } else {
+                        doc_contracts.observe_owner(node, None, &mut candidates);
                     }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
                     if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
@@ -676,6 +682,7 @@ impl Extract for File {
             format_literals,
             character_casts,
             raw_hashes,
+            doc_contracts,
             candidates,
             attribute_candidates,
             requests,

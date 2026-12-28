@@ -581,6 +581,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_errors_doc",
+        status: Status::Partial {
+            gap: "Exported written functions with a resolved standard Result return type, including async signatures and aliases. Opaque future outputs, complex Markdown and generated or conditional documentation are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_panics_doc",
+        status: Status::Partial {
+            gap: "Exported written functions with a direct standard panic or assert macro or an Option or Result extraction outside always-const contexts. Indirect calls, renamed macros, complex Markdown and generated documentation are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_safety_doc",
+        status: Status::Partial {
+            gap: "Written unsafe traits and fields, plus exported unsafe functions and trait or inherent methods. Nondefault private-item settings, generated items and complex Markdown or conditional docs are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mistyped_literal_suffixes",
         status: Status::Partial {
             gap: "Written unsuffixed integer literals with plausible fixed-width suffixes and decimal floats with suspicious exponent endings. Expansions and replacement suggestions are unchecked",
@@ -1007,6 +1025,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_doc_comments",
+        status: Status::Partial {
+            gap: "Grouped written outer doc comments whose content begins with an exclamation point. Generated or recovered comments and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_else_formatting",
         status: Status::Partial {
             gap: "Written else branches separated by whitespace, including the conventional Allman layout exception. Generated branches and comments within the branch separator are unchecked",
@@ -1016,6 +1040,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_unary_op_formatting",
         status: Status::Partial {
             gap: "Adjacent operators in written binary expressions with negation, dereference or logical negation. Expanded expressions and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::tabs_in_doc_comments",
+        status: Status::Partial {
+            gap: "Runs of literal tabs in written line and block documentation comments. Macro-generated comments and fixes are unchecked",
         },
     },
     Lint {
@@ -1040,6 +1070,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_literal_unwrap",
         status: Status::Partial {
             gap: "Written Option and Result extraction from standard variants, including simple immutable local initializers. Generated and qualified calls, indirection and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_safety_doc",
+        status: Status::Partial {
+            gap: "Recognized safety headings on written safe traits, exported safe functions and methods, and fields with a written unsafe_fields feature. Complex Markdown, generated items and conditional documentation are unchecked",
         },
     },
     Lint {

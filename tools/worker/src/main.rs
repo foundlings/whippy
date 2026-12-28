@@ -11,6 +11,7 @@ mod parameter;
 mod value_bounds;
 mod variants;
 mod candidate;
+mod documentation;
 mod cast_limits;
 mod cast_operand;
 mod cast_sign;

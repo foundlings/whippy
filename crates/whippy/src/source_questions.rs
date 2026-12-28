@@ -8,7 +8,11 @@ use whippy_evidence::Ask;
 
 impl<'a> Active<'a> {
     pub(crate) fn demand(&self, selection: &Selection<'_>, mode: Mode) -> Option<Demand<'a>> {
-        let asks = self.asks(mode);
+        let mut asks = self.asks(mode);
+        let every = matches!(mode, Mode::Observe);
+        if matches!(self.checked, Checked::Whole) {
+            self.source.facts.doc_contracts.asks(self, every, &mut asks);
+        }
         if asks.is_empty() {
             return None;
         }
@@ -16,7 +20,7 @@ impl<'a> Active<'a> {
             file: self.source.physical.as_ref(),
             key: self.source.key,
             unit: self.unit(),
-            targets: self.targets(),
+            targets: self.targets(every),
             member: match selection {
                 Selection::Full => None,
                 Selection::Local(_) | Selection::Files(_) => {
@@ -609,7 +613,7 @@ impl<'a> Active<'a> {
     }
 
     /// What could make an enabled rule report from inside an expansion.
-    fn targets(&self) -> whippy_evidence::Targets {
+    fn targets(&self, every: bool) -> whippy_evidence::Targets {
         let file = &self.source.facts;
         let names = self
             .package
@@ -638,6 +642,13 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|format| self.format_literals(format))
                     .map(|format| format.name),
+            )
+            .chain(
+                file.doc_contracts.seeks_macros(self, every)
+                    .then_some(whippy_syntax_rules::missing_panics_doc::MACROS)
+                    .into_iter()
+                    .flatten()
+                    .copied(),
             )
             .map(str::to_owned)
             .collect();

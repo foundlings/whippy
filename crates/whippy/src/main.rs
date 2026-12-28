@@ -1,6 +1,7 @@
 mod impact;
 mod facts;
 mod format_literals;
+mod doc_sections;
 mod record;
 mod changes;
 mod methods;

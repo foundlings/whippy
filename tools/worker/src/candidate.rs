@@ -19,7 +19,7 @@ pub struct Exported {
 }
 
 impl Exported {
-    fn contains(&mut self, sema: &Sema<'_>, krate: ra_ap_hir::Crate, item: ModuleDef) -> bool {
+    pub(crate) fn contains(&mut self, sema: &Sema<'_>, krate: ra_ap_hir::Crate, item: ModuleDef) -> bool {
         let db = sema.db;
         self.crates
             .entry(krate)
@@ -174,7 +174,7 @@ fn mutable<'db>(db: &'db RootDatabase, ty: &Type<'db>, depth: u8) -> bool {
                 .any(|argument| mutable(db, &argument, next))
 }
 
-fn exported(sema: &Sema<'_>, function: Function, known: &mut Exported) -> bool {
+pub(crate) fn exported(sema: &Sema<'_>, function: Function, known: &mut Exported) -> bool {
     let db = sema.db;
     if function.visibility(db) != Visibility::Public {
         return false;

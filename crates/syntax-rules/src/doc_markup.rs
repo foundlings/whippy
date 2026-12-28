@@ -20,7 +20,7 @@ impl<'a> Markup<'a> {
     #[must_use]
     pub fn lower(document: &'a Document) -> Self {
         let lines: Vec<_> = document.lines().collect();
-        let roles = roles(&lines);
+        let roles = roles(lines.iter().map(|line| line.text)).collect();
         Self { lines, roles }
     }
 
@@ -32,52 +32,45 @@ impl<'a> Markup<'a> {
     }
 }
 
-fn roles<'a>(lines: &[Line<'a>]) -> Vec<Role<'a>> {
+pub(crate) fn roles<'a>(lines: impl Iterator<Item = &'a str>) -> impl Iterator<Item = Role<'a>> {
     let mut fence = None;
     let mut html_comment = false;
-    lines
-        .iter()
-        .map(|line| {
-            let text = line.text.trim_start_matches(' ');
-            let indent = line.text.len().saturating_sub(text.len());
-            let marker = text
-                .as_bytes()
-                .first()
-                .copied()
-                .filter(|m| matches!(m, b'`' | b'~'));
-            let run = marker.map_or(0, |marker| {
-                text.bytes().take_while(|byte| *byte == marker).count()
-            });
-            let suffix = text.get(run..).unwrap_or_default().trim();
-            if let Some((delimiter, minimum)) = fence {
-                if indent < 4 && marker == Some(delimiter) && run >= minimum && suffix.is_empty() {
-                    fence = None;
-                    return Role::Close;
-                }
-                return Role::Code;
+    lines.map(move |line| {
+        let text = line.trim_start_matches(' ');
+        let indent = line.len().saturating_sub(text.len());
+        let marker = text
+            .as_bytes()
+            .first()
+            .copied()
+            .filter(|m| matches!(m, b'`' | b'~'));
+        let run = marker.map_or(0, |marker| {
+            text.bytes().take_while(|byte| *byte == marker).count()
+        });
+        let suffix = text.get(run..).unwrap_or_default().trim();
+        if let Some((delimiter, minimum)) = fence {
+            if indent < 4 && marker == Some(delimiter) && run >= minimum && suffix.is_empty() {
+                fence = None;
+                return Role::Close;
             }
-            if html_comment || text.starts_with("<!--") {
-                html_comment = !text.contains("-->");
-                return Role::Other;
-            }
-            if let Some(marker) = marker
-                && indent < 4
-                && run >= 3
-                && (marker != b'`' || !suffix.contains('`'))
-            {
-                fence = Some((marker, run));
-                return Role::Open(suffix);
-            }
-            if indent >= 4
-                || text.starts_with('\t')
-                || text.starts_with('<')
-                || text.starts_with('>')
-            {
-                return Role::Other;
-            }
-            Role::Prose
-        })
-        .collect()
+            return Role::Code;
+        }
+        if html_comment || text.starts_with("<!--") {
+            html_comment = !text.contains("-->");
+            return Role::Other;
+        }
+        if let Some(marker) = marker
+            && indent < 4
+            && run >= 3
+            && (marker != b'`' || !suffix.contains('`'))
+        {
+            fence = Some((marker, run));
+            return Role::Open(suffix);
+        }
+        if indent >= 4 || text.starts_with('\t') || text.starts_with('<') || text.starts_with('>') {
+            return Role::Other;
+        }
+        Role::Prose
+    })
 }
 
 pub(crate) fn escaped(text: &str, offset: usize) -> bool {

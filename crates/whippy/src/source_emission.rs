@@ -200,6 +200,7 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|cast| cast.check(facts)),
             );
+            file.doc_contracts.candidates(item, facts, &mut semantic);
             for format in file
                 .format_literals
                 .iter()
