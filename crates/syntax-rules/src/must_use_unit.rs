@@ -28,10 +28,6 @@ pub fn check(function: &ast::Fn) -> Option<Candidate> {
         None => function.ret_type().is_none(),
         Some(ast::Type::TupleType(tuple)) => tuple.fields().next().is_none(),
         Some(ast::Type::NeverType(_)) => true,
-        #[expect(
-            clippy::wildcard_enum_match_arm,
-            reason = "only explicitly written unit and never are checked"
-        )]
         Some(_) => false,
     };
     unit.then_some(Candidate {
