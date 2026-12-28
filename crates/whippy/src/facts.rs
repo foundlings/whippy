@@ -99,6 +99,7 @@ impl Extract for File {
         let mut signatures = Vec::new();
         let mut candidates = Vec::new();
         let mut derives = Vec::new();
+        let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
         let mut test_scopes: Vec<TextRange> = Vec::new();
         let mut scopes = Vec::new();
         let mut last = None;
@@ -205,6 +206,20 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
+                    if let Some(binding) = ast::IdentPat::cast(node.clone()) {
+                        candidates.extend(whippy_syntax_rules::just_underscores_and_digits::check(&binding));
+                        candidates.extend(whippy_syntax_rules::redundant_pattern::check(&binding));
+                    }
+                    if let Some(parameters) = ast::ParamList::cast(node.clone()) {
+                        whippy_syntax_rules::duplicate_underscore_argument::check(&parameters, &mut candidates);
+                    }
+                    if let Some(statement) = ast::LetStmt::cast(node.clone()) {
+                        candidates.extend(whippy_syntax_rules::let_with_type_underscore::check(&statement));
+                    }
+                    if let Some(function) = ast::Fn::cast(node.clone()) {
+                        whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);
+                    }
+                    placeholder_names.observe(node);
                     signatures.extend(Signature::lower(node));
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
@@ -231,6 +246,7 @@ impl Extract for File {
                 Scope::lower(owner.children().filter_map(ast::Attr::cast)),
             ));
         }
+        placeholder_names.finish(&test_scopes, &mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
             unreferenced: functions.finish(&words),

@@ -114,10 +114,11 @@ def main():
         require("pinned edited driver sites",
                 pinned(*POSITIVES[:5], POSITIVES[6], (*POSITIVES[7][:4], 1)),
                 locations(changed_sites))
-        for clippy in (False, True):
-            check(root, SOURCE, NAMES, original_sites, clippy=clippy)
-            check(root, changed, NAMES, changed_sites, clippy=clippy)
-        edits(root, SOURCE, changed)
+        original_report = check(root, SOURCE, NAMES, original_sites)
+        changed_report = check(root, changed, NAMES, changed_sites)
+        check(root, SOURCE, NAMES, original_sites, clippy=True)
+        check(root, changed, NAMES, changed_sites, clippy=True)
+        edits(root, (SOURCE, original_report), (changed, changed_report))
     print("Binding diagnostics and served edit reversal agree")
 
 

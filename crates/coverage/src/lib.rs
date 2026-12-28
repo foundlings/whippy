@@ -17,6 +17,42 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::just_underscores_and_digits",
+        status: Status::Partial {
+            gap: "Identifier patterns made only of ASCII underscores and digits in free functions and impl methods. Closure parameters, trait defaults, generated patterns and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duplicate_underscore_argument",
+        status: Status::Partial {
+            gap: "Ordered pairs of simple written parameters in functions, closures and declarations. Conditional parameters, nested patterns, generated signatures and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::let_with_type_underscore",
+        status: Status::Partial {
+            gap: "Written let statements with a top-level underscore type. Generated statements and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::disallowed_names",
+        status: Status::Partial {
+            gap: "Default placeholder spellings on written patterns outside direct test scopes. Same-file imports, constants and unit structs can suppress ambiguous names. Glob imports, cross-file resolution, custom configuration, generated patterns and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::many_single_char_names",
+        status: Status::Partial {
+            gap: "Default threshold in function bodies with written parameters, locals, nested blocks and match arms. Only the first binding span is reported. Custom thresholds, conditional scopes, ambiguous bare constant patterns, standalone constant bodies, generated bindings and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_pattern",
+        status: Status::Partial {
+            gap: "Written identifier bindings followed by a wildcard subpattern. Generated patterns and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

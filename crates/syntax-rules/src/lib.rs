@@ -41,3 +41,28 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+fn conditional(node: &SyntaxNode) -> bool {
+    node.children().map_while(ast::Attr::cast).any(|attr| {
+        matches!(
+            attr.meta(),
+            Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
+        )
+    })
+}
+
+pub mod just_underscores_and_digits;
+pub mod duplicate_underscore_argument;
+pub mod let_with_type_underscore;
+pub mod disallowed_names;
+pub mod many_single_char_names;
+pub mod redundant_pattern;
+
+fn function_body(function: &ast::Fn) -> Option<ast::BlockExpr> {
+    if let Some(owner) = function.syntax().parent().and_then(|list| list.parent())
+        && ast::Trait::can_cast(owner.kind())
+    {
+        return None;
+    }
+    function.body()
+}
