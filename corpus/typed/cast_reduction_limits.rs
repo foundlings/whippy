@@ -26,3 +26,14 @@ fn method_edges(x: u32) {
     let _ = (-128_i64).min(1) as i8;
     let _ = x.clamp(256, 300) as u8;
 }
+
+impl std::ops::BitAnd<Custom> for u32 {
+    type Output = u32;
+    fn bitand(self, _: Custom) -> u32 { 0 }
+}
+fn literal_edges(other: Custom) {
+    let _ = (256u32 & other) as u8;
+    let _ = (256u32 >> 32) as u8;
+    let _ = (256u32 / 0) as u8;
+    let _ = (256u32 % 0) as u8;
+}

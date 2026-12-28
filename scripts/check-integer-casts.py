@@ -50,3 +50,15 @@ if driver != risks + Counter([(6, 13, "warning")]):
 check_reductions(limits, risks)
 check_reductions(Path("corpus/typed/cast_reduction_limits.rs"),
                  Counter([(13, 13, "warning"), (27, 13, "warning")]))
+
+literals = Path("corpus/typed/cast_literal_reductions.rs")
+driver = Counter((site.line, site.column, level)
+                 for site, level in reference_levels(literals) if site.lint == lint)
+risks = Counter((line, 13, "warning") for line in (6, 7, 8, 10, 12, 14))
+risks[(19, 13, "error")] = 1
+# These literal expressions evaluate to 0, 255, 255, 0 and 255 respectively.
+safe = Counter((line, 13, "warning") for line in (4, 5, 13, 15))
+safe[(20, 13, "error")] = 1
+if driver != risks + safe:
+    raise ValueError(driver)
+check_reductions(literals, risks)
