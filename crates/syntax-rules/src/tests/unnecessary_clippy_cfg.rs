@@ -8,7 +8,7 @@ fn requires_clippy_cfg_and_a_clippy_lint() {
         .syntax()
         .descendants()
         .filter_map(ast::Attr::cast)
-        .filter_map(super::check)
+        .filter_map(|attr| super::check(&attr))
         .count();
     assert_eq!(count, 1);
 }

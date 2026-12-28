@@ -9,7 +9,7 @@ fn only_reports_unrelated_lints_on_use_items() -> Result<(), Box<dyn std::error:
         .syntax()
         .descendants()
         .filter_map(ast::Attr::cast)
-        .filter_map(super::check)
+        .filter_map(|attr| super::check(&attr))
         .map(|candidate| candidate.range)
         .collect();
     let [range] = ranges.as_slice() else {

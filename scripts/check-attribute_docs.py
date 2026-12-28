@@ -31,10 +31,11 @@ use std::fmt;
 #[cfg_attr(clippy, deny(clippy::non_minimal_cfg))]
 fn conditional_clippy_lint() {}
 
-/// First list item
-/// - one
-///       - overindented nested item
+/// - first item
 /// continuation without list indentation
+///
+/// - second item
+///      overindented continuation
 ///
 /// - [inner]: https://example.invalid/inner
 pub fn document() {}
