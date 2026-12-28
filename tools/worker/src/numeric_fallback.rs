@@ -336,6 +336,21 @@ fn literal_match(
     Ok(())
 }
 
+/// Clippy checks the result literals even when the signature or a call
+/// constrains the closure output. Retain the actual inferred primitive type.
+pub fn closure_outputs(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let stmt = node::<ast::LetStmt>(source, span).ok_or(Reason::NoNode)?;
+    let Some(ast::Expr::ClosureExpr(closure)) = stmt.initializer() else {
+        return Err(Reason::NoNode);
+    };
+    if stmt.ty().is_some() || closure.async_token().is_some() {
+        return Err(Reason::UnknownNumericOrigin);
+    }
+    let mut spans = Vec::new();
+    shape(sema, closure.body().ok_or(Reason::NoNode)?, &mut spans)?;
+    Ok(Answer::Spans(spans))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let value = if let Some(stmt) = node::<ast::LetStmt>(source, span) {
         unused_binding(sema, &stmt)?

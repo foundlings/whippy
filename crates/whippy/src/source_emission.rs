@@ -701,7 +701,7 @@ fn resolved_candidates(
         .chain(
             file.numeric_fallbacks
                 .iter()
-                .flat_map(|site| site.check(facts)),
+                .flat_map(|site| site.check(facts, item.profile.numeric_closures())),
         )
         .chain(
             file.map_fallbacks

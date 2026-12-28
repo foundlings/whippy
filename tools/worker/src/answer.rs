@@ -99,6 +99,9 @@ pub fn answer(
         Want::ForwardingClosure => crate::forwarding::of(sema, source, ask.span),
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
+        Want::ClippyClosureOutputs => {
+            crate::numeric_fallback::closure_outputs(sema, source, ask.span)
+        },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),

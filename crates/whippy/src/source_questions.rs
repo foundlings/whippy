@@ -253,7 +253,7 @@ impl<'a> Active<'a> {
                     &whippy_resolved_rules::default_numeric_fallback::LINT,
                 )
             })
-            .map(whippy_resolved_rules::default_numeric_fallback::NumericFallback::question);
+            .map(|site| site.question(self.profile.numeric_closures()));
         let map_fallbacks = file
             .map_fallbacks
             .iter()

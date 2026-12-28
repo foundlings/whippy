@@ -52,7 +52,7 @@ whippy --lint-status
 
 Use `whippy . --compat=clippy` or `whippy . --compat=nagz` for the corresponding exit convention and `too_many_arguments` location. Both profiles return 0 for warnings alone or an incomplete scan with no findings, 1 for error findings and 2 for setup errors. **Exit 0 can still mean incomplete coverage.** Check the JSON outcome, coverage and configuration gaps. For gates that require a complete scan, keep the default exit policy.
 
-The Clippy profile points to the start of the declaration. It also uses conservative integer width estimates for unsigned reductions and warns about unchecked extraction from signed `checked_abs` and `checked_isqrt` results. See `python3 scripts/check-profile-casts.py` for controls. The nagz profile points to the function name. Both work with `--serve` and `--message-format=json`. These options cover the measured conventions only. See [the nagz comparison](docs/nagz-comparison.md) and run `python3 scripts/check-profiles.py` for the scope.
+The Clippy profile points to the start of the declaration. It also uses conservative integer width estimates for unsigned reductions and warns about unchecked extraction from signed `checked_abs` and `checked_isqrt` results. It can report unsuffixed closure outputs even if the result type is constrained. See `python3 scripts/check-profile-casts.py` and `python3 scripts/check-numeric-fallback.py` for controls. The nagz profile points to the function name. Both work with `--serve` and `--message-format=json`. These options cover the measured conventions only. See [the nagz comparison](docs/nagz-comparison.md) and run `python3 scripts/check-profiles.py` for the scope.
 
 ## Coverage and limits
 

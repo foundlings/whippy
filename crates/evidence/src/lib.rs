@@ -77,6 +77,8 @@ pub enum Want {
     MethodForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
+    /// Unsuffixed i32 and f64 closure output literals under Clippy's heuristic.
+    ClippyClosureOutputs,
     AssertionDivisions,
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,

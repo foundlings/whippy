@@ -5,7 +5,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
 | `python3 scripts/compare-ui.py` | 738 | 12 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 742 | 8 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 743 | 7 | 0 |
 | `python3 scripts/check-profile-casts.py` (Clippy profile) | 11 | 0 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
@@ -130,7 +130,7 @@ The equal-operand comparison includes a warning, deny-level errors and a test-on
 
 The literal match row excludes one Clippy warning on a scrutinee constrained by an `i32` pattern suffix. The script checks that Whippy stays quiet there.
 
-Run `python3 scripts/check-inference.py` to see why the final numeric type alone cannot establish fallback. In `python3 scripts/check-numeric-fallback.py`, a separate constrained fixture yields five Clippy warnings and zero Whippy warnings. The closure fixture matches two inferred results and deliberately skips four Clippy warnings where the output type is fixed. The method fixture excludes four Clippy warnings involving receiver substitutions, explicit type arguments, bounds or a coupled return type. For constructors the same script checks four independent fields and excludes seven reference warnings on aliases, explicit arguments, bounds or contextual uses. Explicit type arguments, an annotated generic result and later calls constrain those literals. Whippy reports `unknown_numeric_origin` when it cannot prove independence. The pinned UI totals and independent-literal row exclude this separate fixture.
+Run `python3 scripts/check-inference.py` to see why the final numeric type alone cannot establish fallback. In `python3 scripts/check-numeric-fallback.py`, a separate constrained fixture yields five Clippy warnings and zero Whippy warnings. The closure fixture matches two inferred results in native and nagz modes. The Clippy profile matches all eight locations and levels, including five warnings and one denial where other constraints fix the output type. The method fixture excludes four Clippy warnings involving receiver substitutions, explicit type arguments, bounds or a coupled return type. For constructors the same script checks four independent fields and excludes seven reference warnings on aliases, explicit arguments, bounds or contextual uses. Explicit type arguments, an annotated generic result and later calls constrain those literals. Whippy reports `unknown_numeric_origin` when it cannot prove independence. The pinned UI totals and independent-literal row exclude this separate fixture.
 
 Run `python3 scripts/check-policy.py` to compare selection modes against fixed primary spans, target and module identities, multiplicities and configuration gaps. The fixture expects eight diagnostics and four gaps on a full scan, two and three with `--changed`, and seven and three with `--base`. Run `python3 scripts/check-module-files.py` to verify that an unavailable generated file produces a read diagnostic.
 

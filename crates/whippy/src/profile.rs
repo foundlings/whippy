@@ -1,5 +1,6 @@
 //! Observable conventions that differ between reference tools.
 use whippy_evidence::CastModel;
+use whippy_resolved_rules::default_numeric_fallback::ClosurePolicy;
 use whippy_syntax_rules::too_many_arguments::Anchor;
 use crate::diagnostic::{Code, Severity};
 
@@ -16,6 +17,13 @@ impl Profile {
             "--compat=clippy" => Some(Self::Clippy),
             "--compat=nagz" => Some(Self::Nagz),
             _ => None,
+        }
+    }
+
+    pub fn numeric_closures(self) -> ClosurePolicy {
+        match self {
+            Self::Native | Self::Nagz => ClosurePolicy::Independent,
+            Self::Clippy => ClosurePolicy::Clippy,
         }
     }
 

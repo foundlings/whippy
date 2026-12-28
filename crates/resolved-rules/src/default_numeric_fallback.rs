@@ -13,7 +13,20 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 #[derive(Clone, Copy)]
+pub enum ClosurePolicy {
+    Independent,
+    Clippy,
+}
+
+#[derive(Clone, Copy)]
+enum Origin {
+    Closure,
+    Other,
+}
+
+#[derive(Clone, Copy)]
 pub struct NumericFallback {
+    origin: Origin,
     pub range: TextRange,
     expression: TextRange,
 }
@@ -21,13 +34,18 @@ pub struct NumericFallback {
 impl NumericFallback {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let mut origin = Origin::Other;
         let expr = if let Some(statement) = ast::LetStmt::cast(node.clone()) {
             if statement.ty().is_some() {
                 return None;
             }
             let value = statement.initializer()?;
             if let ast::Expr::ClosureExpr(closure) = value {
-                closure.body()?
+                let output = closure.body()?;
+                if closure.async_token().is_none() && !matches!(output, ast::Expr::MatchExpr(_)) {
+                    origin = Origin::Closure;
+                }
+                output
             } else {
                 value
             }
@@ -84,6 +102,7 @@ impl NumericFallback {
                 return None;
             }
             return Some(Self {
+                origin: Origin::Other,
                 range: code_range(node),
                 expression: node.text_range(),
             });
@@ -116,18 +135,29 @@ impl NumericFallback {
             return None;
         }
         Some(Self {
+            origin,
             range: code_range(node),
             expression: node.text_range(),
         })
     }
 
     #[must_use]
-    pub fn question(&self) -> Ask {
-        ask(self.expression, Want::NumericFallback)
+    pub fn question(&self, policy: ClosurePolicy) -> Ask {
+        let want = match (self.origin, policy) {
+            (Origin::Closure, ClosurePolicy::Clippy) => Want::ClippyClosureOutputs,
+            (Origin::Closure, ClosurePolicy::Independent) | (Origin::Other, _) => {
+                Want::NumericFallback
+            },
+        };
+        ask(self.expression, want)
     }
 
-    pub fn check<'a>(&self, facts: &'a Facts) -> impl Iterator<Item = Candidate> + 'a {
-        let question = self.question();
+    pub fn check<'a>(
+        &self,
+        facts: &'a Facts,
+        policy: ClosurePolicy,
+    ) -> impl Iterator<Item = Candidate> + 'a {
+        let question = self.question(policy);
         let spans = if let Some(Answer::Spans(found)) = facts.answer(question.span, question.want) {
             found.as_slice()
         } else {
@@ -140,3 +170,7 @@ impl NumericFallback {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "tests/default_numeric_fallback.rs"]
+mod tests;
