@@ -266,3 +266,13 @@ pub mod pub_without_shorthand;
 pub mod restricted_visibility;
 pub mod single_component_path_imports;
 pub mod unnecessary_self_imports;
+
+pub mod unnested_or_patterns;
+pub mod wildcard_in_or_patterns;
+pub mod unneeded_wildcard_pattern;
+pub mod match_like_matches_macro;
+pub mod match_as_ref;
+pub mod match_result_ok;
+pub mod manual_let_else;
+pub mod redundant_pattern_matching;
+pub mod toplevel_ref_arg;

@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub matching: crate::matching::Sites,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
@@ -92,6 +93,7 @@ impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
+        let mut matching = crate::matching::Sites::default();
         let mut lossless_casts = Vec::new();
         let mut remainders = Vec::new();
         let mut adjusted_comparisons = Vec::new();
@@ -456,6 +458,7 @@ impl Extract for File {
                             Elision::Object(site) => object_lifetimes.push(site),
                         }
                     }
+                    matching.collect(node, &mut candidates);
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
                     candidates.extend(whippy_syntax_rules::redundant_at_rest_pattern::check(node));
                     whippy_syntax_rules::unneeded_field_pattern::check(node, &mut candidates);
@@ -610,6 +613,7 @@ impl Extract for File {
         candidates.extend(single_component_imports.finish());
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
+            matching,
             unreferenced: functions.finish(&words),
             booleans,
             lossless_casts,

@@ -59,6 +59,43 @@ CASES = {
 }
 
 
+QUIET = """
+#[warn(clippy::wildcard_in_or_patterns)]
+mod openness {
+    #[non_exhaustive]
+    enum State { Low, High }
+    fn subject(value: State) -> u8 { match value { State::Low | _ => 0 } }
+}
+
+#[warn(clippy::match_as_ref, clippy::redundant_pattern_matching)]
+mod familiar_names {
+    enum Local<T> { Some(T), None }
+    use Local::{None, Some};
+    fn reference(value: Local<u8>) -> bool {
+        let result = match value { Some(ref inner) => Some(inner), None => None };
+        matches!(result, Some(_))
+    }
+    fn test(value: Local<u8>) -> bool { if let Some(_) = value { return true; } false }
+}
+
+#[warn(clippy::match_result_ok)]
+mod extension {
+    struct Local;
+    impl Local { fn ok(self) -> Option<u8> { None } }
+    fn subject(value: Local) -> u8 { if let Some(bound) = value.ok() { bound } else { 0 } }
+}
+
+#[warn(clippy::manual_let_else)]
+mod identity {
+    fn subject(value: Option<u8>) -> u8 {
+        let unrelated = 1;
+        let bound = if let Some(inner) = value { unrelated } else { return 0 };
+        bound
+    }
+}
+"""
+
+
 def source(changed):
     lines = ["#![allow(dead_code, unreachable_patterns)]", "fn main() {}"]
     expected = Counter()
@@ -76,7 +113,7 @@ def source(changed):
                 expected[Finding(lint, "main.rs", len(lines), body.index(marker) + 1,
                                  severity)] += 1
             lines.append("}")
-    return "\n".join(lines) + "\n", expected
+    return "\n".join(lines) + "\n" + QUIET, expected
 
 
 def main():

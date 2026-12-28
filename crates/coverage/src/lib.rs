@@ -485,6 +485,60 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnested_or_patterns",
+        status: Status::Partial {
+            gap: "Direct patterns with conservative structural equality. Macro expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::wildcard_in_or_patterns",
+        status: Status::Partial {
+            gap: "Direct match arms with a known scrutinee type. Expanded or-patterns are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unneeded_wildcard_pattern",
+        status: Status::Partial {
+            gap: "Direct tuple, tuple struct and record patterns. Expanded patterns are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_like_matches_macro",
+        status: Status::Partial {
+            gap: "Literal boolean branches and supported guards. Expanded and conditional arms are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_as_ref",
+        status: Status::Partial {
+            gap: "Two direct arms that forward a borrowed standard Option payload. Macro-generated arms are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_result_ok",
+        status: Status::Partial {
+            gap: "Direct if and while let conditions using resolved Result::ok. Let chains and macros are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_let_else",
+        status: Status::Partial {
+            gap: "Direct identity branches and common diverging fallbacks. Complex control flow and pattern resolution are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_pattern_matching",
+        status: Status::Partial {
+            gap: "Direct standard variants and bool conditions. Macro expansions, let chains and complex guards are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::toplevel_ref_arg",
+        status: Status::Partial {
+            gap: "Written function parameters and initialized local bindings. Expanded bindings are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::let_and_return",
         status: Status::Partial {
             gap: "Direct untyped local bindings returned immediately from a written block. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",

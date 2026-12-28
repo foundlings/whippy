@@ -173,3 +173,70 @@ pub fn single_binding(
     let pat = crate::answer::node::<ast::Pat>(source, span).ok_or(Reason::NoNode)?;
     binds_or_discards(sema, &pat).map(Answer::Holds)
 }
+
+pub fn standard_variant(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+    expected: whippy_evidence::StandardVariant,
+) -> Result<Answer, Reason> {
+    use whippy_evidence::StandardVariant;
+    let definition = if let Some(pattern) = crate::answer::node::<ast::Pat>(source, span) {
+        #[expect(clippy::wildcard_enum_match_arm, reason = "other written forms do not identify a standard variant")]
+        match pattern {
+            ast::Pat::TupleStructPat(pattern) => constructor(sema, pattern.path())?,
+            ast::Pat::PathPat(pattern) => constructor(sema, pattern.path())?,
+            ast::Pat::IdentPat(pattern) => {
+                let Some(definition) = sema.resolve_bind_pat_to_const(&pattern) else {
+                    return Ok(Answer::Holds(false));
+                };
+                definition
+            }
+            _ => return Ok(Answer::Holds(false)),
+        }
+    } else if let Some(path) = crate::answer::node::<ast::PathExpr>(source, span) {
+        constructor(sema, path.path())?
+    } else {
+        return Err(Reason::NoNode);
+    };
+    let ModuleDef::EnumVariant(variant) = definition else {
+        return Ok(Answer::Holds(false));
+    };
+    let enumeration = variant.parent_enum(sema.db);
+    let owner = enumeration.module(sema.db).krate(sema.db);
+    if !owner.is_builtin(sema.db) {
+        return Ok(Answer::Holds(false));
+    }
+    let path = ModuleDef::Adt(enumeration.into()).canonical_path(sema.db, owner.edition(sema.db))
+        .ok_or(Reason::Unresolved)?;
+    let (enum_path, name) = match expected {
+        StandardVariant::OptionSome => ("option::Option", "Some"),
+        StandardVariant::OptionNone => ("option::Option", "None"),
+        StandardVariant::ResultOk => ("result::Result", "Ok"),
+        StandardVariant::ResultErr => ("result::Result", "Err"),
+        StandardVariant::PollReady => ("task::poll::Poll", "Ready"),
+        StandardVariant::PollPending => ("task::poll::Poll", "Pending"),
+        StandardVariant::IpV4 => ("net::ip_addr::IpAddr", "V4"),
+        StandardVariant::IpV6 => ("net::ip_addr::IpAddr", "V6"),
+    };
+    Ok(Answer::Holds(path == enum_path && variant.name(sema.db).as_str() == name))
+}
+
+pub fn exhaustive_type(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let expression = crate::answer::node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let ty = sema.type_of_expr(&expression).ok_or(Reason::UnknownType)?.original.strip_references();
+    if ty.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let exhaustive = match ty.as_adt() {
+        Some(Adt::Enum(item)) => !item.attrs(sema.db).is_non_exhaustive(),
+        Some(Adt::Struct(item)) => !item.attrs(sema.db).is_non_exhaustive(),
+        Some(Adt::Union(item)) => !item.attrs(sema.db).is_non_exhaustive(),
+        None => true,
+    };
+    Ok(Answer::Holds(exhaustive))
+}

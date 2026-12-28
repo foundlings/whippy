@@ -151,6 +151,23 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+    /// Whether a written pattern or constructor names the specified sysroot variant.
+    StandardVariant(StandardVariant),
+    /// Whether the scrutinee has a known type without a non-exhaustive declaration.
+    ExhaustiveType,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum StandardVariant {
+    OptionSome,
+    OptionNone,
+    ResultOk,
+    ResultErr,
+    PollReady,
+    PollPending,
+    IpV4,
+    IpV6,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

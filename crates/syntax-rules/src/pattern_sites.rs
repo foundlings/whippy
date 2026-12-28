@@ -52,3 +52,81 @@ pub(crate) fn match_range(matching: &ast::MatchExpr) -> Option<TextRange> {
         matching.syntax().text_range().end(),
     ))
 }
+
+pub(crate) fn span(range: TextRange) -> whippy_evidence::Span {
+    whippy_evidence::Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    }
+}
+
+pub(crate) fn ask(node: &impl AstNode, want: whippy_evidence::Want) -> whippy_evidence::Ask {
+    whippy_evidence::Ask {
+        span: span(node.syntax().text_range()),
+        want,
+    }
+}
+
+pub(crate) fn holds(facts: &whippy_evidence::Facts, ask: whippy_evidence::Ask) -> bool {
+    matches!(
+        facts.answer(ask.span, ask.want),
+        Some(whippy_evidence::Answer::Holds(true))
+    )
+}
+
+pub(crate) fn tuple_field(tuple: &ast::TupleStructPat) -> Option<ast::Pat> {
+    let mut fields = tuple.fields();
+    let field = fields.next()?;
+    fields.next().is_none().then_some(field)
+}
+
+pub(crate) fn path_name(path: ast::Path) -> Option<String> {
+    Some(path.segment()?.name_ref()?.text().to_string())
+}
+
+pub(crate) fn variant_pattern_name(pattern: &ast::Pat) -> Option<String> {
+    use ast::HasName;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only directly written constructor names are needed"
+    )]
+    match pattern {
+        ast::Pat::TupleStructPat(tuple) => path_name(tuple.path()?),
+        ast::Pat::PathPat(path) => path_name(path.path()?),
+        ast::Pat::IdentPat(binding) if binding.pat().is_none() => {
+            Some(binding.name()?.text().to_string())
+        },
+        _ => None,
+    }
+}
+
+pub(crate) fn bool_literal(expr: ast::Expr) -> Option<bool> {
+    let ast::Expr::Literal(literal) = crate::tail_position::unparenthesized(expr)? else {
+        return None;
+    };
+    if let ast::LiteralKind::Bool(value) = literal.kind() {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn plain_block_value(expr: ast::Expr) -> Option<ast::Expr> {
+    let expr = crate::tail_position::unparenthesized(expr)?;
+    if let ast::Expr::BlockExpr(block) = expr {
+        if block.label().is_some()
+            || block.async_token().is_some()
+            || block.gen_token().is_some()
+            || block.try_block_modifier().is_some()
+        {
+            return None;
+        }
+        let list = block.stmt_list()?;
+        if list.statements().next().is_some() {
+            return None;
+        }
+        list.tail_expr()
+    } else {
+        Some(expr)
+    }
+}
