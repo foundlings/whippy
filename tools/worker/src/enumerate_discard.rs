@@ -71,7 +71,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 .syntax()
                 .descendants()
                 .filter_map(ast::MacroCall::cast)
-                .any(|macro_| macro_.syntax().text().to_string().contains(&*name.text()))
+                .any(|macro_| macro_.syntax().text().to_string().contains(name.text()))
             {
                 return Ok(Answer::Holds(false));
             }
