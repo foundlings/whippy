@@ -2101,25 +2101,25 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::mut_from_ref",
         status: Status::Partial {
-            gap: "Named lifetimes shared by direct immutable reference inputs and a mutable reference return in functions with written unsafe code. Elided or generic lifetime relations, nested return forms, traits, unsafe function declarations and generated items are unchecked",
+            gap: "Named lifetimes shared by immutable reference inputs and a mutable reference return in functions with written unsafe code, unless any matching input lifetime occurs on a mutable reference or outside a reference. Elided or nested lifetime relations, traits, unsafe function declarations and generated items are unchecked",
         },
     },
     Lint {
         name: "clippy::nonnull_unchecked_on_box_ptr",
         status: Status::Partial {
-            gap: "Direct nested NonNull::new_unchecked(Box::into_raw(value)) calls with written standard imports. Aliases, intervening calls, macro expansion, local MSRV and standard item identity are unchecked",
+            gap: "Direct nested NonNull::new_unchecked(Box::into_raw(value)) calls with written standard imports, reporting the unsafe keyword for an enclosing empty unsafe block. Aliases, intervening calls, macro expansion, local MSRV and standard item identity are unchecked",
         },
     },
     Lint {
         name: "clippy::manual_dangling_ptr",
         status: Status::Partial {
-            gap: "Written positive integer literal one cast directly to a raw pointer. Other aligned values, align_of expressions, inferred pointer types, layout and MSRV are unchecked",
+            gap: "Written positive integer literal one or a direct standard align_of::<T>() call cast to a raw pointer with a matching written primitive pointee. Other aligned values, inferred pointer types, resolved type identity, layout and MSRV are unchecked",
         },
     },
     Lint {
         name: "clippy::from_raw_with_void_ptr",
         status: Status::Partial {
-            gap: "Direct standard Box, Rc, Arc and Weak from_raw calls whose pointer cast or named function parameter spells c_void. Resolved type aliases, some import forms, standard item identity and generated calls are unchecked",
+            gap: "Direct standard Box, Rc, Arc and Weak from_raw calls whose pointer cast, named function parameter or preceding same-function let initializer spells c_void. Resolved type aliases, some import forms, standard item identity and generated calls are unchecked",
         },
     },
     Lint {

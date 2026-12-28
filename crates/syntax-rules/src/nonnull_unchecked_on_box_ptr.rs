@@ -23,9 +23,24 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     if path_name(inner.expr()?)? != "into_raw" || !standard_box(node) {
         return None;
     }
+    let range = node
+        .ancestors()
+        .find_map(ast::BlockExpr::cast)
+        .filter(|block| {
+            block.unsafe_token().is_some()
+                && block
+                    .stmt_list()
+                    .is_none_or(|statements| statements.statements().next().is_none())
+                && block
+                    .stmt_list()
+                    .and_then(|statements| statements.tail_expr())
+                    .is_some_and(|tail| tail.syntax().text_range() == node.text_range())
+        })
+        .and_then(|block| block.unsafe_token())
+        .map_or_else(|| node.text_range(), |token| token.text_range());
     Some(Candidate {
         lint: &LINT,
-        range: node.text_range(),
+        range,
         message: "use of `NonNull::new_unchecked` with `Box::into_raw`",
     })
 }

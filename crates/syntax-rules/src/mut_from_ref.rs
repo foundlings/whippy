@@ -34,16 +34,22 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         .param_list()?
         .params()
         .filter_map(|parameter| parameter.ty());
-    let shares_input = inputs
-        .flat_map(|ty| ty.syntax().descendants().filter_map(ast::RefType::cast))
-        .any(|reference| {
-            reference.mut_token().is_none()
-                && reference
-                    .lifetime()
-                    .and_then(|lifetime| lifetime.lifetime_ident_token())
-                    .is_some_and(|lifetime| lifetime.text() == output_lifetime)
-        });
-    shares_input.then_some(Candidate {
+    let mut shares_input = false;
+    let mut blocked = false;
+    for ty in inputs {
+        for lifetime in ty.syntax().descendants().filter_map(ast::Lifetime::cast) {
+            if !lifetime.lifetime_ident_token().is_some_and(|token| token.text() == output_lifetime) {
+                continue;
+            }
+            let reference = lifetime.syntax().ancestors().skip(1).find_map(ast::RefType::cast);
+            match reference {
+                Some(reference) if reference.mut_token().is_some() => blocked = true,
+                Some(_) => shares_input = true,
+                None => blocked = true,
+            }
+        }
+    }
+    (shares_input && !blocked).then_some(Candidate {
         lint: &LINT,
         range: output.syntax().text_range(),
         message: "mutable borrow from immutable input(s)",

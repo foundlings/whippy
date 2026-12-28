@@ -27,7 +27,8 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         .filter_map(ast::CastExpr::cast)
         .next()
         .and_then(|cast| cast.ty())
-        .or_else(|| parameter_type(argument.syntax()))?;
+        .or_else(|| parameter_type(argument.syntax()))
+        .or_else(|| local_binding_type(node, argument.syntax()))?;
     let ast::Type::PtrType(pointer) = ty else {
         return None;
     };
@@ -97,6 +98,31 @@ fn parameter_type(node: &SyntaxNode) -> Option<ast::Type> {
             .then(|| parameter.ty())
             .flatten()
     })
+}
+
+fn local_binding_type(call: &SyntaxNode, argument: &SyntaxNode) -> Option<ast::Type> {
+    let ast::Expr::PathExpr(path) = ast::Expr::cast(argument.clone())? else {
+        return None;
+    };
+    let name = path.path()?.as_single_name_ref()?.text().to_owned();
+    let function = call.ancestors().find_map(ast::Fn::cast)?;
+    function.syntax().descendants().filter_map(ast::LetStmt::cast).filter_map(|statement| {
+        if statement.syntax().text_range().start() >= call.text_range().start() {
+            return None;
+        }
+        let ast::Pat::IdentPat(binding) = statement.pat()? else {
+            return None;
+        };
+        if !binding.name().is_some_and(|binding| binding.text() == name) {
+            return None;
+        }
+        statement.ty().or_else(|| {
+            let initializer = statement.initializer()?;
+            ast::CastExpr::cast(initializer.syntax().clone())
+                .and_then(|cast| cast.ty())
+                .or_else(|| initializer.syntax().descendants().filter_map(ast::CastExpr::cast).find_map(|cast| cast.ty()))
+        })
+    }).last()
 }
 
 fn path_name(expression: ast::Expr) -> Option<String> {
