@@ -1,5 +1,5 @@
 use super::Site;
-use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn accepts_single_range_arrays_and_vec_macros() {

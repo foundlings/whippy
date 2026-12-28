@@ -1,5 +1,8 @@
 use crate::{ask, code_range, container_type};
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasLoopBody, HasName}};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasLoopBody, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, Want};
 

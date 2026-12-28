@@ -1,5 +1,8 @@
 use crate::{ask, code_range, container_type};
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasArgList, HasName}};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, Want};
 
@@ -62,11 +65,13 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        container_type::is_primitive_vector(facts.answer(self.ask().span, Want::Type)).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "consider using `sort` instead of `sort_by`",
-        })
+        container_type::is_primitive_vector(facts.answer(self.ask().span, Want::Type)).then_some(
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "consider using `sort` instead of `sort_by`",
+            },
+        )
     }
 }
 

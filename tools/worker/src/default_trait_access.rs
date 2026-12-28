@@ -1,8 +1,5 @@
 use ra_ap_hir::{ModuleDef, PathResolution};
-use ra_ap_syntax::{
-    AstNode, SourceFile,
-    ast::{self, HasName},
-};
+use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{
@@ -10,7 +7,7 @@ use crate::{
     extraction::{Sema, ungroup},
 };
 
-fn is_standard_default(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
+fn is_standard_default(sema: &Sema<'_>, call: ast::CallExpr) -> Result<bool, Reason> {
     let ast::Expr::PathExpr(callee) = call.expr().and_then(ungroup).ok_or(Reason::NoNode)? else {
         return Ok(false);
     };
@@ -40,5 +37,5 @@ fn is_standard_default(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, Re
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
-    Ok(Answer::Holds(is_standard_default(sema, &call)?))
+    Ok(Answer::Holds(is_standard_default(sema, call)?))
 }

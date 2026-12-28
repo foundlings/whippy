@@ -1,5 +1,8 @@
 use crate::code_range;
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasLoopBody, HasName}};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasLoopBody, HasName},
+};
 use whippy_candidate::Candidate;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -42,7 +45,9 @@ impl Site {
         let ast::Expr::PrefixExpr(dereference) = assignment.lhs()? else {
             return None;
         };
-        if dereference.op_token().is_none_or(|token| token.text() != "*")
+        if dereference
+            .op_token()
+            .is_none_or(|token| token.text() != "*")
             || !matches!(dereference.expr()?, ast::Expr::PathExpr(path)
                 if path.path()?.as_single_name_ref().is_some_and(|name| name.text() == binding_name.text()))
         {
