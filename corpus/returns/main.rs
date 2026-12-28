@@ -82,3 +82,13 @@ fn semicolons() {
 }
 
 fn main() {}
+
+fn collection() -> Vec<u8> {
+    let produced = vec![1];
+    produced
+}
+
+fn described() -> &'static str {
+    let text = stringify!(code);
+    text
+}

@@ -39,3 +39,13 @@ fn edition_preserves_potential_temporary_borrows() {
         1
     );
 }
+
+#[test]
+fn a_macro_initializer_requires_evidence_about_its_expansion() {
+    assert_eq!(found("fn f() { let result = vec![1]; result }", true), 0);
+    assert_eq!(
+        found("fn f() { let result = (external!{}); result }", true),
+        0
+    );
+    assert_eq!(found("fn f() { let result = Vec::new(); result }", true), 1);
+}

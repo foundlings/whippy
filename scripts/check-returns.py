@@ -24,6 +24,7 @@ def verify(directory):
     changed = source.replace("    Some(value?)", "    value")
     changed = changed.replace("{ std::hint::black_box(101) };", "{ std::hint::black_box(101); };")
     changed = changed.replace("let closure = || return value;", "let closure = || value;")
+    changed = changed.replace("let produced = vec![1];", "let produced = Vec::new();")
     before = driver(directory, source, NAMES)
     after = driver(directory, changed, NAMES)
     expected = Counter([
@@ -35,6 +36,7 @@ def verify(directory):
     ])
     expected_after = expected - Counter([site(QUESTION, 55, 5), site(INSIDE, 78, 5),
                                          site(RETURN, 23, 22)])
+    expected_after[site(BINDING, 88, 5)] += 1
     if locations(before) != expected or locations(after) != expected_after:
         raise ValueError((locations(before), locations(after)))
     print(f"Clippy matched {before.total()} original and {after.total()} edited sites", flush=True)
