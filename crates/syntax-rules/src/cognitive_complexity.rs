@@ -17,6 +17,7 @@ pub struct Body {
     score: u64,
 }
 
+#[derive(Clone, Copy)]
 enum ReturnStyle {
     Result,
     Other,
