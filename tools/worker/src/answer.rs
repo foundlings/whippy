@@ -184,6 +184,13 @@ pub fn answer(
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::OwnedComparison(other) => {
+            crate::owned_comparison::of(sema, source, ask.span, other)
+        },
+        Want::SameType(other) => crate::expression_relation::same_type(sema, source, ask.span, other),
+        Want::SameReferent(other) => {
+            crate::expression_relation::same_referent(sema, source, ask.span, other)
+        },
         Want::UnadjustedMapCall => crate::map_result::of(sema, source, ask.span),
         Want::UnadjustedExpression => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;

@@ -877,6 +877,12 @@ impl<'a> Active<'a> {
                 .filter(|site| every || self.enabled(site.range, site.lint))
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
+        questions.extend(
+            file.owned_views
+                .iter()
+                .filter(|site| every || self.enabled(site.range, site.lint))
+                .flat_map(whippy_resolved_rules::option_transform::Site::questions),
+        );
         questions.extend(crate::ownership::questions(self, every));
         for site in &file.collection_checks {
             let (range, lint) = site.target();

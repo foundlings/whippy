@@ -215,6 +215,12 @@ pub enum Want {
     IteratorMap(IteratorMap),
     /// A specific standard item used by a written expression.
     StandardItem(StandardItem),
+    /// Whether a written conversion receiver and comparison operand support PartialEq.
+    OwnedComparison(Span),
+    /// Whether two expression types are identical after inference.
+    SameType(Span),
+    /// Whether two expression types have equal referents and the first has no fewer references.
+    SameReferent(Span),
     /// Whether a written expression has a known type and no implicit adjustment.
     UnadjustedExpression,
     /// Whether mapping this call preserves the type of its inferred return value.
@@ -381,6 +387,15 @@ pub enum StandardItem {
     TryFrom,
     TryInto,
     SizeOf,
+    OptionAsDeref,
+    OptionAsDerefMut,
+    OptionTake,
+    AsRef,
+    AsMut,
+    StringNew,
+    StringFrom,
+    ToOwned,
+    ToString,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.

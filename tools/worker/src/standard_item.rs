@@ -97,6 +97,35 @@ pub fn of(
         StandardItem::OptionAndThen => standard("option::Option", "and_then"),
         StandardItem::OptionUnwrap => standard("option::Option", "unwrap"),
         StandardItem::OptionUnwrapUnchecked => standard("option::Option", "unwrap_unchecked"),
+        StandardItem::OptionAsDeref => standard("option::Option", "as_deref"),
+        StandardItem::OptionAsDerefMut => standard("option::Option", "as_deref_mut"),
+        StandardItem::OptionTake => standard("option::Option", "take"),
+        StandardItem::AsRef => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "convert::AsRef")
+        ),
+        StandardItem::AsMut => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "convert::AsMut")
+        ),
+        StandardItem::StringNew => standard("string::String", "new"),
+        StandardItem::StringFrom => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "convert::From")
+        ),
+        StandardItem::ToOwned => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "borrow::ToOwned")
+        ),
+        StandardItem::ToString => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "string::ToString")
+        ),
         StandardItem::ResultIsOk => standard("result::Result", "is_ok"),
         StandardItem::ResultIsErr => standard("result::Result", "is_err"),
         StandardItem::ResultUnwrap => standard("result::Result", "unwrap"),
