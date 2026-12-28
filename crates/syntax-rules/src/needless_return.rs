@@ -1,6 +1,6 @@
 //! A return that already reaches the end of its own body.
 use crate::tail_position::{self, Boundary, Position};
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasAttrs};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -13,6 +13,9 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn check(node: &SyntaxNode, edition_2024: bool) -> Option<Candidate> {
     let returning = ast::ReturnExpr::cast(node.clone())?;
+    if returning.attrs().next().is_some() {
+        return None;
+    }
     // Receiver-dependent methods can create borrow guards. Earlier editions
     // also give tail temporaries a wider scope for explicit borrows and indices.
     if returning.expr().is_some_and(|value| {

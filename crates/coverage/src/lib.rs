@@ -157,7 +157,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_return",
         status: Status::Partial {
-            gap: "Written terminal returns in functions, closures and async blocks, including if branches and match arms. Borrow-sensitive operands, unit transfers in matches with unproven arm types, labeled blocks, expansions and fixes are unchecked",
+            gap: "Written terminal returns in functions, closures and async blocks, including if branches and match arms. Borrow-sensitive operands, unit transfers in matches with unproven arm types, attributed returns, labeled blocks, expansions and fixes are unchecked",
         },
     },
     Lint {
