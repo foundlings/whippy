@@ -10,6 +10,11 @@ use ra_ap_hir::{Adjust, Function, Mutability};
 use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
+pub(crate) enum AsRefMap {
+    Ordinary,
+    UselessAsRef,
+}
+
 fn clone_function(sema: &Sema<'_>, function: Function) -> bool {
     function.name(sema.db).as_str() == "clone"
         && definition::builtin_trait_method(sema.db, function, "clone::Clone")
@@ -75,11 +80,13 @@ pub(crate) fn of(
     sema: &Sema<'_>,
     call: &ast::MethodCallExpr,
     owner: Option<Container>,
+    context: AsRefMap,
 ) -> Result<Answer, Reason> {
     let Some(owner) = owner else {
         return Ok(Answer::Holds(false));
     };
-    if owner != Container::Iterator
+    if matches!(context, AsRefMap::Ordinary)
+        && owner != Container::Iterator
         && matches!(bare(call.receiver().ok_or(Reason::NoNode)?)?,
             ast::Expr::MethodCallExpr(receiver) if receiver.name_ref().is_some_and(|name| name.text() == "as_ref"))
     {
@@ -98,9 +105,25 @@ pub(crate) fn of(
         let Some(pat) = ordinary_binding(pat.pat().ok_or(Reason::NoNode)?) else {
             return Ok(Answer::Holds(false));
         };
-        return Ok(Answer::Holds(
-            local_of(sema, &expr)? == Some(sema.to_def(&pat).ok_or(Reason::Unresolved)?),
-        ));
+        let input = sema.to_def(&pat).ok_or(Reason::Unresolved)?;
+        let holds = if matches!(&expr, ast::Expr::PathExpr(_)) {
+            local_of(sema, &expr)? == Some(input)
+        } else if let ast::Expr::MethodCallExpr(clone) = &expr {
+            let receiver = bare(clone.receiver().ok_or(Reason::NoNode)?)?;
+            local_of(sema, &receiver)? == Some(input) && method_clone(sema, clone, &receiver)?
+        } else if let ast::Expr::CallExpr(clone) = &expr {
+            let path = bare(clone.expr().ok_or(Reason::NoNode)?)?;
+            let mut args = clone.arg_list().ok_or(Reason::NoNode)?.args();
+            let Some(argument) = args.next() else {
+                return Ok(Answer::Holds(false));
+            };
+            args.next().is_none()
+                && local_of(sema, &bare(argument)?)? == Some(input)
+                && function_of(sema, &path)?.is_some_and(|function| clone_function(sema, function))
+        } else {
+            false
+        };
+        return Ok(Answer::Holds(holds));
     }
     let Some(binding) = ordinary_binding(param) else {
         return Ok(Answer::Holds(false));

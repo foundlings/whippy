@@ -46,6 +46,7 @@ fn expression(
     source: &SourceFile,
     span: Span,
     adjusted: bool,
+    listed: &crate::listed::Listed,
 ) -> Result<Answer, Reason> {
     let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
@@ -54,7 +55,7 @@ fn expression(
     } else {
         info.original
     };
-    match crate::types::convert(sema.db, &ty, 4) {
+    match crate::types::convert_with_listed(sema.db, &ty, 4, Some(listed)) {
         Type::Unknown => Err(Reason::UnknownType),
         known @ (Type::Integer(_)
         | Type::Float(_)
@@ -102,7 +103,7 @@ pub fn answer(
         },
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
-        Want::Type => expression(sema, source, ask.span, false),
+        Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::Unit => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
@@ -131,7 +132,19 @@ pub fn answer(
         Want::RequiresInitialization(target) => {
             crate::initialization::answer(sema, source, ask.span, target)
         },
-        Want::Receiver => expression(sema, source, ask.span, true),
+        Want::Receiver => expression(sema, source, ask.span, true, context.listed),
+        Want::StringSlice => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let ty = sema
+                .type_of_expr(&expr)
+                .ok_or(Reason::UnknownType)?
+                .adjusted();
+            Ok(Answer::Holds(
+                ty.as_reference().is_some_and(|(inner, _)| inner.is_str()),
+            ))
+        },
+        Want::UselessAsRef => crate::useless_asref::of(sema, source, ask.span),
+        Want::OptionAsRefClone => crate::useless_asref::option_as_ref_clone(sema, source, ask.span),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
@@ -185,6 +198,13 @@ pub fn answer(
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
+        Want::SameType(other) => {
+            crate::expression_relation::same_type(sema, source, ask.span, other)
+        },
+        Want::SameReferent(other) => {
+            crate::expression_relation::same_referent(sema, source, ask.span, other)
+        },
         Want::UnadjustedMapCall => crate::map_result::of(sema, source, ask.span),
         Want::UnadjustedExpression => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;

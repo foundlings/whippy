@@ -865,7 +865,9 @@ pub fn of(
                 container_path,
             )))
         },
-        IteratorMap::MapClone => crate::map_cloning::of(sema, &call, owner),
+        IteratorMap::MapClone => {
+            crate::map_cloning::of(sema, &call, owner, crate::map_cloning::AsRefMap::Ordinary)
+        },
         IteratorMap::MapIdentity => Ok(Answer::Holds(
             matches!(
                 owner,

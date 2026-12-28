@@ -27,6 +27,14 @@ pub(crate) enum Proof {
     Method(Ask, Container),
     NamedMethod(Ask, Container, &'static str),
     Unadjusted(Ask, Container),
+    Standard(Ask, StandardItem),
+    OptionType(Ask),
+    SameOptionTypes(Ask),
+    StringValue(Ask),
+    StringSlice(Ask),
+    UselessAsRef(Ask),
+    OptionAsRefClone(Ask),
+    OwnedComparison(Ask),
 }
 
 impl Proof {
@@ -54,12 +62,59 @@ impl Proof {
         Self::Unadjusted(ask(node.syntax().text_range(), Want::Type), container)
     }
 
+    pub(crate) fn standard(node: &impl AstNode, item: StandardItem) -> Self {
+        Self::Standard(
+            ask(node.syntax().text_range(), Want::StandardItem(item)),
+            item,
+        )
+    }
+
+    pub(crate) fn option_type(node: &impl AstNode) -> Self {
+        Self::OptionType(ask(node.syntax().text_range(), Want::Type))
+    }
+
+    pub(crate) fn same_option_types(left: &impl AstNode, right: &impl AstNode) -> Self {
+        Self::SameOptionTypes(ask(
+            right.syntax().text_range(),
+            Want::SameType(crate::ask(left.syntax().text_range(), Want::Type).span),
+        ))
+    }
+
+    pub(crate) fn string_value(node: &impl AstNode) -> Self {
+        Self::StringValue(ask(node.syntax().text_range(), Want::Type))
+    }
+
+    pub(crate) fn string_slice(node: &impl AstNode) -> Self {
+        Self::StringSlice(ask(node.syntax().text_range(), Want::StringSlice))
+    }
+
+    pub(crate) fn useless_as_ref(node: &impl AstNode) -> Self {
+        Self::UselessAsRef(ask(node.syntax().text_range(), Want::UselessAsRef))
+    }
+
+    pub(crate) fn option_as_ref_clone(node: &impl AstNode) -> Self {
+        Self::OptionAsRefClone(ask(node.syntax().text_range(), Want::OptionAsRefClone))
+    }
+
+    pub(crate) fn owned_comparison(call: &impl AstNode, other: &impl AstNode) -> Self {
+        let other_span = ask(other.syntax().text_range(), Want::Type).span;
+        Self::OwnedComparison(ask(
+            call.syntax().text_range(),
+            Want::OwnedComparison(other_span),
+        ))
+    }
+
     fn ask(&self) -> Ask {
         match self {
             Self::Holds(ask)
             | Self::Method(ask, _)
             | Self::NamedMethod(ask, _, _)
             | Self::Unadjusted(ask, _) => *ask,
+            Self::Standard(ask, _) | Self::OptionType(ask) => *ask,
+            Self::StringValue(ask) | Self::StringSlice(ask) => *ask,
+            Self::SameOptionTypes(ask) => *ask,
+            Self::UselessAsRef(ask) | Self::OptionAsRefClone(ask) => *ask,
+            Self::OwnedComparison(ask) => *ask,
         }
     }
 
@@ -80,6 +135,21 @@ impl Proof {
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if container.includes(path)
             ),
+            Self::Standard(ask, item) => facts.holds(ask.span, Want::StandardItem(item)),
+            Self::OptionType(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "option::Option"
+            ),
+            Self::SameOptionTypes(ask) => facts.holds(ask.span, ask.want),
+            Self::StringValue(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "string::String"
+            ),
+            Self::StringSlice(ask) => facts.holds(ask.span, ask.want),
+            Self::UselessAsRef(ask) | Self::OptionAsRefClone(ask) => {
+                facts.holds(ask.span, ask.want)
+            },
+            Self::OwnedComparison(ask) => facts.holds(ask.span, ask.want),
         }
     }
 }
@@ -136,6 +206,30 @@ impl Site {
             message: self.message,
         })
     }
+}
+
+#[cfg(test)]
+pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
+    use whippy_evidence::{Answer, Fact, Provenance};
+
+    site.questions()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                Want::StandardItem(_)
+                | Want::OwnedComparison(_)
+                | Want::SameType(_)
+                | Want::SameReferent(_)
+                | Want::UselessAsRef
+                | Want::OptionAsRefClone
+                | Want::StringSlice => Answer::Holds(standard),
+                Want::Type => Answer::Type(ty.clone()),
+                Want::Receiver => Answer::Type(Type::Reference(Box::new(Type::Other))),
+                _ => Answer::Holds(false),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect()
 }
 
 pub(crate) fn one(call: &impl HasArgList) -> Option<ast::Expr> {

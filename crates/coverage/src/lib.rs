@@ -449,6 +449,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cmp_owned",
+        status: Status::Partial {
+            gap: "Direct standard ToOwned or ToString calls with an ADT result on either comparison side, checked against both PartialEq directions for written receiver and operand types. Non-ADT results, unresolved generic obligations, other owned conversions, macro expansions, operator edits and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cognitive_complexity",
         status: Status::Partial {
             gap: "Counts written branches, match guards and returns with direct scoped limits. Expansion, some desugarings and inferred return adjustments are unchecked",
@@ -1865,6 +1871,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_option_as_deref",
+        status: Status::Partial {
+            gap: "Resolved builtin Option as_deref and as_deref_mut calls whose written receiver and result both resolve to Option. Receiver lifetime uses, aliases, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_option_take",
+        status: Status::Partial {
+            gap: "Resolved builtin Option::take calls whose receiver is a direct call or method-call temporary. Other temporary expression forms, aliases, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_parens_on_range_literals",
         status: Status::Partial {
             gap: "Parenthesized written range expression literals, excluding unsuffixed float starts and unary negation. Expansions and fixes are unchecked",
@@ -2120,6 +2138,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::partialeq_ne_impl",
         status: Status::Partial {
             gap: "Written ne overrides using the prelude name without visible shadowing or explicit core or std paths. Imported aliases, cross-file shadowing, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::partialeq_to_none",
+        status: Status::Partial {
+            gap: "Direct written equality or inequality with one unqualified None operand and a resolved builtin Option expression. Qualified or referenced None forms, macro expansions and suggestions are unchecked",
         },
     },
     Lint {
@@ -2921,6 +2945,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_owned_empty_strings",
+        status: Status::Partial {
+            gap: "Resolved String::new and String::from with a direct empty string literal, passed by shared reference where the adjusted argument type is str. Other empty constructors, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_result_map_or_else",
         status: Status::Partial {
             gap: "Builtin Result map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
@@ -3050,6 +3080,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::upper_case_acronyms",
         status: Status::Partial {
             gap: "Written non-public type names and enum variants at the default acronym threshold. Aggressive mode, generated names and effective reachability are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_asref",
+        status: Status::Partial {
+            gap: "Resolved standard AsRef and AsMut calls whose receiver and result have the same referent type and the receiver has at least as many references. Option and Result map-clone cases, generic and closure exceptions, macro expansions and suggestions are unchecked",
         },
     },
     Lint {

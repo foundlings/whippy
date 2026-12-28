@@ -75,6 +75,7 @@ nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-adapter_flow.py
 nice -n 15 python3 scripts/check-iterator_ends.py
+nice -n 15 python3 scripts/check-ownership_views.py
 nice -n 15 python3 scripts/check-sequence_calls.py
 nice -n 15 python3 scripts/check-text_operations.py
 nice -n 15 python3 scripts/check-api_types.py

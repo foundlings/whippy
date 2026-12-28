@@ -73,6 +73,7 @@ pub struct File {
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
+    pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
@@ -186,6 +187,7 @@ impl Extract for File {
         let mut map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
         let mut option_transforms = Vec::new();
+        let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut file_options = Vec::new();
         let mut by_value = Vec::new();
@@ -284,6 +286,22 @@ impl Extract for File {
                             extractions.extend(whippy_resolved_rules::err_expect::lower(&call));
                             extractions.extend(whippy_resolved_rules::unwrap_or_default::lower(&call));
                         }
+                    }
+                    owned_views.extend(whippy_resolved_rules::cmp_owned::lower(node));
+                    if let Some(site) = whippy_resolved_rules::useless_asref::lower(node) {
+                        owned_views.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::needless_option_as_deref::lower(node) {
+                        owned_views.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::needless_option_take::lower(node) {
+                        owned_views.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::unnecessary_owned_empty_strings::lower(node) {
+                        owned_views.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::partialeq_to_none::lower(node) {
+                        owned_views.push(site);
                     }
                 })
                 .inspect(|node| {
@@ -912,6 +930,7 @@ impl Extract for File {
             map_fallbacks,
             extractions,
             option_transforms,
+            owned_views,
             identity_conversions,
             file_options,
             by_value,
