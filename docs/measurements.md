@@ -5,7 +5,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
 | `python3 scripts/compare-ui.py` | 738 | 12 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 746 | 4 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 747 | 3 | 0 |
+| `python3 scripts/check-profile-forwarding.py` (mixed lifetimes, Clippy profile) | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (Clippy profile) | 5 | 0 | 0 |
 | `python3 scripts/check-profile-casts.py` (Clippy profile) | 11 | 0 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
@@ -264,6 +265,8 @@ In `unchecked_sign.rs`, Whippy matches the signed Option payload, both Result br
 The two sign-loss differences in `ui/cast.rs` remain counted as misses. At line 169 the checked absolute value is positive. At line 185 the negative input makes `checked_isqrt` return None, so `unwrap_unchecked` has no defined result. Neither site demonstrates a negative value reaching an unsigned cast. Whippy does not verify unsafe preconditions here.
 
 In `extracted_sign.rs`, Clippy also flags two custom methods returning positive values. Whippy requires standard Option or Result methods throughout the chain.
+
+In `forwarding_regions.rs`, `python3 scripts/check-profile-forwarding.py` compares callback signatures in both argument orders. The Clippy profile accepts a fixed generic reference paired with an independently borrowed input. It rejects linked lifetimes, two universally borrowed inputs passed to an early-bound function, argument reordering and array-to-slice adjustment.
 
 In `forwarding_shared.rs`, Whippy accepts same-type shared reborrows and excludes the three driver findings involving a static input, a mutable input and a borrowed output. Both tools reject reordered inputs and type-changing coercions.
 

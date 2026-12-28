@@ -17,6 +17,7 @@ mod wildcard;
 mod definition;
 mod forwarding;
 mod forwarding_deref;
+mod forwarding_regions;
 mod static_fallback;
 mod method_forwarding;
 mod enum_cast;

@@ -91,22 +91,29 @@ fn independent_inputs(
     sema: &Sema<'_>,
     definition: PathResolution<'_>,
     call: &ast::CallExpr,
+    closure: &ast::ClosureExpr,
+    model: ForwardingModel,
 ) -> Result<bool, Reason> {
     let PathResolution::Def(ModuleDef::Function(function)) = definition else {
         return Ok(false);
     };
-    if function.as_assoc_item(sema.db).is_some()
-        || !GenericDef::Function(function).params(sema.db).is_empty()
-    {
+    if function.as_assoc_item(sema.db).is_some() {
         return Ok(false);
     }
     let source = sema.source(function).ok_or(Reason::NoNode)?.value;
+    let generic = !GenericDef::Function(function).params(sema.db).is_empty();
+    if generic
+        && (model != ForwardingModel::Clippy
+            || !crate::forwarding_regions::mixed_inputs(sema, &source, closure)?)
+    {
+        return Ok(false);
+    }
     let mut args = call.arg_list().ok_or(Reason::NoNode)?.args();
     for param in source.param_list().ok_or(Reason::NoNode)?.params() {
         let Some(ast::Type::RefType(reference)) = param.ty() else {
             return Ok(false);
         };
-        if reference.lifetime().is_some() || reference.mut_token().is_some() {
+        if (!generic && reference.lifetime().is_some()) || reference.mut_token().is_some() {
             return Ok(false);
         }
         let Some(argument) = args.next() else {
@@ -306,7 +313,7 @@ pub fn of(
                 return Ok(Answer::Holds(false));
             }
         } else if !unchanged(sema, &ungroup(argument)?)? {
-            if !independent_inputs(sema, definition, call)? {
+            if !independent_inputs(sema, definition, call, &closure, model)? {
                 return Ok(Answer::Holds(false));
             }
             break;
