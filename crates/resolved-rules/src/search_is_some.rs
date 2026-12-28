@@ -10,16 +10,20 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
-    let method = Method::named(call, "is_some")?;
+    let method = Method::one_of(call, &["is_some", "is_none"])?;
     let ast::Expr::MethodCallExpr(find) = crate::iterator_map_site::bare(call.receiver()?)? else {
         return None;
     };
     (find.name_ref()?.text() == "find").then_some(())?;
-    let start = find.name_ref()?.syntax().text_range().start();
-    let end = call.syntax().text_range().end();
+    let range = if call.name_ref()?.text() == "is_some" {
+        let start = find.name_ref()?.syntax().text_range().start();
+        ra_ap_syntax::TextRange::new(start, call.syntax().text_range().end())
+    } else {
+        call.syntax().text_range()
+    };
     Some(Site::new(
         method.expression(),
-        ra_ap_syntax::TextRange::new(start, end),
+        range,
         IteratorMap::SearchIsSome,
         &LINT,
         "called `is_some()` after searching an `Iterator` with `find`",

@@ -10,7 +10,13 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
-    let method = Method::named(call, "count")?;
+    let method = Method::one_of(
+        call,
+        &[
+            "count", "collect", "fold", "for_each", "partition", "max", "max_by",
+            "max_by_key", "min", "min_by", "min_by_key", "sum", "product", "last",
+        ],
+    )?;
     infinite_source(crate::iterator_map_site::bare(call.receiver()?)?).then_some(())?;
     Some(Site::new(
         method.expression(),
@@ -27,27 +33,48 @@ fn infinite_source(expression: ast::Expr) -> bool {
             .expr()
             .is_some_and(|path| path.syntax().text().to_string().contains("repeat")),
         ast::Expr::RangeExpr(range) => range.end().is_none(),
-        ast::Expr::MethodCallExpr(call)
-            if call.name_ref().is_some_and(|name| {
-                matches!(
-                    name.text(),
-                    "map"
-                        | "filter"
-                        | "skip"
-                        | "inspect"
-                        | "enumerate"
-                        | "cloned"
-                        | "rev"
-                        | "peekable"
-                        | "fuse"
-                )
-            }) =>
-        {
-            call.receiver()
-                .and_then(crate::iterator_map_site::bare)
-                .is_some_and(infinite_source)
+        ast::Expr::MethodCallExpr(call) => {
+            let Some(name) = call.name_ref().map(|name| name.text().to_string()) else {
+                return false;
+            };
+            if name == "cycle" {
+                true
+            } else if name == "chain" {
+                call.receiver()
+                    .and_then(crate::iterator_map_site::bare)
+                    .is_some_and(infinite_source)
+                    || call.arg_list().is_some_and(|args| {
+                        args.args()
+                            .next()
+                            .and_then(crate::iterator_map_site::bare)
+                            .is_some_and(infinite_source)
+                    })
+            } else if name == "flat_map" {
+                call.arg_list().is_some_and(|args| {
+                    args.args()
+                        .next()
+                        .and_then(|arg| match arg {
+                            ast::Expr::ClosureExpr(closure) => closure.body(),
+                            _ => None,
+                        })
+                        .is_some_and(infinite_source)
+                })
+            } else if matches!(
+                name.as_str(),
+                "map" | "filter" | "skip" | "inspect" | "enumerate" | "cloned" | "rev"
+                    | "peekable" | "fuse"
+            ) {
+                call.receiver()
+                    .and_then(crate::iterator_map_site::bare)
+                    .is_some_and(infinite_source)
+            } else {
+                false
+            }
         },
         ast::Expr::ParenExpr(paren) => paren.expr().is_some_and(infinite_source),
+        ast::Expr::BlockExpr(block) if block.statements().next().is_none() => {
+            block.tail_expr().is_some_and(infinite_source)
+        },
         _ => false,
     }
 }

@@ -781,7 +781,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::infinite_iter",
         status: Status::Partial {
-            gap: "Direct standard iter::repeat(...).count() calls. Other infinite sources, adapter chains, other exhausting consumers and macro expansion are unchecked",
+            gap: "Written standard repeat calls, open ranges, cycle, chain, flat_map bodies and selected iterator adapters followed by exhausting consumers. Maybe-infinite sources, branch-dependent finiteness, non-standard collection targets and macro expansion are unchecked",
         },
     },
     Lint {
@@ -799,7 +799,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_kv_map",
         status: Status::Partial {
-            gap: "Standard HashMap and BTreeMap iterator map calls with a two-field tuple parameter. Key-only projections, closure rewrites and non-direct adapters are unchecked",
+            gap: "Standard HashMap and BTreeMap iter().map() calls with a two-field tuple parameter and one wildcard field. Key-only projections, closure rewrites and non-direct adapters are unchecked",
         },
     },
     Lint {
@@ -817,19 +817,19 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_find_map",
         status: Status::Partial {
-            gap: "Standard Iterator find(...).map(...) calls whose mapping closure text contains unwrap. Resolved Option/Result predicate and mapping forms are unchecked",
+            gap: "Standard Iterator find(...).map(...) calls with matching Option or Result predicate and extraction methods over the same callback value. Pattern matching, nested transformations and equivalent but differently written values are unchecked",
         },
     },
     Lint {
         name: "clippy::map_identity",
         status: Status::Partial {
-            gap: "Resolved standard Iterator, Option and Result map calls with direct identity callbacks. Inferred callback types, generated calls and changes to iterator mutability are unchecked",
+            gap: "Resolved standard Iterator, Option and Result map or map_err calls with structurally identical, untyped callbacks. Explicit callback types, generated calls and changes to iterator mutability are unchecked",
         },
     },
     Lint {
         name: "clippy::search_is_some",
         status: Status::Partial {
-            gap: "Standard Iterator find(...).is_some() calls. position, rposition, is_none and string searches are unchecked",
+            gap: "Standard Iterator find(...).is_some() and find(...).is_none() calls. position, rposition and string searches are unchecked",
         },
     },
     Lint {

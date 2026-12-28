@@ -168,7 +168,8 @@ pub(crate) fn method_control(
     use ra_ap_syntax::{Edition, SourceFile};
     use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
-    let tree = SourceFile::parse(snippet, Edition::Edition2024).tree();
+    let wrapped = format!("fn main() {{ {snippet} }}");
+    let tree = SourceFile::parse(&wrapped, Edition::Edition2024).tree();
     let sites: Vec<_> = tree
         .syntax()
         .descendants()
@@ -177,7 +178,7 @@ pub(crate) fn method_control(
     if let Some(primary) = primary {
         assert_eq!(sites.len(), 1);
         for site in sites {
-            assert_eq!(Some(usize::from(site.range.start())), snippet.find(primary));
+            assert_eq!(Some(usize::from(site.range.start())), wrapped.find(primary));
             assert!(site.check(&Facts::default()).is_none());
             let facts = std::iter::once(Fact {
                 ask: site.question(),

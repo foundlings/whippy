@@ -11,6 +11,12 @@ pub static LINT: Lint<'static> = Lint {
 
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let method = Method::named(call, "map")?;
+    let ast::Expr::MethodCallExpr(iter) = crate::iterator_map_site::bare(call.receiver()?)? else {
+        return None;
+    };
+    if iter.name_ref()?.text() != "iter" {
+        return None;
+    }
     let ast::Expr::ClosureExpr(closure) = method.argument()? else {
         return None;
     };
@@ -21,16 +27,12 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let mut fields = tuple.syntax().children().filter_map(ast::Pat::cast);
     let first = fields.next()?;
     let second = fields.next()?;
-    if fields.next().is_some() || !first.syntax().text().to_string().contains('_') {
+    if fields.next().is_some() {
         return None;
     }
-    let result = closure.body()?;
-    if !result
-        .syntax()
-        .text()
-        .to_string()
-        .contains(&second.syntax().text().to_string())
-    {
+    let first = first.syntax().text().to_string();
+    let second = second.syntax().text().to_string();
+    if !((first == "_" && second != "_") || (second == "_" && first != "_")) {
         return None;
     }
     Some(Site::new(

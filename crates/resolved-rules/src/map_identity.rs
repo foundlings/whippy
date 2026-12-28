@@ -1,5 +1,5 @@
 use crate::iterator_map_site::{Method, Site, identity_input};
-use ra_ap_syntax::ast;
+use ra_ap_syntax::{TextSize, ast};
 use whippy_evidence::IteratorMap;
 use whippy_levels::{Level, Lint};
 
@@ -10,11 +10,11 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
-    let method = Method::named(call, "map")?;
+    let method = Method::one_of(call, &["map", "map_err"])?;
     identity_input(method.argument()?)?;
     Some(Site::new(
         method.expression(),
-        method.range(),
+        ra_ap_syntax::TextRange::new(method.range().start() - TextSize::from(1), method.range().end()),
         IteratorMap::MapIdentity,
         &LINT,
         "unnecessary map of the identity function",

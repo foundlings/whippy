@@ -14,13 +14,9 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let ast::Expr::MethodCallExpr(find) = crate::iterator_map_site::bare(call.receiver()?)? else {
         return None;
     };
+    let extraction = method.argument()?.syntax().text().to_string();
     if find.name_ref()?.text() != "find"
-        || !method
-            .argument()?
-            .syntax()
-            .text()
-            .to_string()
-            .contains("unwrap")
+        || !(extraction.contains("unwrap") || extraction.contains("expect"))
     {
         return None;
     }

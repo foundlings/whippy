@@ -327,6 +327,9 @@ fn collection_count(
         return Ok(false);
     }
     let source = iter.receiver().ok_or(Reason::NoNode)?;
+    if resolved_type(sema, &source)?.strip_references().is_slice() {
+        return Ok(true);
+    }
     Ok(matches!(
         collection_path(sema, &source)?.as_deref(),
         Some(
@@ -348,10 +351,39 @@ fn infinite_consumer(
     call: &ast::MethodCallExpr,
     owner: Option<Container>,
 ) -> Result<bool, Reason> {
+    let Some(name) = call.name_ref().map(|name| name.text().to_string()) else {
+        return Ok(false);
+    };
     if owner != Some(Container::Iterator)
-        || call.name_ref().is_none_or(|name| name.text() != "count")
+        || !matches!(
+            name.as_str(),
+            "count" | "fold" | "for_each" | "partition" | "max" | "max_by"
+                | "max_by_key" | "min" | "min_by" | "min_by_key" | "sum" | "product"
+                | "last" | "collect"
+        )
     {
         return Ok(false);
+    }
+    if name == "collect" {
+        let ty = resolved_type(sema, &ast::Expr::MethodCallExpr(call.clone()))?;
+        let Some(adt) = ty.as_adt() else {
+            return Ok(false);
+        };
+        if !matches!(
+            definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref(),
+            Some(
+                "collections::binary_heap::BinaryHeap"
+                    | "collections::btree::map::BTreeMap"
+                    | "collections::btree::set::BTreeSet"
+                    | "collections::hash::map::HashMap"
+                    | "collections::hash::set::HashSet"
+                    | "collections::linked_list::LinkedList"
+                    | "vec::Vec"
+                    | "collections::vec_deque::VecDeque"
+            )
+        ) {
+            return Ok(false);
+        }
     }
     infinite_source(sema, source, bare(call.receiver().ok_or(Reason::NoNode)?)?)
 }
@@ -378,7 +410,10 @@ fn infinite_source(
             if call.name_ref().is_some_and(|name| {
                 matches!(
                     name.text(),
-                    "map"
+                    "cycle"
+                        | "chain"
+                        | "flat_map"
+                        | "map"
                         | "filter"
                         | "skip"
                         | "inspect"
@@ -390,7 +425,29 @@ fn infinite_source(
                 )
             }) && method_owner(sema, &call)? == Some(Container::Iterator) =>
         {
-            infinite_source(sema, source, bare(call.receiver().ok_or(Reason::NoNode)?)?)
+            match call.name_ref().ok_or(Reason::NoNode)?.text() {
+                "cycle" => Ok(true),
+                "chain" => {
+                    let left = infinite_source(
+                        sema,
+                        source,
+                        bare(call.receiver().ok_or(Reason::NoNode)?)?,
+                    )?;
+                    let right = infinite_source(sema, source, argument(&call)?)?;
+                    Ok(left || right)
+                },
+                "flat_map" => {
+                    let ast::Expr::ClosureExpr(closure) = argument(&call)? else {
+                        return Ok(false);
+                    };
+                    infinite_source(
+                        sema,
+                        source,
+                        simple_tail(closure.body().ok_or(Reason::NoNode)?, false)?,
+                    )
+                },
+                _ => infinite_source(sema, source, bare(call.receiver().ok_or(Reason::NoNode)?)?),
+            }
         },
         ast::Expr::ParenExpr(paren) => {
             infinite_source(sema, source, paren.expr().ok_or(Reason::NoNode)?)
@@ -418,7 +475,7 @@ fn key_value_map(
     };
     if !matches!(
         iter.name_ref().as_ref().map(|name| name.text()),
-        Some("iter" | "into_iter")
+        Some("iter")
     ) {
         return Ok(false);
     }
@@ -462,13 +519,16 @@ fn fold_shape(call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     let Some(right) = binary.rhs() else {
         return Ok(false);
     };
-    Ok(
-        left.syntax().text().to_string() == first.syntax().text().to_string()
-            && right.syntax().text().to_string() == second.syntax().text().to_string()
-            && binary
-                .op_token()
-                .is_some_and(|token| matches!(token.text(), "+" | "*" | "&&" | "||")),
-    )
+    let item = second.syntax().text().to_string();
+    let right_text = right.syntax().text().to_string();
+    let uses_item = right_text
+        .split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
+        .any(|part| part == item);
+    Ok(left.syntax().text().to_string() == first.syntax().text().to_string()
+        && uses_item
+        && binary
+            .op_token()
+            .is_some_and(|token| matches!(token.text(), "+" | "*" | "&&" | "||")))
 }
 
 fn eager_clone(
@@ -517,7 +577,7 @@ fn manual_find_map(
     call: &ast::MethodCallExpr,
     owner: Option<Container>,
 ) -> Result<bool, Reason> {
-    if owner != Some(Container::Iterator) {
+    if owner != Some(Container::Option) {
         return Ok(false);
     }
     let Some(find) = receiver_call(call)? else {
@@ -544,12 +604,126 @@ fn manual_find_map(
     else {
         return Ok(false);
     };
-    Ok(check
+    if !check
         .name_ref()
         .is_some_and(|name| matches!(name.text(), "is_some" | "is_ok"))
-        && extract
-            .name_ref()
-            .is_some_and(|name| matches!(name.text(), "unwrap" | "ok")))
+        || !extract.name_ref().is_some_and(|name| {
+            matches!(
+                name.text(),
+                "unwrap" | "expect" | "unwrap_or" | "unwrap_or_else" | "unwrap_or_default"
+            )
+        })
+    {
+        return Ok(false);
+    }
+    let check_owner = method_owner(sema, &check)?;
+    let extract_owner = method_owner(sema, &extract)?;
+    if !matches!(
+        (check.name_ref().map(|name| name.text()), check_owner, extract_owner),
+        (Some("is_some"), Some(Container::Option), Some(Container::Option))
+            | (Some("is_ok"), Some(Container::Result), Some(Container::Result))
+    ) {
+        return Ok(false);
+    }
+    let find_parameter = one_parameter(&predicate)?
+        .pat()
+        .ok_or(Reason::NoNode)?;
+    let map_parameter = one_parameter(&extraction)?
+        .pat()
+        .ok_or(Reason::NoNode)?;
+    let Some(find_local) = local_for_pattern(sema, &find_parameter)? else {
+        return Ok(false);
+    };
+    let Some(map_local) = local_for_pattern(sema, &map_parameter)? else {
+        return Ok(false);
+    };
+    let Some(check_receiver) = check.receiver() else {
+        return Ok(false);
+    };
+    let Some(extract_receiver) = extract.receiver() else {
+        return Ok(false);
+    };
+    same_callback_value(sema, check_receiver, extract_receiver, find_local, map_local)
+}
+
+fn local_for_pattern<'db>(
+    sema: &Sema<'db>,
+    pattern: &ast::Pat,
+) -> Result<Option<Local<'db>>, Reason> {
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return Ok(None);
+    };
+    if binding.pat().is_some() || binding.mut_token().is_some() {
+        return Ok(None);
+    }
+    Ok(Some(sema.to_def(&binding).ok_or(Reason::Unresolved)?))
+}
+
+fn same_callback_value<'db>(
+    sema: &Sema<'db>,
+    left: ast::Expr,
+    right: ast::Expr,
+    left_local: Local<'db>,
+    right_local: Local<'db>,
+) -> Result<bool, Reason> {
+    let left = bare(left)?;
+    let right = bare(right)?;
+    let left_ty = resolved_type(sema, &left)?.strip_references();
+    let right_ty = resolved_type(sema, &right)?.strip_references();
+    if left_ty != right_ty {
+        return Ok(false);
+    }
+    match (left, right) {
+        (left @ ast::Expr::PathExpr(_), right @ ast::Expr::PathExpr(_)) => {
+            Ok(local_of(sema, &left)? == Some(left_local)
+                && local_of(sema, &right)? == Some(right_local))
+        },
+        (ast::Expr::CallExpr(left_call), ast::Expr::CallExpr(right_call)) => {
+            let Some(left_callee) = left_call.expr() else {
+                return Ok(false);
+            };
+            let Some(right_callee) = right_call.expr() else {
+                return Ok(false);
+            };
+            let left_function = function_of(sema, &left_callee)?;
+            let right_function = function_of(sema, &right_callee)?;
+            if left_function.is_none() || left_function != right_function {
+                return Ok(false);
+            }
+            let mut left_args = left_call.arg_list().ok_or(Reason::NoNode)?.args();
+            let mut right_args = right_call.arg_list().ok_or(Reason::NoNode)?.args();
+            let Some(left_arg) = left_args.next() else {
+                return Ok(false);
+            };
+            let Some(right_arg) = right_args.next() else {
+                return Ok(false);
+            };
+            if left_args.next().is_some() || right_args.next().is_some() {
+                return Ok(false);
+            }
+            same_callback_input(sema, left_arg, right_arg, left_local, right_local)
+        },
+        _ => Ok(false),
+    }
+}
+
+fn same_callback_input(
+    sema: &Sema<'_>,
+    left: ast::Expr,
+    right: ast::Expr,
+    left_local: Local<'_>,
+    right_local: Local<'_>,
+) -> Result<bool, Reason> {
+    let left = bare(left)?;
+    let right = bare(right)?;
+    let left = match left {
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
+            prefix.expr().ok_or(Reason::NoNode)?
+        },
+        other => other,
+    };
+    Ok(local_of(sema, &left)? == Some(left_local)
+        && local_of(sema, &right)? == Some(right_local))
 }
 
 fn out_of_bounds_skip(
@@ -629,8 +803,10 @@ pub fn of(
             matches!(
                 owner,
                 Some(Container::Iterator | Container::Option | Container::Result)
-            ) && identity(sema, &argument(&call)?, true)?,
+            ) && identity(sema, &argument(&call)?, false)?,
         )),
+        IteratorMap::ManualFindMap => Ok(Answer::Holds(manual_find_map(sema, &call, owner)?)),
+        IteratorMap::SearchIsSome => Ok(Answer::Holds(search_is_some(sema, &call, owner)?)),
         _ if owner != Some(Container::Iterator) => Ok(Answer::Holds(false)),
         IteratorMap::FilterMapIdentity => Ok(Answer::Holds(
             !directly_empty_array(&call)? && identity(sema, &argument(&call)?, true)?,
@@ -662,8 +838,6 @@ pub fn of(
             owner == Some(Container::Iterator) && fold_shape(&call)?,
         )),
         IteratorMap::EagerClone => Ok(Answer::Holds(eager_clone(sema, &call, owner)?)),
-        IteratorMap::ManualFindMap => Ok(Answer::Holds(manual_find_map(sema, &call, owner)?)),
         IteratorMap::OutOfBoundsSkip => Ok(Answer::Holds(out_of_bounds_skip(sema, &call, owner)?)),
-        IteratorMap::SearchIsSome => Ok(Answer::Holds(search_is_some(sema, &call, owner)?)),
     }
 }

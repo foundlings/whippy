@@ -5,7 +5,7 @@ fn identity_closure() {
     method_control(
         map_identity::lower,
         "values.map(|item| item)",
-        Some("map(|item| item)"),
+        Some(".map(|item| item)"),
     );
     method_control(map_identity::lower, "values.map(|item| item + 1)", None);
 }
