@@ -127,6 +127,7 @@ impl Extract for File {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
         let mut unit_calls = crate::unit_calls::Sites::default();
+        let mut literal_results = whippy_resolved_rules::unit_arg::LiteralResults::default();
         let mut matching = crate::matching::Sites::default();
         let mut pointers = Vec::new();
         let mut lossless_casts = Vec::new();
@@ -246,7 +247,7 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
-                    unit_calls.observe(node);
+                    unit_calls.observe(node, &mut literal_results);
                     trait_methods.observe(node);
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
