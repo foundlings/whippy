@@ -797,6 +797,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::infinite_iter",
+        status: Status::Partial {
+            gap: "Written standard repeat calls, open ranges, cycle, chain, flat_map bodies and selected iterator adapters followed by exhausting consumers. Maybe-infinite sources, branch-dependent finiteness, non-standard collection targets and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::inherent_to_string",
         status: Status::Partial {
             gap: "Safe inherent methods named to_string with an implicit self receiver, no explicit arguments or type parameters, and a resolved standard String return. Lifetime parameters, expanded methods and fixes are unchecked",
@@ -863,6 +869,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_count",
+        status: Status::Partial {
+            gap: "Direct standard collection iter, values, keys or into_iter followed by count. Chained adapters and custom collection types are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_kv_map",
+        status: Status::Partial {
+            gap: "Standard HashMap and BTreeMap iter().map() calls with a two-field tuple parameter and one wildcard field. Key-only projections, closure rewrites and non-direct adapters are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_next_loop",
         status: Status::Partial {
             gap: "Check that a written next call in the iterable position resolves to the standard Iterator trait. Qualified calls and generated loops are unchecked. General macro expansion and fixes are unchecked",
@@ -878,6 +896,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iter_nth_zero",
         status: Status::Partial {
             gap: "Check the zero count on Iterator::nth and defer slice-like iter().nth() chains to iter_nth. Associated functions, some constant expressions and generated calls are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_out_of_bounds",
+        status: Status::Partial {
+            gap: "Literal array iter().skip(n) with n greater than its element count. take calls, named constants, vector macros and other exact-size sources are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_overeager_cloned",
+        status: Status::Partial {
+            gap: "Vec<String>::iter().cloned().take/skip(...) calls. Predicate adapters, other non-Copy item types, last and other downstream methods are unchecked",
         },
     },
     Lint {
@@ -1007,6 +1037,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_find_map",
+        status: Status::Partial {
+            gap: "Standard Iterator find followed by Option map on corresponding Option or Result callbacks, including simple fields and one-argument functions. Pattern matching, general equivalence, side effects and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
             gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
@@ -1118,6 +1154,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::map_flatten",
         status: Status::Partial {
             gap: "Written adjacent standard Iterator, Option and Result map and flatten calls. Qualified syntax, mixed owners, generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_identity",
+        status: Status::Partial {
+            gap: "Resolved standard Iterator, Option and Result map or map_err calls with structurally identical, untyped callbacks. Explicit callback types, generated calls and changes to iterator mutability are unchecked",
         },
     },
     Lint {
@@ -1895,6 +1937,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::search_is_some",
+        status: Status::Partial {
+            gap: "Standard Iterator find(...).is_some() and find(...).is_none() calls. position, rposition and string searches are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::seek_from_current",
         status: Status::Partial {
             gap: "The check resolves the standard Current constructor and requires an unsuffixed zero. Inherent seek calls on Seek implementors and package MSRV are outside this check. Generated calls and fixes are unchecked",
@@ -2294,6 +2342,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_first_then_check",
         status: Status::Partial {
             gap: "Written slice first followed by standard Option presence checks. Expanded calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_fold",
+        status: Status::Partial {
+            gap: "Literal standard Iterator folds with identity initial values and direct reducers, plus standard Option iterator folds with reusable initial values. Macro expansion, type-inference-sensitive suggestions and side-effecting short-circuit semantics are unchecked",
         },
     },
     Lint {

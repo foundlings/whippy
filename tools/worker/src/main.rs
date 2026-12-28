@@ -88,6 +88,7 @@ mod iterator_argument;
 mod iterator_obligation;
 mod iterator_identity;
 mod iterator_maps;
+mod predicate_map;
 mod enumerate_discard;
 mod map_cloning;
 mod option_mapping;
