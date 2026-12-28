@@ -16,7 +16,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let mut args = args.args();
     let empty = args.next()?;
     let conversion = args.next()?;
-    if args.next().is_some() || !empty.syntax().text().to_string().contains("[]") {
+    let empty_text = empty.syntax().text().to_string().replace(' ', "");
+    if args.next().is_some() || !matches!(empty_text.as_str(), "&[]" | "&[][..]") {
         return None;
     }
     let path = path(conversion)?;

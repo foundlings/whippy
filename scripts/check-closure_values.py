@@ -31,6 +31,42 @@ fn controls(value: Option<u8>, result: Result<u8, u8>, other: Option<u8>, ready:
     let _ = value.unwrap_or_else(make);
 }
 fn main() {}
+#[allow(clippy::unnecessary_lazy_evaluations)]
+fn allowed_lazy(value: Option<u8>) { let _ = value.unwrap_or_else(|| 7); }
+#[deny(clippy::unnecessary_lazy_evaluations)]
+fn denied_lazy(value: Option<u8>) { let _ = value.unwrap_or_else(|| 7); }
+#[allow(clippy::unnecessary_map_or)]
+fn allowed_map_or() { let _ = Some(5).map_or(false, |item| item == 5); }
+#[deny(clippy::unnecessary_map_or)]
+fn denied_map_or() { let _ = Some(5).map_or(false, |item| item == 5); }
+#[allow(clippy::obfuscated_if_else)]
+fn allowed_obfuscated() { let _ = true.then_some(1).unwrap_or(0); }
+#[deny(clippy::obfuscated_if_else)]
+fn denied_obfuscated() { let _ = true.then_some(1).unwrap_or(0); }
+#[allow(clippy::option_as_ref_deref)]
+fn allowed_as_ref_deref() { let _ = Some(Box::new(1)).as_ref().map(|item| &**item); }
+#[deny(clippy::option_as_ref_deref)]
+fn denied_as_ref_deref() { let _ = Some(Box::new(1)).as_ref().map(|item| &**item); }
+#[allow(clippy::expect_fun_call)]
+fn allowed_expect() { let _ = Some(1).expect(message()); }
+#[deny(clippy::expect_fun_call)]
+fn denied_expect() { let _ = Some(1).expect(message()); }
+#[allow(clippy::unnecessary_option_map_or_else)]
+fn allowed_option_identity() { let _ = Some(1).map_or_else(|| 0, |item| item); }
+#[deny(clippy::unnecessary_option_map_or_else)]
+fn denied_option_identity() { let _ = Some(1).map_or_else(|| 0, |item| item); }
+#[allow(clippy::unnecessary_result_map_or_else)]
+fn allowed_result_identity() { let _ = Result::<u8, u8>::Ok(1).map_or_else(|error| error, |item| item); }
+#[deny(clippy::unnecessary_result_map_or_else)]
+fn denied_result_identity() { let _ = Result::<u8, u8>::Ok(1).map_or_else(|error| error, |item| item); }
+#[allow(clippy::manual_option_as_slice)]
+fn allowed_as_slice() { let _ = Some(1).as_ref().map_or(&[][..], std::slice::from_ref); }
+#[deny(clippy::manual_option_as_slice)]
+fn denied_as_slice() { let _ = Some(1).as_ref().map_or(&[][..], std::slice::from_ref); }
+#[allow(clippy::manual_option_zip)]
+fn allowed_zip(left: Option<u8>, right: Option<u8>) { let _ = left.and_then(|left| right.map(|right| (left, right))); }
+#[deny(clippy::manual_option_zip)]
+fn denied_zip(left: Option<u8>, right: Option<u8>) { let _ = left.and_then(|left| right.map(|right| (left, right))); }
 '''
 
 with tempfile.TemporaryDirectory(dir="scratch") as directory:

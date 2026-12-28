@@ -30,17 +30,6 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let expression = empty_blocks(closure.body()?)?;
-    if parameters.first().is_some_and(|parameter| {
-        parameter.pat().is_some_and(|pat| {
-            expression
-                .syntax()
-                .text()
-                .to_string()
-                .contains(&pat.syntax().text().to_string())
-        })
-    }) {
-        return None;
-    }
     if !matches!(expression, ast::Expr::Literal(_)) {
         return None;
     }

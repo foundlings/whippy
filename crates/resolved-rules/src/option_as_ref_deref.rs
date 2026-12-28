@@ -1,5 +1,5 @@
 use crate::option_transform::{Container, Proof, Site, closure, empty_blocks};
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasName};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::option_as_ref_deref",
@@ -13,16 +13,18 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let (parameter, body) = closure(crate::option_transform::one(call)?)?;
+    let ast::Pat::IdentPat(parameter) = parameter else {
+        return None;
+    };
+    let expected = format!("&**{}", parameter.name()?.text());
     let body = empty_blocks(body)?;
-    if !body.syntax().text().to_string().contains("&**") {
+    if body.syntax().text().to_string() != expected {
         return None;
     }
     let ast::Expr::MethodCallExpr(as_ref) = call.receiver()? else {
         return None;
     };
-    if as_ref.name_ref()?.text() != "as_ref"
-        || parameter.syntax().text().to_string().starts_with('&')
-    {
+    if as_ref.name_ref()?.text() != "as_ref" {
         return None;
     }
     Some(Site::new(
