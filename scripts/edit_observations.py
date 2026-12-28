@@ -33,9 +33,10 @@ def response(pipe, timeout):
                 return data
 
 
-def compare_served(binary, root, cache, source, edits):
+def compare_served(binary, root, cache, source, edits, *, clippy=False):
     """Compare each complete served report to the corresponding clean result."""
-    with subprocess.Popen([binary, root, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    flags = ["--compat=clippy"] if clippy else []
+    with subprocess.Popen([binary, root, *flags, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           env=dict(os.environ, WHIPPY_CACHE_DIR=str(cache))) as child:
         try:
             for text, report in edits:
@@ -45,7 +46,8 @@ def compare_served(binary, root, cache, source, edits):
                 if json.loads(response(child.stdout, 180)) != report:
                     raise ValueError("served report differed from clean scan")
             child.stdin.close()
-            if child.wait(timeout=180) != 1 or child.stdout.read():
+            status = int(any(d["severity"] == "error" for d in edits[-1][1]["diagnostics"])) if clippy else 1
+            if child.wait(timeout=180) != status or child.stdout.read():
                 raise ValueError("unexpected serve status or trailing bytes")
         finally:
             if child.poll() is None:
