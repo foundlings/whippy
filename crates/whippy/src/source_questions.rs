@@ -679,6 +679,19 @@ impl<'a> Active<'a> {
                     .flat_map(whippy_resolved_rules::bit_mask::Comparison::asks),
             )
             .collect();
+        questions.extend(
+            file.regex_sites
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range(), &whippy_syntax_rules::invalid_regex::LINT)
+                        || self.enabled(
+                            site.range(),
+                            &whippy_syntax_rules::regex_creation_in_loops::LINT,
+                        )
+                })
+                .flat_map(whippy_syntax_rules::regex_pattern::Site::asks),
+        );
         questions.extend(matches
             .chain(
                 file.overlaps

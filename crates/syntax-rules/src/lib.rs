@@ -299,6 +299,9 @@ pub mod large_digit_groups;
 pub mod unreadable_literal;
 pub mod separated_literal_suffix;
 pub mod unseparated_literal_suffix;
+pub mod invalid_regex;
+pub mod regex_creation_in_loops;
+pub mod regex_pattern;
 
 pub mod almost_complete_range;
 pub mod manual_range_patterns;

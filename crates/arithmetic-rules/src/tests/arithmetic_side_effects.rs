@@ -156,6 +156,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FutureCheck(_)
                         | Want::NeedsDrop
                         | Want::OwnedComparison(_)
+                        | Want::RegexConstructor
+                        | Want::RegexPattern
                         | Want::SameReferent(_)
                         | Want::SameType(_)
                         | Want::DropsCopy => Answer::Type(Type::Integer(

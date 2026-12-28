@@ -26,6 +26,7 @@ ra_ap_parser = "=0.0.373"
 serde_json = "1"
 blake3 = "1"
 whippy-evidence = { path = "../../crates/evidence" }
+regex-syntax = { version = "=0.8.12", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 whippy-arithmetic-rules = { path = "../../crates/arithmetic-rules" }

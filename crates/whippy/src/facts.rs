@@ -118,6 +118,7 @@ pub struct File {
     pub callings: Vec<(String, whippy_resolved_rules::Calling)>,
     /// What the observation mode asks about every method call.
     pub calls: Vec<whippy_evidence::Ask>,
+    pub regex_sites: Vec<whippy_syntax_rules::regex_pattern::Site>,
     pub unreferenced: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
@@ -193,6 +194,7 @@ impl Extract for File {
         let mut float_comparisons = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
+        let mut regex_sites = Vec::new();
         let mut template_casts = false;
         let mut template_fields = false;
         let mut explicit_writes = Vec::new();
@@ -323,6 +325,7 @@ impl Extract for File {
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
+                        regex_sites.extend(whippy_syntax_rules::regex_pattern::Site::lower(node));
                         if let Some(site) = whippy_resolved_rules::arc_with_non_send_sync::Site::lower(node) {
                             arc_with_non_send_sync.push(site);
                         }
@@ -1080,6 +1083,7 @@ impl Extract for File {
             float_comparisons,
             arithmetic: operations,
             calls,
+            regex_sites,
             template_casts,
             template_fields,
             derives,

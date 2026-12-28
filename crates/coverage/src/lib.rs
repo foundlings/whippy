@@ -1235,6 +1235,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::invalid_regex",
+        status: Status::Partial {
+            gap: "Direct literal strings passed to a dependency-resolved regex::Regex::new. Escaped cooked strings, Unicode character classes, constants, RegexBuilder, RegexSet, bytes regex constructors, translation errors and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::inverted_saturating_sub",
         status: Status::Partial {
             gap: "Written unsigned conditional subtraction with reversed operands and a zero alternative. Computed comparisons, side effects, constants, macro expansion and fixes are unchecked",
@@ -2768,6 +2774,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ref_option_ref",
         status: Status::Partial {
             gap: "Direct shared references to Option of a shared reference, with same-file renamed imports. Aliases of the reference shape, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::regex_creation_in_loops",
+        status: Status::Partial {
+            gap: "Direct literal strings passed to dependency-resolved regex::Regex::new inside written loops without break expressions. Loop reachability and cycles, constants, RegexBuilder, RegexSet, bytes regex constructors and macro expansion are unchecked",
         },
     },
     Lint {
