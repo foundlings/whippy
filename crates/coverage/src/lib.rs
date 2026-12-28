@@ -419,6 +419,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::diverging_sub_expression",
+        status: Status::Partial {
+            gap: "Written short-circuit right operands beginning with return or continue, or containing panic and todo macros. Type-driven never results, other operands and expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_comment_double_space_linebreaks",
         status: Status::Partial {
             gap: "First hard break in simple written paragraphs. Complex Markdown containers, attributes and additional span highlights are unchecked",
@@ -1385,6 +1391,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_late_init",
+        status: Status::Partial {
+            gap: "Unannotated identifier locals followed immediately by a simple if or match assigning that name in multiple branches. Branch completeness, drop order, macros and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_lifetimes",
         status: Status::Partial {
             gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds in inputs and outputs. Single borrowed dyn trait paths require a resolved trait without lifetime parameters. Supports Box<Self> by value and references to Arc<Self> or Rc<Self> with method-local clippy::msrv of 1.81 or later. Other typed receivers, macros, other opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and fixes are excluded",
@@ -1484,6 +1496,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::new_without_default",
         status: Status::Partial {
             gap: "Safe zero-argument constructors returning the implementing type require worker-confirmed reachability. Direct re-exports of types from file modules are checked. Cross-file defaults, hidden inline modules, generated declarations and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::no_effect",
+        status: Status::Partial {
+            gap: "Written scalar and aggregate expressions with literal operands. Constructors, paths, drop behavior, overloaded operators, macros and fixes are unchecked",
         },
     },
     Lint {
@@ -1775,6 +1793,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_closure_call",
+        status: Status::Partial {
+            gap: "Direct calls of written closures without return or propagation, plus a simple single-use named zero-argument closure. Nested call chains, early exits hidden in macros, stored closures and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_closure_for_method_calls",
         status: Status::Partial {
             gap: "Written single-parameter call arguments forwarding to safe nullary methods with unchanged by-value, shared or mutable receiver types. Stored closures, non-nullary calls, explicitly typed or lifetime-bound receivers, expansions and suggestions are unchecked",
@@ -1922,6 +1946,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::separated_literal_suffix",
         status: Status::Partial {
             gap: "Written integer and float suffixes with a preceding underscore. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::short_circuit_statement",
+        status: Status::Partial {
+            gap: "Written logical expressions directly used as statements. Macro expansion and type-dependent operator distinctions are unchecked",
         },
     },
     Lint {
@@ -2291,6 +2321,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_operation",
+        status: Status::Partial {
+            gap: "Written statement expressions containing a call beneath a syntactic wrapper. Drop behavior, const contexts, overloaded operators, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_safety_doc",
         status: Status::Partial {
             gap: "Recognized safety headings on written safe traits, exported safe functions and methods, and fields with a written unsafe_fields feature. Complex Markdown, generated items and conditional documentation are unchecked",
@@ -2450,6 +2486,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::vec_resize_to_zero",
         status: Status::Partial {
             gap: "Resolved standard vector resize with two integer literals and a zero count. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::while_immutable_condition",
+        status: Status::Partial {
+            gap: "Simple written predicates and direct assignment or mutable-borrow checks in loop bodies. Calls, fields, statics, shadowing, inferred mutation and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::while_let_loop",
+        status: Status::Partial {
+            gap: "Written loops whose source contains a let pattern and break in a conditional shape. Control flow, drop timing, nested breaks and fixes are unchecked",
         },
     },
     Lint {
