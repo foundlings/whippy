@@ -42,7 +42,8 @@ def run(folder):
         driver_sites = Counter(Finding(LINT, "main.rs", line, 13, "warning") for line in starts)
         expected = driver(folder, text, [LINT])
         require("checked power driver sites", driver_sites, locations(expected))
-        native = {5, 7, 10, 12}
+        # Retain the odd-power unwrap warning in the independent arithmetic controls.
+        native = {5, 7, 10, 12, 14}
         if changed:
             native.update((4, 9))
         for clippy, scans in reports.items():
@@ -50,7 +51,7 @@ def run(folder):
             scans.append((text, check(root, text, [LINT], wanted, clippy=clippy)))
     for clippy, scans in reports.items():
         edits(root, *scans, clippy=clippy)
-    print("checked power extraction matched 8 then 9 Clippy sites, 4 then 6 native, and both reversals")
+    print("checked power extraction matched 8 then 9 Clippy sites, 5 then 7 native, and both reversals")
 
 
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
