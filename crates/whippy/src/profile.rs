@@ -34,6 +34,14 @@ impl Profile {
         }
     }
 
+    pub fn mask_verdict(self) -> whippy_resolved_rules::bad_bit_mask::Verdict {
+        use whippy_resolved_rules::bad_bit_mask::Verdict;
+        match self {
+            Self::Native | Self::Nagz => Verdict::Evaluated,
+            Self::Clippy => Verdict::Clippy,
+        }
+    }
+
     pub fn casts(self) -> CastModel {
         match self {
             Self::Native | Self::Nagz => CastModel::Values,

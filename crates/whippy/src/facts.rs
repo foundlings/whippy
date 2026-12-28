@@ -37,6 +37,7 @@ pub struct File {
     pub records: Vec<crate::record::Record>,
     pub overlaps: Vec<whippy_syntax_rules::match_overlapping_arm::Intervals>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
+    pub masks: Vec<whippy_resolved_rules::bit_mask::Comparison>,
     pub computing: Vec<whippy_resolved_rules::Computing>,
     pub indexing: Vec<whippy_resolved_rules::indexing_slicing::Access>,
     pub enumerations: Vec<whippy_resolved_rules::Enumeration>,
@@ -85,6 +86,7 @@ impl Extract for File {
         let mut records = Vec::new();
         let mut matches = Vec::new();
         let mut overlaps = Vec::new();
+        let mut masks = Vec::new();
         let mut computing = Vec::new();
         let mut indexing = Vec::new();
         let mut enumerations = Vec::new();
@@ -174,6 +176,7 @@ impl Extract for File {
                     updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
                     records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
+                    masks.extend(whippy_resolved_rules::bit_mask::Comparison::lower(node));
                     computing.extend(whippy_resolved_rules::Computing::lower(node));
                     indexing.extend(whippy_resolved_rules::indexing_slicing::Access::lower(node));
                     enumerations.extend(whippy_resolved_rules::Enumeration::lower(node));
@@ -260,6 +263,7 @@ impl Extract for File {
             records,
             matches,
             overlaps,
+            masks,
             computing,
             indexing,
             enumerations,

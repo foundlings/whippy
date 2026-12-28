@@ -1,5 +1,13 @@
 # Whippy handoff
 
+Prioritize breadth for large workspaces in Qew epic C. Choose parallel workers
+by task complexity and limit concurrent builds. Record partial coverage and
+separate real project results from fixture totals. Keep full comparison work
+in epics A and B visible.
+
+Qew 0470kh27e adds two default mask checks. Run `python3 scripts/check-masks.py`
+for the generated operator matrix and [truth table](docs/measurements.md#diagnostic-profiles).
+
 Qew 0470k2x7c checks literal `while true` and groups of redundant semicolons. Run `python3 scripts/check-statements.py` for both drivers, levels and edits. Preserve the statement terminator and skip macro tokens.
 
 Qew 0470jo7co measures all indexed ordinary Clippy cases. Run `python3 scripts/scan_ui.py --verify` after staging the [full suite](docs/clippy-suite.md). Keep [broad observations](docs/clippy-scan.md) separate from selected regression checks. Investigate `eq_op`, `cast_lossless`, `map_unwrap_or` and `needless_borrow` first among the unmatched registered checks. Count read and parse errors separately.

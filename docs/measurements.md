@@ -4,8 +4,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 747 | 11 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 756 | 2 | 0 |
+| `python3 scripts/compare-ui.py` | 877 | 11 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 886 | 2 | 0 |
 | `python3 scripts/check-template-fields.py` | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (mixed lifetimes, Clippy profile) | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (Clippy profile) | 5 | 0 | 0 |
@@ -115,7 +115,7 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
 
-`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 746 warnings and 10 errors for 43 selected names. With warnings denied, all 756 matched Clippy occurrences were errors at the same locations. The two missing occurrences, suggestions and untested configurations remain open.
+`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 784 warnings and 102 errors for 45 selected names. With warnings denied, all 886 matched Clippy occurrences were errors at the same locations. The two missing occurrences, suggestions and untested configurations remain open.
 
 ## Live compiler controls
 
@@ -164,7 +164,7 @@ The redundant field name fixture contributes eight direct matches and one templa
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The pinned auxiliary `proc_macros.rs` and locked Serde dependency let the worker resolve both disallowed derives. Run `python3 scripts/check-derives.py` to compare direct and aliased locations and verify that only the Clippy reference executes the control macro.
 
-`python3 scripts/compare-ui.py` scores all 758 occurrences across the 43 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). Run `python3 scripts/clippy_suite.py --check` for the [release-wide file counts](clippy-suite.md), including expectations and fixes outside the selection. The [reference index](clippy-references.md) identifies additional expected locations for independent scans. The [baseline](../corpus/control/ui-matches.json) protects 747 occurrences at 744 distinct locations. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 888 occurrences across the 45 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). Run `python3 scripts/clippy_suite.py --check` for the [release-wide file counts](clippy-suite.md), including expectations and fixes outside the selection. The [reference index](clippy-references.md) identifies additional expected locations for independent scans. The [baseline](../corpus/control/ui-matches.json) protects 877 occurrences at 874 distinct locations. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
@@ -201,6 +201,15 @@ The [driver catalog](clippy-catalog.md) measures breadth separately from the UI 
 The table uses the existing generated coverage registry. Its smaller population cannot detect missing driver entries by itself. The gate adds two local driver queries and a text comparison without building an inspected crate. Run `python3 -m unittest discover -s scripts -p test_clippy_catalog.py` for independent readback and malformed input controls. A matching catalog proves the inventory only. It cannot establish diagnostic parity or distinguish silent changes to lint behavior.
 
 ## Diagnostic profiles
+
+Run `python3 scripts/check-masks.py` to compare `bad_bit_mask` and
+`ineffective_bit_mask` on 756 generated comparisons. The driver emits 282
+constant verdicts and 104 ineffective mask findings. Whippy matches the sites,
+levels and multiplicities. The script evaluates all 256 byte inputs for each
+finding. In 70 ordered comparisons the driver's message reverses the truth
+value. For example, `x & 1 > 1` is always false. Whippy reports that result by
+default and reproduces the pinned wording only with `--compat=clippy`. The
+selected files add 38 and 92 matched locations. Fixes remain unchecked.
 
 Run `python3 scripts/check-profiles.py` to compare the Clippy declaration anchor and statuses with live Clippy and verify both profiles in JSON, human output and repeated scans. The control checks setup and parse failures and requires incomplete coverage to remain visible. The [nagz comparison](nagz-comparison.md) verifies that profile independently. The native location and exit defaults are preserved.
 

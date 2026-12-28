@@ -758,6 +758,11 @@ fn resolved_candidates(
         )
         .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
         .chain(
+            file.masks
+                .iter()
+                .filter_map(|site| site.check(facts, item.profile.mask_verdict())),
+        )
+        .chain(
             file.by_value.iter().filter_map(|site| {
                 whippy_resolved_rules::needless_pass_by_value::check(*site, facts)
             }),

@@ -352,6 +352,19 @@ impl<'a> Active<'a> {
             )
             .chain(enumerations)
             .chain(computing)
+            .chain(
+                file.masks
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(site.range, &whippy_resolved_rules::bad_bit_mask::LINT)
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::ineffective_bit_mask::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::bit_mask::Comparison::asks),
+            )
             .chain(matches)
             .chain(
                 file.overlaps

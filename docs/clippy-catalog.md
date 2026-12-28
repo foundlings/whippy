@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 43 partial, 0 unsupported and 789 untracked.
+Of 832 driver lints, 0 are exact, 45 partial, 0 unsupported and 787 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -32,7 +32,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::await_holding_invalid_type` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::await_holding_lock` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::await_holding_refcell_ref` | warn | clippy::default, clippy::suspicious | untracked |
-| `clippy::bad_bit_mask` | deny | clippy::correctness, clippy::default | untracked |
+| `clippy::bad_bit_mask` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::big_endian_bytes` | allow | clippy::restriction | untracked |
 | `clippy::bind_instead_of_map` | warn | clippy::complexity, clippy::default | untracked |
 | `clippy::blanket_clippy_restriction_lints` | warn | clippy::default, clippy::suspicious | untracked |
@@ -238,7 +238,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::inconsistent_struct_constructor` | allow | clippy::pedantic | untracked |
 | `clippy::index_refutable_slice` | allow | clippy::pedantic | untracked |
 | `clippy::indexing_slicing` | allow | clippy::restriction | partial |
-| `clippy::ineffective_bit_mask` | deny | clippy::correctness, clippy::default | untracked |
+| `clippy::ineffective_bit_mask` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::ineffective_open_options` | warn | clippy::default, clippy::suspicious | untracked |
 | `clippy::inefficient_to_string` | allow | clippy::pedantic | untracked |
 | `clippy::infallible_destructuring_match` | warn | clippy::default, clippy::style | untracked |

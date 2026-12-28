@@ -1,5 +1,17 @@
 # Plan
 
+## Breadth for large Rust projects
+
+Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
+Develop independent families in parallel and choose each worker model for the work.
+Share typed evidence through the existing scanner. Rules overlap in the signals
+they need and the groups they serve. Keep these links explicit and avoid assigning
+a token, query or configuration to a single group.
+
+- [x] Check both mask rules against generated input and the selected primary spans with `python3 scripts/check-masks.py` and `python3 scripts/compare-ui.py`.
+- [ ] Expand independent syntax and semantic families. Require live positive and negative controls, preserved selected findings, levels and clean versus served checks.
+- [ ] Measure enabled checks and unique findings in large projects. Retire a Clippy job only where its required behavior and cost have been compared. Track unproven cases openly.
+
 ## Fast feedback for Rust projects
 
 Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Prioritize the time from an edit to useful, trustworthy diagnostics. Never compile the inspected project or execute its build scripts or procedural macros.

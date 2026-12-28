@@ -60,6 +60,8 @@ Use `whippy . --compat=clippy` or `whippy . --compat=nagz` for the corresponding
 
 The Clippy profile points to the start of the declaration. It also uses conservative integer width estimates for unsigned reductions and warns about unchecked extraction from signed `checked_abs` and `checked_isqrt` results. It can report unsuffixed closure outputs even if the result type is constrained. See `python3 scripts/check-profile-casts.py` and `python3 scripts/check-numeric-fallback.py` for controls. The Clippy profile also reports some redundant closures that call through `Deref`. Moving a dereference outside a closure can change when code runs, so these warnings have no automatic edit.
 
+For ordered comparisons with a bit mask, the Clippy profile also reproduces [known differences in the reported truth value](docs/measurements.md#diagnostic-profiles). The default mode reports the evaluated value.
+
 The nagz profile points to the function name. Both work with `--serve` and `--message-format=json`. These options cover the measured conventions only. See [the nagz comparison](docs/nagz-comparison.md) and run `python3 scripts/check-profiles.py` for the scope.
 
 For a breakdown of repeated work, set `WHIPPY_METRICS=1` and read the [semantic cache counters](tools/worker/README.md) on standard error. The [incremental analysis plan](docs/incremental.md) describes which edits invalidate results. Reproduce the [served edit measurements](docs/measurements.md#served-edits) with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`.

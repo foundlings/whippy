@@ -19,27 +19,27 @@ Rust files include drivers, helper crates, modules and tests with no expected ou
 
 | Suite | Rust | TOML | stderr | stdout | fixed | Other | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ui | 33 | 0 | 29 | 0 | 0 | 0 | 62 |
+| ui | 35 | 0 | 31 | 0 | 0 | 0 | 66 |
 | ui-toml | 7 | 5 | 5 | 0 | 0 | 0 | 17 |
 | ui-cargo | 7 | 2 | 2 | 0 | 0 | 0 | 11 |
 | ui-internal | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | other | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Total | 47 | 7 | 36 | 0 | 0 | 0 | 90 |
+| Total | 49 | 7 | 38 | 0 | 0 | 0 | 94 |
 
-The [selected manifest](../corpus/clippy/blobs.json) includes source and configuration dependencies. Its expected diagnostics identify 758 occurrences of 43 distinct Clippy lint names in 37 source files. One Cargo stderr file can refer to more than one source. Run `python3 scripts/compare-ui.py` and `python3 scripts/compare-ui.py --compat clippy` for the [location comparisons](measurements.md#retained-locations-and-independent-replay).
+The [selected manifest](../corpus/clippy/blobs.json) includes source and configuration dependencies. Its expected diagnostics identify 888 occurrences of 45 distinct Clippy lint names in 39 source files. One Cargo stderr file can refer to more than one source. Run `python3 scripts/compare-ui.py` and `python3 scripts/compare-ui.py --compat clippy` for the [location comparisons](measurements.md#retained-locations-and-independent-replay).
 
 ## Outside the selected inputs
 
 | Suite | Rust | TOML | stderr | stdout | fixed | Other | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ui | 1218 | 1 | 1054 | 12 | 634 | 3 | 2922 |
+| ui | 1216 | 1 | 1052 | 12 | 634 | 3 | 2918 |
 | ui-toml | 123 | 127 | 131 | 0 | 42 | 3 | 426 |
 | ui-cargo | 84 | 67 | 27 | 0 | 0 | 2 | 180 |
 | ui-internal | 15 | 0 | 15 | 0 | 6 | 0 | 36 |
 | other | 37 | 10 | 0 | 0 | 0 | 0 | 47 |
-| Total | 1477 | 205 | 1227 | 12 | 682 | 8 | 3611 |
+| Total | 1475 | 205 | 1225 | 12 | 682 | 8 | 3607 |
 
-1227 stderr files and 682 fixed files remain outside the selection. Selected locations alone cannot establish correct replacements or applicability. The inventory counts files, including internal and revision-specific cases, without deciding which inputs a standalone scanner can support.
+1225 stderr files and 682 fixed files remain outside the selection. Selected locations alone cannot establish correct replacements or applicability. The inventory counts files, including internal and revision-specific cases, without deciding which inputs a standalone scanner can support.
 
 ## Reproduce
 

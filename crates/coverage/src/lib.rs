@@ -83,6 +83,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::bad_bit_mask",
+        status: Status::Partial {
+            gap: "Impossible comparisons with fixed-width unsigned masks and nonnegative signed equality. Pointer widths, signed ordering, nested truncation, expanded code and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_enum_truncation",
         status: Status::Partial {
             gap: "Direct fieldless enum variants with resolved discriminants, including fixed-width repr and portable pointer-sized targets. Generated definitions, macro operands and fixes are unchecked",
@@ -188,6 +194,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::out_of_bounds_indexing",
         status: Status::Partial {
             gap: "Known-length arrays, including references, direct integer constants and range endpoints. Unknown lengths, runtime bounds, slices and Vec, custom Index implementations, generated access and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ineffective_bit_mask",
+        status: Status::Partial {
+            gap: "Ordered comparisons with fixed-width unsigned OR and XOR masks and known thresholds. Signed values, pointer widths, expanded code and suggestions remain unchecked",
         },
     },
     Lint {
