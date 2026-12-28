@@ -18,6 +18,7 @@ pub(crate) struct Active<'a> {
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
     pub(crate) has_child_modules: bool,
+    pub(crate) profile: crate::profile::Profile,
 }
 
 /// How much of a file is judged. Every walked file passes its lint levels on to
@@ -188,6 +189,7 @@ pub fn check(
                 excluded,
                 checked: checked(source, selection, &grown, package),
                 has_child_modules: false,
+                profile: check.profile,
             },
         );
     }
@@ -200,7 +202,6 @@ pub fn check(
         root,
         contexts.values(),
         &observations,
-        check.profile,
         &mut policies.gaps,
         diagnostics,
     );

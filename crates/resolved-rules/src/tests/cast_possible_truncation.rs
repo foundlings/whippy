@@ -26,7 +26,12 @@ fn reports(source_type: Type, target_type: Type) -> Result<bool, String> {
     ]
     .into_iter()
     .collect::<Facts>();
-    Ok(check(&cast, &facts).is_some())
+    let native = check(&cast, &facts, whippy_evidence::CastModel::Values).is_some();
+    assert_eq!(
+        native,
+        check(&cast, &facts, whippy_evidence::CastModel::Clippy).is_some()
+    );
+    Ok(native)
 }
 
 #[test]

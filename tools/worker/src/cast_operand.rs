@@ -6,7 +6,7 @@ use ra_ap_syntax::{
     AstNode, SourceFile, ast,
     ast::{ArithOp, BinaryOp, HasArgList, UnaryOp},
 };
-use whippy_evidence::{Answer, Reason, Span, UnsignedWidth};
+use whippy_evidence::{Answer, CastModel, Reason, Span, UnsignedWidth};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
 
@@ -99,7 +99,12 @@ fn integer(literal: &ast::Literal) -> Result<u128, Reason> {
 }
 
 // A literal has one exact result. A parameter can attain the full unsigned range.
-fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Result<bool, Reason> {
+fn reduction(
+    sema: &Sema<'_>,
+    binary: &ast::BinExpr,
+    cast: ast::CastExpr,
+    model: CastModel,
+) -> Result<bool, Reason> {
     let Some(BinaryOp::ArithOp(
         op @ (ArithOp::Div | ArithOp::Rem | ArithOp::Shr | ArithOp::BitAnd),
     )) = binary.op_kind()
@@ -142,13 +147,20 @@ fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Res
     } else {
         return Ok(false);
     };
-    let input = exact.unwrap_or(max);
+    // Clippy uses the input type width for shifts and division, the modulus
+    // itself for remainder, and the smaller bit width of the two mask operands.
+    let input = match model {
+        CastModel::Values => exact.unwrap_or(max),
+        CastModel::Clippy => max,
+    };
     let bound = match op {
         ArithOp::Div => input.checked_div(operand),
+        ArithOp::Rem if model == CastModel::Clippy => (operand != 0).then_some(operand),
         ArithOp::Rem => match exact {
             Some(value) => value.checked_rem(operand),
             None => operand.checked_sub(1),
         },
+        ArithOp::BitAnd if model == CastModel::Clippy => Some(exact.unwrap_or(max).min(operand)),
         ArithOp::BitAnd => Some(input & operand),
         ArithOp::Shr => {
             let shift = u32::try_from(operand).map_err(|_too_large| Reason::InvalidLiteral)?;
@@ -164,13 +176,18 @@ fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Res
     Ok(bound.is_some_and(|value| value > target.maximum()))
 }
 
-pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+pub fn of(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    model: CastModel,
+) -> Result<Answer, Reason> {
     let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let cast = expr.syntax().parent().and_then(ast::CastExpr::cast);
     let expr = peel(expr)?;
     if let Some(cast) = cast {
         if let ast::Expr::BinExpr(binary) = &expr {
-            return reduction(sema, binary, cast).map(Answer::Holds);
+            return reduction(sema, binary, cast, model).map(Answer::Holds);
         }
         if let ast::Expr::MethodCallExpr(call) = &expr
             && call

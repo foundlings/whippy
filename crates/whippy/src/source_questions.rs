@@ -129,11 +129,11 @@ impl<'a> Active<'a> {
             let types = truncation
                 || widths
                 || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
-            types
-                .then(|| cast.asks())
-                .into_iter()
-                .flatten()
-                .chain(truncation.then(|| cast_possible_truncation::operand_question(cast)))
+            types.then(|| cast.asks()).into_iter().flatten().chain(
+                truncation.then(|| {
+                    cast_possible_truncation::operand_question(cast, self.profile.casts())
+                }),
+            )
         });
         let enum_casts = file.lossless_casts.iter().flat_map(|cast| {
             use whippy_resolved_rules::cast_enum_truncation::Source;
@@ -149,7 +149,9 @@ impl<'a> Active<'a> {
             .lossless_casts
             .iter()
             .filter(|cast| self.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT))
-            .map(whippy_resolved_rules::cast_sign_loss::question);
+            .map(|cast| {
+                whippy_resolved_rules::cast_sign_loss::question(cast, self.profile.casts())
+            });
         let divisions = file
             .divisions
             .iter()

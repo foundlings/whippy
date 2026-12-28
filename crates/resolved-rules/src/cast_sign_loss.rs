@@ -1,6 +1,6 @@
 use crate::cast_lossless::Cast;
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Want};
+use whippy_evidence::{Ask, CastModel, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::cast_sign_loss",
@@ -9,17 +9,20 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 #[must_use]
-pub fn question(cast: &Cast) -> Ask {
+pub fn question(cast: &Cast, model: CastModel) -> Ask {
     let [_, expression] = cast.asks();
     Ask {
         span: expression.span,
-        want: Want::CastSignLoss,
+        want: match model {
+            CastModel::Values => Want::CastSignLoss,
+            CastModel::Clippy => Want::ClippyCastSignLoss,
+        },
     }
 }
 
 #[must_use]
-pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
-    let asked = question(cast);
+pub fn check(cast: &Cast, facts: &Facts, model: CastModel) -> Option<Candidate> {
+    let asked = question(cast, model);
     facts
         .holds(asked.span, asked.want)
         .then(|| finding(cast.range))

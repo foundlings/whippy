@@ -11,6 +11,13 @@ pub use indexing::{IndexArgument, IndexedCollection, Indexing, RangeEnd};
 mod unsigned;
 pub use unsigned::{UnsignedOperand, UnsignedOperands, UnsignedWidth};
 
+/// Cast heuristics select distinct questions so answer caches cannot cross policies.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CastModel {
+    Values,
+    Clippy,
+}
+
 /// Byte offsets into the source whose digest the query carries.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Span {
@@ -53,6 +60,8 @@ pub enum Want {
     /// Whether the integer cast is direct or a proven reduction can still truncate.
     DirectIntegerCastOperand,
     CastSignLoss,
+    ClippyIntegerCastOperand,
+    ClippyCastSignLoss,
     EnumVariantCast,
     EnumValueCast,
     /// What a macro invocation and everything inside its expansion invoke.

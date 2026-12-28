@@ -5,6 +5,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
 | `python3 scripts/compare-ui.py` | 738 | 12 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 742 | 8 | 0 |
+| `python3 scripts/check-profile-casts.py` (Clippy profile) | 11 | 0 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (mutable union projections) | 4 | 0 | 0 |

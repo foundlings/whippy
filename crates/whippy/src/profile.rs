@@ -1,4 +1,5 @@
 //! Observable conventions that differ between reference tools.
+use whippy_evidence::CastModel;
 use whippy_syntax_rules::too_many_arguments::Anchor;
 use crate::diagnostic::{Code, Severity};
 
@@ -15,6 +16,13 @@ impl Profile {
             "--compat=clippy" => Some(Self::Clippy),
             "--compat=nagz" => Some(Self::Nagz),
             _ => None,
+        }
+    }
+
+    pub fn casts(self) -> CastModel {
+        match self {
+            Self::Native | Self::Nagz => CastModel::Values,
+            Self::Clippy => CastModel::Clippy,
         }
     }
 

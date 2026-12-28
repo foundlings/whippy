@@ -2,7 +2,7 @@
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
-use whippy_evidence::{Answer, Ask, Expansion, Fact, Provenance, Reason, Span, Type, Want};
+use whippy_evidence::{Answer, Ask, CastModel, Expansion, Fact, Provenance, Reason, Span, Type, Want};
 
 /// The innermost node of the wanted kind covering exactly this range.
 pub fn node<N: AstNode>(source: &SourceFile, span: Span) -> Option<N> {
@@ -139,8 +139,14 @@ pub fn answer(
         Want::EnumValueCast => {
             crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Value)
         },
-        Want::CastSignLoss => crate::cast_sign::of(sema, source, ask.span),
-        Want::DirectIntegerCastOperand => crate::cast_operand::of(sema, source, ask.span),
+        Want::CastSignLoss => crate::cast_sign::of(sema, source, ask.span, CastModel::Values),
+        Want::ClippyCastSignLoss => crate::cast_sign::of(sema, source, ask.span, CastModel::Clippy),
+        Want::DirectIntegerCastOperand => {
+            crate::cast_operand::of(sema, source, ask.span, CastModel::Values)
+        },
+        Want::ClippyIntegerCastOperand => {
+            crate::cast_operand::of(sema, source, ask.span, CastModel::Clippy)
+        },
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),
         Want::Indexing => crate::indexing::of(sema, source, ask.span),
         Want::DirectConstant => node::<ast::Expr>(source, ask.span)

@@ -77,7 +77,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_possible_truncation",
         status: Status::Partial {
-            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing. Invoked same-file macro templates cover floats, integer literals and primitive MIN and MAX paths. Direct fieldless enum value casts use resolved discriminants. Fixed unsigned parameters and literals reduced by literal right shifts, division, remainder and masks in either mask order are checked for fixed unsigned targets. Same-sign narrowing after standard min or clamp checks direct parameters and literals with literal limits at fixed widths through 64 bits. Primitive constant contexts, other reductions, data variants, other generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
+            gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing. Invoked same-file macro templates cover floats, integer literals and primitive MIN and MAX paths. Direct fieldless enum value casts use resolved discriminants. Fixed unsigned parameters and literals reduced by literal right shifts, division, remainder and masks in either mask order are checked for fixed unsigned targets. The Clippy profile estimates reduced widths conservatively, while native mode evaluates literal results. Same-sign narrowing after standard min or clamp checks direct parameters and literals with literal limits at fixed widths through 64 bits. Primitive constant contexts, other reductions, data variants, other generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
         },
     },
     Lint {
@@ -95,7 +95,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_sign_loss",
         status: Status::Partial {
-            gap: "Direct float-to-unsigned casts, signed literals and bindings, simple constants, unwrap, expect, unwrap_unchecked and unwrap_err_unchecked chains on local Option and Result bindings including single-expression unsafe blocks, core abs methods, primitive signed arithmetic and core integer powers. Invoked same-file declarative templates cover floats, signed literals and primitive limits. Custom operators, runtime bitwise expressions, other generated expressions and suggestions are unchecked",
+            gap: "Direct float-to-unsigned casts, signed literals and bindings, simple constants, unwrap, expect, unwrap_unchecked and unwrap_err_unchecked chains on local Option and Result bindings including single-expression unsafe blocks, core abs methods, primitive signed arithmetic and core integer powers. The Clippy profile also warns on unchecked signed checked_abs and checked_isqrt extraction inside single-expression unsafe blocks. Invoked same-file declarative templates cover floats, signed literals and primitive limits. Custom operators, runtime bitwise expressions, other generated expressions and suggestions are unchecked",
         },
     },
     Lint {

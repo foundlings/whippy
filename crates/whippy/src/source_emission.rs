@@ -13,7 +13,6 @@ pub(crate) fn append<'a>(
     root: &Path,
     items: impl Iterator<Item = &'a Active<'a>> + Clone,
     observations: &Observations,
-    profile: crate::profile::Profile,
     gaps: &mut BTreeSet<Gap>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -116,7 +115,7 @@ pub(crate) fn append<'a>(
             signature.anchored(
                 item.package.settings.too_many_arguments_threshold,
                 &item.excluded,
-                profile.argument_anchor(),
+                item.profile.argument_anchor(),
             )
         }));
         for candidate in file.candidates.iter().chain(&semantic) {
@@ -543,7 +542,13 @@ fn resolved_candidates(
                         cast.range,
                         &whippy_resolved_rules::cast_possible_truncation::LINT,
                     )
-                    .then(|| whippy_resolved_rules::cast_possible_truncation::check(cast, facts))
+                    .then(|| {
+                        whippy_resolved_rules::cast_possible_truncation::check(
+                            cast,
+                            facts,
+                            item.profile.casts(),
+                        )
+                    })
                     .flatten(),
                 )
                 .chain(
@@ -562,7 +567,9 @@ fn resolved_candidates(
         }))
         .chain(file.lossless_casts.iter().filter_map(|cast| {
             item.enabled(cast.range, &whippy_resolved_rules::cast_sign_loss::LINT)
-                .then(|| whippy_resolved_rules::cast_sign_loss::check(cast, facts))
+                .then(|| {
+                    whippy_resolved_rules::cast_sign_loss::check(cast, facts, item.profile.casts())
+                })
                 .flatten()
         }))
         .chain(file.lossless_casts.iter().flat_map(|cast| {

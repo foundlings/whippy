@@ -1,7 +1,7 @@
 use crate::cast_lossless::{Cast, IntegerWidth, integer_width};
 use whippy_candidate::Candidate;
 use ra_ap_syntax::TextRange;
-use whippy_evidence::{Ask, Facts, TemplateCast, Type, Want};
+use whippy_evidence::{Ask, CastModel, Facts, TemplateCast, Type, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::cast_possible_truncation",
@@ -10,16 +10,19 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 #[must_use]
-pub fn operand_question(cast: &Cast) -> Ask {
+pub fn operand_question(cast: &Cast, model: CastModel) -> Ask {
     let [source, _] = cast.asks();
     Ask {
         span: source.span,
-        want: Want::DirectIntegerCastOperand,
+        want: match model {
+            CastModel::Values => Want::DirectIntegerCastOperand,
+            CastModel::Clippy => Want::ClippyIntegerCastOperand,
+        },
     }
 }
 
 #[must_use]
-pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
+pub fn check(cast: &Cast, facts: &Facts, model: CastModel) -> Option<Candidate> {
     if !cast.is_runtime() {
         return None;
     }
@@ -29,7 +32,7 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     if let Some(finding) = float_finding(cast.range, source, target) {
         return Some(finding);
     }
-    let operand = operand_question(cast);
+    let operand = operand_question(cast, model);
     if !facts.holds(operand.span, operand.want) {
         return None;
     }

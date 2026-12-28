@@ -6,7 +6,7 @@ use ra_ap_syntax::{
     ast::{ArithOp, BinaryOp, HasArgList},
     ast::{Expr, LiteralKind, UnaryOp},
 };
-use whippy_evidence::{Answer, Constant, Reason, Span};
+use whippy_evidence::{Answer, CastModel, Constant, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -236,14 +236,7 @@ fn signed(sema: &Sema<'_>, expr: Expr, depth: u8) -> Result<Sign, Reason> {
             | PathResolution::DeriveHelper(_) => Ok(Sign::Unsupported),
         };
     }
-    if let Expr::BlockExpr(block) = &expr
-        && block.unsafe_token().is_some()
-        && block.label().is_none()
-        && block
-            .stmt_list()
-            .is_some_and(|list| list.statements().next().is_none())
-        && let Some(tail) = block.tail_expr()
-        && let Expr::MethodCallExpr(method) = ungroup(tail)?
+    if let Some(method) = unsafe_method(&expr)?
         && let Some(sign) = extracted_sign(sema, &method, remaining)?
     {
         return Ok(sign);
@@ -280,7 +273,51 @@ fn signed(sema: &Sema<'_>, expr: Expr, depth: u8) -> Result<Sign, Reason> {
     Ok(Sign::Unsupported)
 }
 
-pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+fn unsafe_method(expr: &Expr) -> Result<Option<ast::MethodCallExpr>, Reason> {
+    if let Expr::BlockExpr(block) = expr
+        && block.unsafe_token().is_some()
+        && block.label().is_none()
+        && block
+            .stmt_list()
+            .is_some_and(|list| list.statements().next().is_none())
+        && let Some(tail) = block.tail_expr()
+        && let Expr::MethodCallExpr(method) = ungroup(tail)?
+    {
+        return Ok(Some(method));
+    }
+    Ok(None)
+}
+
+fn unchecked_magnitude(sema: &Sema<'_>, extract: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    if extract
+        .name_ref()
+        .is_none_or(|name| name.text() != "unwrap_unchecked")
+    {
+        return Ok(false);
+    }
+    let Expr::MethodCallExpr(checked) = ungroup(extract.receiver().ok_or(Reason::NoNode)?)? else {
+        return Ok(false);
+    };
+    if checked
+        .name_ref()
+        .is_none_or(|name| !matches!(name.text(), "checked_abs" | "checked_isqrt"))
+    {
+        return Ok(false);
+    }
+    let method = sema
+        .resolve_method_call(&checked)
+        .ok_or(Reason::Unresolved)?;
+    Ok(method
+        .as_assoc_item(sema.db)
+        .is_some_and(|item| core_signed_item(sema, item)))
+}
+
+pub fn of(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    model: CastModel,
+) -> Result<Answer, Reason> {
     let cast = crate::answer::node::<ast::CastExpr>(source, span).ok_or(Reason::NoNode)?;
     if cast
         .syntax()
@@ -295,6 +332,14 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let source = sema.type_of_expr(&operand).ok_or(Reason::UnknownType)?;
+    let operand = ungroup(operand)?;
+    if model == CastModel::Clippy
+        && source.original.as_builtin().is_some_and(|ty| ty.is_int())
+        && let Some(method) = unsafe_method(&operand)?
+        && unchecked_magnitude(sema, &method)?
+    {
+        return Ok(Answer::Holds(true));
+    }
     risk(sema, operand, source.original.as_builtin()).map(Answer::Holds)
 }
 
