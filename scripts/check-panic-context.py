@@ -35,9 +35,11 @@ for allow in ("true", "false"):
                           stdout=subprocess.PIPE, check=False)
     actual = Counter((d["line"], d["column"], d["severity"])
                      for d in json.loads(scan.stdout)["diagnostics"] if d["code"] == lint)
-    controls = Counter([(3, 5, "warning"), (7, 25, "error")])
+    controls = Counter([(3, 5, "warning"), (7, 25, "error"), (21, 5, "warning"),
+                        (25, 5, "error"), (28, 5, "warning")])
     if allow == "false":
-        controls.update([(10, 13, "warning"), (13, 23, "warning"), (15, 17, "warning")])
+        controls.update([(10, 13, "warning"), (13, 23, "warning"), (15, 17, "warning"),
+                         (32, 5, "warning")])
     if run.returncode != 101 or expected != controls:
         raise ValueError((allow, run.returncode, expected))
     if scan.returncode != 1 or actual != expected:
