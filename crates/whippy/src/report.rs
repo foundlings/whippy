@@ -9,7 +9,7 @@ use crate::policy::Gap;
 use crate::profile::Profile;
 use std::collections::BTreeSet;
 use whippy_coverage::{Lint, REGISTRY, Status};
-use crate::diagnostic::{Diagnostic, SetupError};
+use crate::diagnostic::{Diagnostic, SetupError, Severity};
 
 #[derive(Serialize)]
 pub struct Scope {
@@ -82,7 +82,7 @@ pub fn markdown(out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
-fn human(report: &Report, profile: Profile, out: &mut impl Write) -> io::Result<()> {
+fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
     let diagnostics: &[Diagnostic] = match &report.outcome {
         Outcome::Failed { diagnostics } => diagnostics,
         Outcome::Clean(scan) | Outcome::Findings(scan) | Outcome::Incomplete(scan) => {
@@ -181,10 +181,9 @@ fn human(report: &Report, profile: Profile, out: &mut impl Write) -> io::Result<
     };
     for diagnostic in diagnostics {
         let code: &str = diagnostic.code.into();
-        let level = if profile.fails(diagnostic.code) {
-            "error"
-        } else {
-            "warning"
+        let level = match diagnostic.code.lint_severity() {
+            Some(Severity::Warning) => "warning",
+            Some(Severity::Error) | None => "error",
         };
         writeln!(out, "{level}[{code}]: {}", diagnostic.message)?;
         if let Some(site) = &diagnostic.site {
@@ -230,7 +229,7 @@ pub fn emit(
         coverage: REGISTRY,
     };
     match format {
-        Format::Human => human(&report, profile, out)?,
+        Format::Human => human(&report, out)?,
         Format::Json => {
             serde_json::to_writer(&mut *out, &report).map_err(io::Error::other)?;
             writeln!(out)?;

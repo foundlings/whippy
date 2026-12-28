@@ -51,7 +51,7 @@ impl Profile {
     pub fn fails(self, code: Code) -> bool {
         match self {
             Self::Native => true,
-            Self::Clippy | Self::Nagz => !matches!(code, Code::Lint(_, Severity::Warning)),
+            Self::Clippy | Self::Nagz => !matches!(code.lint_severity(), Some(Severity::Warning)),
         }
     }
 }

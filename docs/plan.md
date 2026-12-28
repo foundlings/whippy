@@ -10,6 +10,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Check Clippy forwarding warnings for concrete Deref wrappers and LazyCell callbacks with `python3 scripts/check-profile-forwarding.py`. Keep behavior-changing edits out of the output.
 - [x] Compare numeric closure result heuristics and cached profiles with `python3 scripts/check-numeric-fallback.py`.
 - [x] Verify Clippy cast reduction and sign heuristics with `python3 scripts/check-profile-casts.py`. Check cache isolation on profile switches.
+- [x] Separate human warning severity from the native failure status with `python3 scripts/check-profiles.py`.
 - [x] Verify explicit Clippy and nagz exit and argument-location profiles with `python3 scripts/check-profiles.py`.
 - [x] Compare ten shared names with [original nagz controls](nagz-comparison.md) using `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check`.
 - [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.

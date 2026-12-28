@@ -107,15 +107,21 @@ struct WireCode {
     severity: Option<Severity>,
 }
 
+impl Code {
+    pub fn lint_severity(self) -> Option<Severity> {
+        if let Self::Lint(_, severity) = self {
+            Some(severity)
+        } else {
+            None
+        }
+    }
+}
+
 impl From<Code> for WireCode {
     fn from(code: Code) -> Self {
         Self {
             code: code.into(),
-            severity: if let Code::Lint(_, severity) = code {
-                Some(severity)
-            } else {
-                None
-            },
+            severity: code.lint_severity(),
         }
     }
 }
