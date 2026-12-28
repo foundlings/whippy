@@ -18,6 +18,8 @@ pub struct Site {
     default_fallback: bool,
     before_adjustment: Ask,
     after_adjustment: Ask,
+    some_type: Ask,
+    none_type: Ask,
 }
 
 impl Site {
@@ -59,6 +61,8 @@ impl Site {
             default_fallback,
             before_adjustment: crate::pattern_sites::ask(&matching, Want::Type),
             after_adjustment: crate::pattern_sites::ask(&matching, Want::Receiver),
+            some_type: crate::pattern_sites::ask(&some_body, Want::Type),
+            none_type: crate::pattern_sites::ask(&none_body, Want::Type),
         })
     }
 
@@ -68,6 +72,8 @@ impl Site {
             self.none,
             self.before_adjustment,
             self.after_adjustment,
+            self.some_type,
+            self.none_type,
         ]
         .into_iter()
     }
@@ -79,6 +85,7 @@ impl Site {
                 .into_iter()
                 .all(|ask| holds(facts, ask))
             || !same_adjusted_type(facts, self.before_adjustment, self.after_adjustment)
+            || !same_branch_type(facts, self.some_type, self.none_type)
         {
             return None;
         }
@@ -88,6 +95,13 @@ impl Site {
             message: "this pattern reimplements `Option::unwrap_or`",
         })
     }
+}
+
+fn same_branch_type(facts: &Facts, some: Ask, none: Ask) -> bool {
+    matches!(
+        (facts.answer(some.span, some.want), facts.answer(none.span, none.want)),
+        (Some(Answer::Type(some)), Some(Answer::Type(none))) if some == none
+    )
 }
 
 fn same_adjusted_type(facts: &Facts, before: Ask, after: Ask) -> bool {

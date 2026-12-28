@@ -20,6 +20,7 @@ pub struct Site {
     before_adjustment: Ask,
     after_adjustment: Ask,
     unit_result: Ask,
+    unadjusted_values: Vec<Ask>,
 }
 
 impl Site {
@@ -55,6 +56,13 @@ impl Site {
         if !simple_map_value(&mapped) || has_control_transfer(&mapped) {
             return None;
         }
+        let unadjusted_values = mapped
+            .syntax()
+            .descendants()
+            .filter_map(|node| ast::Expr::cast(node).map(|expression| {
+                crate::pattern_sites::ask(&expression, Want::UnadjustedExpression)
+            }))
+            .collect();
         Some(Self {
             range: support::match_range(&matching)?,
             some_pattern,
@@ -64,6 +72,7 @@ impl Site {
             before_adjustment: crate::pattern_sites::ask(&matching, Want::Type),
             after_adjustment: crate::pattern_sites::ask(&matching, Want::Receiver),
             unit_result: crate::pattern_sites::ask(&mapped, Want::Unit),
+            unadjusted_values,
         })
     }
 
@@ -78,6 +87,7 @@ impl Site {
             self.unit_result,
         ]
         .into_iter()
+        .chain(self.unadjusted_values.iter().copied())
     }
 
     #[must_use]
@@ -93,6 +103,10 @@ impl Site {
             || !same_adjusted_type(facts, self.before_adjustment, self.after_adjustment)
             || facts.answer(self.unit_result.span, self.unit_result.want)
                 != Some(&Answer::Holds(false))
+            || !self
+                .unadjusted_values
+                .iter()
+                .all(|ask| crate::pattern_sites::holds(facts, *ask))
         {
             return None;
         }
