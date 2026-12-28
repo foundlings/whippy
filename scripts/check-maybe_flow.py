@@ -35,7 +35,7 @@ fn unchecked(value: &[u8]) -> &str {
     unsafe { std::str::from_utf8(value).unwrap_unchecked() }
 }
 fn ok_or(value: Option<i32>) -> Result<i32, &'static str> {
-    value.map(Ok).unwrap_or(Err("missing"))
+    value.map_or(Err("missing"), Ok)
 }
 struct Custom(Option<i32>);
 impl Custom {
