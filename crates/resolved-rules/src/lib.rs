@@ -34,6 +34,7 @@ pub mod borrowed_box;
 pub mod box_collection;
 pub mod linkedlist;
 pub mod vec_box;
+pub mod large_const_arrays;
 pub mod box_default;
 pub mod written_types;
 pub mod dropping_copy_types;

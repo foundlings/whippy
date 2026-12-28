@@ -87,6 +87,7 @@ def controls(edited):
     return "\n".join(rows) + "\n", expected
 
 
+Path("scratch").mkdir(exist_ok=True)
 with TemporaryDirectory(dir="scratch") as folder:
     directory = Path(folder).resolve()
     root = package(directory)

@@ -73,6 +73,7 @@ pub struct File {
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
+    pub complexity: crate::complexity::Metrics,
     pub marked_items: Vec<whippy_syntax_rules::four_forward_slashes::MarkedItem>,
     pub trailing_arrays: Vec<whippy_syntax_rules::trailing_empty_array::ArrayLength>,
     pub format_literals: Vec<crate::format_literals::FormatLiterals>,
@@ -153,6 +154,7 @@ impl Extract for File {
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
+        let mut complexity = crate::complexity::Metrics::default();
         let mut marked_items = Vec::new();
         let mut trailing_arrays = Vec::new();
         let mut format_literals = Vec::new();
@@ -219,6 +221,7 @@ impl Extract for File {
                     }
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     let kind = node.kind();
+                    complexity.observe(node);
                     if ast::BinExpr::can_cast(kind) {
                         remainders.extend(
                             whippy_resolved_rules::modulo_one::Remainder::lower(node),
@@ -277,6 +280,7 @@ impl Extract for File {
                     ));
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     if let Some(ty) = ast::Type::cast(node.clone()) {
+                        complexity.observe_type(&ty);
                         option_option.extend(whippy_resolved_rules::option_option::Site::lower(&ty));
                         ref_option_ref.extend(whippy_resolved_rules::ref_option_ref::Site::lower(&ty));
                         borrowed_box.extend(whippy_resolved_rules::borrowed_box::Site::lower(&ty));
@@ -670,6 +674,7 @@ impl Extract for File {
             callings,
             imports: imports.finish(&words),
             signatures,
+            complexity,
             parameters,
             marked_items,
             trailing_arrays,

@@ -203,6 +203,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cognitive_complexity",
+        status: Status::Partial {
+            gap: "Counts written branches, match guards and returns with direct scoped limits. Expansion, some desugarings and inferred return adjustments are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_else_if",
         status: Status::Partial {
             gap: "Direct else blocks whose sole expression is a nested if, including grouping; symmetric nested decisions, leading comments and inner attributes are excluded. Macro expansion and fixes are unchecked",
@@ -470,6 +476,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::just_underscores_and_digits",
         status: Status::Partial {
             gap: "Identifier patterns made only of ASCII underscores and digits in free functions and impl methods. Closure parameters, trait defaults, generated patterns and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::large_const_arrays",
+        status: Status::Partial {
+            gap: "Checks written arrays in const items and tuple members using known element or array layouts. Aliases, arrays hidden in user-defined types and inferred declarations are unchecked",
         },
     },
     Lint {
@@ -1025,9 +1037,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::too_many_lines",
+        status: Status::Partial {
+            gap: "Counts non-comment lines in written function bodies. Expanded functions and comment markers inside literals may differ",
+        },
+    },
+    Lint {
         name: "clippy::trailing_empty_array",
         status: Status::Partial {
             gap: "Written structs with default representation and zero-length final array fields, including resolved integer constants and supported arithmetic. Array aliases, constant calls, expanded attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::type_complexity",
+        status: Status::Partial {
+            gap: "Scores written signatures, fields, constants and local annotations and gives them priority over nested collection checks. Desugared type forms and expanded declarations are unchecked",
         },
     },
     Lint {

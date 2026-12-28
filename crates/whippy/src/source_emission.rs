@@ -186,7 +186,10 @@ pub(crate) fn append<'a>(
                 );
             }
         }
-        let mut semantic = resolved_candidates(root, item, observations);
+        let type_complexity = file.complexity.type_candidates(&item.package.settings);
+        let mut semantic = resolved_candidates(root, item, observations, &type_complexity);
+        semantic.extend(type_complexity);
+        semantic.extend(file.complexity.function_candidates(&item.package.settings));
         let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
             item.raw_hashes(hashes)
         };
@@ -195,6 +198,9 @@ pub(crate) fn append<'a>(
         if let Ok(relative) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(relative)
         {
+            semantic.extend(file.complexity.constants.iter().filter_map(|site| {
+                site.check(facts, item.package.settings.array_size_threshold)
+            }));
             semantic.extend(
                 file.character_casts
                     .iter()
@@ -700,6 +706,7 @@ fn resolved_candidates(
     root: &Path,
     item: &Active<'_>,
     observations: &crate::methods::Observations,
+    type_complexity: &[whippy_candidate::Candidate],
 ) -> Vec<whippy_candidate::Candidate> {
     let path = item.source.physical.as_ref();
     let Ok(relative) = path.strip_prefix(root) else {
@@ -919,7 +926,8 @@ fn resolved_candidates(
                 )
                 .chain(file.linkedlist.iter().filter_map(|site| site.check(facts)))
                 .chain(file.vec_box.iter().filter_map(|site| site.check(facts)))
-                .filter(|site| item.includes(site.range)),
+                .filter(|site| item.includes(site.range))
+                .filter(|site| !crate::complexity::masks_nested_type(type_complexity, site)),
         ))
         .chain(
             file.ref_option_ref
