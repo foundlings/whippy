@@ -293,6 +293,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::blanket_clippy_restriction_lints",
+        status: Status::Partial {
+            gap: "Written warn, deny and forbid attributes containing the direct clippy::restriction group. Command-line settings and attributes with unusual nested syntax are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::block_scrutinee",
         status: Status::Partial {
             gap: "Empty ordinary blocks around direct match and if-let or while-let scrutinees in pre-2024 editions. Temporary lifetime distinctions and expansions remain unchecked",
@@ -689,6 +695,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_lazy_continuation",
+        status: Status::Partial {
+            gap: "Direct list continuation lines with visible indentation in written line and block documentation. Nested lists, blockquotes, blank-line container state and full Markdown parsing are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_link_with_quotes",
         status: Status::Partial {
             gap: "Quoted bracket labels in simple written Markdown. Nested, multiline and sophisticated reference links are unchecked",
@@ -698,6 +710,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::doc_markdown",
         status: Status::Partial {
             gap: "Written Markdown prose with common code, list fences, headings and links. Conditional documentation, full Markdown structure, configured identifiers, included text and generated docs are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_nested_refdefs",
+        status: Status::Partial {
+            gap: "Reference definition lines directly inside a written list item or blockquote. Complex Markdown containers and included or generated documentation are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_overindented_list_items",
+        status: Status::Partial {
+            gap: "Visible continuation indentation after a direct written list item. Nested containers, blockquotes and full Markdown structure are unchecked",
         },
     },
     Lint {
@@ -746,6 +770,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::drop_non_drop",
         status: Status::Partial {
             gap: "Direct standard mem::drop calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other struct and enum layouts, nested drop fields, uninhabited Result payloads and the full side-effecting match-arm conditions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duplicate_mod",
+        status: Status::Partial {
+            gap: "Repeated normalized direct #[path] string values among sibling external module declarations in one source file. Canonical filesystem identity, macro-generated declarations and conditional scopes are unchecked",
         },
     },
     Lint {
@@ -3251,6 +3281,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_clippy_cfg",
+        status: Status::Partial {
+            gap: "Direct cfg_attr(clippy, level(clippy::lint)) written syntax. Mixed lists, unusual whitespace and non-direct attribute forms are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_debug_formatting",
         status: Status::Partial {
             gap: "Debug placeholders in standard output and format macros for Path, OsStr and one Deref target, plus literal captures forwarded by anyhow. Excludes written test functions and resolved Debug impls. Other forwarding macros, configured MSRV, indirect test scopes, generated operands and fixes remain unchecked",
@@ -3494,6 +3530,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::useless_asref",
         status: Status::Partial {
             gap: "Resolved standard AsRef and AsMut calls whose receiver and result have the same referent type and the receiver has at least as many references. Option and Result map-clone cases, generic and closure exceptions, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_attribute",
+        status: Status::Partial {
+            gap: "Direct written lint-level attributes on use items, with Clippy's listed import exemptions. Extern crate cases and compiler-resolved lint identities are unchecked",
         },
     },
     Lint {
