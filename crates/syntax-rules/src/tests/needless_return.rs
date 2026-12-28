@@ -62,3 +62,14 @@ fn discarded_match_can_have_non_unit_arms() {
         0
     );
 }
+
+#[test]
+fn attributes_can_apply_to_the_return_expression() {
+    assert_eq!(
+        found(
+            "fn f(n: u32) -> u32 { #[allow(unused)] return n + 2; }",
+            true
+        ),
+        0
+    );
+}
