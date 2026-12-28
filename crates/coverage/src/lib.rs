@@ -17,6 +17,60 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::inconsistent_digit_grouping",
+        status: Status::Partial {
+            gap: "Written decimal integer and fractional groups. Exponent groups, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::large_digit_groups",
+        status: Status::Partial {
+            gap: "Written decimal integer and fractional groups. Exponent groups, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mistyped_literal_suffixes",
+        status: Status::Partial {
+            gap: "Written unsuffixed integer literals with plausible fixed-width suffixes and decimal floats with suspicious exponent endings. Expansions and replacement suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mixed_case_hex_literals",
+        status: Status::Partial {
+            gap: "Written hexadecimal digits, excluding the type suffix. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::separated_literal_suffix",
+        status: Status::Partial {
+            gap: "Written integer and float suffixes with a preceding underscore. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unreadable_literal",
+        status: Status::Partial {
+            gap: "Long written integer and fractional digit sequences in supported bases. Exponent groups, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unseparated_literal_suffix",
+        status: Status::Partial {
+            gap: "Written integer and float suffixes without a preceding underscore. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unusual_byte_groupings",
+        status: Status::Partial {
+            gap: "Written binary, octal and hexadecimal groups with a UUID layout exemption. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zero_prefixed_literal",
+        status: Status::Partial {
+            gap: "Written nonzero decimal integers with leading zeroes. Expanded tokens and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

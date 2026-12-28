@@ -41,3 +41,15 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod numeric_token;
+pub mod digit_grouping;
+pub mod mistyped_literal_suffixes;
+pub mod mixed_case_hex_literals;
+pub mod zero_prefixed_literal;
+pub mod inconsistent_digit_grouping;
+pub mod unusual_byte_groupings;
+pub mod large_digit_groups;
+pub mod unreadable_literal;
+pub mod separated_literal_suffix;
+pub mod unseparated_literal_suffix;

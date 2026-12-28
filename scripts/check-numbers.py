@@ -82,14 +82,14 @@ def compare(root, oracle, cases):
     program, expected = source(cases)
     actual = driver(oracle, program, NAMES)
     require("pinned Clippy numeric sites", expected, locations(actual))
-    for profile in (False, True):
-        check(root, program, NAMES, actual, messages=True, clippy=profile)
-    return program
+    clean = check(root, program, NAMES, actual, messages=True)
+    check(root, program, NAMES, actual, messages=True, clippy=True)
+    return program, clean
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as temporary:
-        directory = Path(temporary)
+    with TemporaryDirectory(dir="scratch") as temporary:
+        directory = Path(temporary).resolve()
         root = package(directory)
         oracle = directory / "oracle"
         oracle.mkdir()

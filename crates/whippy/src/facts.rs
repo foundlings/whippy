@@ -186,6 +186,27 @@ impl Extract for File {
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
+                        use whippy_syntax_rules::{
+                            digit_grouping::GroupingIssue, inconsistent_digit_grouping,
+                            large_digit_groups, mistyped_literal_suffixes, mixed_case_hex_literals,
+                            separated_literal_suffix, unreadable_literal, unseparated_literal_suffix,
+                            unusual_byte_groupings, zero_prefixed_literal,
+                        };
+                        let literal = token.spelling();
+                        candidates.extend(mixed_case_hex_literals::check(&literal));
+                        candidates.extend(zero_prefixed_literal::check(&literal));
+                        candidates.extend(separated_literal_suffix::check(&literal));
+                        candidates.extend(unseparated_literal_suffix::check(&literal));
+                        if let Some(candidate) = mistyped_literal_suffixes::check(&literal) {
+                            candidates.push(candidate);
+                        } else if let Some(grouping) = GroupingIssue::lower(&literal) {
+                            candidates.extend(inconsistent_digit_grouping::check(&grouping));
+                            candidates.extend(unusual_byte_groupings::check(&grouping));
+                            candidates.extend(large_digit_groups::check(&grouping));
+                            candidates.extend(unreadable_literal::check(&grouping));
+                        }
+                    }
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
                     candidates.extend(as_conversions::check(node));
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
