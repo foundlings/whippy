@@ -4,8 +4,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 739 | 11 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 748 | 2 | 0 |
+| `python3 scripts/compare-ui.py` | 747 | 11 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 756 | 2 | 0 |
 | `python3 scripts/check-template-fields.py` | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (mixed lifetimes, Clippy profile) | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (Clippy profile) | 5 | 0 | 0 |
@@ -115,7 +115,7 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
 
-`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 738 warnings and 10 errors for 42 selected names. With warnings denied, all 748 matched Clippy occurrences were errors at the same locations. The two missing occurrences, suggestions and untested configurations remain open.
+`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 746 warnings and 10 errors for 43 selected names. With warnings denied, all 756 matched Clippy occurrences were errors at the same locations. The two missing occurrences, suggestions and untested configurations remain open.
 
 ## Live compiler controls
 
@@ -125,9 +125,11 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 | --- | ---: | ---: | ---: | ---: | ---: |
 | rustc alone, built-ins | 8 | 10 | 10 | 0 | 1 |
 | Clippy driver, built-ins | 8 | 11 | 11 | 0 | 0 |
-| Clippy driver, tool lints | 7 | 7 | 6 | 1 | 0 |
+| Clippy driver, tool lints | 7 | 7 | 7 | 0 | 0 |
 
-The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. Whippy still misses `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.
+
+Run `python3 scripts/check-overlap.py` on the [integer patterns](../corpus/overlap/main.rs). The driver reported 148 findings across 325 generated combinations. The script checks exact sites, levels and multiplicity, six named endpoint or catch-all examples, and a constant edit and reversal. The pinned UI pair adds eight overlap locations. Secondary spans and non-integer patterns remain open.
 
 Run `python3 scripts/check-dead-functions.py` on [private functions](../corpus/dead-functions/main.rs). Both drivers and Whippy reported five warnings and one error. A same-length edit changes the unused function. The script checks clean and served results, indirect calls, external modules and uncertain macros. The absence check covers single-file roots and selected nested functions. It cannot establish general reachability.
 
@@ -145,7 +147,7 @@ The redundant field name fixture contributes eight direct matches and one templa
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The pinned auxiliary `proc_macros.rs` and locked Serde dependency let the worker resolve both disallowed derives. Run `python3 scripts/check-derives.py` to compare direct and aliased locations and verify that only the Clippy reference executes the control macro.
 
-`python3 scripts/compare-ui.py` scores all 750 occurrences across the 42 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 739 occurrences at 736 distinct locations. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 758 occurrences across the 43 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 747 occurrences at 744 distinct locations. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 

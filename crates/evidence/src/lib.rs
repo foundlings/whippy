@@ -62,6 +62,8 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// A named integer at the end of a written range or standalone pattern.
+    PatternInteger,
     /// Bounds of the two operands of a fixed-width unsigned binary expression.
     UnsignedOperands,
     /// Whether the integer cast is direct or a proven reduction can still truncate.
@@ -187,6 +189,8 @@ pub enum Reason {
     UnknownType,
     /// The literal's expected type or downstream constraints cannot be ruled out.
     UnknownNumericOrigin,
+    /// A named pattern has no supported integer value.
+    UnknownPatternValue,
     /// A fieldless enum discriminant could not be determined.
     UnknownDiscriminant,
     InvalidLiteral,

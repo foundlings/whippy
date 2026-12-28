@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470h7w50 checks integer arm overlaps. Run `python3 scripts/check-overlap.py` and both UI profiles. Retain the first crossing in endpoint order. Literal cases require no worker evidence.
+
 Qew 0470h1a3b keeps all three registered coverage counts visible in human reports. Run `cargo test -p whippy report::tests`.
 
 Qew 0470gnp4v checks private functions in self-contained roots. Run `python3 scripts/check-dead-functions.py` and `python3 scripts/compare-live.py`. Keep the [live compiler totals](docs/measurements.md#live-compiler-controls) separate from catalog coverage.
@@ -48,7 +50,7 @@ Add semantic requests in `source_questions.rs` and consume their typed answers i
 
 Run `python3 scripts/check-mode-cache.py` for separate normal and test answers with one fingerprint per request. See [paired measurements](docs/measurements.md#one-fingerprint-per-request). Transport order can change. The worker reuses matching questions in the same mode and rechecks affected source roots. Global macro inputs still invalidate both modes. Run `python3 scripts/check-map-fallback.py` and `python3 scripts/check-string-slice.py` for direct chains and UTF-8 ranges. Both rules remain partial and have no fixes.
 
-The [Clippy catalog](docs/clippy-catalog.md) tracks the full pinned driver independently of the scored UI subset. Run `python3 scripts/clippy_catalog.py --check`. The driver lists 832 lints, including 790 absent from the current registry. Regenerate both tables after coverage changes as described in docs/measurements.md. The [nagz inventory](docs/nagz-inventory.md) records 184 recognized lint names, including one absent from its main README table. See docs/measurements.md for the pinned binary replay. Only the original unwrap example has positive severity and location evidence in that inventory. Keep the remaining behavior open in qew 046y82vyf.
+The [Clippy catalog](docs/clippy-catalog.md) tracks the full pinned driver independently of the scored UI subset. Run `python3 scripts/clippy_catalog.py --check`. The driver lists 832 lints, including 789 absent from the current registry. Regenerate both tables after coverage changes as described in docs/measurements.md. The [nagz inventory](docs/nagz-inventory.md) records 184 recognized lint names, including one absent from its main README table. See docs/measurements.md for the pinned binary replay. Only the original unwrap example has positive severity and location evidence in that inventory. Keep the remaining behavior open in qew 046y82vyf.
 
 Run `python3 scripts/check-qualified-clone.py`, `python3 scripts/check-sign-arithmetic.py` and `python3 scripts/check-forwarding.py` for live primary locations, multiplicities and severity. The pinned UI gains are 29 clone calls, 28 signed casts and five forwarding closures. Keep generated calls, bitwise expressions at runtime and lifetime-sensitive forwarding outside these claims. Even exponents follow the reference lint's heuristic and do not prove the absence of integer overflow.
 

@@ -756,6 +756,7 @@ fn resolved_candidates(
                 .iter()
                 .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
         )
+        .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.by_value.iter().filter_map(|site| {
                 whippy_resolved_rules::needless_pass_by_value::check(*site, facts)

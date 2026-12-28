@@ -160,6 +160,9 @@ pub fn answer(
         },
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),
         Want::Indexing => crate::indexing::of(sema, source, ask.span),
+        Want::PatternInteger => {
+            crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
+        },
         Want::DirectConstant => node::<ast::Expr>(source, ask.span)
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))

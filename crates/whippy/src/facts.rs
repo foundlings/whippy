@@ -35,6 +35,7 @@ pub struct File {
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
+    pub overlaps: Vec<whippy_syntax_rules::match_overlapping_arm::Intervals>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub computing: Vec<whippy_resolved_rules::Computing>,
     pub indexing: Vec<whippy_resolved_rules::indexing_slicing::Access>,
@@ -83,6 +84,7 @@ impl Extract for File {
         let mut updates = Vec::new();
         let mut records = Vec::new();
         let mut matches = Vec::new();
+        let mut overlaps = Vec::new();
         let mut computing = Vec::new();
         let mut indexing = Vec::new();
         let mut enumerations = Vec::new();
@@ -189,6 +191,13 @@ impl Extract for File {
                         }
                     }
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
+                    if let Some(intervals) = whippy_syntax_rules::match_overlapping_arm::Intervals::lower(node) {
+                        if intervals.asks().next().is_none() {
+                            candidates.extend(intervals.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            overlaps.push(intervals);
+                        }
+                    }
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
                     signatures.extend(Signature::lower(node));
@@ -248,6 +257,7 @@ impl Extract for File {
             updates,
             records,
             matches,
+            overlaps,
             computing,
             indexing,
             enumerations,

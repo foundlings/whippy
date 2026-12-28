@@ -171,3 +171,46 @@ fn value(
 #[cfg(test)]
 #[path = "tests/constant.rs"]
 mod tests;
+
+/// A pattern endpoint names a constant in the value namespace, or it
+/// introduces a local that cannot be an integer endpoint.
+pub fn pattern(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &ast::SourceFile,
+    span: whippy_evidence::Span,
+) -> Result<Constant, Reason> {
+    let pattern = crate::answer::node::<ast::Pat>(source, span).ok_or(Reason::NoNode)?;
+    if matches!(pattern, ast::Pat::LiteralPat(_)) {
+        // Only malformed or overflowing literals reach this path.
+        return Err(Reason::InvalidLiteral);
+    }
+    let item = if let ast::Pat::PathPat(path) = pattern {
+        let path = path.path().ok_or(Reason::NoNode)?;
+        let Some(PathResolution::Def(item)) = sema.resolve_path(&path) else {
+            return Err(Reason::Unresolved);
+        };
+        item
+    } else if let ast::Pat::IdentPat(binding) = pattern {
+        if sema.to_def(&binding).is_some() {
+            return Ok(Constant::Runtime);
+        }
+        sema.resolve_bind_pat_to_const(&binding)
+            .ok_or(Reason::Unresolved)?
+    } else {
+        return Err(Reason::NoNode);
+    };
+    let ModuleDef::Const(item) = item else {
+        return Err(Reason::UnknownPatternValue);
+    };
+    let expression = sema
+        .source(item)
+        .and_then(|source| source.value.body())
+        .ok_or(Reason::Unresolved)?;
+    if !matches!(expression, Expr::Literal(_) | Expr::PrefixExpr(_)) {
+        return Err(Reason::UnknownPatternValue);
+    }
+    match direct(sema, &expression)? {
+        integer @ Constant::Integer(_) => Ok(integer),
+        Constant::Unknown | Constant::Runtime => Err(Reason::UnknownPatternValue),
+    }
+}

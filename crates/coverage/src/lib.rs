@@ -209,6 +209,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::match_overlapping_arm",
+        status: Status::Partial {
+            gap: "First crossing of written integer ranges and literals with unguarded arms and simple resolved named integer constants. Other types, attributes on arms, compound constants, generated arms and secondary locations are missing",
+        },
+    },
+    Lint {
         name: "clippy::match_same_arms",
         status: Status::Partial {
             gap: "Matches written in the source with textually equal bodies that declare no item. Arms are merged only where the patterns between certainly match other values",

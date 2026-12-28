@@ -353,6 +353,17 @@ impl<'a> Active<'a> {
             .chain(enumerations)
             .chain(computing)
             .chain(matches)
+            .chain(
+                file.overlaps
+                    .iter()
+                    .filter(|site| {
+                        self.enabled(
+                            site.range,
+                            &whippy_syntax_rules::match_overlapping_arm::LINT,
+                        )
+                    })
+                    .flat_map(whippy_syntax_rules::match_overlapping_arm::Intervals::asks),
+            )
             .chain(wildcards)
             .chain(
                 file.records
