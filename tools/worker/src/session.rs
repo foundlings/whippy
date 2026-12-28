@@ -5,7 +5,11 @@ use std::{
     time::Instant,
 };
 use whippy_evidence::{Batch, Query};
-use crate::{reuse::Seed, snapshot::Snapshot};
+use crate::{
+    retention::{Limits, Revision},
+    reuse::Seed,
+    snapshot::Snapshot,
+};
 
 fn read(input: &mut impl BufRead, line: &mut Vec<u8>) -> anyhow::Result<()> {
     line.clear();
@@ -18,6 +22,8 @@ pub fn run(root: &Path, mut input: impl BufRead, out: &mut impl Write) -> anyhow
     let seed = Seed::for_process()?;
     let threads = crate::threads()?;
     let mut sequence = 0_u64;
+    let limits = Limits::read()?;
+    let mut retained = None;
     while !input.fill_buf()?.is_empty() {
         let start = Instant::now();
         let mut line = Vec::new();
@@ -39,10 +45,13 @@ pub fn run(root: &Path, mut input: impl BufRead, out: &mut impl Write) -> anyhow
             queries.push(serde_json::from_slice::<Query>(&line)?);
         }
 
-        let mut snapshot = Snapshot::configured(root, &members, Some(graph))?;
-        snapshot.set_cache(seed.as_ref(), &data, &members)?;
+        crate::trace::reset_times()?;
+        let fresh = Snapshot::configured(root, &members, Some(graph))?;
+        let mut current = Revision::load(retained, fresh, &data, &members)?;
+        current.snapshot.set_cache(seed.as_ref(), &data, &members)?;
         crate::trace::phase(start, "project loaded");
-        let answers = snapshot.observe_all(&queries, threads)?;
+        let answers = current.snapshot.observe_all(&queries, threads)?;
+        retained = current.retain(&limits, sequence)?;
         anyhow::ensure!(answers.len() == batch.count, "wrong worker answer count");
         for answer in answers {
             serde_json::to_writer(&mut *out, &answer)?;

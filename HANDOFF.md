@@ -1,6 +1,8 @@
 # Whippy handoff
 
-Qew 0470hw1di retains one worker across semantic requests in `--serve`. Run `python3 scripts/check-worker-session.py` and `python3 scripts/check-graph.py`. Each frame still loads a fresh database. Keep direct worker input and one-shot scan behavior intact.
+Qew 0470ibd46 validates inputs before reusing the semantic database. Run `python3 scripts/check-database.py`. Check both disabled and enabled disk answers and the [retention limits](tools/worker/README.md). The temporary input load still scans the project.
+
+Qew 0470hw1di retains one worker across semantic requests in `--serve`. Run `python3 scripts/check-worker-session.py` and `python3 scripts/check-graph.py`. Keep direct worker input and one-shot scan behavior intact.
 
 Qew 0470h7w50 checks integer arm overlaps. Run `python3 scripts/check-overlap.py` and both UI profiles. Retain the first crossing in endpoint order. Literal cases require no worker evidence.
 

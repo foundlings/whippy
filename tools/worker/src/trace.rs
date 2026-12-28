@@ -3,7 +3,10 @@ use std::{
     collections::BTreeMap,
     io::Write,
     process::Command,
-    sync::{Mutex, OnceLock},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{Duration, Instant},
 };
 use whippy_evidence::Want;
@@ -52,9 +55,44 @@ pub enum Step {
 
 static ASKED: Mutex<BTreeMap<Step, (u64, Duration)>> = Mutex::new(BTreeMap::new());
 
+static LOADS: AtomicUsize = AtomicUsize::new(0);
+static EXECUTED: AtomicUsize = AtomicUsize::new(0);
+
+pub fn metrics() -> bool {
+    static METRICS: OnceLock<bool> = OnceLock::new();
+    *METRICS.get_or_init(|| std::env::var_os("WHIPPY_METRICS").is_some_and(|value| value == "1"))
+}
+
+pub fn source_load() {
+    if metrics() {
+        LOADS.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// The serial worker has joined its answer threads before draining these counts.
+pub fn take_counts() -> (usize, usize) {
+    (
+        LOADS.swap(0, Ordering::Relaxed),
+        EXECUTED.swap(0, Ordering::Relaxed),
+    )
+}
+
+pub fn reset_times() -> std::io::Result<()> {
+    if enabled() {
+        ASKED
+            .lock()
+            .map_err(|error| std::io::Error::other(error.to_string()))?
+            .clear();
+    }
+    Ok(())
+}
+
 /// Adds the time one question took. The first to need a body pays its
 /// inference, so shares depend on the order of the questions.
 pub fn step<T>(step: Step, answer: impl FnOnce() -> T) -> T {
+    if matches!(step, Step::Question(_)) && metrics() {
+        EXECUTED.fetch_add(1, Ordering::Relaxed);
+    }
     if !enabled() {
         return answer();
     }
@@ -96,7 +134,7 @@ pub fn semantic_batch(
     submitted: &[whippy_evidence::Query],
 ) -> std::io::Result<()> {
     use crate::reply_cache::Lookup;
-    if !std::env::var_os("WHIPPY_METRICS").is_some_and(|setting| setting == "1") {
+    if !metrics() {
         return Ok(());
     }
     let queries = packages.values().map(Vec::len).sum::<usize>();

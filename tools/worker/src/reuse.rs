@@ -1,4 +1,4 @@
-//! One replaceable batch per mode. No inference database survives a scan.
+//! One replaceable disk batch per mode, independent of in-memory retention.
 use std::{
     fs,
     io::{self, Read, Write},

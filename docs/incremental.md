@@ -23,7 +23,7 @@ A caller can keep its inferred types after an ordinary private callee body edit.
 | [Discovery](../crates/discovery/src/cache.rs) | Session metadata and validated Cargo graph inputs | Workspace selection, target inputs and filesystem membership still matter. |
 | [Scanner](../crates/whippy/src/main.rs) | `--serve` retains traversal, graph and change state | Rebuilds demand and applies lint policy per request. |
 | [Worker client](../crates/evidence-client/src/session.rs) | One isolated child per served stream, started on demand | A frame includes the current graph, members and every query. Project setup and source loading recur even with cached answers. |
-| [Semantic snapshot](../tools/worker/src/snapshot.rs) | One loaded source set, separate normal and test graph configurations | Source-root fingerprints include all target dependencies. Shared inputs include the file list, library text, macro prefilter inputs and targets. |
+| [Semantic snapshot](../tools/worker/src/snapshot.rs) | One retained database with separate normal and test graph configurations | Source-root fingerprints include all target dependencies. Shared inputs include the file list, library text, macro prefilter inputs and targets. |
 | [Answer files](../tools/worker/src/reuse.rs) | One bounded, atomically replaced batch per mode | Individual records match by query and input closure. Each record keeps its current path, spans and unit. A private edit still invalidates its root and consumers. |
 
 Run `qew plan status A`, `qew plan status B` and `qew list --state approved` before filing more work. The existing [measurements](measurements.md#mode-local-semantic-targets), [cache matrix](../scripts/check-cache-matrix.py) and [mode replays](../scripts/mode_requests.py) cover disk validity and shared inputs. The [served edit benchmark](measurements.md#served-edits) adds counts for the questions a private edit sends back to analysis. Keep the existing bounded files and mode checks as regression controls.
@@ -31,6 +31,14 @@ Run `qew plan status A`, `qew plan status B` and `qew list --state approved` bef
 ### Worker lifetime
 
 Run `python3 scripts/check-worker-session.py` for the [framed worker protocol](../tools/worker/README.md). The stream owns one child and accepts one complete response at a time. The graph still expresses many-to-many membership and target dependencies. A stream never defines ownership of crates or sources. Launching another scanner gives it a separate worker. The worker hashes its own executable once for disk identities, and the scanner checks the sibling contents before each batch. If the executable changes, the old child exits before its replacement starts.
+
+### Database retention
+
+Run `python3 scripts/check-database.py` to compare 23 complete served reports with cache-disabled one-shot reports, including edits and forced evictions. With disk answers disabled, the worker executes all six questions on the idle control while retaining the same rust-analyzer database. With disk hits, it executes zero on idle and two after a provider edit. These counts come from the Whippy question handler. They cannot establish how many Salsa queries were reevaluated.
+
+Each batch loads a temporary project and file set through rust-analyzer. Validate the Cargo graph, selected members, resolved workspace, environment, sysroot, toolchain, target and cfg. The [file comparison](../tools/worker/src/revision.rs) follows paths between the databases and checks source-root membership in both directions. It checks normalized text and line endings, including inputs outside the changed package. The worker applies changed text to the old file IDs with `ChangeWithProcMacros` and uses the normal graph before starting the next batch. Changed membership, mismatched projects and uncertain file representations select the fresh database. No retained answers bypass current graph and source validation.
+
+The [retention limits](../tools/worker/README.md) apply after the answer threads have joined. The pinned `ra_ap_ide_db` version leaves `update_base_query_lru_capacities` inactive. The worker discards the database after a finite number of scans or an excessive or unknown resident measurement. The operating system and allocator may retain pages, and temporary validation adds memory during a scan. Repeated loading and full text comparisons still scale with workspace size.
 
 ### Source-root reuse
 

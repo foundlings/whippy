@@ -53,6 +53,8 @@ mod iterator_identity;
 mod subgraph;
 mod snapshot;
 mod session;
+mod revision;
+mod retention;
 mod reuse;
 mod inputs;
 mod reply_cache;

@@ -87,6 +87,7 @@ impl Snapshot {
             project.sysroot.error()
         );
         let (db, vfs, _server) = load_workspace(project.clone(), &cargo.extra_env, &load_config())?;
+        crate::trace::source_load();
         Ok(Self {
             root,
             db,
@@ -95,6 +96,29 @@ impl Snapshot {
             environment: cargo.extra_env,
             seed: None,
         })
+    }
+
+    pub fn database(&self) -> ra_ap_base_db::Nonce {
+        self.db.nonce_and_revision().0
+    }
+
+    /// Reconcile the complete source load before exposing any old inference.
+    pub fn refresh(&mut self, fresh: Self) -> crate::revision::State {
+        use crate::revision::{Edits, State};
+        if self.root != fresh.root
+            || self.environment != fresh.environment
+            || !self.project.eq_ignore_build_data(&fresh.project)
+        {
+            *self = fresh;
+            return State::ProjectChanged;
+        }
+        let Some(edits) = Edits::between(self.view(), fresh.view()) else {
+            *self = fresh;
+            return State::FilesChanged;
+        };
+        drop(fresh);
+        self.enter(Mode::Normal);
+        edits.apply(&mut self.db, &mut self.vfs)
     }
 
     /// Changes the crate graph while keeping the loaded files and source roots.
