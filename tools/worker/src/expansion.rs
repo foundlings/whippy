@@ -228,7 +228,7 @@ impl Walk<'_, '_> {
     }
 }
 
-fn definition(
+pub(crate) fn definition(
     sema: &Semantics<'_, RootDatabase>,
     item: ra_ap_hir::Macro,
     listed: &crate::listed::Listed,

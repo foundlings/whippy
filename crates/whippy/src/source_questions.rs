@@ -366,6 +366,22 @@ impl<'a> Active<'a> {
             .chain(map_fallbacks)
             .chain(identity_conversions)
             .chain(invocations)
+            .chain(
+                file.derives
+                    .iter()
+                    .filter(|range| {
+                        !self.package.settings.disallowed_macros.is_empty()
+                            && self
+                                .enabled(**range, &whippy_invocation_rules::disallowed_macros::LINT)
+                    })
+                    .map(|range| Ask {
+                        span: whippy_evidence::Span {
+                            start: range.start().into(),
+                            end: range.end().into(),
+                        },
+                        want: whippy_evidence::Want::Expansion,
+                    }),
+            )
             .chain(imports)
             .chain(operations)
             .chain(

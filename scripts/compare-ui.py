@@ -89,9 +89,9 @@ for name in ("clippy::as_conversions", "clippy::too_many_arguments"):
         raise ValueError(f"UI regression for {name}: {counts}")
 macro_path = "ui-toml/disallowed_macros/disallowed_macros.rs"
 macro_sites = Counter(Site("clippy::disallowed_macros", macro_path, line, column)
-                      for line, column in ((11, 5), (13, 5), (15, 5), (17, 5), (24, 13),
+                      for line, column in ((11, 5), (13, 5), (15, 5), (17, 5), (20, 14), (24, 13),
                                            (26, 5), (28, 9), (30, 12), (32, 5), (34, 13),
-                                           (40, 1), (46, 5), (51, 5), (56, 5)))
+                                           (40, 1), (46, 5), (51, 5), (56, 5), (60, 10)))
 observed = Counter(site for site in right.elements()
                    if site.path == macro_path and site.lint == "clippy::disallowed_macros")
 if macro_sites - left or observed != macro_sites:

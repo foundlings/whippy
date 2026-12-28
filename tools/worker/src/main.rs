@@ -18,6 +18,7 @@ mod definition;
 mod forwarding;
 mod method_forwarding;
 mod enum_cast;
+mod derives;
 mod expansion;
 mod listed;
 mod macro_scope;

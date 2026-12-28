@@ -44,6 +44,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
+- [x] Resolve written derive lists without procedural execution with `python3 scripts/check-derives.py`.
 - [x] Verify lifetime elision on simple borrowed trait objects with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Check panic macro and panic_any exemptions in a test-only harness with `python3 scripts/check-panic-context.py`.
 - [x] Verify numeric fallback in unused standard vec lists with `python3 scripts/check-numeric-fallback.py`.

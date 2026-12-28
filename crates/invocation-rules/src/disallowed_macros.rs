@@ -43,12 +43,12 @@ fn candidate(range: TextRange) -> Candidate {
 
 /// Reports at sites the caller wrote; a macro definition's own are not placed.
 #[must_use]
-pub fn check(invocation: &Invocation, facts: &Facts, settings: &Settings) -> Vec<Candidate> {
-    let Some(expansion) = facts.expansion(span(invocation.range)) else {
+pub fn check(range: TextRange, facts: &Facts, settings: &Settings) -> Vec<Candidate> {
+    let Some(expansion) = facts.expansion(span(range)) else {
         return facts
-            .definition(span(invocation.range))
+            .definition(span(range))
             .filter(|definition| disallowed(definition, settings))
-            .map(|_| candidate(invocation.range))
+            .map(|_| candidate(range))
             .into_iter()
             .collect();
     };

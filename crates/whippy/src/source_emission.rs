@@ -175,7 +175,7 @@ fn affected_candidates(
         }
         for call in &item.source.facts.invocations {
             result.extend(whippy_invocation_rules::disallowed_macros::check(
-                call, facts, settings,
+                call.range, facts, settings,
             ));
         }
         let mut seen = std::collections::HashSet::new();
@@ -510,7 +510,9 @@ fn resolved_candidates(
         whippy_invocation_rules::direct(invocation, facts, settings, target_at(invocation.range))
             .into_iter()
             .chain(whippy_invocation_rules::disallowed_macros::check(
-                invocation, facts, settings,
+                invocation.range,
+                facts,
+                settings,
             ))
             .chain(inside)
     });
@@ -601,6 +603,9 @@ fn resolved_candidates(
                 .filter_map(|site| site.check(facts)),
         )
         .chain(macros)
+        .chain(file.derives.iter().flat_map(|range| {
+            whippy_invocation_rules::disallowed_macros::check(*range, facts, settings)
+        }))
         .chain(item.calls_named("panic_any").filter_map(|site| {
             whippy_invocation_rules::panic::function(
                 site.range,

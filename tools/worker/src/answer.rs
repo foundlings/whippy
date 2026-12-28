@@ -82,9 +82,14 @@ pub fn answer(
                 .ok_or(Reason::Unresolved),
             None => definition(sema, source, ask.span),
         },
-        Want::Expansion => node::<ast::MacroCall>(source, ask.span)
-            .ok_or(Reason::NoNode)
-            .map(|call| Answer::Expansion(crate::expansion::of(sema, context, &call))),
+        Want::Expansion => match node::<ast::MacroCall>(source, ask.span) {
+            Some(call) => Ok(Answer::Expansion(crate::expansion::of(
+                sema, context, &call,
+            ))),
+            None => node::<ast::Attr>(source, ask.span)
+                .ok_or(Reason::NoNode)
+                .and_then(|attr| crate::derives::resolve(sema, &attr, context.listed)),
+        },
         Want::Type => expression(sema, source, ask.span, false),
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),

@@ -125,7 +125,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::disallowed_macros",
         status: Status::Partial {
-            gap: "Function-like macros including resolved standard re-exports and renamed imports. Local lint levels can differ from Clippy for matches!. Derives, attributes, procedural expansion and unresolved exports are unchecked",
+            gap: "Function-like macros including resolved standard re-exports and renamed imports. Local lint levels can differ from Clippy for matches!. Written derive lists are resolved without executing procedural macros. Conditional derives, attribute macros, procedural expansion and unresolved exports are unchecked",
         },
     },
     Lint {
