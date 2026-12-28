@@ -277,8 +277,9 @@ fn transmute(sema: &Semantic<'_>, call: ast::CallExpr) -> Result<bool, Reason> {
     if input.contains_unknown() {
         return Err(Reason::UnknownType);
     }
+    // Clippy leaves primitive integer-to-pointer conversions to the compiler lint.
     Ok(input.remove_raw_ptr().is_some_and(|inner| inner == output)
-        || output.remove_raw_ptr().is_some_and(|inner| inner == input))
+        || (!input.is_int_or_uint() && output.remove_raw_ptr().is_some_and(|inner| inner == input)))
 }
 
 #[derive(Clone, Copy)]
