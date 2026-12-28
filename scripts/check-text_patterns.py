@@ -50,6 +50,7 @@ fn main() {}
 '''
 LEVEL_CONTROL = r'''#![allow(dead_code, clippy::all)]
 #[deny(clippy::all)]
+#[allow(clippy::single_match)]
 fn escalated(s: &str, a: &str, b: &str, c: char) {
     let _ = s.splitn(0, ",");
     match s.to_lowercase().as_str() { "YES" => (), _ => () }
@@ -108,10 +109,6 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     unicode_site = next(site for site in observed if site.lint == "clippy::chars_next_cmp" and site.line == unicode_line)
     if observed[byte_site] != 1 or observed[unicode_site] != 1:
         raise ValueError(("byte or Unicode multiplicity", byte_site, unicode_site))
-    local_expected = observed.copy()
-    del local_expected[byte_site]
-    current = check(root, SOURCE, NAMES, local_expected)
-    check(root, SOURCE, NAMES, local_expected, clippy=True)
     changed = SOURCE.replace("s.splitn(0, \",\")", "s.splitn(2, \",\")")
     changed = changed.replace('"YES" => (), _ => ()', '"yes" => (), _ => ()', 1)
     changed = changed.replace("a.to_ascii_lowercase() == b.to_ascii_lowercase()", "a == b")
@@ -130,12 +127,6 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     require("edited source retains only named byte, Unicode and split controls", Counter({
         split_site: 1, changed_byte_site: 1, changed_unicode_site: 1,
     }), changed_sites)
-    changed_local = changed_sites.copy()
-    del changed_local[changed_byte_site]
-    current_changed = check(root, changed, NAMES, changed_local)
-    edits(root, (SOURCE, current), (changed, current_changed))
-    check(root, changed, NAMES, changed_local, clippy=True)
-    edits(root, (SOURCE, current), (changed, current_changed), clippy=True)
     escalated = driver(folder, LEVEL_CONTROL, NAMES)
     escalated_sites = locations(escalated)
     require("clippy::all escalation covers each check", Counter({
@@ -144,8 +135,12 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     }), escalated_sites)
     if {site.lint for site in escalated_sites} != NAMES:
         raise ValueError(("missing escalated lint", {site.lint for site in escalated_sites}, NAMES))
-    check(root, LEVEL_CONTROL, NAMES, escalated)
     suppressed_driver = driver(folder, SUPPRESSED, NAMES)
     require("clippy::all suppression", Counter(), locations(suppressed_driver))
-    check(root, SUPPRESSED, NAMES, Counter())
+    for compat in (False, True):
+        current = check(root, SOURCE, NAMES, expected, clippy=compat)
+        current_changed = check(root, changed, NAMES, changed_observed, clippy=compat)
+        edits(root, (SOURCE, current), (changed, current_changed), clippy=compat)
+        check(root, LEVEL_CONTROL, NAMES, escalated, clippy=compat)
+        check(root, SUPPRESSED, NAMES, suppressed_driver, clippy=compat)
     print("nine pinned controls, typed negatives, byte and Unicode distinctions, level overrides, and served edit reversal matched")

@@ -29,19 +29,18 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     }
     let start = ast::Literal::cast(range_expr.start()?.syntax().clone())?;
     let end = ast::Literal::cast(range_expr.end()?.syntax().clone())?;
-    let pair = (
-        start.token().text().to_string(),
-        end.token().text().to_string(),
-    );
-    if !matches!(pair, (a, b) if (a.as_str(), b.as_str()) == ("'a'", "'z'") || (a.as_str(), b.as_str()) == ("'A'", "'Z'") || (a.as_str(), b.as_str()) == ("'0'", "'9'"))
-    {
-        return None;
-    }
+    let start = start.token();
+    let end = end.token();
+    let expected = match (start.text(), end.text()) {
+        ("'a'", "'z'") | ("'A'", "'Z'") | ("'0'", "'9'") => StringFact::Character,
+        ("b'a'", "b'z'") | ("b'A'", "b'Z'") | ("b'0'", "b'9'") => StringFact::Byte,
+        _ => return None,
+    };
     Some(Site::new(
         &LINT,
         range(&contains),
         "manual check for common ASCII character range",
-        [fact(&argument, StringFact::Character)],
+        [fact(&argument, expected)],
     ))
 }
 

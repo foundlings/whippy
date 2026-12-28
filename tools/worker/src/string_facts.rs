@@ -78,6 +78,7 @@ fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Resu
         | StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
+        | StringFact::Byte
         | StringFact::Character => {
             return Err(Reason::NoNode);
         },
@@ -115,6 +116,7 @@ fn function(sema: &Sema<'_>, call: &ast::CallExpr, fact: StringFact) -> Result<b
         | StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
+        | StringFact::Byte
         | StringFact::Character => return Err(Reason::NoNode),
     })
 }
@@ -143,6 +145,7 @@ pub fn answer(
         StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
+        | StringFact::Byte
         | StringFact::Character => {
             let ty = original(sema, &node(source, span).ok_or(Reason::NoNode)?)?;
             let db = sema.db;
@@ -150,6 +153,9 @@ pub fn answer(
             match fact {
                 StringFact::OwnedString => string(db, &ty),
                 StringFact::StringLike => base.is_str() || string(db, &base),
+                StringFact::Byte => base
+                    .as_builtin()
+                    .is_some_and(|ty| ty.name().as_str() == "u8"),
                 StringFact::Character => {
                     ty.is_char() || ty.as_reference().is_some_and(|(inner, _)| inner.is_char())
                 },

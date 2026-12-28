@@ -121,6 +121,14 @@ pub fn lower(node: &SyntaxNode) -> [Option<Site>; 2] {
             return [None, None];
         };
         return match name.text() {
+            "splitn" | "rsplitn" => [crate::suspicious_splitn::lower(node), None],
+            "next" => [crate::needless_splitn::lower(node), None],
+            "nth" => [
+                crate::manual_split_once::lower(node),
+                crate::needless_splitn::lower(node),
+            ],
+            "contains" => [crate::manual_is_ascii_check::lower(node), None],
+            "replace" => [crate::collapsible_str_replace::lower(node), None],
             "as_bytes" => [
                 crate::redundant_as_str::lower(&call),
                 crate::sliced_string_as_bytes::lower(&call),
@@ -138,6 +146,15 @@ pub fn lower(node: &SyntaxNode) -> [Option<Site>; 2] {
             _ => [None, None],
         };
     }
+    if ast::MatchExpr::can_cast(node.kind()) {
+        return [crate::match_str_case_mismatch::lower(node), None];
+    }
+    if ast::BinExpr::can_cast(node.kind()) {
+        return [
+            crate::manual_ignore_case_cmp::lower(node),
+            crate::chars_next_cmp::lower(node).or_else(|| crate::chars_last_cmp::lower(node)),
+        ];
+    }
     [
         ast::CallExpr::cast(node.clone())
             .and_then(|call| crate::string_from_utf8_as_bytes::lower(&call)),
@@ -151,20 +168,6 @@ pub(crate) fn reports(expression: &str, lint: &Lint<'_>) -> bool {
     let parsed = ra_ap_syntax::SourceFile::parse(&text, ra_ap_syntax::Edition::CURRENT);
     parsed.tree().syntax().descendants().any(|node| {
         lower(&node)
-            .into_iter()
-            .flatten()
-            .any(|site| site.lint.name == lint.name)
-            || [
-                crate::suspicious_splitn::lower(&node),
-                crate::needless_splitn::lower(&node),
-                crate::manual_split_once::lower(&node),
-                crate::manual_ignore_case_cmp::lower(&node),
-                crate::manual_is_ascii_check::lower(&node),
-                crate::match_str_case_mismatch::lower(&node),
-                crate::collapsible_str_replace::lower(&node),
-                crate::chars_last_cmp::lower(&node),
-                crate::chars_next_cmp::lower(&node),
-            ]
             .into_iter()
             .flatten()
             .any(|site| site.lint.name == lint.name)
