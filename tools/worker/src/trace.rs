@@ -91,10 +91,11 @@ pub fn questions() {
 /// imply that every corresponding rust-analyzer inference ran.
 pub fn semantic_batch(
     mode: whippy_evidence::Mode,
-    lookup: &crate::reuse::Lookup,
+    lookup: &crate::reply_cache::Lookup,
     packages: &BTreeMap<&str, crate::parallel::Group<'_>>,
+    submitted: &[whippy_evidence::Query],
 ) -> std::io::Result<()> {
-    use crate::reuse::Lookup;
+    use crate::reply_cache::Lookup;
     if !std::env::var_os("WHIPPY_METRICS").is_some_and(|setting| setting == "1") {
         return Ok(());
     }
@@ -106,6 +107,13 @@ pub fn semantic_batch(
         .sum::<usize>();
     let (access, reused) = match lookup {
         Lookup::Hit(_) => ("hit", questions),
+        Lookup::Partial(hits) => (
+            "partial",
+            hits.iter()
+                .filter_map(|(index, _)| submitted.get(*index))
+                .map(|query| query.asks.len())
+                .sum(),
+        ),
         Lookup::Disabled => ("disabled", 0),
         Lookup::Miss => ("miss", 0),
         Lookup::ReadError => ("read_error", 0),

@@ -23,10 +23,14 @@ A caller can keep its inferred types after an ordinary private callee body edit.
 | [Discovery](../crates/discovery/src/cache.rs) | Session metadata and validated Cargo graph inputs | Workspace selection, target inputs and filesystem membership still matter. |
 | [Scanner](../crates/whippy/src/main.rs) | `--serve` retains traversal, graph and change state | Rebuilds demand and applies lint policy per request. |
 | [Worker client](../crates/evidence-client/src/lib.rs) | One child per nonempty semantic request | Startup, project setup and loading recur even with cached answers. |
-| [Semantic snapshot](../tools/worker/src/snapshot.rs) | One loaded source set, separate normal and test graph configurations | A single fingerprint includes every loaded text and shared macro targets. |
-| [Answer files](../tools/worker/src/reuse.rs) | One bounded, atomically replaced batch per mode | Worker binary, environment, root, graph, toolchain, target, cfg, paths, texts and ordered questions affect reuse. A private edit can reject both batches. |
+| [Semantic snapshot](../tools/worker/src/snapshot.rs) | One loaded source set, separate normal and test graph configurations | Source-root fingerprints include all target dependencies. Shared inputs include the file list, library text, macro prefilter inputs and targets. |
+| [Answer files](../tools/worker/src/reuse.rs) | One bounded, atomically replaced batch per mode | Individual records match by query and input closure. Each record keeps its current path, spans and unit. A private edit still invalidates its root and consumers. |
 
 Run `qew plan status A`, `qew plan status B` and `qew list --state approved` before filing more work. The existing [measurements](measurements.md#mode-local-semantic-targets), [cache matrix](../scripts/check-cache-matrix.py) and [mode replays](../scripts/mode_requests.py) cover disk validity and shared inputs. The [served edit benchmark](measurements.md#served-edits) adds counts for the questions a private edit sends back to analysis. Keep the existing bounded files and mode checks as regression controls.
+
+### Source-root reuse
+
+Run `python3 scripts/check-query-reuse.py`. The worker follows the [loaded graph](../tools/worker/src/inputs.rs), including target aliases and all dependencies assigned to the same source root. It folds source digests from dependencies to consumers. Incomplete or cyclic closures, unknown files and queries with configured paths use the entire snapshot. The file set, library contents, macro definitions and import aliases remain shared. A [record](../tools/worker/src/reply_cache.rs) uses the full question, including spans. A changed submission index alone does not invalidate it. Every scan still loads and hashes sources. This establishes a crate boundary for reuse. Definition-level inference across edits requires a separate measurement.
 
 ## Independently reviewable deliveries
 

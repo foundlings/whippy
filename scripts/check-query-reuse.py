@@ -71,6 +71,12 @@ def verify(directory):
 
     branch.write_text(original.replace(INDEPENDENT, "pub fn read() -> u8 { 0 }\n"))
     check("removed earlier query", 2, 0, independent=False)
+    # The reduced request was a full normal hit. Its file still contains the
+    # prior record, so an exact restoration can reuse all three normal replies.
+    branch.write_text(original)
+    check("restored byte-identical query", 3, 0)
+    branch.write_text(original.replace("x: Option", "y: Option").replace("x.unwrap", "y.unwrap"))
+    check("same-span edited binding", 2, 0)
     branch.write_text(original)
     check("restored earlier query", 2, 0)
 

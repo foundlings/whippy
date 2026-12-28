@@ -72,12 +72,7 @@ pub struct View<'a> {
 }
 
 impl View<'_> {
-    pub fn source(
-        self,
-        sema: &Semantics<'_, RootDatabase>,
-        file: &Path,
-        digest: blake3::Hash,
-    ) -> Result<(ra_ap_vfs::FileId, ra_ap_syntax::SourceFile), Gap> {
+    pub(crate) fn file(self, file: &Path) -> Result<ra_ap_vfs::FileId, Gap> {
         if file
             .components()
             .any(|part| !matches!(part, Component::Normal(_)))
@@ -93,6 +88,16 @@ impl View<'_> {
             Some((_, FileExcluded::Yes)) => return Err(Gap::Excluded),
             None => return Err(Gap::Missing),
         };
+        Ok(file)
+    }
+
+    pub fn source(
+        self,
+        sema: &Semantics<'_, RootDatabase>,
+        file: &Path,
+        digest: blake3::Hash,
+    ) -> Result<(ra_ap_vfs::FileId, ra_ap_syntax::SourceFile), Gap> {
+        let file = self.file(file)?;
         crate::trace::step(crate::trace::Step::ModuleLookup, || {
             let mut modules = sema.file_to_module_defs(file);
             let Some(module) = modules.next() else {

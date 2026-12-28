@@ -225,13 +225,12 @@ impl Snapshot {
             }
             let batch = fingerprint
                 .as_ref()
-                .map(|fingerprint| fingerprint.batch(mode, &packages))
+                .map(|fingerprint| fingerprint.batch(self.view(), mode, &packages))
                 .transpose()?;
-            use crate::reuse::Lookup;
+            use crate::reply_cache::Lookup;
             let lookup = match &batch {
                 Some(entry) => match entry.read() {
-                    Ok(Some(answers)) => Lookup::Hit(answers),
-                    Ok(None) => Lookup::Miss,
+                    Ok(lookup) => lookup,
                     Err(error) => {
                         writeln!(std::io::stderr(), "semantic cache read failed {error}")?;
                         Lookup::ReadError
@@ -239,27 +238,31 @@ impl Snapshot {
                 },
                 None => Lookup::Disabled,
             };
-            crate::trace::semantic_batch(mode, &lookup, &packages)?;
-            let answers = if let Lookup::Hit(cached) = lookup {
+            crate::trace::semantic_batch(mode, &lookup, &packages, queries)?;
+            let complete = matches!(lookup, Lookup::Hit(_));
+            lookup.restore(&mut replies);
+            if complete {
                 crate::trace::phase(start, "semantic cache hit");
-                cached
             } else {
                 self.enter(mode);
                 let reach = &*reach.get_or_insert_with(|| self.reach(&shared));
-                let work = packages.into_values().collect::<Vec<_>>();
+                let work = packages
+                    .into_values()
+                    .filter_map(|mut group| {
+                        group.retain(|(index, _)| replies.get(*index).is_some_and(Option::is_none));
+                        (!group.is_empty()).then_some(group)
+                    })
+                    .collect::<Vec<_>>();
                 crate::trace::phase(start, "crate graph and reachability ready");
-                let answers = crate::parallel::answer(self.view(), reach, &work, threads);
+                for (index, reply) in crate::parallel::answer(self.view(), reach, &work, threads) {
+                    if let Some(slot) = replies.get_mut(index) {
+                        *slot = Some(reply);
+                    }
+                }
                 if let Some(entry) = batch
-                    && answers.len() == work.iter().map(Vec::len).sum::<usize>()
-                    && let Err(error) = entry.write(&answers)
+                    && let Err(error) = entry.write(&replies)
                 {
                     writeln!(std::io::stderr(), "semantic cache write failed {error}")?;
-                }
-                answers
-            };
-            for (index, reply) in answers {
-                if let Some(slot) = replies.get_mut(index) {
-                    *slot = Some(reply);
                 }
             }
             crate::trace::phase(start, "queries of one mode answered");

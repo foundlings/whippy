@@ -179,6 +179,19 @@ fn trace<'a>(
     interesting
 }
 
+fn defines_macro(text: &str) -> bool {
+    text.contains("macro_rules") || text.contains("macro ")
+}
+
+fn imports_alias(text: &str) -> bool {
+    text.contains(" as ") && text.contains("use ")
+}
+
+/// These texts can affect expansion decisions even in disconnected crates.
+pub(crate) fn contributes(text: &str) -> bool {
+    defines_macro(text) || imports_alias(text)
+}
+
 impl Reach {
     /// `texts` must include every source that defines or renames a macro.
     pub fn build<'a>(
@@ -190,8 +203,8 @@ impl Reach {
         let mut found = HashMap::new();
         let mut aliases = HashMap::<&str, Vec<&str>>::new();
         for text in texts {
-            let defines = text.contains("macro_rules") || text.contains("macro ");
-            let imports = text.contains(" as ") && text.contains("use ");
+            let defines = defines_macro(text);
+            let imports = imports_alias(text);
             if !defines && !imports {
                 continue;
             }

@@ -1,0 +1,88 @@
+//! Match disk records to the current request. A submission index is only
+//! transport ordering, never part of a semantic question's identity.
+use blake3::Hash;
+use rustc_hash::FxHashMap;
+use whippy_evidence::{Query, Response};
+use crate::{inputs::Inputs, reuse::Batch, view::View};
+
+pub struct Plan {
+    store: Batch,
+    slots: Vec<(usize, Hash)>,
+}
+
+pub enum Lookup {
+    Disabled,
+    Miss,
+    ReadError,
+    Partial(Vec<(usize, Response)>),
+    Hit(Vec<(usize, Response)>),
+}
+
+impl Plan {
+    pub fn new<'a>(
+        store: Batch,
+        view: View<'_>,
+        inputs: &Inputs,
+        group: impl Iterator<Item = (usize, &'a Query)>,
+    ) -> anyhow::Result<Self> {
+        let mut slots = Vec::new();
+        for (index, query) in group {
+            // Preserve the unit, mode, paths, byte positions, digest, targets and
+            // order of the questions. Source-relative offsets cannot be relocated.
+            let mut hash = blake3::Hasher::new_keyed(inputs.key(view, query).as_bytes());
+            serde_json::to_writer(&mut hash, query)?;
+            slots.push((index, hash.finalize()));
+        }
+        Ok(Self { store, slots })
+    }
+
+    pub fn read(&self) -> anyhow::Result<Lookup> {
+        let Some(records) = self.store.read()? else {
+            return Ok(Lookup::Miss);
+        };
+        let mut by_key = FxHashMap::<Hash, Vec<Response>>::default();
+        for (key, answer) in records {
+            by_key.entry(key).or_default().push(answer);
+        }
+        let replies = self
+            .slots
+            .iter()
+            .filter_map(|(index, key)| Some((*index, by_key.get_mut(key)?.pop()?)))
+            .collect::<Vec<_>>();
+        Ok(if replies.is_empty() {
+            Lookup::Miss
+        } else if replies.len() == self.slots.len() {
+            Lookup::Hit(replies)
+        } else {
+            Lookup::Partial(replies)
+        })
+    }
+
+    /// Never replace a complete file with the subset from surviving threads.
+    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<()> {
+        let records = self
+            .slots
+            .iter()
+            .map(|(index, key)| Some((*key, replies.get(*index)?.as_ref()?)))
+            .collect::<Option<Vec<_>>>();
+        if let Some(complete) = records {
+            self.store.write(&complete)?;
+        }
+        Ok(())
+    }
+}
+
+impl Lookup {
+    pub fn restore(self, replies: &mut [Option<Response>]) {
+        match self {
+            Self::Hit(answers) | Self::Partial(answers) => {
+                for (index, response) in answers {
+                    if let Some(slot) = replies.get_mut(index) {
+                        *slot = Some(response);
+                    }
+                }
+            },
+            Self::Disabled | Self::Miss | Self::ReadError => {},
+        }
+    }
+}

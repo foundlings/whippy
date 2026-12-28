@@ -4,7 +4,7 @@ use std::{
     io::{self, Read, Write},
     path::PathBuf,
 };
-use ra_ap_base_db::SourceDatabase;
+use crate::{inputs::Inputs, reply_cache::Plan, view::View};
 use ra_ap_project_model::ProjectWorkspace;
 use whippy_evidence::{Mode, Response, Targets};
 
@@ -15,7 +15,7 @@ pub struct Seed {
     hash: blake3::Hasher,
 }
 
-fn part(hash: &mut blake3::Hasher, value: &[u8]) {
+pub(crate) fn part(hash: &mut blake3::Hasher, value: &[u8]) {
     hash.update(&value.len().to_le_bytes());
     hash.update(value);
 }
@@ -62,16 +62,9 @@ impl Seed {
         let start = std::time::Instant::now();
         part(&mut self.hash, view.root.as_str().as_bytes());
         serde_json::to_writer(&mut self.hash, shared)?;
-        let mut files = view.vfs.iter().collect::<Vec<_>>();
-        files.sort_unstable_by(|a, b| a.1.cmp(b.1));
-        for (id, path) in files {
-            part(&mut self.hash, path.to_string().as_bytes());
-            part(
-                &mut self.hash,
-                view.db.file_text(id).text(view.db).as_bytes(),
-            );
-        }
+        let inputs = Inputs::collect(view, &mut self.hash);
         let fingerprint = Fingerprint {
+            inputs,
             directory: self.directory,
             key: self.hash.finalize(),
         };
@@ -81,38 +74,40 @@ impl Seed {
 }
 
 pub struct Fingerprint {
+    inputs: Inputs,
     directory: PathBuf,
     key: blake3::Hash,
 }
 
 impl Fingerprint {
-    /// Replies carry absolute positions, so moving a query also changes its key.
+    /// The tag checks the entire file. Individual records also validate their inputs.
     pub fn batch(
         &self,
+        view: View<'_>,
         mode: Mode,
         packages: &std::collections::BTreeMap<&str, crate::parallel::Group<'_>>,
-    ) -> anyhow::Result<Batch> {
+    ) -> anyhow::Result<Plan> {
         let name = match mode {
             Mode::Normal => "normal.answers",
             Mode::Test => "test.answers",
         };
         let mut hash = blake3::Hasher::new_keyed(self.key.as_bytes());
         part(&mut hash, name.as_bytes());
-        serde_json::to_writer(&mut hash, packages)?;
-        Ok(Batch {
+        let store = Batch {
             path: self.directory.join(name),
             key: hash.finalize(),
-        })
+        };
+        Plan::new(
+            store,
+            view,
+            &self.inputs,
+            packages.values().flatten().copied(),
+        )
     }
 }
 
-/// A cache refusal always goes back through analysis. Only Hit carries answers.
-pub enum Lookup {
-    Disabled,
-    Miss,
-    ReadError,
-    Hit(Vec<(usize, Response)>),
-}
+type Row<'a> = (blake3::Hash, &'a Response);
+type Records = Vec<(blake3::Hash, Response)>;
 
 pub struct Batch {
     path: PathBuf,
@@ -156,11 +151,7 @@ impl Write for Body<'_> {
     }
 }
 
-fn encode(
-    answers: &[(usize, Response)],
-    bytes: &mut Vec<u8>,
-    limit: usize,
-) -> anyhow::Result<Admission> {
+fn encode(answers: &[Row<'_>], bytes: &mut Vec<u8>, limit: usize) -> anyhow::Result<Admission> {
     match serde_json::to_writer(Body { bytes, limit }, answers) {
         Ok(()) => Ok(Admission::Fits),
         Err(error) if error.io_error_kind() == Some(io::ErrorKind::FileTooLarge) => {
@@ -171,7 +162,7 @@ fn encode(
 }
 
 impl Batch {
-    pub fn read(&self) -> anyhow::Result<Option<Vec<(usize, Response)>>> {
+    pub fn read(&self) -> anyhow::Result<Option<Records>> {
         let file = match fs::File::open(&self.path) {
             Ok(file) => file,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -191,7 +182,7 @@ impl Batch {
         Ok(Some(serde_json::from_slice(body)?))
     }
 
-    pub fn write(&self, answers: &[(usize, Response)]) -> anyhow::Result<()> {
+    pub fn write(&self, answers: &[Row<'_>]) -> anyhow::Result<()> {
         if answers.iter().any(|(_, reply)| {
             matches!(
                 reply,

@@ -2,9 +2,13 @@ use super::{Admission, Batch, LIMIT, encode};
 use std::{fs, io::Write};
 use whippy_evidence::{Answer, Ask, Fact, Provenance, Response, Span, Want};
 
-fn answers(path: String) -> [(usize, Response); 1] {
+fn rows(answers: &[(blake3::Hash, Response)]) -> Vec<super::Row<'_>> {
+    answers.iter().map(|(key, answer)| (*key, answer)).collect()
+}
+
+fn answers(path: String) -> [(blake3::Hash, Response); 1] {
     [(
-        0,
+        blake3::hash(b"input"),
         Response::Facts {
             facts: vec![Fact {
                 ask: Ask {
@@ -32,7 +36,7 @@ fn exact_file_limit_requires_eof() -> anyhow::Result<()> {
     let empty = serde_json::to_vec(&answers(String::new()))?;
     let length = usize::try_from(LIMIT)? - 32 - empty.len();
     let full = answers("x".repeat(length));
-    entry.write(&full)?;
+    entry.write(&rows(&full))?;
     assert_eq!(fs::metadata(&entry.path)?.len(), LIMIT);
     assert_eq!(entry.read()?.as_deref(), Some(full.as_slice()));
     let mut file = fs::OpenOptions::new().append(true).open(&entry.path)?;
@@ -50,13 +54,13 @@ fn bounded_encoding_stops_before_growing_past_budget() -> anyhow::Result<()> {
     let expected = serde_json::to_vec(&small)?;
     let mut exact = Vec::new();
     assert!(matches!(
-        encode(&small, &mut exact, expected.len())?,
+        encode(&rows(&small), &mut exact, expected.len())?,
         Admission::Fits
     ));
     assert_eq!(exact, expected);
     let mut short = Vec::new();
     assert!(matches!(
-        encode(&small, &mut short, expected.len() - 1)?,
+        encode(&rows(&small), &mut short, expected.len() - 1)?,
         Admission::Oversized
     ));
     assert!(short.len() < expected.len() && short.capacity() < expected.len());
@@ -64,7 +68,7 @@ fn bounded_encoding_stops_before_growing_past_budget() -> anyhow::Result<()> {
     let mut bytes = Vec::new();
     let large = answers("x".repeat(1024 * 1024));
     assert!(matches!(
-        encode(&large, &mut bytes, limit)?,
+        encode(&rows(&large), &mut bytes, limit)?,
         Admission::Oversized
     ));
     writeln!(
@@ -82,8 +86,8 @@ fn oversized_write_preserves_previous_entry() -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
     let entry = batch(&dir);
     let small = answers("small".to_owned());
-    entry.write(&small)?;
-    entry.write(&answers("x".repeat(usize::try_from(LIMIT)?)))?;
+    entry.write(&rows(&small))?;
+    entry.write(&rows(&answers("x".repeat(usize::try_from(LIMIT)?))))?;
     assert_eq!(entry.read()?.as_deref(), Some(small.as_slice()));
     Ok(())
 }
@@ -93,9 +97,9 @@ fn transient_gaps_never_replace_valid_answers() -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
     let entry = batch(&dir);
     let valid = answers("valid".to_owned());
-    entry.write(&valid)?;
+    entry.write(&rows(&valid))?;
     for gap in [whippy_evidence::Gap::Changed, whippy_evidence::Gap::Failed] {
-        entry.write(&[(0, Response::Unavailable { gap })])?;
+        entry.write(&[(blake3::hash(b"input"), &Response::Unavailable { gap })])?;
         assert_eq!(entry.read()?.as_deref(), Some(valid.as_slice()));
     }
     Ok(())

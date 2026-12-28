@@ -7,7 +7,8 @@ Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan st
 Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.
 
 - [x] [Measure served edits](measurements.md#served-edits) against cache-free references with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`.
-- [ ] Follow the [incremental analysis plan](incremental.md) in Qew 0470dj4c6. Verify independent branches, then measure database reuse across successive scans. Treat test and proof impact separately.
+- [x] Verify independent branch reuse, transitive dependencies, request reordering and cache damage with `python3 scripts/check-query-reuse.py` and `python3 scripts/check-mode-cache.py`.
+- [ ] Follow the [incremental analysis plan](incremental.md) in Qew 0470dj4c6. Measure database reuse across successive scans. Treat test and proof impact separately.
 - [x] Verify mixed generic and elided reference inputs in both callback orders with `python3 scripts/check-profile-forwarding.py`.
 - [x] Check Clippy forwarding warnings for concrete Deref wrappers and LazyCell callbacks with `python3 scripts/check-profile-forwarding.py`. Keep behavior-changing edits out of the output.
 - [x] Compare numeric closure result heuristics and cached profiles with `python3 scripts/check-numeric-fallback.py`.

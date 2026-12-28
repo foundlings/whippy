@@ -61,6 +61,8 @@ def check_requests(root):
             if counts != ((1, hits) if store else (0, 0)):
                 failures.append((label, counts, hits))
             replies.append([json.loads(line) for line in run.stdout.splitlines()])
+        if hits == 2 and batches() != before:
+            raise ValueError((label, "full hits must preserve both files"))
         if changed is not None:
             after = batches()
             modes = {"normal", "test"}
@@ -86,7 +88,9 @@ def check_requests(root):
     for label, query in (("test", test), ("normal", normal)):
         query["asks"].append(dict(query["asks"][1], want="type"))
         replay(label, 1, normal, test)
-    replay("reordered", 0, test, normal)
+    # Transport positions may change. The stored queries and their answers must
+    # stay byte-identical, and the next loop checks each reply in its new slot.
+    replay("reordered", 2, test, normal)
     test["targets"]["names"].append("extra_target")
     replay("shared reach", 0, test, normal)
     normal["targets"]["names"].append("extra_target")

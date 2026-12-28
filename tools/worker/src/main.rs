@@ -52,6 +52,8 @@ mod iterator_identity;
 mod subgraph;
 mod snapshot;
 mod reuse;
+mod inputs;
+mod reply_cache;
 use std::{
     io::{self, BufRead, Write},
     path::Path,
