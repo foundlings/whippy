@@ -7,7 +7,7 @@ use ra_ap_syntax::{
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
-static LINT: Lint<'static> = Lint {
+pub static LINT: Lint<'static> = Lint {
     name: "clippy::needless_lifetimes",
     groups: &["clippy::all", "clippy::complexity", "clippy::default"],
     default: Level::Warn,
@@ -216,8 +216,75 @@ fn output_references(ty: &ast::Type) -> Vec<SyntaxToken> {
         .collect()
 }
 
+pub enum Elision {
+    Direct(Candidate),
+    Object(Object),
+}
+
+pub struct Object {
+    pub range: ra_ap_syntax::TextRange,
+    path: ra_ap_syntax::TextRange,
+}
+
+impl Object {
+    #[must_use]
+    pub fn question(&self) -> whippy_evidence::Ask {
+        whippy_evidence::Ask {
+            span: whippy_evidence::Span {
+                start: self.path.start().into(),
+                end: self.path.end().into(),
+            },
+            want: whippy_evidence::Want::LifetimeFreeTrait,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &whippy_evidence::Facts) -> Option<Candidate> {
+        let ask = self.question();
+        facts
+            .holds(ask.span, ask.want)
+            .then(|| candidate(self.range))
+    }
+}
+
+fn object_path(function: &ast::Fn) -> Option<ast::Path> {
+    let params = function.param_list()?;
+    let mut inputs = params.params();
+    let ast::Type::RefType(reference) = inputs.next()?.ty()? else {
+        return None;
+    };
+    if params.self_param().is_some() || inputs.next().is_some() {
+        return None;
+    }
+    let ast::Type::DynTraitType(object) = reference.ty()? else {
+        return None;
+    };
+    let mut bounds = object.type_bound_list()?.bounds();
+    let bound = bounds.next()?;
+    let ast::Type::PathType(ty) = bound.ty()? else {
+        return None;
+    };
+    if bounds.next().is_some()
+        || bound.for_binder().is_some()
+        || ty.syntax().descendants().any(|node| {
+            ast::GenericArgList::can_cast(node.kind()) || ast::ParamList::can_cast(node.kind())
+        })
+    {
+        return None;
+    }
+    ty.path()
+}
+
+fn candidate(range: ra_ap_syntax::TextRange) -> Candidate {
+    Candidate {
+        lint: &LINT,
+        range,
+        message: "explicit lifetimes could be elided",
+    }
+}
+
 #[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+pub fn check(node: &SyntaxNode) -> Option<Elision> {
     let function = ast::Fn::cast(node.clone())?;
     let generics = function.generic_param_list()?;
     if function.abi().is_some()
@@ -279,16 +346,19 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
             .iter()
             .filter(|reference| reference.text() == name)
             .count();
-        if output_count > 0 && (inputs.direct.len() != 1 || inputs.opaque) {
+        if output_count > 0 && inputs.direct.len() != 1 {
             return false;
         }
         occurrences.get(name) == Some(&output_count.saturating_add(2))
     })?;
-    Some(Candidate {
-        lint: &LINT,
-        range: first.text_range(),
-        message: "explicit lifetimes could be elided",
-    })
+    let range = first.text_range();
+    if inputs.opaque && output.iter().any(|token| token.text() == first.text()) {
+        return Some(Elision::Object(Object {
+            range,
+            path: object_path(&function)?.syntax().text_range(),
+        }));
+    }
+    Some(Elision::Direct(candidate(range)))
 }
 
 #[cfg(test)]

@@ -91,6 +91,7 @@ pub enum Want {
     SameArms,
     Wildcard,
     MissingFields,
+    LifetimeFreeTrait,
     CompleteUpdate,
     /// Whether this operator resolved to a trait method.
     Operator,

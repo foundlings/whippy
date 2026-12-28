@@ -330,6 +330,14 @@ impl<'a> Active<'a> {
                     .map(whippy_resolved_rules::indexing_slicing::Access::ask),
             )
             .chain(
+                file.object_lifetimes
+                    .iter()
+                    .filter(|site| {
+                        self.enabled(site.range, &whippy_syntax_rules::needless_lifetimes::LINT)
+                    })
+                    .map(whippy_syntax_rules::needless_lifetimes::Object::question),
+            )
+            .chain(
                 file.updates
                     .iter()
                     .filter(|site| {

@@ -101,6 +101,24 @@ pub fn must_use(
     Ok(Answer::Holds(marked_type(sema, &info.adjusted())))
 }
 
+pub fn lifetime_free_trait(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let path = node::<ast::Path>(source, span).ok_or(Reason::NoNode)?;
+    let PathResolution::Def(ModuleDef::Trait(item)) =
+        sema.resolve_path(&path).ok_or(Reason::Unresolved)?
+    else {
+        return Ok(Answer::Holds(false));
+    };
+    Ok(Answer::Holds(
+        ra_ap_hir::GenericDef::Trait(item)
+            .lifetime_params(sema.db)
+            .is_empty(),
+    ))
+}
+
 fn called_function(
     sema: &Semantics<'_, RootDatabase>,
     call: &ast::CallExpr,
