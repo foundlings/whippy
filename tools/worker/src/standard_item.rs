@@ -36,11 +36,32 @@ pub fn of(
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("convert::identity")
         ),
-        StandardItem::OptionIsSome | StandardItem::OptionUnwrap => {
-            let name_to_match = if expected == StandardItem::OptionIsSome {
-                "is_some"
-            } else {
-                "unwrap"
+        StandardItem::OptionIsSome
+        | StandardItem::OptionIsNone
+        | StandardItem::OptionMap
+        | StandardItem::OptionMapOr
+        | StandardItem::OptionAndThen
+        | StandardItem::OptionUnwrap
+        | StandardItem::OptionUnwrapUnchecked
+        | StandardItem::ResultIsOk
+        | StandardItem::ResultIsErr
+        | StandardItem::ResultUnwrap
+        | StandardItem::ResultUnwrapErr
+        | StandardItem::ResultUnwrapUnchecked => {
+            let (expected_path, name_to_match) = match expected {
+                StandardItem::OptionIsSome => ("option::Option", "is_some"),
+                StandardItem::OptionIsNone => ("option::Option", "is_none"),
+                StandardItem::OptionMap => ("option::Option", "map"),
+                StandardItem::OptionMapOr => ("option::Option", "map_or"),
+                StandardItem::OptionAndThen => ("option::Option", "and_then"),
+                StandardItem::OptionUnwrap => ("option::Option", "unwrap"),
+                StandardItem::OptionUnwrapUnchecked => ("option::Option", "unwrap_unchecked"),
+                StandardItem::ResultIsOk => ("result::Result", "is_ok"),
+                StandardItem::ResultIsErr => ("result::Result", "is_err"),
+                StandardItem::ResultUnwrap => ("result::Result", "unwrap"),
+                StandardItem::ResultUnwrapErr => ("result::Result", "unwrap_err"),
+                StandardItem::ResultUnwrapUnchecked => ("result::Result", "unwrap_unchecked"),
+                _ => return Ok(Answer::Holds(false)),
             };
             let Some(ModuleDef::Function(function)) = resolved else {
                 return Ok(Answer::Holds(false));
@@ -48,7 +69,7 @@ pub fn of(
             matches!(
                 definition::function_definition(sema.db, function),
                 Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name }
-                    if path == "option::Option" && name == name_to_match
+                    if path == expected_path && name == name_to_match
             )
         },
         StandardItem::OptionSome

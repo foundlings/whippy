@@ -1,0 +1,73 @@
+//! Replace a direct zero fallback match with `Option::unwrap_or_default`.
+use crate::{maybe_flow_support as support, pattern_sites::holds};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_levels::{Level, Lint};
+
+pub static LINT: Lint<'static> = Lint {
+    name: "clippy::manual_unwrap_or_default",
+    groups: &["clippy::default", "clippy::suspicious"],
+    default: Level::Warn,
+};
+
+pub struct Site {
+    pub range: TextRange,
+    some: Ask,
+    none: Ask,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let matching = ast::MatchExpr::cast(node.clone())?;
+        let (first, second) = support::two_arms(&matching)?;
+        let first_pattern = first.pat()?;
+        let second_pattern = second.pat()?;
+        let first_body = support::plain_expr(first.expr()?)?;
+        let second_body = support::plain_expr(second.expr()?)?;
+        let (some_pattern, some_body, none_pattern, none_body) =
+            if support::is_variant_name(&first_pattern, "Some")
+                && support::is_variant_name(&second_pattern, "None")
+            {
+                (first_pattern, first_body, second_pattern, second_body)
+            } else if support::is_variant_name(&second_pattern, "Some")
+                && support::is_variant_name(&first_pattern, "None")
+            {
+                (second_pattern, second_body, first_pattern, first_body)
+            } else {
+                return None;
+            };
+        let (name, some) = support::unwrapped_binding(&some_pattern, "Some")?;
+        if !support::same_written_name(&some_body, &name)
+            || !support::integer_zero(&none_body)
+        {
+            return None;
+        }
+        Some(Self {
+            range: support::match_range(&matching)?,
+            some,
+            none: support::variant(&none_pattern, StandardVariant::OptionNone),
+        })
+    }
+
+    pub fn questions(&self) -> impl Iterator<Item = Ask> {
+        [self.some, self.none].into_iter()
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        if !self.questions().all(|ask| holds(facts, ask)) {
+            return None;
+        }
+        Some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "this pattern can be simplified with `Option::unwrap_or_default`",
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/manual_unwrap_or_default.rs"]
+mod tests;
