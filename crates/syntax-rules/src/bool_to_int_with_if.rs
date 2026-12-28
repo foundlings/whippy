@@ -1,5 +1,5 @@
 //! Direct literal one and zero results encode a boolean as an integer.
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -65,42 +65,6 @@ fn bit(block: &ast::BlockExpr) -> Option<Bit> {
     }
 }
 
-fn in_constant_context(node: &SyntaxNode) -> bool {
-    for parent in node.ancestors().skip(1) {
-        if matches!(
-            parent.kind(),
-            SyntaxKind::CONST
-                | SyntaxKind::STATIC
-                | SyntaxKind::CONST_ARG
-                | SyntaxKind::ARRAY_TYPE
-                | SyntaxKind::VARIANT
-        ) || ast::BlockExpr::cast(parent.clone())
-            .is_some_and(|block| block.const_token().is_some())
-        {
-            return true;
-        }
-        if let Some(function) = ast::Fn::cast(parent.clone()) {
-            return function.const_token().is_some();
-        }
-        if let Some(closure) = ast::ClosureExpr::cast(parent.clone()) {
-            return closure.const_token().is_some();
-        }
-        if let Some(array) = ast::ArrayExpr::cast(parent)
-            && let ast::ArrayExprKind::Repeat {
-                repeat: Some(count),
-                ..
-            } = array.kind()
-            && count
-                .syntax()
-                .text_range()
-                .contains_range(node.text_range())
-        {
-            return true;
-        }
-    }
-    false
-}
-
 #[must_use]
 pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
     let ast::ElseBranch::Block(alternative) = branch.else_branch()? else {
@@ -108,7 +72,7 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
     };
     if bit(&branch.then_branch()?)? == bit(&alternative)?
         || super::binds_pattern(branch)
-        || in_constant_context(branch.syntax())
+        || crate::constant_context::contains(branch.syntax())
     {
         return None;
     }

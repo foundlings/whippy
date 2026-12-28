@@ -1,0 +1,58 @@
+//! Lower written pointer sites during the file walk and apply scope precedence.
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Facts, PointerCheck, Want};
+use whippy_resolved_rules::pointer_site::Site;
+use whippy_resolved_rules::{
+    cast_slice_from_raw_parts, cmp_null, crosspointer_transmute, ptr_eq, ptr_offset_with_cast,
+    size_of_in_element_count, size_of_ref, zst_offset,
+};
+use whippy_syntax_rules::{msrv, zero_ptr};
+
+pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>, syntax: &mut Vec<Candidate>) {
+    let kind = node.kind();
+    if ast::BinExpr::can_cast(kind) {
+        sites.extend(cmp_null::lower(node));
+        sites.extend(ptr_eq::lower(node));
+    } else if ast::CastExpr::can_cast(kind) {
+        syntax.extend(zero_ptr::check(node));
+        if let Some(site) = cast_slice_from_raw_parts::explicit(node)
+            && msrv::supports_at(node, (1, 42))
+        {
+            sites.push(site);
+        }
+    } else if ast::MethodCallExpr::can_cast(kind) {
+        if let Some(site) = ptr_offset_with_cast::lower(node)
+            && msrv::supports_at(node, (1, 26))
+        {
+            sites.push(site);
+        }
+        sites.extend(zst_offset::lower(node));
+        sites.extend(size_of_in_element_count::lower(node));
+    } else if ast::CallExpr::can_cast(kind) {
+        sites.extend(cast_slice_from_raw_parts::implicit(node));
+        sites.extend(size_of_in_element_count::lower(node));
+        sites.extend(size_of_ref::lower(node));
+        sites.extend(crosspointer_transmute::lower(node));
+    }
+}
+
+pub(crate) fn finding(
+    site: Site,
+    active: &crate::source_policy::Active<'_>,
+    facts: &Facts,
+) -> Option<Candidate> {
+    if !active.enabled(site.range, site.lint) {
+        return None;
+    }
+    if site.lint.name == ptr_eq::LINT.name
+        && active.enabled(site.range, &cmp_null::LINT)
+        && facts.holds(
+            site.question().span,
+            Want::PointerCheck(PointerCheck::NullComparison),
+        )
+    {
+        return None;
+    }
+    site.finding(facts)
+}

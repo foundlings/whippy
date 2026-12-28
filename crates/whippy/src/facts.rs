@@ -7,6 +7,7 @@ use crate::diagnostic::Position;
 
 pub struct File {
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
+    pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
@@ -92,6 +93,7 @@ impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
+        let mut pointers = Vec::new();
         let mut lossless_casts = Vec::new();
         let mut remainders = Vec::new();
         let mut adjusted_comparisons = Vec::new();
@@ -217,6 +219,7 @@ impl Extract for File {
                             booleans.push(site);
                         }
                     }
+                    crate::pointers::collect(node, &mut pointers, &mut candidates);
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     let kind = node.kind();
                     if ast::BinExpr::can_cast(kind) {
@@ -612,6 +615,7 @@ impl Extract for File {
         Self {
             unreferenced: functions.finish(&words),
             booleans,
+            pointers,
             lossless_casts,
             remainders,
             adjusted_comparisons,

@@ -151,6 +151,21 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+    PointerCheck(PointerCheck),
+}
+
+/// A narrow semantic decision about a directly written pointer or size operation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum PointerCheck {
+    NullComparison,
+    PointerEquality,
+    OffsetCast,
+    ZeroSizedOffset,
+    RawSliceCast,
+    ReferenceSize,
+    ByteCount,
+    PointeeTransmute,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

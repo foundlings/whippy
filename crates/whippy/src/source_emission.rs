@@ -760,7 +760,8 @@ fn resolved_candidates(
             .expansion(invocation.ask(true).span)
             .is_some_and(|expansion| !expansion.unexpanded.is_empty())
     });
-    file.requests
+    let mut candidates = file
+        .requests
         .iter()
         .filter_map(|request| request.check(facts, settings, target))
         .chain(
@@ -1066,5 +1067,12 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|site| site.check(facts)),
         )
-        .collect()
+        .collect::<Vec<_>>();
+    candidates.extend(
+        file.pointers
+            .iter()
+            .copied()
+            .filter_map(|site| crate::pointers::finding(site, item, facts)),
+    );
+    candidates
 }

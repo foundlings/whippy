@@ -94,6 +94,7 @@ pub fn answer(
                 .ok_or(Reason::NoNode)
                 .and_then(|attr| crate::derives::resolve(sema, &attr, context.listed)),
         },
+        Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false),
         Want::Boolean => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;

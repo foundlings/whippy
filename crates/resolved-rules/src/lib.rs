@@ -6,6 +6,15 @@ use ra_ap_syntax::{
 use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
+pub mod crosspointer_transmute;
+pub mod size_of_in_element_count;
+pub mod size_of_ref;
+pub mod cast_slice_from_raw_parts;
+pub mod zst_offset;
+pub mod ptr_offset_with_cast;
+pub mod ptr_eq;
+pub mod pointer_site;
+pub mod cmp_null;
 pub mod cast_enum_truncation;
 pub mod approx_constant;
 pub mod excessive_precision;

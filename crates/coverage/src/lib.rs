@@ -191,6 +191,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_slice_from_raw_parts",
+        status: Status::Partial {
+            gap: "Resolved slice constructors in written casts and direct coercions. Renamed functions, package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::char_lit_as_u8",
         status: Status::Partial {
             gap: "Written character literal casts with resolved u8 results. Generated casts, unresolved types and fixes are unchecked",
@@ -203,6 +209,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cmp_null",
+        status: Status::Partial {
+            gap: "Written equality with one resolved standard null constructor. Expanded comparisons and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_else_if",
         status: Status::Partial {
             gap: "Direct else blocks whose sole expression is a nested if, including grouping; symmetric nested decisions, leading comments and inner attributes are excluded. Macro expansion and fixes are unchecked",
@@ -212,6 +224,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::collapsible_if",
         status: Status::Partial {
             gap: "Source only; macro arguments and definitions are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::crosspointer_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",
         },
     },
     Lint {
@@ -863,6 +881,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ptr_eq",
+        status: Status::Partial {
+            gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ptr_offset_with_cast",
+        status: Status::Partial {
+            gap: "Written raw-pointer method calls with a resolved usize operand and local MSRV. Package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::pub_use",
         status: Status::Partial {
             gap: "Written unrestricted public use statements, including groups, globs and aliases. Generated re-exports and fixes are unchecked",
@@ -986,6 +1016,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_element_loop",
         status: Status::Partial {
             gap: "Nonempty written loops over explicitly listed singleton arrays, references to them or direct iterator methods. Complex loop control flow, generated singleton collections and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::size_of_in_element_count",
+        status: Status::Partial {
+            gap: "Written pointer and slice calls with resolved types and multiplicative size factors. Renamed functions, deeply nested factors, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::size_of_ref",
+        status: Status::Partial {
+            gap: "Written calls with resolved argument types. Renamed functions, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -1130,6 +1172,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::zero_prefixed_literal",
         status: Status::Partial {
             gap: "Written nonzero decimal integers with leading zeroes. Expanded tokens and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zero_ptr",
+        status: Status::Partial {
+            gap: "Integer zero literals cast to a written raw pointer, with direct local MSRV overrides. Package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zst_offset",
+        status: Status::Partial {
+            gap: "Written raw-pointer and NonNull calls with known pointee layout. Generic layouts, macros and fixes remain unchecked",
         },
     },
 ];
