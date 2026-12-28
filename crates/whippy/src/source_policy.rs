@@ -29,6 +29,7 @@ pub(crate) struct Active<'a> {
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
     pub(crate) has_child_modules: bool,
+    pub(crate) child_units: crate::unit_constructors::Children<'a>,
     pub(crate) profile: crate::profile::Profile,
 }
 
@@ -248,6 +249,9 @@ pub fn check(
                     .get_mut(&parent.index())
                     .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?;
                 parent.has_child_modules = true;
+                parent
+                    .child_units
+                    .attach(range, &source.facts.unit_calls.exports);
                 (
                     parent.context.child(range),
                     parent.written_context.child(range),
@@ -281,6 +285,7 @@ pub fn check(
                 applied_attributes: configured.applied_attributes,
                 checked: checked(source, selection, &grown, package),
                 has_child_modules: false,
+                child_units: crate::unit_constructors::Children::default(),
                 profile: check.profile,
             },
         );
