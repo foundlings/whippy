@@ -83,6 +83,18 @@ EDITED = SOURCE.replace("mem::replace(value, Some(3))", "value.replace(3)").repl
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    guard_source = r'''#![allow(dead_code)]
+#![warn(clippy::replace_box)]
+fn writes(mut values: Box<u8>, mut text: Box<str>) {
+    *values = Default::default();
+    *values = u8::default();
+    text = Default::default();
+}
+fn main() {}
+'''
+    guard_names = ['clippy::replace_box']
+    guard_driver = driver(folder, guard_source, guard_names)
+    check(root, guard_source, guard_names, guard_driver)
     companions = Counter()
     original_result = driver(folder, SOURCE, NAMES, paired_primary=("clippy::uninit_vec", companions))
     print("uninit_vec companion starts", sorted(companions.items()))
