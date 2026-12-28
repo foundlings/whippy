@@ -60,6 +60,21 @@ fn denied(value: &mut String) { let _ = mem::replace(value, String::default()); 
 fn unavailable(s: &mut String) { let _ = mem::replace(s, String::default()); }
 fn discarded(s: &mut String) { mem::replace(s, String::default()); }
 fn consumed(s: &mut String) { let _ = mem::replace(s, String::default()); }
+struct MaybeUninitCounter(u8);
+struct Partial { ignored: MaybeUninit<u8>, required: u8 }
+struct Raw(MaybeUninit<u8>);
+type Alias = Raw;
+fn elements(n: usize) {
+    let mut counters: Vec<MaybeUninitCounter> = Vec::with_capacity(n);
+    unsafe { counters.set_len(n); }
+    let mut partial: Vec<Partial> = Vec::with_capacity(n);
+    unsafe { partial.set_len(n); }
+    let mut raw: Vec<Alias> = Vec::with_capacity(n);
+    unsafe { raw.set_len(n); }
+    let _: MaybeUninitCounter = unsafe { MaybeUninit::uninit().assume_init() };
+    let _: Partial = unsafe { MaybeUninit::uninit().assume_init() };
+    let _: Alias = unsafe { MaybeUninit::uninit().assume_init() };
+}
 fn main() {}
 '''
 EDITED = SOURCE.replace("mem::replace(value, Some(3))", "value.replace(3)").replace(
