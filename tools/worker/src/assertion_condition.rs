@@ -26,22 +26,25 @@ pub(crate) fn method(
 
 fn written_predicate(call: &ast::MacroCall) -> Option<SyntaxToken> {
     let tree = call.token_tree()?;
-    let start = tree.syntax().first_token()?.text_range().end();
-    let delimiter = tree.syntax().last_token()?;
-    let last = tree
+    // The expression parser measures positions from its first token.
+    // Keep trivia outside the slice so the mapped name lands on the caller's token.
+    let delimiter = tree.syntax().last_token()?.text_range().start();
+    let mut parts = tree
         .syntax()
         .children_with_tokens()
-        .filter(|element| {
-            element.text_range().end() <= delimiter.text_range().start()
-                && !element
-                    .as_token()
-                    .is_some_and(|token| token.kind().is_trivia())
-        })
-        .last()?;
-    let end = match last.as_token() {
-        Some(token) if token.text() == "," => token.text_range().start(),
-        _ => delimiter.text_range().start(),
-    };
+        .skip(1)
+        .filter(|part| !part.kind().is_trivia() && part.text_range().end() <= delimiter);
+    let first = parts.next()?;
+    let start = first.text_range().start();
+    let mut last = first;
+    let mut end = start;
+    for part in parts {
+        end = last.text_range().end();
+        last = part;
+    }
+    if !last.as_token().is_some_and(|token| token.text() == ",") {
+        end = last.text_range().end();
+    }
     let offset = tree.syntax().text_range().start();
     let input = tree
         .syntax()

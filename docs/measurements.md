@@ -122,7 +122,7 @@ Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned
 
 ## Boolean predicates
 
-Run `python3 scripts/check-boolean-predicates.py`. The pinned driver and Whippy agree on 14 original and 10 edited sites, including the lint level and primary start. The control checks direct assertions, receiver identity, an ordered comparison, minimum versions, quiet overloads and served reversal.
+Run `python3 scripts/check-boolean-predicates.py`. The pinned driver and Whippy are compared on 18 original and 14 edited sites, including the lint level and primary start after leading whitespace or comments. The control checks direct assertions, receiver identity, an ordered comparison, minimum versions, quiet overloads and served reversal.
 
 ## Checking the expanded rules
 
