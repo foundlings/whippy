@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasArgList;
 use crate::{ask, code_range, container_type};
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
