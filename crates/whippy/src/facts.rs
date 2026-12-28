@@ -313,6 +313,12 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::unused_labels::check(node));
                     candidates.extend(whippy_syntax_rules::unused_doc_comments::check(node));
                     candidates.extend(whippy_syntax_rules::path_statements::check(node));
+                    candidates.extend(whippy_syntax_rules::op_ref::check(node));
+                    candidates.extend(whippy_syntax_rules::ptr_arg::check(node));
+                    candidates.extend(whippy_syntax_rules::unnecessary_mut_passed::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_borrows_for_generic_args::check(node));
+                    candidates.extend(whippy_syntax_rules::owned_cow::check(node));
+                    candidates.extend(whippy_syntax_rules::boxed_local::check(node));
                     for site in [
                         whippy_syntax_rules::bool_comparison::lower(node),
                         whippy_syntax_rules::double_comparisons::lower(node),
