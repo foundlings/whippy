@@ -7,6 +7,8 @@ use crate::diagnostic::Position;
 
 pub struct File {
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
+    pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
+    pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
@@ -60,6 +62,8 @@ impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut lossless_casts = Vec::new();
+        let mut remainders = Vec::new();
+        let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
@@ -129,6 +133,31 @@ impl Extract for File {
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
+                    match node.kind() {
+                        ra_ap_syntax::SyntaxKind::BIN_EXPR => {
+                            remainders.extend(
+                                whippy_resolved_rules::modulo_one::Remainder::lower(node),
+                            );
+                            adjusted_comparisons.extend(
+                                whippy_resolved_rules::int_plus_one::Comparison::lower(node),
+                            );
+                            candidates.extend(
+                                whippy_syntax_rules::decimal_bitwise_operands::check(node),
+                            );
+                            candidates.extend(whippy_syntax_rules::precedence::check(node));
+                            candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
+                            candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));
+                        },
+                        ra_ap_syntax::SyntaxKind::METHOD_CALL_EXPR => {
+                            candidates.extend(whippy_syntax_rules::precedence::check(node));
+                        },
+                        ra_ap_syntax::SyntaxKind::RANGE_EXPR => {
+                            candidates.extend(
+                                whippy_syntax_rules::needless_parens_on_range_literals::check(node),
+                            );
+                        },
+                        _ => {},
+                    }
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,
                     ));
@@ -235,6 +264,8 @@ impl Extract for File {
         Self {
             unreferenced: functions.finish(&words),
             lossless_casts,
+            remainders,
+            adjusted_comparisons,
             divisions,
             error_mappings,
             division_assertions,

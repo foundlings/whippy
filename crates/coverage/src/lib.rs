@@ -131,6 +131,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::decimal_bitwise_operands",
+        status: Status::Partial {
+            gap: "Written decimal integer masks in bitwise and compound assignment operands, including parentheses, blocks, casts, borrows and unary operators. Expanded masks and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::default_numeric_fallback",
         status: Status::Partial {
             gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments to free functions and methods with ordinary receivers. Includes discarded single-field generic struct and qualified enum constructors, inferred literal results of unused synchronous closures and integer literal matches ending in a wildcard. The Clippy profile also checks unsuffixed i32 and f64 results of direct synchronous closures in unannotated bindings with explicit outputs or later constraints. Flat standard vec lists of unsuffixed integer or float literals are checked in isolated unused untyped bindings. Other inference origins, other patterns, generated literals, other macro inputs, and custom targets remain unchecked",
@@ -203,6 +209,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::int_plus_one",
+        status: Status::Partial {
+            gap: "Written non-strict comparisons with a literal unit step on primitive integers. Overloaded operators, grouped steps, constant expressions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::integer_division",
         status: Status::Partial {
             gap: "Direct written division for primitive integers and standard NonZero divisors, including explicitly dereferenced integers. Includes primitive integer divisions written in core debug_assert_eq arguments. Assignments, other macro contexts, generated operators and custom overloads are unchecked",
@@ -251,6 +263,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::modulo_one",
+        status: Status::Partial {
+            gap: "Primitive integer remainder with a literal one, an unsigned constant one or a signed constant negative one. Casts, bitwise complement, unresolved constants, borrowed divisors, overloaded operators, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::self_named_module_files",
         status: Status::Partial {
             gap: "Conventional external .rs files with child modules in selected Cargo targets, including test targets. Roots, explicit path override files, inline modules, mod.rs, leaves and generated sources are excluded",
@@ -275,6 +293,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_parens_on_range_literals",
+        status: Status::Partial {
+            gap: "Parenthesized written range expression literals, excluding unsuffixed float starts and unary negation. Expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_pass_by_value",
         status: Status::Partial {
             gap: "Parameters of free functions and inherent methods bound by a plain name, including direct shared borrows in single-argument standard dbg! calls. Named and impl Trait inputs check reference implementations for plain inline bounds or one primitive or unit argument with an optional lifetime. Standard Borrow and RangeBounds are exempt. Dependent arguments, separate where bounds and patterns remain incomplete",
@@ -290,6 +314,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::panic",
         status: Status::Partial {
             gap: "Direct panic macros and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::precedence",
+        status: Status::Partial {
+            gap: "Written arithmetic operands of bitwise and shift expressions and method calls on unparenthesized closures with explicit return syntax. Expanded expressions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::precedence_bits",
+        status: Status::Partial {
+            gap: "Written unparenthesized shift operands of bitwise expressions. Expanded operators and fixes are unchecked",
         },
     },
     Lint {
@@ -344,6 +380,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
             gap: "Final unguarded catch-alls over resolved enums, excluding doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::zero_divided_by_zero",
+        status: Status::Partial {
+            gap: "Written f32 and f64 zero literal divisions, including parentheses. Inferred rounding of nonzero spellings, compound constants, expansions and fixes are unchecked",
         },
     },
 ];

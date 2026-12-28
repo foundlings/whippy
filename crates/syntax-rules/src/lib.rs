@@ -30,6 +30,11 @@ pub mod dead_code;
 pub mod unused_imports;
 pub mod unused_variables;
 pub mod unexpected_cfgs;
+pub mod decimal_bitwise_operands;
+pub mod needless_parens_on_range_literals;
+pub mod precedence;
+pub mod precedence_bits;
+pub mod zero_divided_by_zero;
 
 fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
     let mut tokens = node

@@ -31,6 +31,8 @@ pub mod ineffective_bit_mask;
 pub mod indexing_slicing;
 pub mod out_of_bounds_indexing;
 pub mod integer_division;
+pub mod int_plus_one;
+pub mod modulo_one;
 pub mod string_slice;
 pub mod large_enum_variant;
 pub mod let_underscore_must_use;

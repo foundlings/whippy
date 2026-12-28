@@ -657,6 +657,16 @@ fn resolved_candidates(
                         .flatten()
                 })
         }))
+        .chain(file.remainders.iter().filter_map(|site| {
+            item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
+                .then(|| site.check(facts))
+                .flatten()
+        }))
+        .chain(file.adjusted_comparisons.iter().filter_map(|site| {
+            item.enabled(site.range, &whippy_resolved_rules::int_plus_one::LINT)
+                .then(|| site.check(facts))
+                .flatten()
+        }))
         .chain(file.divisions.iter().filter_map(|division| {
             item.enabled(
                 division.range,

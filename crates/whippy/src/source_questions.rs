@@ -431,6 +431,23 @@ impl<'a> Active<'a> {
             )
             .chain(casts)
             .chain(divisions)
+            .chain(
+                file.remainders
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
+                    })
+                    .flat_map(|site| site.asks()),
+            )
+            .chain(
+                file.adjusted_comparisons
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(site.range, &whippy_resolved_rules::int_plus_one::LINT)
+                    })
+                    .flat_map(|site| site.asks()),
+            )
             .chain(sign_loss)
             .chain(enum_casts)
             .chain(error_mappings)
