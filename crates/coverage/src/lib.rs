@@ -455,6 +455,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::eager_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::else_if_without_else",
         status: Status::Partial {
             gap: "Direct final else-if branches without a terminating else. Generated chains and fixes are unchecked",
@@ -1022,6 +1028,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::missing_safety_doc",
         status: Status::Partial {
             gap: "Written unsafe traits and fields, plus exported unsafe functions and trait or inherent methods. Nondefault private-item settings, generated items and complex Markdown or conditional docs are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_transmute_annotations",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
         },
     },
     Lint {
@@ -1817,6 +1829,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::transmute_int_to_bool",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmute_int_to_non_zero",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::trim_split_whitespace",
         status: Status::Partial {
             gap: "Written standard trim, trim_start or trim_end directly before split_whitespace, including resolved dereference receivers. Generated chains and fixes are unchecked",
@@ -1943,6 +1967,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unsound_collection_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unused_enumerate_index",
         status: Status::Partial {
             gap: "Standard enumerate consumed by loops and selected iterator methods, directly or through an immutable local initializer. Other bindings, generated code and fixes are unchecked",
@@ -2000,6 +2030,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::useless_format",
         status: Status::Partial {
             gap: "Written standard format calls without placeholders or with one plain string argument or capture. Generated calls, computed format strings and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_transmute",
+        status: Status::Partial {
+            gap: "Resolved standard transmute between equal types or from references to raw pointers. Skips types with possible erased lifetimes. Complex projections, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -2066,6 +2102,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::wrong_self_convention",
         status: Status::Partial {
             gap: "Written shorthand receivers on non-exported inherent methods and trait declarations. Effective re-exports, explicit receivers, Copy resolution and non-default configuration remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::wrong_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
         },
     },
     Lint {
