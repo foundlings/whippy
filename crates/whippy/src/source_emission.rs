@@ -1271,6 +1271,13 @@ fn resolved_candidates(
     );
     candidates.extend(file.operators.iter().flat_map(|site| site.check(facts)));
     candidates.extend(crate::iterator_steps::candidates(item, facts));
+    candidates.extend(file.if_let_mutex.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::if_let_mutex::LINT)).filter_map(|site| site.check(facts)));
+    candidates.extend(file.let_underscore_lock.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::let_underscore_lock::LINT)).filter_map(|site| site.check(facts)));
+    candidates.extend(file.await_holding_lock.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::await_holding_lock::LINT)).filter_map(|site| site.check(facts)));
+    candidates.extend(file.await_holding_refcell_ref.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::await_holding_refcell_ref::LINT)).filter_map(|site| site.check(facts)));
+    candidates.extend(file.arc_with_non_send_sync.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::arc_with_non_send_sync::LINT)).filter_map(|site| site.check(facts)));
+    candidates.extend(file.readonly_write_lock.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::readonly_write_lock::LINT)).filter_map(|site| site.check(facts)));
+    candidates.extend(file.mut_mutex_lock.iter().filter(|site| item.enabled(site.range, &whippy_resolved_rules::mut_mutex_lock::LINT)).filter_map(|site| site.check(facts)));
     candidates.extend(
         file.iterator_maps
             .iter()

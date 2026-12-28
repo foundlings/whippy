@@ -870,6 +870,27 @@ impl<'a> Active<'a> {
                 .flat_map(|site| site.asks(|range, lint| every || self.enabled(range, lint))),
         );
         questions.extend(crate::iterator_steps::asks(self, every));
+        questions.extend(file.if_let_mutex.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::if_let_mutex::LINT)
+        }).flat_map(whippy_resolved_rules::if_let_mutex::Site::questions));
+        questions.extend(file.let_underscore_lock.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::let_underscore_lock::LINT)
+        }).map(whippy_resolved_rules::let_underscore_lock::Site::question));
+        questions.extend(file.await_holding_lock.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::await_holding_lock::LINT)
+        }).map(whippy_resolved_rules::await_holding_lock::Site::question));
+        questions.extend(file.await_holding_refcell_ref.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::await_holding_refcell_ref::LINT)
+        }).map(whippy_resolved_rules::await_holding_refcell_ref::Site::question));
+        questions.extend(file.arc_with_non_send_sync.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::arc_with_non_send_sync::LINT)
+        }).flat_map(whippy_resolved_rules::arc_with_non_send_sync::Site::asks));
+        questions.extend(file.readonly_write_lock.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::readonly_write_lock::LINT)
+        }).map(whippy_resolved_rules::readonly_write_lock::Site::question));
+        questions.extend(file.mut_mutex_lock.iter().filter(|site| {
+            every || self.enabled(site.range, &whippy_resolved_rules::mut_mutex_lock::LINT)
+        }).map(whippy_resolved_rules::mut_mutex_lock::Site::question));
         questions.extend(iterator_maps);
         questions.extend(
             file.option_transforms

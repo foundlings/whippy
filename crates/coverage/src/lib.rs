@@ -221,6 +221,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::arc_with_non_send_sync",
+        status: Status::Partial {
+            gap: "Direct standard Arc::new calls with resolved concrete RefCell, MutexGuard or RwLock guard argument types. Trait solving is not reproduced; raw pointers, generic values, aliases and custom !Send or !Sync types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::approx_constant",
         status: Status::Partial {
             gap: "Written f32, f64 and unsuffixed decimal literals near standard constants, including direct local MSRV overrides. Package MSRV, inherited external-module overrides, generated attributes, expanded literals and fixes are unchecked",
@@ -236,6 +242,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::as_conversions",
         status: Status::Partial {
             gap: "Only direct cast expressions. Macro expansion is missing",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_lock",
+        status: Status::Partial {
+            gap: "A directly initialized local whose standard MutexGuard or RwLock guard type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes, parking_lot and complex control flow remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_refcell_ref",
+        status: Status::Partial {
+            gap: "A directly initialized local whose standard Ref or RefMut type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes and complex control flow remain unchecked",
         },
     },
     Lint {
@@ -863,6 +881,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::if_let_mutex",
+        status: Status::Partial {
+            gap: "Direct if-let conditions and branch calls using the same written receiver when worker evidence proves both receivers are the standard Mutex. Edition 2024 is excluded. Equivalent aliases, nested closure flow, and other control-flow shapes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::if_not_else",
         status: Status::Partial {
             gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
@@ -1148,6 +1172,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::let_and_return",
         status: Status::Partial {
             gap: "Direct untyped local bindings returned immediately from a written block without intervening comments. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::let_underscore_lock",
+        status: Status::Partial {
+            gap: "Direct wildcard let initializers whose worker-proven type contains an exact parking_lot lock_api guard path. Standard locks are handled by rustc's separate lint; unrecognized aliases and custom guard types remain unchecked",
         },
     },
     Lint {
@@ -1637,6 +1667,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::mut_mutex_lock",
+        status: Status::Partial {
+            gap: "Direct standard Mutex::lock calls on an explicit mutable reference with worker-proven Mutex receiver type. Reborrow adjustments, custom Deref, aliases and macro-generated calls remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",
@@ -2120,6 +2156,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::recursive_format_impl",
         status: Status::Partial {
             gap: "Standard ToString calls on self in Display formatting, plus direct self references matching the enclosing Display or Debug implementation, including references and one explicit dereference. Captures, deeper semantic dereference chains, nonstandard outer formatting-trait aliases on ToString calls and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::readonly_write_lock",
+        status: Status::Partial {
+            gap: "Direct standard RwLock::write calls bound to a non-underscore local with no written mutable borrow or direct assignment use. MIR consume and mutation analysis, aliases, nested scopes and other indirect mutations remain unchecked",
         },
     },
     Lint {

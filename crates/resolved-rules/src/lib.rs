@@ -7,8 +7,16 @@ use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
 mod evaluation;
+mod synchronization_types;
 
 pub mod file_options;
+pub mod if_let_mutex;
+pub mod let_underscore_lock;
+pub mod await_holding_lock;
+pub mod await_holding_refcell_ref;
+pub mod arc_with_non_send_sync;
+pub mod readonly_write_lock;
+pub mod mut_mutex_lock;
 pub mod nonsensical_open_options;
 pub mod ineffective_open_options;
 pub mod suspicious_open_options;
