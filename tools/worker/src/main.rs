@@ -55,6 +55,7 @@ mod unit_result;
 mod template;
 mod template_cast;
 mod trait_impls;
+mod formatting_borrow;
 mod unsigned;
 mod inference;
 mod nullary_consumer;
@@ -252,3 +253,6 @@ mod expansion_tests;
 #[cfg(test)]
 #[path = "tests/variants.rs"]
 mod variants_tests;
+#[cfg(test)]
+#[path = "tests/formatting_borrow.rs"]
+mod formatting_borrow_tests;

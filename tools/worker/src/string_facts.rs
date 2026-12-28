@@ -79,7 +79,8 @@ fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Resu
             })
         },
         StringFact::SplitMethod => inherent.is_some_and(|ty| ty.is_str() || ty.is_slice()),
-        StringFact::FromUtf8
+        StringFact::DisplayToString
+        | StringFact::FromUtf8
         | StringFact::RepeatFunction
         | StringFact::OwnedString
         | StringFact::StringLike
@@ -116,6 +117,7 @@ fn function(sema: &Sema<'_>, call: &ast::CallExpr, fact: StringFact) -> Result<b
         | StringFact::ByteLength
         | StringFact::Extend
         | StringFact::ToString
+        | StringFact::DisplayToString
         | StringFact::IteratorMethod
         | StringFact::RepeatMethod
         | StringFact::SplitMethod
@@ -144,6 +146,18 @@ pub fn answer(
         | StringFact::RepeatMethod
         | StringFact::SplitMethod => {
             method(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
+        },
+        StringFact::DisplayToString => {
+            let call = crate::macro_operand::written_operand(sema, source, span, |expression| {
+                if let ast::Expr::MethodCallExpr(call) = expression {
+                    Some(call)
+                } else {
+                    None
+                }
+            })
+            .ok_or(Reason::NoNode)?;
+            return crate::formatting_borrow::display_receiver(sema, &call)
+                .map(Answer::DisplayReceiver);
         },
         StringFact::FromUtf8 | StringFact::RepeatFunction => {
             function(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
@@ -181,6 +195,7 @@ pub fn answer(
                 | StringFact::ByteLength
                 | StringFact::Extend
                 | StringFact::ToString
+                | StringFact::DisplayToString
                 | StringFact::IteratorMethod
                 | StringFact::RepeatMethod
                 | StringFact::FromUtf8

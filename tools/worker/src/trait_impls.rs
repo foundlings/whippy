@@ -20,11 +20,15 @@ pub fn of(
 ) -> Result<Answer, Reason> {
     use ImplementationCheck::{
         CloneOnCopy, DerivedHash, DerivedOrd, DirectInto, DirectToString, InfallibleTryFrom,
-        ManualOrd, PartialOrdOnOrd,
+        InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdOnOrd,
+        FormattingTrait,
     };
     let syntax = crate::answer::node::<ast::Impl>(source, at).ok_or(Reason::NoNode)?;
     let imp = sema.to_def(&syntax).ok_or(Reason::Unresolved)?;
     let db = sema.db;
+    if matches!(check, InherentToString | InherentToStringShadowDisplay) {
+        return inherent_to_string(sema, imp, check).map(Answer::Holds);
+    }
     let trait_ref = imp.trait_ref(db).ok_or(Reason::Unresolved)?;
     let expected = match check {
         CloneOnCopy => "clone::Clone",
@@ -34,6 +38,11 @@ pub fn of(
         DirectToString => "string::ToString",
         DirectInto => "convert::Into",
         InfallibleTryFrom => "convert::TryFrom",
+        FormattingTrait(kind) => match kind {
+            whippy_evidence::FormattingTrait::Display => "fmt::Display",
+            whippy_evidence::FormattingTrait::Debug => "fmt::Debug",
+        },
+        InherentToString | InherentToStringShadowDisplay => return Err(Reason::NoNode),
     };
     if imp.is_negative(db) || !standard_trait(db, trait_ref.trait_(), expected) {
         return Ok(Answer::Holds(false));
@@ -56,10 +65,59 @@ pub fn of(
         DerivedOrd => written_derive(sema, source, &ty, "Ord"),
         ManualOrd => written_derive(sema, source, &ty, "PartialOrd"),
         DerivedHash => written_derive(sema, source, &ty, "Hash"),
-        DirectToString => Ok(Answer::Holds(true)),
+        DirectToString | FormattingTrait(_) => Ok(Answer::Holds(true)),
         DirectInto => direct_into(db, &trait_ref, ty),
         InfallibleTryFrom => infallible(db, imp).map(Answer::Holds),
+        InherentToString | InherentToStringShadowDisplay => Err(Reason::NoNode),
     }
+}
+
+fn inherent_to_string(
+    sema: &Sema<'_>,
+    implementation: Impl,
+    check: ImplementationCheck,
+) -> Result<bool, Reason> {
+    let db = sema.db;
+    if implementation.trait_ref(db).is_some() {
+        return Ok(false);
+    }
+    let method = implementation
+        .items(db)
+        .into_iter()
+        .find_map(|item| match item {
+            AssocItem::Function(function) if function.name(db).as_str() == "to_string" => {
+                Some(function)
+            },
+            AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
+        })
+        .ok_or(Reason::NoNode)?;
+    if method.self_param(db).is_none() || !method.params_without_self(db).is_empty() {
+        return Ok(false);
+    }
+    let result = method.ret_type(db);
+    if result.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if !result.as_adt().is_some_and(|adt| {
+        crate::definition::builtin_path(db, ModuleDef::Adt(adt)).as_deref()
+            == Some("string::String")
+    }) {
+        return Ok(false);
+    }
+    let ty = implementation.self_ty(db);
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let implements_display = Impl::all_for_type(db, ty).into_iter().any(|candidate| {
+        candidate
+            .trait_ref(db)
+            .is_some_and(|from| standard_trait(db, from.trait_(), "fmt::Display"))
+    });
+    Ok(matches!(
+        (check, implements_display),
+        (ImplementationCheck::InherentToString, false)
+            | (ImplementationCheck::InherentToStringShadowDisplay, true)
+    ))
 }
 
 fn standard_trait(db: &RootDatabase, trait_: Trait, path: &str) -> bool {

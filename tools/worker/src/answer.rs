@@ -97,6 +97,9 @@ pub fn answer(
         Want::FileIo(kind) => crate::file_io::of(sema, source, ask.span, kind),
         Want::MacroOperand(operand) => crate::macro_operand::of(sema, source, ask.span, operand),
         Want::FormatCapture(kind) => crate::macro_operand::capture(sema, source, ask.span, kind),
+        Want::FormattingBorrow(kind) => {
+            crate::formatting_borrow::answer(sema, source, ask.span, kind)
+        },
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false),

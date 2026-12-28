@@ -68,6 +68,7 @@ pub enum StringFact {
     ByteLength,
     Extend,
     ToString,
+    DisplayToString,
     FromUtf8,
     RepeatFunction,
     IteratorMethod,
@@ -86,6 +87,13 @@ pub enum FormatCapture {
     String,
     Str,
     Arguments,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FormattingTrait {
+    Display,
+    Debug,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -114,6 +122,8 @@ pub enum Want {
     MacroOperand(MacroOperand),
     /// Type of a name captured by a written format template.
     FormatCapture(FormatCapture),
+    /// Whether a borrowed formatting argument is Sized and implements Display or Debug.
+    FormattingBorrow(FormattingTrait),
     /// Whether an unwrap writes formatting arguments directly to standard I/O.
     ExplicitWrite,
     /// Resolve a directly written trait implementation in its own generic environment.
@@ -274,6 +284,9 @@ pub enum ImplementationCheck {
     ManualOrd,
     DerivedHash,
     DirectToString,
+    InherentToString,
+    InherentToStringShadowDisplay,
+    FormattingTrait(FormattingTrait),
     DirectInto,
     InfallibleTryFrom,
 }
@@ -519,9 +532,19 @@ pub enum Answer {
     /// Bytes, largest first.
     Sizes(Vec<u64>),
     EnumCast(EnumCastEvidence),
+    DisplayReceiver(DisplayReceiver),
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+/// Whether formatting can use the original receiver or needs a borrow or dereference.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DisplayReceiver {
+    Direct,
+    Adjusted,
+    Unsupported,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -764,6 +787,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -786,6 +810,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -808,6 +833,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -831,6 +857,7 @@ impl Facts {
                 | Answer::Listed(_)
                 | Answer::Holds(_)
                 | Answer::IteratorArgument
+                | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
                 | Answer::Sizes(_)
                 | Answer::Unavailable(_),
@@ -844,6 +871,7 @@ impl Facts {
         match self.answer(span, Want::VariantSizes)? {
             Answer::Sizes(found) => Some(found),
             Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Type(_)
             | Answer::Definition(_)
@@ -891,6 +919,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -913,6 +942,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,

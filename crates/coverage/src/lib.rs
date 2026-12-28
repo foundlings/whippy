@@ -791,6 +791,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::inherent_to_string",
+        status: Status::Partial {
+            gap: "Safe inherent methods named to_string with an implicit self receiver, no explicit arguments or type parameters, and a resolved standard String return. Lifetime parameters, expanded methods and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inherent_to_string_shadow_display",
+        status: Status::Partial {
+            gap: "The same directly written inherent method shape when its owner type resolves to standard Display. Lifetime parameters, expanded methods and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::init_numbered_fields",
         status: Status::Partial {
             gap: "Written numbered record initializers without a base, with ordered fields or independently evaluated names and literals. Cross-file type aliases, other reorderable values and expanded code are unchecked",
@@ -1655,6 +1667,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::print_in_format_impl",
+        status: Status::Partial {
+            gap: "Directly written standard print, println, eprint and eprintln macro names within a Debug::fmt or Display::fmt method. Nested macro expansion and nonstandard formatting methods are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::print_literal",
         status: Status::Partial {
             gap: "Written string, character and boolean arguments used once in plain placeholders of resolved print macros. Raw formats skip literals that require decoding escapes other than quote and backslash escapes. Parenthesized arguments, generated formats and fixes are unchecked",
@@ -1730,6 +1748,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::recursive_format_impl",
+        status: Status::Partial {
+            gap: "Standard ToString calls on self in Display formatting, plus direct self references matching the enclosing Display or Debug implementation, including references and one explicit dereference. Captures, deeper semantic dereference chains, nonstandard outer formatting-trait aliases on ToString calls and expansion are unchecked",
         },
     },
     Lint {
@@ -2063,6 +2087,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::to_string_in_format_args",
+        status: Status::Partial {
+            gap: "Plain Display placeholders with standard ToString and Display evidence. Covers selected dereference adjustments. Complex formatting, expanded arguments and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::to_string_trait_impl",
         status: Status::Partial {
             gap: "Written implementations of the resolved standard ToString trait. Generated implementations and edits are unchecked",
@@ -2174,6 +2204,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::uninit_vec",
         status: Status::Partial {
             gap: "Adjacent allocation, assignment or reserve before standard Vec::set_len on the same binding. Uses bounded element validity checks. Complex control flow, full layout validity, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::uninlined_format_args",
+        status: Status::Partial {
+            gap: "Referenced positional and named arguments whose expressions are unqualified paths, including dynamic width and precision arguments. Captured-variable resolution, non-path mixed arguments, edition-dependent behavior, expansion and fixes are unchecked",
         },
     },
     Lint {
@@ -2360,6 +2396,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::upper_case_acronyms",
         status: Status::Partial {
             gap: "Written non-public type names and enum variants at the default acronym threshold. Aggressive mode, generated names and effective reachability are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_borrows_in_formatting",
+        status: Status::Partial {
+            gap: "Written explicit borrows passed to Display or Debug placeholders, when the worker proves the peeled type is Sized and implements that trait. Width and precision arguments, other format traits, generated arguments and fixes are unchecked",
         },
     },
     Lint {

@@ -356,10 +356,10 @@ impl Extract for File {
                             token.as_token().is_some_and(|token| token.text() == "as")
                         });
                     }
-                    invocations.extend(whippy_invocation_rules::Invocation::lower(
-                        node,
-                        parsed.key.edition,
-                    ));
+                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower(node, parsed.key.edition) {
+                        invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
+                        invocations.push(invocation);
+                    }
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     if let Some(ty) = ast::Type::cast(node.clone()) {
                         complexity.observe_type(&ty);

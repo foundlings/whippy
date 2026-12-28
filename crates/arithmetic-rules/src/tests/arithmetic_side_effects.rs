@@ -136,6 +136,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::UnadjustedExpression
                         | Want::Unit
                         | Want::UnnecessaryToOwned
+                        | Want::FormattingBorrow(_)
                         | Want::ResultUnit
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
