@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470pa4ab links the [upstream decisions](docs/implementation-references.md) for the first 139 reviewed checks. Read each implementation and its shared helpers when expanding coverage. Qew 0470ppx2h tracks reproduced default-level differences. Use only public documentation and original black-box controls for nagz.
+
 Qew 0470oqw4b combines 20 rule families and the wildcard split. Compare both [selected profiles](docs/measurements.md) and the [broad scan](docs/clippy-scan.md). Reproduce the separate [project results](docs/project-comparison.md) before using a rule count to assess migration. The selected set has no extra Clippy findings. The broad scan flags differences in `empty_loop`, `single_component_path_imports`, `empty_line_after_outer_attr` and `vec_box`.
 
 Qew 0470nuvdp distinguishes a single uncovered variant from several. Run `python3 scripts/check-wildcards.py` after changing the shared enum answer. Keep references and aliases in the controls and skip unproven matches.

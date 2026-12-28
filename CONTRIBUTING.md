@@ -1,5 +1,7 @@
 # Contributing
 
+Read the [pinned implementation](docs/implementation-references.md) and its shared helpers first. Check the upstream license and retain applicable notices in [THIRD_PARTY.md](THIRD_PARTY.md) for adapted code. Prefer useful coverage across default and explicitly configured rules. Keep syntax-only checks cheap and report unresolved semantic requirements. Use only published documentation and independent black-box controls for nagz.
+
 Start with a minimal Rust program that should produce a diagnostic and a similar example that should stay quiet. Compare lint name, path, line, column and multiplicity against the installed Clippy driver. Use invented or appropriately licensed inputs. Never include another project's logs, paths, proprietary fixtures or build output.
 
 Install rustup, Git, Python 3.11+ and cargo-nextest. From the root, run `cargo fetch --locked` for the implementation and `python3 scripts/ui_workspace.py fetch` for the pinned UI dependencies. Repeat after lockfile changes. Run `sh scripts/gate.sh` offline. The gate runs formatting, Clippy on all targets, release build, nextest, generated coverage verification, Python tests and live, UI, change, cache, method and macro controls. Synthetic controls may be compiled by Clippy. Whippy itself must never compile the inspected package.

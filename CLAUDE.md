@@ -6,7 +6,8 @@ Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust worksp
 - Keep crates flat and focused. One module and test file per rule. Pass typed evidence into rules. Keep file IO and workspace traversal outside them.
 - Model states and errors with enums. Propagate failures, including read and parse errors. Borrow before cloning. Use thiserror at boundaries and anyhow only in tools or tests.
 - Cargo.toml denies unwrap, expect, panic and indexing across all targets. Use scoped test exemptions and reasoned expectations. Keep dependencies permissively licensed or MPL-2.0.
-- Use Clippy as a per-rule oracle, nagz as a black-box performance reference and rust-analyzer libraries for selective semantic queries. Name gaps per lint and report incomplete coverage. Regenerate docs/lint-status.md with target/release/whippy --lint-status. Never copy nagz. Preserve upstream notices in THIRD_PARTY.md.
+- Prioritize breadth for default and project-enabled lints. Read the pinned Clippy and rustc checks and their guards. Adapt them to written syntax and selective rust-analyzer evidence. Preserve applicable notices in THIRD_PARTY.md. Use only published documentation and original black-box controls for nagz.
+- Compare original positive and negative cases with the pinned driver. Name gaps per lint and regenerate docs/lint-status.md with target/release/whippy --lint-status.
 - Commit a failing control before its fix. Never weaken tests or squash changes. Run sh scripts/gate.sh. End commits with a model Co-Authored-By trailer when applicable.
 - Use jj in colocated checkouts. Push only reviewed main. Never push local archives, customer inputs or private history. Releases and crate publication require the owner's approval.
 
