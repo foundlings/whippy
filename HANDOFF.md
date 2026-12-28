@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470s0v99 checks the driver distinction between unwrap and expect on signed checked powers. Run `python3 scripts/check-checked-powers.py` before changing cast profiles.
+
 Qew 0470ri67a compares wrapping powers in both cast profiles with `python3 scripts/check-wrapping-powers.py`. Retain the native zero-exponent distinction.
 
 Qew 0470rhy52 verifies both primary arm locations with `python3 scripts/check-arm-values.py`. Keep integer spellings comparable by value and negative patterns conservative.

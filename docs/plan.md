@@ -8,6 +8,7 @@ Share typed evidence through the existing scanner. Rules overlap in the signals
 they need and the groups they serve. Keep these links explicit and avoid assigning
 a token, query or configuration to a single group.
 
+- [x] Verify checked powers under unwrap and expect in both profiles with `python3 scripts/check-checked-powers.py`.
 - [x] Test signed wrapping powers through a served edit in both profiles with `python3 scripts/check-wrapping-powers.py`.
 - [x] Verify overlapping integer patterns across match arms and the disjoint edit using `python3 scripts/check-arm-values.py`.
 - [x] Verify test and constant exemptions independently for indexing, bounds and string slices with `python3 scripts/check-index-context.py`.

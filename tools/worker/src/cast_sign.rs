@@ -13,7 +13,7 @@ type Sema<'db> = Semantics<'db, RootDatabase>;
 #[derive(Clone, Copy)]
 enum Sign {
     Nonnegative,
-    WrappingToZeroPower,
+    ClippyOnlyRisk,
     MayBeNegative,
     Unsupported,
 }
@@ -133,7 +133,7 @@ fn core_power(sema: &Sema<'_>, method: &ast::MethodCallExpr) -> Result<Option<Si
         .is_some_and(|name| name.text() == "wrapping_pow")
     {
         return Ok(Some(if exponent == 0 {
-            Sign::WrappingToZeroPower
+            Sign::ClippyOnlyRisk
         } else {
             Sign::MayBeNegative
         }));
@@ -175,7 +175,24 @@ fn extracted_sign(
             .name_ref()
             .is_some_and(|name| name.text() == "checked_pow")
         {
-            return core_power(sema, &inner);
+            let Some(power) = core_power(sema, &inner)? else {
+                return Ok(None);
+            };
+            let name = method.name_ref().ok_or(Reason::NoNode)?;
+            let sign = match name.text() {
+                // The pinned pass retains sign uncertainty on zero-argument unwrap.
+                "unwrap" if matches!(power, Sign::Nonnegative) => Sign::ClippyOnlyRisk,
+                "expect" => {
+                    let base = inner.receiver().ok_or(Reason::NoNode)?;
+                    if matches!(known_sign(sema, &base)?, Some(Sign::Nonnegative)) {
+                        Sign::Nonnegative
+                    } else {
+                        power
+                    }
+                },
+                _ => power,
+            };
+            return Ok(Some(sign));
         }
         return extracted_sign(sema, &inner, remaining);
     }
@@ -366,7 +383,7 @@ pub(crate) fn risk(
         Some(ty) if ty.is_int() => match signed(sema, operand, 16)? {
             Sign::Nonnegative | Sign::Unsupported => false,
             Sign::MayBeNegative => true,
-            Sign::WrappingToZeroPower => model == CastModel::Clippy,
+            Sign::ClippyOnlyRisk => model == CastModel::Clippy,
         },
         Some(_) | None => false,
     })
