@@ -513,17 +513,131 @@ fn key_value_map(
     Ok(params.next().is_none() && matches!(param.pat(), Some(ast::Pat::TuplePat(_))))
 }
 
-fn fold_shape(call: &ast::MethodCallExpr) -> Result<bool, Reason> {
-    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
-    let Some(_) = arguments.next() else {
+fn option_fold(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    initial: &ast::Expr,
+    closure: &ast::ClosureExpr,
+) -> Result<bool, Reason> {
+    let ast::Expr::MethodCallExpr(adapter) =
+        bare(call.receiver().ok_or(Reason::NoNode)?)?
+    else {
         return Ok(false);
     };
-    let Some(ast::Expr::ClosureExpr(closure)) = arguments.next() else {
+    let Some(adapter_name) = adapter.name_ref().map(|name| name.text().to_string()) else {
+        return Ok(false);
+    };
+    if !matches!(adapter_name.as_str(), "iter" | "iter_mut" | "into_iter") {
+        return Ok(false);
+    }
+    let option = resolved_type(sema, &adapter.receiver().ok_or(Reason::NoNode)?)?;
+    if !canonical_type(sema, &option, "option::Option") {
+        return Ok(false);
+    }
+    let standard_adapter = if adapter_name == "into_iter" {
+        sema.resolve_method_call(&adapter).is_some_and(|function| {
+            definition::builtin_trait_method(
+                sema.db,
+                function,
+                "iter::traits::collect::IntoIterator",
+            )
+        })
+    } else {
+        matches!(
+            definition::method(sema, &adapter),
+            Some(Definition::Method {
+                owner: Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
+                ..
+            }) if path == "option::Option"
+        )
+    };
+    if !standard_adapter {
+        return Ok(false);
+    }
+    let reusable_initial = match initial {
+        ast::Expr::Literal(_) => true,
+        ast::Expr::PathExpr(_) => match local_of(sema, initial)? {
+            Some(local) if !local.is_param(sema.db) => local.ty(sema.db).is_copy(sema.db),
+            _ => false,
+        },
+        _ => false,
+    };
+    if !reusable_initial {
+        return Ok(false);
+    }
+    let mut parameters = closure.param_list().ok_or(Reason::NoNode)?.params();
+    let Some(accumulator) = parameters.next().and_then(|param| param.pat()) else {
+        return Ok(false);
+    };
+    if parameters.next().is_none() || parameters.next().is_some() {
+        return Ok(false);
+    }
+    let valid_accumulator = match accumulator {
+        ast::Pat::WildPat(_) => true,
+        ast::Pat::IdentPat(binding) => {
+            binding.pat().is_none()
+                && binding.mut_token().is_none()
+                && binding.ref_token().is_none()
+        },
+        _ => false,
+    };
+    Ok(valid_accumulator)
+}
+
+fn fold_shape(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let Some(initial) = arguments.next() else {
+        return Ok(false);
+    };
+    let Some(callback) = arguments.next() else {
         return Ok(false);
     };
     if arguments.next().is_some() {
         return Ok(false);
     }
+    if let ast::Expr::ClosureExpr(closure) = &callback
+        && option_fold(sema, call, &initial, closure)?
+    {
+        return Ok(true);
+    }
+    if !matches!(initial, ast::Expr::Literal(_)) {
+        return Ok(false);
+    }
+    let initial_value = initial.syntax().text().to_string();
+    let identity = match initial_value.as_str() {
+        "false" => "||",
+        "true" => "&&",
+        _ => match crate::constant::direct(sema, &initial)? {
+            whippy_evidence::Constant::Integer(0) => "+",
+            whippy_evidence::Constant::Integer(1) => "*",
+            whippy_evidence::Constant::Integer(_)
+            | whippy_evidence::Constant::Runtime
+            | whippy_evidence::Constant::Unknown => return Ok(false),
+        },
+    };
+    let closure = match callback {
+        ast::Expr::ClosureExpr(closure) => closure,
+        ast::Expr::PathExpr(path) => {
+            let callback = ast::Expr::PathExpr(path);
+            let Some(function) = function_of(sema, &callback)? else {
+                return Ok(false);
+            };
+            let expected = match identity {
+                "+" => ("add", ["ops::Add", "ops::arith::Add"]),
+                "*" => ("mul", ["ops::Mul", "ops::arith::Mul"]),
+                _ => return Ok(false),
+            };
+            return Ok(function.name(sema.db).as_str() == expected.0
+                && expected
+                    .1
+                    .iter()
+                    .any(|owner| definition::builtin_trait_method(sema.db, function, owner)));
+        },
+        _ => return Ok(false),
+    };
     let mut params = closure.param_list().ok_or(Reason::NoNode)?.params();
     let Some(first) = params.next().and_then(|param| param.pat()) else {
         return Ok(false);
@@ -534,7 +648,8 @@ fn fold_shape(call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     if params.next().is_some() {
         return Ok(false);
     }
-    let ast::Expr::BinExpr(binary) = closure.body().ok_or(Reason::NoNode)? else {
+    let body = simple_tail(closure.body().ok_or(Reason::NoNode)?, true)?;
+    let ast::Expr::BinExpr(binary) = body else {
         return Ok(false);
     };
     let Some(left) = binary.lhs() else {
@@ -543,18 +658,38 @@ fn fold_shape(call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     let Some(right) = binary.rhs() else {
         return Ok(false);
     };
-    let item = second.syntax().text().to_string();
-    let right_text = right.syntax().text().to_string();
-    let uses_item = right_text
-        .split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
-        .any(|part| part == item);
-    Ok(
-        left.syntax().text().to_string() == first.syntax().text().to_string()
-            && uses_item
-            && binary
-                .op_token()
-                .is_some_and(|token| matches!(token.text(), "+" | "*" | "&&" | "||")),
-    )
+    let Some(accumulator) = fold_local(sema, &first)? else {
+        return Ok(false);
+    };
+    let Some(item) = fold_local(sema, &second)? else {
+        return Ok(false);
+    };
+    let Some(operator) = binary.op_token().map(|token| token.text().to_string()) else {
+        return Ok(false);
+    };
+    if operator != identity {
+        return Ok(false);
+    }
+    let left_local = local_of(sema, &left)?;
+    let right_local = local_of(sema, &right)?;
+    let accumulator_left = left_local == Some(accumulator);
+    let accumulator_right = right_local == Some(accumulator);
+    if operator == "||" || operator == "&&" {
+        Ok(accumulator_left || accumulator_right)
+    } else {
+        Ok((accumulator_left && right_local == Some(item))
+            || (accumulator_right && left_local == Some(item)))
+    }
+}
+
+fn fold_local<'db>(
+    sema: &Sema<'db>,
+    pattern: &ast::Pat,
+) -> Result<Option<Local<'db>>, Reason> {
+    if matches!(pattern, ast::Pat::IdentPat(binding) if binding.ref_token().is_some()) {
+        return Ok(None);
+    }
+    local_for_pattern(sema, pattern)
 }
 
 fn eager_clone(
@@ -873,7 +1008,7 @@ pub fn of(
         )?)),
         IteratorMap::KeyValueMap => Ok(Answer::Holds(key_value_map(sema, &call, owner)?)),
         IteratorMap::UnnecessaryFold => Ok(Answer::Holds(
-            owner == Some(Container::Iterator) && fold_shape(&call)?,
+            owner == Some(Container::Iterator) && fold_shape(sema, &call)?,
         )),
         IteratorMap::EagerClone => Ok(Answer::Holds(eager_clone(sema, &call, owner)?)),
         IteratorMap::OutOfBoundsSkip => Ok(Answer::Holds(out_of_bounds_skip(sema, &call, owner)?)),

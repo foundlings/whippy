@@ -13,16 +13,23 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let method = Method::named(call, "fold")?;
     let mut arguments = call.arg_list()?.args();
     arguments.next()?;
-    let ast::Expr::ClosureExpr(closure) = arguments.next()? else {
-        return None;
+    let callback = arguments.next()?;
+    match callback {
+        ast::Expr::ClosureExpr(closure) => {
+            let body = closure.body()?;
+            let text = body.syntax().text().to_string();
+            ["+", "*", "&&", "||"]
+                .iter()
+                .any(|op| text.contains(op))
+                .then_some(())?;
+        },
+        ast::Expr::PathExpr(path) => {
+            let name = path.path()?.segments().last()?.name_ref()?;
+            matches!(name.text(), "add" | "mul").then_some(())?;
+        },
+        _ => return None,
     };
     arguments.next().is_none().then_some(())?;
-    let body = closure.body()?;
-    let text = body.syntax().text().to_string();
-    ["+", "*", "&&", "||"]
-        .iter()
-        .any(|op| text.contains(op))
-        .then_some(())?;
     Some(Site::new(
         method.expression(),
         method.range(),

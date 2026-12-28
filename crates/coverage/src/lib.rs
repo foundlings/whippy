@@ -835,7 +835,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_fold",
         status: Status::Partial {
-            gap: "Direct Iterator fold closures with accumulator-first addition, multiplication, conjunction or disjunction. Method reducers, reversed operands, type inference and short-circuit semantics are unchecked",
+            gap: "Literal standard Iterator folds with identity initial values and direct reducers, plus standard Option iterator folds with reusable initial values. Macro expansion, type-inference-sensitive suggestions and side-effecting short-circuit semantics are unchecked",
         },
     },
     Lint {
