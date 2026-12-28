@@ -353,6 +353,13 @@ pub enum IteratorMap {
     OutOfBoundsSkip,
     SearchIsSome,
     MapIdentity,
+    LinesFilterMapOk,
+    SuspiciousMap,
+    ManualTryFold,
+    ResultFilterMap,
+    ManualFlatten,
+    InspectForEach,
+    ManualInspect,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

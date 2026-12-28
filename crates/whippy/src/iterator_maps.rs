@@ -11,10 +11,14 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             "count" => sites.extend(
                 rules::infinite_iter::lower(&call)
                     .into_iter()
-                    .chain(rules::iter_count::lower(&call)),
+                    .chain(rules::iter_count::lower(&call))
+                    .chain(rules::suspicious_map::lower(&call)),
             ),
             "into_iter" => sites.extend(rules::into_iter_on_ref::lower(&call)),
-            "fold" => sites.extend(rules::unnecessary_fold::lower(&call)),
+            "fold" => {
+                sites.extend(rules::unnecessary_fold::lower(&call));
+                sites.extend(rules::manual_try_fold::lower(&call));
+            },
             "take" | "skip" => {
                 sites.extend(rules::iter_overeager_cloned::lower(&call));
                 sites.extend(rules::iter_out_of_bounds::lower(&call));
@@ -25,16 +29,27 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
                 sites.extend(rules::manual_find_map::lower(&call));
                 sites.extend(rules::manual_filter_map::lower(&call));
                 sites.extend(rules::map_clone::lower(&call));
+                sites.extend(rules::manual_inspect::lower(&call));
+                sites.extend(rules::result_filter_map::lower(&call));
             },
+            "map_err" => sites.extend(rules::manual_inspect::lower(&call)),
+            "for_each" => sites.extend(rules::inspect_for_each::lower(&call)),
             "is_some" => sites.extend(rules::search_is_some::lower(&call)),
             "filter_map" => {
+                sites.extend(rules::lines_filter_map_ok::lower(&call));
                 sites.extend(rules::filter_map_identity::lower(&call));
                 sites.extend(rules::unnecessary_filter_map::lower(&call));
                 sites.extend(rules::filter_map_bool_then::lower(&call));
             },
-            "flat_map" => sites.extend(rules::flat_map_identity::lower(&call)),
+            "flat_map" => {
+                sites.extend(rules::flat_map_identity::lower(&call));
+                sites.extend(rules::lines_filter_map_ok::lower(&call));
+            },
             "find_map" => sites.extend(rules::unnecessary_find_map::lower(&call)),
-            "flatten" => sites.extend(rules::map_flatten::lower(&call)),
+            "flatten" => {
+                sites.extend(rules::map_flatten::lower(&call));
+                sites.extend(rules::lines_filter_map_ok::lower(&call));
+            },
             "all" | "any" => sites.extend(rules::map_all_any_identity::lower(&call)),
             _ => {},
         }
@@ -46,5 +61,6 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
         }
     } else if ast::ForExpr::can_cast(node.kind()) {
         sites.extend(rules::unused_enumerate_index::lower(node));
+        sites.extend(rules::manual_flatten::lower(node));
     }
 }

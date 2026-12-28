@@ -1,0 +1,409 @@
+//! Typed checks for iterator flows that discard, filter or observe items.
+use ra_ap_syntax::ast::HasArgList as _;
+use ra_ap_hir::{Adjust, AutoBorrow, Mutability};
+use crate::{
+    answer::node,
+    definition,
+    iterator_maps::{
+        self, Container, Sema, argument, canonical_type, function_of, local_of, method_owner,
+        one_parameter, resolved_type, simple_tail,
+    },
+};
+use ra_ap_hir::ModuleDef;
+use ra_ap_syntax::ast::HasLoopBody as _;
+use ra_ap_syntax::{AstNode, SourceFile, ast};
+use whippy_evidence::{Reason, Span};
+
+pub(crate) fn lines_filter_map_ok(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    if owner != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    if !crate::written_msrv::supports(call.syntax(), (1, 57, 0))? {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let lines = resolved_type(sema, &receiver)?;
+    if !canonical_type(sema, &lines, "io::util::Lines")
+        && !canonical_type(sema, &lines, "io::Lines")
+    {
+        return Ok(false);
+    }
+    match call
+        .name_ref()
+        .map(|name| name.text().to_string())
+        .as_deref()
+    {
+        Some("flatten") => Ok(true),
+        Some("filter_map" | "flat_map") => {
+            let callback = argument(call)?;
+            if let Some(function) = function_of(sema, &callback)? {
+                return Ok(function.name(sema.db).as_str() == "ok"
+                    && function.module(sema.db).krate(sema.db).is_builtin(sema.db));
+            }
+            let ast::Expr::ClosureExpr(closure) = callback else {
+                return Ok(false);
+            };
+            let param = one_parameter(&closure)?;
+            let Some(binding) = param.pat().and_then(|pattern| match pattern {
+                ast::Pat::IdentPat(binding) => Some(binding),
+                _ => None,
+            }) else {
+                return Ok(false);
+            };
+            let body = simple_tail(closure.body().ok_or(Reason::NoNode)?, false)?;
+            let ast::Expr::MethodCallExpr(ok) = body else {
+                return Ok(false);
+            };
+            let receiver = ok.receiver().ok_or(Reason::NoNode)?;
+            let Some(local) = local_of(sema, &receiver)? else {
+                return Ok(false);
+            };
+            Ok(ok.name_ref().is_some_and(|name| name.text() == "ok")
+                && sema.to_def(&binding) == Some(local)
+                && method_owner(sema, &ok)? == Some(Container::Result))
+        },
+        _ => Ok(false),
+    }
+}
+
+pub(crate) fn suspicious_map(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    if owner != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    let Some(map) = iterator_maps::mapped_receiver(call)? else {
+        return Ok(false);
+    };
+    if method_owner(sema, &map)? != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    let callback = argument(&map)?;
+    let ast::Expr::ClosureExpr(closure) = callback else {
+        return Ok(false);
+    };
+    let body = closure.body().ok_or(Reason::NoNode)?;
+    let output = sema.type_of_expr(&body).ok_or(Reason::UnknownType)?;
+    let has_macro = body
+        .syntax()
+        .descendants()
+        .any(|node| ast::MacroCall::can_cast(node.kind()));
+    let mutated = crate::fallback_borrow::mutated(sema, &body)?;
+    Ok(!output.original.is_unit() && !has_macro && mutated.is_empty())
+}
+
+pub(crate) fn manual_try_fold(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    if owner != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let Some(initial) = arguments.next() else {
+        return Ok(false);
+    };
+    let Some(callback) = arguments.next() else {
+        return Ok(false);
+    };
+    if arguments.next().is_some() || !matches!(callback, ast::Expr::ClosureExpr(_)) {
+        return Ok(false);
+    }
+    if !crate::written_msrv::supports(call.syntax(), (1, 27, 0))? {
+        return Ok(false);
+    }
+    let initial_type = resolved_type(sema, &initial)?;
+    let Some(adt) = initial_type.as_adt() else {
+        return Ok(false);
+    };
+    let Some(path) = definition::builtin_path(sema.db, ModuleDef::Adt(adt)) else {
+        return Ok(false);
+    };
+    Ok(matches!(
+        path.as_str(),
+        "result::Result" | "option::Option" | "ops::control_flow::ControlFlow"
+    ))
+}
+
+pub(crate) fn result_filter_map(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    if owner != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    let Some(filter) = iterator_maps::receiver_call(call)? else {
+        return Ok(false);
+    };
+    if filter.name_ref().is_none_or(|name| name.text() != "filter")
+        || method_owner(sema, &filter)? != Some(Container::Iterator)
+    {
+        return Ok(false);
+    }
+    let predicate = argument(&filter)?;
+    let extraction = argument(call)?;
+    Ok(
+        result_callback(sema, &predicate, "is_ok")?
+            && result_callback(sema, &extraction, "unwrap")?,
+    )
+}
+
+fn result_callback(sema: &Sema<'_>, callback: &ast::Expr, name: &str) -> Result<bool, Reason> {
+    if let ast::Expr::PathExpr(_) = callback {
+        let Some(function) = function_of(sema, callback)? else {
+            return Ok(false);
+        };
+        let written = callback.syntax().text().to_string();
+        return Ok(function.name(sema.db).as_str() == name
+            && function.module(sema.db).krate(sema.db).is_builtin(sema.db)
+            && written.contains("Result::"));
+    }
+    let ast::Expr::ClosureExpr(closure) = callback else {
+        return Ok(false);
+    };
+    let body = simple_tail(closure.body().ok_or(Reason::NoNode)?, false)?;
+    let ast::Expr::MethodCallExpr(method) = body else {
+        return Ok(false);
+    };
+    if method
+        .name_ref()
+        .is_none_or(|method_name| method_name.text() != name)
+        || method_owner(sema, &method)? != Some(Container::Result)
+    {
+        return Ok(false);
+    }
+    let Some(receiver) = method.receiver() else {
+        return Ok(false);
+    };
+    let parameter = one_parameter(&closure)?;
+    let Some(ast::Pat::IdentPat(binding)) = parameter.pat() else {
+        return Ok(false);
+    };
+    Ok(local_of(sema, &receiver)? == sema.to_def(&binding))
+}
+
+pub(crate) fn inspect_for_each(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    if owner != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    let Some(inspect) = iterator_maps::receiver_call(call)? else {
+        return Ok(false);
+    };
+    Ok(inspect
+        .name_ref()
+        .is_some_and(|name| name.text() == "inspect")
+        && method_owner(sema, &inspect)? == Some(Container::Iterator))
+}
+
+pub(crate) fn manual_inspect(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    if !matches!(
+        owner,
+        Some(Container::Iterator | Container::Option | Container::Result)
+    ) {
+        return Ok(false);
+    }
+    let callback = argument(call)?;
+    let ast::Expr::ClosureExpr(closure) = callback else {
+        return Ok(false);
+    };
+    let params = closure.param_list().ok_or(Reason::NoNode)?.params();
+    let Some(param) = params.into_iter().next().and_then(|param| param.pat()) else {
+        return Ok(false);
+    };
+    let ast::Pat::IdentPat(binding) = param else {
+        return Ok(false);
+    };
+    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    let parameter_type = local.ty(sema.db);
+    if parameter_type.is_reference() {
+        return Ok(false);
+    }
+    let body = closure.body().ok_or(Reason::NoNode)?;
+    let ast::Expr::BlockExpr(block) = body else {
+        return Ok(false);
+    };
+    if block.statements().next().is_none() {
+        return Ok(false);
+    }
+    let Some(tail) = block.tail_expr() else {
+        return Ok(false);
+    };
+    if contains_outer_return(&block, &closure) || has_unknown_macro(sema, &block)? {
+        return Ok(false);
+    }
+    let Some(returned_type) = sema.type_of_expr(&tail) else {
+        return Err(Reason::UnknownType);
+    };
+    if local_of(sema, &tail)? != Some(local) || returned_type.original != parameter_type {
+        return Ok(false);
+    }
+    if parameter_type.is_copy(sema.db) {
+        return Ok(true);
+    }
+    noncopy_observations_are_safe(sema, &block, local)
+}
+
+fn contains_outer_return(block: &ast::BlockExpr, closure: &ast::ClosureExpr) -> bool {
+    block
+        .syntax()
+        .descendants()
+        .filter_map(ast::ReturnExpr::cast)
+        .any(|returned| {
+            let mut nested_closure = false;
+            for ancestor in returned.syntax().ancestors() {
+                if ancestor == *closure.syntax() {
+                    return !nested_closure;
+                }
+                if ast::ClosureExpr::can_cast(ancestor.kind()) {
+                    nested_closure = true;
+                }
+            }
+            false
+        })
+}
+
+fn has_unknown_macro(sema: &Sema<'_>, block: &ast::BlockExpr) -> Result<bool, Reason> {
+    for call in block
+        .syntax()
+        .descendants()
+        .filter_map(ast::MacroCall::cast)
+    {
+        let Some(name) = call
+            .path()
+            .and_then(|path| path.segment())
+            .and_then(|segment| segment.name_ref())
+        else {
+            return Ok(true);
+        };
+        if !matches!(
+            name.text(),
+            "print" | "println" | "eprint" | "eprintln" | "write" | "writeln"
+        ) || crate::macro_operand::builtin_macro(sema, &call).is_none()
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn noncopy_observations_are_safe(
+    sema: &Sema<'_>,
+    block: &ast::BlockExpr,
+    local: ra_ap_hir::Local<'_>,
+) -> Result<bool, Reason> {
+    for path in block.syntax().descendants().filter_map(ast::PathExpr::cast) {
+        if local_of(sema, &ast::Expr::PathExpr(path.clone()))? != Some(local) {
+            continue;
+        }
+        let Some(field) = path.syntax().parent().and_then(ast::FieldExpr::cast) else {
+            return Ok(false);
+        };
+        let field_type = resolved_type(sema, &ast::Expr::FieldExpr(field.clone()))?;
+        if field_type.is_copy(sema.db) {
+            continue;
+        }
+        let field_expr = ast::Expr::FieldExpr(field.clone());
+        let Some(call) = field.syntax().parent().and_then(ast::MethodCallExpr::cast) else {
+            return Ok(false);
+        };
+        let Some(receiver) = call.receiver() else {
+            return Ok(false);
+        };
+        if receiver.syntax().text_range() != field.syntax().text_range()
+            || !sema
+                .expr_adjustments(&field_expr)
+                .is_some_and(|adjustments| {
+                    adjustments.iter().any(|adjustment| {
+                        matches!(
+                            adjustment.kind,
+                            Adjust::Borrow(AutoBorrow::Ref(Mutability::Shared))
+                        )
+                    })
+                })
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+pub(crate) fn manual_flatten(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<bool, Reason> {
+    let Some(loop_expr) = node::<ast::ForExpr>(source, span) else {
+        return Ok(false);
+    };
+    let Some(ast::Pat::IdentPat(binding)) = loop_expr.pat() else {
+        return Ok(false);
+    };
+    if binding.pat().is_some() {
+        return Ok(false);
+    }
+    let Some(iterable) = loop_expr.iterable() else {
+        return Ok(false);
+    };
+    if iterable
+        .syntax()
+        .descendants()
+        .any(|node| ast::MacroCall::can_cast(node.kind()))
+    {
+        return Ok(false);
+    }
+    let Some(loop_body) = loop_expr.loop_body() else {
+        return Ok(false);
+    };
+    let conditional = if let Some(statement) = loop_body.statements().next() {
+        let Some(statement) = ast::ExprStmt::cast(statement.syntax().clone()) else {
+            return Ok(false);
+        };
+        let Some(expression) = statement.expr() else {
+            return Ok(false);
+        };
+        expression
+    } else if let Some(expression) = loop_body.tail_expr() {
+        expression
+    } else {
+        return Ok(false);
+    };
+    let ast::Expr::IfExpr(conditional) = conditional else {
+        return Ok(false);
+    };
+    let Some(branch) = conditional.then_branch() else {
+        return Ok(false);
+    };
+    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    let item = local.ty(sema.db).strip_references();
+    if !canonical_type(sema, &item, "option::Option")
+        && !canonical_type(sema, &item, "result::Result")
+    {
+        return Ok(false);
+    }
+    for path in branch
+        .syntax()
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+    {
+        if local_of(sema, &ast::Expr::PathExpr(path))? == Some(local) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}

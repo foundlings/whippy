@@ -245,7 +245,9 @@ fn identity(sema: &Sema<'_>, expr: &ast::Expr, allow_annotations: bool) -> Resul
     }))
 }
 
-fn mapped_receiver(call: &ast::MethodCallExpr) -> Result<Option<ast::MethodCallExpr>, Reason> {
+pub(crate) fn mapped_receiver(
+    call: &ast::MethodCallExpr,
+) -> Result<Option<ast::MethodCallExpr>, Reason> {
     let receiver = bare(call.receiver().ok_or(Reason::NoNode)?)?;
     let ast::Expr::MethodCallExpr(map) = receiver else {
         return Ok(None);
@@ -294,7 +296,9 @@ fn boolean_then(sema: &Sema<'_>, callback: ast::Expr) -> Result<bool, Reason> {
         && matches!(argument(&then)?, ast::Expr::ClosureExpr(_)))
 }
 
-fn receiver_call(call: &ast::MethodCallExpr) -> Result<Option<ast::MethodCallExpr>, Reason> {
+pub(crate) fn receiver_call(
+    call: &ast::MethodCallExpr,
+) -> Result<Option<ast::MethodCallExpr>, Reason> {
     let receiver = bare(call.receiver().ok_or(Reason::NoNode)?)?;
     Ok(ast::MethodCallExpr::cast(receiver.syntax().clone()))
 }
@@ -830,6 +834,11 @@ pub fn of(
     span: Span,
     kind: IteratorMap,
 ) -> Result<Answer, Reason> {
+    if kind == IteratorMap::ManualFlatten {
+        return Ok(Answer::Holds(crate::adapter_flow::manual_flatten(
+            sema, source, span,
+        )?));
+    }
     if kind == IteratorMap::UnusedEnumerateIndex {
         return crate::enumerate_discard::of(sema, source, span);
     }
@@ -868,6 +877,24 @@ pub fn of(
             sema, &call, owner,
         )?)),
         IteratorMap::SearchIsSome => Ok(Answer::Holds(search_is_some(sema, &call, owner)?)),
+        IteratorMap::LinesFilterMapOk => Ok(Answer::Holds(
+            crate::adapter_flow::lines_filter_map_ok(sema, &call, owner)?,
+        )),
+        IteratorMap::SuspiciousMap => Ok(Answer::Holds(crate::adapter_flow::suspicious_map(
+            sema, &call, owner,
+        )?)),
+        IteratorMap::ManualTryFold => Ok(Answer::Holds(crate::adapter_flow::manual_try_fold(
+            sema, &call, owner,
+        )?)),
+        IteratorMap::ResultFilterMap => Ok(Answer::Holds(crate::adapter_flow::result_filter_map(
+            sema, &call, owner,
+        )?)),
+        IteratorMap::InspectForEach => Ok(Answer::Holds(crate::adapter_flow::inspect_for_each(
+            sema, &call, owner,
+        )?)),
+        IteratorMap::ManualInspect => Ok(Answer::Holds(crate::adapter_flow::manual_inspect(
+            sema, &call, owner,
+        )?)),
         _ if owner != Some(Container::Iterator) => Ok(Answer::Holds(false)),
         IteratorMap::FilterMapIdentity => Ok(Answer::Holds(
             !directly_empty_array(&call)? && identity(sema, &argument(&call)?, true)?,
@@ -890,6 +917,7 @@ pub fn of(
         )?)),
         IteratorMap::FilterMapBoolThen => Ok(Answer::Holds(boolean_then(sema, argument(&call)?)?)),
         IteratorMap::UnusedEnumerateIndex => Err(Reason::NoNode),
+        IteratorMap::ManualFlatten => Err(Reason::NoNode),
         IteratorMap::CollectionCount => Ok(Answer::Holds(collection_count(sema, &call, owner)?)),
         IteratorMap::InfiniteConsumer => Ok(Answer::Holds(infinite_consumer(
             sema, source, &call, owner,

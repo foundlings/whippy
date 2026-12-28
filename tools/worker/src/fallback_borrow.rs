@@ -104,7 +104,10 @@ fn place_local<'db>(sema: &Sema<'db>, mut expr: ast::Expr) -> Option<Local<'db>>
     }
 }
 
-fn mutated<'db>(sema: &Sema<'db>, expr: &ast::Expr) -> Result<HashSet<Local<'db>>, Reason> {
+pub(crate) fn mutated<'db>(
+    sema: &Sema<'db>,
+    expr: &ast::Expr,
+) -> Result<HashSet<Local<'db>>, Reason> {
     let mut locals = HashSet::new();
     let mut nodes = expr.syntax().preorder();
     while let Some(event) = nodes.next() {

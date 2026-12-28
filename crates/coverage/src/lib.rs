@@ -1007,6 +1007,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::inspect_for_each",
+        status: Status::Partial {
+            gap: "Direct standard Iterator inspect followed by for_each. Callback rewriting, method aliases, custom iterator methods and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::int_plus_one",
         status: Status::Partial {
             gap: "Written non-strict comparisons with a literal unit step on primitive integers. Overloaded operators, grouped steps, constant expressions and fixes are unchecked",
@@ -1187,6 +1193,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::lines_filter_map_ok",
+        status: Status::Partial {
+            gap: "Direct standard io::Lines flatten, filter_map(Result::ok) and flat_map(Result::ok), including a one-parameter closure calling standard Result::ok. Aliases, generated calls and MSRV are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::linkedlist",
         status: Status::Partial {
             gap: "Direct standard LinkedList in non-exported declarations. Export reachability through re-exports, explicit allocators, local annotations, generated types and fixes are unchecked",
@@ -1265,9 +1277,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_flatten",
+        status: Status::Partial {
+            gap: "For loops over standard Option or Result items whose body contains one direct if let Some or Ok branch with one identifier binding. Wildcard and nested patterns, else branches, mutation, macros and general control flow are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
             gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_inspect",
+        status: Status::Partial {
+            gap: "Standard Iterator, Option and Result map closures, plus Result map_err closures, with a side-effecting block and direct return of the closure parameter. Captured-variable use analysis, callback aliases, macros and other identity forms are unchecked",
         },
     },
     Lint {
@@ -1400,6 +1424,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_take",
         status: Status::Partial {
             gap: "A boolean condition cleared in its true branch with opposite literal results. Other types, complex branches, project MSRV, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_try_fold",
+        status: Status::Partial {
+            gap: "Direct standard Iterator fold with an initial standard Result, Option or ControlFlow value. General Try implementations, callback adjustment, MSRV and generated calls are unchecked",
         },
     },
     Lint {
@@ -2267,6 +2297,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::result_filter_map",
+        status: Status::Partial {
+            gap: "Direct standard Iterator filter on Result::is_ok followed by map of Result::unwrap, using standard associated paths or one-parameter closures. Mixed adapters, aliases, callback side effects and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::result_large_err",
         status: Status::Partial {
             gap: "Concrete standard Result error types in direct function return signatures at the default 128-byte host layout threshold. Configured thresholds, closures, generic layouts and macro output are unchecked",
@@ -2492,6 +2528,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_else_formatting",
         status: Status::Partial {
             gap: "Written else branches separated by whitespace, including the conventional Allman layout exception. Generated branches and comments within the branch separator are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_map",
+        status: Status::Partial {
+            gap: "Standard Iterator map followed by count with a direct closure returning a non-unit value and no syntactically visible mutation. Capture mutation, non-closure callbacks, complex control flow and generated calls are unchecked",
         },
     },
     Lint {
