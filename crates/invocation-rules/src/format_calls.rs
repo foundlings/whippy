@@ -1,0 +1,275 @@
+use ra_ap_syntax::{
+    AstNode, Edition, SyntaxKind, TextRange, TextSize,
+    ast::{self, HasName},
+};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, FormatCapture, MacroOperand, Origin, Want};
+use whippy_levels::Lint;
+
+use crate::{
+    format_template::{Template, Use, Value, translated},
+    output_format::{Parsed, string},
+};
+
+pub(crate) const FORMAT_MACROS: &[&str] = &[
+    "format",
+    "format_args",
+    "print",
+    "println",
+    "eprint",
+    "eprintln",
+    "write",
+    "writeln",
+    "panic",
+    "todo",
+    "unimplemented",
+    "unreachable",
+    "assert",
+    "debug_assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert_eq",
+    "debug_assert_ne",
+];
+
+pub(crate) struct Check {
+    pub(crate) lint: &'static Lint<'static>,
+    pub(crate) message: &'static str,
+    pub(crate) range: TextRange,
+    pub(crate) evidence: Option<Ask>,
+}
+
+impl Check {
+    pub(crate) fn finding(&self, facts: &Facts) -> Option<Candidate> {
+        self.evidence
+            .is_none_or(|ask| facts.holds(ask.span, ask.want))
+            .then_some(Candidate {
+                lint: self.lint,
+                range: self.range,
+                message: self.message,
+            })
+    }
+}
+
+pub(crate) struct Written {
+    // The shape was chosen from the written name. Confirm that exact standard
+    // macro before using any of the argument positions.
+    pub(crate) name: &'static str,
+    pub(crate) checks: Vec<Check>,
+}
+
+impl Written {
+    pub(crate) fn lower<'a>(
+        call: &ast::MacroCall,
+        edition: Edition,
+        parsed: impl FnOnce() -> Option<&'a Parsed>,
+    ) -> Option<Self> {
+        let spelling = call.path()?.segment()?.name_ref()?;
+        let name = FORMAT_MACROS
+            .iter()
+            .copied()
+            .chain(["concat"])
+            .find(|name| *name == spelling.text())?;
+        let range = call.syntax().text_range();
+        let tree = call.token_tree()?;
+        let mut checks = Vec::new();
+        if matches!(name, "write" | "writeln") {
+            checks.extend(crate::explicit_write::macro_check(call));
+        }
+        if name == "concat" {
+            checks.extend(crate::useless_concat::check(call, range, edition, false));
+        } else if (name == "format"
+            || name.contains("assert")
+            || tree.syntax().children_with_tokens().any(|part| {
+                part.as_token().is_some_and(|token| {
+                    token.kind() == SyntaxKind::STRING && token.text().contains(['{', '\\'])
+                })
+            }))
+            && let Some(Parsed {
+                arguments,
+                prefix,
+                start,
+            }) = parsed()
+        {
+            let source = |range| translated(range, *prefix, *start);
+            let operands = arguments.args().collect::<Vec<_>>();
+            let template = match name {
+                "assert" | "debug_assert" => {
+                    let condition = arguments.template()?;
+                    checks.extend(crate::assertions_on_constants::check(
+                        &condition,
+                        range,
+                        source(condition.syntax().text_range())?,
+                        name,
+                    ));
+                    template_at(&operands, 0)
+                },
+                "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => {
+                    let left = arguments.template()?;
+                    if let Some(right) = operands.first().and_then(ast::FormatArgsArg::expr) {
+                        checks.extend(crate::bool_assert_comparison::check(
+                            &left, &right, range, source,
+                        ));
+                    }
+                    template_at(&operands, 1)
+                },
+                "write" | "writeln" => template_at(&operands, 0),
+                _ => arguments
+                    .template()
+                    .map(|template| (template, operands.as_slice())),
+            };
+            if let Some((literal, operands)) = template
+                && let Some(token) = string(literal)
+            {
+                let (names, expressions): (Vec<_>, Vec<_>) = operands
+                    .iter()
+                    .map(|arg| (arg.name().map(|name| name.text().to_string()), arg.expr()))
+                    .unzip();
+                if let Some(template) = Template::parse(&token, &names) {
+                    let borrowed = call
+                        .syntax()
+                        .parent()
+                        .and_then(|parent| parent.parent())
+                        .and_then(ast::RefExpr::cast)
+                        .filter(|reference| reference.mut_token().is_none())
+                        .map(|reference| reference.syntax().text_range());
+                    let model = Format {
+                        range,
+                        template: &template,
+                        expressions: &expressions,
+                        prefix: *prefix,
+                        start: *start,
+                    };
+                    checks.extend(crate::format_in_format_args::checks(&model));
+                    checks.extend(crate::unused_format_specs::checks(&model));
+                    if name == "format" {
+                        checks.extend(crate::useless_format::check(&model, borrowed));
+                    }
+                    for expression in expressions.iter().flatten() {
+                        if let ast::Expr::MacroExpr(nested) = unparenthesized(expression.clone())
+                            && let Some(nested) = nested.macro_call()
+                            && let Some(range) = source(nested.syntax().text_range())
+                        {
+                            checks.extend(crate::useless_concat::check(
+                                &nested, range, edition, true,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        (!checks.is_empty()).then_some(Self { name, checks })
+    }
+
+    pub(crate) fn findings<'a>(
+        &'a self,
+        origin: Origin,
+        path: &str,
+        facts: &'a Facts,
+    ) -> impl Iterator<Item = Candidate> + 'a {
+        let standard = crate::standard(origin, path, &[self.name])
+            || (self.name == "format"
+                && origin == Origin::Builtin
+                && path.split_once("::").is_some_and(|(library, path)| {
+                    library == "alloc" && path.rsplit("::").next() == Some("format")
+                }));
+        self.checks
+            .iter()
+            .filter(move |_| standard)
+            .filter_map(|check| check.finding(facts))
+    }
+}
+
+fn template_at(
+    arguments: &[ast::FormatArgsArg],
+    index: usize,
+) -> Option<(ast::Expr, &[ast::FormatArgsArg])> {
+    let argument = arguments.get(index)?;
+    if argument.eq_token().is_some() {
+        return None;
+    }
+    Some((argument.expr()?, arguments.get(index.checked_add(1)?..)?))
+}
+
+pub(crate) struct Format<'a> {
+    pub(crate) range: TextRange,
+    pub(crate) template: &'a Template,
+    expressions: &'a [Option<ast::Expr>],
+    prefix: TextSize,
+    start: TextSize,
+}
+
+impl Format<'_> {
+    pub(crate) fn explicit_count(&self) -> usize {
+        self.expressions.len()
+    }
+
+    pub(crate) fn expression(&self, index: usize) -> Option<ast::Expr> {
+        self.expressions
+            .get(index)?
+            .as_ref()
+            .cloned()
+            .map(unparenthesized)
+    }
+
+    pub(crate) fn source(&self, range: TextRange) -> Option<TextRange> {
+        translated(range, self.prefix, self.start)
+    }
+
+    pub(crate) fn type_of(&self, value: &Value, kind: FormatCapture) -> Option<Ask> {
+        match *value {
+            Value::Argument(index) => {
+                let expression = self.expression(index)?;
+                let range = self.source(expression.syntax().text_range())?;
+                Some(question(
+                    range,
+                    Want::MacroOperand(MacroOperand::Type(kind)),
+                ))
+            },
+            Value::Capture(range) => Some(question(self.source(range)?, Want::FormatCapture(kind))),
+        }
+    }
+
+    pub(crate) fn plain_arguments(&self) -> impl Iterator<Item = ast::Expr> + '_ {
+        self.template
+            .usage
+            .iter()
+            .enumerate()
+            .filter(|(_, usage)| **usage == Use::Plain)
+            .filter_map(|(index, _)| self.expression(index))
+    }
+}
+
+pub(crate) fn question(range: TextRange, want: Want) -> Ask {
+    Ask {
+        span: crate::span(range),
+        want,
+    }
+}
+
+pub(crate) fn unparenthesized(mut expression: ast::Expr) -> ast::Expr {
+    while let ast::Expr::ParenExpr(parentheses) = &expression {
+        let Some(inner) = parentheses.expr() else {
+            break;
+        };
+        expression = inner;
+    }
+    expression
+}
+
+pub(crate) fn begins_macro(expr: &ast::Expr, name: &str) -> bool {
+    let ast::Expr::MacroExpr(expr) = expr else {
+        return false;
+    };
+    expr.macro_call()
+        .and_then(|call| call.path())
+        .and_then(|path| path.segment())
+        .and_then(|segment| segment.name_ref())
+        .is_some_and(|spelling| spelling.text() == name)
+}
+
+pub(crate) fn delim_is_paren(call: &ast::MacroCall) -> bool {
+    call.token_tree()
+        .and_then(|tree| tree.syntax().first_token())
+        .is_some_and(|token| token.kind() == SyntaxKind::L_PAREN)
+}

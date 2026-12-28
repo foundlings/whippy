@@ -200,6 +200,21 @@ impl<'a> Active<'a> {
             })
             .flat_map(whippy_arithmetic_rules::Operation::asks);
         let private_functions = !file.invocations.is_empty() && self.private_functions();
+        let explicit_writes = file
+            .explicit_writes
+            .iter()
+            .copied()
+            .filter(|range| self.explicit_write(*range))
+            .map(whippy_invocation_rules::explicit_write::ask);
+        let format_questions = file.invocations.iter().flat_map(|invocation| {
+            invocation.format_questions(move |range, lint| {
+                if lint.name == whippy_invocation_rules::explicit_write::LINT.name {
+                    self.explicit_write(range)
+                } else {
+                    self.enabled(range, lint)
+                }
+            })
+        });
         let invocations = file.invocations.iter().filter_map(|invocation| {
             let enabled = |lint: &whippy_levels::Lint<'_>| self.enabled(invocation.range, lint);
             let inside = every
@@ -337,7 +352,7 @@ impl<'a> Active<'a> {
             .calls_named("panic_any")
             .filter(|site| self.enabled(site.range, &whippy_invocation_rules::panic::LINT))
             .map(|site| whippy_invocation_rules::panic::question(site.range));
-        calls
+        let mut asks = calls
             .chain(panics)
             .chain(drops)
             .chain(
@@ -605,7 +620,10 @@ impl<'a> Active<'a> {
             .chain(error_mappings)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
-            .collect()
+            .collect::<Vec<_>>();
+        asks.extend(explicit_writes);
+        asks.extend(format_questions);
+        asks
     }
 
     /// What could make an enabled rule report from inside an expansion.

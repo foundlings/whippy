@@ -15,10 +15,14 @@ pub(crate) struct Output {
     pub(crate) print: Option<Text>,
     pub(crate) write: Option<Text>,
     pub(crate) literals: Option<TextRange>,
+    pub(crate) write_literals: Option<TextRange>,
 }
 
 impl Output {
-    pub(crate) fn lower(call: &ast::MacroCall, edition: Edition) -> Option<Box<Self>> {
+    pub(crate) fn lower<'a>(
+        call: &ast::MacroCall,
+        parsed: impl FnOnce() -> Option<&'a Parsed>,
+    ) -> Option<Box<Self>> {
         let tree = call.token_tree()?;
         // A plain nonempty string without line feeds, braces or escapes cannot trigger these rules.
         if !tree.syntax().children_with_tokens().any(|part| {
@@ -29,30 +33,12 @@ impl Output {
         }) {
             return None;
         }
-        let delimiter = tree.syntax().first_token()?.text_range();
-        let last = tree.syntax().last_token()?.text_range();
-        let range = tree.syntax().text_range();
-        if delimiter.end() > last.start() {
-            return None;
-        }
-        let start = delimiter.end().checked_sub(range.start())?;
-        let end = last.start().checked_sub(range.start())?;
-        let contents = tree.syntax().text().slice(TextRange::new(start, end));
-        // Use rust-analyzer's format argument grammar for named arguments and nested expressions.
-        // The temporary expression preserves the argument offsets, apart from its prefix.
-        let prefix = if edition < Edition::Edition2021 {
-            "builtin # format_args("
-        } else {
-            "k#format_args("
-        };
-        let parsed = ast::Expr::parse(&format!("{prefix}{contents})"), edition);
-        if !parsed.errors().is_empty() {
-            return None;
-        }
-        let ast::Expr::FormatArgsExpr(arguments) = parsed.tree() else {
-            return None;
-        };
-
+        let Parsed {
+            arguments,
+            prefix,
+            start,
+        } = parsed()?;
+        let source = |range| crate::format_template::translated(range, *prefix, *start);
         let mut result = Self {
             write: arguments
                 .args()
@@ -68,25 +54,70 @@ impl Output {
             && let Some(value) = decoded(&token)
         {
             result.print = classify(&value, arguments.args().next().is_none());
-            if let Some(range) = crate::print_literal::arguments(&value, token.is_raw(), &arguments)
-            {
-                let to_source = |position: TextSize| {
-                    position
-                        .checked_sub(TextSize::of(prefix))?
-                        .checked_add(delimiter.end())
-                };
-                result.literals = Some(TextRange::new(
-                    to_source(range.start())?,
-                    to_source(range.end())?,
-                ));
-            }
+            result.literals =
+                crate::print_literal::arguments(&token, &arguments.args().collect::<Vec<_>>())
+                    .and_then(source);
         }
-        (result.print.is_some() || result.write.is_some() || result.literals.is_some())
-            .then(|| Box::new(result))
+        if let Some(token) = arguments
+            .args()
+            .next()
+            .filter(|arg| arg.eq_token().is_none())
+            .and_then(|arg| arg.expr())
+            .and_then(string)
+        {
+            result.write_literals = crate::print_literal::arguments(
+                &token,
+                &arguments.args().skip(1).collect::<Vec<_>>(),
+            )
+            .and_then(source);
+        }
+        (result.print.is_some()
+            || result.write.is_some()
+            || result.literals.is_some()
+            || result.write_literals.is_some())
+        .then(|| Box::new(result))
     }
 }
 
-fn string(expression: ast::Expr) -> Option<ast::String> {
+pub(crate) struct Parsed {
+    pub(crate) arguments: ast::FormatArgsExpr,
+    pub(crate) prefix: TextSize,
+    pub(crate) start: TextSize,
+}
+
+pub(crate) fn parse_arguments(tree: &ast::TokenTree, edition: Edition) -> Option<Parsed> {
+    let delimiter = tree.syntax().first_token()?.text_range();
+    let last = tree.syntax().last_token()?.text_range();
+    let range = tree.syntax().text_range();
+    if delimiter.end() > last.start() {
+        return None;
+    }
+    let start = delimiter.end().checked_sub(range.start())?;
+    let end = last.start().checked_sub(range.start())?;
+    let contents = tree.syntax().text().slice(TextRange::new(start, end));
+    // Use rust-analyzer's format argument grammar for named arguments and nested expressions.
+    // The temporary expression preserves the argument offsets, apart from its prefix.
+    let prefix = if edition < Edition::Edition2021 {
+        "builtin # format_args("
+    } else {
+        "k#format_args("
+    };
+    let parsed = ast::Expr::parse(&format!("{prefix}{contents})"), edition);
+    if !parsed.errors().is_empty() {
+        return None;
+    }
+    let ast::Expr::FormatArgsExpr(arguments) = parsed.tree() else {
+        return None;
+    };
+
+    Some(Parsed {
+        arguments,
+        prefix: TextSize::of(prefix),
+        start: delimiter.end(),
+    })
+}
+
+pub(crate) fn string(expression: ast::Expr) -> Option<ast::String> {
     let ast::Expr::Literal(literal) = expression else {
         return None;
     };

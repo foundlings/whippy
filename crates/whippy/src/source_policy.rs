@@ -83,6 +83,21 @@ impl Active<'_> {
             })
     }
 
+    pub(crate) fn explicit_write(&self, range: TextRange) -> bool {
+        let integration_test = self
+            .visit
+            .target
+            .package
+            .manifest_path
+            .as_std_path()
+            .parent()
+            .and_then(|package| self.source.physical.strip_prefix(package).ok())
+            .is_some_and(|path| path.starts_with("tests"));
+        !integration_test
+            && !self.source.facts.in_test_scope(range)
+            && self.enabled(range, &whippy_invocation_rules::explicit_write::LINT)
+    }
+
     pub(crate) fn private_functions(&self) -> bool {
         !self.has_child_modules
             && matches!(self.source.origin, Origin::Root)

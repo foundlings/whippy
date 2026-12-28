@@ -59,7 +59,31 @@ pub struct Unit {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum FormatCapture {
+    String,
+    Str,
+    Arguments,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum MacroOperand {
+    StandardFormat,
+    StandardConcat,
+    Type(FormatCapture),
+    BooleanComparison,
+    ConstantAssertion,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Evidence about an explicitly written expression passed to a macro.
+    MacroOperand(MacroOperand),
+    /// Type of a name captured by a written format template.
+    FormatCapture(FormatCapture),
+    /// Whether an unwrap writes formatting arguments directly to standard I/O.
+    ExplicitWrite,
     /// The type of an expression before adjustments.
     Type,
     /// The type of an expression after autoref, autoderef and coercions.

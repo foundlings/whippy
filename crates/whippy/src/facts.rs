@@ -23,6 +23,7 @@ pub struct File {
     pub template_fields: bool,
     pub derives: Vec<TextRange>,
     test_scopes: Vec<TextRange>,
+    pub explicit_writes: Vec<TextRange>,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
@@ -107,6 +108,7 @@ impl Extract for File {
         let mut calls = Vec::new();
         let mut template_casts = false;
         let mut template_fields = false;
+        let mut explicit_writes = Vec::new();
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
         let mut option_option = Vec::new();
@@ -190,6 +192,7 @@ impl Extract for File {
                             }
                         }));
                         requests.extend(whippy_method_rules::Request::lower(node));
+                        explicit_writes.extend(whippy_invocation_rules::explicit_write::lower(node));
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                             extractions.extend(whippy_resolved_rules::unnecessary_literal_unwrap::lower(&call));
                             extractions.extend(whippy_resolved_rules::panicking_unwrap::lower(&call));
@@ -629,6 +632,7 @@ impl Extract for File {
             template_fields,
             derives,
             test_scopes,
+            explicit_writes,
             invocations,
             opaque,
             option_option,

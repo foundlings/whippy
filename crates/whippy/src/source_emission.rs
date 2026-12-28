@@ -732,6 +732,12 @@ fn resolved_candidates(
             invoked
         }
     };
+    let explicit_writes = file
+        .explicit_writes
+        .iter()
+        .copied()
+        .filter(|range| item.explicit_write(*range))
+        .filter_map(|range| whippy_invocation_rules::explicit_write::check(range, facts));
     let macros = file.invocations.iter().flat_map(|invocation| {
         let context = if invocation.constant {
             whippy_method_rules::Context::Constant
@@ -753,6 +759,10 @@ fn resolved_candidates(
                 settings,
             ))
             .chain(inside)
+            .filter(|candidate| {
+                candidate.lint.name != whippy_invocation_rules::explicit_write::LINT.name
+                    || item.explicit_write(candidate.range)
+            })
     });
     // An unexpanded macro can use any import.
     let opaque = file.invocations.iter().any(|invocation| {
@@ -760,7 +770,8 @@ fn resolved_candidates(
             .expansion(invocation.ask(true).span)
             .is_some_and(|expansion| !expansion.unexpanded.is_empty())
     });
-    file.requests
+    let mut candidates = file
+        .requests
         .iter()
         .filter_map(|request| request.check(facts, settings, target))
         .chain(
@@ -1066,5 +1077,7 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|site| site.check(facts)),
         )
-        .collect()
+        .collect::<Vec<_>>();
+    candidates.extend(explicit_writes);
+    candidates
 }

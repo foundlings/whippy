@@ -113,9 +113,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::assertions_on_constants",
+        status: Status::Partial {
+            gap: "Written standard assert macros on boolean literals, named boolean constants and simple literal operations. Configuration expressions, general const evaluation, generated assertions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::bad_bit_mask",
         status: Status::Partial {
             gap: "Impossible comparisons with fixed-width unsigned masks and nonnegative signed equality. Pointer widths, signed ordering, nested truncation, expanded code and suggestions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::bool_assert_comparison",
+        status: Status::Partial {
+            gap: "Written standard equality and inequality assertions with one literal boolean and a copyable operand whose Not output is bool. Generated assertions, aliased macros and fixes are unchecked",
         },
     },
     Lint {
@@ -365,6 +377,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_write",
+        status: Status::Partial {
+            gap: "Direct unwraps of writes or write_fmt calls with standard stream constructors and written format arguments. Stored streams, generated call chains and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::extra_unused_lifetimes",
         status: Status::Partial {
             gap: "Written function signatures, impl lifetimes and higher-ranked type binders. Trait implementation methods, explicitly ABI-tagged functions, where predicate binders, types from macros and fixes are excluded",
@@ -374,6 +392,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::float_equality_without_abs",
         status: Status::Partial {
             gap: "Written strict comparisons of floating-point subtraction with a resolved primitive EPSILON constant. Expanded comparisons and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::format_in_format_args",
+        status: Status::Partial {
+            gap: "Written standard formatting calls with directly nested standard format calls in plain, unaliased placeholders. Custom formatting macros, generated formats and fixes are unchecked",
         },
     },
     Lint {
@@ -1073,6 +1097,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_format_specs",
+        status: Status::Partial {
+            gap: "Written placeholder options applied to standard formatting arguments and short literal widths for selected traits. Custom macros, generated placeholders and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unusual_byte_groupings",
         status: Status::Partial {
             gap: "Written binary, octal and hexadecimal groups with a UUID layout exemption. Expanded tokens and fixes are unchecked",
@@ -1091,9 +1121,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::useless_concat",
+        status: Status::Partial {
+            gap: "Written unqualified standard concat calls with parentheses and zero or one literal, including selected direct format arguments. Macro-generated arguments, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::useless_conversion",
         status: Status::Partial {
             gap: "Direct core From and Into conversions, redundant IntoIterator method calls, and identity From and Into items passed to Option, Result, ControlFlow, or Iterator mapping. Direct call arguments also support single-use generic parameters with a sole core IntoIterator bound, including borrowed and copied dereference targets producing the same iterator. Selected free functions with one additional unary trait obligation are checked by substitution. Other bounds, moves through dereference, other mappings, generated calls and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_format",
+        status: Status::Partial {
+            gap: "Written standard format calls without placeholders or with one plain string argument or capture. Generated calls, computed format strings and fixes are unchecked",
         },
     },
     Lint {
@@ -1106,6 +1148,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
             gap: "Final unguarded catch-alls for several variants or open enums. Excludes standard Option and Result and doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::write_literal",
+        status: Status::Partial {
+            gap: "Written string, character and boolean arguments used once in plain placeholders of resolved write macros. Generated formats and fixes are unchecked",
         },
     },
     Lint {
