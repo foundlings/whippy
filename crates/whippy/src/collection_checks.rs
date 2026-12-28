@@ -169,7 +169,8 @@ impl Site {
             Self::ForMap(site) => asks.push(site.ask()),
             Self::ClonedCollect(site) => site.asks(asks),
             Self::ManualClear(site) => asks.push(site.ask()),
-            Self::SliceFill(_) | Self::RedundantSlice(_) => {},
+            Self::SliceFill(_) => {},
+            Self::RedundantSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
         }
     }

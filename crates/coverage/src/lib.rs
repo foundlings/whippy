@@ -2101,7 +2101,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::for_kv_map",
         status: Status::Partial {
-            gap: "Direct two-binding loops over standard HashMap or BTreeMap iterators when one binding is unused. Complex patterns, other iteration shapes, generated loops and fixes are unchecked",
+            gap: "Direct two-binding loops over borrowed standard HashMap or BTreeMap values, including iter() and iter_mut(), when one binding is unused. Complex patterns, other iteration shapes, generated loops and fixes are unchecked",
         },
     },
     Lint {
@@ -2131,19 +2131,19 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_slicing",
         status: Status::Partial {
-            gap: "A direct shared borrow of a standard slice or Vec indexed with the full range. Mutable reborrows, other reference depths, macro expansion and fixes are unchecked",
+            gap: "A direct shared full-range slice whose base and result have the same known type. Vec-to-slice borrows, mutable reborrows, other reference depths, macro expansion and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::single_range_in_vec_init",
         status: Status::Partial {
-            gap: "Direct arrays and resolved standard vec! macros containing one explicit bounded range. Other macro spellings, open bounds, generated expressions and fixes are unchecked",
+            gap: "Direct arrays and resolved standard vec! macros containing exactly one range, including open bounds. Other macro spellings, nested comma-bearing bounds, generated expressions and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::unnecessary_sort_by",
         status: Status::Partial {
-            gap: "A direct standard Vec.sort_by closure that forwards two parameters unchanged to cmp. Slice receivers, sort_unstable_by, ordering reversals, field projections, custom Ord implementations and fixes are unchecked",
+            gap: "A direct standard Vec.sort_by or sort_unstable_by closure over primitive integer elements that compares the left parameter with cmp on the right. Slice receivers, ordering reversals, field projections, custom Ord implementations and fixes are unchecked",
         },
     },
 ];

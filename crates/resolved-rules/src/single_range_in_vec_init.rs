@@ -1,5 +1,5 @@
 use crate::{ask, code_range};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::RangeItem};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Definition, Facts, Origin, Want};
 
@@ -32,9 +32,20 @@ impl Site {
             return None;
         }
         let tree = call.token_tree()?;
-        let written = tree.syntax().text().to_string();
-        let inner = written.trim().trim_start_matches('(').trim_end_matches(')');
-        if !inner.contains("..") || inner.contains(',') || inner.contains(';') {
+        let mut range_operators = 0;
+        let mut has_separator = false;
+        for token in tree
+            .syntax()
+            .descendants_with_tokens()
+            .filter_map(|element| element.into_token())
+        {
+            match token.text() {
+                ".." | "..=" => range_operators += 1,
+                "," | ";" => has_separator = true,
+                _ => {},
+            }
+        }
+        if range_operators != 1 || has_separator {
             return None;
         }
         Some(Self {
@@ -66,8 +77,7 @@ impl Site {
 }
 
 fn is_range(expression: &ast::Expr) -> bool {
-    matches!(expression, ast::Expr::RangeExpr(range)
-        if range.start().is_some() && range.end().is_some())
+    matches!(expression, ast::Expr::RangeExpr(_))
 }
 
 #[cfg(test)]

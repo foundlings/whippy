@@ -20,7 +20,7 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(call: &ast::MethodCallExpr) -> Option<Self> {
-        if call.name_ref()?.text() != "sort_by" {
+        if !matches!(call.name_ref()?.text(), "sort_by" | "sort_unstable_by") {
             return None;
         }
         let ast::Expr::ClosureExpr(closure) = call.arg_list()?.args().next()? else {

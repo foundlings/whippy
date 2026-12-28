@@ -27,11 +27,18 @@ pub(crate) fn is_vector(answer: Option<&Answer>) -> bool {
 }
 
 pub(crate) fn is_primitive_vector(answer: Option<&Answer>) -> bool {
-    let Some(Answer::Type(Type::Adt {
+    let Some(Answer::Type(ty)) = answer else {
+        return false;
+    };
+    let mut current = ty;
+    while let Type::Reference(inner) = current {
+        current = inner;
+    }
+    let Type::Adt {
         origin: Origin::Builtin,
         path,
         arguments,
-    })) = answer
+    } = current
     else {
         return false;
     };

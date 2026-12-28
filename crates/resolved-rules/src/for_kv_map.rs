@@ -14,7 +14,8 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub struct Site {
     pub range: TextRange,
-    iterable: TextRange,
+    map: TextRange,
+    borrowed_iterable: bool,
 }
 
 impl Site {
@@ -34,20 +35,38 @@ impl Site {
             return None;
         }
         let iterable = loop_.iterable()?;
+        let (map, borrowed_iterable) = match &iterable {
+            ast::Expr::MethodCallExpr(method)
+                if matches!(method.name_ref()?.text(), "iter" | "iter_mut")
+                    && method.arg_list()?.args().next().is_none() =>
+            {
+                (method.receiver()?.syntax().text_range(), true)
+            },
+            _ => (iterable.syntax().text_range(), false),
+        };
         Some(Self {
             range: code_range(iterable.syntax()),
-            iterable: iterable.syntax().text_range(),
+            map,
+            borrowed_iterable,
         })
     }
 
     #[must_use]
     pub fn ask(&self) -> whippy_evidence::Ask {
-        ask(self.iterable, Want::Type)
+        ask(self.map, Want::Type)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        container_type::is_map(facts.answer(self.ask().span, Want::Type)).then_some(Candidate {
+        let answer = facts.answer(self.ask().span, Want::Type);
+        let borrowed = self.borrowed_iterable
+            || matches!(
+                answer,
+                Some(whippy_evidence::Answer::Type(
+                    whippy_evidence::Type::Reference(_)
+                ))
+            );
+        (borrowed && container_type::is_map(answer)).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "you seem to want to iterate on a map's values",
