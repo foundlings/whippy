@@ -55,7 +55,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Verify lifetime elision on simple borrowed trait objects with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Check panic macro and panic_any exemptions in a test-only harness with `python3 scripts/check-panic-context.py`.
 - [x] Verify numeric fallback in unused standard vec lists with `python3 scripts/check-numeric-fallback.py`.
-- [x] Check signed extraction chains with `python3 scripts/check-sign-loss.py`.
+- [x] Check signed extraction chains including unchecked Option and Result payloads with `python3 scripts/check-sign-loss.py`.
 - [x] Verify borrowed binary callbacks in Iterator::reduce with `python3 scripts/check-forwarding.py`.
 - [x] Compare wildcard error callbacks in direct and printed calls with `python3 scripts/check-error-mapping.py`.
 - [x] Check complete struct updates against resolved fields with `python3 scripts/check-record-updates.py`.

@@ -139,10 +139,12 @@ fn extracted_sign(
 ) -> Result<Option<Sign>, Reason> {
     use whippy_evidence::{Definition, Origin, Owner};
 
-    if method
-        .name_ref()
-        .is_none_or(|name| !matches!(name.text(), "unwrap" | "expect"))
-    {
+    if method.name_ref().is_none_or(|name| {
+        !matches!(
+            name.text(),
+            "unwrap" | "expect" | "unwrap_unchecked" | "unwrap_err_unchecked"
+        )
+    }) {
         return Ok(None);
     }
     let Some(remaining) = depth.checked_sub(1) else {
@@ -233,6 +235,18 @@ fn signed(sema: &Sema<'_>, expr: Expr, depth: u8) -> Result<Sign, Reason> {
             | PathResolution::ToolModule(_)
             | PathResolution::DeriveHelper(_) => Ok(Sign::Unsupported),
         };
+    }
+    if let Expr::BlockExpr(block) = &expr
+        && block.unsafe_token().is_some()
+        && block.label().is_none()
+        && block
+            .stmt_list()
+            .is_some_and(|list| list.statements().next().is_none())
+        && let Some(tail) = block.tail_expr()
+        && let Expr::MethodCallExpr(method) = ungroup(tail)?
+        && let Some(sign) = extracted_sign(sema, &method, remaining)?
+    {
+        return Ok(sign);
     }
     if let Expr::BinExpr(binary) = &expr {
         return primitive_arithmetic(sema, binary, remaining);

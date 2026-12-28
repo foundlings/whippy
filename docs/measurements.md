@@ -32,6 +32,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-enum-casts.py` | 8 | 0 | 0 |
 | `python3 scripts/check-equal.py` (primitive path operands) | 16 | 0 | 0 |
 | `python3 scripts/check-cast-widths.py` (direct casts) | 23 | 0 | 0 |
+| `python3 scripts/check-sign-loss.py` (unchecked extraction) | 4 | 5 | 0 |
 | `python3 scripts/check-sign-loss.py` (standard extraction chains) | 4 | 0 | 0 |
 | `python3 scripts/check-sign-loss.py` | 11 | 0 | 0 |
 | `python3 scripts/check-bounds.py` (array sites and level controls) | 14 | 0 | 0 |
@@ -244,6 +245,10 @@ Run `nice -n 15 python3 scripts/check-cache-matrix.py` with both release binarie
 ### Local callable boundaries
 
 In `numeric_vectors.rs`, Clippy also reports five sites with a suffixed sibling, a later type constraint or a shadowed macro. Whippy excludes these from the independent vector comparison.
+
+In `unchecked_sign.rs`, Whippy matches the signed Option payload, both Result branches and a nested extraction. It excludes two nonnegative results, two custom methods and a block with statements. The reference driver emits metadata without running the fixture.
+
+The two sign-loss differences in `ui/cast.rs` remain counted as misses. At line 169 the checked absolute value is positive. At line 185 the negative input makes `checked_isqrt` return None, so `unwrap_unchecked` has no defined result. Neither site demonstrates a negative value reaching an unsigned cast. Whippy does not verify unsafe preconditions here.
 
 In `extracted_sign.rs`, Clippy also flags two custom methods returning positive values. Whippy requires standard Option or Result methods throughout the chain.
 
