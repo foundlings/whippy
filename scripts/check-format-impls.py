@@ -50,6 +50,16 @@ fn values(value: String, count: usize) {
     println!("{count}", count = count);
     println!("{value}", value = value);
 }
+struct Wrapper(u32);
+impl std::ops::Deref for Wrapper {
+    type Target = u32;
+    fn deref(&self) -> &u32 { &self.0 }
+}
+fn adjusted(wrapper: &Wrapper, text: &str) {
+    println!("{}", Wrapper(0).to_string());
+    println!("{}", wrapper.to_string());
+    println!("{}", text[..].to_string());
+}
 struct Suppressed;
 impl Display for Suppressed {
     #[allow(clippy::print_in_format_impl)]
@@ -72,6 +82,7 @@ impl CustomToString for TraitMethod {
     fn to_string(&self) -> String { String::new() }
 }
 struct Custom;
+impl Custom { #[allow(clippy::inherent_to_string)] fn to_string(&self) -> String { String::new() } }
 impl Custom { fn print(&self) {} }
 struct Fields(u8);
 impl Display for Fields {
@@ -80,6 +91,7 @@ impl Display for Fields {
 fn quiet(value: String, custom: Custom, fields: Fields, trait_method: TraitMethod) {
     let _ = value.to_string();
     custom.print();
+    println!("{}", custom.to_string());
     let _ = trait_method.to_string();
     let _ = format!("{}", fields.0);
     println!("{value}");
@@ -130,7 +142,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         "clippy::print_in_format_impl": 4,
         "clippy::inherent_to_string": 1,
         "clippy::useless_borrows_in_formatting": 2,
-        "clippy::to_string_in_format_args": 2,
+        "clippy::to_string_in_format_args": 5,
         "clippy::uninlined_format_args": 2,
     })
     actual_counts = Counter()
