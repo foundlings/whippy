@@ -68,13 +68,12 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     } else {
         format!("*{filter_name}")
     };
-    let filter_key = normalize_binding(&filter_value, filter_name, &filter_argument);
-    let map_argument = if map_pattern.starts_with('&') {
-        map_name.to_string()
-    } else {
-        format!("*{map_name}")
-    };
-    let map_key = normalize_binding(&map_value, map_name, &map_argument);
+    let filter_key = normalize_binding(
+        &filter_value,
+        filter_name,
+        Some(filter_argument.starts_with('*')),
+    );
+    let map_key = normalize_binding(&map_value, map_name, None);
     (filter_key == map_key).then_some(Candidate {
         lint: &LINT,
         range: TextRange::new(
@@ -85,8 +84,7 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     })
 }
 
-fn normalize_binding(source: &str, name: &str, required: &str) -> String {
-    let requires_deref = required.starts_with('*');
+fn normalize_binding(source: &str, name: &str, dereference: Option<bool>) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut normalized = String::with_capacity(source.len());
     let mut cursor = 0;
@@ -105,7 +103,7 @@ fn normalize_binding(source: &str, name: &str, required: &str) -> String {
                 cursor += 1;
             }
             let token: String = chars[token_start..cursor].iter().collect();
-            if token == name && (requires_deref == (stars > 0)) {
+            if token == name && dereference.is_none_or(|required| required == (stars > 0)) {
                 normalized.push('$');
             } else {
                 normalized.extend(chars[star_start..cursor].iter());

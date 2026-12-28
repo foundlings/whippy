@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -11,7 +11,7 @@ pub static LINT: Lint<'static> = Lint {
 pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let loop_expr = ast::ForExpr::cast(node.clone())?;
     let pattern = loop_expr.pat()?.syntax().text().to_string();
-    let Some(_range) = loop_expr
+    let Some(range) = loop_expr
         .syntax()
         .children()
         .filter_map(ast::RangeExpr::cast)
@@ -19,6 +19,19 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     else {
         return None;
     };
+    let mut range_parts = range.syntax().children().filter_map(ast::Expr::cast);
+    if range_parts.next()?.syntax().text().to_string() != "0" {
+        return None;
+    }
+    let ast::Expr::MethodCallExpr(end) = range_parts.next()? else {
+        return None;
+    };
+    if end.name_ref()?.text() != "len" || end.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    if !matches!(end.receiver()?, ast::Expr::PathExpr(_)) {
+        return None;
+    }
     if crate::manual_memcpy::check(node).is_some() {
         return None;
     }
@@ -27,33 +40,95 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .children()
         .filter_map(ast::BlockExpr::cast)
         .next()?;
-    let body_text = body.syntax().text().to_string();
-    if body_text.lines().any(|line| {
-        let line = line.trim();
-        line.starts_with("let ")
-            && line
-                .split('=')
-                .next()
-                .is_some_and(|left| left.trim().ends_with(&pattern))
-    }) {
-        return None;
-    }
-    let bases: std::collections::BTreeSet<String> = body
+    if body
         .syntax()
         .descendants()
-        .filter_map(ast::IndexExpr::cast)
-        .filter_map(|index| {
-            let mut expressions = index.syntax().children().filter_map(ast::Expr::cast);
-            let base = expressions.next()?.syntax().text().to_string();
-            let subscript = expressions.next()?.syntax().text().to_string();
-            (subscript == pattern).then_some(base)
+        .filter_map(ast::BinExpr::cast)
+        .filter(|assignment| {
+            assignment
+                .op_token()
+                .is_some_and(|operator| operator.text() == "=")
         })
-        .collect();
-    (bases.len() == 1).then_some(Candidate {
+        .any(|assignment| {
+            let Some(left) = assignment.lhs().and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone())) else {
+                return false;
+            };
+            let Some(right) = assignment.rhs().and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone())) else {
+                return false;
+            };
+            let Some((_, left_index)) = index_parts(&left) else {
+                return false;
+            };
+            let Some((_, right_index)) = index_parts(&right) else {
+                return false;
+            };
+            uses_binding(&left_index, &pattern) || uses_binding(&right_index, &pattern)
+        })
+    {
+        return None;
+    }
+    if body
+        .syntax()
+        .descendants()
+        .filter_map(ast::LetStmt::cast)
+        .filter_map(|statement| statement.pat())
+        .filter_map(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))
+        .any(|binding| binding.name().is_some_and(|name| name.text() == pattern))
+    {
+        return None;
+    }
+    let mut bases = std::collections::BTreeSet::new();
+    let mut indirect = false;
+    for index in body.syntax().descendants().filter_map(ast::IndexExpr::cast) {
+        let Some((base, subscript)) = index_parts(&index) else {
+            continue;
+        };
+        if subscript.syntax().text().to_string() == pattern {
+            if let Some(root) = root_base(base) {
+                bases.insert(root);
+            }
+        } else if uses_binding(&subscript, &pattern) {
+            indirect = true;
+        }
+    }
+    (!indirect && bases.len() == 1).then_some(Candidate {
         lint: &LINT,
-        range: loop_expr.pat()?.syntax().text_range(),
+        range: range.syntax().text_range(),
         message: "the loop variable is used to index a collection",
     })
+}
+
+fn index_parts(index: &ast::IndexExpr) -> Option<(ast::Expr, ast::Expr)> {
+    let mut expressions = index.syntax().children().filter_map(ast::Expr::cast);
+    Some((expressions.next()?, expressions.next()?))
+}
+
+fn root_base(mut expression: ast::Expr) -> Option<String> {
+    loop {
+        if let Some(index) = ast::IndexExpr::cast(expression.syntax().clone()) {
+            expression = index.syntax().children().filter_map(ast::Expr::cast).next()?;
+            continue;
+        }
+        if let Some(field) = ast::FieldExpr::cast(expression.syntax().clone()) {
+            expression = field.expr()?;
+            continue;
+        }
+        return Some(expression.syntax().text().to_string());
+    }
+}
+
+fn uses_binding(expression: &ast::Expr, binding: &str) -> bool {
+    ast::PathExpr::cast(expression.syntax().clone())
+        .and_then(|path| path.path())
+        .is_some_and(|path| path.syntax().text().to_string() == binding)
+        || expression
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .any(|path| {
+                path.path()
+                    .is_some_and(|path| path.syntax().text().to_string() == binding)
+            })
 }
 
 #[cfg(test)]
