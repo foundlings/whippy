@@ -133,6 +133,8 @@ pub enum Want {
     Type,
     /// The type of an expression after autoref, autoderef and coercions.
     Receiver,
+    /// The same local float compared with both inherent infinities.
+    LocalFloatInfinities,
     /// Whether an adjusted expression is a reference to the string slice type.
     StringSlice,
     /// Whether a standard AsRef or AsMut call preserves its referent and reference depth.

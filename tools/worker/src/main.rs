@@ -33,6 +33,7 @@ mod pattern_shape;
 mod debug_display;
 mod definition;
 mod file_io;
+mod float_infinities;
 mod forwarding;
 mod forwarding_deref;
 mod forwarding_regions;

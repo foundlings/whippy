@@ -243,6 +243,42 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_syntax_rules::manual_bits::LINT)
             })
             .map(|site| site.ask());
+        let useless_nonzero = file
+            .useless_nonzero
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::useless_nonzero_new_unchecked::LINT,
+                    )
+            })
+            .flat_map(|site| site.asks());
+        let manual_finite = file
+            .manual_finite
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_syntax_rules::manual_is_finite::LINT)
+            })
+            .flat_map(|site| site.asks());
+        let manual_infinite = file
+            .manual_infinite
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_syntax_rules::manual_is_infinite::LINT)
+            })
+            .flat_map(|site| site.asks());
+        let manual_isolate = file
+            .manual_isolate
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::manual_isolate_lowest_one::LINT,
+                    )
+            })
+            .flat_map(|site| site.asks());
         let divisions = file
             .divisions
             .iter()
@@ -783,6 +819,10 @@ impl<'a> Active<'a> {
                 .chain(unnecessary_fallible_conversions)
                 .chain(needless_nonzero_get)
                 .chain(manual_bits)
+                .chain(useless_nonzero)
+                .chain(manual_finite)
+                .chain(manual_infinite)
+                .chain(manual_isolate)
                 .chain(enum_casts)
                 .chain(
                     file.question_mark_wrappings

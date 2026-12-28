@@ -371,6 +371,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_nan_to_int",
+        status: Status::Partial {
+            gap: "Direct f32::NAN and f64::NAN casts to written primitive integer types. Other constant expressions, aliases and generated casts are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_possible_truncation",
         status: Status::Partial {
             gap: "Direct primitive integer narrowing, including pointer-sized integers, and f32/f64 narrowing. Invoked same-file macro templates cover floats, integer literals and primitive MIN and MAX paths. Direct fieldless enum value casts use resolved discriminants. Fixed unsigned parameters and literals reduced by literal right shifts, division, remainder and masks in either mask order are checked for fixed unsigned targets. The Clippy profile estimates reduced widths conservatively, while native mode evaluates literal results. Same-sign narrowing after standard min or clamp checks direct parameters and literals with literal limits at fixed widths through 64 bits. Primitive constant contexts, other reductions, data variants, other generated integer casts, external and procedural macros, generated lint-level scopes, suggestions and MSRV configuration are unchecked",
@@ -1271,6 +1277,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_checked_ops",
+        status: Status::Partial {
+            gap: "Direct nonzero guards on explicitly typed unsigned parameters followed by division in the then block. Else guards, assignments, aliases, nested control flow and side effects are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_clamp",
         status: Status::Partial {
             gap: "Nested integer comparisons and standard min and max chains with proven ordered bounds. Multiple statements, match forms, NaN behavior, configurations outside the source file and fixes are unchecked",
@@ -1349,9 +1361,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_is_finite",
+        status: Status::Partial {
+            gap: "Compare one resolved float local with both inherent infinities, in either operand order. Constant aliases, computed infinities and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_is_infinite",
+        status: Status::Partial {
+            gap: "Match equality with both inherent infinities on the same resolved float local. Constant aliases, computed infinities and expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_is_multiple_of",
         status: Status::Partial {
             gap: "Written remainder expressions compared with zero on unsigned primitive integers. Signed operands, nonzero comparison forms, custom operators, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_isolate_lowest_one",
+        status: Status::Partial {
+            gap: "Direct primitive integer parameter AND its wrapping_neg call. Unary negation, NonZero values, aliases and resolved method identity are unchecked",
         },
     },
     Lint {
@@ -1448,6 +1478,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_retain",
         status: Status::Partial {
             gap: "Direct filter and collect self-assignments on resolved standard collections, including copied or cloned borrowed iterators and owned character filters. Checks written MSRV. Other adapters, complex places, method identity, configured MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_rotate",
+        status: Status::Partial {
+            gap: "Direct complementary constant shifts of one explicitly typed fixed-width integer parameter joined by bitwise OR. Reversed direction, XOR, aliases, pointer widths and expansion are unchecked",
         },
     },
     Lint {
@@ -1952,6 +1988,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_update",
         status: Status::Partial {
             gap: "Written exhaustive struct updates with all fields resolved, including aliases and shorthand. Generated declarations, conditional fields, changed-only propagation from other files and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::neg_cmp_op_on_partial_ord",
+        status: Status::Partial {
+            gap: "Negated written ordering comparison on an explicitly typed f32 or f64 parameter. Custom PartialOrd implementations, aliases, expanded comparisons and other partial-order types are unchecked",
         },
     },
     Lint {
@@ -3146,6 +3188,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::useless_format",
         status: Status::Partial {
             gap: "Written standard format calls without placeholders or with one plain string argument or capture. Generated calls, computed format strings and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_nonzero_new_unchecked",
+        status: Status::Partial {
+            gap: "Direct standard NonZero constructor calls with a literal nonzero argument in written const contexts at supported scoped MSRV. Constant aliases and expressions, multiple statements, expansions and fixes are unchecked",
         },
     },
     Lint {

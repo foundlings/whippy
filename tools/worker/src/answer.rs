@@ -240,6 +240,7 @@ pub fn answer(
         Want::DropsReference => crate::dropping_references::of(sema, source, ask.span),
         Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
         Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
+        Want::LocalFloatInfinities => crate::float_infinities::of(sema, source, ask.span),
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
