@@ -85,3 +85,21 @@ actual = Counter((d["line"], d["column"], d["severity"])
 if actual != reductions:
     raise ValueError({"missed": reductions - actual, "extra": actual - reductions})
 print("binary reductions", actual.total(), "matched, custom consumer excluded")
+
+vectors = Path("corpus/typed/forwarding_vec.rs")
+codes = {lint, "unfulfilled_lint_expectations"}
+driver = Counter((s.lint, s.line, s.column, level)
+                 for s, level in reference_levels(vectors) if s.lint in codes)
+# The driver recognizes the unqualified spelling, including comments, and
+# leaves the renamed and qualified forms quiet even with deny enabled.
+if driver != Counter([(lint, 5, 40, "warning"), (lint, 18, 40, "error"),
+                      (lint, 19, 40, "error")]):
+    raise ValueError(driver)
+_, report, _ = scan(vectors, deny_warnings=False)
+observed = Counter((d["code"], d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] in codes)
+if observed != driver:
+    raise ValueError({"missed": driver - observed, "extra": observed - driver})
+if {"kind": "unchecked_expectation", "target": lint} in report["configuration_gaps"]:
+    raise ValueError("expected vector closure was not recognized")
+print("empty vector closures", observed.total(), "matched, expectation fulfilled")
