@@ -65,6 +65,31 @@ fn main() {}
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    mapping_source = r'''#![allow(dead_code, unused_must_use)]
+#![warn(clippy::manual_filter_map)]
+struct Row { label: Option<String>, fallback: Option<String> }
+fn wrap<T>(item: T) -> Option<T> { Some(item) }
+fn borrow<T>(item: T) -> T { item }
+fn nested(rows: &[Row]) {
+    let _ = (1..5).filter(|&x| wrap(borrow(x)).is_some()).map(|y| wrap(borrow(y)).unwrap());
+    let _ = rows.iter().filter(|r| r.label.is_some()).map(|r| r.label.as_ref().unwrap());
+    let _ = rows.iter().filter(|r| r.label.is_some()).map(|r| r.fallback.as_ref().unwrap());
+}
+struct Similar(u32);
+impl Similar {
+    fn is_some(&self) -> bool { true }
+    fn unwrap(self) -> u32 { self.0 }
+}
+fn mimic(x: u32) -> Similar { Similar(x) }
+fn distinct(items: &[u32]) {
+    let _ = items.iter().filter(|x| mimic(**x).is_some()).map(|x| mimic(*x).unwrap());
+    let _ = items.iter().filter(|x| wrap(x).is_some()).map(|x| wrap(x).unwrap());
+}
+fn main() {}
+'''
+    mapping_names = ['clippy::manual_filter_map']
+    mapping_driver = driver(folder, mapping_source, mapping_names)
+    check(root, mapping_source, mapping_names, mapping_driver)
     guard_source = r'''#![allow(dead_code)]
 #![warn(clippy::manual_find)]
 fn last_return(v: Vec<u32>) -> Option<u32> {
