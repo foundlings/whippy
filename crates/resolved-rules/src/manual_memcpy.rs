@@ -39,10 +39,16 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
             {
                 return false;
             }
-            let Some(left) = assignment.lhs().map(|expression| expression.syntax().text().to_string()) else {
+            let Some(left) = assignment
+                .lhs()
+                .map(|expression| expression.syntax().text().to_string())
+            else {
                 return false;
             };
-            let Some(right) = assignment.rhs().map(|expression| expression.syntax().text().to_string()) else {
+            let Some(right) = assignment
+                .rhs()
+                .map(|expression| expression.syntax().text().to_string())
+            else {
                 return false;
             };
             let Some(left_base) = left.strip_suffix(&indexed).map(str::trim) else {

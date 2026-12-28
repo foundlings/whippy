@@ -38,17 +38,16 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let (map_call, map_input) = call_before(&output, ".unwrap()")?;
     let filter_input = filter_input.trim_start_matches('*');
     let map_input = map_input.trim_start_matches('*');
-    (filter_call == map_call
-        && filter_input == filter_name
-        && map_input == map_name)
-        .then_some(Candidate {
+    (filter_call == map_call && filter_input == filter_name && map_input == map_name).then_some(
+        Candidate {
             lint: &LINT,
             range: TextRange::new(
                 filter.syntax().text_range().start(),
                 map.syntax().text_range().end(),
             ),
             message: "this `.filter().map()` can be written more simply with `.filter_map()`",
-        })
+        },
+    )
 }
 
 fn call_before<'a>(source: &'a str, suffix: &str) -> Option<(&'a str, &'a str)> {

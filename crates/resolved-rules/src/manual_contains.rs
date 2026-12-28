@@ -36,10 +36,10 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let right = right.trim().trim_start_matches('*').trim();
     ((left == parameter && right != parameter) || (right == parameter && left != parameter))
         .then_some(Candidate {
-        lint: &LINT,
-        range: call.syntax().text_range(),
-        message: "using `contains()` instead of `iter().any()`",
-    })
+            lint: &LINT,
+            range: call.syntax().text_range(),
+            message: "using `contains()` instead of `iter().any()`",
+        })
 }
 
 #[cfg(test)]
