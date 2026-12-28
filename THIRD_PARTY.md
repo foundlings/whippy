@@ -1,6 +1,6 @@
 # Clippy UI cases
 
-The files enumerated by `corpus/clippy/blobs.json` are unmodified Clippy UI tests, configurations and compiler output from [rust-lang/rust](https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/tests), licensed under the MIT option. Check content against the pinned Git blob identifiers with `python3 scripts/clippy-corpus.py`.
+The files enumerated by `corpus/clippy/blobs.json` are unmodified Clippy UI tests, configurations and compiler output from [rust-lang/rust](https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/tests), licensed under the MIT option. Check content against the pinned Git blob identifiers with `python3 scripts/clippy-corpus.py`. The same notice covers the full [test inventory](docs/clippy-suite.md) and optional test data retrieved by `python3 scripts/clippy_suite.py --fetch`.
 
 MIT License
 

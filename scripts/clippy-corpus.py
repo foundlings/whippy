@@ -1,22 +1,14 @@
 """Verify selected upstream UI files. Fetch only when explicitly requested."""
 import argparse
-import hashlib
-import json
-from pathlib import Path
 import subprocess
 
-REVISION = "0ef1bc386059596dada8fb65b50425aab2ea637a"
-ROOT = Path("corpus/clippy")
-
-
-def blob(data):
-    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+from clippy_tree import INDEX, REVISION, ROOT, blob, decode, selected
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--fetch", action="store_true")
 args = parser.parse_args()
-files = json.loads((ROOT / "blobs.json").read_text())
+files = selected((ROOT / "blobs.json").read_text(), decode(INDEX.read_text()))
 if "ui/unwrap_expect_used.rs" not in files or "ui/unwrap_expect_used.stderr" not in files:
     raise ValueError("missing positive control")
 for name, expected in files.items():

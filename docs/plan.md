@@ -25,6 +25,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Separate human warning severity from the native failure status with `python3 scripts/check-profiles.py`.
 - [x] Verify explicit Clippy and nagz exit and argument-location profiles with `python3 scripts/check-profiles.py`.
 - [x] Compare ten shared names with [original nagz controls](nagz-comparison.md) using `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check`.
+- [x] Account for every file in the [pinned Clippy suite](clippy-suite.md) with `python3 scripts/clippy_suite.py --check`. Verify the complete download with `--verify`.
 - [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.
 - [ ] Verify every applicable Clippy UI case and compare nagz with original positive and negative controls. Check macros and type-dependent behavior without running project code.
 - [ ] Compare each tool on independent projects, including workspace and changed-file scans. Check multiplicity, location, severity and fixes. Document conflicting behavior and verify compatible modes before claiming parity.
