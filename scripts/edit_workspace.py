@@ -20,6 +20,8 @@ STATES = {
     "public_signature": "\n" + CUSTOM,
     "revert": PROVIDER,
 }
+# Receiver type, resolved method and literal extraction, pinned by check-mode-cache.
+CALL_QUESTIONS = 3
 INDEPENDENT = "#![deny(clippy::unwrap_used)]\npub fn read(x: Option<u8>) -> u8 { x.unwrap() }\n"
 USER = "#![deny(clippy::unwrap_used)]\npub fn read() -> u8 { provider::get().unwrap() }\n"
 

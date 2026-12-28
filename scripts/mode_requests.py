@@ -34,12 +34,34 @@ subprocess.run(["target/release/whippy-worker", *sys.argv[1:]], input=payload, c
     return json.loads((directory / "args").read_text()), graph, json.loads(normal), json.loads(test)
 
 
+def check_reply(label, query, reply, *, extended):
+    """Check the exact questions and answers for the two sources in check-mode-cache."""
+    method, end = {"normal": ("unwrap", 83), "test": ("expect", 89)}[query["unit"]["mode"]]
+    receiver = {"start": 69, "end": 74}
+    call = {"start": 69, "end": end}
+    owner = {"origin": "builtin", "path": "option::Option"}
+    byte = {"integer": "u8"}
+    pairs = [
+        ({"span": receiver, "want": "type"}, {"type": {"adt": dict(owner, arguments=[byte])}}),
+        ({"span": call, "want": "definition"},
+         {"definition": {"method": {"owner": dict(owner, kind="inherent"), "name": method}}}),
+        ({"span": call, "want": "literal_extraction"}, {"holds": False}),
+    ]
+    if extended:
+        pairs.append(({"span": call, "want": "type"}, {"type": byte}))
+    expected = [{"ask": ask, "answer": answer, "provenance": "source"} for ask, answer in pairs]
+    if (query["asks"] != [ask for ask, _ in pairs]
+            or reply != {"status": "facts", "facts": expected}):
+        raise ValueError((label, method, query, reply))
+
+
 def check_requests(root):
     args, graph, normal, test = capture(root)
     if [q["unit"]["mode"] for q in (normal, test)] != ["normal", "test"]:
         raise ValueError((normal, test))
     cache = root / "answers"
     failures = []
+    extended = set()
 
     def batches():
         return {path.stem: path.read_bytes() for path in cache.glob("*.answers")}
@@ -74,18 +96,13 @@ def check_requests(root):
         if replies[0] != replies[1]:
             raise ValueError((label, replies))
         for query, reply in zip(queries, replies[0], strict=True):
-            if [fact["ask"] for fact in reply["facts"]] != query["asks"] or not reply["facts"]:
-                raise ValueError((label, query, reply))
-            method = {"normal": "unwrap", "test": "expect"}[query["unit"]["mode"]]
-            if reply["facts"][1]["answer"]["definition"]["method"]["name"] != method:
-                raise ValueError((label, method, reply))
-            if len(query["asks"]) == 3 and reply["facts"][2]["answer"] != {"type": {"integer": "u8"}}:
-                raise ValueError((label, "missing return type", reply))
+            check_reply(label, query, reply, extended=query["unit"]["mode"] in extended)
         print(label, "hits with cache and without", observed_hits, flush=True)
 
     replay("cold", 0, normal, test)
     replay("warm", 2, normal, test)
     for label, query in (("test", test), ("normal", normal)):
+        extended.add(label)
         query["asks"].append(dict(query["asks"][1], want="type"))
         replay(label, 1, normal, test)
     # Transport positions may change. The stored queries and their answers must

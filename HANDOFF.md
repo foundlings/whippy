@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470sok6i checks the scanner’s full evidence request, including literal extraction, in `python3 scripts/check-mode-cache.py`. Keep the question counts in `scripts/edit_workspace.py` consistent with the capture and the database controls.
+
 Qew 0470rhy52 verifies both primary arm locations with `python3 scripts/check-arm-values.py`. Keep integer spellings comparable by value and negative patterns conservative.
 
 Qew 0470r1pcv checks both indexing exemptions. Run `python3 scripts/check-index-context.py` for test targets, constant expressions and configuration-only edits. Preserve bounds errors in tests and string slice warnings in ordinary functions.

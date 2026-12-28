@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 from edit_observations import batches, response, same_report
-from edit_workspace import CUSTOM, PROVIDER, USER, generate
+from edit_workspace import CALL_QUESTIONS, CUSTOM, PROVIDER, USER, generate
 from benchmark import canonical_json
 
 BINARY = Path("target/release/whippy").resolve()
@@ -146,11 +146,11 @@ def check(directory):
         scan("manifest restored", baseline, "project_changed")
     with stream(root, directory / "cache", scans=2) as scan:
         scan("disk cold", baseline, "cold")
-        scan("disk hit", baseline, "reused", hits=6, retention="scan_limit")
+        scan("disk hit", baseline, "reused", hits=3 * CALL_QUESTIONS, retention="scan_limit")
         provider.write_text(private)
-        scan("disk partial after eviction", changed, "cold", hits=4)
+        scan("disk partial after eviction", changed, "cold", hits=2 * CALL_QUESTIONS)
         provider.write_text(PUBLIC)
-        scan("disk partial with database", baseline, "reused", 1, hits=4, retention="scan_limit")
+        scan("disk partial with database", baseline, "reused", 1, hits=2 * CALL_QUESTIONS, retention="scan_limit")
     with stream(root, mib=1) as scan:
         scan("memory", baseline, "cold", retention="rss_limit")
         scan("memory evicted", baseline, "cold", retention="rss_limit")
