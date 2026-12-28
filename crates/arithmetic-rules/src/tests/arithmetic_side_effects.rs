@@ -51,6 +51,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::Expansion
                         | Want::Listed
                         | Want::MustUse
+                        | Want::MustUseType
+                        | Want::MustUseFunction
                         | Want::CopyClone
                         | Want::MethodForwardingClosure
                         | Want::ForwardingClosure
@@ -139,8 +141,12 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::UnadjustedMapCall
                         | Want::Unit
                         | Want::UnnecessaryToOwned
+                        | Want::DropsReference
+                        | Want::ForgetsCopy
+                        | Want::ForgetsReference
                         | Want::FormattingBorrow(_)
                         | Want::ResultUnit
+                        | Want::UnusedAllocation
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
                         )),

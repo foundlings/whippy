@@ -60,6 +60,7 @@ pub struct File {
     /// `use a as b` pairs of this file.
     pub renames: Vec<(String, String)>,
     pub discards: Vec<whippy_resolved_rules::Discard>,
+    pub unused_results: Vec<whippy_resolved_rules::unused_must_use::StatementValue>,
     pub clonings: Vec<whippy_resolved_rules::clone_on_copy::Cloning>,
     pub method_forwarding:
         Vec<whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding>,
@@ -168,6 +169,7 @@ impl Extract for File {
         let mut references = Vec::new();
         let mut renames = Vec::new();
         let mut discards = Vec::new();
+        let mut unused_results = Vec::new();
         let mut clonings = Vec::new();
         let mut method_forwarding = Vec::new();
         let mut forwarding = Vec::new();
@@ -413,6 +415,9 @@ impl Extract for File {
                     references.extend(whippy_resolved_rules::Reference::lower(node));
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
+                    unused_results.extend(
+                        whippy_resolved_rules::unused_must_use::StatementValue::lower(node),
+                    );
                     clonings.extend(whippy_resolved_rules::clone_on_copy::Cloning::lower(node));
                     crate::ownership::lower(node, &mut ownership);
                     method_forwarding.extend(whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding::lower(node));
@@ -875,6 +880,7 @@ impl Extract for File {
             references,
             renames,
             discards,
+            unused_results,
             clonings,
             ownership,
             method_forwarding,

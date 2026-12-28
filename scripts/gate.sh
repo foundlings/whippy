@@ -89,6 +89,7 @@ nice -n 15 python3 scripts/check-range_math.py
 nice -n 15 python3 scripts/check-raw_api.py
 nice -n 15 python3 scripts/check-rust_names.py
 nice -n 15 python3 scripts/check-rust_unused.py
+nice -n 15 python3 scripts/check-rust_values.py
 nice -n 15 python3 scripts/check-text_patterns.py
 nice -n 15 python3 scripts/check-slice-chains.py
 nice -n 15 python3 scripts/check-transmute_refs.py

@@ -147,6 +147,12 @@ pub fn answer(
         Want::ArrayInsteadOfVector => crate::useless_vec::of(sema, source, ask.span),
         Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
+        Want::MustUseType => {
+            crate::resolved::must_use_type(sema, source, ask.span).map(Answer::Holds)
+        },
+        Want::MustUseFunction => {
+            crate::resolved::must_use_function(sema, source, ask.span).map(Answer::Holds)
+        },
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
@@ -210,6 +216,10 @@ pub fn answer(
         Want::ResultReturn => crate::documentation::result_return(sema, source, ask.span),
         Want::PanicAny => crate::resolved::panic_any(sema, source, ask.span),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
+        Want::DropsReference => crate::dropping_references::of(sema, source, ask.span),
+        Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
+        Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
+        Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
             if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {

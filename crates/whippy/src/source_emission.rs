@@ -275,9 +275,13 @@ pub(crate) fn append<'a>(
                     .map(whippy_syntax_rules::dead_code::unused),
             );
         }
-        // One report per place, however many ways reach it.
+        // A marked call returning a marked type has two independent obligations.
         let mut seen = std::collections::HashSet::new();
-        semantic.retain(|candidate| seen.insert((candidate.lint.name, candidate.range)));
+        semantic.retain(|candidate| {
+            let origin = (candidate.lint.name == whippy_resolved_rules::unused_must_use::LINT.name)
+                .then_some(candidate.message);
+            seen.insert((candidate.lint.name, candidate.range, origin))
+        });
         for (candidate, place) in defined_elsewhere(root, item, observations)
             .into_iter()
             .chain(template_diagnostics(root, item, observations))
@@ -1103,6 +1107,32 @@ fn resolved_candidates(
             .chain(file.discards.iter().filter_map(|discard| {
                 whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
             }))
+            .chain(
+                file.unused_results
+                    .iter()
+                    .flat_map(|site| whippy_resolved_rules::unused_must_use::check(*site, facts)),
+            )
+            .chain(
+                item.calls_named("drop").filter_map(|site| {
+                    whippy_resolved_rules::dropping_references::check(site, facts)
+                }),
+            )
+            .chain(
+                item.calls_named("drop_in_place").filter_map(|site| {
+                    whippy_resolved_rules::dropping_references::check(site, facts)
+                }),
+            )
+            .chain(item.calls_named("forget").filter_map(|site| {
+                whippy_resolved_rules::forgetting_references::check(site, facts)
+            }))
+            .chain(item.calls_named("forget").filter_map(|site| {
+                whippy_resolved_rules::forgetting_copy_types::check(site, facts)
+            }))
+            .chain(
+                item.calls_named("new").filter_map(|site| {
+                    whippy_resolved_rules::unused_allocation::check(site, facts)
+                }),
+            )
             .chain(
                 item.calls_named("drop").filter_map(|site| {
                     whippy_resolved_rules::dropping_copy_types::check(site, facts)

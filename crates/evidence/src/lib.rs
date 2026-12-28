@@ -182,6 +182,10 @@ pub enum Want {
     SameDrainCollection,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
+    /// The statement value's type independently requires use.
+    MustUseType,
+    /// The called function independently requires use of its result.
+    MustUseFunction,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
@@ -238,9 +242,17 @@ pub enum Want {
     ExportedFunction,
     /// Whether this written return type resolves to the standard Result.
     ResultReturn,
-    /// Whether a call is the standard `drop` of a `Copy` value.
     PanicAny,
+    /// Whether a call is the standard `drop` of a `Copy` value.
     DropsCopy,
+    /// Whether standard drop or drop_in_place receives a reference.
+    DropsReference,
+    /// Whether standard forget receives a non-reference Copy value.
+    ForgetsCopy,
+    /// Whether standard forget receives a reference.
+    ForgetsReference,
+    /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
+    UnusedAllocation,
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Collection type and written bounds of a direct index expression.

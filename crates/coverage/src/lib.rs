@@ -25,7 +25,25 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "dropping_copy_types",
         status: Status::Partial {
-            gap: "Calls written in the source; macro arguments and definitions are not checked",
+            gap: "Direct standard mem::drop of resolved Copy values in written one-argument calls. Reference arguments, ptr::drop_in_place, macro expansion and unknown Copy answers are not checked. Match-arm exemption uses a conservative syntax side-effect heuristic",
+        },
+    },
+    Lint {
+        name: "dropping_references",
+        status: Status::Partial {
+            gap: "Direct standard mem::drop and ptr::drop_in_place calls with resolved reference arguments. Macro expansion and unavailable raw-pointer target types are not checked. Match-arm exemption uses a conservative syntax side-effect heuristic",
+        },
+    },
+    Lint {
+        name: "forgetting_copy_types",
+        status: Status::Partial {
+            gap: "Direct standard mem::forget calls with a resolved non-reference Copy argument. Macro expansion and unknown generic Copy answers are not checked",
+        },
+    },
+    Lint {
+        name: "forgetting_references",
+        status: Status::Partial {
+            gap: "Direct standard mem::forget calls with a resolved reference argument. Macro expansion is not checked",
         },
     },
     Lint {
@@ -89,6 +107,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "unused_allocation",
+        status: Status::Partial {
+            gap: "Direct standard Box::new calls whose resolved expression is implicitly borrowed outside Box. Other allocation constructors, macro expansion and unavailable adjustments are not checked",
+        },
+    },
+    Lint {
         name: "unused_braces",
         status: Status::Partial {
             gap: "Single-line plain blocks around direct if and while conditions. Other expression contexts, temporary lifetime changes, multiline blocks, attributes and macro expansion remain unchecked",
@@ -110,6 +134,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "unused_labels",
         status: Status::Partial {
             gap: "Written loop labels and matching direct break or continue targets within the loop body. Shadowing, macro expansion and other label resolution contexts remain unchecked",
+        },
+    },
+    Lint {
+        name: "unused_must_use",
+        status: Status::Partial {
+            gap: "Direct expression statements with a resolved #[must_use] result type or function. Operators, some opaque and trait-provided must-use facts, macros, block-tail expressions and unavailable types are not checked",
         },
     },
     Lint {

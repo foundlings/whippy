@@ -81,7 +81,17 @@ pub fn must_use(
     source: &SourceFile,
     span: Span,
 ) -> Result<Answer, Reason> {
-    let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    if must_use_function(sema, source, span)? {
+        return Ok(Answer::Holds(true));
+    }
+    must_use_type(sema, source, span).map(Answer::Holds)
+}
+
+pub fn must_use_function(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<bool, Reason> {
     let called = if let Some(call) = node::<ast::MethodCallExpr>(source, span) {
         sema.resolve_method_call(&call)
     } else if let Some(ast::Expr::PathExpr(callee)) =
@@ -94,11 +104,20 @@ pub fn must_use(
     } else {
         None
     };
-    if called.is_some_and(|function| marked_function(sema, function)) {
-        return Ok(Answer::Holds(true));
-    }
+    Ok(called.is_some_and(|function| marked_function(sema, function)))
+}
+
+pub fn must_use_type(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<bool, Reason> {
+    let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
-    Ok(Answer::Holds(marked_type(sema, &info.adjusted())))
+    if info.original.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(marked_type(sema, &info.adjusted()))
 }
 
 pub fn lifetime_free_trait(
