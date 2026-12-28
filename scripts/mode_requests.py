@@ -77,5 +77,22 @@ def check_requests(root):
     replay("reordered", 0, test, normal)
     test["targets"]["names"].append("extra_target")
     replay("shared reach", 0, test, normal)
+    normal["targets"]["names"].append("extra_target")
+    replay("duplicate name", 1, test, normal)
+    normal["targets"]["listed"].append("core::option::Option::unwrap")
+    replay("local listed paths", 1, test, normal)
+    test["targets"]["unwraps"] = not test["targets"]["unwraps"]
+    replay("local unwrap selection", 1, test, normal)
+    normal["targets"]["invoked"].append("example_macro")
+    replay("shared invocation", 0, test, normal)
+    test["targets"]["invoked"].append("example_macro")
+    replay("duplicate invocation", 1, test, normal)
+    if any(q["targets"]["template_casts"] for q in (normal, test)):
+        raise ValueError("expected a control without template casts")
+    test["targets"]["template_casts"] = True
+    replay("shared template casts", 0, test, normal)
+    normal["targets"]["template_casts"] = True
+    replay("duplicate template casts", 1, test, normal)
+    replay("warm after target changes", 2, test, normal)
     if failures:
         raise ValueError(failures)
