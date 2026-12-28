@@ -44,6 +44,7 @@ pub struct File {
     pub callings: Vec<(String, whippy_resolved_rules::Calling)>,
     /// What the observation mode asks about every method call.
     pub calls: Vec<whippy_evidence::Ask>,
+    pub unreferenced: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
@@ -90,6 +91,7 @@ impl Extract for File {
         let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
         let mut requests = Vec::new();
         let mut parameters = Vec::new();
+        let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
         let mut candidates = Vec::new();
         let mut derives = Vec::new();
@@ -176,6 +178,7 @@ impl Extract for File {
                     declarations.extend(crate::held_types::Declaration::lower(node));
                     callings.extend(whippy_resolved_rules::Calling::lower(node));
                     imports.observe(node);
+                    functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(as_conversions::check(node));
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
@@ -214,7 +217,9 @@ impl Extract for File {
                 Scope::lower(owner.children().filter_map(ast::Attr::cast)),
             ));
         }
+        let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
+            unreferenced: functions.finish(&words),
             lossless_casts,
             divisions,
             error_mappings,
@@ -248,7 +253,7 @@ impl Extract for File {
             enumerations,
             declarations,
             callings,
-            imports: imports.finish(parsed.text),
+            imports: imports.finish(&words),
             signatures,
             parameters,
             candidates,

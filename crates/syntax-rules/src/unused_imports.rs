@@ -89,21 +89,10 @@ impl Imports {
     }
 
     #[must_use]
-    pub fn finish(self, text: &str) -> Vec<Import> {
+    pub fn finish(self, words: &crate::spellings::Spellings<'_>) -> Vec<Import> {
         let Self::Private(items) = self else {
             return Vec::new();
         };
-        // Count spellings conservatively, including macro input and format captures.
-        let mut words = std::collections::HashMap::new();
-        for word in text
-            .split(|c: char| !c.is_alphanumeric() && c != '_')
-            .filter(|w| !w.is_empty())
-        {
-            words
-                .entry(word)
-                .and_modify(|unique| *unique = false)
-                .or_insert(true);
-        }
         items
             .into_iter()
             .filter_map(|item| {
@@ -122,7 +111,7 @@ impl Imports {
                         let spelling = name.text();
                         if spelling == "self"
                             || spelling.starts_with("r#")
-                            || words.get(spelling) != Some(&true)
+                            || !words.unique(spelling)
                         {
                             return None;
                         }

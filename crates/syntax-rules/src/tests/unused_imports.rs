@@ -28,7 +28,7 @@ fn require_resolution_and_preserve_grouping() -> Result<(), Box<dyn std::error::
         {
             imports.observe(&node);
         }
-        imports.finish(text)
+        imports.finish(&crate::spellings::Spellings::new(text))
     };
     let requests = parse(text);
     let [group] = requests.as_slice() else {

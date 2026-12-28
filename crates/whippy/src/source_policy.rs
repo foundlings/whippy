@@ -50,6 +50,18 @@ impl Active<'_> {
                 != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
     }
 
+    pub(crate) fn private_functions(&self) -> bool {
+        !self.has_child_modules
+            && matches!(self.source.origin, Origin::Root)
+            && self.source.facts.opaque.is_empty()
+            && self
+                .source
+                .facts
+                .unreferenced
+                .iter()
+                .any(|range| self.enabled(*range, &whippy_syntax_rules::dead_code::LINT))
+    }
+
     pub(crate) fn arithmetic(&self) -> bool {
         !self
             .package

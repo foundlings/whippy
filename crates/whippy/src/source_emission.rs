@@ -100,6 +100,26 @@ pub(crate) fn append<'a>(
         }
         let mut semantic = resolved_candidates(root, item, observations);
         semantic.extend(module_file(item));
+        if item.private_functions()
+            && file
+                .invocations
+                .iter()
+                .filter(|call| item.includes(call.range))
+                .all(|call| {
+                    item.source.physical.strip_prefix(root).is_ok_and(|path| {
+                        observations
+                            .get(path)
+                            .is_some_and(|facts| call.uses_written_names(facts))
+                    })
+                })
+        {
+            semantic.extend(
+                file.unreferenced
+                    .iter()
+                    .copied()
+                    .map(whippy_syntax_rules::dead_code::unused),
+            );
+        }
         // One report per place, however many ways reach it.
         let mut seen = std::collections::HashSet::new();
         semantic.retain(|candidate| seen.insert((candidate.lint.name, candidate.range)));

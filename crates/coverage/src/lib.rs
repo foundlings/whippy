@@ -15,15 +15,13 @@ pub struct Lint {
     pub status: Status,
 }
 
-const fn unsupported(name: &'static str, gap: &'static str) -> Lint {
-    Lint {
-        name,
-        status: Status::Unsupported { gap },
-    }
-}
-
 pub const REGISTRY: &[Lint] = &[
-    unsupported("dead_code", "No cross-module reachability analysis"),
+    Lint {
+        name: "dead_code",
+        status: Status::Partial {
+            gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
+        },
+    },
     Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {

@@ -79,6 +79,17 @@ impl Invocation {
         }
     }
 
+    /// These built-ins cannot introduce a call to a user function whose
+    /// name is absent from the input. The caller must exclude nested macros.
+    #[must_use]
+    pub fn uses_written_names(&self, facts: &Facts) -> bool {
+        self.named(facts).is_some_and(|(origin, path)| {
+            standard(origin, path, &print_stdout::NAMES)
+                || standard(origin, path, &print_stderr::NAMES)
+                || standard(origin, path, &panic::NAMES)
+        })
+    }
+
     /// The macro this invocation itself names.
     #[must_use]
     pub fn named<'a>(&self, facts: &'a Facts) -> Option<(Origin, &'a str)> {

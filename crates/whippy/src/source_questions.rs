@@ -189,6 +189,7 @@ impl<'a> Active<'a> {
                     && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
             })
             .flat_map(whippy_arithmetic_rules::Operation::asks);
+        let private_functions = !file.invocations.is_empty() && self.private_functions();
         let invocations = file.invocations.iter().filter_map(|invocation| {
             let enabled = |lint| self.enabled(invocation.range, lint);
             let inside = every
@@ -199,7 +200,8 @@ impl<'a> Active<'a> {
                 || (invocation.mentions_unwrap
                     && (enabled(&whippy_method_rules::unwrap_used::LINT)
                         || enabled(&whippy_method_rules::expect_used::LINT)));
-            let named = enabled(&whippy_invocation_rules::panic::LINT)
+            let named = (private_functions && self.includes(invocation.range))
+                || enabled(&whippy_invocation_rules::panic::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT);
             (inside || named).then(|| invocation.ask(inside))
@@ -424,12 +426,13 @@ impl<'a> Active<'a> {
             .filter_map(|restriction| restriction.path.rsplit("::").next())
             .map(str::to_owned)
             .collect();
+        let private_functions = !file.invocations.is_empty() && self.private_functions();
         let invoked = file
             .invocations
             .iter()
             .flat_map(|invocation| {
                 whippy_invocation_rules::invoked_targets(|lint| {
-                    self.enabled(invocation.range, lint)
+                    private_functions || self.enabled(invocation.range, lint)
                 })
             })
             .map(str::to_owned)

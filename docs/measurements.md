@@ -123,11 +123,13 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| rustc alone, built-ins | 8 | 10 | 7 | 3 | 1 |
-| Clippy driver, built-ins | 8 | 11 | 8 | 3 | 0 |
+| rustc alone, built-ins | 8 | 10 | 10 | 0 | 1 |
+| Clippy driver, built-ins | 8 | 11 | 11 | 0 | 0 |
 | Clippy driver, tool lints | 7 | 7 | 6 | 1 | 0 |
 
-The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The missed built-ins are three `dead_code` sites. The driver also reports `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. Whippy still misses `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+
+Run `python3 scripts/check-dead-functions.py` on [private functions](../corpus/dead-functions/main.rs). Both drivers and Whippy reported five warnings and one error. A same-length edit changes the unused function. The script checks clean and served results, indirect calls, external modules and uncertain macros. The absence check covers single-file roots and selected nested functions. It cannot establish general reachability.
 
 Run `python3 scripts/check-cfg-names.py` on the [conditional control](../corpus/cfg-names/main.rs). Both drivers and Whippy emitted 11 warnings and one error. Declaring one more name through workspace lint inheritance removed exactly one warning. The test replays the change and reversal on one server. The rule uses [compiler names](https://doc.rust-lang.org/rustc/check-cfg.html#well-known-names-and-values) and [Cargo declarations](https://doc.rust-lang.org/rustc/check-cfg/cargo-specifics.html). A build script or unsupported declaration leaves a gap. It does not check values.
 

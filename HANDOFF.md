@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470gnp4v checks private functions in self-contained roots. Run `python3 scripts/check-dead-functions.py` and `python3 scripts/compare-live.py`. Keep the [live compiler totals](docs/measurements.md#live-compiler-controls) separate from catalog coverage.
+
 Qew 0470g904j checks names in reached conditions with `python3 scripts/check-cfg-names.py`. Check the predicate under parent lint levels before excluding the item. Keep value validation and generated flags separate.
 
 Qew 0470fu320 covers simple parameters and direct identity expectations. Run `python3 scripts/check-parameters.py`. Require a resolved local binding and keep unproved macro uses and unchecked expectations visible.
