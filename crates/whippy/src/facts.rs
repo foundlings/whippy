@@ -379,6 +379,15 @@ impl Extract for File {
                                     || whippy_syntax_rules::msrv::supports_at(node, (1, 16))
                             }),
                     );
+                    string_sites.extend(whippy_resolved_rules::suspicious_splitn::lower(node));
+                    string_sites.extend(whippy_resolved_rules::needless_splitn::lower(node));
+                    string_sites.extend(whippy_resolved_rules::manual_split_once::lower(node));
+                    string_sites.extend(whippy_resolved_rules::manual_ignore_case_cmp::lower(node));
+                    string_sites.extend(whippy_resolved_rules::manual_is_ascii_check::lower(node));
+                    string_sites.extend(whippy_resolved_rules::match_str_case_mismatch::lower(node));
+                    string_sites.extend(whippy_resolved_rules::collapsible_str_replace::lower(node));
+                    string_sites.extend(whippy_resolved_rules::chars_last_cmp::lower(node));
+                    string_sites.extend(whippy_resolved_rules::chars_next_cmp::lower(node));
                     callings.extend(whippy_resolved_rules::Calling::lower(node));
                     imports.observe(node);
                     if parsed.key.edition.at_least_2018() {

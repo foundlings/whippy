@@ -2092,6 +2092,60 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Written raw-pointer and NonNull calls with known pointee layout. Generic layouts, macros and fixes remain unchecked",
         },
     },
+    Lint {
+        name: "clippy::chars_last_cmp",
+        status: Status::Partial {
+            gap: "Written standard str chars().last() comparisons to Some(character), including inequality. next_back, nonliteral character expressions, other Option forms and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::chars_next_cmp",
+        status: Status::Partial {
+            gap: "Written standard str chars().next() comparisons to Some(character), including inequality. Nonliteral character expressions, other Option forms and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::collapsible_str_replace",
+        status: Status::Partial {
+            gap: "Adjacent standard str replace calls with distinct written character literals and identical written replacement expressions. Longer chain semantics, nonliteral inputs, expansion and automatic edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_ignore_case_cmp",
+        status: Status::Partial {
+            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_is_ascii_check",
+        status: Status::Partial {
+            gap: "Standard RangeInclusive contains calls with direct ASCII lowercase, uppercase or digit character endpoints and a proven character argument. matches! patterns, byte ranges, alphabetic and hexadecimal unions, configuration MSRV and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_split_once",
+        status: Status::Partial {
+            gap: "Direct standard str splitn(2) or rsplitn(2) followed by nth(1). Iterator tuple extraction, unwrap and propagation forms, indirect bindings, MSRV and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_str_case_mismatch",
+        status: Status::Partial {
+            gap: "Direct match arms with string literals and a standard string case conversion in the scrutinee. Pattern alternatives, nested wrappers beyond a written conversion call, generated matches and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_splitn",
+        status: Status::Partial {
+            gap: "Literal standard str splitn or rsplitn limits followed directly by next or nth with a literal index. Other iterator consumption, indirect bindings, constant expressions, MSRV and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_splitn",
+        status: Status::Partial {
+            gap: "Standard str or slice splitn and rsplitn calls with literal limits zero or one, excluding direct empty string and array literals. Other empty literal spellings, macro expansion and nonliteral limits are unchecked",
+        },
+    },
 ];
 
 #[cfg(test)]

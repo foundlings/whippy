@@ -72,6 +72,7 @@ fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Resu
                     || (owner.is_slice() && (ty.is_slice() || ty.is_array()))
             })
         },
+        StringFact::SplitMethod => inherent.is_some_and(|ty| ty.is_str() || ty.is_slice()),
         StringFact::FromUtf8
         | StringFact::RepeatFunction
         | StringFact::OwnedString
@@ -110,6 +111,7 @@ fn function(sema: &Sema<'_>, call: &ast::CallExpr, fact: StringFact) -> Result<b
         | StringFact::ToString
         | StringFact::IteratorMethod
         | StringFact::RepeatMethod
+        | StringFact::SplitMethod
         | StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
@@ -131,7 +133,8 @@ pub fn answer(
         | StringFact::Extend
         | StringFact::ToString
         | StringFact::IteratorMethod
-        | StringFact::RepeatMethod => {
+        | StringFact::RepeatMethod
+        | StringFact::SplitMethod => {
             method(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
         },
         StringFact::FromUtf8 | StringFact::RepeatFunction => {
@@ -169,7 +172,8 @@ pub fn answer(
                 | StringFact::IteratorMethod
                 | StringFact::RepeatMethod
                 | StringFact::FromUtf8
-                | StringFact::RepeatFunction => return Err(Reason::NoNode),
+                | StringFact::RepeatFunction
+                | StringFact::SplitMethod => return Err(Reason::NoNode),
             }
         },
     };

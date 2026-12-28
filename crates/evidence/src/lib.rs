@@ -76,6 +76,7 @@ pub enum StringFact {
     StringLike,
     RepeatElement,
     Character,
+    SplitMethod,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

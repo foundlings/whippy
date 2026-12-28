@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, HasArgList},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Facts, StringFact, Want};
+use whippy_evidence::{Answer, Ask, Constant, Facts, StandardVariant, StringFact, Want};
 use whippy_levels::Lint;
 
 pub struct Site {
@@ -18,6 +18,7 @@ pub struct Site {
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
     ConstantOne(TextRange),
+    StandardVariant(TextRange, StandardVariant),
 }
 
 impl Requirement {
@@ -25,6 +26,9 @@ impl Requirement {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
+            Self::StandardVariant(range, variant) => {
+                crate::ask(range, Want::StandardVariant(variant))
+            },
         }
     }
 
@@ -35,6 +39,10 @@ impl Requirement {
             Self::ConstantOne(_) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(1)))
+            ),
+            Self::StandardVariant(_, _) => matches!(
+                facts.answer(question.span, question.want),
+                Some(Answer::Holds(true))
             ),
         }
     }
@@ -97,6 +105,10 @@ pub(crate) fn fact(node: &impl AstNode, fact: StringFact) -> Requirement {
     Requirement::Fact(node.syntax().text_range(), fact)
 }
 
+pub(crate) fn variant(node: &impl AstNode, variant: StandardVariant) -> Requirement {
+    Requirement::StandardVariant(node.syntax().text_range(), variant)
+}
+
 pub(crate) fn range(node: &impl AstNode) -> TextRange {
     crate::code_range(node.syntax())
 }
@@ -137,11 +149,22 @@ pub fn lower(node: &SyntaxNode) -> [Option<Site>; 2] {
 pub(crate) fn reports(expression: &str, lint: &Lint<'_>) -> bool {
     let text = format!("fn probe() {{ let _ = {expression}; }}");
     let parsed = ra_ap_syntax::SourceFile::parse(&text, ra_ap_syntax::Edition::CURRENT);
-    parsed
-        .tree()
-        .syntax()
-        .descendants()
-        .flat_map(|node| lower(&node))
-        .flatten()
-        .any(|site| site.lint.name == lint.name)
+    parsed.tree().syntax().descendants().any(|node| {
+        lower(&node)
+            .into_iter()
+            .flatten()
+            .chain([
+                crate::suspicious_splitn::lower(&node),
+                crate::needless_splitn::lower(&node),
+                crate::manual_split_once::lower(&node),
+                crate::manual_ignore_case_cmp::lower(&node),
+                crate::manual_is_ascii_check::lower(&node),
+                crate::match_str_case_mismatch::lower(&node),
+                crate::collapsible_str_replace::lower(&node),
+                crate::chars_last_cmp::lower(&node),
+                crate::chars_next_cmp::lower(&node),
+            ])
+            .flatten()
+            .any(|site| site.lint.name == lint.name)
+    })
 }
