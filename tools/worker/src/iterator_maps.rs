@@ -330,8 +330,7 @@ fn collection_count(
     let source_type = resolved_type(sema, &source)?.strip_references();
     if source_type.is_slice()
         || source_type.as_adt().is_some_and(|adt| {
-            definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
-                == Some("boxed::Box")
+            definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref() == Some("boxed::Box")
                 && source_type.type_arguments().any(|inner| inner.is_slice())
         })
     {
