@@ -81,6 +81,7 @@ pub enum Want {
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
     /// Whether a call is the standard `drop` of a `Copy` value.
+    PanicAny,
     DropsCopy,
     /// The sizes of an enum's variants.
     VariantSizes,

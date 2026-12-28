@@ -304,7 +304,7 @@ impl<'a> Active<'a> {
             })
             .map(|site| whippy_resolved_rules::large_enum_variant::question(*site));
         let drops = self
-            .drops()
+            .calls_named("drop")
             .filter(|site| {
                 self.enabled(
                     site.range,
@@ -312,7 +312,12 @@ impl<'a> Active<'a> {
                 )
             })
             .map(whippy_resolved_rules::dropping_copy_types::question);
+        let panics = self
+            .calls_named("panic_any")
+            .filter(|site| self.enabled(site.range, &whippy_invocation_rules::panic::LINT))
+            .map(|site| whippy_invocation_rules::panic::question(site.range));
         calls
+            .chain(panics)
             .chain(drops)
             .chain(
                 file.indexing

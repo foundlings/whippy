@@ -43,6 +43,32 @@ pub fn check(
     })
 }
 
+#[must_use]
+pub fn question(range: ra_ap_syntax::TextRange) -> whippy_evidence::Ask {
+    whippy_evidence::Ask {
+        span: crate::span(range),
+        want: whippy_evidence::Want::PanicAny,
+    }
+}
+
+#[must_use]
+pub fn function(
+    range: ra_ap_syntax::TextRange,
+    facts: &whippy_evidence::Facts,
+    settings: &Settings,
+    target: Target,
+) -> Option<Candidate> {
+    let ask = question(range);
+    if target == Target::Test && settings.allow_panic_in_tests {
+        return None;
+    }
+    facts.holds(ask.span, ask.want).then_some(Candidate {
+        lint: &LINT,
+        range,
+        message: "`panic_any` should not be present in production code",
+    })
+}
+
 #[cfg(test)]
 #[path = "tests/panic.rs"]
 mod tests;

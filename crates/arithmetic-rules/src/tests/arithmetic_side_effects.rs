@@ -77,6 +77,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::SameArms
                         | Want::MustUseCandidate
                         | Want::VariantSizes
+                        | Want::PanicAny
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
                         )),

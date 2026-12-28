@@ -4,7 +4,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 720 | 21 | 0 |
+| `python3 scripts/compare-ui.py` | 721 | 20 | 0 |
 | `python3 scripts/check-macro-reexports.py` (export paths) | 10 | 0 | 0 |
 | `python3 scripts/check-iterator-arguments.py` | 15 | 3 | 0 |
 | `python3 scripts/check-borrow-receivers.py` (mutable union projections) | 4 | 0 | 0 |
@@ -34,8 +34,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-debug-borrows.py` | 4 | 0 | 0 |
 | `python3 scripts/check-needless-borrow.py` | 27 | 0 | 0 |
 | `python3 scripts/check-replay.py` (integer division in itoa and arrayvec) | 3 | 0 | 0 |
-| `python3 scripts/check-panic-context.py` (exemptions enabled) | 2 | 0 | 0 |
-| `python3 scripts/check-panic-context.py` (exemptions disabled) | 5 | 0 | 0 |
+| `python3 scripts/check-panic-context.py` (exemptions enabled) | 5 | 0 | 0 |
+| `python3 scripts/check-panic-context.py` (exemptions disabled) | 9 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (independent vector elements) | 5 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (independent literals) | 14 | 0 | 0 |
 | `python3 scripts/check-numeric-fallback.py` (inferred closure results) | 2 | 0 | 0 |
@@ -100,7 +100,7 @@ Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cac
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The two procedural derives remain unresolved.
 
-`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 720 occurrences at 717 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 741 occurrences across the 41 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 721 occurrences at 718 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 

@@ -83,17 +83,19 @@ impl Active<'_> {
             && self.enabled(site.range, &whippy_resolved_rules::string_slice::LINT)
     }
 
-    /// Calls that could be `drop`: by that name or a name this file gives it.
-    pub(crate) fn drops(&self) -> impl Iterator<Item = whippy_resolved_rules::Calling> + '_ {
+    pub(crate) fn calls_named(
+        &self,
+        original: &'static str,
+    ) -> impl Iterator<Item = whippy_resolved_rules::Calling> + '_ {
         let file = &self.source.facts;
         file.callings
             .iter()
             .filter(move |(name, _)| {
-                name == "drop"
+                name == original
                     || file
                         .renames
                         .iter()
-                        .any(|(from, to)| from == "drop" && to == name)
+                        .any(|(from, to)| from == original && to == name)
             })
             .map(|(_, site)| *site)
     }

@@ -405,8 +405,7 @@ pub struct Calling {
 }
 
 impl Calling {
-    /// `renames` are not known here, so any one-argument call of a single path
-    /// segment named `drop` is taken, plus the aliases the file declares.
+    /// Retain one-argument path calls until the file's aliases are known.
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<(String, Self)> {
         let call = ast::CallExpr::cast(node.clone())?;

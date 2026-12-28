@@ -105,6 +105,7 @@ pub fn answer(
             ask.span,
             &mut context.exported.borrow_mut(),
         ),
+        Want::PanicAny => crate::resolved::panic_any(sema, source, ask.span),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {

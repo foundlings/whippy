@@ -101,6 +101,42 @@ pub fn must_use(
     Ok(Answer::Holds(marked_type(sema, &info.adjusted())))
 }
 
+fn called_function(
+    sema: &Semantics<'_, RootDatabase>,
+    call: &ast::CallExpr,
+) -> Option<ra_ap_hir::Function> {
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    let PathResolution::Def(ModuleDef::Function(function)) = sema.resolve_path(&callee.path()?)?
+    else {
+        return None;
+    };
+    Some(function)
+}
+
+pub fn panic_any(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let call = node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
+    let db = sema.db;
+    Ok(Answer::Holds(called_function(sema, &call).is_some_and(
+        |function| {
+            let krate = function.module(db).krate(db);
+            krate.is_builtin(db)
+                && krate
+                    .display_name(db)
+                    .is_some_and(|name| name.canonical_name().as_str() == "std")
+                && ModuleDef::Function(function)
+                    .canonical_path(db, krate.edition(db))
+                    .as_deref()
+                    == Some("panic::panic_any")
+        },
+    )))
+}
+
 /// Dropping a `Copy` value ends nothing. References have a lint of their own.
 pub fn drops_copy(
     sema: &Semantics<'_, RootDatabase>,
@@ -108,12 +144,7 @@ pub fn drops_copy(
     span: Span,
 ) -> Result<Answer, Reason> {
     let call = node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
-    let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
-        return Ok(Answer::Holds(false));
-    };
-    let Some(PathResolution::Def(ModuleDef::Function(function))) =
-        callee.path().and_then(|path| sema.resolve_path(&path))
-    else {
+    let Some(function) = called_function(sema, &call) else {
         return Ok(Answer::Holds(false));
     };
     let db = sema.db;

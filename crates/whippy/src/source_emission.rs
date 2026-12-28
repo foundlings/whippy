@@ -477,6 +477,23 @@ fn resolved_candidates(
         whippy_targets::Mode::Test => whippy_invocation_rules::Target::Test,
     };
     let settings = &item.package.settings;
+    let target_at = |range: TextRange| {
+        if invoked == whippy_invocation_rules::Target::Test
+            && settings.allow_panic_in_tests
+            && matches!(item.source.origin, whippy_modules::Origin::Root)
+            && !file
+                .test_scopes
+                .get(
+                    file.test_scopes
+                        .partition_point(|scope| scope.end() <= range.start()),
+                )
+                .is_some_and(|scope| scope.contains_range(range))
+        {
+            whippy_invocation_rules::Target::Harness
+        } else {
+            invoked
+        }
+    };
     let macros = file.invocations.iter().flat_map(|invocation| {
         let context = if invocation.constant {
             whippy_method_rules::Context::Constant
@@ -490,22 +507,7 @@ fn resolved_candidates(
             .filter_map(move |site| {
                 whippy_method_rules::Request::expanded(site, context, settings, target)
             });
-        let macro_target = if invoked == whippy_invocation_rules::Target::Test
-            && settings.allow_panic_in_tests
-            && matches!(item.source.origin, whippy_modules::Origin::Root)
-            && !file
-                .test_scopes
-                .get(
-                    file.test_scopes
-                        .partition_point(|scope| scope.end() <= invocation.range.start()),
-                )
-                .is_some_and(|scope| scope.contains_range(invocation.range))
-        {
-            whippy_invocation_rules::Target::Harness
-        } else {
-            invoked
-        };
-        whippy_invocation_rules::direct(invocation, facts, settings, macro_target)
+        whippy_invocation_rules::direct(invocation, facts, settings, target_at(invocation.range))
             .into_iter()
             .chain(whippy_invocation_rules::disallowed_macros::check(
                 invocation, facts, settings,
@@ -599,6 +601,14 @@ fn resolved_candidates(
                 .filter_map(|site| site.check(facts)),
         )
         .chain(macros)
+        .chain(item.calls_named("panic_any").filter_map(|site| {
+            whippy_invocation_rules::panic::function(
+                site.range,
+                facts,
+                settings,
+                target_at(site.range),
+            )
+        }))
         .chain(file.references.iter().filter_map(|reference| {
             whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
         }))
@@ -606,7 +616,7 @@ fn resolved_candidates(
             whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
         }))
         .chain(
-            item.drops()
+            item.calls_named("drop")
                 .filter_map(|site| whippy_resolved_rules::dropping_copy_types::check(site, facts)),
         )
         .chain(
