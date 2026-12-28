@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasArgList};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -64,12 +67,22 @@ fn standard_non_null(node: &SyntaxNode) -> bool {
 }
 
 fn standard_box(node: &SyntaxNode) -> bool {
-    let text = node
-        .ancestors()
-        .last()
-        .map_or_else(|| node.text().to_string(), |root| root.text().to_string());
-    let local_definition =
-        text.contains("struct Box") || text.contains("enum Box") || text.contains("type Box");
+    let Some(root) = node.ancestors().last() else {
+        return false;
+    };
+    let local_definition = root.descendants().any(|child| {
+        let is_struct = ast::Struct::cast(child.clone())
+            .and_then(|item| item.name())
+            .is_some_and(|name| name.text() == "Box");
+        let is_enum = ast::Enum::cast(child.clone())
+            .and_then(|item| item.name())
+            .is_some_and(|name| name.text() == "Box");
+        let is_alias = ast::TypeAlias::cast(child)
+            .and_then(|item| item.name())
+            .is_some_and(|name| name.text() == "Box");
+        is_struct || is_enum || is_alias
+    });
+    let text = root.text().to_string();
     let custom_import = text.lines().any(|line| {
         let line = line.trim();
         line.starts_with("use ")
