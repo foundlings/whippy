@@ -1,6 +1,6 @@
 //! Warn when a direct standard variant check proves the following unwrap.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem};
 use whippy_levels::{Level, Lint};
@@ -26,7 +26,7 @@ impl Site {
             return None;
         };
         let checked_name = check.name_ref()?.text();
-        let (check_item, unwrap_name, unwrap_item) = match checked_name.as_str() {
+        let (check_item, unwrap_name, unwrap_item) = match checked_name {
             "is_some" => (StandardItem::OptionIsSome, "unwrap", StandardItem::OptionUnwrap),
             "is_ok" => (StandardItem::ResultIsOk, "unwrap", StandardItem::ResultUnwrap),
             "is_err" => (StandardItem::ResultIsErr, "unwrap_err", StandardItem::ResultUnwrapErr),
@@ -35,7 +35,7 @@ impl Site {
         if check.arg_list()?.args().next().is_some() {
             return None;
         }
-        let body = support::plain_expr(branch.then_branch()?)?;
+        let body = support::plain_expr(ast::Expr::BlockExpr(branch.then_branch()?))?;
         let ast::Expr::MethodCallExpr(unwrapping) = body else {
             return None;
         };

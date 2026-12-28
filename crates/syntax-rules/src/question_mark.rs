@@ -1,9 +1,8 @@
 //! Recognize direct Option early returns that can use `?`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem};
-use whippy_levels::Lint;
 
 pub use crate::manual_let_else::QUESTION_MARK as LINT;
 
@@ -26,7 +25,7 @@ impl Site {
             let returned = return_value(ast::Expr::BlockExpr(block))?;
             let none = support::unit_variant_ask(&returned, "None")?;
             return Some(Self {
-                range: support::local_range(&local)?,
+                range: crate::pattern_sites::local_range(&local)?,
                 checks: vec![option_pattern, none],
             });
         }
@@ -41,7 +40,7 @@ impl Site {
         if call.name_ref()?.text() != "is_none" || call.arg_list()?.args().next().is_some() {
             return None;
         }
-        let returned = return_value(branch.then_branch()?)?;
+        let returned = return_value(ast::Expr::BlockExpr(branch.then_branch()?))?;
         let none = support::unit_variant_ask(&returned, "None")?;
         Some(Self {
             range: branch.syntax().text_range(),

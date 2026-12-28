@@ -1,6 +1,6 @@
 //! Recognize the direct `Option::and_then` implementation of `Option::filter`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasArgList, HasName}};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem};
 use whippy_levels::{Level, Lint};
@@ -50,7 +50,7 @@ impl Site {
         let ast::Expr::IfExpr(branch) = support::plain_expr(closure.body()?)? else {
             return None;
         };
-        let then_value = support::plain_expr(branch.then_branch()?)?;
+        let then_value = support::plain_expr(ast::Expr::BlockExpr(branch.then_branch()?))?;
         let else_value = match branch.else_branch()? {
             ast::ElseBranch::Block(block) => support::plain_expr(ast::Expr::BlockExpr(block))?,
             ast::ElseBranch::IfExpr(branch) => support::plain_expr(ast::Expr::IfExpr(branch))?,

@@ -1,6 +1,6 @@
 //! Shared syntax helpers for direct `Option` and `Result` control flow.
 use crate::pattern_sites::{ask, holds, unparenthesized, variant_pattern_name};
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasName};
+use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasArgList, HasName}};
 use whippy_evidence::{Ask, Facts, StandardItem, StandardVariant, Want};
 
 pub(crate) fn variant(pattern: &ast::Pat, variant: StandardVariant) -> Ask {
@@ -123,7 +123,7 @@ pub(crate) fn constructor_path_ask(expr: &ast::Expr, name: &str) -> Option<Ask> 
         "Err" => StandardItem::ResultErr,
         _ => return None,
     };
-    Some(item(&path_expr, expected))
+    Some(item(path_expr, expected))
 }
 
 pub(crate) fn plain_expr(expr: ast::Expr) -> Option<ast::Expr> {
@@ -182,11 +182,11 @@ pub(crate) fn unit_variant_ask(expr: &ast::Expr, name: &str) -> Option<Ask> {
         "None" => StandardItem::OptionNone,
         _ => return None,
     };
-    Some(item(&path_expr, expected_item))
+    Some(item(path_expr, expected_item))
 }
 
 pub(crate) fn same_written_name(expression: &ast::Expr, name: &str) -> bool {
-    matches!(unparenthesized(expression.clone()), Some(ast::Expr::PathExpr(path))
+    matches!(crate::tail_position::unparenthesized(expression.clone()), Some(ast::Expr::PathExpr(path))
         if path.path().and_then(|path| path.segment()).and_then(|segment| segment.name_ref())
             .is_some_and(|written| written.text() == name))
 }

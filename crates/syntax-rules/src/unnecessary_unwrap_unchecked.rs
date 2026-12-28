@@ -1,6 +1,6 @@
 //! Prefer the standard unchecked UTF-8 conversion over checking then unwrapping.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem, StringFact, Want};
 use whippy_levels::{Level, Lint};
@@ -39,7 +39,7 @@ impl Site {
         Some(Self {
             range: unwrapping.syntax().text_range(),
             checked: Ask {
-                span: support::span(checked.syntax().text_range()),
+                span: crate::pattern_sites::span(checked.syntax().text_range()),
                 want: Want::StringFact(StringFact::FromUtf8),
             },
             unchecked: support::item(&unwrapping, StandardItem::ResultUnwrapUnchecked),
