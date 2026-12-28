@@ -93,6 +93,18 @@ pub enum Want {
     WrittenTypeSmallerThan(u64),
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
+    /// A directly written standard empty vector macro or default call.
+    EmptyVector,
+    /// The standard iterator repeat function.
+    StandardRepeat,
+    /// A vector repetition with a capacity constructor and more than one element.
+    RepeatVectorCapacity,
+    /// A reference-counted constructor in the repeated argument of a vector macro.
+    RepeatedReferenceCounted,
+    /// A small vector literal with exclusively slice-compatible uses.
+    ArrayInsteadOfVector,
+    /// The original collection and the collected drain have equal standard types.
+    SameDrainCollection,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.

@@ -13,6 +13,7 @@ mod source_policy;
 mod source_questions;
 mod source_emission;
 mod held_types;
+mod vectors;
 
 use std::{
     ffi::OsString,

@@ -108,6 +108,12 @@ pub fn answer(
             crate::written_types::smaller_than(sema, source, ask.span, bytes)
         },
         Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
+        Want::EmptyVector => crate::vector::empty(sema, source, ask.span),
+        Want::StandardRepeat => crate::vector::standard_repeat(sema, source, ask.span),
+        Want::RepeatVectorCapacity => crate::vector::repeated_capacity(sema, source, ask.span),
+        Want::RepeatedReferenceCounted => crate::vector::repeated_pointer(sema, source, ask.span),
+        Want::ArrayInsteadOfVector => crate::useless_vec::of(sema, source, ask.span),
+        Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),

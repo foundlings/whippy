@@ -31,6 +31,8 @@ mod macro_scope;
 mod resolved;
 mod written_types;
 mod boxed_defaults;
+mod vector;
+mod useless_vec;
 mod reach;
 mod record_update;
 mod view;

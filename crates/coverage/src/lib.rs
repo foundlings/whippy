@@ -299,6 +299,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::drain_collect",
+        status: Status::Partial {
+            gap: "Direct full-range drain and collection into the same standard type. Indirect bound expressions, generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::duplicate_underscore_argument",
         status: Status::Partial {
             gap: "Ordered pairs of simple written parameters in functions, closures and declarations. Conditional parameters, nested patterns, generated signatures and fixes are unchecked",
@@ -362,6 +368,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::expect_used",
         status: Status::Partial {
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
+        },
+    },
+    Lint {
+        name: "clippy::extend_with_drain",
+        status: Status::Partial {
+            gap: "Direct vector extend with a second vector drained over a standard full range. Generated chains and fixes are unchecked",
         },
     },
     Lint {
@@ -893,6 +905,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::rc_clone_in_vec_init",
+        status: Status::Partial {
+            gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_at_rest_pattern",
         status: Status::Partial {
             gap: "Written slice patterns containing one binding over a rest. Expansion and fixes are unchecked",
@@ -935,9 +953,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::repeat_vec_with_capacity",
+        status: Status::Partial {
+            gap: "Direct standard vector repetition and iter repeat with an explicit capacity constructor. Renamed repeat imports, package minimum Rust version settings, macro-generated repetitions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::repr_packed_without_abi",
         status: Status::Partial {
             gap: "Written packed or packed(N) on structs and unions without explicit C or Rust. Conditional representations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::reserve_after_initialization",
+        status: Status::Partial {
+            gap: "Direct empty standard vector creation followed by reserve in the same block. Generated mutations and fixes are unchecked",
         },
     },
     Lint {
@@ -986,6 +1016,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_element_loop",
         status: Status::Partial {
             gap: "Nonempty written loops over explicitly listed singleton arrays, references to them or direct iterator methods. Complex loop control flow, generated singleton collections and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::slow_vector_initialization",
+        status: Status::Partial {
+            gap: "Direct vector constructors followed by a zero resize or standard repeat and take. Length matching uses written expressions and generated sequences and fixes are unchecked",
         },
     },
     Lint {
@@ -1097,9 +1133,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::useless_vec",
+        status: Status::Partial {
+            gap: "Direct vector literals in selected slice and iteration contexts with the default stack limit. Configured stack limits, generated uses and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::vec_box",
         status: Status::Partial {
             gap: "Direct Vec of Box with a concrete sized payload smaller than 4096 bytes. Generic layouts, explicit allocators, configured thresholds, export reachability through re-exports, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::vec_init_then_push",
+        status: Status::Partial {
+            gap: "Direct empty or constant-capacity standard vector creation and consecutive pushes. Subsequent mutation is approximated and macro-generated sequences and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::vec_resize_to_zero",
+        status: Status::Partial {
+            gap: "Resolved standard vector resize with two integer literals and a zero count. Generated calls and fixes are unchecked",
         },
     },
     Lint {
