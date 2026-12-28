@@ -32,3 +32,20 @@ observed = Counter((d["line"], d["column"], d["severity"])
 if observed != standard:
     raise ValueError({"missed": standard - observed, "extra": observed - standard})
 print("extracted sign loss", observed.total(), "matched, custom methods excluded")
+
+unchecked = Path("corpus/typed/unchecked_sign.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(unchecked)
+                 if s.lint == lint)
+payloads = Counter([(5, 17, "warning"), (9, 26, "warning"),
+                    (11, 17, "warning"), (20, 17, "error")])
+# Checked absolute values and roots cannot be negative on success.
+# The two lookalike methods return positive constants.
+excluded = Counter((line, 13, "warning") for line in (24, 25, 33, 34, 45))
+if driver != payloads + excluded:
+    raise ValueError(driver)
+_, report, _ = scan(unchecked, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != payloads:
+    raise ValueError({"missed": payloads - observed, "extra": observed - payloads})
+print("unchecked sign loss", observed.total(), "matched", excluded.total(), "excluded")
