@@ -23,7 +23,7 @@ async fn pause() {}
 async fn guarded() { let guard = Guard; pause().await; let _ = &guard; }
 async fn dropped() { let guard = Guard; drop(guard); pause().await; }
 async fn shadowed() { let guard = Guard; pause().await; { let guard = Guard; let _ = &guard; } }
-fn fields(range: Range<u8>) -> (u8, u8) { (range.start, range.end) }
+fn fields(range: Range<u8>) -> u8 { range.start }
 fn nested() { if true { if true { if true { let _ = 1; } } } }
 '''
 CLEAN = r'''#![allow(dead_code)]
@@ -34,7 +34,7 @@ async fn pause() {}
 async fn guarded() { let guard = Guard; pause().await; let _ = &guard; }
 async fn dropped() { let guard = Guard; drop(guard); pause().await; }
 async fn shadowed() { let guard = Guard; pause().await; { let guard = Guard; let _ = &guard; } }
-fn fields(range: Span<u8>) -> (u8, u8) { (range.start, range.end) }
+fn fields(range: Span<u8>) -> u8 { range.start }
 fn nested() { if true { if true { if true { let _ = 1; } } } }
 '''
 
