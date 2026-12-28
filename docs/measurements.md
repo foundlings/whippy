@@ -152,6 +152,8 @@ The table uses the existing generated coverage registry. Its smaller population 
 
 ## nagz inventory
 
+The [independent comparison](nagz-comparison.md) pins positive and quiet cases at warn and deny. Run `WHIPPY_NAGZ=/absolute/path/to/nagz sh scripts/gate.sh` to include the release executable in the gate. Without it, only the parser tests run for this comparison.
+
 The [release inventory](nagz-inventory.md) records which selectors the pinned executable accepts. It also checks severity and location for an original unwrap example. The executable has no working help listing. No upstream source, fixture or binary is included in Whippy.
 
 On Apple Silicon macOS with Git, Python and this checkout's Clippy toolchain, run the following from the project root. Use the [published archive](https://github.com/tinkworks/nagz/releases/tag/v0.1.0) and its pinned README. Keep both under ignored scratch.
@@ -166,6 +168,7 @@ tar -xzf "$probe/release.tgz" -C "$probe" nagz
 curl -fsSL https://raw.githubusercontent.com/tinkworks/nagz/v0.1.0/README.md -o "$probe/README.md"
 nice -n 15 python3 scripts/nagz_inventory.py "$probe/nagz" "$probe/README.md" > "$probe/report.md"
 cmp "$probe/report.md" docs/nagz-inventory.md
+python3 scripts/compare-nagz.py "$probe/nagz" --check
 ```
 
 The script verifies the executable and documentation hashes before launching any probes. The default test suite checks the parser on original examples without downloading anything. Reproducing the inventory separately exercises the real binary. A rejected name counts as negative evidence only with the specific unknown-selector response. A successful name lookup cannot tell whether a lint emits correct findings. The optional documentation checks require a feature absent from the binary and remain unverified.

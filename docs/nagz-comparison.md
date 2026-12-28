@@ -1,0 +1,30 @@
+# nagz diagnostic comparison
+
+Run `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check` with the pinned [0.1.0 binary](nagz-inventory.md) and release Whippy binaries. See [setup](measurements.md#nagz-inventory).
+
+The [original controls](../corpus/black-box) use one locked package and explicit Cargo levels. Matches require the same code, path, line, column and severity, including multiplicity. This comparison excludes diagnostic prose and edits.
+
+| Level | Control | nagz | Whippy | Matched | nagz exit | Whippy exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| warn | shared | 11 | 11 | 10 | 0 | 1 |
+| warn | quiet | 0 | 0 | 0 | 0 | 3 |
+| deny | shared | 11 | 11 | 10 | 1 | 1 |
+| deny | quiet | 0 | 0 | 0 | 0 | 3 |
+
+## Positive locations in src/lib.rs
+
+| Lint | nagz | Whippy |
+| --- | --- | --- |
+| `clippy::redundant_field_names` | 3:12 | 3:12 |
+| `clippy::redundant_field_names` | 3:24 | 3:24 |
+| `clippy::collapsible_if` | 6:5 | 6:5 |
+| `clippy::print_stdout` | 7:22 | 7:22 |
+| `clippy::print_stderr` | 9:5 | 9:5 |
+| `clippy::unwrap_used` | 11:40 | 11:40 |
+| `clippy::map_unwrap_or` | 12:43 | 12:43 |
+| `clippy::needless_lifetimes` | 13:17 | 13:17 |
+| `clippy::too_many_arguments` | 14:8 | 14:1 |
+| `clippy::disallowed_methods` | 17:25 | 17:25 |
+| `unsafe_code` | 20:1 | 20:1 |
+
+For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage.

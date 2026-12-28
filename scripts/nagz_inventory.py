@@ -160,9 +160,13 @@ def render(names, groups, accepted, documented_names, options, advertised):
     return "\n".join(lines) + "\n"
 
 
-def inventory(binary, readme):
+def check_binary(binary):
     if sha256(binary.read_bytes()).hexdigest() != BINARY:
         raise ValueError("wrong release binary")
+
+
+def inventory(binary, readme):
+    check_binary(binary)
     data = readme.read_bytes()
     if sha256(data).hexdigest() != DOCUMENT:
         raise ValueError("wrong README revision")
