@@ -221,6 +221,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::blanket_clippy_restriction_lints",
+        status: Status::Partial {
+            gap: "Written warn, deny and forbid attributes containing the direct clippy::restriction group. Command-line settings and attributes with unusual nested syntax are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::approx_constant",
         status: Status::Partial {
             gap: "Written f32, f64 and unsuffixed decimal literals near standard constants, including direct local MSRV overrides. Package MSRV, inherited external-module overrides, generated attributes, expanded literals and fixes are unchecked",
@@ -563,6 +569,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_lazy_continuation",
+        status: Status::Partial {
+            gap: "Direct list continuation lines with visible indentation in written line and block documentation. Nested lists, blockquotes, blank-line container state and full Markdown parsing are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_link_with_quotes",
         status: Status::Partial {
             gap: "Quoted bracket labels in simple written Markdown. Nested, multiline and sophisticated reference links are unchecked",
@@ -572,6 +584,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::doc_markdown",
         status: Status::Partial {
             gap: "Written Markdown prose with common code, list fences, headings and links. Conditional documentation, full Markdown structure, configured identifiers, included text and generated docs are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_nested_refdefs",
+        status: Status::Partial {
+            gap: "Reference definition lines directly inside a written list item or blockquote. Complex Markdown containers and included or generated documentation are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_overindented_list_items",
+        status: Status::Partial {
+            gap: "Visible continuation indentation after a direct written list item. Nested containers, blockquotes and full Markdown structure are unchecked",
         },
     },
     Lint {
@@ -608,6 +632,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::drain_collect",
         status: Status::Partial {
             gap: "Direct full-range drain and collection into the same standard type. Indirect bound expressions, generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duplicate_mod",
+        status: Status::Partial {
+            gap: "Repeated normalized direct #[path] string values among sibling external module declarations in one source file. Canonical filesystem identity, macro-generated declarations and conditional scopes are unchecked",
         },
     },
     Lint {
@@ -2657,6 +2687,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_clippy_cfg",
+        status: Status::Partial {
+            gap: "Direct cfg_attr(clippy, level(clippy::lint)) written syntax. Mixed lists, unusual whitespace and non-direct attribute forms are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_fallible_conversions",
         status: Status::Partial {
             gap: "Direct standard conversion calls with an independently proven infallible conversion. User-defined From implementations, generic obligations, renamed functions and fixes are unchecked",
@@ -2864,6 +2900,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::upper_case_acronyms",
         status: Status::Partial {
             gap: "Written non-public type names and enum variants at the default acronym threshold. Aggressive mode, generated names and effective reachability are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_attribute",
+        status: Status::Partial {
+            gap: "Direct written lint-level attributes on use items, with Clippy's listed import exemptions. Extern crate cases and compiler-resolved lint identities are unchecked",
         },
     },
     Lint {

@@ -510,6 +510,11 @@ impl Extract for File {
                     if ast::Module::can_cast(node.kind()) {
                         candidates.extend(whippy_syntax_rules::module_inception::check(node));
                     }
+                    if node.kind() == ra_ap_syntax::SyntaxKind::SOURCE_FILE
+                        || node.kind() == ra_ap_syntax::SyntaxKind::ITEM_LIST
+                    {
+                        whippy_syntax_rules::duplicate_mod::check(node, &mut candidates);
+                    }
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
@@ -522,6 +527,9 @@ impl Extract for File {
                     {
                         candidates.extend(whippy_syntax_rules::empty_docs::check(&document));
                         let markup = whippy_syntax_rules::doc_markup::Markup::lower(&document);
+                        whippy_syntax_rules::doc_lazy_continuation::check(&markup, &mut candidates);
+                        whippy_syntax_rules::doc_nested_refdefs::check(&markup, &mut candidates);
+                        whippy_syntax_rules::doc_overindented_list_items::check(&markup, &mut candidates);
                         candidates.extend(
                             whippy_syntax_rules::doc_comment_double_space_linebreaks::check(&markup),
                         );
@@ -771,6 +779,8 @@ impl Extract for File {
                 continue;
             };
             if let Some(meta) = attr.meta() {
+                attribute_candidates.extend(whippy_syntax_rules::unnecessary_clippy_cfg::check(&attr));
+                attribute_candidates.extend(whippy_syntax_rules::blanket_clippy_restriction_lints::check(&attr));
                 whippy_syntax_rules::non_minimal_cfg::check(&meta, &mut predicates);
                 whippy_syntax_rules::deprecated_clippy_cfg_attr::check(&meta, &mut predicates);
                 let legacy = whippy_syntax_rules::deprecated_cfg_attr::Site::lower(&attr, &meta);
@@ -785,6 +795,7 @@ impl Extract for File {
             let Some(owner) = attr.syntax().parent() else {
                 continue;
             };
+            attribute_candidates.extend(whippy_syntax_rules::useless_attribute::check(&attr));
             use whippy_syntax_rules::{
                 allow_attributes, allow_attributes_without_reason, deprecated_semver,
                 ignore_without_reason, inline_always, inline_fn_without_body,
