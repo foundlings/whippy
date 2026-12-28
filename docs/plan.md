@@ -79,7 +79,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check shared borrows in inferred match arms, block tails and loop exits with `scripts/check-needless-borrow.py`.
 - [x] Verify reborrows in typed locals and match arguments with `scripts/check-needless-borrow.py`.
 - [x] Check signed and unsigned min and clamp limits with `scripts/check-integer-casts.py`.
-- [x] Check unsigned reduction bounds before narrowing with `python3 scripts/check-integer-casts.py`.
+- [x] Check unsigned parameter bounds, both mask orders and exact literal reductions before narrowing with `python3 scripts/check-integer-casts.py`.
 - [x] Check typed receiver elision at the Rust 1.81 boundary in `scripts/check-nested-lifetimes.py`.
 - [x] Check repeated callback borrows and loop reuse in `python3 scripts/check-forwarding.py`.
 - [x] Verify stateless local callable forwarding with `python3 scripts/check-forwarding.py`.

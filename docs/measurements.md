@@ -54,6 +54,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-custom-index.py` | 5 | 0 | 0 |
 | `python3 scripts/check-integer-casts.py` (direct) | 16 | 0 | 0 |
 | `python3 scripts/check-integer-casts.py` (reductions) | 5 | 1 | 0 |
+| `python3 scripts/check-integer-casts.py` (literal reductions and mask order) | 7 | 5 | 0 |
 | `python3 scripts/check-integer-casts.py` (min and clamp) | 7 | 1 | 0 |
 | `python3 scripts/check-division.py` (synthetic, grouped and pinned, excluding the separate level check) | 20 | 0 | 0 |
 | `python3 scripts/check-indexing.py` | 14 | 0 | 0 |
@@ -80,7 +81,9 @@ The borrow comparison checks tuple fields independently. It includes a custom `u
 
 The min and clamp row includes one intentional difference. Clippy warns on `x.clamp(-128, 127) as i8`. Whippy checks both inclusive endpoints and reports only values that can fall outside the destination range.
 
-The one reduction difference is intentional. Clippy warns about `(x % 256) as u8` for a `u32` input. Whippy computes a maximum of 255 and stays quiet. The same check requires a warning for modulus 257 and tests invalid divisors, oversized shifts and an overloaded operator separately.
+The literal reduction control checks exact results. Five Clippy warnings or errors concern values that fit in u8. Two also occur at `ui/cast.rs` lines 566 and 569, where `256 & 999999u64` yields 0 and `255 % 999999u64` yields 255. They remain counted as misses in the UI table. The live control requires silence there and a diagnostic for each neighboring lossy case.
+
+The one parameter reduction difference is intentional. Clippy warns about `(x % 256) as u8` for a `u32` input. Whippy computes a maximum of 255 and stays quiet. The same check requires a warning for modulus 257 and tests invalid divisors, oversized shifts and an overloaded operator separately.
 
 The same macro script checks statement and function levels separately. Six diagnostics agree. For `matches!`, Whippy honors both local denies as errors and both allows as suppressions. Clippy reports all four as crate-level warnings. The control expects eight Whippy diagnostics and ten Clippy diagnostics across `vec!` and `matches!`.
 

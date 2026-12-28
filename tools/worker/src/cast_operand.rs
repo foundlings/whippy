@@ -91,8 +91,14 @@ fn supported(sema: &Sema<'_>, mut expr: ast::Expr) -> Result<bool, Reason> {
     Ok(false)
 }
 
-// For an unrestricted unsigned parameter these maxima are attainable.
-// A nested operation or initialized local may already have a tighter bound.
+fn integer(literal: &ast::Literal) -> Result<u128, Reason> {
+    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+        return Err(Reason::InvalidLiteral);
+    };
+    number.value().map_err(|_invalid| Reason::InvalidLiteral)
+}
+
+// A literal has one exact result. A parameter can attain the full unsigned range.
 fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Result<bool, Reason> {
     let Some(BinaryOp::ArithOp(
         op @ (ArithOp::Div | ArithOp::Rem | ArithOp::Shr | ArithOp::BitAnd),
@@ -100,17 +106,14 @@ fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Res
     else {
         return Ok(false);
     };
-    let left = peel(binary.lhs().ok_or(Reason::NoNode)?)?;
-    let ast::Expr::PathExpr(path) = &left else {
-        return Ok(false);
-    };
-    let Some(PathResolution::Local(local)) = sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
-    else {
-        return Ok(false);
-    };
-    if !local.is_param(sema.db) {
-        return Ok(false);
+    let mut left = peel(binary.lhs().ok_or(Reason::NoNode)?)?;
+    let mut right = peel(binary.rhs().ok_or(Reason::NoNode)?)?;
+    if op == ArithOp::BitAnd && matches!(left, ast::Expr::Literal(_)) {
+        std::mem::swap(&mut left, &mut right);
     }
+    let ast::Expr::Literal(literal) = right else {
+        return Ok(false);
+    };
     let width = |expr| {
         let ty = sema.type_of_expr(expr).ok_or(Reason::UnknownType)?.original;
         Ok(ty
@@ -120,23 +123,36 @@ fn reduction(sema: &Sema<'_>, binary: &ast::BinExpr, cast: ast::CastExpr) -> Res
     let (Some(source), Some(target)) = (width(&left)?, width(&ast::Expr::CastExpr(cast))?) else {
         return Ok(false);
     };
-    let ast::Expr::Literal(literal) = peel(binary.rhs().ok_or(Reason::NoNode)?)? else {
-        return Ok(false);
-    };
-    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
-        return Ok(false);
-    };
-    let operand = number.value().map_err(|_invalid| Reason::InvalidLiteral)?;
     let max = source.maximum();
+    let operand = integer(&literal)?;
     if op != ArithOp::Shr && operand > max {
         return Err(Reason::InvalidLiteral);
     }
+    let exact = if let ast::Expr::Literal(value) = left {
+        let value = integer(&value)?;
+        if value > max {
+            return Err(Reason::InvalidLiteral);
+        }
+        Some(value)
+    } else if let ast::Expr::PathExpr(path) = left
+        && matches!(sema.resolve_path(&path.path().ok_or(Reason::NoNode)?),
+                    Some(PathResolution::Local(local)) if local.is_param(sema.db))
+    {
+        None
+    } else {
+        return Ok(false);
+    };
+    let input = exact.unwrap_or(max);
     let bound = match op {
-        ArithOp::Div => max.checked_div(operand),
-        ArithOp::Rem => operand.checked_sub(1),
-        ArithOp::BitAnd => Some(max & operand),
+        ArithOp::Div => input.checked_div(operand),
+        ArithOp::Rem => match exact {
+            Some(value) => value.checked_rem(operand),
+            None => operand.checked_sub(1),
+        },
+        ArithOp::BitAnd => Some(input & operand),
         ArithOp::Shr => {
-            max.checked_shr(u32::try_from(operand).map_err(|_too_large| Reason::InvalidLiteral)?)
+            let shift = u32::try_from(operand).map_err(|_too_large| Reason::InvalidLiteral)?;
+            (shift < max.count_ones()).then(|| input >> shift)
         },
         ArithOp::Add
         | ArithOp::Mul
