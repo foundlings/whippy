@@ -31,6 +31,17 @@ class EditObservations(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 batches(invalid)
 
+    def test_partial_hits_require_both_reuse_and_new_work(self):
+        test = metric("test")
+        normal = metric("normal", "partial", reused=2)
+        self.assertEqual(batches(normal + test)["normal"]["reused"], 2)
+        for count in [0, 6, 7]:
+            with self.assertRaises(ValueError):
+                batches(metric("normal", "partial", reused=count) + test)
+        with self.assertRaises(ValueError):
+            batches(normal.replace('"queries": 3', '"queries": 1').replace(
+                '"packages": 2', '"packages": 1') + test)
+
     def test_rejects_invalid_or_missing_samples(self):
         self.assertEqual(distribution([3, 1, 2]), {"p50": 2, "p95": 3, "p99": 3, "samples": 3})
         self.assertEqual(distribution(list(range(1, 101)))["p99"], 99)

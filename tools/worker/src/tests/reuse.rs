@@ -87,3 +87,16 @@ fn oversized_write_preserves_previous_entry() -> anyhow::Result<()> {
     assert_eq!(entry.read()?.as_deref(), Some(small.as_slice()));
     Ok(())
 }
+
+#[test]
+fn transient_gaps_never_replace_valid_answers() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let entry = batch(&dir);
+    let valid = answers("valid".to_owned());
+    entry.write(&valid)?;
+    for gap in [whippy_evidence::Gap::Changed, whippy_evidence::Gap::Failed] {
+        entry.write(&[(0, Response::Unavailable { gap })])?;
+        assert_eq!(entry.read()?.as_deref(), Some(valid.as_slice()));
+    }
+    Ok(())
+}

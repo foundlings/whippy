@@ -20,14 +20,17 @@ def batches(output, modes=MODES):
         if mode not in modes or mode in seen:
             raise ValueError(("unexpected semantic batch", row))
         access = row["access"]
-        if access not in {"hit", "miss", "disabled", "read_error"}:
+        if access not in {"hit", "partial", "miss", "disabled", "read_error"}:
             raise ValueError(("unknown semantic cache result", access))
         for key in ("packages", "queries", "questions", "reused"):
             if type(row[key]) is not int or row[key] < 0:
                 raise ValueError(("invalid metric", key, row[key]))
         if not 0 < row["packages"] <= row["queries"] <= row["questions"]:
             raise ValueError(("invalid batch sizes", row))
-        if row["reused"] != (row["questions"] if access == "hit" else 0):
+        if access == "partial":
+            if row["queries"] < 2 or not 0 < row["reused"] < row["questions"]:
+                raise ValueError(("inconsistent partial reuse", row))
+        elif row["reused"] != (row["questions"] if access == "hit" else 0):
             raise ValueError(("inconsistent reuse", row))
         seen[mode] = row
     if seen.keys() != modes:
@@ -56,7 +59,7 @@ def distribution(values):
     }}
 
 
-def checked_report(raw, *, status, consumers, custom):
+def checked_report(raw, *, status, consumers, custom, independent_unwrap=True):
     report = json.loads(raw)
     # A streaming request has no process status until the session closes.
     if (status is not None and status != 1) or report["outcome"] != "findings":
@@ -65,9 +68,10 @@ def checked_report(raw, *, status, consumers, custom):
             report["configuration_gaps"], list):
         raise ValueError("expected evidence, coverage and explicit gaps")
     expected = Counter([
-        ("independent/src/lib.rs", LINT, 2, 36, "normal", "error"),
         ("independent/src/checks.rs", "clippy::expect_used", 2, 37, "test", "error"),
     ])
+    if independent_unwrap:
+        expected[("independent/src/lib.rs", LINT, 2, 36, "normal", "error")] += 1
     if not custom:
         expected.update((f"user{i}/src/lib.rs", LINT, 2, 23, "normal", "error")
                         for i in range(consumers))
