@@ -26,6 +26,30 @@ pub(crate) fn same_tokens(
     }) && other.next().is_none()
 }
 
+// As in Clippy's block comparison, comments between statements count.
+// Comments within statements and after a tail expression do not.
+fn gap_comments(list: &ast::StmtList) -> impl Iterator<Item = (usize, String)> {
+    let end = list.tail_expr().map_or_else(
+        || list.syntax().text_range().end(),
+        |tail| tail.syntax().text_range().start(),
+    );
+    let mut position = 0_usize;
+    list.syntax()
+        .children_with_tokens()
+        .take_while(move |part| part.text_range().start() < end)
+        .filter_map(move |part| {
+            if part
+                .as_node()
+                .is_some_and(|node| ast::Stmt::can_cast(node.kind()))
+            {
+                position = position.saturating_add(1);
+            }
+            let token = part.into_token()?;
+            (token.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+                .then(|| (position, token.text().to_owned()))
+        })
+}
+
 fn without_let(branch: &ast::IfExpr) -> bool {
     branch.condition().is_some_and(|condition| {
         !condition
@@ -62,11 +86,16 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
             next.then_branch()?
         },
     };
-    (same_tokens(left.syntax(), right.syntax()) && !excluded_macro(&left)).then_some(Candidate {
-        lint: &LINT,
-        range: left.syntax().text_range(),
-        message: "this `if` has identical blocks",
-    })
+    if !same_tokens(left.syntax(), right.syntax()) || excluded_macro(&left) {
+        return None;
+    }
+    gap_comments(&left.stmt_list()?)
+        .eq(gap_comments(&right.stmt_list()?))
+        .then_some(Candidate {
+            lint: &LINT,
+            range: left.syntax().text_range(),
+            message: "this `if` has identical blocks",
+        })
 }
 
 #[cfg(test)]

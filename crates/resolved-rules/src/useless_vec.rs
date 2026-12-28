@@ -36,7 +36,6 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     if ast::LetStmt::can_cast(parent.kind())
         || ast::ArgList::can_cast(parent.kind())
         || ast::MethodCallExpr::can_cast(parent.kind())
-        || ast::IndexExpr::can_cast(parent.kind())
         || ast::ForExpr::can_cast(parent.kind())
         || ast::BlockExpr::can_cast(parent.kind())
         || ast::ReturnExpr::can_cast(parent.kind())

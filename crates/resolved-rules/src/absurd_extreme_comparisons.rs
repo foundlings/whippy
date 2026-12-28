@@ -43,7 +43,8 @@ impl Comparison {
                         .is_some_and(|name| name.text().trim_start_matches('_').starts_with(char::is_uppercase)))
                 }
                 Value::IntegerLiteral { magnitude, sign } => literal_extreme(*magnitude, *sign),
-                Value::Boolean(_) | Value::BuiltinBoundary { .. } | Value::Negated(_)
+                Value::BuiltinBoundary { .. } => matches!(crate::operator_value::strip(expr.clone()), Some(Expr::PathExpr(_))),
+                Value::Boolean(_) | Value::Negated(_)
                 | Value::Not(_) | Value::Calculated { .. } => true,
             }),
         }

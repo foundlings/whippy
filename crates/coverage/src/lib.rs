@@ -79,7 +79,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::absurd_extreme_comparisons",
         status: Status::Partial {
-            gap: "Written primitive integer and Boolean ordering with known extrema. General constant expressions, unconventional constant names, target-dependent widths, casts, macros and fixes are incomplete",
+            gap: "Written primitive integer and Boolean ordering with known extrema, including associated constants. Legacy minimum and maximum function calls are excluded. General constant expressions, unconventional constant names, target-dependent widths, casts, macros and fixes are incomplete",
         },
     },
     Lint {
@@ -403,7 +403,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::doc_markdown",
         status: Status::Partial {
-            gap: "Written Markdown prose with common code, headings and link forms. Full Markdown structure, configured identifiers, included text and generated docs are unchecked",
+            gap: "Written Markdown prose with common code, list fences, headings and links. Conditional documentation, full Markdown structure, configured identifiers, included text and generated docs are unchecked",
         },
     },
     Lint {
@@ -637,7 +637,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::if_same_then_else",
         status: Status::Partial {
-            gap: "Adjacent written if branches with identical tokens apart from comments and whitespace. Let conditions, resolved equivalence, generated branches and secondary locations are unchecked",
+            gap: "Adjacent written if branches with identical tokens and matching comments between statements and before the tail. Let conditions, resolved equivalence, generated branches and secondary locations are unchecked",
         },
     },
     Lint {
@@ -1999,7 +1999,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_vec",
         status: Status::Partial {
-            gap: "Direct vector literals in selected slice and iteration contexts with the default stack limit. Configured stack limits, generated uses and fixes are unchecked",
+            gap: "Direct vector literals in selected slice and iteration contexts with the default stack limit. Immediate indexing differs from indexing a local. Configured stack limits, generated uses and fixes are unchecked",
         },
     },
     Lint {

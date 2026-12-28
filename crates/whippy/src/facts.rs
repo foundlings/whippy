@@ -423,7 +423,9 @@ impl Extract for File {
                         whippy_syntax_rules::doc_link_with_quotes::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_suspicious_footnotes::check(&markup, &mut candidates);
                         whippy_syntax_rules::needless_doctest_main::check(&markup, &mut candidates);
-                        whippy_syntax_rules::doc_markdown::check(&markup, &mut candidates);
+                        if !whippy_syntax_rules::doc_contract::has_conditional_docs(node) {
+                            whippy_syntax_rules::doc_markdown::check(&markup, &mut candidates);
+                        }
                         whippy_syntax_rules::doc_paragraphs_missing_punctuation::check(
                             &markup,
                             &mut candidates,

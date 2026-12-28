@@ -38,17 +38,28 @@ pub(crate) fn roles<'a>(lines: impl Iterator<Item = &'a str>) -> impl Iterator<I
     lines.map(move |line| {
         let text = line.trim_start_matches(' ');
         let indent = line.len().saturating_sub(text.len());
-        let marker = text
+        // A list marker can precede the opening fence. The closing fence
+        // is indented relative to the list item's content.
+        let (list_indent, content) = if fence.is_none() {
+            list_item(line).unwrap_or((0, text))
+        } else {
+            (0, text)
+        };
+        let marker = content
             .as_bytes()
             .first()
             .copied()
             .filter(|m| matches!(m, b'`' | b'~'));
         let run = marker.map_or(0, |marker| {
-            text.bytes().take_while(|byte| *byte == marker).count()
+            content.bytes().take_while(|byte| *byte == marker).count()
         });
-        let suffix = text.get(run..).unwrap_or_default().trim();
-        if let Some((delimiter, minimum)) = fence {
-            if indent < 4 && marker == Some(delimiter) && run >= minimum && suffix.is_empty() {
+        let suffix = content.get(run..).unwrap_or_default().trim();
+        if let Some((delimiter, minimum, offset)) = fence {
+            if indent.saturating_sub(offset) < 4
+                && marker == Some(delimiter)
+                && run >= minimum
+                && suffix.is_empty()
+            {
                 fence = None;
                 return Role::Close;
             }
@@ -63,7 +74,7 @@ pub(crate) fn roles<'a>(lines: impl Iterator<Item = &'a str>) -> impl Iterator<I
             && run >= 3
             && (marker != b'`' || !suffix.contains('`'))
         {
-            fence = Some((marker, run));
+            fence = Some((marker, run, list_indent));
             return Role::Open(suffix);
         }
         if indent >= 4 || text.starts_with('\t') || text.starts_with('<') || text.starts_with('>') {
