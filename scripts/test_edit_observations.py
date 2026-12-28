@@ -2,7 +2,8 @@ import json
 import unittest
 
 from benchmark import canonical_json
-from edit_observations import METRIC, LINT, batches, checked_report, distribution, same_report, usage
+from edit_observations import (METRIC, LINT, batches, checked_report, distribution,
+                               require_questions, same_report, usage)
 
 
 def metric(mode, access="hit", questions=6, reused=6):
@@ -20,6 +21,22 @@ def report():
 
 
 class EditObservations(unittest.TestCase):
+    def test_requested_question_kinds_are_pinned_per_file(self):
+        def facts(*names):
+            return [{"ask": {"want": name}} for name in names]
+
+        expected = {"one.rs": ("exported_function", "result_return"),
+                    "two.rs": ("type", "definition")}
+        correct = {path: facts(*names) for path, names in expected.items()}
+        require_questions(correct, expected)
+        for bad in ({"one.rs": correct["one.rs"]},
+                    {**correct, "extra.rs": facts("type")},
+                    {**correct, "one.rs": facts("type", "result_return")},
+                    {**correct, "two.rs": facts("type", "type")},
+                    {**correct, "two.rs": facts("type", "definition", "definition")}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                require_questions(bad, expected)
+
     def test_batches_require_complete_consistent_modes(self):
         pair = metric("normal") + metric("test", "miss", reused=0)
         self.assertEqual(batches("other output\n" + pair)["test"]["reused"], 0)
