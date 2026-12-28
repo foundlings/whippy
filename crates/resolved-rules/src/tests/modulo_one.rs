@@ -47,20 +47,22 @@ fn only_proven_primitive_operands_and_unit_divisors_report() {
         reports(
             Type::Reference(Box::new(signed())),
             signed(),
-            Constant::Integer(1)
+            Constant::Integer(-1)
         )
         .is_some()
     );
+    assert!(reports(unsigned(), unsigned(), Constant::Integer(1)).is_some());
+    assert_eq!(reports(signed(), signed(), Constant::Integer(1)), None);
     assert_eq!(reports(unsigned(), unsigned(), Constant::Integer(-1)), None);
-    assert_eq!(reports(custom, signed(), Constant::Integer(1)), None);
+    assert_eq!(reports(custom, signed(), Constant::Integer(-1)), None);
     assert_eq!(
         reports(
             signed(),
             Type::Reference(Box::new(signed())),
-            Constant::Integer(1)
+            Constant::Integer(-1)
         ),
         None
     );
-    assert_eq!(reports(signed(), signed(), Constant::Runtime), None);
-    assert_eq!(reports(signed(), signed(), Constant::Integer(2)), None);
+    assert_eq!(reports(unsigned(), unsigned(), Constant::Runtime), None);
+    assert_eq!(reports(unsigned(), unsigned(), Constant::Integer(2)), None);
 }
