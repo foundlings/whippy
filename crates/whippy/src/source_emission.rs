@@ -62,8 +62,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        reason,
-                        None,
+                        Site::Source(reason),
                         diagnostics,
                         &mut emitted,
                     );
@@ -78,8 +77,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        None,
-                        None,
+                        Site::Source(None),
                         diagnostics,
                         &mut emitted,
                     );
@@ -89,6 +87,17 @@ pub(crate) fn append<'a>(
             Checked::Nothing => continue,
         }
         let file = &item.source.facts;
+        // A false predicate excludes the item, never the condition itself.
+        for condition in &item.conditions {
+            emit(
+                root,
+                item,
+                &condition.candidate,
+                Site::Condition(condition.owner),
+                diagnostics,
+                &mut emitted,
+            );
+        }
         let mut semantic = resolved_candidates(root, item, observations);
         semantic.extend(module_file(item));
         // One report per place, however many ways reach it.
@@ -103,8 +112,7 @@ pub(crate) fn append<'a>(
                     root,
                     item,
                     &candidate,
-                    None,
-                    Some(place),
+                    Site::Expansion(place),
                     diagnostics,
                     &mut emitted,
                 );
@@ -120,7 +128,14 @@ pub(crate) fn append<'a>(
         }));
         for candidate in file.candidates.iter().chain(&semantic) {
             if item.includes(candidate.range) {
-                emit(root, item, candidate, None, None, diagnostics, &mut emitted);
+                emit(
+                    root,
+                    item,
+                    candidate,
+                    Site::Source(None),
+                    diagnostics,
+                    &mut emitted,
+                );
             }
         }
     }
@@ -154,8 +169,7 @@ pub(crate) fn append<'a>(
                 root,
                 item,
                 &candidate,
-                target.reason.as_deref(),
-                None,
+                Site::Source(target.reason.as_deref()),
                 diagnostics,
                 &mut emitted,
             );
@@ -216,12 +230,17 @@ struct FindingKey<'a> {
     place: Option<Location>,
 }
 
+enum Site<'a> {
+    Source(Option<&'a str>),
+    Expansion(Location),
+    Condition(TextRange),
+}
+
 fn emit<'a>(
     root: &Path,
     item: &Active<'a>,
     candidate: &whippy_candidate::Candidate,
-    reason: Option<&str>,
-    place: Option<Location>,
+    site: Site<'_>,
     diagnostics: &mut Vec<Diagnostic>,
     emitted: &mut std::collections::HashMap<FindingKey<'a>, whippy_targets::Mode>,
 ) {
@@ -229,10 +248,21 @@ fn emit<'a>(
     let visit = item.visit;
     use whippy_levels::Level;
     use whippy_scopes::Decision;
-    let severity = match item
-        .context
-        .record(candidate.range, &item.package.levels, candidate.lint)
-    {
+    let record = || {
+        item.context
+            .record(candidate.range, &item.package.levels, candidate.lint)
+    };
+    let (decision, reason, place) = match site {
+        Site::Source(reason) => (record(), reason, None),
+        Site::Expansion(place) => (record(), None, Some(place)),
+        Site::Condition(owner) => (
+            item.context
+                .record_condition(owner, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
+    };
+    let severity = match decision {
         Decision::Expected | Decision::Set(Level::Allow) => return,
         Decision::Set(Level::Warn) => diagnostic::Severity::Warning,
         Decision::Set(Level::Deny | Level::Forbid) => diagnostic::Severity::Error,

@@ -10,11 +10,17 @@ use crate::{
     held_types::Declared,
 };
 
+pub(crate) struct Condition {
+    pub(crate) owner: TextRange,
+    pub(crate) candidate: whippy_candidate::Candidate,
+}
+
 pub(crate) struct Active<'a> {
     pub(crate) visit: &'a Visit<'a, Unit<'a>, File>,
     pub(crate) source: &'a whippy_modules::Occurrence<File>,
     pub(crate) package: &'a policy::Package,
     pub(crate) context: Context<'a>,
+    pub(crate) conditions: Vec<Condition>,
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
     pub(crate) has_child_modules: bool,
@@ -179,10 +185,11 @@ pub fn check(
             .packages
             .get(manifest)
             .ok_or_else(|| diagnostic::SetupError::MissingPolicy(manifest.to_owned()))?;
-        let excluded = configure(
+        let (excluded, conditions) = configure(
             root,
             visit,
             &source.facts,
+            &package.vocabulary,
             &mut context,
             &mut policies.gaps,
             diagnostics,
@@ -195,6 +202,7 @@ pub fn check(
                 package,
                 context,
                 excluded,
+                conditions,
                 checked: checked(source, selection, &grown, package),
                 has_child_modules: false,
                 profile: check.profile,
@@ -276,10 +284,12 @@ fn configure<'a>(
     root: &Path,
     visit: &'a Visit<'_, Unit<'_>, File>,
     file: &'a File,
+    vocabulary: &whippy_syntax_rules::unexpected_cfgs::Vocabulary,
     context: &mut Context<'a>,
     gaps: &mut BTreeSet<Gap>,
     diagnostics: &mut Vec<Diagnostic>,
-) -> Vec<TextRange> {
+) -> (Vec<TextRange>, Vec<Condition>) {
+    let mut conditions = Vec::new();
     let mut excluded: Vec<TextRange> = Vec::new();
     for (range, scope) in &file.scopes {
         if excluded
@@ -288,7 +298,14 @@ fn configure<'a>(
         {
             continue;
         }
-        match scope.select(&visit.target.options) {
+        match scope.select_observing(&visit.target.options, &mut |name, at| {
+            if let Some(candidate) = vocabulary.check(name, at) {
+                conditions.push(Condition {
+                    owner: *range,
+                    candidate,
+                });
+            }
+        }) {
             Ok(None) => excluded.push(*range),
             Ok(Some(frame)) => {
                 policy::track(gaps, frame.enabled_names());
@@ -305,5 +322,5 @@ fn configure<'a>(
             }),
         }
     }
-    excluded
+    (excluded, conditions)
 }

@@ -8,12 +8,19 @@ use whippy_clippy_config::Search;
 use whippy_coverage::REGISTRY;
 use whippy_discovery::resolution::Resolution;
 use whippy_levels::Workspace;
+use whippy_syntax_rules::unexpected_cfgs::Vocabulary;
 use crate::diagnostic::SetupError;
 
 #[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Gap {
     DeclaredFeatures,
+    CfgDeclaration {
+        package: String,
+    },
+    CfgBuildScript {
+        package: String,
+    },
     TraversalOnly,
     WorkerMissing,
     /// The dependency graph could not be kept for the next run.
@@ -65,6 +72,7 @@ fn read(path: &Path) -> Result<String, SetupError> {
 }
 
 pub struct Package {
+    pub vocabulary: Vocabulary,
     pub levels: whippy_levels::Levels,
     pub added: Option<Box<whippy_clippy_config::settings::Settings>>,
     pub settings: std::sync::Arc<whippy_clippy_config::settings::Settings>,
@@ -126,9 +134,28 @@ pub fn load<'a>(
         } else {
             None
         };
+        let vocabulary = if member.has_build_script() {
+            Vocabulary::BuildScript
+        } else {
+            Vocabulary::declared(levels.check_cfg())
+        };
+        match &vocabulary {
+            Vocabulary::BuildScript => {
+                gaps.insert(Gap::CfgBuildScript {
+                    package: member.package.name.to_string(),
+                });
+            },
+            Vocabulary::Unrecognized => {
+                gaps.insert(Gap::CfgDeclaration {
+                    package: member.package.name.to_string(),
+                });
+            },
+            Vocabulary::Declared(_) | Vocabulary::Any => {},
+        }
         packages.insert(
             path,
             Package {
+                vocabulary,
                 levels,
                 settings,
                 added,

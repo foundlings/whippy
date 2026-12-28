@@ -123,11 +123,13 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| rustc alone, built-ins | 8 | 10 | 6 | 4 | 1 |
-| Clippy driver, built-ins | 8 | 11 | 7 | 4 | 0 |
+| rustc alone, built-ins | 8 | 10 | 7 | 3 | 1 |
+| Clippy driver, built-ins | 8 | 11 | 8 | 3 | 0 |
 | Clippy driver, tool lints | 7 | 7 | 6 | 1 | 0 |
 
-The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The missed built-ins are three `dead_code` sites and one `unexpected_cfgs`. The driver also reports `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The missed built-ins are three `dead_code` sites. The driver also reports `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+
+Run `python3 scripts/check-cfg-names.py` on the [conditional control](../corpus/cfg-names/main.rs). Both drivers and Whippy emitted 11 warnings and one error. Declaring one more name through workspace lint inheritance removed exactly one warning. The test replays the change and reversal on one server. The rule uses [compiler names](https://doc.rust-lang.org/rustc/check-cfg.html#well-known-names-and-values) and [Cargo declarations](https://doc.rust-lang.org/rustc/check-cfg/cargo-specifics.html). A build script or unsupported declaration leaves a gap. It does not check values.
 
 Run `python3 scripts/check-parameters.py` on the [parameter control](../corpus/parameters/main.rs). Both drivers and Whippy reported seven unused parameters and one unfulfilled expectation at the same positions and levels. The gate compares four served reports to clean scans, including an equal-length edit and its reversal. Removing the worker or encountering an unresolved macro must leave a gap. This covers simple function parameters, with local bindings, methods and fixes still open.
 

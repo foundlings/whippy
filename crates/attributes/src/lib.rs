@@ -24,18 +24,34 @@ enum Entry<T> {
 
 struct Predicate {
     expr: CfgExpr,
+    names: Vec<(String, TextRange)>,
     range: TextRange,
 }
 
 impl Predicate {
     fn new(predicate: Option<ast::CfgPredicate>, range: TextRange) -> Self {
+        let names = predicate
+            .iter()
+            .flat_map(|pred| pred.syntax().descendants())
+            .filter_map(ast::CfgAtom::cast)
+            .filter_map(|atom| atom.ident_token())
+            .map(|token| (token.text().to_owned(), token.text_range()))
+            .collect();
         Self {
+            names,
             expr: predicate.map_or(CfgExpr::Invalid, CfgExpr::parse_from_ast),
             range,
         }
     }
 
-    fn evaluate(&self, options: &CfgOptions) -> Result<bool, AttributeError> {
+    fn evaluate(
+        &self,
+        options: &CfgOptions,
+        visit: &mut impl FnMut(&str, TextRange),
+    ) -> Result<bool, AttributeError> {
+        for (name, range) in &self.names {
+            visit(name, *range);
+        }
         options
             .check(&self.expr)
             .ok_or(AttributeError::Predicate { range: self.range })
@@ -78,17 +94,26 @@ impl<T> Attributes<T> {
     }
 
     pub fn select(&self, options: &CfgOptions) -> Result<Selection<'_, T>, AttributeError> {
+        self.select_observing(options, &mut |_, _| {})
+    }
+
+    /// Observe names in each predicate reached before an item is excluded.
+    pub fn select_observing(
+        &self,
+        options: &CfgOptions,
+        visit: &mut impl FnMut(&str, TextRange),
+    ) -> Result<Selection<'_, T>, AttributeError> {
         let mut selected = Vec::new();
         for entry in &self.0 {
             match entry {
                 Entry::Require(predicate) => {
-                    if !predicate.evaluate(options)? {
+                    if !predicate.evaluate(options, visit)? {
                         return Ok(Selection::Inactive);
                     }
                 },
                 Entry::When(predicate, group) => {
-                    if predicate.evaluate(options)? {
-                        match group.select(options)? {
+                    if predicate.evaluate(options, visit)? {
+                        match group.select_observing(options, visit)? {
                             Selection::Inactive => return Ok(Selection::Inactive),
                             Selection::Active(values) => selected.extend(values),
                         }

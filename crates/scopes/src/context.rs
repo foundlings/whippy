@@ -43,6 +43,21 @@ impl<'a> Context<'a> {
         let frames = self.at(range).map(AsRef::as_ref).collect::<Vec<_>>();
         crate::record(levels, lint, &frames)
     }
+    /// A predicate is checked in its parent's scope before its own item exists.
+    #[must_use]
+    pub fn record_condition(&self, owner: TextRange, levels: &Levels, lint: &Lint<'_>) -> Decision {
+        let enclosing = self.local.iter().filter_map(|(outer, frame)| {
+            (*outer != owner && outer.contains_range(owner)).then_some(frame)
+        });
+        let frames = self
+            .inherited
+            .iter()
+            .chain(enclosing)
+            .map(AsRef::as_ref)
+            .collect::<Vec<_>>();
+        crate::record(levels, lint, &frames)
+    }
+
     /// Checking a potential site must not satisfy an expectation.
     #[must_use]
     pub fn preview(&self, range: TextRange, levels: &Levels, lint: &Lint<'_>) -> Decision {

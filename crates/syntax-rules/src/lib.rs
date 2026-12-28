@@ -24,6 +24,7 @@ pub mod unfulfilled_lint_expectations;
 pub mod unreachable_patterns;
 pub mod unused_imports;
 pub mod unused_variables;
+pub mod unexpected_cfgs;
 
 fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
     let mut tokens = node

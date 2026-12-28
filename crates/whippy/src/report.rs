@@ -143,6 +143,12 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
                         out,
                         "missing sibling whippy-worker, method checks incomplete"
                     )?,
+                    Gap::CfgDeclaration { package } => {
+                        writeln!(out, "unrecognized check-cfg declaration in {package}")?
+                    },
+                    Gap::CfgBuildScript { package } => {
+                        writeln!(out, "build script may declare cfg names in {package}")?
+                    },
                     Gap::GraphNotStored { reason } => writeln!(out, "{reason}")?,
                     Gap::UncheckedExpectation { target } => {
                         writeln!(out, "unchecked expectation {target}")?

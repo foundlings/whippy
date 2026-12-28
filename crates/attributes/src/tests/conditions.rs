@@ -58,3 +58,20 @@ fn empty_any_and_all_have_opposite_truth_values() -> TestResult {
     assert_eq!(lower("#![cfg(any())]").select(&cfg)?, Selection::Inactive);
     Ok(())
 }
+
+#[test]
+fn observe_only_reached_conditions_even_when_the_item_is_inactive() -> TestResult {
+    let source = "#![cfg_attr(any(), cfg(hidden))] #![cfg_attr(not(off), cfg(all(left, right)))] #![cfg(late)]";
+    let attributes = lower(source);
+    let mut conditions = Vec::new();
+    let selection = attributes.select_observing(&CfgOptions::default(), &mut |name, range| {
+        assert_eq!(
+            source.get(usize::from(range.start())..usize::from(range.end())),
+            Some(name)
+        );
+        conditions.push(name.to_owned());
+    })?;
+    assert_eq!(selection, Selection::Inactive);
+    assert_eq!(conditions, ["off", "left", "right"]);
+    Ok(())
+}

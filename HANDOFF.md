@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470g904j checks names in reached conditions with `python3 scripts/check-cfg-names.py`. Check the predicate under parent lint levels before excluding the item. Keep value validation and generated flags separate.
+
 Qew 0470fu320 covers simple parameters and direct identity expectations. Run `python3 scripts/check-parameters.py`. Require a resolved local binding and keep unproved macro uses and unchecked expectations visible.
 
 Qew 0470fcrcs checks ordered command-line lint levels with `python3 scripts/check-levels.py`. Set `WHIPPY_NAGZ` to include the black-box reference. The Clippy UI comparison now repeats with `-Dwarnings` and rejects changes to the site multiset.

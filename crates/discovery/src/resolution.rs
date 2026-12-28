@@ -23,6 +23,11 @@ pub struct Member {
 }
 
 impl Member {
+    #[must_use]
+    pub fn has_build_script(&self) -> bool {
+        self.package.targets.iter().any(Target::is_custom_build)
+    }
+
     pub fn enabled_targets(&self) -> impl Iterator<Item = &Target> {
         self.package.targets.iter().filter(|target| {
             target

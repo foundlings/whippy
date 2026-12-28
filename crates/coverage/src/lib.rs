@@ -24,7 +24,12 @@ const fn unsupported(name: &'static str, gap: &'static str) -> Lint {
 
 pub const REGISTRY: &[Lint] = &[
     unsupported("dead_code", "No cross-module reachability analysis"),
-    unsupported("unexpected_cfgs", "No check-cfg vocabulary comparison"),
+    Lint {
+        name: "unexpected_cfgs",
+        status: Status::Partial {
+            gap: "Reached cfg and cfg_attr names with built-in and manifest declarations. Values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
+        },
+    },
     Lint {
         name: "unfulfilled_lint_expectations",
         status: Status::Partial {
