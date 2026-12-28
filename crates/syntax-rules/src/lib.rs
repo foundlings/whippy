@@ -398,3 +398,10 @@ pub mod unused_mut;
 pub mod irrefutable_let_patterns;
 pub mod unused_comparisons;
 pub mod for_loops_over_fallibles;
+
+pub mod suspicious_arithmetic_impl;
+pub mod suspicious_op_assign_impl;
+pub mod impl_hash_borrow_with_str_and_bytes;
+pub mod should_implement_trait;
+pub mod type_id_on_box;
+pub mod confusing_method_to_numeric_cast;

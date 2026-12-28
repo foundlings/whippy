@@ -350,6 +350,12 @@ impl Extract for File {
                     manual_infinite.extend(whippy_syntax_rules::manual_is_infinite::Site::lower(node));
                     candidates.extend(whippy_syntax_rules::manual_checked_ops::check(node));
                     candidates.extend(whippy_syntax_rules::neg_cmp_op_on_partial_ord::check(node));
+                    candidates.extend(whippy_syntax_rules::suspicious_arithmetic_impl::check(node));
+                    candidates.extend(whippy_syntax_rules::suspicious_op_assign_impl::check(node));
+                    candidates.extend(whippy_syntax_rules::impl_hash_borrow_with_str_and_bytes::check(node));
+                    candidates.extend(whippy_syntax_rules::should_implement_trait::check(node));
+                    candidates.extend(whippy_syntax_rules::type_id_on_box::check(node));
+                    candidates.extend(whippy_syntax_rules::confusing_method_to_numeric_cast::check(node));
                     let cast = whippy_resolved_rules::cast_lossless::Cast::lower_in(node, &mut cast_scopes);
                     crate::pointers::collect(node, cast.as_ref(), &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {

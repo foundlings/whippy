@@ -503,6 +503,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::confusing_method_to_numeric_cast",
+        status: Status::Partial {
+            gap: "Primitive min/max method paths cast directly to written integer types. Resolved method identity, aliases and non-path expressions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::crosspointer_transmute",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",
@@ -944,6 +950,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ignore_without_reason",
         status: Status::Partial {
             gap: "Bare written ignore annotations in active source. Generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::impl_hash_borrow_with_str_and_bytes",
+        status: Status::Partial {
+            gap: "Direct same-spelled self types with written Hash, Borrow<str> and Borrow<[u8]> paths. Type aliases, imported trait aliases, generic normalization and resolved trait identity are unchecked",
         },
     },
     Lint {
@@ -2579,6 +2591,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::should_implement_trait",
+        status: Status::Partial {
+            gap: "Inherent next methods with a written mutable receiver and Option return. Exported visibility, resolved output identity, other standard method signatures and macro-generated methods are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::should_panic_without_expect",
         status: Status::Partial {
             gap: "Bare written should_panic annotations in active source. Generated attributes, malformed expected values and fixes are unchecked",
@@ -2693,6 +2711,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_arithmetic_impl",
+        status: Status::Partial {
+            gap: "A single written binary operator in a written standard-path or same-file direct-import arithmetic impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_assignment_formatting",
         status: Status::Partial {
             gap: "Direct assignments with negation, dereference or logical negation. Expanded assignments and edits are unchecked",
@@ -2714,6 +2738,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_map",
         status: Status::Partial {
             gap: "Standard Iterator map followed by count with a direct closure returning a non-unit value and no syntactically visible mutation. Capture mutation, non-closure callbacks, complex control flow and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_op_assign_impl",
+        status: Status::Partial {
+            gap: "A single written assignment operator in a written standard-path or same-file direct-import assignment impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked",
         },
     },
     Lint {
@@ -2864,6 +2894,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::type_complexity",
         status: Status::Partial {
             gap: "Scores written signatures, fields, constants and local annotations and gives them priority over nested collection checks. Desugared type forms and expanded declarations are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::type_id_on_box",
+        status: Status::Partial {
+            gap: "Direct type_id calls on locals with a written Box<dyn Trait> binding. Type aliases, adjusted receiver types, source signatures and custom method identity are unchecked",
         },
     },
     Lint {
