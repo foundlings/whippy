@@ -12,6 +12,7 @@ impl<'a> Active<'a> {
         let every = matches!(mode, Mode::Observe);
         if matches!(self.checked, Checked::Whole) {
             let file = &self.source.facts;
+            asks.extend(file.unit_calls.asks(self, every));
             file.doc_contracts.asks(self, every, &mut asks);
             asks.extend(
                 file.method_sites

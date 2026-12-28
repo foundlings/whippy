@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
-from rule_controls import Finding, check, driver, edits, locations, package, require
+from rule_controls import check, driver, edits, locations, package, require
 
 SOURCE = r'''#![allow(dead_code)]
 use std::hash::{Hash, Hasher};
@@ -11,7 +11,8 @@ fn effect() {}
 fn unit_cmp() { let _ = effect() == effect(); }
 fn unit_arg() { takes({ effect(); }); }
 fn takes(_: ()) {}
-fn unit_hash() { let mut state = std::collections::hash_map::DefaultHasher::new(); ().hash(&mut state); }
+fn takes_value(_: u8) {}
+fn unit_hash() { let mut state = std::collections::hash_map::DefaultHasher::new(); ().hash(&mut state); "text".hash(&mut state); }
 fn maps(value: Option<u8>, result: Result<u8, ()>) {
     value.map(|_| effect());
     result.map(|_| effect());
@@ -19,15 +20,45 @@ fn maps(value: Option<u8>, result: Result<u8, ()>) {
 fn collect(values: [u8; 2]) -> Result<(), ()> {
     values.into_iter().map(|_| Ok::<(), ()>(())).collect()
 }
-fn local() { let value = effect(); let _ = value; }
-fn ord(values: &mut [u8]) { values.sort_by_key(|_| { effect(); }); }
+fn collect_nonunit(values: [u8; 2]) -> Result<Vec<()>, ()> {
+    values.into_iter().map(|_| Ok::<(), ()>(())).collect()
+}
+fn local() { let value = effect(); let _ = value; let number = 1; let _ = number; }
+fn ord(values: &mut [u8]) { values.sort_by_key(|_| { effect(); }); values.sort_by_key(|value| *value); }
+fn nonunit_argument() { takes_value({ 1 }); }
 fn quiet(value: u8) { let _ = value == 1; let _ = Some(value).map(|n| n + 1); }
 #[allow(clippy::unit_cmp, clippy::unit_arg, clippy::unit_hash, clippy::unit_return_expecting_ord,
-        clippy::unit_arg, clippy::option_map_unit_fn, clippy::result_map_unit_fn,
+        clippy::option_map_unit_fn, clippy::result_map_unit_fn,
         clippy::map_collect_result_unit, clippy::let_unit_value)]
-fn allowed(value: Option<u8>) { let _ = value.map(|_| effect()); }
-#[deny(clippy::option_map_unit_fn)]
-fn denied(value: Option<u8>) { let _ = value.map(|_| effect()); }
+fn allowed(value: Option<u8>, result: Result<u8, ()>, values: &mut [u8]) {
+    let _ = effect() == effect();
+    takes({ effect(); });
+    let mut state = std::collections::hash_map::DefaultHasher::new();
+    ().hash(&mut state);
+    value.map(|_| effect());
+    result.map(|_| effect());
+    let collected: Result<(), ()> = [1, 2].into_iter().map(|_| Ok::<(), ()>(())).collect();
+    let _ = collected;
+    let unit = effect();
+    let _ = unit;
+    values.sort_by_key(|_| { effect(); });
+}
+#[deny(clippy::unit_cmp, clippy::unit_hash, clippy::unit_return_expecting_ord,
+       clippy::unit_arg, clippy::let_unit_value, clippy::option_map_unit_fn,
+       clippy::result_map_unit_fn, clippy::map_collect_result_unit)]
+fn denied(value: Option<u8>, result: Result<u8, ()>, values: &mut [u8]) {
+    let _ = effect() == effect();
+    takes({ effect(); });
+    let mut state = std::collections::hash_map::DefaultHasher::new();
+    ().hash(&mut state);
+    value.map(|_| effect());
+    result.map(|_| effect());
+    let collected: Result<(), ()> = [1, 2].into_iter().map(|_| Ok::<(), ()>(())).collect();
+    let _ = collected;
+    let unit = effect();
+    let _ = unit;
+    values.sort_by_key(|_| { effect(); });
+}
 fn main() {}
 '''
 NAMES = [

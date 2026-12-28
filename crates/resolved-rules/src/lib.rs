@@ -174,6 +174,14 @@ pub mod derived_hash_with_manual_eq;
 pub mod to_string_trait_impl;
 pub mod from_over_into;
 pub mod infallible_try_from;
+pub mod unit_cmp;
+pub mod unit_hash;
+pub mod unit_return_expecting_ord;
+pub mod unit_arg;
+pub mod let_unit_value;
+pub mod option_map_unit_fn;
+pub mod result_map_unit_fn;
+pub mod map_collect_result_unit;
 
 /// How a name is referred to, which decides where Clippy points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

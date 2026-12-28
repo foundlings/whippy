@@ -22,6 +22,7 @@ mod policy;
 mod source_policy;
 mod control_flow;
 mod source_questions;
+mod unit_calls;
 mod trait_impls;
 mod source_emission;
 mod held_types;

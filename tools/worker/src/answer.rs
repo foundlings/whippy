@@ -113,6 +113,7 @@ pub fn answer(
                 Ok(Answer::Holds(ty.is_unit()))
             }
         },
+        Want::ResultUnit => crate::unit_result::of(sema, source, ask.span),
         Want::StandardVariant(variant) => {
             crate::pattern_shape::standard_variant(sema, source, ask.span, variant)
         },
