@@ -374,7 +374,14 @@ fn transmute(
         false
     };
     let annotated = generic_arguments.is_some_and(|args| {
-        args.generic_args().count() >= 2 && !args.syntax().text().to_string().contains('_')
+        args.generic_args().count() >= 2
+            && !args.generic_args().any(|argument| {
+                matches!(
+                    argument,
+                    ast::GenericArg::TypeArg(argument)
+                        if argument.ty().is_some_and(|ty| matches!(ty, ast::Type::InferType(_)))
+                )
+            })
     });
     let result = match check {
         PointerCheck::PointeeTransmute => pointee,
