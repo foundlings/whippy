@@ -8,7 +8,9 @@ Share typed evidence through the existing scanner. Rules overlap in the signals
 they need and the groups they serve. Keep these links explicit and avoid assigning
 a token, query or configuration to a single group.
 
-- [ ] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
+- [ ] Compare the next 133 Clippy and 19 built-in checks in 20 parallel Qew issues. Require independent upstream guards and preserve earlier selected sites.
+- [x] Retest inferred arguments and constructor re-exports with `python3 scripts/check-trait-coercion.py` and `python3 scripts/check-constructor-visibility.py`.
+- [x] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
 - [x] Verify checked powers under unwrap and expect in both profiles with `python3 scripts/check-checked-powers.py`.
 - [x] Test signed wrapping powers through a served edit in both profiles with `python3 scripts/check-wrapping-powers.py`.
 - [x] Verify typed worker replies including literal extraction and appended return types with `python3 scripts/check-mode-cache.py`. Check dependency fan-out and eviction with `python3 scripts/check-query-reuse.py` and `python3 scripts/check-database.py`.

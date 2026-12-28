@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 330 names are registered in this build
-and 419 are untracked. Untracked names account for 5,759
+749 distinct Clippy names. 331 names are registered in this build
+and 418 are untracked. Untracked names account for 5,755
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 4,072 | 0 | 6,364 | 2 | 25 |
+| 4,076 | 0 | 6,360 | 2 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -78,7 +78,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 712 |
+| `untracked` | 711 |
 | `unchecked_expectation` | 352 |
 | `unexpanded` | 68 |
 | `unanswered` | 59 |
@@ -88,7 +88,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Clippy name | Registered | Exact | Wrong level | Unmatched | Failed | Extra |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `clippy::absurd_extreme_comparisons` | yes | 17 | 0 | 0 | 0 | 1 |
+| `clippy::absurd_extreme_comparisons` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::allow_attributes` | yes | 3 | 0 | 1 | 0 | 0 |
 | `clippy::allow_attributes_without_reason` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::almost_complete_range` | yes | 21 | 0 | 6 | 0 | 0 |
@@ -191,7 +191,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::doc_comment_double_space_linebreaks` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::doc_include_without_cfg` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::doc_link_with_quotes` | yes | 2 | 0 | 0 | 0 | 0 |
-| `clippy::doc_markdown` | yes | 50 | 0 | 0 | 0 | 2 |
+| `clippy::doc_markdown` | yes | 50 | 0 | 0 | 0 | 0 |
 | `clippy::doc_paragraphs_missing_punctuation` | yes | 20 | 0 | 0 | 0 | 0 |
 | `clippy::doc_suspicious_footnotes` | yes | 8 | 0 | 4 | 0 | 0 |
 | `clippy::double_comparisons` | yes | 12 | 0 | 0 | 0 | 0 |
@@ -269,12 +269,12 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::host_endian_bytes` | no | 0 | 0 | 48 | 0 | 0 |
 | `clippy::identity_op` | yes | 70 | 0 | 0 | 0 | 0 |
 | `clippy::if_not_else` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::if_same_then_else` | yes | 17 | 0 | 18 | 0 | 17 |
+| `clippy::if_same_then_else` | yes | 17 | 0 | 18 | 0 | 0 |
 | `clippy::if_then_some_else_none` | no | 0 | 0 | 16 | 0 | 0 |
 | `clippy::ifs_same_cond` | yes | 4 | 0 | 1 | 0 | 0 |
 | `clippy::ignore_without_reason` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::impl_trait_in_params` | no | 0 | 0 | 6 | 0 | 0 |
-| `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 4 |
+| `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_hasher` | no | 0 | 0 | 12 | 0 | 0 |
 | `clippy::implicit_return` | no | 0 | 0 | 24 | 0 | 0 |
 | `clippy::implicit_saturating_add` | yes | 24 | 0 | 0 | 0 | 0 |
@@ -696,7 +696,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::suspicious_open_options` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_operation_groupings` | no | 0 | 0 | 24 | 0 | 0 |
 | `clippy::suspicious_splitn` | no | 0 | 0 | 9 | 0 | 0 |
-| `clippy::suspicious_to_owned` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::suspicious_to_owned` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_unary_op_formatting` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_xor_used_as_pow` | no | 0 | 0 | 7 | 0 | 0 |
 | `clippy::swap_ptr_to_ref` | no | 0 | 0 | 7 | 0 | 0 |
@@ -810,7 +810,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::useless_let_if_seq` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::useless_nonzero_new_unchecked` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::useless_transmute` | no | 0 | 0 | 10 | 0 | 0 |
-| `clippy::useless_vec` | yes | 18 | 0 | 3 | 0 | 1 |
+| `clippy::useless_vec` | yes | 18 | 0 | 3 | 0 | 0 |
 | `clippy::vec_box` | yes | 6 | 0 | 3 | 0 | 0 |
 | `clippy::vec_init_then_push` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::vec_resize_to_zero` | yes | 1 | 0 | 0 | 0 | 0 |

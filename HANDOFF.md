@@ -1,6 +1,21 @@
 # Whippy handoff
 
-Qew 0470qi1b7 combines 20 more families. Run `python3 scripts/compare-ui.py` and `python3 scripts/scan_ui.py --verify` before updating the retained matches. Qew 0470sdt2r, 0470se0h4 and 0470sjg4h cover the extra sites in the new UI and project runs. Keep the worker isolated from package builds.
+Qew epic C prioritizes default-on breadth. Issues 0470trp17 through 0470trr37
+cover the next 133 Clippy and 19 built-in checks. Keep independent upstream
+decision links and original positive and negative driver controls for every
+name. Verify all prior [selected sites](docs/measurements.md) before expanding
+the baseline.
+
+Qew 0470qi1b7 integrates 159 Clippy checks. Qew 0470sdt2r and 0470se0h4
+address the extra UI findings and the separate Cow diagnostic.
+Run `python3 scripts/compare-ui.py` in both profiles and
+`python3 scripts/scan_ui.py --verify` for the [broader replay](docs/clippy-scan.md).
+
+Qew 0470sjg4h and 0470t1ygj check trait coercions and exported constructors.
+Use `python3 scripts/check-replay.py` and the [project comparison](docs/project-comparison.md)
+before changing CI. The frozen workspace still misses 99 of 205 primary sites.
+Qew 0470t55a3 protects exact worker demand in observation mode with
+`python3 scripts/check-query-reuse.py` and `python3 scripts/check-database.py`.
 
 Qew 0470s0v99 checks the driver distinction between unwrap and expect on signed checked powers. Run `python3 scripts/check-checked-powers.py` before changing cast profiles.
 
@@ -12,7 +27,7 @@ Qew 0470rhy52 verifies both primary arm locations with `python3 scripts/check-ar
 
 Qew 0470r1pcv checks both indexing exemptions. Run `python3 scripts/check-index-context.py` for test targets, constant expressions and configuration-only edits. Preserve bounds errors in tests and string slice warnings in ordinary functions.
 
-Qew 0470pa4ab and 0470qnzco link the [upstream decisions](docs/implementation-references.md) for 176 Clippy and ten built-in checks. Read each implementation and its shared helpers when expanding coverage. Qew 0470ppx2h corrects eight reproduced differences. Run `python3 scripts/check-decision-guards.py` for shifts, array operators, binding comments, lifetimes, imports, panic handlers, derives and packed types. Use only public documentation and original black-box controls for nagz.
+Qew 0470pa4ab and 0470qnzco link the [upstream decisions](docs/implementation-references.md) for the first 176 Clippy and ten built-in checks. Read each implementation and its shared helpers when expanding coverage. Qew 0470ppx2h corrects eight reproduced differences. Run `python3 scripts/check-decision-guards.py` for shifts, array operators, binding comments, lifetimes, imports, panic handlers, derives and packed types. Use only public documentation and original black-box controls for nagz.
 
 Qew 0470oqw4b combines 20 rule families and the wildcard split. Compare both [selected profiles](docs/measurements.md) and the [broad scan](docs/clippy-scan.md). Reproduce the separate [project results](docs/project-comparison.md) before using a rule count to assess migration. The `type_complexity` check now suppresses nested `vec_box` findings on complex types. Keep `python3 scripts/check-complexity.py` in the gate.
 
@@ -22,10 +37,7 @@ Qew 0470mhb7m compares saved project reports with [the offline command](docs/pro
 
 Qew 0470nb99s checks Cargo feature names against all declared features, including disabled ones. Run `python3 scripts/check-cfg-features.py` for live drivers, manifest edits and reversal. Keep the feature vocabulary package-local and separate from active features.
 
-Prioritize breadth for large workspaces in Qew epic C. Choose parallel workers
-by task complexity and limit concurrent builds. Record partial coverage and
-separate real project results from fixture totals. Keep full comparison work
-in epics A and B visible.
+Limit concurrent builds and keep the full comparison work in epics A and B visible.
 
 Qew 0470kh27e adds two default mask checks. Run `python3 scripts/check-masks.py`
 for the generated operator matrix and [truth table](docs/measurements.md#diagnostic-profiles).

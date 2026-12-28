@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 335 partial, 0 unsupported and 497 untracked.
+Of 832 driver lints, 0 are exact, 336 partial, 0 unsupported and 496 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -688,7 +688,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::suspicious_open_options` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::suspicious_operation_groupings` | allow | clippy::nursery | untracked |
 | `clippy::suspicious_splitn` | deny | clippy::correctness, clippy::default | untracked |
-| `clippy::suspicious_to_owned` | warn | clippy::default, clippy::suspicious | untracked |
+| `clippy::suspicious_to_owned` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::suspicious_unary_op_formatting` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::suspicious_xor_used_as_pow` | allow | clippy::restriction | untracked |
 | `clippy::swap_ptr_to_ref` | warn | clippy::default, clippy::suspicious | untracked |
