@@ -186,6 +186,12 @@ impl Extract for File {
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_arbitrary_self_type::check(node));
+                    whippy_syntax_rules::multiple_bound_locations::check(node, &mut candidates);
+                    whippy_syntax_rules::extra_unused_lifetimes::check(node, &mut candidates);
+                    whippy_syntax_rules::redundant_static_lifetimes::check(node, &mut candidates);
+                    whippy_syntax_rules::needless_maybe_sized::check(node, &mut candidates);
+                    whippy_syntax_rules::type_repetition_in_bounds::check(node, &mut candidates);
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
                     candidates.extend(as_conversions::check(node));
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {

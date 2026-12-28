@@ -129,13 +129,13 @@ def main():
         if observed != pinned:
             raise ValueError({"unexpected": observed - pinned, "missing": pinned - observed})
         root = package(scratch)
-        check(root, SOURCE, NAMES, expected)
+        original_report = check(root, SOURCE, NAMES, expected)
         changed = SOURCE.replace("fn consume(self: Self)", "fn consume(self)")
         changed_expected = driver(scratch, changed, NAMES, paired_primary=(MULTIPLE, Counter()))
         if locations(changed_expected).total() != locations(expected).total() - 1:
             raise ValueError("receiver edit must remove one diagnostic")
-        check(root, changed, NAMES, changed_expected)
-        edits(root, SOURCE, changed)
+        changed_report = check(root, changed, NAMES, changed_expected)
+        edits(root, (SOURCE, original_report), (changed, changed_report))
 
 
 if __name__ == "__main__":

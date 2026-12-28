@@ -137,6 +137,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::extra_unused_lifetimes",
+        status: Status::Partial {
+            gap: "Written function signatures, impl lifetimes and higher-ranked type binders. Trait implementation methods, explicitly ABI-tagged functions, where predicate binders, types from macros and fixes are excluded",
+        },
+    },
+    Lint {
         name: "clippy::redundant_field_names",
         status: Status::Partial {
             gap: "Written record expressions with bare identifiers, including raw names and function-local MSRV. Invoked same-file macro_rules arms cover literal field and binding names with invocation levels. Substituted names, generated lint scopes, other macro output, inherited MSRV and fixes are unchecked",
@@ -257,9 +263,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::multiple_bound_locations",
+        status: Status::Partial {
+            gap: "Inline type and lifetime bounds repeated on a plain subject in the same function where clause. Additional locations and macro output are excluded",
+        },
+    },
+    Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",
+        },
+    },
+    Lint {
+        name: "clippy::needless_arbitrary_self_type",
+        status: Status::Partial {
+            gap: "Written direct Self and single shared or mutable reference receivers. Wrapped or generated receivers and fixes are excluded",
         },
     },
     Lint {
@@ -272,6 +290,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_lifetimes",
         status: Status::Partial {
             gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds in inputs and outputs. Single borrowed dyn trait paths require a resolved trait without lifetime parameters. Supports Box<Self> by value and references to Arc<Self> or Rc<Self> with method-local clippy::msrv of 1.81 or later. Other typed receivers, macros, other opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and fixes are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::needless_maybe_sized",
+        status: Status::Partial {
+            gap: "Standard Sized requirements and unambiguous attribute-free same-file supertraits for type parameters and argument-position impl Trait. Other imported or qualified supertraits, macro output, associated type bounds and fixes are excluded",
         },
     },
     Lint {
@@ -317,6 +341,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_static_lifetimes",
+        status: Status::Partial {
+            gap: "Written references in free constants and statics through reference, array, slice and tuple types. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
+        },
+    },
+    Lint {
         name: "clippy::string_slice",
         status: Status::Partial {
             gap: "Direct range indexing of str, String and Cow<str>, including explicit borrows. Generated code, custom Index implementations and suggestions are unchecked",
@@ -326,6 +356,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::too_many_arguments",
         status: Status::Partial {
             gap: "Direct Rust signatures only. Explicit ABIs, expansions and target-specific parameter selection remain partial",
+        },
+    },
+    Lint {
+        name: "clippy::type_repetition_in_bounds",
+        status: Status::Partial {
+            gap: "Textually equal type predicates in a single where clause or paired with inline bounds, with the default bound threshold. Higher-ranked predicates, alternate spellings, configured thresholds and fixes are excluded",
         },
     },
     Lint {

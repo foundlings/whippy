@@ -1,6 +1,6 @@
-//! Function-local version overrides. Package and workspace versions are external.
+//! Source version overrides. Package and workspace versions are external.
 use ra_ap_syntax::{
-    AstNode, AstToken,
+    AstNode, AstToken, SyntaxNode,
     ast::{self, HasAttrs},
 };
 use crate::spelling;
@@ -11,13 +11,23 @@ pub(crate) enum Msrv {
 }
 
 pub(crate) fn local(function: &ast::Fn) -> Option<Msrv> {
-    let mut versions = function
-        .attrs()
-        .filter_map(|attr| attr.meta())
-        .filter(|meta| {
-            meta.path()
-                .is_some_and(|path| spelling(path.syntax(), &["clippy", "::", "msrv"]))
-        });
+    version(function)
+}
+
+pub(crate) fn inherited(node: &SyntaxNode) -> Option<Msrv> {
+    for owner in node.ancestors().filter_map(ast::AnyHasAttrs::cast) {
+        if let explicit @ Msrv::Explicit(..) = version(&owner)? {
+            return Some(explicit);
+        }
+    }
+    Some(Msrv::Unspecified)
+}
+
+fn version(owner: &impl HasAttrs) -> Option<Msrv> {
+    let mut versions = owner.attrs().filter_map(|attr| attr.meta()).filter(|meta| {
+        meta.path()
+            .is_some_and(|path| spelling(path.syntax(), &["clippy", "::", "msrv"]))
+    });
     let Some(first) = versions.next() else {
         return Some(Msrv::Unspecified);
     };
