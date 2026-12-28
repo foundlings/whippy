@@ -9,6 +9,27 @@ from ui_cases import read_cases
 
 
 class Workspace(unittest.TestCase):
+    def test_auxiliary_dependencies_match_declared_sources(self):
+        with tempfile.TemporaryDirectory(dir="scratch") as directory:
+            root = Path(directory)
+            prepare(root)
+            package = root / "ui"
+            required = {line.split(":", 1)[1].strip()
+                        for source in package.glob("*.rs")
+                        for line in source.read_text().splitlines()
+                        if line.startswith("//@aux-build:")}
+            self.assertIn("non-exhaustive-enum.rs", required)
+            manifest = tomllib.loads((package / "Cargo.toml").read_text())
+            dependencies = manifest.get("dependencies", {})
+            for name in required:
+                key = Path(name).stem.replace("-", "_")
+                self.assertIn(key, dependencies)
+                folder = package / dependencies[key]["path"]
+                library = tomllib.loads((folder / "Cargo.toml").read_text())["lib"]
+                self.assertEqual(library.get("proc-macro", False), key.startswith("proc_macro"))
+                self.assertEqual((folder / library["path"]).read_bytes(),
+                                 (Path("corpus/clippy/ui/auxiliary") / name).read_bytes())
+
     def test_only_configured_packages_receive_locked_external_dependencies(self):
         with tempfile.TemporaryDirectory(dir="scratch") as directory:
             root = Path(directory)
@@ -18,6 +39,8 @@ class Workspace(unittest.TestCase):
             external = {key: set(value["dependencies"]) for key, value in manifests.items()
                         if value.get("dependencies")}
             self.assertEqual(external, {
+                "ui": {"non_exhaustive_enum", "option_helpers", "proc_macro_derive", "proc_macros"},
+                "proc_macros": {"quote", "syn"},
                 "disallowed_macros": {"macros", "proc_macros", "serde"},
                 "toml_disallowed_methods": {"futures", "regex"},
                 "toml_disallowed_types": {"proc-macro2", "quote", "syn"},

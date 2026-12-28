@@ -21,7 +21,7 @@ for name in sys.argv[1:]:
         (root / "shapes/src").mkdir(parents=True)
         (root / "shapes/Cargo.toml").write_text('[package]\nname="shapes"\nversion="0.1.0"\nedition="2024"\n')
         (root / "shapes/src/lib.rs").write_text(
-            "#[non_exhaustive] pub enum Open { First, Last }\n")
+            "#[non_exhaustive] pub enum Open { First, Last, #[doc(hidden)] Internal }\n")
         with (root / "Cargo.toml").open("a") as manifest:
             manifest.write('[dependencies]\nshapes={path="shapes"}\n')
     (root / "src").mkdir()
@@ -46,6 +46,8 @@ for name in sys.argv[1:]:
             # A lint with several primary spans is shown at the first of them.
             expected.add(min((item["line_start"], item["column_start"])
                              for item in message["spans"] if item["is_primary"]))
+    if name == "wildcard_enum_match_arm" and {line for line, _ in expected} != {8, 9, 14}:
+        raise ValueError(("unexpected visible variants", expected))
     if not expected:
         raise ValueError(f"{name} has no Clippy control in {root}")
     scan = subprocess.run([os.environ.get("WHIPPY", "target/release/whippy"), root,
