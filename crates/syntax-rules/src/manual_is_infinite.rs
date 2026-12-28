@@ -18,7 +18,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         let right_name = right.split("==").next().map(str::trim);
         (left.contains(&positive) && right.contains(&negative) || left.contains(&negative) && right.contains(&positive))
             && left_name == right_name
-            && left_name.is_some_and(|name| function.contains(&format!("{name}: {ty}")))
+            && left_name.is_some_and(|name| function.contains(&format!("{name}: {ty}")) || function.contains(&format!("let {name} = 1.0{ty}")))
     });
     matched.then_some(Candidate { lint: &LINT, range: node.text_range(), message: "manually checking if a float is infinite" })
 }

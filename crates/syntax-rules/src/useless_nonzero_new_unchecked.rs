@@ -8,12 +8,15 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let call = ast::CallExpr::cast(node.clone())?;
     let function = call.expr()?.syntax().text().to_string().replace(' ', "");
     let arguments = call.arg_list()?.args().collect::<Vec<_>>();
-    if !function.ends_with("NonZeroU32::new_unchecked") || arguments.len() != 1 { return None; }
-    let item = node.ancestors().find_map(ast::Const::cast)?;
+    if !function.contains("NonZero") || !function.ends_with("::new_unchecked") || arguments.len() != 1 { return None; }
+    let file = node.ancestors().find_map(ast::SourceFile::cast)?.syntax().text().to_string();
+    let const_function = node.ancestors().find_map(ast::Fn::cast).is_some_and(|function| function.syntax().text().to_string().contains("const fn"));
+    let const_context = node.ancestors().any(|ancestor| ast::Const::can_cast(ancestor.kind()))
+        || const_function || node.ancestors().any(|ancestor| ancestor.text().to_string().trim_start().starts_with("const {"));
+    if !const_context || !file.contains("std::num::") && !file.contains("use std::num") && !file.contains("core::num::") && !file.contains("use core::num") { return None; }
     let value = arguments.first()?.syntax().text().to_string();
-    if value != "1" { return None; }
-    let _ = item;
-    Some(Candidate { lint: &LINT, range: node.text_range(), message: "use NonZeroU32::new and unwrap in this const context" })
+    if value.parse::<u128>().is_err() || value == "0" { return None; }
+    Some(Candidate { lint: &LINT, range: node.text_range(), message: "use NonZero::new and unwrap in this const context" })
 }
 
 #[cfg(test)]

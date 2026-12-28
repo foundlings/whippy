@@ -31,7 +31,15 @@ fn shift(expression: ast::Expr) -> Option<(&'static str, String, String)> {
         ast::BinaryOp::ArithOp(ast::ArithOp::Shr) => ">>",
         _ => return None,
     };
-    Some((direction, shift.lhs()?.syntax().text().to_string().replace(' ', ""), shift.rhs()?.syntax().text().to_string()))
+    Some((direction, simple_text(shift.lhs()?).replace(' ', ""), simple_text(shift.rhs()?)))
+}
+
+fn simple_text(mut expression: ast::Expr) -> String {
+    while let Some(paren) = ast::ParenExpr::cast(expression.syntax().clone()) {
+        let Some(inner) = paren.expr() else { break; };
+        expression = inner;
+    }
+    expression.syntax().text().to_string()
 }
 
 #[cfg(test)]

@@ -19,7 +19,9 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         else if first.contains(&negative) && second.contains(&infinity) { Some((ty, first.split("!=").next()?.trim(), second.split("!=").next()?.trim())) }
         else { None }
     })?;
-    (pair.1 == pair.2 && function.contains(&format!("{}: {}", pair.1, pair.0))).then_some(Candidate {
+    let typed = function.contains(&format!("{}: {}", pair.1, pair.0))
+        || function.contains(&format!("let {} = 1.0{}", pair.1, pair.0));
+    (pair.1 == pair.2 && typed).then_some(Candidate {
         lint: &LINT, range: node.text_range(), message: "manually checking if a float is finite",
     })
 }
