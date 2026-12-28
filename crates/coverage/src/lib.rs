@@ -203,6 +203,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cast_enum_constructor",
+        status: Status::Partial {
+            gap: "Direct local tuple enum constructors cast to written integer types. External and re-exported constructors, aliases, expansions and semantic path resolution are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_enum_truncation",
         status: Status::Partial {
             gap: "Direct fieldless enum variants with resolved discriminants, including fixed-width repr and portable pointer-sized targets. Generated definitions, macro operands and fixes are unchecked",
@@ -599,6 +605,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::fn_to_numeric_cast",
+        status: Status::Partial {
+            gap: "Direct paths to same-file free functions cast to i64, u64, i128 or u128 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::fn_to_numeric_cast_with_truncation",
+        status: Status::Partial {
+            gap: "Direct paths to same-file free functions cast to i8, u8, i16, u16, i32 or u32 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::for_unbounded_range",
         status: Status::Partial {
             gap: "Check an open-ended integer or character range when the loop body has no recognized exit. Some generated and indirect divergent paths can be missed. General macro expansion and fixes are unchecked",
@@ -620,6 +638,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::from_over_into",
         status: Status::Partial {
             gap: "Written Into implementations with a resolved non-opaque target and no blanket From on the source. Supports written local MSRV overrides. Package MSRV, generated implementations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::from_raw_with_void_ptr",
+        status: Status::Partial {
+            gap: "Direct standard Box, Rc, Arc and Weak from_raw calls whose pointer cast, named function parameter or preceding same-function let initializer spells c_void. Resolved type aliases, some import forms, standard item identity and generated calls are unchecked",
         },
     },
     Lint {
@@ -881,6 +905,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_dangling_ptr",
+        status: Status::Partial {
+            gap: "Written positive integer literal one or a direct standard align_of::<T>() call cast to a raw pointer with a matching written primitive pointee. Other aligned values, inferred pointer types, resolved type identity, layout and MSRV are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_let_else",
         status: Status::Partial {
             gap: "Direct identity branches and common diverging fallbacks. Complex control flow and pattern resolution are incomplete",
@@ -1139,6 +1169,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::mut_from_ref",
+        status: Status::Partial {
+            gap: "Named lifetimes shared by immutable reference inputs and a mutable reference return in functions with written unsafe code, unless any matching input lifetime occurs on a mutable reference or outside a reference. Elided or nested lifetime relations, traits, unsafe function declarations and generated items are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_arbitrary_self_type",
         status: Status::Partial {
             gap: "Written direct Self and single shared or mutable reference receivers. Wrapped or generated receivers and fixes are excluded",
@@ -1325,9 +1361,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::nonnull_unchecked_on_box_ptr",
+        status: Status::Partial {
+            gap: "Direct nested NonNull::new_unchecked(Box::into_raw(value)) calls with written standard imports or visible aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Scoped import identity, intervening calls, macro expansion, local MSRV and standard item identity remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::nonsensical_open_options",
         status: Status::Partial {
             gap: "Repeated settings and conflicting read, append, and truncate flags are checked on a direct constructor chain. Tokio builders and trait extension chains are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::not_unsafe_ptr_arg_deref",
+        status: Status::Partial {
+            gap: "Direct unary dereferences, as_ref or as_mut methods, and fully qualified ptr::read or read_unaligned calls on named raw pointer parameters in public safe functions. Complex type aliases, other unsafe operations, effective export reachability, generated bodies and other targets are unchecked",
         },
     },
     Lint {

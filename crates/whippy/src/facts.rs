@@ -257,9 +257,23 @@ impl Extract for File {
                             booleans.push(site);
                         }
                     }
-                    crate::pointers::collect(node, &mut pointers, &mut candidates);
-                    lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     let kind = node.kind();
+                    crate::pointers::collect(node, &mut pointers, &mut candidates);
+                    if ast::Fn::can_cast(kind) {
+                        candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
+                        candidates.extend(whippy_syntax_rules::mut_from_ref::check(node));
+                    }
+                    if ast::CallExpr::can_cast(kind) {
+                        candidates.extend(whippy_syntax_rules::nonnull_unchecked_on_box_ptr::check(node));
+                        candidates.extend(whippy_syntax_rules::from_raw_with_void_ptr::check(node));
+                    }
+                    if ast::CastExpr::can_cast(kind) {
+                        candidates.extend(whippy_syntax_rules::manual_dangling_ptr::check(node));
+                        candidates.extend(whippy_syntax_rules::fn_to_numeric_cast::check(node));
+                        candidates.extend(whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node));
+                        candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
+                    }
+                    lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     complexity.observe(node);
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     naming.observe(node, &mut candidates);
