@@ -158,6 +158,10 @@ can leave a target partially inspected even if the batch returned findings.
 The other diagnostics table includes those errors and built-in Rust findings.
 Only the [live controls](#live-compiler-controls) compare against the compiler.
 
+## Resolved wildcard arms
+
+`python3 scripts/check-wildcards.py` compares 11 primary diagnostics against the pinned driver. Editing a partial pattern changes which rule reports on the arm. The complete served reports agree with clean scans across that edit and its reversal. On the [fixed workspace comparison](project-comparison.md), the same saved driver report and source copy went from eight extra `wildcard_enum_match_arm` findings to zero. The 205 unmatched diagnostics in that comparison remained open.
+
 ## Retained locations and independent replay
 
 Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cache using [the UI lockfile](../corpus/control/ui-Cargo.lock). Run `PYTHONPATH=scripts python3 -m unittest test_ui_workspace` to check the dependency graph against UI auxiliary directives. The UI proc_macros helper depends on syn and quote and stays separate from the TOML macro fixture, which uses serde. Whippy resolves their manifests without executing procedural macros. The methods fixture uses regex and futures. The types fixture uses syn with full syntax, quote and proc-macro2. No implementation dependencies change. The offline comparison checks the original sources and uses Cargo metadata for resolution. The output check rejects a fixture target directory or new rlib and rmeta files in the isolated output directory. It permits older cached artifacts restored by metadata. This check alone cannot detect every possible compiler invocation.

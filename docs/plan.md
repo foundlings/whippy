@@ -14,6 +14,8 @@ a token, query or configuration to a single group.
 
 ## Fast feedback for Rust projects
 
+- [x] Resolve single and multiple missing variants together with `python3 scripts/check-wildcards.py`. Compare aliases, library enums and partial patterns using independent levels.
+
 - [x] Compare existing Cargo diagnostics with [saved Whippy reports](project-comparison.md). Check multiplicity, primary starts, levels, missing fixes and failed inputs. Use `python3 scripts/check-replay.py` to verify the two source replays against independent driver copies.
 
 - [x] Check reached feature values, bare flags, declaration extensions and scoped levels with `python3 scripts/check-cfg-features.py`. Keep unsupported declarations and build-script inputs visible.

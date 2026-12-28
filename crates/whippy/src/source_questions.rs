@@ -286,6 +286,9 @@ impl<'a> Active<'a> {
                 self.enabled(
                     site.range,
                     &whippy_resolved_rules::wildcard_enum_match_arm::LINT,
+                ) || self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::match_wildcard_for_single_variants::LINT,
                 )
             })
             .map(|site| whippy_resolved_rules::wildcard_enum_match_arm::question(*site));

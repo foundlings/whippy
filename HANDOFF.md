@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470nuvdp distinguishes a single uncovered variant from several. Run `python3 scripts/check-wildcards.py` after changing the shared enum answer. Keep references and aliases in the controls and skip unproven matches.
+
 Qew 0470mhb7m compares saved project reports with [the offline command](docs/project-comparison.md). Run `python3 scripts/check-replay.py` and `python3 -m unittest discover -s scripts -p test_project_comparison.py`. Keep aggregate counts separate from lint completeness and leave private inputs local.
 
 Qew 0470nb99s checks Cargo feature names against all declared features, including disabled ones. Run `python3 scripts/check-cfg-features.py` for live drivers, manifest edits and reversal. Keep the feature vocabulary package-local and separate from active features.

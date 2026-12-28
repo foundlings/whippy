@@ -32,6 +32,7 @@ nice -n 15 python3 scripts/check-methods.py
 nice -n 15 python3 scripts/check-panic-context.py
 nice -n 15 python3 scripts/check-derives.py
 nice -n 15 python3 scripts/check-macros.py
+nice -n 15 python3 scripts/check-wildcards.py
 nice -n 15 python3 scripts/check-lint.py wildcard_enum_match_arm
 nice -n 15 python3 scripts/check-lint.py arithmetic_side_effects
 nice -n 15 python3 scripts/check-integer-methods.py

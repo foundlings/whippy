@@ -38,6 +38,7 @@ pub mod match_same_arms;
 pub mod mod_module_files;
 pub mod self_named_module_files;
 pub mod wildcard_enum_match_arm;
+pub mod match_wildcard_for_single_variants;
 pub mod must_use_candidate;
 pub mod needless_pass_by_value;
 

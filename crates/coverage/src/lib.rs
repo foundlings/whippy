@@ -341,9 +341,15 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::match_wildcard_for_single_variants",
+        status: Status::Partial {
+            gap: "Final unguarded catch-all for one remaining variant on resolved closed enums, excluding standard Option and Result. Nested exhaustiveness, generated or configured arms and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
-            gap: "Final unguarded catch-alls over resolved enums, excluding doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
+            gap: "Final unguarded catch-alls for several variants or open enums. Excludes standard Option and Result and doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
         },
     },
 ];
