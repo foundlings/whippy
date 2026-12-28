@@ -17,15 +17,33 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "const_is_empty",
+        status: Status::Partial {
+            gap: "Direct string, raw string and byte string literal receivers calling the standard string or slice is_empty method. Propagated const and local values, arrays, slices and macro-produced expressions remain unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
         },
     },
     Lint {
+        name: "duration_subsec",
+        status: Status::Partial {
+            gap: "Written division by an accepted subsecond accessor on a resolved standard Duration with the corresponding constant divisor. Other Duration calculations, aliases without resolved type evidence and expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "dropping_copy_types",
         status: Status::Partial {
             gap: "Direct standard mem::drop of resolved Copy values in written one-argument calls. Reference arguments, ptr::drop_in_place, macro expansion and unknown Copy answers are not checked. Match-arm exemption uses a conservative syntax side-effect heuristic",
+        },
+    },
+    Lint {
+        name: "drop_non_drop",
+        status: Status::Partial {
+            gap: "Direct standard mem::drop calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other struct and enum layouts, nested drop fields, uninhabited Result payloads and the full side-effecting match-arm conditions remain unchecked",
         },
     },
     Lint {
@@ -47,6 +65,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "forget_non_drop",
+        status: Status::Partial {
+            gap: "Direct standard mem::forget calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other layouts and nested drop fields remain unchecked",
+        },
+    },
+    Lint {
         name: "forgetting_references",
         status: Status::Partial {
             gap: "Direct standard mem::forget calls with a resolved reference argument. Macro expansion is not checked",
@@ -56,6 +80,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "irrefutable_let_patterns",
         status: Status::Partial {
             gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "manual_hash_one",
+        status: Status::Partial {
+            gap: "Adjacent written build_hasher, one hash with a mutable hasher borrow, and one finishing call when all three resolve to their standard traits. Reused hashers, nonadjacent statements, macro expansions and MSRV settings remain unchecked",
+        },
+    },
+    Lint {
+        name: "missing_const_for_thread_local",
+        status: Status::Partial {
+            gap: "Direct literal initializers in a standard thread_local macro call. Const blocks, nonliteral constant expressions, function calls, attributes, conditional initialization and macro expansion parity remain unchecked",
         },
     },
     Lint {

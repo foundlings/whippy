@@ -24,6 +24,13 @@ pub struct File {
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
+    pub duration_subsecs: Vec<whippy_resolved_rules::duration_subsec::Site>,
+    pub const_is_empty: Vec<whippy_resolved_rules::const_is_empty::Site>,
+    pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
+    pub thread_local_initializers:
+        Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
+    pub drop_non_drops: Vec<whippy_resolved_rules::drop_non_drop::Site>,
+    pub forget_non_drops: Vec<whippy_resolved_rules::forget_non_drop::Site>,
     pub question_mark_wrappings: Vec<whippy_syntax_rules::needless_question_mark::Wrapping>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
@@ -137,6 +144,12 @@ impl Extract for File {
         let mut remainders = Vec::new();
         let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
+        let mut duration_subsecs = Vec::new();
+        let mut const_is_empty = Vec::new();
+        let mut manual_hash_ones = Vec::new();
+        let mut thread_local_initializers = Vec::new();
+        let mut drop_non_drops = Vec::new();
+        let mut forget_non_drops = Vec::new();
         let mut question_mark_wrappings = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
@@ -331,6 +344,9 @@ impl Extract for File {
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     naming.observe(node, &mut candidates);
                     if ast::BinExpr::can_cast(kind) {
+                        duration_subsecs.extend(
+                            whippy_resolved_rules::duration_subsec::Site::lower(node),
+                        );
                         mismatched_bit_widths.extend(
                             whippy_resolved_rules::mismatched_bit_width_type::Site::lower(node),
                         );
@@ -348,6 +364,11 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
                         candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));
                     } else if ast::MethodCallExpr::can_cast(kind) {
+                        if let Some(site) =
+                            whippy_resolved_rules::const_is_empty::Site::lower(node)
+                        {
+                            const_is_empty.push(site);
+                        }
                         candidates.extend(whippy_syntax_rules::precedence::check(node));
                     } else if ast::RangeExpr::can_cast(kind) {
                         candidates.extend(
@@ -395,6 +416,9 @@ impl Extract for File {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
                         invocations.push(invocation);
                     }
+                    thread_local_initializers.extend(
+                        whippy_resolved_rules::missing_const_for_thread_local::Site::lower(node),
+                    );
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
                     if let Some(ty) = ast::Type::cast(node.clone()) {
                         complexity.observe_type(&ty);
@@ -485,6 +509,15 @@ impl Extract for File {
                             }),
                     );
                     callings.extend(whippy_resolved_rules::Calling::lower(node));
+                    drop_non_drops.extend(
+                        whippy_resolved_rules::drop_non_drop::Site::lower(node),
+                    );
+                    forget_non_drops.extend(
+                        whippy_resolved_rules::forget_non_drop::Site::lower(node),
+                    );
+                    manual_hash_ones.extend(
+                        whippy_resolved_rules::manual_hash_one::Site::lower(node),
+                    );
                     imports.observe(node);
                     if parsed.key.edition.at_least_2018() {
                         single_component_imports.observe(node);
@@ -851,6 +884,12 @@ impl Extract for File {
             remainders,
             adjusted_comparisons,
             divisions,
+            duration_subsecs,
+            const_is_empty,
+            manual_hash_ones,
+            thread_local_initializers,
+            drop_non_drops,
+            forget_non_drops,
             question_mark_wrappings,
             error_mappings,
             division_assertions,

@@ -81,6 +81,7 @@ mod error_mapping;
 mod map_fallback;
 mod map_result;
 mod standard_item;
+mod needs_drop;
 mod extraction;
 mod literal_extraction;
 mod panicking_extraction;

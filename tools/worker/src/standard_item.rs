@@ -48,6 +48,8 @@ pub fn of(
         ) && definition::builtin_path(sema.db, item).as_deref() == Some(expected_path)
     };
     let matches = match expected {
+        StandardItem::MemoryDrop => free("mem::drop"),
+        StandardItem::MemoryForget => free("mem::forget"),
         StandardItem::MemoryReplace => free("mem::replace"),
         StandardItem::MemoryUninitialized => free("mem::uninitialized"),
         StandardItem::MemoryZeroed => free("mem::zeroed"),
@@ -78,6 +80,21 @@ pub fn of(
             resolved,
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
+        ),
+        StandardItem::BuildHasherMethod => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "hash::BuildHasher")
+        ),
+        StandardItem::HashMethod => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "hash::Hash")
+        ),
+        StandardItem::HasherFinish => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "hash::Hasher")
         ),
         StandardItem::TryFrom | StandardItem::TryInto => {
             let Some(ModuleDef::Function(function)) = resolved else {
