@@ -17,13 +17,23 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         return None;
     };
     let other = other.stmt_list()?;
-    if other.statements().next().is_some()
-        || other.tail_expr()?.syntax().text() != "false"
-        || success.tail_expr()?.syntax().text() != "true"
+    let then_value = success.tail_expr()?.syntax().text().to_string();
+    let else_value = other.tail_expr()?.syntax().text().to_string();
+    if !matches!(then_value.as_str(), "true" | "false")
+        || !matches!(else_value.as_str(), "true" | "false")
+        || then_value == else_value
     {
         return None;
     }
-    let mut stmts = success.statements();
+    let (assign_block, assign_value) = match (
+        success.statements().next().is_some(),
+        other.statements().next().is_some(),
+    ) {
+        (true, false) => (success, "false"),
+        (false, true) => (other, "false"),
+        _ => return None,
+    };
+    let mut stmts = assign_block.statements();
     let ast::Stmt::ExprStmt(assign_stmt) = stmts.next()? else {
         return None;
     };
@@ -37,7 +47,7 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         return None;
     }
     let lhs = crate::vector::simple_name(&assign.lhs()?)?;
-    if lhs.text() != binding.text() || assign.rhs()?.syntax().text() != "false" {
+    if lhs.text() != binding.text() || assign.rhs()?.syntax().text() != assign_value {
         return None;
     }
     let site = Site::new(

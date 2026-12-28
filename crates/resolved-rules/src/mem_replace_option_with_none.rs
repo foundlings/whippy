@@ -25,6 +25,12 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     if path.path()?.segment()?.name_ref()?.text() != "replace" {
         return None;
     }
+    let ast::Expr::PathExpr(src_path) = src.clone() else {
+        return None;
+    };
+    if src_path.path()?.segment()?.name_ref()?.text() != "None" {
+        return None;
+    }
     let mut site = Site::new(
         &LINT,
         node.text_range(),

@@ -17,30 +17,34 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     if assign.op_kind()? != (ast::BinaryOp::Assignment { op: None }) {
         return None;
     }
-    let ast::Expr::PrefixExpr(deref) = assign.lhs()? else {
-        return None;
+    let lhs = assign.lhs()?;
+    let receiver = match lhs {
+        ast::Expr::PrefixExpr(deref) if deref.op_kind()? == ast::UnaryOp::Deref => deref.expr()?,
+        expr @ (ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) => expr,
+        _ => return None,
     };
-    if deref.op_kind()? != ast::UnaryOp::Deref {
-        return None;
-    }
     let ast::Expr::CallExpr(new_box) = assign.rhs()? else {
         return None;
     };
+    if matches!(new_box.arg_list()?.args().next()?, ast::Expr::ArrayExpr(_)) {
+        return None;
+    }
     let ctor = new_box.expr()?;
     let ast::Expr::PathExpr(path) = ctor.clone() else {
         return None;
     };
-    if path.path()?.segment()?.name_ref()?.text() != "new" {
-        return None;
-    }
-    let receiver = deref.expr()?;
+    let name = path.path()?.segment()?.name_ref()?.text();
     let mut site = Site::new(
         &LINT,
         node.text_range(),
         "replacing boxed content by allocating a new box",
     );
-    site.standard(ctor.syntax().text_range(), StandardItem::BoxNew);
     site.box_type(receiver.syntax().text_range());
+    match name {
+        "new" => site.standard(ctor.syntax().text_range(), StandardItem::BoxNew),
+        "default" => site.standard(ctor.syntax().text_range(), StandardItem::DefaultMethod),
+        _ => return None,
+    }
     Some(site)
 }
 

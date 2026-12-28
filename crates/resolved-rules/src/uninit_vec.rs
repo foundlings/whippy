@@ -24,31 +24,11 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         return None;
     }
     let receiver = set_len.receiver()?;
-    let binding = crate::vector::simple_name(&receiver)?.text().to_owned();
-    let statements = set_len
-        .syntax()
-        .ancestors()
-        .filter_map(ast::ExprStmt::cast)
-        .collect::<Vec<_>>();
-    let statement = statements.last()?;
-    if statements.len() > 1
-        && !statement
-            .syntax()
-            .text()
-            .to_string()
-            .trim_start()
-            .starts_with("unsafe")
-    {
-        return None;
-    }
-    let previous = statement
-        .syntax()
-        .siblings(ra_ap_syntax::Direction::Prev)
-        .skip(1)
-        .find_map(ast::Stmt::cast)?;
+    let place = receiver.syntax().text().to_string();
+    let previous = previous_statement(&set_len)?;
     let mut site = Site::new(
         &LINT,
-        set_len.syntax().text_range(),
+        previous.syntax().text_range(),
         "setting vector length immediately after allocation",
     );
     site.standard(set_len.syntax().text_range(), StandardItem::VecSetLen);
@@ -57,44 +37,73 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
             let ast::Pat::IdentPat(pat) = local.pat()? else {
                 return None;
             };
-            if pat.name()?.text() != binding {
+            if pat.name()?.text() != place {
                 return None;
             }
             let ast::Expr::CallExpr(alloc) = local.initializer()? else {
                 return None;
             };
-            let fn_expr = alloc.expr()?;
-            let ast::Expr::PathExpr(path) = fn_expr.clone() else {
-                return None;
-            };
-            let name = path.path()?.segment()?.name_ref()?.text().to_string();
-            let (item, capacity) = match name.as_str() {
-                "with_capacity" => (StandardItem::VecCapacity, true),
-                "new" => (StandardItem::VecNew, false),
-                _ => return None,
-            };
-            site.standard(fn_expr.syntax().text_range(), item);
-            if capacity {
-                site.valid_vec_elements(receiver.syntax().text_range());
-            }
+            add_vec_constructor(&mut site, &alloc)?;
+            site.valid_vec_elements(receiver.syntax().text_range());
         },
         ast::Stmt::ExprStmt(stmt) => {
-            let ast::Expr::MethodCallExpr(reserve) = stmt.expr()? else {
-                return None;
-            };
-            if reserve.name_ref()?.text() != "reserve" || reserve.arg_list()?.args().count() != 1 {
-                return None;
+            match stmt.expr()? {
+                ast::Expr::MethodCallExpr(reserve)
+                    if reserve.name_ref()?.text() == "reserve"
+                        && reserve.arg_list()?.args().count() == 1
+                        && reserve.receiver()?.syntax().text() == place =>
+                {
+                    site.standard(reserve.syntax().text_range(), StandardItem::VecReserve);
+                },
+                ast::Expr::BinExpr(assignment)
+                    if assignment.op_kind()? == (ast::BinaryOp::Assignment { op: None })
+                        && assignment.lhs()?.syntax().text() == place =>
+                {
+                    let ast::Expr::CallExpr(alloc) = assignment.rhs()? else {
+                        return None;
+                    };
+                    add_vec_constructor(&mut site, &alloc)?;
+                },
+                _ => return None,
             }
-            let reserve_receiver = reserve.receiver()?;
-            if crate::vector::simple_name(&reserve_receiver)?.text() != binding {
-                return None;
-            }
-            site.standard(reserve.syntax().text_range(), StandardItem::VecReserve);
             site.valid_vec_elements(receiver.syntax().text_range());
         },
         ast::Stmt::Item(_) => return None,
     }
     Some(site)
+}
+
+fn add_vec_constructor(site: &mut Site, call: &ast::CallExpr) -> Option<()> {
+    let ast::Expr::PathExpr(path) = call.expr()? else {
+        return None;
+    };
+    let name = path.path()?.segment()?.name_ref()?.text();
+    let item = match name {
+        "with_capacity" => StandardItem::VecCapacity,
+        "new" => StandardItem::VecNew,
+        "default" => StandardItem::DefaultMethod,
+        _ => return None,
+    };
+    site.standard(path.syntax().text_range(), item);
+    Some(())
+}
+
+fn previous_statement(set_len: &ast::MethodCallExpr) -> Option<ast::Stmt> {
+    let mut child = set_len.syntax().clone();
+    let mut parent = child.parent()?;
+    loop {
+        if ast::StmtList::can_cast(parent.kind()) {
+            if let Some(previous) = child
+                .siblings(ra_ap_syntax::Direction::Prev)
+                .skip(1)
+                .find_map(ast::Stmt::cast)
+            {
+                return Some(previous);
+            }
+        }
+        child = parent.clone();
+        parent = parent.parent()?;
+    }
 }
 
 #[cfg(test)]

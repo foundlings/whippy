@@ -62,7 +62,7 @@ impl Site {
             Expected::Standard => matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))),
             Expected::NonPrimitive => matches!(facts.answer(ask.span, ask.want), Some(Answer::Type(Type::Adt { .. }))),
             Expected::UnsafeUninit => match facts.answer(ask.span, ask.want) {
-                Some(Answer::Type(Type::Integer(_) | Type::Float(_) | Type::Other | Type::Reference(_))) => true,
+                Some(Answer::Type(Type::Integer(_) | Type::Float(_) | Type::Reference(_))) => true,
                 Some(Answer::Type(Type::Adt { origin: Origin::Builtin, path, .. })) => matches!(path.as_str(), "string::String" | "vec::Vec" | "option::Option" | "boxed::Box"),
                 _ => false,
             },

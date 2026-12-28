@@ -49,7 +49,7 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
                     inner.expr()?.syntax().text_range(),
                     StandardItem::MemoryZeroed,
                 );
-                site.unsafe_uninit(inner.syntax().text_range());
+                site.non_primitive(inner.syntax().text_range());
                 return Some(site);
             }
         }
