@@ -269,6 +269,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::chars_last_cmp",
+        status: Status::Partial {
+            gap: "Written standard str chars().last() comparisons to Some(character), including inequality. next_back, nonliteral character expressions, other Option forms and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::chars_next_cmp",
+        status: Status::Partial {
+            gap: "Written standard str chars().next() comparisons to Some(character), including inequality. Nonliteral character expressions, other Option forms and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",
@@ -308,6 +320,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::collapsible_match",
         status: Status::Partial {
             gap: "Nested written wildcard matches and if-let expressions with the same fallback and an unused outer binding. Longer matches, guards, reference transformations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::collapsible_str_replace",
+        status: Status::Partial {
+            gap: "Adjacent standard str replace calls with distinct written character literals and identical written replacement expressions. Longer chain semantics, nonliteral inputs, expansion and automatic edits are unchecked",
         },
     },
     Lint {
@@ -971,6 +989,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_ignore_case_cmp",
+        status: Status::Partial {
+            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_is_ascii_check",
+        status: Status::Partial {
+            gap: "Standard RangeInclusive contains calls with direct ASCII lowercase, uppercase or digit character endpoints and a proven character argument. matches! patterns, byte ranges, alphabetic and hexadecimal unions, configuration MSRV and expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_is_multiple_of",
         status: Status::Partial {
             gap: "Written remainder expressions compared with zero on unsigned primitive integers. Signed operands, nonzero comparison forms, custom operators, macro expansion and fixes are unchecked",
@@ -1010,6 +1040,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_saturating_arithmetic",
         status: Status::Partial {
             gap: "Direct checked integer add, subtract or multiply calls with a sign-compatible boundary fallback. Default fallbacks, named aliases, wider literal bounds, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_split_once",
+        status: Status::Partial {
+            gap: "Standard str splitn or rsplitn with limit two and nth(1) or skip(1).next(). Indirect bindings, tuple extraction, project MSRV and expansion remain unchecked",
         },
     },
     Lint {
@@ -1124,6 +1160,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::match_single_binding",
         status: Status::Partial {
             gap: "One unguarded written arm with a wildcard, unit, simple binding, tuple or record pattern. Conditional arms, more complex nested patterns, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_str_case_mismatch",
+        status: Status::Partial {
+            gap: "Direct match arms with string literals and a standard string case conversion in the scrutinee. Pattern alternatives, nested wrappers beyond a written conversion call, generated matches and expansion are unchecked",
         },
     },
     Lint {
@@ -1394,6 +1436,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_return",
         status: Status::Partial {
             gap: "Written terminal returns in functions, closures and async blocks, including if branches and match arms. Borrow-sensitive operands, unit transfers in matches with unproven arm types, attributed returns, labeled blocks, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_splitn",
+        status: Status::Partial {
+            gap: "Literal standard str splitn or rsplitn limits followed directly by next or nth with a literal index. Other iterator consumption, indirect bindings, constant expressions, MSRV and expansion are unchecked",
         },
     },
     Lint {
@@ -1970,6 +2018,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_open_options",
         status: Status::Partial {
             gap: "Creation is flagged when truncation is unspecified and append is absent or false. Tokio builders and extension chains are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_splitn",
+        status: Status::Partial {
+            gap: "Standard str or slice splitn and rsplitn calls with literal limits zero or one, excluding direct empty string and array literals. Other empty literal spellings, macro expansion and nonliteral limits are unchecked",
         },
     },
     Lint {
