@@ -21,6 +21,7 @@ nice -n 15 python3 scripts/check-parameters.py
 nice -n 15 python3 scripts/check-statements.py
 nice -n 15 python3 scripts/check-masks.py
 nice -n 15 python3 scripts/check-cfg-names.py
+nice -n 15 python3 scripts/check-cfg-features.py
 nice -n 15 python3 scripts/check-dead-functions.py
 nice -n 15 python3 scripts/check-overlap.py
 nice -n 15 python3 scripts/compare-ui.py

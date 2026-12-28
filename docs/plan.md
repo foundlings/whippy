@@ -14,6 +14,10 @@ a token, query or configuration to a single group.
 
 ## Fast feedback for Rust projects
 
+- [x] Compare existing Cargo diagnostics with [saved Whippy reports](project-comparison.md). Check multiplicity, primary starts, levels, missing fixes and failed inputs. Use `python3 scripts/check-replay.py` to verify the two source replays against independent driver copies.
+
+- [x] Check reached feature values, bare flags, declaration extensions and scoped levels with `python3 scripts/check-cfg-features.py`. Keep unsupported declarations and build-script inputs visible.
+
 Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Prioritize the time from an edit to useful, trustworthy diagnostics. Never compile the inspected project or execute its build scripts or procedural macros.
 
 Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.

@@ -310,8 +310,8 @@ fn configure<'a>(
         {
             continue;
         }
-        match scope.select_observing(&visit.target.options, &mut |name, at| {
-            if let Some(candidate) = vocabulary.check(name, at) {
+        match scope.select_observing(&visit.target.options, &mut |name, value, at| {
+            if let Some(candidate) = vocabulary.check(name, value, at) {
                 conditions.push(Condition {
                     owner: *range,
                     candidate,

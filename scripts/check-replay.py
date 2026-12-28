@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from oracle import Site, observations
+from project_comparison import compare_project
 from replay import (exact, mutation_cases, report, require_exact,
                     validate_arrayvec_holdout, validate_holdout)
 
@@ -42,7 +43,9 @@ def clippy_sites(source, work, name):
         'borsh=[]\n[lints.clippy]\ninteger_division="warn"\n')
     subprocess.run(["cargo", "generate-lockfile", "--offline", "--quiet"],
                    cwd=package, check=True)
-    run = subprocess.run(["cargo", "clippy", "--offline", "--quiet", "--lib",
+    inspected = work / (name + "-scan")
+    shutil.copytree(package, inspected)
+    run = subprocess.run(["cargo", "clippy", "--offline", "--locked", "--quiet", "--lib",
                           "--message-format=json"], cwd=package,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                          text=True, check=False)
@@ -70,16 +73,18 @@ def clippy_sites(source, work, name):
         sites.append(Site(LINT, relative, span["line_start"], span["column_start"]))
     if not sites:
         raise ValueError(f"licensed holdout has no positive controls: {sites}")
-    return sites, package
+    return sites, inspected, package, run.stdout
 
 
-def whippy_sites(package):
+def whippy_sites(package, cache):
     binary = Path(os.environ.get("WHIPPY", "target/release/whippy"))
     if not binary.is_absolute():
         binary = ROOT / binary
-    run = subprocess.run([str(binary), str(package), "--message-format=json"],
-                         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         text=True, check=False)
+    options = dict(cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                   check=False, timeout=300, env=dict(os.environ, CARGO_NET_OFFLINE="true",
+                                                     WHIPPY_CACHE_DIR=str(cache)))
+    command = [str(binary), str(package), "--message-format=json"]
+    run = subprocess.run(command, **options)
     try:
         report_json = json.loads(run.stdout)
     except json.JSONDecodeError as error:
@@ -87,7 +92,35 @@ def whippy_sites(package):
     expected_codes = {"clean": 0, "findings": 1, "incomplete": 3}
     if run.returncode != expected_codes.get(report_json.get("outcome")):
         raise ValueError(f"Whippy exit status did not match its report: {run.returncode}")
+    warm = subprocess.run(command, **options)
+    served = subprocess.run([*command, "--serve"], input="scan\nscan\n", **options)
+    if (warm.returncode != run.returncode or served.returncode != run.returncode
+            or json.loads(warm.stdout) != report_json
+            or list(map(json.loads, served.stdout.splitlines())) != [report_json, report_json]):
+        raise ValueError("cold, warm and served holdout reports differ")
+    if (package / "target").exists():
+        raise ValueError("inspected holdout has build output")
     return report_json, observations(report_json)
+
+
+def check_features(name, scanned, result):
+    pinned = {
+        "itoa_replay": [("lib", 1, 7), ("lib", 6, 12), ("lib", 33, 12)],
+        "arrayvec_replay": [
+            ("lib", 23, 17), ("lib", 28, 11), ("arrayvec", 14, 7), ("arrayvec", 1333, 7),
+            ("array_string", 8, 7), ("array_string", 503, 7), ("errors", 2, 7),
+            ("errors", 4, 7), ("errors", 34, 7),
+        ],
+    }
+    expected = Counter(("unexpected_cfgs", f"src/{path}.rs", line, col, "warning")
+                       for path, line, col in pinned[name])
+    builtin = Counter((d["code"], d["path"], d["line"], d["column"], d["severity"])
+                      for d in scanned["diagnostics"] if not d["code"].startswith("clippy::"))
+    row = result["lints"]["unexpected_cfgs"]
+    if row["matched"] != expected.total() or row["missing"] or row["wrong_level"] or row["extra"]:
+        raise ValueError((name, "unexpected feature warning comparison", row))
+    if builtin != expected:
+        raise ValueError((name, "built-in warnings", expected - builtin, builtin - expected))
 
 
 def main():
@@ -103,16 +136,23 @@ def main():
             (arrayvec_source, "arrayvec_replay", [("src/arrayvec.rs", 1218, 30)]),
         )
         for source, name, pinned in holdouts:
-            expected, package = clippy_sites(source, work, name)
+            expected, package, oracle, stream = clippy_sites(source, work, name)
             if Counter((site.path, site.line, site.column) for site in expected) != Counter(pinned):
                 raise ValueError(f"unexpected {name} Clippy locations: {expected}")
-            scanned, actual = whippy_sites(package)
+            scanned, actual = whippy_sites(package, work / (name + "-cache"))
+            result = compare_project(stream.splitlines(), scanned, oracle)
+            if (not result["cargo_success"]
+                    or result["lints"][LINT]["matched"] != len(pinned)
+                    or result["unlocated"] or result["whippy_issues"]):
+                raise ValueError(f"invalid project comparison for {name}")
+            print(name, "all project diagnostics", json.dumps(result["counts"], sort_keys=True))
             names = {entry["name"] for entry in scanned["coverage"]}
             if LINT not in names:
                 raise ValueError(f"Whippy registry does not contain {LINT}")
             actual_for_lint = [site for site in actual if site.lint == LINT]
             print(name, LINT, report(expected, actual_for_lint, [LINT])[LINT])
             require_exact(expected, actual_for_lint, [LINT])
+            check_features(name, scanned, result)
 
 
 if __name__ == "__main__":

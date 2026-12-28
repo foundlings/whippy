@@ -31,7 +31,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {
-            gap: "Reached cfg and cfg_attr names with built-in and manifest declarations. Values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
+            gap: "Reached cfg and cfg_attr names and Cargo feature values. Other values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
         },
     },
     Lint {

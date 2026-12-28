@@ -1,5 +1,9 @@
 # Whippy handoff
 
+Qew 0470mhb7m compares saved project reports with [the offline command](docs/project-comparison.md). Run `python3 scripts/check-replay.py` and `python3 -m unittest discover -s scripts -p test_project_comparison.py`. Keep aggregate counts separate from lint completeness and leave private inputs local.
+
+Qew 0470nb99s checks Cargo feature names against all declared features, including disabled ones. Run `python3 scripts/check-cfg-features.py` for live drivers, manifest edits and reversal. Keep the feature vocabulary package-local and separate from active features.
+
 Prioritize breadth for large workspaces in Qew epic C. Choose parallel workers
 by task complexity and limit concurrent builds. Record partial coverage and
 separate real project results from fixture totals. Keep full comparison work

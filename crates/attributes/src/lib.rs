@@ -1,4 +1,4 @@
-use ra_ap_cfg::{CfgOptions, CfgExpr};
+use ra_ap_cfg::{CfgAtom, CfgOptions, CfgExpr};
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use thiserror::Error;
 
@@ -24,21 +24,20 @@ enum Entry<T> {
 
 struct Predicate {
     expr: CfgExpr,
-    names: Vec<(String, TextRange)>,
+    atoms: Vec<TextRange>,
     range: TextRange,
 }
 
 impl Predicate {
     fn new(predicate: Option<ast::CfgPredicate>, range: TextRange) -> Self {
-        let names = predicate
+        let atoms = predicate
             .iter()
             .flat_map(|pred| pred.syntax().descendants())
             .filter_map(ast::CfgAtom::cast)
-            .filter_map(|atom| atom.ident_token())
-            .map(|token| (token.text().to_owned(), token.text_range()))
+            .map(|atom| atom.syntax().text_range())
             .collect();
         Self {
-            names,
+            atoms,
             expr: predicate.map_or(CfgExpr::Invalid, CfgExpr::parse_from_ast),
             range,
         }
@@ -47,15 +46,44 @@ impl Predicate {
     fn evaluate(
         &self,
         options: &CfgOptions,
-        visit: &mut impl FnMut(&str, TextRange),
+        visit: &mut impl FnMut(&str, Option<&str>, TextRange),
     ) -> Result<bool, AttributeError> {
-        for (name, range) in &self.names {
-            visit(name, *range);
-        }
+        let mut ranges = self.atoms.iter().copied();
+        observe(&self.expr, &mut ranges, visit)
+            .filter(|()| ranges.next().is_none())
+            .ok_or(AttributeError::Predicate { range: self.range })?;
         options
             .check(&self.expr)
             .ok_or(AttributeError::Predicate { range: self.range })
     }
+}
+
+/// The syntax tree and lowered expression enumerate atoms in source order.
+/// Use the interned spelling and decoded value without storing another copy.
+fn observe(
+    expr: &CfgExpr,
+    ranges: &mut impl Iterator<Item = TextRange>,
+    visit: &mut impl FnMut(&str, Option<&str>, TextRange),
+) -> Option<()> {
+    match expr {
+        CfgExpr::Atom(CfgAtom::Flag(name)) => {
+            let at = ranges.next()?;
+            if !matches!(name.as_str(), "true" | "false") {
+                visit(name.as_str(), None, at);
+            }
+        },
+        CfgExpr::Atom(CfgAtom::KeyValue { key, value }) => {
+            visit(key.as_str(), Some(value.as_str()), ranges.next()?);
+        },
+        CfgExpr::All(exprs) | CfgExpr::Any(exprs) => {
+            for child in exprs {
+                observe(child, ranges, visit)?;
+            }
+        },
+        CfgExpr::Not(child) => observe(child, ranges, visit)?,
+        CfgExpr::Invalid => return None,
+    }
+    Some(())
 }
 
 impl<T> Attributes<T> {
@@ -94,14 +122,14 @@ impl<T> Attributes<T> {
     }
 
     pub fn select(&self, options: &CfgOptions) -> Result<Selection<'_, T>, AttributeError> {
-        self.select_observing(options, &mut |_, _| {})
+        self.select_observing(options, &mut |_, _, _| {})
     }
 
-    /// Observe names in each predicate reached before an item is excluded.
+    /// Observe names and optional values in each predicate reached before an item is excluded.
     pub fn select_observing(
         &self,
         options: &CfgOptions,
-        visit: &mut impl FnMut(&str, TextRange),
+        visit: &mut impl FnMut(&str, Option<&str>, TextRange),
     ) -> Result<Selection<'_, T>, AttributeError> {
         let mut selected = Vec::new();
         for entry in &self.0 {

@@ -119,6 +119,8 @@ Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned
 
 ## Live compiler controls
 
+Run `python3 scripts/check-cfg-features.py` for seven policies with both drivers and five served scans. Declaring the disabled feature removes three of seven findings. `python3 scripts/check-replay.py` also checks the three missing-feature warnings in the itoa source replay and nine in the arrayvec replay against the fixed test manifests.
+
 Run `python3 scripts/check-statements.py` on the [statement control](../corpus/statements/main.rs).
 Both drivers and Whippy produced the same six `while_true` and five
 `redundant_semicolons` locations at the expected levels. Only the second
