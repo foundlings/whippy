@@ -2,7 +2,7 @@
 
 Qew 0470iks14 pins the [complete Clippy test inventory](docs/clippy-suite.md). Run `python3 scripts/clippy_suite.py --check`. Use `--fetch` to stage all verified test data under scratch and `--verify` to check it again. Keep the selected and complete sets distinct. Regenerate the inventory with `--write` when changing the selected inputs.
 
-Qew 0470ibd46 validates inputs before reusing the semantic database. Run `python3 scripts/check-database.py`. Check both disabled and enabled disk answers and the [retention limits](tools/worker/README.md). The temporary input load still scans the project.
+Qew 0470ibd46 validates inputs before reusing the semantic database. Run `python3 scripts/check-database.py`. Check both disabled and enabled disk answers and the [retention limits](tools/worker/README.md). The temporary input load still scans the project. The [measured edit speedup](docs/measurements.md#reusing-the-semantic-worker-and-database) came with higher peak RSS and slower idle scans.
 
 Qew 0470hw1di retains one worker across semantic requests in `--serve`. Run `python3 scripts/check-worker-session.py` and `python3 scripts/check-graph.py`. Keep direct worker input and one-shot scan behavior intact.
 

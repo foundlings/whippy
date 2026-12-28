@@ -408,3 +408,48 @@ Run `nice -n 15 python3 scripts/benchmark-edits.py --consumers 2 --samples 3` on
 Median CPU per six-request session was 13.43 s user and 2.16 s system. Median peak RSS was 632,127,488 bytes. Both high percentiles were 13.70 s user, 2.22 s system and 645,152,768 bytes. The new keys cost extra disk space. These timings do not establish a general speedup.
 
 All 18 complete reports matched both their clean references and the corresponding baseline reports. Compare the parsed JSON for each `sample-*/PHASE.json` under the two result directories. Each provider edit kept two normal and two test questions in the independent crate. The normal batch was a partial hit, and the test batch was a full hit. Run `python3 scripts/check-query-reuse.py` to verify two source lookups after each provider edit, recovery after corruption, and invalidation through renamed transitive paths. The scan still loads a worker and hashes the workspace on every request.
+
+### Reusing the semantic worker and database
+
+Run `nice -n 15 python3 scripts/benchmark-edits.py --binary DIR/whippy --consumers 2 --samples 3` for each pair of release binaries, keeping each worker next to its scanner. Compare the [served edit](#served-edits) fixture and timer settings. These runs were serial, separate from other Whippy scans, tests and builds on the same M1 Max. Other machine activity varied. There are three observations per cell. Both high percentiles are the observed maximum.
+
+The first pair uses one process per semantic request. The second retains the process and loads a fresh database. The third also retains inference across compatible edits after checking current inputs.
+
+| Change | Phase | p50 ms | p95 ms | p99 ms | Reused per request | Median cache bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `tnmprnmv` | Cold | 12553 | 18284 | 18284 | 0/8 | 8261 |
+| `tnmprnmv` | Idle | 676 | 847 | 847 | 8/8 | 8261 |
+| `tnmprnmv` | Blank line | 5904 | 6808 | 6808 | 4/8 | 8270 |
+| `tnmprnmv` | Private body | 5886 | 6097 | 6097 | 4/8 | 8269 |
+| `tnmprnmv` | Public signature | 4916 | 6771 | 6771 | 4/8 | 8191 |
+| `tnmprnmv` | Revert | 5050 | 6875 | 6875 | 4/8 | 8261 |
+| `kyzyurvp` | Cold | 15189 | 16240 | 16240 | 0/8 | 8270 |
+| `kyzyurvp` | Idle | 771 | 955 | 955 | 8/8 | 8270 |
+| `kyzyurvp` | Blank line | 8239 | 8313 | 8313 | 4/8 | 8276 |
+| `kyzyurvp` | Private body | 7342 | 7995 | 7995 | 4/8 | 8277 |
+| `kyzyurvp` | Public signature | 7432 | 7476 | 7476 | 4/8 | 8207 |
+| `kyzyurvp` | Revert | 7860 | 7907 | 7907 | 4/8 | 8270 |
+| `qluvostq` | Cold | 7713 | 13270 | 13270 | 0/8 | 8263 |
+| `qluvostq` | Idle | 846 | 880 | 880 | 8/8 | 8263 |
+| `qluvostq` | Blank line | 1184 | 1666 | 1666 | 4/8 | 8258 |
+| `qluvostq` | Private body | 983 | 1815 | 1815 | 4/8 | 8266 |
+| `qluvostq` | Public signature | 911 | 1512 | 1512 | 4/8 | 8199 |
+| `qluvostq` | Revert | 1361 | 1728 | 1728 | 4/8 | 8263 |
+
+| Change | Six-request session | p50 | p95 | p99 |
+| --- | --- | ---: | ---: | ---: |
+| `tnmprnmv` | User CPU (s) | 14.49 | 14.93 | 14.93 |
+| `tnmprnmv` | System CPU (s) | 2.28 | 2.31 | 2.31 |
+| `tnmprnmv` | Peak RSS (MiB) | 597.53 | 604.19 | 604.19 |
+| `kyzyurvp` | User CPU (s) | 15.90 | 16.01 | 16.01 |
+| `kyzyurvp` | System CPU (s) | 2.24 | 2.26 | 2.26 |
+| `kyzyurvp` | Peak RSS (MiB) | 736.61 | 756.52 | 756.52 |
+| `qluvostq` | User CPU (s) | 6.36 | 6.56 | 6.56 |
+| `qluvostq` | System CPU (s) | 2.09 | 2.14 | 2.14 |
+| `qluvostq` | Peak RSS (MiB) | 818.12 | 819.02 | 819.02 |
+
+All 54 requests matched their own clean references. Parsed reports for each phase were equal across all nine sessions, including evidence, gaps, ordering, levels and primary locations. Compare `sample-*/PHASE.json` from each output directory. The database identities in the final three `session.stderr` files each stayed constant. The worker applied no text on idle and one changed file for each edit. The number of executed Whippy questions was eight on cold, zero on idle and four on each edit. Reuse within rust-analyzer does not change those counts.
+
+Retaining the process alone did not improve edited scans here. With database retention, the median private edit took 983 ms and the median signature edit took 911 ms. Median user CPU for all six requests fell from 14.49 s to 6.36 s compared with the original worker. Median peak RSS rose from 598 to 818 MiB. The median idle scan took 846 ms, up from 676 ms. Keep the [admission limits](../tools/worker/README.md) in mind when running several sessions. Set `WHIPPY_SESSION_SCANS=1` to discard inference after each batch.
+
+Every warm request still loads current inputs for validation. Idle cost and memory growth across longer edit streams need further measurement. The small workspace and changing host load preclude a throughput or tail-latency claim for large projects.
