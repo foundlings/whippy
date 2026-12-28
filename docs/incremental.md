@@ -22,11 +22,15 @@ A caller can keep its inferred types after an ordinary private callee body edit.
 | [Source facts](../crates/source/src/cache.rs) | Content and edition, shared across the current and previous traversals | Files are still read and hashed. A changed file is lowered again. |
 | [Discovery](../crates/discovery/src/cache.rs) | Session metadata and validated Cargo graph inputs | Workspace selection, target inputs and filesystem membership still matter. |
 | [Scanner](../crates/whippy/src/main.rs) | `--serve` retains traversal, graph and change state | Rebuilds demand and applies lint policy per request. |
-| [Worker client](../crates/evidence-client/src/lib.rs) | One child per nonempty semantic request | Startup, project setup and loading recur even with cached answers. |
+| [Worker client](../crates/evidence-client/src/session.rs) | One isolated child per served stream, started on demand | A frame includes the current graph, members and every query. Project setup and source loading recur even with cached answers. |
 | [Semantic snapshot](../tools/worker/src/snapshot.rs) | One loaded source set, separate normal and test graph configurations | Source-root fingerprints include all target dependencies. Shared inputs include the file list, library text, macro prefilter inputs and targets. |
 | [Answer files](../tools/worker/src/reuse.rs) | One bounded, atomically replaced batch per mode | Individual records match by query and input closure. Each record keeps its current path, spans and unit. A private edit still invalidates its root and consumers. |
 
 Run `qew plan status A`, `qew plan status B` and `qew list --state approved` before filing more work. The existing [measurements](measurements.md#mode-local-semantic-targets), [cache matrix](../scripts/check-cache-matrix.py) and [mode replays](../scripts/mode_requests.py) cover disk validity and shared inputs. The [served edit benchmark](measurements.md#served-edits) adds counts for the questions a private edit sends back to analysis. Keep the existing bounded files and mode checks as regression controls.
+
+### Worker lifetime
+
+Run `python3 scripts/check-worker-session.py` for the [framed worker protocol](../tools/worker/README.md). The stream owns one child and accepts one complete response at a time. The graph still expresses many-to-many membership and target dependencies. A stream never defines ownership of crates or sources. Launching another scanner gives it a separate worker. The worker hashes its own executable once for disk identities, and the scanner checks the sibling contents before each batch. If the executable changes, the old child exits before its replacement starts.
 
 ### Source-root reuse
 

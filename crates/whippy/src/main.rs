@@ -74,7 +74,7 @@ fn scan(
     action: &Action,
     session: &mut Session<facts::File>,
     cache: Option<&mut whippy_discovery::cache::Cache>,
-    graph: Option<&mut whippy_discovery::cache::GraphCache>,
+    semantic: Option<&mut methods::Session>,
     observed: &mut Option<changes::Observed>,
 ) -> Result<Scan, SetupError> {
     let workspace = match cache {
@@ -213,7 +213,7 @@ fn scan(
         &selection,
         &mut policies,
         *check,
-        graph,
+        semantic,
         &mut diagnostics,
     )?;
     let evidence = match check.mode {
@@ -356,7 +356,7 @@ fn run_with_input(
             out,
         );
     }
-    let mut graph = graph_cache();
+    let mut semantic = methods::Session::new();
     let mut cache = whippy_discovery::cache::Cache::default();
     let mut status = ExitCode::SUCCESS;
     for line in input.lines() {
@@ -368,7 +368,7 @@ fn run_with_input(
                 &action,
                 &mut session,
                 Some(&mut cache),
-                Some(&mut graph),
+                Some(&mut semantic),
                 &mut observed,
             )
         } else {
@@ -377,6 +377,7 @@ fn run_with_input(
         status = report::emit(result, Format::Json, action.profile(), out)?;
         out.flush()?;
     }
+    semantic.finish().map_err(io::Error::other)?;
     Ok(status)
 }
 

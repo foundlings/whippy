@@ -66,7 +66,7 @@ assert '--session' in sys.argv
 header = json.loads(sys.stdin.readline())
 members = json.loads(sys.stdin.readline())
 graph = json.loads(sys.stdin.readline())
-assert members and graph["packages"]
+assert members == [] and len(graph["packages"]) == 3
 answer = '{{"status":"facts","facts":[]}}'
 for _ in range(header['count']):
     assert json.loads(sys.stdin.readline())['asks']

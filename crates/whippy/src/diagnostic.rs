@@ -18,6 +18,7 @@ pub enum Code {
     WorkerMissing,
     WorkerPipes,
     WorkerExtra,
+    WorkerFrame,
     WorkerExit,
     BaseRevision,
     UnknownBase,
@@ -61,6 +62,7 @@ impl From<Code> for &'static str {
             Code::WorkerMissing => "worker_missing_reply",
             Code::WorkerPipes => "worker_pipes",
             Code::WorkerExtra => "worker_extra_reply",
+            Code::WorkerFrame => "worker_frame",
             Code::WorkerExit => "worker_exit",
             Code::BaseRevision => "base_revision",
             Code::UnknownBase => "unknown_base",
@@ -218,6 +220,7 @@ impl Diagnostic {
                 whippy_evidence_client::Error::Missing { .. } => Code::WorkerMissing,
                 whippy_evidence_client::Error::Pipes => Code::WorkerPipes,
                 whippy_evidence_client::Error::Extra => Code::WorkerExtra,
+                whippy_evidence_client::Error::Frame { .. } => Code::WorkerFrame,
                 whippy_evidence_client::Error::Exit(_) => Code::WorkerExit,
             },
             SetupError::Base(source) => match source {

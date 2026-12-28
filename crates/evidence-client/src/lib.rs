@@ -3,7 +3,10 @@ use std::{
     process::{Child, Command, ExitStatus, Stdio},
 };
 use thiserror::Error;
-use whippy_evidence::{Query, Response};
+use whippy_evidence::{Batch, Query, Response};
+
+mod session;
+pub use session::{Launch, Session};
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -15,6 +18,8 @@ pub enum Error {
     Json(#[from] serde_json::Error),
     #[error("worker closed before replying to {path}")]
     Missing { path: std::path::PathBuf },
+    #[error("expected worker frame {expected:?}, received {received:?}")]
+    Frame { expected: Batch, received: Batch },
     #[error("worker sent extra output")]
     Extra,
     #[error("worker exited with {0}")]
@@ -57,12 +62,20 @@ fn request(
 /// The worker reads every query before it replies, so the request side closes first.
 fn send(child: &mut Child, queries: &[Query], graph: Option<&[u8]>) -> Result<(), Error> {
     let mut requests = BufWriter::new(child.stdin.take().ok_or(Error::Pipes)?);
+    write_queries(&mut requests, queries, graph)
+}
+
+fn write_queries(
+    requests: &mut impl Write,
+    queries: &[Query],
+    graph: Option<&[u8]>,
+) -> Result<(), Error> {
     if let Some(data) = graph {
         requests.write_all(data)?;
         requests.write_all(b"\n")?;
     }
     for query in queries {
-        serde_json::to_writer(&mut requests, query)?;
+        serde_json::to_writer(&mut *requests, query)?;
         requests.write_all(b"\n")?;
     }
     requests.flush()?;
@@ -77,6 +90,20 @@ fn exchange(
     // A worker that stops reading is judged by what it replied and how it exited.
     let sent = send(child, queries, graph);
     let mut replies = BufReader::new(child.stdout.take().ok_or(Error::Pipes)?);
+    let results = read_replies(&mut replies, queries)?;
+    if !replies.fill_buf()?.is_empty() {
+        return Err(Error::Extra);
+    }
+    match sent {
+        Err(Error::Io(source)) if source.kind() == io::ErrorKind::BrokenPipe => Ok(results),
+        Err(Error::Json(source)) if source.io_error_kind() == Some(io::ErrorKind::BrokenPipe) => {
+            Ok(results)
+        },
+        outcome => outcome.map(|()| results),
+    }
+}
+
+fn read_replies(replies: &mut impl BufRead, queries: &[Query]) -> Result<Vec<Response>, Error> {
     let mut line = String::new();
     let mut results = Vec::with_capacity(queries.len());
     for query in queries {
@@ -89,16 +116,7 @@ fn exchange(
         }
         results.push(serde_json::from_str(&line)?);
     }
-    if !replies.fill_buf()?.is_empty() {
-        return Err(Error::Extra);
-    }
-    match sent {
-        Err(Error::Io(source)) if source.kind() == io::ErrorKind::BrokenPipe => Ok(results),
-        Err(Error::Json(source)) if source.io_error_kind() == Some(io::ErrorKind::BrokenPipe) => {
-            Ok(results)
-        },
-        outcome => outcome.map(|()| results),
-    }
+    Ok(results)
 }
 
 #[cfg(all(test, unix))]

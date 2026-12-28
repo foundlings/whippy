@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470hw1di retains one worker across semantic requests in `--serve`. Run `python3 scripts/check-worker-session.py` and `python3 scripts/check-graph.py`. Each frame still loads a fresh database. Keep direct worker input and one-shot scan behavior intact.
+
 Qew 0470h7w50 checks integer arm overlaps. Run `python3 scripts/check-overlap.py` and both UI profiles. Retain the first crossing in endpoint order. Literal cases require no worker evidence.
 
 Qew 0470h1a3b keeps all three registered coverage counts visible in human reports. Run `cargo test -p whippy report::tests`.

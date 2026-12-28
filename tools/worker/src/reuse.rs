@@ -21,16 +21,26 @@ pub(crate) fn part(hash: &mut blake3::Hasher, value: &[u8]) {
 }
 
 impl Seed {
-    pub fn new(
-        graph: &[u8],
-        members: &[String],
-        project: &ProjectWorkspace,
-    ) -> anyhow::Result<Option<Self>> {
+    /// Pin this process to its own executable even if the sibling is replaced.
+    pub fn for_process() -> anyhow::Result<Option<Self>> {
         let Some(dir) = std::env::var_os("WHIPPY_ANSWER_DIR").filter(|v| !v.is_empty()) else {
             return Ok(None);
         };
         let mut hash = blake3::Hasher::new();
         hash.update_reader(fs::File::open(std::env::current_exe()?)?)?;
+        Ok(Some(Self {
+            directory: dir.into(),
+            hash,
+        }))
+    }
+
+    pub fn for_request(
+        &self,
+        graph: &[u8],
+        members: &[String],
+        project: &ProjectWorkspace,
+    ) -> anyhow::Result<Self> {
+        let mut hash = self.hash.clone();
         part(&mut hash, graph);
         part(&mut hash, &serde_json::to_vec(members)?);
         part(
@@ -47,10 +57,10 @@ impl Seed {
             part(&mut hash, name.as_encoded_bytes());
             part(&mut hash, value.as_encoded_bytes());
         }
-        Ok(Some(Self {
-            directory: dir.into(),
+        Ok(Self {
+            directory: self.directory.to_owned(),
             hash,
-        }))
+        })
     }
 
     /// Both modes share loaded files and macro reachability across all targets.

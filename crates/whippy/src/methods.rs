@@ -2,7 +2,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
-    process::Command,
 };
 use serde::Serialize;
 use whippy_evidence::{Answer, Ask, Fact, Facts, Query, Response, Targets, Unit};
@@ -100,11 +99,29 @@ fn plan<'a>(
     Ok(queries.into_values().collect())
 }
 
+pub struct Session {
+    graph: whippy_discovery::cache::GraphCache,
+    worker: whippy_evidence_client::Session,
+}
+
+impl Session {
+    pub fn new() -> Self {
+        Self {
+            graph: crate::graph_cache(),
+            worker: whippy_evidence_client::Session::default(),
+        }
+    }
+
+    pub fn finish(&mut self) -> Result<(), whippy_evidence_client::Error> {
+        self.worker.finish()
+    }
+}
+
 pub fn collect<'a>(
     root: &Path,
     mode: Mode,
     demands: impl Iterator<Item = Demand<'a>>,
-    graph: Option<&mut whippy_discovery::cache::GraphCache>,
+    session: Option<&mut Session>,
     gaps: &mut BTreeSet<Gap>,
 ) -> Result<(Observations, Expansions), SetupError> {
     let mut members = BTreeSet::new();
@@ -121,8 +138,14 @@ pub fn collect<'a>(
         gaps.insert(Gap::WorkerMissing);
         return Ok((BTreeMap::new(), Expansions::default()));
     }
-    let mut temporary = crate::graph_cache();
-    let cache = graph.unwrap_or(&mut temporary);
+    let mut temporary;
+    let (cache, worker) = match session {
+        Some(session) => (&mut session.graph, Some(&mut session.worker)),
+        None => {
+            temporary = crate::graph_cache();
+            (&mut temporary, None)
+        },
+    };
     let resolved = cache.resolve(root)?;
     if let Some(error) = cache.take_unstored() {
         gaps.insert(Gap::GraphNotStored {
@@ -131,18 +154,20 @@ pub fn collect<'a>(
     }
     let data =
         serde_json::to_vec(resolved.as_ref()).map_err(whippy_evidence_client::Error::Json)?;
-    let replies = whippy_evidence_client::observe_resolved(
-        Command::new(&executable)
-            .env(
-                "WHIPPY_ANSWER_DIR",
-                whippy_discovery::store::user_directory().unwrap_or_default(),
-            )
-            .arg(root)
-            .arg("--graph")
-            .args(&members),
-        &queries,
-        &data,
-    )?;
+    let answer_dir = whippy_discovery::store::user_directory().unwrap_or_default();
+    let launch = whippy_evidence_client::Launch {
+        executable: &executable,
+        root,
+        answer_dir: &answer_dir,
+    };
+    let replies = match worker {
+        Some(worker) => worker.observe(&launch, &members, &data, &queries)?,
+        None => whippy_evidence_client::observe_resolved(
+            launch.command().arg("--graph").args(&members),
+            &queries,
+            &data,
+        )?,
+    };
     let mut answered = BTreeMap::<PathBuf, Vec<Fact>>::new();
     let mut expansions = Expansions::default();
     for (query, reply) in queries.into_iter().zip(replies) {

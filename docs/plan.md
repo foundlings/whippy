@@ -15,6 +15,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Count registered rules and example occurrences separately. Check the [compiler inventory](rustc-catalog.md) and [live controls](measurements.md#live-compiler-controls) against both pinned drivers.
 - [x] [Measure served edits](measurements.md#served-edits) against cache-free references with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`.
 - [x] Verify independent branch reuse, transitive dependencies, request reordering and cache damage with `python3 scripts/check-query-reuse.py` and `python3 scripts/check-mode-cache.py`.
+- [x] Verify one supervised worker per served stream, isolated request frames and failure recovery with `python3 scripts/check-worker-session.py`.
 - [ ] Follow the [incremental analysis plan](incremental.md) in Qew 0470dj4c6. Measure database reuse across successive scans. Treat test and proof impact separately.
 - [x] Verify mixed generic and elided reference inputs in both callback orders with `python3 scripts/check-profile-forwarding.py`.
 - [x] Check Clippy forwarding warnings for concrete Deref wrappers and LazyCell callbacks with `python3 scripts/check-profile-forwarding.py`. Keep behavior-changing edits out of the output.

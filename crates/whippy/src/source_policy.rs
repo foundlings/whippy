@@ -165,7 +165,7 @@ pub fn check(
     selection: &crate::changes::Selection<'_>,
     policies: &mut policy::Policies<'_>,
     check: crate::Check,
-    graph: Option<&mut whippy_discovery::cache::GraphCache>,
+    semantic: Option<&mut crate::methods::Session>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Result<(crate::methods::Observations, crate::methods::Expansions), diagnostic::SetupError> {
     let mode = check.mode;
@@ -225,7 +225,7 @@ pub fn check(
         .values()
         .filter_map(|item| item.demand(selection, mode));
     let (observations, expansions) =
-        crate::methods::collect(root, mode, selected, graph, &mut policies.gaps)?;
+        crate::methods::collect(root, mode, selected, semantic, &mut policies.gaps)?;
     crate::source_emission::append(
         root,
         contexts.values(),

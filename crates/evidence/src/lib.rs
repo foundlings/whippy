@@ -6,6 +6,14 @@ use std::{
 };
 use serde::{Serialize, Deserialize};
 
+/// A served request starts with this frame and commits only on its exact echo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Batch {
+    pub sequence: u64,
+    pub count: usize,
+}
+
 mod indexing;
 pub use indexing::{IndexArgument, IndexedCollection, Indexing, RangeEnd};
 mod unsigned;

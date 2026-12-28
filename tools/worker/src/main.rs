@@ -52,6 +52,7 @@ mod iterator_obligation;
 mod iterator_identity;
 mod subgraph;
 mod snapshot;
+mod session;
 mod reuse;
 mod inputs;
 mod reply_cache;
@@ -93,6 +94,15 @@ fn main() -> anyhow::Result<()> {
             &mut io::stdout().lock(),
         );
     }
+    if let [flag] = members.as_slice()
+        && flag == "--session"
+    {
+        return session::run(
+            Path::new(&root),
+            io::stdin().lock(),
+            &mut io::stdout().lock(),
+        );
+    }
     serve(
         Path::new(&root),
         &members,
@@ -127,6 +137,14 @@ fn explain(
     Ok(())
 }
 
+fn threads() -> anyhow::Result<usize> {
+    match std::env::var("WHIPPY_THREADS") {
+        Ok(text) => Ok(text.parse()?),
+        Err(std::env::VarError::NotPresent) => Ok(THREADS),
+        Err(error) => Err(error.into()),
+    }
+}
+
 fn serve(
     root: &Path,
     members: &[String],
@@ -140,7 +158,10 @@ fn serve(
         let mut data = Vec::new();
         input.read_until(b'\n', &mut data)?;
         let graph = serde_json::from_slice(&data)?;
-        snapshot::Snapshot::configured(root, names, Some(graph))?.with_cache(&data, names)?
+        let seed = reuse::Seed::for_process()?;
+        let mut loaded = snapshot::Snapshot::configured(root, names, Some(graph))?;
+        loaded.set_cache(seed.as_ref(), &data, names)?;
+        loaded
     } else {
         snapshot::Snapshot::load(root, members)?
     };
@@ -157,12 +178,7 @@ fn serve(
             Err(_malformed) => valid.push(false),
         }
     }
-    let threads = match std::env::var("WHIPPY_THREADS") {
-        Ok(text) => text.parse()?,
-        Err(std::env::VarError::NotPresent) => THREADS,
-        Err(error) => return Err(error.into()),
-    };
-    let mut answers = snapshot.observe_all(&queries, threads)?.into_iter();
+    let mut answers = snapshot.observe_all(&queries, threads()?)?.into_iter();
     for is_query in valid {
         let response = if is_query {
             answers

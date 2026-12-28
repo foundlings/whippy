@@ -34,9 +34,16 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    pub fn with_cache(mut self, graph: &[u8], names: &[String]) -> anyhow::Result<Self> {
-        self.seed = crate::reuse::Seed::new(graph, names, &self.project)?;
-        Ok(self)
+    pub fn set_cache(
+        &mut self,
+        seed: Option<&crate::reuse::Seed>,
+        graph: &[u8],
+        names: &[String],
+    ) -> anyhow::Result<()> {
+        self.seed = seed
+            .map(|it| it.for_request(graph, names, &self.project))
+            .transpose()?;
+        Ok(())
     }
 
     pub fn load(root: &Path, members: &[String]) -> anyhow::Result<Self> {

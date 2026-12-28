@@ -12,6 +12,4 @@ workspace = true
 whippy-evidence = { path = "../evidence" }
 serde_json = "1"
 thiserror = "2"
-
-[dev-dependencies]
 blake3 = "1"
