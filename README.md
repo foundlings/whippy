@@ -71,7 +71,7 @@ For a breakdown of repeated work, set `WHIPPY_METRICS=1` and read the [semantic 
 The pinned [Clippy catalog](docs/clippy-catalog.md) lists 469 partial checks
 out of 832. The [rustc catalog](docs/rustc-catalog.md) lists 29 partial checks
 out of 252. Each registered Clippy lint matches at least one [selected example](docs/measurements.md#retained-locations-and-independent-replay).
-On the [broader replay](docs/clippy-scan.md), Whippy matched 5,458 of 10,438
+On the [broader replay](docs/clippy-scan.md), Whippy matched 5,486 of 10,438
 expected diagnostics. Check your project’s findings before removing a compiler job.
 
 [Compare saved Clippy and Whippy reports](docs/project-comparison.md) to see which findings a change to your CI gate would lose. The offline comparison reports missing, extra and repeated sites, severity differences, coverage gaps and missing edits.

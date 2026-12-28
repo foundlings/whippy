@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 5,458 | 0 | 4,978 | 2 | 0 |
+| 5,486 | 0 | 4,950 | 2 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -69,7 +69,6 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unused_must_use` | 438 |
 | `dead_code` | 395 |
 | `unused_variables` | 282 |
-| `non_snake_case` | 251 |
 | `path_statements` | 57 |
 | `unexpected_cfgs` | 31 |
 | `unreachable_code` | 20 |
@@ -77,6 +76,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unused_imports` | 17 |
 | `parse` | 12 |
 | `unused_mut` | 12 |
+| `non_snake_case` | 5 |
 | `unused_braces` | 4 |
 | `non_camel_case_types` | 3 |
 | `unused_doc_comments` | 3 |
@@ -90,7 +90,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `untracked` | 424 |
 | `unchecked_expectation` | 256 |
-| `unanswered` | 201 |
+| `unanswered` | 200 |
 | `unexpanded` | 68 |
 | `declared_features` | 30 |
 
@@ -264,7 +264,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::fn_to_numeric_cast` | yes | 4 | 0 | 6 | 0 | 0 |
 | `clippy::fn_to_numeric_cast_any` | no | 0 | 0 | 16 | 0 | 0 |
 | `clippy::fn_to_numeric_cast_with_truncation` | yes | 6 | 0 | 7 | 0 | 0 |
-| `clippy::for_kv_map` | yes | 8 | 0 | 3 | 0 | 0 |
+| `clippy::for_kv_map` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::for_unbounded_range` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::forget_non_drop` | no | 0 | 0 | 2 | 0 | 0 |
 | `clippy::format_collect` | no | 0 | 0 | 3 | 0 | 0 |
@@ -413,7 +413,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_range_patterns` | yes | 1 | 0 | 18 | 0 | 0 |
 | `clippy::manual_rem_euclid` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::manual_repeat_n` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::manual_retain` | yes | 13 | 0 | 25 | 0 | 0 |
+| `clippy::manual_retain` | yes | 38 | 0 | 0 | 0 | 0 |
 | `clippy::manual_rotate` | no | 0 | 0 | 17 | 0 | 0 |
 | `clippy::manual_saturating_arithmetic` | yes | 19 | 0 | 6 | 0 | 0 |
 | `clippy::manual_slice_fill` | yes | 2 | 0 | 5 | 0 | 0 |

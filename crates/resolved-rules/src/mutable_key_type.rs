@@ -115,9 +115,21 @@ impl Site {
         })
     }
 
-    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        std::iter::once(self.collection.question())
-            .chain(self.mutable_paths.iter().map(Path::question))
+    pub fn questions<'a>(
+        &'a self,
+        renames: &'a [(String, String)],
+    ) -> impl Iterator<Item = Ask> + 'a {
+        let mut keys = self
+            .mutable_paths
+            .iter()
+            .filter(|key| key.may_match(renames))
+            .peekable();
+        // Spelling only prunes requests. Both standard identities still need proof.
+        let possible = self.collection.may_match(renames) && keys.peek().is_some();
+        possible
+            .then(|| std::iter::once(self.collection.question()).chain(keys.map(Path::question)))
+            .into_iter()
+            .flatten()
     }
 
     #[must_use]

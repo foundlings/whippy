@@ -20,12 +20,12 @@ pub(crate) struct Sites {
 }
 
 impl Sites {
-    pub(crate) fn observe(&mut self, node: &SyntaxNode) {
+    pub(crate) fn observe(&mut self, node: &SyntaxNode, values: &mut unit_arg::LiteralResults) {
         self.comparisons.extend(unit_cmp::Site::lower(node));
         self.hashes.extend(unit_hash::Site::lower(node));
         self.ord_returns
             .extend(unit_return_expecting_ord::Site::lower(node));
-        self.arguments.extend(unit_arg::Site::lower(node));
+        self.arguments.extend(unit_arg::Site::lower(node, values));
         self.bindings.extend(let_unit_value::Site::lower(node));
         self.option_maps
             .extend(option_map_unit_fn::Site::lower(node));

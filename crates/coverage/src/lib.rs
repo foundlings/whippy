@@ -73,7 +73,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "non_snake_case",
         status: Status::Partial {
-            gap: "Written function, method, module, field and identifier binding names. Lifetime parameters, foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
+            gap: "Written function, method, module, field and resolved identifier binding names. Lifetime parameters, foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
         },
     },
     Lint {
@@ -805,7 +805,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::for_kv_map",
         status: Status::Partial {
-            gap: "Direct two-binding loops over borrowed standard HashMap or BTreeMap values, including iter() and iter_mut(), when one binding is unused. Complex patterns, other iteration shapes, generated loops and fixes are unchecked",
+            gap: "Direct two-binding loops over borrowed standard HashMap or BTreeMap values, including iter() and iter_mut(), with a wildcard or unused underscore binding. Written macro arguments count as uses. Shadowing, further macro expansion, complex patterns, other iteration shapes, generated loops and fixes are unchecked",
         },
     },
     Lint {
@@ -1339,7 +1339,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_retain",
         status: Status::Partial {
-            gap: "Written self-assignments whose right side contains a direct `filter()` and `collect()` chain. Resolved collection type, map tuple patterns, iterator adapters, MSRV, aliasing and fixes are unchecked",
+            gap: "Direct filter and collect self-assignments on resolved standard collections, including copied or cloned borrowed iterators and owned character filters. Checks written MSRV. Other adapters, complex places, method identity, configured MSRV and fixes are unchecked",
         },
     },
     Lint {

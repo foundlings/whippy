@@ -102,3 +102,43 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+# Bare patterns can resolve to unit variants and constants.
+PATTERN_NAMES = r'''#![allow(dead_code)]
+#![warn(non_snake_case)]
+mod flags { pub const STOP: u8 = 4; }
+enum Mode { Ready, Pending(u8) }
+fn inspect(mode: Mode, choice: Option<u8>, number: u8) {
+    use flags::STOP;
+    use Mode::Ready;
+    match mode { Ready => (), Mode::Pending(Payload) => { let _ = Payload; } }
+    match choice { None => (), Some(SomeValue) => { let _ = SomeValue; } }
+    match number { STOP => (), LastValue => { let _ = LastValue; } }
+}
+fn local(Ready: u8) { let STOP = Ready; let _ = STOP; }
+fn main() {}
+'''
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    folder = Path(directory).resolve()
+    root = package(folder)
+    names = ["non_snake_case"]
+    sample = PATTERN_NAMES
+    expected = driver(folder, sample, names)
+    require("positive lines for pattern_names", [8, 9, 10, 12, 12],
+            sorted(site.line for site in locations(expected).elements()))
+    rustc = subprocess.run(
+        ["rustc", "--edition=2024", "--emit=metadata", "--error-format=json",
+         "--out-dir", folder, folder / "main.rs"],
+        capture_output=True, timeout=180, check=True)
+    observed = Counter()
+    for message in map(json.loads, rustc.stderr.splitlines()):
+        if message["code"] and message["code"]["code"] in names:
+            span, = [span for span in message["spans"] if span["is_primary"]]
+            observed[Finding(names[0], "main.rs", span["line_start"],
+                             span["column_start"], message["level"])] += 1
+    require("rustc binding sites", locations(expected), observed)
+    for profile in (False, True):
+        check(root, sample, names, expected, clippy=profile)
+    print("pattern_names matched in both profiles")

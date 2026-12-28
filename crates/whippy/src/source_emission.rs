@@ -1215,6 +1215,11 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.snake_bindings
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.single_bindings
                     .iter()
                     .filter_map(|site| site.check(facts)),

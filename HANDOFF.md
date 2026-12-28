@@ -7,10 +7,19 @@
 The 20 deliveries for issues #220 through #239 add 133 Clippy and 19
 built-in checks. Keep all 498 registered checks partial. Run
 `python3 scripts/compare-ui.py` with and without `--compat clippy` to check
-the 5,441 native and 5,450 compatible matches. The [ordinary scan](docs/clippy-scan.md)
-matched 5,458 of 10,438 indexed sites with no extras or level differences.
+the 5,469 native and 5,478 compatible matches. The [ordinary scan](docs/clippy-scan.md)
+matched 5,486 of 10,438 indexed sites with no extras or level differences.
 [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251) covers
 the two unobserved expectations in one experimental syntax input.
+
+The [query controls](https://github.com/foundlings/whippy/issues/293) and
+[unit argument controls](https://github.com/foundlings/whippy/issues/294)
+limit unnecessary worker requests. Run `python3 scripts/check-key-demand.py`
+and `python3 scripts/check-unit-demand.py` before adjusting those filters.
+Issues #295 through #298 cover retain chains, map iteration and bare
+pattern names. The [measurements](docs/measurements.md#checking-the-expanded-rules)
+include the added UI locations. Issues #273 through #292 are a separate
+batch in review. Keep them out of the verified totals until checked.
 
 [Qew 04715cpfj](https://github.com/foundlings/whippy/issues/250) checks
 all 29 built-in names in `python3 scripts/compare-live.py`. Keep the

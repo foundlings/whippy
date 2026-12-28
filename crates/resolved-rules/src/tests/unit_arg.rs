@@ -8,10 +8,11 @@ fn call_arguments_need_unit_evidence() -> Result<(), &'static str> {
         Edition::Edition2024,
     )
     .tree();
+    let mut values = super::LiteralResults::default();
     let sites: Vec<_> = tree
         .syntax()
         .descendants()
-        .flat_map(|node| super::Site::lower(&node))
+        .flat_map(|node| super::Site::lower(&node, &mut values))
         .collect();
     let [site] = sites.as_slice() else {
         return Err("expected the non-path block argument");

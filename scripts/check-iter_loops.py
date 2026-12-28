@@ -146,3 +146,64 @@ fn main() {}
         (site.lint, site.line, site.column, site.level): count for site, count in found.items()
     }), baseline)
     print("all nine iterator controls matched through edited and reversed scans")
+
+
+
+# Only the filter feeding collect can justify a retain rewrite.
+FILTER_CHAIN = r'''#![allow(dead_code, unused_assignments)]
+#![warn(clippy::manual_retain)]
+fn inspect(mut data: Vec<u8>, other: Vec<u8>) {
+    data = data.into_iter().filter(|x| *x != 0).collect();
+    data = data . into_iter () . filter (|x| *x != 0) . collect ();
+    data = other.into_iter().filter(|x| *x != 0).collect();
+    data = data.into_iter().flat_map(|x| (0..x).filter(|y| *y > 0)).collect();
+    data = data.into_iter().filter(|x| *x != 0).map(|x| x + 1).collect();
+}
+struct Lookalike;
+impl Lookalike {
+    fn into_iter(self) -> Self { self }
+    fn filter(self, _: fn(u8) -> bool) -> Self { self }
+    fn collect(self) -> Self { self }
+}
+fn custom(mut data: Lookalike) {
+    data = data.into_iter().filter(|x| x > 0).collect();
+}
+fn borrowed(mut data: Vec<u8>, other: Vec<u8>, mut text: String) {
+    data = data.iter().filter(|&x| *x != 1).copied().collect();
+    data = data.iter().filter(|&&x| x != 2).cloned().collect();
+    text = text.chars().filter(|&ch| ch != ' ').to_owned().collect();
+    data = data.iter().filter(|x| **x != 3).cloned().collect();
+    data = other.iter().filter(|&x| *x != 4).copied().collect();
+    data = data.iter().filter(|&x| *x != 5).copied().collect::<Vec<u8>>();
+    text = text.chars().filter(|ch| *ch != '-').to_owned().collect();
+}
+#[clippy::msrv = "1.25"]
+fn old(mut text: String) {
+    text = text.chars().filter(|&ch| ch != ' ').to_owned().collect();
+}
+impl Lookalike {
+    fn iter(self) -> MockIterator { MockIterator }
+}
+struct MockIterator;
+impl MockIterator {
+    fn filter(self, _: fn(&u8) -> bool) -> Lookalike { Lookalike }
+}
+impl Lookalike {
+    fn copied(self) -> Self { self }
+}
+fn also_custom(mut data: Lookalike) {
+    data = data.iter().filter(|&x| x > 0).copied().collect();
+}
+fn main() {}
+'''
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    folder = Path(directory).resolve()
+    root = package(folder)
+    names = ["clippy::manual_retain"]
+    sample = FILTER_CHAIN
+    expected = driver(folder, sample, names)
+    require("positive lines for filter_chain", [4, 5, 20, 21, 22],
+            sorted(site.line for site in locations(expected).elements()))
+    for profile in (False, True):
+        check(root, sample, names, expected, clippy=profile)
+    print("filter_chain matched in both profiles")

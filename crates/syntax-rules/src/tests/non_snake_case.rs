@@ -9,7 +9,7 @@ fn checks_written_names_and_keeps_conventional_names_quiet() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| super::check(&node))
+        .filter_map(|node| super::lower(&node))
         .count();
     assert_eq!(found, 4);
 }

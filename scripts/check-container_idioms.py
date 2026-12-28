@@ -148,3 +148,33 @@ fn main() {
     ]
     edits(root, *reports)
     print("nine collection checks matched original controls and served edit reversal")
+
+
+
+# Map components may be consumed exclusively through a macro.
+MAP_USES = r'''#![allow(dead_code, unused_variables)]
+#![warn(clippy::for_kv_map)]
+use std::collections::BTreeMap;
+fn inspect(map: &BTreeMap<u8, u8>, pairs: &[(u8, u8)]) {
+    for (_, value) in map { let _ = value; }
+    for (key, _value) in map { let _ = key; }
+    for (_key, value) in map { let _ = value; }
+    for (key, value) in map { println!("{}", key); let _ = value; }
+    for (_key, value) in map { println!("{}", _key); let _ = value; }
+    for (key, _value) in map { println!("{_value}"); let _ = key; }
+    for (key, value) in map { let _ = key; }
+    for (key, _) in pairs { let _ = key; }
+}
+fn main() {}
+'''
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    folder = Path(directory).resolve()
+    root = package(folder)
+    names = ["clippy::for_kv_map"]
+    sample = MAP_USES
+    expected = driver(folder, sample, names)
+    require("positive lines for map_uses", [5, 6, 7],
+            sorted(site.line for site in locations(expected).elements()))
+    for profile in (False, True):
+        check(root, sample, names, expected, clippy=profile)
+    print("map_uses matched in both profiles")

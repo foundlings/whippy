@@ -74,6 +74,7 @@ nice -n 15 python3 scripts/check-decision-guards.py
 nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-api_types.py
+nice -n 15 python3 scripts/check-key-demand.py
 nice -n 15 python3 scripts/check-closure_values.py
 nice -n 15 python3 scripts/check-container_idioms.py
 nice -n 15 python3 scripts/check-operation-guards.py
@@ -95,6 +96,7 @@ nice -n 15 python3 scripts/check-text_patterns.py
 nice -n 15 python3 scripts/check-slice-chains.py
 nice -n 15 python3 scripts/check-transmute_refs.py
 nice -n 15 python3 scripts/check-unit_calls.py
+nice -n 15 python3 scripts/check-unit-demand.py
 nice -n 15 python3 scripts/check-assignments.py
 nice -n 15 python3 scripts/check-complexity.py
 nice -n 15 python3 scripts/check-control_flow.py
