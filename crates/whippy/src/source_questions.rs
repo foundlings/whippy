@@ -13,6 +13,8 @@ impl<'a> Active<'a> {
         if matches!(self.checked, Checked::Whole) {
             let file = &self.source.facts;
             asks.extend(file.unit_calls.asks(self, every));
+            asks.extend(file.field_sites.iter().flat_map(whippy_resolved_rules::disallowed_fields::Site::questions));
+            asks.extend(file.await_sites.iter().flat_map(whippy_resolved_rules::await_holding_invalid_type::Site::questions));
             file.doc_contracts.asks(self, every, &mut asks);
             asks.extend(
                 file.method_sites

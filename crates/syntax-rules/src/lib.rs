@@ -44,6 +44,7 @@ pub mod non_shorthand_field_patterns;
 pub mod too_many_arguments;
 pub mod too_many_lines;
 pub mod cognitive_complexity;
+pub mod excessive_nesting;
 pub mod type_complexity;
 pub mod suspicious_assignment_formatting;
 pub mod suspicious_unary_op_formatting;

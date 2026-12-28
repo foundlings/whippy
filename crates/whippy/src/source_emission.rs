@@ -43,6 +43,35 @@ pub(crate) fn append<'a>(
                 }
             }
         }
+        if let Checked::Whole = item.checked
+            && let Ok(path) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(path)
+        {
+            let settings = item.package.added.as_deref().unwrap_or(&item.package.settings);
+            for site in &file.field_sites {
+                if let Some(candidate) = site.check(facts, item.package.settings.as_ref())
+                    && item.includes(candidate.range)
+                {
+                    emit(root, item, &candidate, Site::Source(None), diagnostics, &mut emitted);
+                }
+            }
+            for site in &file.await_sites {
+                if let Some(candidate) = site.check(facts, item.package.settings.as_ref())
+                    && item.includes(candidate.range)
+                {
+                    emit(root, item, &candidate, Site::Source(None), diagnostics, &mut emitted);
+                }
+            }
+            let mut seen = std::collections::HashSet::new();
+            for reference in &file.references {
+                if let Some(candidate) = whippy_resolved_rules::missing_enforced_import_renames::check(
+                    reference, facts, settings,
+                ) && item.includes(candidate.range) && seen.insert(candidate.range)
+                {
+                    emit(root, item, &candidate, Site::Source(None), diagnostics, &mut emitted);
+                }
+            }
+        }
         let restrictions = match &item.checked {
             Checked::Whole => Some(item.package.settings.as_ref()),
             Checked::Affected(_) => item.package.added.as_deref(),
@@ -186,6 +215,9 @@ pub(crate) fn append<'a>(
                 );
             }
         }
+        semantic.extend(file.nesting_sites.iter().filter_map(|site| {
+            site.check(item.package.settings.excessive_nesting_threshold)
+        }));
         let type_complexity = file.complexity.type_candidates(&item.package.settings);
         let mut semantic = resolved_candidates(root, item, observations, &type_complexity);
         semantic.extend(type_complexity);

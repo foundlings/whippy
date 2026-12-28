@@ -539,6 +539,30 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_enforced_import_renames",
+        status: Status::Partial {
+            gap: "Direct resolved single imports configured with an exact path and required alias. Nested import shapes, glob imports, macro expansions and changed configuration replay remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::excessive_nesting",
+        status: Status::Partial {
+            gap: "Written block expressions whose block-ancestor depth exceeds the configured nonzero literal threshold. Inline item nesting, non-inline module resets and macro provenance are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::disallowed_fields",
+        status: Status::Partial {
+            gap: "Direct field accesses whose worker-proven ADT path and written field name match an exact configured path. Record patterns, aliases, generated expressions and unresolved types are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_invalid_type",
+        status: Status::Partial {
+            gap: "A directly bound configured ADT type in an async function is checked only when a named post-await use proves liveness. Destructor-only liveness, coroutine layout, multi-await paths and macros remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::disallowed_types",
         status: Status::Partial {
             gap: "Paths and imports in the source. Uses inside macro arguments and definitions and renames made in another file are missed. Changed mode compares configured paths at package scope only",

@@ -25,6 +25,10 @@ pub struct Settings {
     pub disallowed_methods: Vec<Restriction>,
     pub disallowed_macros: Vec<Restriction>,
     pub disallowed_types: Vec<Restriction>,
+    pub disallowed_fields: Vec<Restriction>,
+    pub await_holding_invalid_types: Vec<Restriction>,
+    pub enforced_import_renames: Vec<EnforcedImportRename>,
+    pub excessive_nesting_threshold: u64,
     #[serde(flatten)]
     pub unhandled: BTreeMap<String, toml::Value>,
 }
@@ -52,9 +56,20 @@ impl Default for Settings {
             disallowed_methods: Vec::new(),
             disallowed_macros: Vec::new(),
             disallowed_types: Vec::new(),
+            disallowed_fields: Vec::new(),
+            await_holding_invalid_types: Vec::new(),
+            enforced_import_renames: Vec::new(),
+            excessive_nesting_threshold: 0,
             unhandled: BTreeMap::new(),
         }
     }
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct EnforcedImportRename {
+    pub path: String,
+    pub rename: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -117,6 +132,16 @@ impl Settings {
         Self {
             disallowed_methods: added(&self.disallowed_methods, &base.disallowed_methods),
             disallowed_types: added(&self.disallowed_types, &base.disallowed_types),
+            disallowed_fields: added(&self.disallowed_fields, &base.disallowed_fields),
+            await_holding_invalid_types: added(&self.await_holding_invalid_types, &base.await_holding_invalid_types),
+            enforced_import_renames: self.enforced_import_renames.iter()
+                .filter(|entry| !base.enforced_import_renames.contains(entry))
+                .cloned().collect(),
+            excessive_nesting_threshold: if self.excessive_nesting_threshold != base.excessive_nesting_threshold {
+                self.excessive_nesting_threshold
+            } else {
+                0
+            },
             disallowed_macros: added(&self.disallowed_macros, &base.disallowed_macros),
             ..Self::default()
         }
