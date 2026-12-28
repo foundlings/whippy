@@ -30,6 +30,7 @@ pub struct File {
     pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
+    pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
@@ -79,6 +80,7 @@ impl Extract for File {
         let mut borrows = Vec::new();
         let mut numeric_fallbacks = Vec::new();
         let mut map_fallbacks = Vec::new();
+        let mut extractions = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut by_value = Vec::new();
         let mut object_lifetimes = Vec::new();
@@ -122,6 +124,14 @@ impl Extract for File {
                             }
                         }));
                         requests.extend(whippy_method_rules::Request::lower(node));
+                        if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                            extractions.extend(whippy_resolved_rules::unnecessary_literal_unwrap::lower(&call));
+                            extractions.extend(whippy_resolved_rules::panicking_unwrap::lower(&call));
+                            extractions.extend(whippy_resolved_rules::option_env_unwrap::lower(&call));
+                            extractions.extend(whippy_resolved_rules::ok_expect::lower(&call));
+                            extractions.extend(whippy_resolved_rules::err_expect::lower(&call));
+                            extractions.extend(whippy_resolved_rules::unwrap_or_default::lower(&call));
+                        }
                     }
                 })
                 .inspect(|node| {
@@ -256,6 +266,7 @@ impl Extract for File {
             borrows,
             numeric_fallbacks,
             map_fallbacks,
+            extractions,
             identity_conversions,
             by_value,
             object_lifetimes,

@@ -101,6 +101,11 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    LiteralExtraction,
+    PanickingExtraction,
+    BuiltinOptionEnv,
+    DebugDiscardedVariant,
+    StandardDefaultFallback,
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.

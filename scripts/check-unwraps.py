@@ -140,12 +140,13 @@ with TemporaryDirectory() as directory:
                                     "input.unwrap();")
     changed_source = changed_source.replace("opt.is_none() {\n        let _ = opt.unwrap(); // panicking_unwrap error",
                                             "opt.is_some() {\n        let _ = opt.unwrap();")
+    clean = []
     for source in (SOURCE, changed_source):
         expected = driver(directory, source, names)
         actual = Counter((s.lint, s.line, s.column, s.level) for s in locations(expected).elements())
         assert actual == oracle(source), {"missing": oracle(source) - actual,
                                           "extra": actual - oracle(source)}
-        for profile in (False, True):
-            check(root, source, names, expected, clippy=profile)
-    edits(root, SOURCE, changed_source)
+        clean.append((source, check(root, source, names, expected)))
+        check(root, source, names, expected, clippy=True)
+    edits(root, *clean)
     print(f"{sum(original.values())} original primary sites across {len(names)} lint checks")

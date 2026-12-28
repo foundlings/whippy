@@ -1,0 +1,189 @@
+use crate::extraction::{self, Container, Sema};
+use ra_ap_hir::Local;
+use ra_ap_syntax::{
+    AstNode, SourceFile, SyntaxKind, SyntaxNode,
+    ast::{self, BinaryOp, ElseBranch, LogicOp, UnaryOp},
+};
+use whippy_evidence::{Answer, Reason, Span};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Value,
+    Error,
+}
+
+fn receiver<'db>(
+    sema: &Sema<'db>,
+    owner: Container,
+    call: &ast::MethodCallExpr,
+) -> Option<Local<'db>> {
+    let receiver = extraction::ungroup(call.receiver()?)?;
+    let expr = if let ast::Expr::MethodCallExpr(adapter) = receiver {
+        if !matches!(adapter.name_ref()?.text(), "as_ref" | "as_mut")
+            || extraction::container(sema, &adapter)? != owner
+        {
+            return None;
+        }
+        adapter.receiver()?
+    } else {
+        receiver
+    };
+    extraction::local(sema, expr)
+}
+
+fn test_side<'db>(
+    sema: &Sema<'db>,
+    test: &ast::MethodCallExpr,
+    local: Local<'db>,
+    owner: Container,
+    taken: bool,
+) -> Option<Side> {
+    if extraction::local(sema, test.receiver()?)? != local
+        || extraction::container(sema, test)? != owner
+    {
+        return None;
+    }
+    match (owner, test.name_ref()?.text(), taken) {
+        (Container::Option, "is_some", true)
+        | (Container::Option, "is_none", false)
+        | (Container::Result, "is_ok", true)
+        | (Container::Result, "is_err", false) => Some(Side::Value),
+        (Container::Option, "is_none", true)
+        | (Container::Option, "is_some", false)
+        | (Container::Result, "is_err", true)
+        | (Container::Result, "is_ok", false) => Some(Side::Error),
+        _ => None,
+    }
+}
+
+fn condition<'db>(
+    sema: &Sema<'db>,
+    condition: ast::Expr,
+    local: Local<'db>,
+    owner: Container,
+    taken: bool,
+) -> Option<Side> {
+    if !untouched(sema, condition.syntax(), local, owner) {
+        return None;
+    }
+    let mut required = vec![(condition, taken)];
+    let mut side = None;
+    while let Some((expr, taken)) = required.pop() {
+        let expr = extraction::ungroup(expr)?;
+        if let ast::Expr::PrefixExpr(prefix) = &expr
+            && prefix.op_kind() == Some(UnaryOp::Not)
+        {
+            required.push((prefix.expr()?, !taken));
+        } else if let ast::Expr::BinExpr(binary) = &expr
+            && matches!(
+                (binary.op_kind(), taken),
+                (Some(BinaryOp::LogicOp(LogicOp::And)), true)
+                    | (Some(BinaryOp::LogicOp(LogicOp::Or)), false)
+            )
+        {
+            required.push((binary.rhs()?, taken));
+            required.push((binary.lhs()?, taken));
+        } else if let ast::Expr::MethodCallExpr(test) = expr
+            && let Some(found) = test_side(sema, &test, local, owner, taken)
+        {
+            if side.is_some_and(|previous| previous != found) {
+                return None;
+            }
+            side = Some(found);
+        }
+    }
+    side
+}
+
+fn untouched<'db>(
+    sema: &Sema<'db>,
+    branch: &SyntaxNode,
+    local: Local<'db>,
+    owner: Container,
+) -> bool {
+    if !local.is_mut(sema.db) {
+        return true;
+    }
+    // Any macro may use the binding even if its invocation does not name it.
+    if branch
+        .descendants()
+        .any(|node| ast::MacroCall::can_cast(node.kind()))
+    {
+        return false;
+    }
+    branch
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+        .all(|path| {
+            let syntax = path.syntax().clone();
+            if extraction::local(sema, path.into()) != Some(local) {
+                return true;
+            }
+            let call = syntax
+                .ancestors()
+                .skip(1)
+                .find(|node| !ast::ParenExpr::can_cast(node.kind()))
+                .and_then(ast::MethodCallExpr::cast);
+            call.is_some_and(|method| {
+                method.name_ref().is_some_and(|name| {
+                    matches!(
+                        name.text(),
+                        "unwrap"
+                            | "unwrap_err"
+                            | "expect"
+                            | "as_ref"
+                            | "as_mut"
+                            | "is_ok"
+                            | "is_err"
+                            | "is_some"
+                            | "is_none"
+                    )
+                }) && extraction::container(sema, &method) == Some(owner)
+            })
+        })
+}
+
+fn check(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
+    let name = call.name_ref()?;
+    let selected = match name.text() {
+        "unwrap" | "expect" => Side::Value,
+        "unwrap_err" => Side::Error,
+        _ => return None,
+    };
+    let owner = extraction::container(sema, call)?;
+    let local = receiver(sema, owner, call)?;
+    if extraction::typed_container(sema, &local.ty(sema.db))? != owner {
+        return None;
+    }
+    let range = call.syntax().text_range();
+    for ancestor in call.syntax().ancestors().skip(1) {
+        if matches!(ancestor.kind(), SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN) {
+            break;
+        }
+        let Some(if_expr) = ast::IfExpr::cast(ancestor) else {
+            continue;
+        };
+        let Some(then) = if_expr.then_branch() else {
+            continue;
+        };
+        let (branch, taken) = if then.syntax().text_range().contains_range(range) {
+            (then, true)
+        } else if let Some(ElseBranch::Block(other)) = if_expr.else_branch()
+            && other.syntax().text_range().contains_range(range)
+        {
+            (other, false)
+        } else {
+            continue;
+        };
+        if let Some(side) = condition(sema, if_expr.condition()?, local, owner, taken) {
+            return Some(side != selected && untouched(sema, branch.syntax(), local, owner));
+        }
+    }
+    Some(false)
+}
+
+pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    Ok(Answer::Holds(
+        check(sema, &extraction::call(source, span)?) == Some(true),
+    ))
+}

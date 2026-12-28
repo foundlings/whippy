@@ -61,6 +61,11 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NumericFallback
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
+                        | Want::LiteralExtraction
+                        | Want::PanickingExtraction
+                        | Want::BuiltinOptionEnv
+                        | Want::DebugDiscardedVariant
+                        | Want::StandardDefaultFallback
                         | Want::IdentityConversion
                         | Want::IteratorIdentity
                         | Want::Indexing

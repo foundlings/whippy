@@ -393,6 +393,12 @@ impl<'a> Active<'a> {
             .chain(borrows)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
+            .chain(
+                file.extractions
+                    .iter()
+                    .filter(|site| self.enabled(site.range, site.lint))
+                    .map(whippy_resolved_rules::extraction::Site::question),
+            )
             .chain(identity_conversions)
             .chain(invocations)
             .chain(

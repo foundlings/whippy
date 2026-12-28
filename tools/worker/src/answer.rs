@@ -112,6 +112,11 @@ pub fn answer(
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
+        Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
+        Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
+        Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
+        Want::StandardDefaultFallback => crate::default_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
         Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),
         Want::MustUseCandidate => crate::candidate::must_use_candidate(

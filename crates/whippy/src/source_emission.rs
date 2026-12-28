@@ -788,6 +788,7 @@ fn resolved_candidates(
                 .iter()
                 .flat_map(|site| site.check(facts, item.profile.numeric_closures())),
         )
+        .chain(file.extractions.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.map_fallbacks
                 .iter()

@@ -329,6 +329,42 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::err_expect",
+        status: Status::Partial {
+            gap: "Written Result::err().expect() chains when the success type implements Debug, respecting function-level MSRV. Generated and qualified calls, workspace MSRV and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ok_expect",
+        status: Status::Partial {
+            gap: "Written Result::ok().expect() chains when the error type implements Debug. Generated and qualified calls and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_env_unwrap",
+        status: Status::Partial {
+            gap: "Written unwrap and expect calls on a direct, unqualified standard option_env invocation. Generated and qualified calls, aliases, stored values and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::panicking_unwrap",
+        status: Status::Partial {
+            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including implied conjunctions, disjunctions, negation and standard reference adapters. Other conditions, generated calls, ambiguous mutations and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_literal_unwrap",
+        status: Status::Partial {
+            gap: "Written Option and Result extraction from standard variants, including simple immutable local initializers. Generated and qualified calls, indirection and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unwrap_or_default",
+        status: Status::Partial {
+            gap: "Written Option and Result calls with proven default fallbacks, including selected Vec and String forms. Entry APIs, other constructors, generated and qualified calls, workspace MSRV and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unwrap_used",
         status: Status::Partial {
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
