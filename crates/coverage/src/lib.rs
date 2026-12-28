@@ -2981,6 +2981,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::zero_repeat_side_effects",
+        status: Status::Partial {
+            gap: "Written array repeats with a literal zero and a nested call, method call, macro or try expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::zero_divided_by_zero",
         status: Status::Partial {
             gap: "Written f32 and f64 zero literal divisions, including parentheses. Inferred rounding of nonzero spellings, compound constants, expansions and fixes are unchecked",

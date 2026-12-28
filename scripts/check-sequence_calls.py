@@ -18,13 +18,13 @@ SOURCE = r'''#![allow(dead_code)]
 clippy::manual_slice_size_calculation, clippy::zero_repeat_side_effects,
 clippy::same_item_push, clippy::manual_repeat_n, clippy::default_instead_of_iter_empty)]
 fn chunks(bytes: &[u8]) { let _ = bytes.chunks_exact(2); }
-fn zipped<T>(slice: &[T]) { for _ in (0..slice.len()).zip(slice) {} }
+fn zipped<T>(slice: &[T]) { for _ in slice.iter().zip(0..slice.len()) {} }
 fn size<T>(slice: &[T]) -> usize { slice.len() * std::mem::size_of::<T>() }
 fn repeat() { let _ = [side_effect(); 0]; }
 fn side_effect() -> u8 { 1 }
 fn pushes() { let mut v = Vec::new(); for _ in 0..3 { v.push(7); } }
 fn repeated() -> Vec<u8> { std::iter::repeat(1).take(3).collect() }
-fn empty() -> std::vec::IntoIter<u8> { Default::default() }
+fn empty() -> std::iter::Empty<u8> { std::iter::Empty::default() }
 fn quiet<T>(slice: &[T]) { let _ = slice.len(); }
 fn main() {}
 '''
@@ -44,3 +44,6 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     original = check(root, SOURCE, NAMES, expected_driver)
     changed = check(root, CLEAN, NAMES, clean_driver)
     edits(root, (SOURCE, original), (CLEAN, changed))
+    clippy_original = check(root, SOURCE, NAMES, expected_driver, clippy=True)
+    clippy_changed = check(root, CLEAN, NAMES, clean_driver, clippy=True)
+    edits(root, (SOURCE, clippy_original), (CLEAN, clippy_changed), clippy=True)

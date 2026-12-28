@@ -143,6 +143,7 @@ pub mod manual_clear;
 pub mod manual_slice_fill;
 pub mod redundant_slicing;
 pub mod single_range_in_vec_init;
+pub mod zero_repeat_side_effects;
 pub mod vec_init_then_push;
 pub mod reserve_after_initialization;
 pub mod vec_resize_to_zero;

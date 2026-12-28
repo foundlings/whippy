@@ -26,6 +26,7 @@ pub enum Site {
     SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
     RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
     SingleRange(whippy_resolved_rules::single_range_in_vec_init::Site),
+    ZeroRepeat(whippy_resolved_rules::zero_repeat_side_effects::Site),
 }
 
 impl Site {
@@ -103,6 +104,10 @@ impl Site {
                 whippy_resolved_rules::single_range_in_vec_init::Site::lower(node)
                     .map(Self::SingleRange),
             );
+            sites.extend(
+                whippy_resolved_rules::zero_repeat_side_effects::Site::lower(node)
+                    .map(Self::ZeroRepeat),
+            );
         } else if ast::MacroCall::can_cast(node.kind()) {
             sites.extend(assert_is_empty::Site::lower(node).map(Self::Assertion));
             sites.extend(
@@ -150,6 +155,10 @@ impl Site {
                 site.range,
                 &whippy_resolved_rules::single_range_in_vec_init::LINT,
             ),
+            Self::ZeroRepeat(site) => (
+                site.range,
+                &whippy_resolved_rules::zero_repeat_side_effects::LINT,
+            ),
         }
     }
 
@@ -172,6 +181,7 @@ impl Site {
             Self::SliceFill(_) => {},
             Self::RedundantSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
+            Self::ZeroRepeat(_) => {},
         }
     }
 
@@ -194,6 +204,7 @@ impl Site {
             Self::SliceFill(site) => Some(site.candidate()),
             Self::RedundantSlice(site) => site.check(facts),
             Self::SingleRange(site) => site.check(facts),
+            Self::ZeroRepeat(site) => Some(site.candidate()),
         }
     }
 }
