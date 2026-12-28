@@ -17,6 +17,48 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::redundant_at_rest_pattern",
+        status: Status::Partial {
+            gap: "Written slice patterns containing one binding over a rest. Expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unneeded_field_pattern",
+        status: Status::Partial {
+            gap: "Written record fields with a direct wildcard, including an existing rest. Parenthesized wildcards, conditional fields, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unneeded_struct_pattern",
+        status: Status::Partial {
+            gap: "Written empty brace or rest-only patterns on resolved unit enum variants. Unresolved and generated patterns and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_ref_pats",
+        status: Status::Partial {
+            gap: "Written matches with at least two explicit reference patterns and only wildcard fallback arms. Conditional arms, unresolved subject types, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_single_binding",
+        status: Status::Partial {
+            gap: "One unguarded written arm with a wildcard, unit, simple binding, tuple or record pattern. Conditional arms, more complex nested patterns, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::infallible_destructuring_match",
+        status: Status::Partial {
+            gap: "Simple let initializers returning their sole tuple-constructor binding from a resolved tuple struct or single-variant enum, including rest and reference binding modifiers. Uninhabited alternatives, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::match_bool",
+        status: Status::Partial {
+            gap: "Two written literal or wildcard arms on a known boolean subject, including guards. Conditional arms, unresolved types, generated matches and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

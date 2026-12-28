@@ -377,6 +377,36 @@ impl<'a> Active<'a> {
                     })
                     .flat_map(whippy_syntax_rules::match_overlapping_arm::Intervals::asks),
             )
+            .chain(
+                file.unit_patterns
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::unneeded_struct_pattern::LINT))
+                    .map(whippy_syntax_rules::unneeded_struct_pattern::BracedVariant::question),
+            )
+            .chain(
+                file.reference_matches
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_ref_pats::LINT))
+                    .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
+            )
+            .chain(
+                file.single_bindings
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_single_binding::LINT))
+                    .filter_map(whippy_syntax_rules::match_single_binding::SingleBinding::question),
+            )
+            .chain(
+                file.destructuring_matches
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::infallible_destructuring_match::LINT))
+                    .map(whippy_syntax_rules::infallible_destructuring_match::Destructuring::question),
+            )
+            .chain(
+                file.boolean_matches
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_bool::LINT))
+                    .filter_map(whippy_syntax_rules::match_bool::BooleanMatch::question),
+            )
             .chain(wildcards)
             .chain(
                 file.records

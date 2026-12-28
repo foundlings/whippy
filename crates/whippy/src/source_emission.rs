@@ -756,6 +756,31 @@ fn resolved_candidates(
                 .iter()
                 .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
         )
+        .chain(
+            file.unit_patterns
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.reference_matches
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.single_bindings
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.destructuring_matches
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.boolean_matches
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.masks

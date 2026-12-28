@@ -128,6 +128,14 @@ pub enum Want {
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
     SamePrimitiveOperands,
+    /// Whether an expression has the primitive boolean type before adjustments.
+    Boolean,
+    /// Whether the braced pattern names an accessible unit enum variant.
+    UnitVariantPattern,
+    /// Whether the tuple-style constructor may be used in an irrefutable binding.
+    InfallibleTuplePattern,
+    /// Whether the written pattern binds or discards each component without tests.
+    IrrefutableBindingPattern,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

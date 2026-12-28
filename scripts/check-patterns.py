@@ -102,7 +102,9 @@ def verify(directory):
     require("edited driver pattern controls", pinned, locations(changed))
     check(root, SOURCE, LINTS, expected, clippy=True)
     check(root, CHANGED, LINTS, changed, clippy=True)
-    edits(root, SOURCE, CHANGED)
+    cold = check(root, SOURCE, LINTS, expected)
+    fresh = check(root, CHANGED, LINTS, changed)
+    edits(root, (SOURCE, cold), (CHANGED, fresh))
     print(f"{len(NAMES)} pattern rules, {locations(expected).total()} original findings, "
           f"{locations(changed).total()} edited findings, complete served reversal")
 

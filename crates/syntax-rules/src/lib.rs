@@ -25,6 +25,14 @@ fn item_span(node: &SyntaxNode) -> Option<TextRange> {
 pub mod unfulfilled_lint_expectations;
 pub mod unreachable_patterns;
 pub mod match_overlapping_arm;
+pub mod redundant_at_rest_pattern;
+pub mod unneeded_field_pattern;
+pub mod unneeded_struct_pattern;
+pub mod match_ref_pats;
+pub mod match_single_binding;
+mod pattern_sites;
+pub mod infallible_destructuring_match;
+pub mod match_bool;
 pub mod spellings;
 pub mod dead_code;
 pub mod unused_imports;

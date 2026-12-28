@@ -15,6 +15,7 @@ mod cast_operand;
 mod cast_sign;
 mod same_arms;
 mod wildcard;
+mod pattern_shape;
 mod definition;
 mod forwarding;
 mod forwarding_deref;

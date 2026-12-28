@@ -35,6 +35,12 @@ pub struct File {
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
+    pub unit_patterns: Vec<whippy_syntax_rules::unneeded_struct_pattern::BracedVariant>,
+    pub reference_matches: Vec<whippy_syntax_rules::match_ref_pats::ReferenceMatch>,
+    pub single_bindings: Vec<whippy_syntax_rules::match_single_binding::SingleBinding>,
+    pub destructuring_matches:
+        Vec<whippy_syntax_rules::infallible_destructuring_match::Destructuring>,
+    pub boolean_matches: Vec<whippy_syntax_rules::match_bool::BooleanMatch>,
     pub overlaps: Vec<whippy_syntax_rules::match_overlapping_arm::Intervals>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub masks: Vec<whippy_resolved_rules::bit_mask::Comparison>,
@@ -85,6 +91,11 @@ impl Extract for File {
         let mut updates = Vec::new();
         let mut records = Vec::new();
         let mut matches = Vec::new();
+        let mut unit_patterns = Vec::new();
+        let mut reference_matches = Vec::new();
+        let mut single_bindings = Vec::new();
+        let mut destructuring_matches = Vec::new();
+        let mut boolean_matches = Vec::new();
         let mut overlaps = Vec::new();
         let mut masks = Vec::new();
         let mut computing = Vec::new();
@@ -196,6 +207,31 @@ impl Extract for File {
                         }
                     }
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
+                    candidates.extend(whippy_syntax_rules::redundant_at_rest_pattern::check(node));
+                    whippy_syntax_rules::unneeded_field_pattern::check(node, &mut candidates);
+                    unit_patterns.extend(whippy_syntax_rules::unneeded_struct_pattern::BracedVariant::lower(node));
+                    if let Some(site) = whippy_syntax_rules::match_ref_pats::ReferenceMatch::lower(node) {
+                        if site.question().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            reference_matches.push(site);
+                        }
+                    }
+                    if let Some(site) = whippy_syntax_rules::match_single_binding::SingleBinding::lower(node) {
+                        if site.question().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            single_bindings.push(site);
+                        }
+                    }
+                    destructuring_matches.extend(whippy_syntax_rules::infallible_destructuring_match::Destructuring::lower(node));
+                    if let Some(site) = whippy_syntax_rules::match_bool::BooleanMatch::lower(node) {
+                        if site.question().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            boolean_matches.push(site);
+                        }
+                    }
                     if let Some(intervals) = whippy_syntax_rules::match_overlapping_arm::Intervals::lower(node) {
                         if intervals.asks().next().is_none() {
                             candidates.extend(intervals.check(&whippy_evidence::Facts::default()));
@@ -262,6 +298,11 @@ impl Extract for File {
             updates,
             records,
             matches,
+            unit_patterns,
+            reference_matches,
+            single_bindings,
+            destructuring_matches,
+            boolean_matches,
             overlaps,
             masks,
             computing,
