@@ -6,6 +6,16 @@ use ra_ap_syntax::{
 use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
+pub mod file_options;
+pub mod nonsensical_open_options;
+pub mod ineffective_open_options;
+pub mod suspicious_open_options;
+pub mod non_octal_unix_permissions;
+pub mod permissions_set_readonly_false;
+pub mod unused_io_amount;
+pub mod seek_from_current;
+pub mod seek_to_start_instead_of_rewind;
+pub mod unbuffered_bytes;
 pub mod cast_enum_truncation;
 pub mod approx_constant;
 pub mod excessive_precision;

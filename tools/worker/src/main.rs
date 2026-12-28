@@ -18,6 +18,7 @@ mod same_arms;
 mod wildcard;
 mod pattern_shape;
 mod definition;
+mod file_io;
 mod forwarding;
 mod forwarding_deref;
 mod forwarding_regions;

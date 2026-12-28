@@ -66,6 +66,7 @@ pub enum Want {
     Receiver,
     /// What a call or an import resolves to.
     Definition,
+    FileIo(FileIo),
     /// Whether an expression is a compile-time integer.
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
@@ -151,6 +152,17 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+}
+
+/// Type and definition evidence for written standard file and I/O calls.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FileIo {
+    UnixMode,
+    SeekFromCurrent,
+    SeekToStart,
+    UnbufferedBytes,
+    Amount,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

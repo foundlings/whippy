@@ -195,6 +195,7 @@ pub(crate) fn append<'a>(
         if let Ok(relative) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(relative)
         {
+            semantic.extend(file.file_options.iter().filter_map(|site| site.check(facts)));
             semantic.extend(
                 file.character_casts
                     .iter()

@@ -33,7 +33,7 @@ SOURCE = """fn check<R: Read, B: BufRead, S: Seek, W: Write>(
     let _ = OpenOptions::new().mode(612);
     let _ = DirBuilder::new().mode(754);
     let _ = Permissions::from_mode(0x184);
-    permissions.set_mode(712);
+    permissions.set_mode((712));
     permissions.set_mode(0o712);
     permissions.set_mode(0b111_001_010);
     permissions.set_readonly(false);
@@ -83,6 +83,53 @@ fn custom() {
 }
 fn main() {}
 """
+BOUNDARIES = """fn contexts<R: Read + Write>(mut reader: R) {
+    reader.read(&mut [0]).ok();
+    reader.write(b"entry").expect("entry");
+    match reader.read(&mut [0]) {
+        Ok(_) => (),
+        Err(_) => (),
+    };
+    if let Ok(..) = reader.read(&mut [0]) {}
+}
+fn consume<R: Read + Write>(mut reader: R) {
+    match reader.read(&mut [0]) {
+        Ok(value) => { std::hint::black_box(value); }
+        Err(_) => (),
+    }
+    match reader.read(&mut [0]) {
+        Ok(_) => unreachable!(),
+        Err(_) => (),
+    }
+}
+struct LoggingReader;
+impl Read for LoggingReader {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.read_vectored(&mut [io::IoSliceMut::new(buf)])?;
+        Ok(0)
+    }
+}
+fn flags(mut options: OpenOptions) {
+    let _ = OpenOptions::new().read(true).truncate(true).write(false).open("items");
+    let _ = OpenOptions::new().read(false).read(true).open("items");
+    let _ = options.write({ true }).append(true).open("items");
+    options.truncate(false);
+    let _ = options.create(true).open("items");
+}
+#[clippy::msrv = "1.50"]
+fn old_cursor<S: Seek>(s: &mut S) {
+    let _ = s.seek(SeekFrom::Current(0));
+    let _ = s.seek(SeekFrom::Start(0));
+}
+fn current_cursor<S: Seek>(s: &mut S) {
+    use SeekFrom::Current as At;
+    let _ = s.seek(At(0));
+    s.seek(SeekFrom::Start(0));
+    let _ = s.seek(SeekFrom::Start(0));
+    let _ = s.seek(SeekFrom::Current(0i64));
+}
+fn main() {}
+"""
 REPLACEMENTS = (
     (".append(true).truncate(true)", ".append(true).truncate(false)"),
     ("File::options().write(true).append(true)", "File::options().append(true)"),
@@ -90,7 +137,7 @@ REPLACEMENTS = (
     (".mode(612)", ".mode(0o612)"),
     (".mode(754)", ".mode(0o754)"),
     ("from_mode(0x184)", "from_mode(0o604)"),
-    ("set_mode(712)", "set_mode(0o712)"),
+    ("set_mode((712))", "set_mode(0o712)"),
     ("permissions.set_readonly(false)", "permissions.set_readonly(true)"),
     ('writer.write(b"marks")?;', 'writer.write_all(b"marks")?;'),
     ("seekable.seek(SeekFrom::Current(0))?", "seekable.stream_position()?"),
@@ -124,6 +171,9 @@ def main():
         after = compare(directory, root, changed, Counter())
         compare(directory, root, suppressed + original, Counter())
         compare(directory, root, escalated + original, counts)
+        boundary_counts = Counter(dict(zip(NAMES, (2, 1, 0, 0, 0, 4, 1, 1, 0), strict=True)))
+        boundary_counts = +boundary_counts
+        compare(directory, root, IMPORTS + BOUNDARIES, boundary_counts)
         edits(root, (original, before), (changed, after))
         print("Nine file and I/O rules match Clippy on original controls, levels and a served edit reversal.")
 

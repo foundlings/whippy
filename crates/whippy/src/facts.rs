@@ -46,6 +46,7 @@ pub struct File {
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
+    pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
@@ -127,6 +128,7 @@ impl Extract for File {
         let mut map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
         let mut identity_conversions = Vec::new();
+        let mut file_options = Vec::new();
         let mut by_value = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
@@ -304,6 +306,11 @@ impl Extract for File {
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
                     ));
+                    if ast::MethodCallExpr::can_cast(kind) || ast::CallExpr::can_cast(kind) {
+                        whippy_resolved_rules::file_options::lower(node, &mut file_options, |minimum| {
+                            whippy_syntax_rules::msrv::supports_at(node, minimum)
+                        });
+                    }
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
@@ -649,6 +656,7 @@ impl Extract for File {
             map_fallbacks,
             extractions,
             identity_conversions,
+            file_options,
             by_value,
             object_lifetimes,
             updates,

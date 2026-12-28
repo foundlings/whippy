@@ -413,6 +413,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ineffective_open_options",
+        status: Status::Partial {
+            gap: "The standard append and write setters both have to receive a literal true. Proof of standard setters can omit matches on foreign extension chains. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::infallible_destructuring_match",
         status: Status::Partial {
             gap: "Simple let initializers returning their sole tuple-constructor binding from a resolved tuple struct or single-variant enum, including rest and reference binding modifiers. Uninhabited alternatives, expansion and fixes are unchecked",
@@ -749,9 +755,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::non_octal_unix_permissions",
+        status: Status::Partial {
+            gap: "The check exempts octal and binary literals and verifies the Unix extension trait and filesystem type. Aliased constructor names and non-Unix platform APIs are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::nonminimal_bool",
         status: Status::Partial {
             gap: "Written primitive boolean negations, identity operations, selected De Morgan transformations and repeated terms. Methods, calls, overloaded operators, general minimization, generated expressions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::nonsensical_open_options",
+        status: Status::Partial {
+            gap: "Repeated settings and conflicting read, append, and truncate flags are checked on a direct constructor chain. Tokio builders and trait extension chains are outside this check. Generated calls and fixes are unchecked",
         },
     },
     Lint {
@@ -806,6 +824,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::partialeq_ne_impl",
         status: Status::Partial {
             gap: "Written ne overrides using the prelude name without visible shadowing or explicit core or std paths. Imported aliases, cross-file shadowing, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::permissions_set_readonly_false",
+        status: Status::Partial {
+            gap: "The argument must be literal false and the original receiver must be standard Permissions. Macro-generated calls are outside this check. Generated calls and fixes are unchecked",
         },
     },
     Lint {
@@ -947,6 +971,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::seek_from_current",
+        status: Status::Partial {
+            gap: "The check resolves the standard Current constructor and requires an unsuffixed zero. Inherent seek calls on Seek implementors and package MSRV are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::seek_to_start_instead_of_rewind",
+        status: Status::Partial {
+            gap: "The replacement only applies when a direct statement discards the result. Inherent seek calls on Seek implementors, nested discarded values, and package MSRV are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::self_named_module_files",
         status: Status::Partial {
             gap: "Conventional external .rs files with child modules in selected Cargo targets, including test targets. Roots, explicit path override files, inline modules, mod.rs, leaves and generated sources are excluded",
@@ -1013,6 +1049,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_open_options",
+        status: Status::Partial {
+            gap: "Creation is flagged when truncation is unspecified and append is absent or false. Tokio builders and extension chains are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_unary_op_formatting",
         status: Status::Partial {
             gap: "Adjacent operators in written binary expressions with negation, dereference or logical negation. Expanded expressions and edits are unchecked",
@@ -1034,6 +1076,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::type_repetition_in_bounds",
         status: Status::Partial {
             gap: "Textually equal type predicates in a single where clause or paired with inline bounds, with the default bound threshold. Higher-ranked predicates, alternate spellings, configured thresholds and fixes are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::unbuffered_bytes",
+        status: Status::Partial {
+            gap: "The adjusted Read receiver must lack a BufRead implementation. Unknown or incompletely modeled receiver types can be missed. Generated calls and fixes are unchecked",
         },
     },
     Lint {
@@ -1070,6 +1118,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unseparated_literal_suffix",
         status: Status::Partial {
             gap: "Written integer and float suffixes without a preceding underscore. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unused_io_amount",
+        status: Status::Partial {
+            gap: "A written statement or wildcard pattern has to discard a standard read or write count. Async extension methods and expanded control flow are outside this check. Generated calls and fixes are unchecked",
         },
     },
     Lint {
