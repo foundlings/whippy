@@ -8,6 +8,7 @@ import tempfile
 
 from edit_observations import compare_served
 from live import reference_levels
+from rule_controls import driver, locations
 from nagz_differential import Finding, parse_whippy, require
 
 SOURCE = Path("corpus/statements/main.rs")
@@ -55,6 +56,11 @@ def verify(directory):
     remaining = Counter({k: n for k, n in EXPECTED.items() if k.line not in (5, 12)})
     changed = scan(root, edited, remaining)
     repaired = "fn main() { loop { break; } let _ = 2; if false {}; }\n"
+    quiet = "fn main() { let _ = 2; if false {}; }\n"
+    names = ["clippy::never_loop", "while_true", "redundant_semicolons"]
+    once = Counter([Finding("clippy::never_loop", SOURCE.name, 1, 13, "error")])
+    require("single iteration", once, locations(driver(directory, repaired, names)))
+    require("quiet repair", Counter(), locations(driver(directory, quiet, names)))
     fixed = scan(root, repaired, Counter())
     compare_served(BINARY, root, directory / "cache", root / SOURCE.name,
                    [(original, cold), (edited, changed), (repaired, fixed), (original, cold)])
