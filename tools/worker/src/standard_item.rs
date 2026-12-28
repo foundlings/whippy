@@ -25,7 +25,45 @@ pub fn of(
         }
     };
 
+    let standard = |expected_path: &str, expected_name: &str| {
+        let Some(ModuleDef::Function(function)) = resolved else {
+            return false;
+        };
+        matches!(
+            definition::function_definition(sema.db, function),
+            Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name }
+            if path == expected_path && name == expected_name
+        )
+    };
+    let free = |expected_path: &str| {
+        let Some(item @ ModuleDef::Function(function)) = resolved else {
+            return false;
+        };
+        matches!(
+            definition::function_definition(sema.db, function),
+            Definition::Method {
+                owner: Owner::Free,
+                ..
+            }
+        ) && definition::builtin_path(sema.db, item).as_deref() == Some(expected_path)
+    };
     let matches = match expected {
+        StandardItem::MemoryReplace => free("mem::replace"),
+        StandardItem::MemoryUninitialized => free("mem::uninitialized"),
+        StandardItem::MemoryZeroed => free("mem::zeroed"),
+        StandardItem::MaybeUninitUninit => standard("mem::maybe_uninit::MaybeUninit", "uninit"),
+        StandardItem::AssumeInit => standard("mem::maybe_uninit::MaybeUninit", "assume_init"),
+        StandardItem::VecSetLen => standard("vec::Vec", "set_len"),
+        StandardItem::VecNew => standard("vec::Vec", "new"),
+        StandardItem::VecCapacity => standard("vec::Vec", "with_capacity"),
+        StandardItem::VecReserve => standard("vec::Vec", "reserve"),
+        StandardItem::BoxNew => standard("boxed::Box", "new"),
+        StandardItem::DefaultMethod => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if function.name(sema.db).as_str() == "default"
+                && definition::builtin_trait_method(sema.db, function, "default::Default")
+        ),
         StandardItem::IteratorMethod => matches!(
             resolved,
             Some(ModuleDef::Function(function))
@@ -36,21 +74,8 @@ pub fn of(
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("convert::identity")
         ),
-        StandardItem::OptionIsSome | StandardItem::OptionUnwrap => {
-            let name_to_match = if expected == StandardItem::OptionIsSome {
-                "is_some"
-            } else {
-                "unwrap"
-            };
-            let Some(ModuleDef::Function(function)) = resolved else {
-                return Ok(Answer::Holds(false));
-            };
-            matches!(
-                definition::function_definition(sema.db, function),
-                Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name }
-                    if path == "option::Option" && name == name_to_match
-            )
-        },
+        StandardItem::OptionIsSome => standard("option::Option", "is_some"),
+        StandardItem::OptionUnwrap => standard("option::Option", "unwrap"),
         StandardItem::OptionSome
         | StandardItem::OptionNone
         | StandardItem::ResultOk

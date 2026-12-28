@@ -696,6 +696,7 @@ impl<'a> Active<'a> {
         questions.extend(explicit_writes);
         questions.extend(format_questions);
         questions.extend(self.vector_questions(every));
+        questions.extend(self.memory_questions(every));
         questions.extend(
             file.file_options
                 .iter()

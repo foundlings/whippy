@@ -123,6 +123,9 @@ pub fn answer(
             Ok(Answer::Holds(info.original.is_bool()))
         },
         Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
+        Want::RequiresInitialization(target) => {
+            crate::initialization::answer(sema, source, ask.span, target)
+        },
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::BuiltinTypePath => crate::written_types::builtin_adt(sema, source, ask.span),
@@ -130,6 +133,7 @@ pub fn answer(
         Want::WrittenTypeSmallerThan(bytes) => {
             crate::written_types::smaller_than(sema, source, ask.span, bytes)
         },
+        Want::SizedBox => crate::boxed_defaults::sized_destination(sema, source, ask.span),
         Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
         Want::EmptyVector => crate::vector::empty(sema, source, ask.span),
         Want::StandardRepeat => crate::vector::standard_repeat(sema, source, ask.span),

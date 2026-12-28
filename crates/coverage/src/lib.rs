@@ -911,6 +911,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_take",
+        status: Status::Partial {
+            gap: "A boolean condition cleared in its true branch with opposite literal results. Other types, complex branches, project MSRV, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::many_single_char_names",
         status: Status::Partial {
             gap: "Default threshold in function bodies with written parameters, locals, nested blocks and match arms. Only the first binding span is reported. Custom thresholds, conditional scopes, ambiguous bare constant patterns, standalone constant bodies, generated bindings and fixes are unchecked",
@@ -1004,6 +1010,30 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::match_wildcard_for_single_variants",
         status: Status::Partial {
             gap: "Final unguarded catch-all for one remaining variant on resolved closed enums, excluding standard Option and Result. Nested exhaustiveness, generated or configured arms and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_option_with_none",
+        status: Status::Partial {
+            gap: "Direct resolved mem::replace calls with standard Option::None. Aliases and macro expansion depend on worker resolution, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_option_with_some",
+        status: Status::Partial {
+            gap: "Direct standard mem::replace with Option::Some and a compatible written MSRV. Project configuration, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_with_default",
+        status: Status::Partial {
+            gap: "Direct standard mem::replace calls with recognized standard default values. Other default-equivalent expressions and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_with_uninit",
+        status: Status::Partial {
+            gap: "Standard mem::replace with uninitialized, assume_init on a new MaybeUninit, or selected zeroed aggregate values. Complex initialization paths, full validity and expansion are unchecked",
         },
     },
     Lint {
@@ -1571,6 +1601,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::replace_box",
+        status: Status::Partial {
+            gap: "Standard Box::new or default assignment to a Box with a sized payload. Skips selected late initialization and previous moves. Full move analysis, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::repr_packed_without_abi",
         status: Status::Partial {
             gap: "Written packed or packed(N) on structs and unions without explicit C or Rust. Local and enclosing written Rust versions below 1.74 are excluded. Manifest versions, conditional representations and fixes are unchecked",
@@ -1904,6 +1940,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unbuffered_bytes",
         status: Status::Partial {
             gap: "The adjusted Read receiver must lack a BufRead implementation. Unknown or incompletely modeled receiver types can be missed. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::uninit_assumed_init",
+        status: Status::Partial {
+            gap: "Standard uninitialized MaybeUninit followed by assume_init. Uses bounded element and field checks. Full layout validity, complex generic payloads, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::uninit_vec",
+        status: Status::Partial {
+            gap: "Adjacent allocation, assignment or reserve before standard Vec::set_len on the same binding. Uses bounded element validity checks. Complex control flow, full layout validity, expansion and fixes are unchecked",
         },
     },
     Lint {

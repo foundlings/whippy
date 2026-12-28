@@ -98,7 +98,16 @@ pub enum MacroOperand {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum InitTarget {
+    Value,
+    VectorElement,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether the value or element must be initialized before it can be used.
+    RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
     MacroOperand(MacroOperand),
     /// Type of a name captured by a written format template.
@@ -143,6 +152,8 @@ pub enum Want {
     WrittenTypeSmallerThan(u64),
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
+    /// Whether this assignment destination is a standard Box with a sized payload.
+    SizedBox,
     /// A directly written standard empty vector macro or default call.
     EmptyVector,
     /// The standard iterator repeat function.
@@ -301,6 +312,17 @@ pub enum StandardItem {
     OptionUnwrap,
     IteratorMethod,
     Identity,
+    MemoryReplace,
+    MemoryUninitialized,
+    MemoryZeroed,
+    MaybeUninitUninit,
+    AssumeInit,
+    VecSetLen,
+    VecNew,
+    VecCapacity,
+    VecReserve,
+    BoxNew,
+    DefaultMethod,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.
