@@ -61,12 +61,14 @@ def verify(directory):
     once = Counter([Finding("clippy::never_loop", SOURCE.name, 1, 13, "error")])
     require("single iteration", once, locations(driver(directory, repaired, names)))
     require("quiet repair", Counter(), locations(driver(directory, quiet, names)))
-    fixed = scan(root, repaired, Counter())
+    one_pass = scan(root, repaired, once)
+    fixed = scan(root, quiet, Counter())
     compare_served(BINARY, root, directory / "cache", root / SOURCE.name,
-                   [(original, cold), (edited, changed), (repaired, fixed), (original, cold)])
+                   [(original, cold), (edited, changed), (repaired, one_pass),
+                    (quiet, fixed), (original, cold)])
     if (root / "target").exists():
         raise ValueError("unexpected build artifacts")
-    print("statements matched 11 locations and levels on both drivers and four clean reports")
+    print("statements matched 11 built-in sites, one loop error and five clean reports")
 
 
 check_drivers()

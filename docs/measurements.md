@@ -148,8 +148,9 @@ Run `python3 scripts/check-cfg-features.py` for seven policies with both drivers
 Run `python3 scripts/check-statements.py` on the [statement control](../corpus/statements/main.rs).
 Both drivers and Whippy produced the same six `while_true` and five
 `redundant_semicolons` locations at the expected levels. Only the second
-lint inherits the `unused` group. Four served requests matched clean scans
-through an equal-length edit, a repair and reversal.
+lint inherits the `unused` group. Five served requests matched clean scans
+through an equal-length edit, a single-iteration loop, a quiet repair and
+reversal. The loop triggers `clippy::never_loop` at line 1, column 13.
 
 Run `python3 scripts/compare-live.py` on [the original control](../corpus/control/main.rs). The reference commands use `rustc` and `clippy-driver` with `-Dwarnings`, the same edition and the same check-cfg setting. The scanner reads a locked copy of the source without building it. The counts compare primary lint IDs, file names, lines, columns and multiplicity. The tool records both reference sets and actual sites in `comparison.json`. They are independent comparisons on a single file.
 
