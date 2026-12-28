@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470h1a3b keeps all three registered coverage counts visible in human reports. Run `cargo test -p whippy report::tests`.
+
 Qew 0470gnp4v checks private functions in self-contained roots. Run `python3 scripts/check-dead-functions.py` and `python3 scripts/compare-live.py`. Keep the [live compiler totals](docs/measurements.md#live-compiler-controls) separate from catalog coverage.
 
 Qew 0470g904j checks names in reached conditions with `python3 scripts/check-cfg-names.py`. Check the predicate under parent lint levels before excluding the item. Keep value validation and generated flags separate.

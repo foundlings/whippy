@@ -6,6 +6,7 @@ Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan st
 
 Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.
 
+- [x] Verify human coverage counts including empty categories and setup failures with `cargo test -p whippy report::tests`.
 - [x] Check private functions in self-contained roots with `python3 scripts/check-dead-functions.py`. Require every built-in occurrence in the [live control](measurements.md#live-compiler-controls).
 - [x] Check reachable conditional names, inherited declarations and build-script gaps with `python3 scripts/check-cfg-names.py`.
 - [x] Check simple unused function parameters, identity expectations and served edits against the [live controls](measurements.md#live-compiler-controls) with `python3 scripts/check-parameters.py`.

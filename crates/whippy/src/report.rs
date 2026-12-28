@@ -200,6 +200,20 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
             writeln!(out, " ({} / {} / {})", site.package, site.target, site.mode)?;
         }
     }
+    let (mut exact, mut partial, mut unsupported) = (0usize, 0usize, 0usize);
+    for lint in report.coverage {
+        let count = match lint.status {
+            Status::Exact => &mut exact,
+            Status::Partial { .. } => &mut partial,
+            Status::Unsupported { .. } => &mut unsupported,
+        };
+        *count = count.saturating_add(1);
+    }
+    writeln!(
+        out,
+        "{} registered lints, {exact} exact, {partial} partial, {unsupported} unsupported",
+        report.coverage.len()
+    )?;
     for lint in report.coverage {
         if !matches!(lint.status, Status::Exact) {
             let (state, gap) = status(lint);
