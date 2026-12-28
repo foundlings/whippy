@@ -2,7 +2,7 @@
 from collections import Counter
 from pathlib import Path
 
-from live import reference, scan
+from live import reference, reference_levels, scan
 
 source = Path("corpus/typed/cast_sign_loss.rs")
 lint = "clippy::cast_sign_loss"
@@ -17,3 +17,18 @@ print("cast sign loss", (expected & actual).total(), "matched",
       (expected - actual).total(), "missed", (actual - expected).total(), "extra")
 if actual != expected:
     raise ValueError({"missed": expected - actual, "extra": actual - expected})
+
+extracted = Path("corpus/typed/extracted_sign.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(extracted)
+                 if s.lint == lint)
+standard = Counter([(4, 13, "warning"), (5, 13, "warning"),
+                    (13, 13, "error"), (14, 13, "error")])
+# The custom methods return positive constants. Clippy warns on those calls too.
+if driver != standard + Counter([(26, 13, "warning"), (27, 13, "warning")]):
+    raise ValueError(driver)
+_, report, _ = scan(extracted, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != standard:
+    raise ValueError({"missed": standard - observed, "extra": observed - standard})
+print("extracted sign loss", observed.total(), "matched, custom methods excluded")
