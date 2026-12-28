@@ -323,6 +323,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::bytes_count_to_len",
+        status: Status::Partial {
+            gap: "Written str and String bytes().count() chains with standard method evidence. Other byte iterators, aliases, macro expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::bytes_nth",
+        status: Status::Partial {
+            gap: "Written str and String bytes().nth() chains with standard iterator evidence. Unwrap-specific suggestions, indirect chains, aliases and macro expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_abs_to_unsigned",
         status: Status::Partial {
             gap: "Direct signed integer abs calls cast to unsigned primitives with the same width. Alias types, inferred targets, generated expressions and MSRV configuration remain unchecked",
@@ -380,6 +392,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::cast_slice_from_raw_parts",
         status: Status::Partial {
             gap: "Resolved slice constructors in written casts and direct coercions. Renamed functions, package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::char_indices_as_byte_indices",
+        status: Status::Partial {
+            gap: "Direct indexes from chars().enumerate() into the same written str or String in a for-loop. Tuple field access, byte-index methods, aliases, changed receivers, other loop shapes and macros remain unchecked",
         },
     },
     Lint {
@@ -1025,6 +1043,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::is_digit_ascii_radix",
+        status: Status::Partial {
+            gap: "Written resolved char::is_digit calls with literal radix ten or sixteen and primitive-character evidence. Named constants, other radix expressions, macro expansions, MSRV and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::items_after_statements",
         status: Status::Partial {
             gap: "Written items following an unconditional statement in the same block. Macro-generated statements and items and conditional ordering are unchecked",
@@ -1313,6 +1337,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_pattern_char_comparison",
+        status: Status::Partial {
+            gap: "Direct standard string pattern methods with written closures containing a character equality. Pattern arrays, matches patterns, predicate side effects, MSRV and generated closures are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_pop_if",
         status: Status::Partial {
             gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
@@ -1364,6 +1394,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_str_repeat",
         status: Status::Partial {
             gap: "Written standard repeat, take and collect chains with a String result and supported string operands or character literals. Generated chains, config and manifest MSRV, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_strip",
+        status: Status::Partial {
+            gap: "Direct starts_with checks followed by same-receiver ASCII literal prefix slices of the matching byte length. Suffixes, escaped and non-ASCII patterns, aliases, mutation, multiple uses and generated code are unchecked",
         },
     },
     Lint {
@@ -1709,6 +1745,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_character_iteration",
+        status: Status::Partial {
+            gap: "Direct standard chars().all and chars().any checks of ASCII with simple closure bodies. Binding chains, arbitrary predicates, extra effects, other iterator adapters and generated closures remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_else",
         status: Status::Partial {
             gap: "Direct empty else blocks without comments. Macro expansion, configuration-dependent emptiness and fixes are unchecked",
@@ -1832,6 +1874,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::no_effect",
         status: Status::Partial {
             gap: "Written scalar and aggregate expressions with literal operands. Constructors, paths, drop behavior, overloaded operators, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::no_effect_replace",
+        status: Status::Partial {
+            gap: "Direct standard str and String replace calls with identical written replacement arguments. Spanless equivalent expressions, character and string literal equivalence, macros and fixes remain unchecked",
         },
     },
     Lint {
@@ -2498,6 +2546,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::test_attr_in_doctest",
         status: Status::Partial {
             gap: "First test attribute in an executable top-level written Rust fence. Nested or indented code blocks, generated documentation and additional primary spans are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::to_digit_is_some",
+        status: Status::Partial {
+            gap: "Written char to_digit calls followed by standard Option is_some, with primitive character and method evidence. Const MSRV gating, qualified aliases and macro expansion remain unchecked",
         },
     },
     Lint {

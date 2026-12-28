@@ -26,20 +26,20 @@ fn positives(text: &str, digit: char) {
     let _ = digit.is_digit(10);
     let _ = text.bytes().count();
     let _ = text.bytes().nth(1);
-    let _ = text.chars().count();
+    let _ = text.chars().all(|c| c.is_ascii());
     let _ = text.replace("x", "x");
-    for (index, _) in text.char_indices() { let _ = &text[index..]; }
+    for (index, _) in text.chars().enumerate() { let _ = &text[index..]; }
 }
 fn quiet(text: &str, digit: char, n: usize) {
-    let _ = text.find(|c| c == '/' || c == 'x');
+    let _ = text.find('/');
     if text.starts_with("prefix") { let _ = &text[n..]; }
     let _ = digit.to_digit(16).is_none();
-    let _ = digit.is_digit(16);
-    let _ = text.bytes().count().checked_add(1);
-    let _ = text.bytes().nth(n);
+    let _ = digit.is_digit(11);
+    let _ = text.bytes().skip(1).count();
+    let _ = text.bytes().skip(n).next();
     let _ = text.chars().next();
     let _ = text.replace("x", "y");
-    for (index, _) in text.char_indices() { let _ = index; }
+    for (index, _) in text.chars().enumerate() { let _ = index; }
 }
 mod custom { pub struct Text; impl Text { pub fn replace(&self, _: &str, _: &str) -> String { String::new() } } }
 fn custom() { let _ = custom::Text.replace("x", "x"); }
@@ -51,10 +51,10 @@ fn main() {}
 '''
 CLEAN = r'''#![allow(dead_code)]
 fn quiet(text: &str, digit: char, n: usize) {
-    let _ = text.find(|c| c == '/' || c == 'x');
+    let _ = text.find('/');
     if text.starts_with("prefix") { let _ = &text[n..]; }
     let _ = digit.to_digit(16).is_none();
-    let _ = digit.is_digit(16);
+    let _ = digit.is_digit(11);
     let _ = text.as_bytes().len().checked_add(1);
     let _ = text.as_bytes().iter().nth(n);
     let _ = text.chars().next();
@@ -74,9 +74,18 @@ def main():
         clean_driver = driver(root, CLEAN, NAMES)
         observed = {site.lint for site in locations(original_driver)}
         require("nonempty original indexed driver", NAMES, observed)
+        suppressed_line = SOURCE.splitlines().index('fn suppressed(text: &str) { if text.starts_with("prefix") { let _ = &text[6..]; } }') + 1
+        if any(site.lint == "clippy::manual_strip" and site.line == suppressed_line for site in locations(original_driver)):
+            raise ValueError("manual_strip allow suppression failed")
+        escalated = [site for site in locations(original_driver) if site.lint == "clippy::no_effect_replace" and site.level == "error"]
+        if len(escalated) != 1:
+            raise ValueError(("no_effect_replace deny escalation", escalated))
         original = check(root, SOURCE, NAMES, original_driver)
         changed = check(root, CLEAN, NAMES, clean_driver)
+        original_clippy = check(root, SOURCE, NAMES, original_driver, clippy=True)
+        changed_clippy = check(root, CLEAN, NAMES, clean_driver, clippy=True)
         edits(root, (SOURCE, original), (CLEAN, changed))
+        edits(root, (SOURCE, original_clippy), (CLEAN, changed_clippy), clippy=True)
         if locations(clean_driver):
             raise ValueError(("clean negative controls", locations(clean_driver)))
         print("observed", Counter({site.lint: count for site, count in locations(original_driver).items()}))
