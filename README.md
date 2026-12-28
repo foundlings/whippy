@@ -66,6 +66,8 @@ For a breakdown of repeated work, set `WHIPPY_METRICS=1` and read the [semantic 
 
 ## Coverage and limits
 
+[Compare saved Clippy and Whippy reports](docs/project-comparison.md) to see which findings a change to your CI gate would lose. The offline comparison reports missing, extra and repeated sites, severity differences, coverage gaps and missing edits.
+
 Whippy checks selected unused imports, parameters, private functions, conditional names, casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [Clippy inventory](docs/clippy-catalog.md), [rustc inventory](docs/rustc-catalog.md), [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
 
 Human reports count exact, partial and unsupported checks in the Whippy registry. Upstream lints missing from the registry are listed as untracked in the inventories.

@@ -1,0 +1,82 @@
+# Compare a project with its existing Clippy job
+
+Before changing a CI gate, check which warnings and errors it would lose.
+Keep a Cargo JSON stream from a trusted Clippy job and a full Whippy JSON
+report from the same source revision. Use the same toolchain, lint flags,
+targets, configuration and features wherever supported. Look for differences
+in test selection and unsupported settings. The comparison reads saved data
+offline. It never runs a compiler, reads project source, applies fixes or
+contacts a service.
+
+Use the existing job's `--message-format=json` output, including the final
+`build-finished` record. Capture a Whippy report with
+`whippy . --compat=clippy --message-format=json > whippy.json` and retain it
+even when the scanner exits with findings. Run the following from the Whippy
+checkout, substituting your own paths.
+
+```sh
+python3 scripts/compare-project.py --root /path/to/workspace \
+  --cargo cargo.jsonl --whippy whippy.json > comparison.json
+```
+
+Exit 2 means an invalid input or command. Exit 1 signals a discrepancy,
+incomplete scan, missing mode, configuration gap, unlocated message, multiple
+primary spans or missing edit. Exit 0 means the observed sites agree under
+the comparison below. No exit code certifies coverage of unexercised checks.
+Check that the inputs really share a revision. The tool cannot verify that.
+
+The output contains totals and one row per diagnostic code. It leaves out
+source text, paths, target names, replacement text and messages. Keep raw
+reports private. Check diagnostic names before sharing aggregate results.
+
+## Interpreting a comparison
+
+- An occurrence has a code, workspace-relative path, target, first primary
+  line and column, mode and severity. Repeated occurrences count separately.
+  A shifted primary start produces a missing site and an extra site.
+- Known modes are matched first at each severity. Cargo often omits
+  `profile.test` on messages. Such a record can consume one remaining
+  occurrence in either mode and contributes to `unspecified_mode`. It cannot
+  prove the test harness was the same.
+- `wrong_level` pairs unmatched locations with the opposite severity.
+  `unregistered` is the subset of reference sites missing from the registry.
+  `coverage` counts registry entries by support level. An unregistered site
+  may already be counted in `missing`. Do not add the two.
+- `unobserved` counts sites lost to a failed Whippy setup. Review
+  `cargo_success`, `whippy_outcome`, `whippy_issues`, `unlocated` and `gaps`
+  before drawing conclusions. Locations outside the supplied root and paths
+  containing parent traversal stay unlocated. No path remapping is inferred.
+- `multiple_primary` counts messages with more than one primary span. Only
+  the first is compared. `suggested_edits` counts spans carrying replacements,
+  including deletions and child suggestions. All remain `missing_edits` until
+  Whippy supplies comparable fixes. End columns, message wording and
+  applicability are outside this comparison.
+
+## Initial observations
+
+These historical results use Rust 1.100 and Whippy at `68cd2da90b0e`.
+Run `python3 scripts/check-replay.py` to repeat the licensed source controls
+with the current build. They use isolated manifests and independent
+directories for the driver and scanner. The gate checks the three pinned
+integer divisions and requires cold, warm and two served reports to agree.
+
+| Input | Matched | Missing | Unregistered | Extra | Missing edits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| itoa source | 2 | 3 | 0 | 0 | 0 |
+| arrayvec source | 1 | 16 | 7 | 0 | 3 |
+| Whippy workspace with pedantic enabled | 0 | 205 | 205 | 8 | 138 |
+
+Twelve misses were `unexpected_cfgs` on features omitted by the replay
+manifests. Their counts describe these manifests only. The other seven
+were in arrayvec, including four missing safety sections.
+
+For the workspace row, use two clean copies of the indicated revision and
+the command above. The reference job ran
+`cargo clippy --offline --locked --message-format=json --workspace --all-targets -- -Wclippy::pedantic`
+on one copy. The unbuilt copy used
+`whippy . --compat=clippy --message-format=json -Wclippy::pedantic`.
+The scan visited 22 members and 44 target units. Cold and warm reports
+agreed. The largest missing groups were 44 `missing_errors_doc`, 24
+`too_many_lines`, 21 `implicit_clone` and 20 `doc_markdown` sites. All eight
+extra errors were `wildcard_enum_match_arm`. There were no paired severity
+differences. Cargo omitted the mode in all three comparisons.
