@@ -8,14 +8,24 @@ import subprocess
 import tempfile
 
 from ui_cases import ROOT
+from ui_targets import compiler_flags, test_target
 
 
 DEPENDENCIES = {
     "ui": [
+        'macro_rules = { path = "auxiliary/macro_rules" }',
         'non_exhaustive_enum = { path = "auxiliary/non_exhaustive_enum" }',
+        'proc_macro_attr = { path = "auxiliary/proc_macro_attr" }',
+        'proc_macro_suspicious_else_formatting = { path = "auxiliary/proc_macro_suspicious_else_formatting" }',
         'option_helpers = { path = "auxiliary/option_helpers" }',
         'proc_macro_derive = { path = "auxiliary/proc_macro_derive" }',
         'proc_macros = { package = "ui-proc-macros", path = "auxiliary/proc_macros" }',
+    ],
+    "ui/crashes": [
+        'proc_macros = { package = "ui-proc-macros", path = "../auxiliary/proc_macros" }',
+    ],
+    "ui/empty_line_after": [
+        'proc_macro_attr = { path = "../auxiliary/proc_macro_attr" }',
     ],
     "ui-toml/disallowed_macros": [
         'macros = { path = "auxiliary" }',
@@ -52,9 +62,9 @@ def prepare(root):
             manifest = ["[package]", f'name = "{package_name}"', 'version = "0.1.0"',
                         'edition = "2024"', "[lib]", f'name = "{key}"',
                         f'path = "../{path.name}"', "test = false", "doctest = false"]
-            if key in {"proc_macro_derive", "proc_macros"}:
+            if key.startswith("proc_macro"):
                 manifest.append("proc-macro = true")
-            if key == "proc_macros":
+            if key in {"proc_macro_attr", "proc_macros"}:
                 manifest.extend(["[dependencies]", 'quote = "=1.0.47"',
                                  'syn = { version = "=2.0.119", features = ["full"] }'])
             (root / package / "Cargo.toml").write_text("\n".join(manifest) + "\n")
@@ -82,7 +92,8 @@ def prepare(root):
         manifest = ["[package]", f'name = "fixture-{Path(directory).name}"',
                     'version = "0.1.0"', 'edition = "2024"', "autobins = false"]
         for path in files:
-            harness = "//@compile-flags: --test" in (root / path).read_text()
+            source = (root / path).read_text()
+            harness = test_target(source, compiler_flags(source))
             manifest.extend(["", "[[test]]" if harness else "[[bin]]",
                              f'name = "{path.stem}"', f'path = "{path.name}"',
                              "test = true" if harness else "test = false"])

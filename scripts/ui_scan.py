@@ -6,6 +6,7 @@ import re
 import shutil
 
 from clippy_tree import check_path
+from ui_targets import compiler_flags, test_target
 from oracle import Site, observations
 
 PACKAGE = "whippy-ui-scan"
@@ -25,8 +26,8 @@ def prepare(source, root, paths):
         shutil.copyfile(source / name, path)
         text = path.read_text()
         edition = re.search(r"(?m)^\s*//@\s*edition:\s*(2015|2018|2021|2024)\s*$", text)
-        flags = re.findall(r"(?m)^\s*//@\s*compile-flags:\s*([^\n]+)", text)
-        harness = any("--test" in flag.split() for flag in flags)
+        flags = compiler_flags(text)
+        harness = test_target(text, flags)
         for feature in ("aux-build", "ignore-target", "only-target", "ignore-bitwidth",
                         "revisions", "needs-asm-support"):
             if re.search(rf"(?m)^\s*//@(?:\[\w+\])?\s*{feature}\b", text):
