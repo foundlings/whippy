@@ -441,6 +441,8 @@ pub enum Owner {
 pub enum Item {
     /// A data type, constant, static, variant or function.
     Value,
+    /// The inherent EPSILON constant of a sysroot float primitive.
+    PrimitiveFloatEpsilon,
     Other,
 }
 

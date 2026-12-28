@@ -93,9 +93,10 @@ if __name__ == "__main__":
         require("pinned original driver controls", EXPECTED, locations(observed))
         edited = driver(root, CHANGED, NAMES)
         require("pinned edited driver controls", EXPECTED - REMOVED, locations(edited))
-        for clippy in (False, True):
-            check(root, SOURCE, NAMES, observed, clippy=clippy)
-            check(root, CHANGED, NAMES, edited, clippy=clippy)
-        edits(root, SOURCE, CHANGED)
+        original_report = check(root, SOURCE, NAMES, observed)
+        changed_report = check(root, CHANGED, NAMES, edited)
+        check(root, SOURCE, NAMES, observed, clippy=True)
+        check(root, CHANGED, NAMES, edited, clippy=True)
+        edits(root, (SOURCE, original_report), (CHANGED, changed_report))
         print(f"Floating point controls matched at {EXPECTED.total()} original and "
               f"{(EXPECTED - REMOVED).total()} edited sites")

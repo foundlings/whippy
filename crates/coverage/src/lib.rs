@@ -17,6 +17,30 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::approx_constant",
+        status: Status::Partial {
+            gap: "Written f32, f64 and unsuffixed decimal literals near standard constants. MSRV overrides, expanded literals and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::excessive_precision",
+        status: Status::Partial {
+            gap: "Written f32 and f64 decimals with surplus significant digits. Configured digit thresholds, expanded literals and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::float_equality_without_abs",
+        status: Status::Partial {
+            gap: "Written strict comparisons of floating-point subtraction with a resolved primitive EPSILON constant. Expanded comparisons and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::lossy_float_literal",
+        status: Status::Partial {
+            gap: "Written non-exponential f32 and f64 literals rounding to a different whole-number spelling. Expanded literals and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

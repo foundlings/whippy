@@ -11,6 +11,9 @@ pub struct File {
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
+    pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
+    pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
+    pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
     pub template_fields: bool,
@@ -64,6 +67,9 @@ impl Extract for File {
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut equal_operands = Vec::new();
+        let mut float_literals = Vec::new();
+        let mut float_errors = Vec::new();
+        let mut float_comparisons = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut template_casts = false;
@@ -137,6 +143,13 @@ impl Extract for File {
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
                     );
                     equal_operands.extend(whippy_resolved_rules::eq_op::Operation::lower(node));
+                    match whippy_resolved_rules::float_literal::check(node, &mut candidates) {
+                        Ok(inferred) => float_literals.extend(inferred),
+                        Err(reason) => float_errors.push((node.text_range(), reason)),
+                    }
+                    float_comparisons.extend(
+                        whippy_resolved_rules::float_equality_without_abs::Comparison::lower(node),
+                    );
                     operations
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
@@ -239,6 +252,9 @@ impl Extract for File {
             error_mappings,
             division_assertions,
             equal_operands,
+            float_literals,
+            float_errors,
+            float_comparisons,
             arithmetic: operations,
             calls,
             template_casts,

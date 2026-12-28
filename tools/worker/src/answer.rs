@@ -33,6 +33,8 @@ fn definition(
         crate::definition::call(sema, &call)
     } else if let Some(tree) = node::<ast::UseTree>(source, span) {
         crate::definition::import(sema, &tree)
+    } else if let Some(path) = node::<ast::PathExpr>(source, span) {
+        crate::epsilon::definition(sema, &path)
     } else {
         return Err(Reason::NoNode);
     };

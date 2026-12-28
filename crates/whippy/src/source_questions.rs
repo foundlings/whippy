@@ -431,6 +431,26 @@ impl<'a> Active<'a> {
             )
             .chain(casts)
             .chain(divisions)
+            .chain(
+                file.float_literals
+                    .iter()
+                    .copied()
+                    .filter(|site| every || site.lints().any(|lint| self.enabled(site.range, lint)))
+                    .map(whippy_resolved_rules::float_literal::Inferred::ask),
+            )
+            .chain(
+                file.float_comparisons
+                    .iter()
+                    .copied()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::float_equality_without_abs::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::float_equality_without_abs::Comparison::asks),
+            )
             .chain(sign_loss)
             .chain(enum_casts)
             .chain(error_mappings)

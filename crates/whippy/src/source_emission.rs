@@ -87,6 +87,16 @@ pub(crate) fn append<'a>(
             Checked::Nothing => continue,
         }
         let file = &item.source.facts;
+        if let Ok(path) = item.source.physical.strip_prefix(root) {
+            for &(range, reason) in &file.float_errors {
+                if item.includes(range) {
+                    gaps.insert(Gap::Unanswered {
+                        path: path.to_owned(),
+                        reason,
+                    });
+                }
+            }
+        }
         // A false predicate excludes the item, never the condition itself.
         for condition in &item.conditions {
             emit(
@@ -687,6 +697,16 @@ fn resolved_candidates(
                 .filter_map(|site| site.check(facts)),
         )
         .chain(macros)
+        .chain(
+            file.float_literals
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.float_comparisons
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(file.derives.iter().flat_map(|range| {
             whippy_invocation_rules::disallowed_macros::check(*range, facts, settings)
         }))

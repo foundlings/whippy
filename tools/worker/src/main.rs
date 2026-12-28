@@ -3,6 +3,7 @@ mod borrow_match;
 mod borrow_receiver;
 mod copy_clone;
 mod equal_operands;
+mod epsilon;
 mod assertion_division;
 mod constant;
 mod consumption;
