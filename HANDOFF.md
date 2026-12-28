@@ -1,5 +1,7 @@
 # Whippy handoff
 
+[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. Qew 0470uhies checks issue links and progress. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
+
 Qew epic C prioritizes default-on breadth. Issues 0470trp17 through 0470trr37
 cover the next 133 Clippy and 19 built-in checks. Keep independent upstream
 decision links and original positive and negative driver controls for every

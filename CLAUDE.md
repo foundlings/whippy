@@ -9,11 +9,12 @@ Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust worksp
 - Prioritize breadth for default and project-enabled lints. Read the pinned Clippy and rustc checks and their guards. Adapt them to written syntax and selective rust-analyzer evidence. Preserve applicable notices in THIRD_PARTY.md. Use only published documentation and original black-box controls for nagz.
 - Compare original positive and negative cases with the pinned driver. Name gaps per lint and regenerate docs/lint-status.md with target/release/whippy --lint-status.
 - Commit a failing control before its fix. Never weaken tests or squash changes. Run sh scripts/gate.sh. End commits with a model Co-Authored-By trailer when applicable.
-- Use jj in colocated checkouts. Push only reviewed main. Never push local archives, customer inputs or private history. Releases and crate publication require the owner's approval.
+- Use jj. Push only reviewed main or reviewed PR branches. Never push local archives, customer inputs or private history. Releases and crate publication require the owner's approval.
 
 ## Qew
 
-- Use this checkout's .qew/config.toml. Keep HANDOFF.md and docs/plan.md current.
+- Use this checkout's .qew/config.toml. Keep HANDOFF.md, docs/plan.md and GitHub issue checklists current.
+- One PR per agent. Use `qew pr open ID --head BRANCH --remains ID --body-file FILE` for work awaiting combined verification. Link the issue and Qew ID, separate red and green jj changes and checkable results. Tick verified boxes with `qew pr check`. Preserve merge commits.
 - Declare every epic, issue and task. Directions use `--scope goal --goal TEXT --review-point TEXT`. Split into deliveries with `--scope finishable --problem TEXT --where BOUNDS --done-when CHECK`.
 - Before filing run `qew plan review` on the proposal. Require a fixed-price boundary, exclusions and independent checks that catch plausible wrong results. Never invent or weaken checks after implementation.
 - Review existing work with `qew plan review ID`. Amend incomplete terms before claiming with `qew start ID --reviewed REV`.
