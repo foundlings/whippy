@@ -9,6 +9,8 @@ fn spans_written_forms() {
     if a {} else { call(); if b {} }
     if a {} else { /* preserve */ if b {} }
     if a {} else { #[cfg(test)] if b {} }
+    if a { if b {} else {}; } else { if b {} else {} }
+    if a { if b {} } else { if b {} else {} }
 }"#,
         Edition::Edition2024,
     );
@@ -21,5 +23,12 @@ fn spans_written_forms() {
         .filter_map(|branch| super::check(&branch))
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect();
-    assert_eq!(spans, ["{ (if b {} else {}) }", "{ if b {}; }"]);
+    assert_eq!(
+        spans,
+        [
+            "{ (if b {} else {}) }",
+            "{ if b {}; }",
+            "{ if b {} else {} }"
+        ]
+    );
 }

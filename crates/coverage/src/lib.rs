@@ -145,7 +145,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::collapsible_else_if",
         status: Status::Partial {
-            gap: "Direct else blocks whose sole expression is a nested if, including grouping; leading comments and inner attributes are excluded. Macro expansion and fixes are unchecked",
+            gap: "Direct else blocks whose sole expression is a nested if, including grouping; symmetric nested decisions, leading comments and inner attributes are excluded. Macro expansion and fixes are unchecked",
         },
     },
     Lint {
