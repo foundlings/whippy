@@ -15,7 +15,7 @@ Run `python3 scripts/compare-ui.py` in both profiles and
 
 Qew 0470sjg4h and 0470t1ygj check trait coercions and exported constructors.
 Use `python3 scripts/check-replay.py` and the [project comparison](docs/project-comparison.md)
-before changing CI. The frozen workspace still misses 99 of 205 primary sites.
+before changing CI. On the frozen reports, Qew 0470vi73v separates 99 missed occurrences out of 205 from 15 missed distinct sites out of 121. Keep the strict check and investigate the absent mode information.
 Qew 0470t55a3 protects exact worker demand in observation mode with
 `python3 scripts/check-query-reuse.py` and `python3 scripts/check-database.py`.
 

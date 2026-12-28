@@ -34,6 +34,12 @@ reports private. Check diagnostic names before sharing aggregate results.
 - An occurrence has a code, workspace-relative path, target, first primary
   line and column, mode and severity. Repeated occurrences count separately.
   A shifted primary start produces a missing site and an extra site.
+- The top-level `counts` and `lints` preserve all occurrences and determine
+  the exit status. Within `distinct`, `reference` and `observed` count unique
+  keys on each side. Its `counts` and `lints` compare each key once. A key
+  keeps the recorded mode, including an unknown mode, and the severity.
+  Use this view to prioritize missing checks. Review suggestions, multiple
+  primary spans and unlocated messages in the top-level report.
 - Known modes are matched first at each severity. Cargo often omits
   `profile.test` on messages. Such a record can consume one remaining
   occurrence in either mode and contributes to `unspecified_mode`. It cannot
@@ -108,11 +114,19 @@ comparison still lacks three suggested edits. These inputs contain selected
 source files with controlled manifests. The results apply only to those inputs.
 
 On the same frozen Whippy revision with pedantic checks, the comparison above
-now matches 106 of 205 primary sites. Both cold and warm scans give the same
+matched 106 of 205 primary occurrences. Both cold and warm scans give the same
 report. The 99 misses include 22 `missing_errors_doc`, 17 `nonminimal_bool`
 and 11 `too_many_lines`. Four misses are for unregistered lints. No extra sites
 or severity differences remain in this run. All 138 suggested edits are still
-missing. The driver omitted the mode on all 205 sites, so mode agreement is
+missing. The driver omitted the mode on all 205 occurrences, so mode agreement is
 unverified. A constructor in a private module had produced an extra finding.
 `python3 scripts/check-constructor-visibility.py` checks when re-exporting its
 type makes the constructor reachable.
+
+Running `python3 scripts/compare-project.py` on those same saved reports
+shows why the distinction matters. The 205 reference occurrences have 121
+distinct keys. Whippy matched 106, missed 15 and added none. Ten distinct
+misses came from `nonminimal_bool`, two from `unnecessary_wraps` and one each
+from `stable_sort_primitive`, `unicode_not_nfc` and `unnecessary_debug_formatting`.
+The cause of the other 84 repeated occurrences is unknown. Matching a key
+once does not establish that all builds or test configurations were covered.

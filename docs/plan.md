@@ -8,6 +8,8 @@ Share typed evidence through the existing scanner. Rules overlap in the signals
 they need and the groups they serve. Keep these links explicit and avoid assigning
 a token, query or configuration to a single group.
 
+- [x] Report distinct locations alongside strict [project comparisons](project-comparison.md) with `python3 scripts/compare-project.py`. Preserve differences in multiplicity, targets, modes and severity. [Qew 0470vi73v](https://github.com/foundlings/whippy/issues/244).
+- [ ] Recheck the frozen project's remaining sites against the pinned driver. Track [Boolean predicates](https://github.com/foundlings/whippy/issues/243), [stable sorting](https://github.com/foundlings/whippy/issues/245), [success wrappers](https://github.com/foundlings/whippy/issues/246), [debug formatting](https://github.com/foundlings/whippy/issues/247) and [Unicode literals](https://github.com/foundlings/whippy/issues/248) independently.
 - [ ] Track each delivery in the [breadth checklist](https://github.com/foundlings/whippy/issues/160) and keep its verified results separate from pending checks. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) covers the initial cross-check.
 - [ ] Review [one PR per agent](https://github.com/foundlings/whippy/issues/241) for the next 20 assignments. Include per-rule controls, Qew and issue links, preserved change IDs and the observed verification results.
 - [ ] Compare the next 133 Clippy and 19 built-in checks in 20 parallel Qew issues. Require independent upstream guards and preserve earlier selected sites.
