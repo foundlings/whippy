@@ -581,6 +581,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::expect_fun_call",
+        status: Status::Partial {
+            gap: "Direct calls used as expect messages on builtin Option and Result methods outside constant contexts. Nested calls, formatting macros, return expressions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::expect_used",
         status: Status::Partial {
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
@@ -1130,6 +1136,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_ok_or",
         status: Status::Partial {
             gap: "Direct Option::map_or with standard Err fallback and standard Ok function or identity closure. map_or_else, match forms, aliases with unavailable identities and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_option_as_slice",
+        status: Status::Partial {
+            gap: "Builtin Option as_ref followed by map_or with an empty slice spelling and a fully qualified from_ref path. Match, if-let, other fallback forms, aliases, package MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_option_zip",
+        status: Status::Partial {
+            gap: "Builtin Option and_then and map with direct binding closures returning the two bindings as a tuple and a path map receiver. Other receiver expressions, operand evaluation effects, MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -1697,6 +1715,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::obfuscated_if_else",
+        status: Status::Partial {
+            gap: "Direct literal-Boolean then or then_some chains ending in Option unwrap_or, unwrap_or_else or unwrap_or_default with builtin unwrap methods. Other Boolean expressions, eager evaluation effects and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::octal_escapes",
         status: Status::Partial {
             gap: "Octal-looking null escapes in written cooked strings and byte strings, including simple formatting substitutions. Other macro inputs, expansions and fixes are unchecked",
@@ -1706,6 +1730,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ok_expect",
         status: Status::Partial {
             gap: "Written Result::ok().expect() chains when the error type implements Debug. Generated and qualified calls and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_as_ref_deref",
+        status: Status::Partial {
+            gap: "Direct Option as_ref followed by map and a written double-dereference borrow closure. Named Deref functions, mutable forms, receiver aliases, MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -2453,6 +2483,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_lazy_evaluations",
+        status: Status::Partial {
+            gap: "Direct literal fallback closures for standard Option or Result methods. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_literal_unwrap",
         status: Status::Partial {
             gap: "Written Option and Result extraction from standard variants, including simple immutable local initializers. Generated and qualified calls, indirection and suggestions are unchecked",
@@ -2465,6 +2501,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_map_or",
+        status: Status::Partial {
+            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback, excluding macro receivers. Other predicates, paths, result variant queries, drop order and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_min_or_max",
         status: Status::Partial {
             gap: "Written integer Ord min and max calls on simple literals or proven integer extrema. General constant pairs, noninteger values, generated calls and fixes are unchecked",
@@ -2474,6 +2516,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_operation",
         status: Status::Partial {
             gap: "Written statement expressions containing a call beneath a syntactic wrapper. Drop behavior, const contexts, overloaded operators, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_option_map_or_else",
+        status: Status::Partial {
+            gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_result_map_or_else",
+        status: Status::Partial {
+            gap: "Builtin Result map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
         },
     },
     Lint {
