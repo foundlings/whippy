@@ -81,3 +81,19 @@ class BroadScan(unittest.TestCase):
                 prepare(source, root, ["ui/dropped.rs"])
             with self.assertRaises(ValueError):
                 prepare(source, root, ["ui/../build.rs"])
+
+    def test_reconcile_saved_batches_including_failure_and_incomplete_inspection(self):
+        from ui_measure import decode_runs, encode, summarize
+
+        run = dict(attempt([PATH], 1, report(finding())), requirements={})
+        restored = decode_runs(encode([run]))
+        self.assertEqual(restored, [run])
+        self.assertIn("| 1 | 0 | 0 | 0 | 0 |", summarize([SITE], restored))
+        for patch in (dict(status=0), dict(outcome="complete"), dict(other={"dead_code": -1}),
+                      dict(paths=["ui/absent.rs"]), dict(names=[]), dict(sites=[])):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                summarize([SITE], [dict(run, **patch)])
+        missing = report(finding())
+        missing["scope"]["parsed_visits"] = 0
+        with self.assertRaises(ValueError):
+            attempt([PATH], 1, missing)
