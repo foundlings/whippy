@@ -41,9 +41,8 @@ mod custom {
     pub fn subsec_nanos() -> u32 { 1 }
 }
 fn quiet() {
-    let value = custom::Value;
-    custom::drop(value);
-    custom::forget(value);
+    custom::drop(custom::Value);
+    custom::forget(custom::Value);
     let _ = custom::is_empty(&custom::Value);
     let _ = custom::build_hasher();
     let _ = custom::finish();
