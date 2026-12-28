@@ -13,12 +13,20 @@ const LINT: Lint<'static> = Lint {
 struct Constant {
     value: f64,
     places: usize,
+    stable_since: Option<(u32, u32)>,
     messages: [&'static str; 3],
 }
 
 macro_rules! constant {
     ($name:ident, $places:literal) => {
+        constant!($name, $places; None)
+    };
+    ($name:ident, $places:literal, $minor:literal) => {
+        constant!($name, $places; Some((1, $minor)))
+    };
+    ($name:ident, $places:literal; $version:expr) => {
         Constant {
+            stable_since: $version,
             value: std::f64::consts::$name,
             places: $places,
             messages: [
@@ -57,33 +65,36 @@ const CONSTANTS: &[Constant] = &[
     constant!(LN_2, 4),
     constant!(LOG10_E, 4),
     constant!(LOG2_E, 4),
-    constant!(LOG2_10, 4),
-    constant!(LOG10_2, 4),
+    constant!(LOG2_10, 4, 43),
+    constant!(LOG10_2, 4, 43),
     constant!(PI, 2),
     constant!(SQRT_2, 4),
-    constant!(TAU, 2),
-    constant!(EULER_GAMMA, 4),
-    constant!(GOLDEN_RATIO, 4),
+    constant!(TAU, 2, 47),
+    constant!(EULER_GAMMA, 4, 94),
+    constant!(GOLDEN_RATIO, 4, 94),
 ];
 
 pub(crate) fn check(
     spelling: &Spelling<'_>,
     width: Option<Precision>,
     range: TextRange,
+    supports_version: impl FnOnce((u32, u32)) -> bool,
 ) -> Result<Option<Candidate>, ParseFloatError> {
     let value = spelling.text.parse::<f64>()?;
-    Ok(matching_constant(spelling, value).map(|constant| {
-        let [inferred, single, double] = constant.messages;
-        Candidate {
-            lint: &LINT,
-            range,
-            message: match width {
-                None => inferred,
-                Some(Precision::Single) => single,
-                Some(Precision::Double) => double,
-            },
-        }
-    }))
+    Ok(matching_constant(spelling, value)
+        .filter(|constant| constant.stable_since.is_none_or(supports_version))
+        .map(|constant| {
+            let [inferred, single, double] = constant.messages;
+            Candidate {
+                lint: &LINT,
+                range,
+                message: match width {
+                    None => inferred,
+                    Some(Precision::Single) => single,
+                    Some(Precision::Double) => double,
+                },
+            }
+        }))
 }
 
 fn matching_constant(spelling: &Spelling<'_>, value: f64) -> Option<&'static Constant> {

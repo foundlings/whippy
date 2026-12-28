@@ -6,8 +6,13 @@ use ra_ap_syntax::TextRange;
 fn distinguishes_rounded_and_truncated_constants_from_nearby_decimals()
 -> Result<(), std::num::ParseFloatError> {
     let read = |text, width| {
-        check(&Spelling::new(text), width, TextRange::empty(0.into()))
-            .map(|result| result.map(|candidate| candidate.message))
+        check(
+            &Spelling::new(text),
+            width,
+            TextRange::empty(0.into()),
+            |_| true,
+        )
+        .map(|result| result.map(|candidate| candidate.message))
     };
     assert_eq!(
         read("0314e-2", Some(Precision::Single))?,

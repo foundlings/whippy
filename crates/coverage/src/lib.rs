@@ -19,7 +19,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::approx_constant",
         status: Status::Partial {
-            gap: "Written f32, f64 and unsuffixed decimal literals near standard constants. MSRV overrides, expanded literals and fixes are unchecked",
+            gap: "Written f32, f64 and unsuffixed decimal literals near standard constants, including direct local MSRV overrides. Package MSRV, inherited external-module overrides, generated attributes, expanded literals and fixes are unchecked",
         },
     },
     Lint {

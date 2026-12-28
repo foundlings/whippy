@@ -1,7 +1,7 @@
 pub mod unsafe_code;
 pub mod as_conversions;
 pub mod collapsible_if;
-mod msrv;
+pub mod msrv;
 pub mod needless_lifetimes;
 pub mod redundant_field_names;
 pub mod redundant_semicolons;

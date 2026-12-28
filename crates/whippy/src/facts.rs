@@ -143,7 +143,11 @@ impl Extract for File {
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
                     );
                     equal_operands.extend(whippy_resolved_rules::eq_op::Operation::lower(node));
-                    match whippy_resolved_rules::float_literal::check(node, &mut candidates) {
+                    match whippy_resolved_rules::float_literal::check(
+                        node,
+                        &mut candidates,
+                        |minimum| whippy_syntax_rules::msrv::supports_at(node, minimum),
+                    ) {
                         Ok(inferred) => float_literals.extend(inferred),
                         Err(reason) => float_errors.push((node.text_range(), reason)),
                     }

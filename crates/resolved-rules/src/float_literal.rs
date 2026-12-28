@@ -143,17 +143,20 @@ impl Inferred {
 pub fn check(
     node: &SyntaxNode,
     candidates: &mut Vec<Candidate>,
+    supports_version: impl FnOnce((u32, u32)) -> bool,
 ) -> Result<Option<Inferred>, Reason> {
     let Some(literal) = ast::Literal::cast(node.clone()) else {
         return Ok(None);
     };
     // The report has one portable reason for bad Rust numeric spellings.
-    check_literal(&literal, candidates).map_err(|_invalid_decimal| Reason::InvalidLiteral)
+    check_literal(&literal, candidates, supports_version)
+        .map_err(|_invalid_decimal| Reason::InvalidLiteral)
 }
 
 fn check_literal(
     literal: &ast::Literal,
     candidates: &mut Vec<Candidate>,
+    supports_version: impl FnOnce((u32, u32)) -> bool,
 ) -> Result<Option<Inferred>, ParseFloatError> {
     let (text, suffix, range) = match literal.kind() {
         ast::LiteralKind::FloatNumber(number) => {
@@ -191,7 +194,12 @@ fn check_literal(
         _unsupported => return Ok(None),
     };
 
-    candidates.extend(approx_constant::check(&spelling, width, range)?);
+    candidates.extend(approx_constant::check(
+        &spelling,
+        width,
+        range,
+        supports_version,
+    )?);
 
     // Short spellings cannot exceed either width or reach its integer spacing.
     if spelling.digits() <= Precision::Single.guaranteed_digits()
