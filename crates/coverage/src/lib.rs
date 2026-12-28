@@ -257,6 +257,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::async_yields_async",
+        status: Status::Partial {
+            gap: "Direct async block tails whose expression is proven to implement the standard Future trait. Control-flow returns, async functions, closure bodies and expansions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::bad_bit_mask",
         status: Status::Partial {
             gap: "Impossible comparisons with fixed-width unsigned masks and nonnegative signed equality. Shifts use the fixed width of the left operand. Pointer widths, signed ordering, values beyond i128, expanded code and suggestions remain unchecked",
@@ -1271,6 +1277,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::let_underscore_future",
+        status: Status::Partial {
+            gap: "Direct untyped wildcard let statements with an initializer proven to implement Future. Typed discards, nested patterns, macros and unavailable type answers remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::let_underscore_must_use",
         status: Status::Partial {
             gap: "Statements in the source. Macro arguments and definitions are missed",
@@ -1316,6 +1328,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
             gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_async_fn",
+        status: Status::Partial {
+            gap: "One async block tail with an opaque standard Future return and directly written lifetime bounds. Complex captures, aliases and generated signatures remain unchecked",
         },
     },
     Lint {
@@ -1460,6 +1478,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_non_exhaustive",
         status: Status::Partial {
             gap: "Written public structs with one nonpublic unit field and public enums with one unused hidden unit variant. Reexports, cross-file visibility and uses, generated declarations, aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_noop_waker",
+        status: Status::Partial {
+            gap: "Direct standard Wake implementations with empty methods and local MSRV at least 1.85 when specified. Generated methods and inherited package versions remain unchecked",
         },
     },
     Lint {
@@ -2453,6 +2477,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_async_block",
+        status: Status::Partial {
+            gap: "Direct async move blocks with one awaited expression whose receiver implements Future. Borrowed captures, side effects, macros and other block forms are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_at_rest_pattern",
         status: Status::Partial {
             gap: "Written slice patterns containing one binding over a rest. Expansion and fixes are unchecked",
@@ -3374,6 +3404,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::vec_resize_to_zero",
         status: Status::Partial {
             gap: "Resolved standard vector resize with two integer literals and a zero count. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::waker_clone_wake",
+        status: Status::Partial {
+            gap: "Direct clone().wake() method chains whose clone result has the standard Waker type. Other call shapes, macro expansion and unavailable type answers remain unchecked",
         },
     },
     Lint {

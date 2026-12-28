@@ -9,6 +9,7 @@ use whippy_syntax_rules::{
 
 #[derive(Default)]
 pub(crate) struct Sites {
+    future_calls: crate::future_calls::Sites,
     irrefutable: Vec<irrefutable_let_patterns::Site>,
     comparisons: Vec<unused_comparisons::Comparison>,
     fallible_loops: Vec<for_loops_over_fallibles::Site>,
@@ -18,6 +19,7 @@ pub(crate) struct Sites {
 
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
+        self.future_calls.observe(node);
         if ast::StmtList::can_cast(node.kind()) {
             candidates.extend(whippy_syntax_rules::unreachable_code::check(node));
         }
@@ -56,6 +58,10 @@ impl Sites {
                         every || item.enabled(site.range, &unused_comparisons::LINT)
                     })
                     .map(unused_comparisons::Comparison::question),
+            )
+            .chain(
+                self.future_calls
+                    .asks(|range, lint| item.enabled(range, lint), every),
             )
             .chain(
                 self.fallible_loops
@@ -100,6 +106,7 @@ impl Sites {
             )
             .chain(self.spin_loops.iter().filter_map(|site| site.check(facts)))
             .chain(self.pop_loops.iter().filter_map(|site| site.check(facts)))
+            .chain(self.future_calls.candidates(facts))
             .filter(|candidate| item.enabled(candidate.range, candidate.lint))
             .collect()
     }

@@ -77,6 +77,7 @@ pub fn answer(
         && node::<ast::MacroCall>(source, ask.span)
             .is_some_and(|call| crate::expansion::irrelevant(context, &call));
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
+        Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),
         Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
             pruned: true,
             ..Expansion::default()

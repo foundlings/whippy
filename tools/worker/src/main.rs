@@ -89,6 +89,7 @@ mod owned_comparison;
 mod expression_relation;
 mod useless_asref;
 mod extraction;
+mod future_check;
 mod literal_extraction;
 mod panicking_extraction;
 mod builtin_option_env;

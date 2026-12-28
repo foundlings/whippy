@@ -76,6 +76,7 @@ nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-adapter_flow.py
 nice -n 15 python3 scripts/check-argument_borrows.py
 nice -n 15 python3 scripts/check-branch_forms.py
+nice -n 15 python3 scripts/check-future_calls.py
 nice -n 15 python3 scripts/check-item_contracts.py
 nice -n 15 python3 scripts/check-iterator_ends.py
 nice -n 15 python3 scripts/check-numeric_patterns.py

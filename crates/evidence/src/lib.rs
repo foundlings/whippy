@@ -117,6 +117,8 @@ pub enum InitTarget {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether a written expression implements the standard Future trait.
+    FutureCheck(FutureCheck),
     /// Whether the value or element must be initialized before it can be used.
     RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
@@ -307,6 +309,15 @@ pub enum Want {
     StandardVariant(StandardVariant),
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FutureCheck {
+    Expression,
+    FunctionReturn,
+    WakeImplementation,
+    WakerClone,
 }
 
 /// Semantic conditions on a written trait implementation.
