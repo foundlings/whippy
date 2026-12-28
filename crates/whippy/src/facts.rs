@@ -8,6 +8,7 @@ use crate::diagnostic::Position;
 pub struct File {
     pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) control_flow: crate::control_flow::Sites,
+    pub(crate) maybe_flow: crate::maybe_flow::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
@@ -204,6 +205,7 @@ impl Extract for File {
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
         let mut control_flow = crate::control_flow::Sites::default();
+        let mut maybe_flow = crate::maybe_flow::Sites::default();
         let mut naming = crate::naming::Naming::default();
         let discarded_constructors =
             whippy_syntax_rules::discarded_expression::Constructors::default();
@@ -301,6 +303,7 @@ impl Extract for File {
                     candidates.extend(whippy_resolved_rules::explicit_counter_loop::check(node));
                     candidates.extend(whippy_resolved_rules::manual_find::check(node));
                     candidates.extend(whippy_resolved_rules::manual_contains::check(node));
+                    maybe_flow.observe(node);
                     complexity.observe(node);
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     naming.observe(node, &mut candidates);
@@ -778,6 +781,7 @@ impl Extract for File {
         Self {
             unit_calls,
             control_flow,
+            maybe_flow,
             matching,
             unreferenced: functions.finish(&words),
             booleans,

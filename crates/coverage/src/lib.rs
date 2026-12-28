@@ -1055,6 +1055,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_filter",
+        status: Status::Partial {
+            gap: "Direct Option::and_then calls with one closure parameter and an if whose branches return Some of that binding and None. Match and if-let forms, custom predicates, side effects, macros and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_filter_map",
         status: Status::Partial {
             gap: "Standard Iterator filter and map calls with corresponding Option or Result callbacks, including simple fields and one-argument functions. Pattern matching, general equivalence, side effects and fixes remain unchecked",
@@ -1097,6 +1103,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_map",
+        status: Status::Partial {
+            gap: "Two unguarded standard Option match arms with a direct mapped value. Rejects known result adjustments. Conditions, destructuring, complex generic coercions, expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_memcpy",
         status: Status::Partial {
             gap: "Direct indexed assignments with identical loop indexes in a written range starting at zero. Slice-like types, continuous offsets, extra side effects, branches and aliasing are unchecked",
@@ -1106,6 +1118,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_non_exhaustive",
         status: Status::Partial {
             gap: "Written public structs with one nonpublic unit field and public enums with one unused hidden unit variant. Reexports, cross-file visibility and uses, generated declarations, aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_ok_err",
+        status: Status::Partial {
+            gap: "Two direct Result match arms that preserve the Ok binding inside standard Some and discard Err as standard None. If-let forms, reversed variants, borrowed Results and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_ok_or",
+        status: Status::Partial {
+            gap: "Direct Option::map_or with standard Err fallback and standard Ok function or identity closure. map_or_else, match forms, aliases with unavailable identities and fixes are unchecked",
         },
     },
     Lint {
@@ -1166,6 +1190,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_take",
         status: Status::Partial {
             gap: "A boolean condition cleared in its true branch with opposite literal results. Other types, complex branches, project MSRV, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_unwrap_or",
+        status: Status::Partial {
+            gap: "Two unguarded match arms on standard Option Some and None where Some returns its direct binding and None returns a nonzero literal. Result matches, nonliteral constants, ownership analysis, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_unwrap_or_default",
+        status: Status::Partial {
+            gap: "Two unguarded match arms on standard Option Some and None where Some returns its direct binding and None is the literal zero. Other Default-equivalent values, Result matches, type-sensitive defaults, macros and fixes are unchecked",
         },
     },
     Lint {
@@ -1847,6 +1883,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::question_mark",
+        status: Status::Partial {
+            gap: "Direct Option is_none early returns of standard None and let-else extraction that returns standard None. Result early returns, direct match simplifications, reference and ownership behavior, try blocks, macros and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::range_minus_one",
         status: Status::Partial {
             gap: "Written inclusive ranges ending in subtraction by a literal one, consumed directly by for loops, selected range methods or builtin indexing. Arbitrary call arguments, expansion and fixes remain unchecked",
@@ -2450,6 +2492,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_to_owned",
         status: Status::Partial {
             gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type. Generic AsRef arguments, iterator and split cases, UTF-8 optimizations and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_unwrap",
+        status: Status::Partial {
+            gap: "A direct standard Option or Result success predicate and an unwrap of the same written receiver in its then branch. Compound conditions, checked unwrap_err branches, let chains, aliases, nested control flow and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_unwrap_unchecked",
+        status: Status::Partial {
+            gap: "Direct standard str::from_utf8 calls followed by Result::unwrap_unchecked. Local checked and unchecked siblings, associated methods, external helper crates, macro expansions and fixes are unchecked",
         },
     },
     Lint {

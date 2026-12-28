@@ -748,6 +748,10 @@ impl<'a> Active<'a> {
         );
         questions.extend(file.control_flow.asks(self, every));
         questions.extend(
+            file.maybe_flow
+                .asks(|range, lint| every || self.enabled(range, lint)),
+        );
+        questions.extend(
             file.operators
                 .iter()
                 .flat_map(|site| site.asks(|range, lint| every || self.enabled(range, lint))),

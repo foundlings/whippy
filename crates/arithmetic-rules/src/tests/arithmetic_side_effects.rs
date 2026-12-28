@@ -134,6 +134,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StringFact(_)
                         | Want::TraitImplementation(_)
                         | Want::UnadjustedExpression
+                        | Want::UnadjustedMapCall
                         | Want::Unit
                         | Want::UnnecessaryToOwned
                         | Want::FormattingBorrow(_)

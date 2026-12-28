@@ -22,6 +22,7 @@ mod lint_flags;
 mod policy;
 mod source_policy;
 mod control_flow;
+mod maybe_flow;
 mod source_questions;
 mod unit_calls;
 mod trait_impls;

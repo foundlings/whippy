@@ -75,6 +75,7 @@ mod cloned_ref_to_slice_refs;
 mod needless_question_mark;
 mod error_mapping;
 mod map_fallback;
+mod map_result;
 mod standard_item;
 mod extraction;
 mod literal_extraction;

@@ -91,7 +91,17 @@ pub fn of(
             definition::builtin_trait_method(sema.db, function, trait_path)
         },
         StandardItem::OptionIsSome => standard("option::Option", "is_some"),
+        StandardItem::OptionIsNone => standard("option::Option", "is_none"),
+        StandardItem::OptionMap => standard("option::Option", "map"),
+        StandardItem::OptionMapOr => standard("option::Option", "map_or"),
+        StandardItem::OptionAndThen => standard("option::Option", "and_then"),
         StandardItem::OptionUnwrap => standard("option::Option", "unwrap"),
+        StandardItem::OptionUnwrapUnchecked => standard("option::Option", "unwrap_unchecked"),
+        StandardItem::ResultIsOk => standard("result::Result", "is_ok"),
+        StandardItem::ResultIsErr => standard("result::Result", "is_err"),
+        StandardItem::ResultUnwrap => standard("result::Result", "unwrap"),
+        StandardItem::ResultUnwrapErr => standard("result::Result", "unwrap_err"),
+        StandardItem::ResultUnwrapUnchecked => standard("result::Result", "unwrap_unchecked"),
         StandardItem::OptionSome
         | StandardItem::OptionNone
         | StandardItem::ResultOk

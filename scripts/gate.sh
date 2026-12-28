@@ -78,6 +78,7 @@ nice -n 15 python3 scripts/check-control_paths.py
 nice -n 15 python3 scripts/check-format-impls.py
 nice -n 15 python3 scripts/check-iter_loops.py
 nice -n 15 python3 scripts/check-iter_streams.py
+nice -n 15 python3 scripts/check-maybe_flow.py
 nice -n 15 python3 scripts/check-memory_init.py
 nice -n 15 python3 scripts/check-move_bits.py
 nice -n 15 python3 scripts/check-number_types.py
