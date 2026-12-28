@@ -84,7 +84,7 @@ impl Written {
         let name = FORMAT_MACROS
             .iter()
             .copied()
-            .chain(["concat"])
+            .chain(["concat", "anyhow"])
             .find(|name| *name == spelling.text())?;
         let range = call.syntax().text_range();
         let tree = call.token_tree()?;
@@ -157,6 +157,10 @@ impl Written {
                         prefix: *prefix,
                         start: *start,
                     };
+                    crate::unnecessary_debug_formatting::collect(call, name, &model, &mut checks);
+                    if name == "anyhow" {
+                        return (!checks.is_empty()).then_some(Self { name, checks });
+                    }
                     checks.extend(crate::format_in_format_args::checks(&model));
                     checks.extend(crate::unused_format_specs::checks(&model));
                     checks.extend(crate::recursive_format_impl::checks(call, &model));
@@ -194,9 +198,16 @@ impl Written {
                 && path.split_once("::").is_some_and(|(library, path)| {
                     library == "alloc" && path.rsplit("::").next() == Some("format")
                 }));
+        let forwarded = origin == Origin::Dependency
+            && matches!(path, "anyhow::anyhow" | "anyhow::macros::anyhow")
+            && self.name == "anyhow";
         self.checks
             .iter()
-            .filter(move |_| standard)
+            .filter(move |check| {
+                standard
+                    || (forwarded
+                        && check.lint.name == crate::unnecessary_debug_formatting::LINT.name)
+            })
             .filter_map(|check| check.finding(facts))
     }
 }

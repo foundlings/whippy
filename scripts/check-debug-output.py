@@ -6,9 +6,11 @@ from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import time
 
 from nagz_differential import Finding, require
 from rule_controls import check, edits, locations, package
+from ui_workspace import check_output
 
 NAME = "clippy::unnecessary_debug_formatting"
 SOURCE = """#![allow(dead_code, unused_variables)]
@@ -103,8 +105,17 @@ with TemporaryDirectory(prefix="whippy-debug-") as directory:
                                                    (17, 41, "error")])
     require("captured and explicit operands", expected, locations(initial))
     require("switch to Display", Counter(), locations(changed))
+    # Cargo metadata can restore cached dependency artifacts. Keep these
+    # separate from both the compiler control and the inspected checkout.
+    output = base / "metadata"
+    os.environ["CARGO_TARGET_DIR"] = str(output)
+    started = time.time_ns()
     for compat in (False, True):
         first = check(root, SOURCE, {NAME}, initial, messages=True, clippy=compat)
         second = check(root, EDITED, {NAME}, changed, messages=True, clippy=compat)
         edits(root, (SOURCE, first), (EDITED, second), clippy=compat)
+    check_output(root, output, started)
+    for marker in output.rglob("invoked.timestamp"):
+        if marker.stat().st_mtime_ns >= started:
+            raise ValueError(("unexpected build script execution", marker))
     print("Five path and OS string diagnostics matched across versions, forwarding and reversal.")

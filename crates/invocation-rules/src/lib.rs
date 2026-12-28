@@ -23,6 +23,7 @@ pub mod println_empty_string;
 pub mod recursive_format_impl;
 pub mod to_string_in_format_args;
 pub mod uninlined_format_args;
+pub mod unnecessary_debug_formatting;
 pub mod useless_borrows_in_formatting;
 pub mod unused_format_specs;
 pub mod useless_concat;

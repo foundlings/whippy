@@ -2669,6 +2669,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_debug_formatting",
+        status: Status::Partial {
+            gap: "Debug placeholders in standard output and format macros for Path, OsStr and one Deref target, plus literal captures forwarded by anyhow. Excludes written test functions and resolved Debug impls. Other forwarding macros, configured MSRV, indirect test scopes, generated operands and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_fallible_conversions",
         status: Status::Partial {
             gap: "Direct standard conversion calls with an independently proven infallible conversion. User-defined From implementations, generic obligations, renamed functions and fixes are unchecked",
