@@ -9,7 +9,8 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 #[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
-    let method = call.name_ref()?.text();
+    let name = call.name_ref()?;
+    let method = name.text();
     let (eager, container, lazy) = match method {
         "unwrap_or_else" => ("unwrap_or", Container::OptionOrResult, "unwrap_or_else"),
         "ok_or_else" => ("ok_or", Container::Option, "ok_or_else"),
