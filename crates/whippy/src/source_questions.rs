@@ -167,11 +167,14 @@ impl<'a> Active<'a> {
                 || same_type
                 || unsigned_abs
                 || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
-            types.then(|| cast.asks()).into_iter().flatten().chain(
-                truncation.then(|| {
+            types
+                .then(|| cast.asks())
+                .into_iter()
+                .flatten()
+                .chain(same_type.then(|| cast.binding_question()).flatten())
+                .chain(truncation.then(|| {
                     cast_possible_truncation::operand_question(cast, self.profile.casts())
-                }),
-            )
+                }))
         });
         let enum_casts = file.lossless_casts.iter().flat_map(|cast| {
             use whippy_resolved_rules::cast_enum_truncation::Source;

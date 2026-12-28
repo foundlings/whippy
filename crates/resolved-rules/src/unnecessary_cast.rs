@@ -11,7 +11,7 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
-    if cast.has_macro_tokens() || !cast.is_same_type_source_safe() {
+    if cast.has_macro_tokens() || !cast.is_same_type_source_safe(facts) {
         return None;
     }
     let target = cast.target_primitive()?;

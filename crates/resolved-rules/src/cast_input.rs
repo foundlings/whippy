@@ -15,6 +15,7 @@ pub struct Scopes {
 pub(crate) enum Target {
     Uncertain,
     Numeric,
+    NamedReturn,
     DifferentParameter,
 }
 
@@ -109,6 +110,8 @@ impl Scopes {
         };
         if direct_parameter(cast, operand, &function).is_some_and(|ty| ty != name) {
             Target::DifferentParameter
+        } else if named_return(cast, operand, &function).is_some() {
+            Target::NamedReturn
         } else {
             Target::Numeric
         }
@@ -138,6 +141,63 @@ fn direct_parameter(
         return None;
     }
     primitive(param.ty()?)
+}
+
+// Only accept direct returns. A trailing cast can still be sensitive to an
+// earlier alias declaration or a binding introduced by another expression.
+fn named_return(cast: &ast::CastExpr, operand: &ast::Expr, function: &ast::Fn) -> Option<()> {
+    let ast::Expr::PathExpr(path) = operand else {
+        return None;
+    };
+    let name = path.path()?.as_single_name_ref()?;
+    let name = name.text();
+    if path.syntax().text() != name {
+        return None;
+    }
+    let matches_name = |pattern: ast::Pat| {
+        matches!(pattern, ast::Pat::IdentPat(pat) if pat.pat().is_none()
+            && pat.ref_token().is_none()
+            && pat.name().is_some_and(|binding| binding.text() == name))
+    };
+    let body = function.body()?.stmt_list()?;
+    let tail = body.tail_expr()?;
+    if let ast::Expr::ClosureExpr(closure) = tail {
+        if cast.syntax().parent()?.ne(closure.syntax()) || function.ret_type().is_none() {
+            return None;
+        }
+        return closure
+            .param_list()?
+            .params()
+            .any(|p| p.pat().is_some_and(matches_name))
+            .then_some(());
+    }
+    if tail.syntax() != cast.syntax() {
+        return None;
+    }
+    let mut statements = body.statements();
+    if let Some(first) = statements.next() {
+        let ast::Stmt::LetStmt(binding) = first else {
+            return None;
+        };
+        if statements.next().is_some()
+            || binding.attrs().next().is_some()
+            || binding.ty().is_some()
+            || !matches_name(binding.pat()?)
+        {
+            return None;
+        }
+        let ast::Expr::Literal(literal) = binding.initializer()? else {
+            return None;
+        };
+        let suffixed = matches!(literal.kind(), ast::LiteralKind::IntNumber(n) if n.suffix().is_some())
+            || matches!(literal.kind(), ast::LiteralKind::FloatNumber(n) if n.suffix().is_some());
+        return suffixed.then_some(());
+    }
+    function
+        .param_list()?
+        .params()
+        .any(|p| p.attrs().next().is_none() && p.pat().is_some_and(matches_name))
+        .then_some(())
 }
 
 #[cfg(test)]

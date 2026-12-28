@@ -161,8 +161,18 @@ impl Cast {
     }
 
     #[must_use]
-    pub fn is_same_type_source_safe(&self) -> bool {
+    pub fn binding_question(&self) -> Option<Ask> {
+        matches!(self.target, Target::NamedReturn)
+            .then(|| ask(self.operand, Want::UnadjustedExpression))
+    }
+
+    #[must_use]
+    pub fn is_same_type_source_safe(&self, facts: &Facts) -> bool {
         self.same_type_source
+            || self.binding_question().is_some_and(|question| {
+                facts.answer(question.span, question.want)
+                    == Some(&whippy_evidence::Answer::Holds(true))
+            })
     }
 
     #[must_use]
