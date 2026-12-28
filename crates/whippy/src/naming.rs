@@ -92,7 +92,8 @@ impl Naming {
         }
     }
 
-    pub fn finish(self, candidates: &mut Vec<Candidate>) {
+    pub fn finish(self, candidates: &mut Vec<Candidate>) -> Vec<unnecessary_wraps::CheckedResult> {
+        let mut results = Vec::new();
         for variant in self.variants {
             candidates.extend(empty_enum_variants_with_brackets::check(
                 variant.syntax(),
@@ -100,10 +101,14 @@ impl Naming {
             ));
         }
         for function in self.functions {
-            candidates.extend(unnecessary_wraps::check(&function, |name| {
+            if let Some(finding) = unnecessary_wraps::check(&function, |name| {
                 matches!(self.imports, PreludeImports::Uncertain)
                     || self.shadowing_names.contains(name)
-            }));
+            }) {
+                candidates.push(finding);
+            } else {
+                results.extend(unnecessary_wraps::CheckedResult::lower(&function));
+            }
         }
         for expression in self.constructors {
             candidates.extend(inconsistent_struct_constructor::check(
@@ -111,6 +116,7 @@ impl Naming {
                 |path| local_struct(&expression, path),
             ));
         }
+        results
     }
 }
 

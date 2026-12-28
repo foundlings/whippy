@@ -222,6 +222,9 @@ pub(crate) fn append<'a>(
                     .filter_map(|cast| cast.check(facts)),
             );
             file.doc_contracts.candidates(item, facts, &mut semantic);
+            semantic.extend(file.result_wrappers.iter().filter_map(|site| {
+                site.check(facts, item.package.settings.avoid_breaking_exported_api)
+            }));
             semantic.extend(
                 file.method_sites
                     .constructors

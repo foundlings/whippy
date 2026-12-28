@@ -1903,7 +1903,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_wraps",
         status: Status::Partial {
-            gap: "Private free and inherent functions with written success wrappers in their tail expressions. Early returns, inferred types, aliases, macros and effective reachability are unchecked",
+            gap: "Written success tails and direct Ok calls with resolved Result aliases, exported API guards and standard assertions. Early exits, other macro bodies, complex aliases and fixes remain unchecked",
         },
     },
     Lint {

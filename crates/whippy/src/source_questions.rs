@@ -14,6 +14,16 @@ impl<'a> Active<'a> {
             let file = &self.source.facts;
             file.doc_contracts.asks(self, every, &mut asks);
             asks.extend(
+                file.result_wrappers
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self
+                                .enabled(site.range, &whippy_syntax_rules::unnecessary_wraps::LINT)
+                    })
+                    .flat_map(whippy_syntax_rules::unnecessary_wraps::CheckedResult::questions),
+            );
+            asks.extend(
                 file.method_sites
                     .constructors
                     .iter()
@@ -749,6 +759,19 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|format| self.format_literals(format))
                     .map(|format| format.name),
+            )
+            .chain(
+                file.result_wrappers
+                    .iter()
+                    .any(|site| {
+                        every
+                            || self
+                                .enabled(site.range, &whippy_syntax_rules::unnecessary_wraps::LINT)
+                    })
+                    .then_some(whippy_syntax_rules::unnecessary_wraps::MACROS)
+                    .into_iter()
+                    .flatten()
+                    .copied(),
             )
             .chain(
                 file.doc_contracts

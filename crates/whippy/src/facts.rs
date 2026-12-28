@@ -94,6 +94,7 @@ pub struct File {
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub doc_contracts: crate::doc_sections::Contracts,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
@@ -711,7 +712,7 @@ impl Extract for File {
         candidates.extend(single_component_imports.finish());
         let method_sites = trait_methods.finish(&mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
-        naming.finish(&mut candidates);
+        let result_wrappers = naming.finish(&mut candidates);
         Self {
             control_flow,
             matching,
@@ -795,6 +796,7 @@ impl Extract for File {
             raw_hashes,
             doc_contracts,
             candidates,
+            result_wrappers,
             method_sites,
             attribute_candidates,
             requests,

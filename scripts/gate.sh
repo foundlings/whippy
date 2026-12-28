@@ -39,6 +39,7 @@ nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
 nice -n 15 python3 scripts/check-matching.py
 nice -n 15 python3 scripts/check-naming.py
+nice -n 15 python3 scripts/check-result-wraps.py
 nice -n 15 python3 scripts/check-operators.py
 nice -n 15 python3 scripts/check-options.py
 nice -n 15 python3 scripts/check-ownership.py
