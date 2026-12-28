@@ -38,11 +38,27 @@ fn box_aliases_do_not_shadow_standard_box_evidence() {
         "use std::ptr::NonNull; fn f() { let one = Box::new(1); let _ = unsafe { NonNull::new_unchecked(Box::into_raw(one)) }; { use Box as Box2; let one = Box::new(1); let _ = unsafe { NonNull::new_unchecked(Box2::into_raw(one)) }; } { type Box2<T> = Box<T>; let one = Box::new(1); let _ = unsafe { NonNull::new_unchecked(Box2::into_raw(one)) }; } }",
         Edition::CURRENT,
     );
-    assert_eq!(source.tree().syntax().descendants().filter_map(|node| check(&node)).count(), 3);
+    assert_eq!(
+        source
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| check(&node))
+            .count(),
+        3
+    );
 
     let shadowed = SourceFile::parse(
         "use std::ptr::NonNull; struct Box; impl Box { fn into_raw() {} } fn f() { let _ = unsafe { NonNull::new_unchecked(Box::into_raw()) }; }",
         Edition::CURRENT,
     );
-    assert_eq!(shadowed.tree().syntax().descendants().filter_map(|node| check(&node)).count(), 0);
+    assert_eq!(
+        shadowed
+            .tree()
+            .syntax()
+            .descendants()
+            .filter_map(|node| check(&node))
+            .count(),
+        0
+    );
 }
