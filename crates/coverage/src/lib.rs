@@ -299,6 +299,48 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unsound_collection_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::eager_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::wrong_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_transmute",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_transmute_annotations",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmute_int_to_non_zero",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::transmute_int_to_bool",
+        status: Status::Partial {
+            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::crosspointer_transmute",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",

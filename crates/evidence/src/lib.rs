@@ -326,6 +326,13 @@ pub enum PointerCheck {
     ReferenceSize,
     ByteCount,
     PointeeTransmute,
+    UnsoundCollectionTransmute,
+    EagerTransmute,
+    WrongTransmute,
+    UselessTransmute,
+    MissingTransmuteAnnotations,
+    TransmuteIntToNonZero,
+    TransmuteIntToBool,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
