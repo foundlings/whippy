@@ -13,7 +13,7 @@ fn requires_resolved_collection_and_interior_mutable_key() -> Result<(), &'stati
         .find_map(|ty| Site::lower(&ty))
         .ok_or("missing key site")?;
     assert!(site.check(&Facts::default()).is_none());
-    let answers = ["collections::hash::map::HashMap", "cell::Cell"];
+    let answers = ["std::collections::hash::map::HashMap", "core::cell::Cell"];
     let facts = site
         .questions()
         .zip(answers)
@@ -24,5 +24,38 @@ fn requires_resolved_collection_and_interior_mutable_key() -> Result<(), &'stati
         })
         .collect();
     assert!(site.check(&facts).is_some());
+    Ok(())
+}
+
+#[test]
+fn reports_outer_maps_once_when_a_key_contains_another_map() -> Result<(), &'static str> {
+    let source = "fn f(_: HashMap<BTreeMap<Cell<u8>, u8>, u8>) {}";
+    let parsed = SourceFile::parse(source, Edition::CURRENT);
+    let sites = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::Type::cast)
+        .filter_map(|ty| Site::lower(&ty))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+    let outer = sites.first().ok_or("missing outer map")?;
+    let outer_facts = outer
+        .questions()
+        .enumerate()
+        .map(|(index, ask)| Fact {
+            ask,
+            answer: Answer::Listed(Some(
+                if index == 0 {
+                    "std::collections::hash::map::HashMap"
+                } else {
+                    "core::cell::Cell"
+                }
+                .into(),
+            )),
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(outer.check(&outer_facts).is_some());
     Ok(())
 }

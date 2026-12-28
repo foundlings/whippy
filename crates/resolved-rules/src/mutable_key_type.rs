@@ -43,12 +43,26 @@ impl Site {
             return None;
         }
         let key_ty = key.ty()?;
+        let wrappers = ty
+            .syntax()
+            .ancestors()
+            .filter_map(ast::Type::cast)
+            .filter(|ancestor| ancestor.syntax().text_range() != ty.syntax().text_range())
+            .collect::<Vec<_>>();
+        if wrappers.iter().any(|ancestor| {
+            !matches!(ancestor, ast::Type::RefType(_) | ast::Type::ParenType(_))
+        }) {
+            return None;
+        }
+        let range = wrappers
+            .last()
+            .map_or(ty.syntax().text_range(), |outer| outer.syntax().text_range());
         let mutable_paths = std::iter::once(key_ty.clone())
             .chain(key_ty.syntax().descendants().filter_map(ast::Type::cast))
             .filter_map(|nested| Path::lower(&nested, Standard::InteriorMutable))
             .collect::<Vec<_>>();
         (!mutable_paths.is_empty()).then_some(Self {
-            range: ty.syntax().text_range(),
+            range,
             collection,
             mutable_paths,
         })

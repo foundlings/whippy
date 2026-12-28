@@ -78,11 +78,11 @@ pub const REGISTRY: &[Lint] = &[
     },
     Lint {
         name: "clippy::borrow_interior_mutable_const",
-        status: Status::Partial { gap: "Direct borrows of same-file constants with a directly written, resolved standard Cell, RefCell or atomic type. Field projections, generic and custom interior-mutability types, aliases and macro expansion are unchecked" },
+        status: Status::Partial { gap: "Direct borrows and selected get, set and swap receivers of uniquely named same-file constants with resolved standard interior mutability. Generic type-parameter constants are skipped; aliases, projections requiring const evaluation, custom types and macros are unchecked" },
     },
     Lint {
         name: "clippy::declare_interior_mutable_const",
-        status: Status::Partial { gap: "Directly written const item types resolved to standard Cell, RefCell or atomic types. Interior mutability hidden by user-defined fields, aliases and macro expansion is unchecked" },
+        status: Status::Partial { gap: "Written const types and direct aggregate constructors resolved to standard interior-mutable types; raw pointer pointees and obvious empty Option or MaybeUninit values are skipped. Full const evaluation, aliases and hidden user-defined fields are unchecked" },
     },
     Lint {
         name: "clippy::extra_unused_type_parameters",
@@ -94,7 +94,7 @@ pub const REGISTRY: &[Lint] = &[
     },
     Lint {
         name: "clippy::mutable_key_type",
-        status: Status::Partial { gap: "Direct standard map or set types whose written key contains a resolved standard Cell, RefCell or atomic type. Interior mutability hidden in custom types, raw pointer distinctions beyond direct syntax and macro expansion are unchecked" },
+        status: Status::Partial { gap: "Top-level written standard map or set types whose written key contains a resolved standard Cell, RefCell or atomic type; references are included and pointer keys are skipped. Custom type fields, aliases and macro expansion are unchecked" },
     },
     Lint {
         name: "clippy::redundant_allocation",

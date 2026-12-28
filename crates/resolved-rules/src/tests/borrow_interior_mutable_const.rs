@@ -18,3 +18,18 @@ fn recognizes_only_a_direct_constant_borrow() -> Result<(), &'static str> {
     assert_eq!(first.name, "VALUE");
     Ok(())
 }
+
+#[test]
+fn skips_constants_selected_through_a_generic_type_parameter() {
+    let parsed = SourceFile::parse(
+        "fn f<T>() { let _ = &T::VALUE; let _ = &Owner::VALUE; }",
+        Edition::CURRENT,
+    );
+    let sites = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(Site::lower)
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+}

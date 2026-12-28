@@ -16,6 +16,7 @@ pub enum Standard {
     Result,
     KeyCollection,
     InteriorMutable,
+    MaybeUninit,
 }
 
 impl Standard {
@@ -42,6 +43,7 @@ impl Standard {
             Self::InteriorMutable => &[
                 "Cell",
                 "RefCell",
+                "UnsafeCell",
                 "AtomicBool",
                 "AtomicU8",
                 "AtomicU16",
@@ -54,10 +56,16 @@ impl Standard {
                 "AtomicI64",
                 "AtomicIsize",
             ],
+            Self::MaybeUninit => &["MaybeUninit"],
         }
     }
 
     fn matches(self, path: &str) -> bool {
+        let path = path
+            .strip_prefix("std::")
+            .or_else(|| path.strip_prefix("core::"))
+            .or_else(|| path.strip_prefix("alloc::"))
+            .unwrap_or(path);
         match self {
             Self::Option => path == "option::Option",
             Self::Box => path == "boxed::Box",
@@ -82,6 +90,7 @@ impl Standard {
             Self::InteriorMutable => {
                 path.starts_with("cell::") || path.starts_with("sync::atomic::")
             },
+            Self::MaybeUninit => path == "mem::maybe_uninit::MaybeUninit",
         }
     }
 }
@@ -98,7 +107,11 @@ impl Path {
         let ast::Type::PathType(ty) = unparen(ty.clone())? else {
             return None;
         };
-        let path = ty.path()?;
+        Self::lower_path(&ty.path()?, standard)
+    }
+
+    #[must_use]
+    pub fn lower_path(path: &ast::Path, standard: Standard) -> Option<Self> {
         Some(Self {
             range: path.syntax().text_range(),
             name: path.segment()?.name_ref()?.text().to_string(),
