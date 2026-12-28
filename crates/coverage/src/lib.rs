@@ -77,6 +77,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::absurd_extreme_comparisons",
+        status: Status::Partial {
+            gap: "Written primitive integer and Boolean ordering with known extrema. General constant expressions, unconventional constant names, target-dependent widths, casts, macros and fixes are incomplete",
+        },
+    },
+    Lint {
         name: "clippy::allow_attributes",
         status: Status::Partial {
             gap: "Explicit outer allow lists with written local MSRV overrides. Cargo and Clippy configuration MSRV, generated attributes and fixes are unchecked",
@@ -347,6 +353,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::erasing_op",
+        status: Status::Partial {
+            gap: "Written primitive integer multiplication, bitwise AND and zero numerator division. Named constants, overloaded operators, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::err_expect",
         status: Status::Partial {
             gap: "Written Result::err().expect() chains when the success type implements Debug, respecting function-level MSRV. Generated and qualified calls, workspace MSRV and suggestions are unchecked",
@@ -383,6 +395,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::identity_op",
+        status: Status::Partial {
+            gap: "Written primitive integer arithmetic and bitwise identities with direct operands. Expanded operators, named constants, target-dependent limits and fixes are incomplete",
+        },
+    },
+    Lint {
         name: "clippy::if_not_else",
         status: Status::Partial {
             gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
@@ -392,6 +410,24 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ignore_without_reason",
         status: Status::Partial {
             gap: "Bare written ignore annotations in active source. Generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::implicit_saturating_add",
+        status: Status::Partial {
+            gap: "Written guarded unit increments of primitive integers at known maxima. Expanded conditions, arbitrary constant evaluation and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::implicit_saturating_sub",
+        status: Status::Partial {
+            gap: "Written guarded unit decrements and unsigned conditional differences of stable operands. Macro expansions, side-effecting operands, package MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::impossible_comparisons",
+        status: Status::Partial {
+            gap: "Paired strict or inclusive integer comparisons in written conjunctions. Other scalar types, custom order, arbitrary expressions, macros and fixes are unchecked",
         },
     },
     Lint {
@@ -731,6 +767,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::neg_multiply",
+        status: Status::Partial {
+            gap: "Written multiplication of primitive integers and floats by a negative unit literal. Reference operands, constant expressions, macros and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::no_mangle_with_rust_abi",
         status: Status::Partial {
             gap: "Written free functions with bodies, implicit Rust ABI and active no_mangle or unsafe(no_mangle) attributes. Generated functions and fixes are unchecked",
@@ -794,6 +836,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::panic",
         status: Status::Partial {
             gap: "Direct panic macros and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::panicking_overflow_checks",
+        status: Status::Partial {
+            gap: "Written unsigned addition or subtraction comparisons against a repeated simple place. Arbitrary repeated expressions, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -908,6 +956,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_closure_for_method_calls",
         status: Status::Partial {
             gap: "Written single-parameter call arguments forwarding to safe nullary methods with unchanged by-value, shared or mutable receiver types. Stored closures, non-nullary calls, explicitly typed or lifetime-bound receivers, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_comparisons",
+        status: Status::Partial {
+            gap: "Paired integer comparisons in one written conjunction over a stable place. Other scalar types, custom order, arbitrary expressions, macros and fixes are unchecked",
         },
     },
     Lint {

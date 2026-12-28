@@ -760,7 +760,7 @@ fn resolved_candidates(
             .expansion(invocation.ask(true).span)
             .is_some_and(|expansion| !expansion.unexpanded.is_empty())
     });
-    file.requests
+    let mut candidates: Vec<_> = file.requests
         .iter()
         .filter_map(|request| request.check(facts, settings, target))
         .chain(
@@ -1066,5 +1066,7 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|site| site.check(facts)),
         )
-        .collect()
+        .collect();
+    candidates.extend(file.operators.iter().flat_map(|site| site.check(facts)));
+    candidates
 }

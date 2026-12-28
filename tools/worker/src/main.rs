@@ -6,6 +6,7 @@ mod equal_operands;
 mod epsilon;
 mod assertion_division;
 mod constant;
+mod integer_boundary;
 mod consumption;
 mod parameter;
 mod value_bounds;

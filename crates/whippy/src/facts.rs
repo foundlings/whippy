@@ -60,6 +60,7 @@ pub struct File {
     pub range_offsets: Vec<whippy_syntax_rules::range_offset::RangeOffset>,
     pub overlaps: Vec<whippy_syntax_rules::match_overlapping_arm::Intervals>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
+    pub operators: Vec<whippy_resolved_rules::operator_site::Site>,
     pub masks: Vec<whippy_resolved_rules::bit_mask::Comparison>,
     pub computing: Vec<whippy_resolved_rules::Computing>,
     pub indexing: Vec<whippy_resolved_rules::indexing_slicing::Access>,
@@ -140,6 +141,7 @@ impl Extract for File {
         let mut reversed_ranges = Vec::new();
         let mut range_offsets = Vec::new();
         let mut overlaps = Vec::new();
+        let mut operators = Vec::new();
         let mut masks = Vec::new();
         let mut computing = Vec::new();
         let mut indexing = Vec::new();
@@ -310,6 +312,9 @@ impl Extract for File {
                     updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
                     records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
+                    whippy_resolved_rules::operator_site::Site::lower(node, &mut operators, || {
+                        whippy_syntax_rules::msrv::supports_at(node, (1, 47))
+                    });
                     masks.extend(whippy_resolved_rules::bit_mask::Comparison::lower(node));
                     computing.extend(whippy_resolved_rules::Computing::lower(node));
                     indexing.extend(whippy_resolved_rules::indexing_slicing::Access::lower(node));
@@ -662,6 +667,7 @@ impl Extract for File {
             reversed_ranges,
             range_offsets,
             overlaps,
+            operators,
             masks,
             computing,
             indexing,

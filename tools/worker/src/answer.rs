@@ -189,6 +189,7 @@ pub fn answer(
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
         },
+        Want::IntegerBoundary => crate::integer_boundary::of(sema, source, ask.span),
         Want::DirectConstant => node::<ast::Expr>(source, ask.span)
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))
