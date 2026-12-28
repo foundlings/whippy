@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from edit_observations import response
+from edit_observations import compare_served
 from live import reference_levels
 from nagz_differential import Finding, parse_whippy, require
 
@@ -59,22 +59,8 @@ def verify(directory):
     del changed[Finding(PARAM, "main.rs", 6, 10, "warning")]
     changed[Finding(PARAM, "main.rs", 6, 20, "warning")] += 1
     fresh = run(root, changed)
-    with subprocess.Popen([BINARY, root, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          env=dict(os.environ, WHIPPY_CACHE_DIR=str(directory / "cache"))) as child:
-        try:
-            for text, report in [(original, cold), (original, cold), (edited, fresh), (original, cold)]:
-                source.write_text(text)
-                child.stdin.write(b"scan\n")
-                child.stdin.flush()
-                if json.loads(response(child.stdout, 180)) != report:
-                    raise ValueError("served report differed from clean scan")
-            child.stdin.close()
-            if child.wait(timeout=180) != 1 or child.stdout.read():
-                raise ValueError("unexpected serve status or trailing bytes")
-        finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
+    compare_served(BINARY, root, directory / "cache", source,
+                   [(original, cold), (original, cold), (edited, fresh), (original, cold)])
 
     # Without a worker no name may be assumed to bind a local.
     standalone = Path(shutil.copy2(BINARY, directory / "whippy"))

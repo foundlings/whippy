@@ -19,10 +19,11 @@ def reference(path, *, invocation_sites=True):
 
 
 def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=False,
-                     compiler_only=False):
+                     compiler_only=False, check_cfg=()):
     if not path.resolve().is_relative_to(Path("corpus").resolve()):
         raise ValueError("expected a checked-in control")
     flags = ["-Dwarnings"] if deny_warnings else []
+    flags.extend("--check-cfg=" + value for value in check_cfg)
     if test:
         flags.append("--test")
     with tempfile.TemporaryDirectory(dir="scratch") as directory:

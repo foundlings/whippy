@@ -40,7 +40,7 @@ class RuleCounts(unittest.TestCase):
                 require_compiler_controls(reference, reference, names - {site.lint})
             with self.assertRaises(ValueError):
                 require_compiler_controls(reference, reference + [site], names)
-        for index in (4, 9, 10):
+        for index in (0, 4, 9, 10):
             with self.assertRaises(ValueError):
                 require_compiler_controls(reference, reference[:index] + reference[index + 1:], names)
         for must_match in ["unused_variables", "unsafe_code", "unused_imports", "dropping_copy_types",

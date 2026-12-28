@@ -4,6 +4,7 @@ import json
 import math
 import os
 import selectors
+import subprocess
 import time
 
 from benchmark import canonical_json, parse_time_output
@@ -31,6 +32,25 @@ def response(pipe, timeout):
                     raise ValueError("unexpected trailing response data")
                 return data
 
+
+def compare_served(binary, root, cache, source, edits):
+    """Compare each complete served report to the corresponding clean result."""
+    with subprocess.Popen([binary, root, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          env=dict(os.environ, WHIPPY_CACHE_DIR=str(cache))) as child:
+        try:
+            for text, report in edits:
+                source.write_text(text)
+                child.stdin.write(b"scan\n")
+                child.stdin.flush()
+                if json.loads(response(child.stdout, 180)) != report:
+                    raise ValueError("served report differed from clean scan")
+            child.stdin.close()
+            if child.wait(timeout=180) != 1 or child.stdout.read():
+                raise ValueError("unexpected serve status or trailing bytes")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
 
 def batches(output, modes=MODES):
     seen = {}
