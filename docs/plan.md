@@ -38,7 +38,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check nested condition grouping and comment placement with `python3 scripts/check-conditions.py`.
 - [x] Check receiver adjustments in method forwarding with `python3 scripts/check-method-forwarding.py`.
 - [x] Check identity conversions in standard mapping methods with `python3 scripts/check-map-identity.py`.
-- [x] Reuse the unaffected mode for isolated question changes. Replay both orders and shared macro target changes with `python3 scripts/check-mode-cache.py`.
+- [x] Reuse the unaffected mode for isolated question changes. Replay both orders, local path and unwrap changes, repeated and new shared macro targets with `python3 scripts/check-mode-cache.py`.
 - [x] Resolve configured primitive and slice methods, including function items, and show the configured reason. Run `python3 scripts/check-primitive-methods.py`.
 - [x] Check conversions into sole IntoIterator bounds with `python3 scripts/check-iterator-arguments.py`.
 - [x] Check receiver borrows with `python3 scripts/check-borrow-receivers.py`.

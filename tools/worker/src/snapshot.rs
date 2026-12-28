@@ -142,15 +142,31 @@ impl Snapshot {
 
     /// Built once from everything any query looks for: reading every source
     /// costs seconds, and a larger set only expands more.
-    fn reach<'q>(&self, queries: impl Iterator<Item = &'q Query>) -> Reach {
-        let mut targets = Targets::default();
+    // Only the union used by Reach can affect answers across modes. Each
+    // mode still hashes every field of every query in its own batch.
+    fn shared_targets(queries: &[Query]) -> Targets {
+        let mut shared = Targets::default();
         for query in queries {
-            targets.template_casts |= query.targets.template_casts;
-            targets.names.extend(query.targets.names.iter().cloned());
-            targets
-                .invoked
-                .extend(query.targets.invoked.iter().cloned());
+            let Targets {
+                names,
+                invoked,
+                template_casts,
+                listed: _,
+                unwraps: _,
+            } = &query.targets;
+            shared.template_casts |= *template_casts;
+            for (source, union) in [(names, &mut shared.names), (invoked, &mut shared.invoked)] {
+                for name in source {
+                    if !union.contains(name) {
+                        union.insert(name.clone());
+                    }
+                }
+            }
         }
+        shared
+    }
+
+    fn reach(&self, targets: &Targets) -> Reach {
         let texts = self
             .vfs
             .iter()
@@ -176,7 +192,7 @@ impl Snapshot {
     #[cfg(test)]
     pub fn observe(&mut self, query: &Query) -> Response {
         self.enter(query.unit.mode);
-        let reach = self.reach(std::iter::once(query));
+        let reach = self.reach(&query.targets);
         self.view().respond(query, &reach, &mut Default::default())
     }
 
@@ -188,11 +204,12 @@ impl Snapshot {
         threads: usize,
     ) -> anyhow::Result<Vec<Response>> {
         let start = std::time::Instant::now();
+        let shared = Self::shared_targets(queries);
         let fingerprint = self
             .seed
             .take()
             .filter(|_| !queries.is_empty())
-            .map(|seed| seed.fingerprint(self.view(), queries))
+            .map(|seed| seed.fingerprint(self.view(), &shared))
             .transpose()?;
         let mut reach = None;
         let mut replies = queries.iter().map(|_| None).collect::<Vec<_>>();
@@ -228,7 +245,7 @@ impl Snapshot {
                 cached
             } else {
                 self.enter(mode);
-                let reach = &*reach.get_or_insert_with(|| self.reach(queries.iter()));
+                let reach = &*reach.get_or_insert_with(|| self.reach(&shared));
                 let work = packages.into_values().collect::<Vec<_>>();
                 crate::trace::phase(start, "crate graph and reachability ready");
                 let answers = crate::parallel::answer(self.view(), reach, &work, threads);

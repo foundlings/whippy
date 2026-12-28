@@ -134,7 +134,7 @@ Run `nice -n 15 python3 scripts/check-cache.py` after building. It creates a sta
 
 The graph store has two replaceable slots of up to 64 MiB each. A collision requires a fresh graph when workspace identity differs. The worker stores one normal and one test batch of up to 16 MiB each. Oversized batches are skipped. Older files and temporary writes are outside these limits.
 
-A hit still loads the project. The key includes the worker binary, supplied metadata, selected packages, toolchain settings, environment, ordered macro target sets, mode, indexed requests for that mode and sorted paths and text in the loaded virtual filesystem. This deliberately misses on unrelated edits or environment differences. Only a digest of environment variables is used. Truncated or mismatched answers require fresh inference. The cache assumes a trusted local directory. It provides no protection against another writer with access to that directory.
+A hit still loads the project. The key includes the worker binary, supplied metadata, selected packages, toolchain settings, environment, the union of shared macro targets, mode, indexed requests for that mode and sorted paths and text in the loaded virtual filesystem. This deliberately misses on unrelated edits or environment differences. Only a digest of environment variables is used. Truncated or mismatched answers require fresh inference. The cache assumes a trusted local directory. It provides no protection against another writer with access to that directory.
 
 For a checkout with a known changed-file diagnostic, run `nice -n 15 python3 scripts/measure-reuse.py PATH --changed BASE --control clippy::unwrap_used` with the expected code. The script keeps local reports under scratch, requires the positive control on both runs and checks equality.
 
@@ -211,7 +211,7 @@ On an M1 Max with 32 GiB RAM, run `python3 scripts/benchmark.py --binary PATH` o
 
 Run `python3 scripts/check-mode-cache.py` to verify separate normal and test entries, warm graph reuse, recovery of either damaged entry and identical output with caching disabled.
 
-The same command captures the two worker requests from the scanner and replays them with and without caching. It checks the resolved Option methods and adds a question about the return type of each call in turn. A test-only question change keeps the normal batch and a normal-only change keeps the test batch. The control expects zero hits after swapping their positions because replies carry absolute indices. Changing a macro target also invalidates both modes because reachability is shared. This optimization requires stable loaded sources, query positions and target sets. An edit to a loaded source still invalidates both batches.
+The same command captures the two worker requests from the scanner and replays them with and without caching. It checks the resolved Option methods and adds a question about the return type of each call in turn. A test-only question change keeps the normal batch and a normal-only change keeps the test batch. The control expects zero hits after swapping their positions because replies carry absolute indices. Changing the union of names, direct invocations or template cast requests invalidates both modes. Repeating an existing contribution in the other mode only invalidates the changed batch. Listed paths and unwrap selection are local to each query. The replay checks which batch bytes changed and compares replies with caching disabled. An edit to a loaded source still invalidates both batches.
 
 ### Cast and array bounds cost
 
@@ -300,3 +300,23 @@ Run `python3 scripts/benchmark.py --binary PATH --workspace CHECKOUT` on Whippy 
 | B | Cold | 7.08 | 9.46 | 1.00 | 1499070464 | 1402929 |
 | A | Warm | 0.76 | 0.53 | 0.68 | 222674944 | 1402929 |
 | B | Warm | 0.74 | 0.53 | 0.69 | 182321152 | 1402929 |
+
+
+### Mode-local semantic targets
+
+Run `python3 scripts/benchmark.py --workspace CHECKOUT` on checkout b83f17bc with release binaries A (b83f17bc) then B (jj change mrkwopts). These are single runs on the same M1 Max. The synthetic edit changes loaded source and requires fresh analysis. Timing differences vary in direction and do not establish a speedup. Use `python3 scripts/check-mode-cache.py` to verify the five avoided batch recomputations independently.
+
+| Binary | Project | Phase | Wall s | Peak RSS bytes | Cache bytes |
+|---|---|---|---:|---:|---:|
+| A | whippy | cold | 11.05 | 1814183936 | 1481315 |
+| A | whippy | warm | 0.80 | 223428608 | 1481315 |
+| A | synthetic | cold | 3.72 | 625852416 | 2300 |
+| A | synthetic | warm | 0.54 | 127123456 | 2300 |
+| A | synthetic | edited | 2.70 | 608354304 | 2284 |
+| A | synthetic | edited-cache-disabled | 3.15 | 609927168 | 0 |
+| B | whippy | cold | 10.93 | 1785233408 | 1481315 |
+| B | whippy | warm | 0.76 | 224837632 | 1481315 |
+| B | synthetic | cold | 4.08 | 611729408 | 2300 |
+| B | synthetic | warm | 0.51 | 113295360 | 2300 |
+| B | synthetic | edited | 3.09 | 608894976 | 2284 |
+| B | synthetic | edited-cache-disabled | 3.39 | 607191040 | 0 |

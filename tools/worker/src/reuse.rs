@@ -6,7 +6,7 @@ use std::{
 };
 use ra_ap_base_db::SourceDatabase;
 use ra_ap_project_model::ProjectWorkspace;
-use whippy_evidence::{Mode, Query, Response};
+use whippy_evidence::{Mode, Response, Targets};
 
 const LIMIT: u64 = 16 * 1024 * 1024;
 
@@ -57,15 +57,11 @@ impl Seed {
     pub fn fingerprint(
         mut self,
         view: crate::view::View<'_>,
-        queries: &[Query],
+        shared: &Targets,
     ) -> anyhow::Result<Fingerprint> {
         let start = std::time::Instant::now();
         part(&mut self.hash, view.root.as_str().as_bytes());
-        let targets = queries
-            .iter()
-            .map(|query| &query.targets)
-            .collect::<Vec<_>>();
-        serde_json::to_writer(&mut self.hash, &targets)?;
+        serde_json::to_writer(&mut self.hash, shared)?;
         let mut files = view.vfs.iter().collect::<Vec<_>>();
         files.sort_unstable_by(|a, b| a.1.cmp(b.1));
         for (id, path) in files {

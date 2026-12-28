@@ -41,7 +41,11 @@ def check_requests(root):
     cache = root / "answers"
     failures = []
 
-    def replay(label, hits, *queries):
+    def batches():
+        return {path.stem: path.read_bytes() for path in cache.glob("*.answers")}
+
+    def replay(label, hits, *queries, changed=None):
+        before = batches()
         payload = graph + b"\n" + b"".join(json.dumps(q).encode() + b"\n" for q in queries)
         replies = []
         observed_hits = []
@@ -57,6 +61,14 @@ def check_requests(root):
             if counts != ((1, hits) if store else (0, 0)):
                 failures.append((label, counts, hits))
             replies.append([json.loads(line) for line in run.stdout.splitlines()])
+        if changed is not None:
+            after = batches()
+            modes = {"normal", "test"}
+            if before.keys() != modes or after.keys() != modes:
+                raise ValueError((label, before.keys(), after.keys()))
+            rewritten = {mode for mode in modes if before[mode] != after[mode]}
+            if rewritten != {changed}:
+                failures.append((label, rewritten, changed))
         if replies[0] != replies[1]:
             raise ValueError((label, replies))
         for query, reply in zip(queries, replies[0], strict=True):
@@ -78,21 +90,21 @@ def check_requests(root):
     test["targets"]["names"].append("extra_target")
     replay("shared reach", 0, test, normal)
     normal["targets"]["names"].append("extra_target")
-    replay("duplicate name", 1, test, normal)
+    replay("duplicate name", 1, test, normal, changed="normal")
     normal["targets"]["listed"].append("core::option::Option::unwrap")
-    replay("local listed paths", 1, test, normal)
+    replay("local listed paths", 1, test, normal, changed="normal")
     test["targets"]["unwraps"] = not test["targets"]["unwraps"]
-    replay("local unwrap selection", 1, test, normal)
+    replay("local unwrap selection", 1, test, normal, changed="test")
     normal["targets"]["invoked"].append("example_macro")
     replay("shared invocation", 0, test, normal)
     test["targets"]["invoked"].append("example_macro")
-    replay("duplicate invocation", 1, test, normal)
+    replay("duplicate invocation", 1, test, normal, changed="test")
     if any(q["targets"]["template_casts"] for q in (normal, test)):
         raise ValueError("expected a control without template casts")
     test["targets"]["template_casts"] = True
     replay("shared template casts", 0, test, normal)
     normal["targets"]["template_casts"] = True
-    replay("duplicate template casts", 1, test, normal)
+    replay("duplicate template casts", 1, test, normal, changed="normal")
     replay("warm after target changes", 2, test, normal)
     if failures:
         raise ValueError(failures)
