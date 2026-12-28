@@ -153,7 +153,8 @@ pub(crate) fn reports(expression: &str, lint: &Lint<'_>) -> bool {
         lower(&node)
             .into_iter()
             .flatten()
-            .chain([
+            .any(|site| site.lint.name == lint.name)
+            || [
                 crate::suspicious_splitn::lower(&node),
                 crate::needless_splitn::lower(&node),
                 crate::manual_split_once::lower(&node),
@@ -163,7 +164,8 @@ pub(crate) fn reports(expression: &str, lint: &Lint<'_>) -> bool {
                 crate::collapsible_str_replace::lower(&node),
                 crate::chars_last_cmp::lower(&node),
                 crate::chars_next_cmp::lower(&node),
-            ])
+            ]
+            .into_iter()
             .flatten()
             .any(|site| site.lint.name == lint.name)
     })
