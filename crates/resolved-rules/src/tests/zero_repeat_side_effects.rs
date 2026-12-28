@@ -3,7 +3,7 @@ use ra_ap_syntax::{Edition, SourceFile};
 #[test]
 fn reports_zero_repeat_calls_and_keeps_quiet_expressions() {
     let parsed = SourceFile::parse(
-        "fn f() { let _ = [make(); 0]; let _ = [7; 0]; let _ = [make(); 1]; }",
+        "fn f() { let _ = [make(); 0]; let _ = [7; 0]; let _ = [make(); 1]; [make(); 0]; let mut value = [0; 0]; value = [make(); 0]; let _ = wrap([make(); 0]); let _ = [|| 3; 0]; }",
         Edition::Edition2024,
     );
     assert!(parsed.errors().is_empty());
@@ -13,7 +13,7 @@ fn reports_zero_repeat_calls_and_keeps_quiet_expressions() {
         .descendants()
         .filter_map(|node| super::Site::lower(&node))
         .collect();
-    assert_eq!(sites.len(), 1);
+    assert_eq!(sites.len(), 5);
     assert_eq!(
         sites
             .first()

@@ -1,5 +1,5 @@
 use crate::ask;
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList, ast::HasGenericArgs};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList, ast::HasGenericArgs};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, StandardItem, Want};
 use whippy_levels::{Level, Lint};
@@ -29,7 +29,7 @@ impl Site {
             (None, Some(size), Some(receiver), None) => (receiver, size),
             _ => return None,
         };
-        if !crate::written_msrv::supports_at(node, (1, 70))
+        if (in_const_context(node) && !crate::written_msrv::supports_at(node, (1, 85)))
             || direct_slice_parameter(node, &receiver).as_deref() != Some(size.element.as_str())
         {
             return None;
@@ -49,6 +49,23 @@ impl Site {
             message: "manual slice size calculation",
         })
     }
+}
+
+fn in_const_context(node: &SyntaxNode) -> bool {
+    node.ancestors().any(|parent| {
+        matches!(
+            parent.kind(),
+            SyntaxKind::CONST
+                | SyntaxKind::STATIC
+                | SyntaxKind::CONST_ARG
+                | SyntaxKind::ARRAY_TYPE
+                | SyntaxKind::VARIANT
+        ) || ast::Fn::cast(parent.clone()).is_some_and(|function| function.const_token().is_some())
+            || ast::BlockExpr::cast(parent.clone())
+                .is_some_and(|block| block.const_token().is_some())
+            || ast::ClosureExpr::cast(parent.clone())
+                .is_some_and(|closure| closure.const_token().is_some())
+    })
 }
 
 fn slice_len(expression: &ast::Expr) -> Option<ast::Expr> {

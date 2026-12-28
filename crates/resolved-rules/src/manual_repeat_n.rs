@@ -1,7 +1,7 @@
 use crate::ask;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Facts, Want};
+use whippy_evidence::{Facts, StandardItem, Type, Origin, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -13,12 +13,18 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     repeat: TextRange,
+    take: TextRange,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         if !crate::written_msrv::supports_at(node, (1, 82)) {
+            return None;
+        }
+        if node.ancestors().skip(1).any(|parent| {
+            ast::IfExpr::can_cast(parent.kind()) || ast::MatchExpr::can_cast(parent.kind())
+        }) {
             return None;
         }
         let take = ast::MethodCallExpr::cast(node.clone())?;
@@ -46,17 +52,31 @@ impl Site {
         Some(Self {
             range: node.text_range(),
             repeat: repeat.syntax().text_range(),
+            take: node.text_range(),
         })
     }
 
     #[must_use]
-    pub fn ask(&self) -> whippy_evidence::Ask {
-        ask(self.repeat, Want::StandardRepeat)
+    pub fn asks(&self, questions: &mut Vec<whippy_evidence::Ask>) {
+        questions.extend([
+            ask(self.repeat, Want::StandardRepeat),
+            ask(self.take, Want::StandardItem(StandardItem::IteratorMethod)),
+            ask(self.repeat, Want::Type),
+        ]);
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.repeat, Want::StandardRepeat).then_some(Candidate {
+        let is_repeat = facts.holds(self.repeat, Want::StandardRepeat);
+        let is_iterator_take = facts.holds(
+            self.take,
+            Want::StandardItem(StandardItem::IteratorMethod),
+        );
+        let standard_repeat_type = matches!(
+            facts.type_of(self.repeat),
+            Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path.ends_with("::Repeat")
+        );
+        (is_repeat && is_iterator_take && standard_repeat_type).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "this `repeat().take()` can be written more concisely",

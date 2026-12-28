@@ -13,5 +13,5 @@ fn recognizes_exact_chunk_methods_on_written_slice_parameters() {
         .descendants()
         .filter_map(|node| super::Site::lower(&node))
         .collect();
-    assert_eq!(sites.len(), 2);
+    assert_eq!(sites.len(), 4);
 }

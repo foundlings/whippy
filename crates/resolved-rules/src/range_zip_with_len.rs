@@ -1,7 +1,7 @@
 use crate::ask;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::RangeItem};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Definition, Facts, Origin, Type, Want};
+use whippy_evidence::{Definition, Facts, Origin, StandardItem, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -35,7 +35,9 @@ impl Site {
         let ast::Expr::RangeExpr(range) = zip.arg_list()?.args().next()? else {
             return None;
         };
-        if range.start()?.syntax().text().to_string() != "0" {
+        if range.op_kind()? != ast::RangeOp::Exclusive
+            || range.start()?.syntax().text().to_string() != "0"
+        {
             return None;
         }
         let ast::Expr::MethodCallExpr(length) = range.end()? else {
@@ -58,7 +60,7 @@ impl Site {
 
     pub fn asks(&self, asks: &mut Vec<whippy_evidence::Ask>) {
         asks.extend([
-            ask(self.zip, Want::Definition),
+            ask(self.zip, Want::StandardItem(StandardItem::IteratorMethod)),
             ask(self.iterator, Want::Type),
             ask(self.length, Want::Definition),
             ask(self.collection, Want::Type),
@@ -67,7 +69,7 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let is_zip = matches!(facts.definition(self.zip), Some(Definition::Method { owner: whippy_evidence::Owner::Trait, name }) if name == "zip");
+        let is_zip = facts.holds(self.zip, Want::StandardItem(StandardItem::IteratorMethod));
         let is_len = matches!(facts.definition(self.length), Some(Definition::Method { owner: whippy_evidence::Owner::Inherent { origin: Origin::Builtin, .. }, name }) if name == "len");
         let is_slice_iterator = matches!(facts.type_of(self.iterator), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "slice::iter::Iter");
         let is_standard_collection = matches!(facts.type_of(self.collection), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "vec::Vec");

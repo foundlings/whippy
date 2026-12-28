@@ -433,7 +433,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::chunks_exact_to_as_chunks",
         status: Status::Partial {
-            gap: "Written literal or direct-constant chunks_exact() calls on directly typed slice parameters, with worker constant evidence. Local initialized slices, generic const expressions, iterator-unified uses, MSRV and fixes are unchecked",
+            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -487,7 +487,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::default_instead_of_iter_empty",
         status: Status::Partial {
-            gap: "Written path calls to std::iter::Empty::default() or core::iter::Empty::default() with no arguments. Worker type evidence must confirm the result is the builtin Empty iterator. Generic aliases, unqualified methods, no_std setup and fixes are unchecked",
+            gap: "Written std::iter::Empty::default() or core::iter::Empty::default() calls with no arguments. Worker type evidence confirms the builtin Empty iterator. Generic aliases, imported or unqualified calls and fixes are unchecked",
         },
     },
     Lint {
@@ -1333,7 +1333,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_repeat_n",
         status: Status::Partial {
-            gap: "Written standard repeat().take() with a direct std::iter::repeat or core::iter::repeat path, or an unaliased imported function. The worker confirms standard repeat identity. Aliases, shadowed imports, MSRV and fixes are unchecked",
+            gap: "Written standard repeat().take() with a direct std::iter::repeat or core::iter::repeat path, or an unaliased imported function. Worker evidence confirms standard repeat and Iterator::take. If or match contexts are skipped; aliases, package MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -1369,7 +1369,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_slice_size_calculation",
         status: Status::Partial {
-            gap: "A direct multiplication pairing a slice parameter len() with resolved standard size_of::<T>() when the written element type matches. Local aliases, references through bindings, chained products, const MSRV and fixes are unchecked",
+            gap: "A direct multiplication pairing a slice parameter len() with resolved standard size_of::<T>() when the written element type matches. Local aliases, references through bindings, chained products, package MSRV, and const contexts before a written MSRV of 1.85 are unchecked",
         },
     },
     Lint {
@@ -3019,7 +3019,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zero_repeat_side_effects",
         status: Status::Partial {
-            gap: "Written array repeats with a literal zero and a nested call, method call, macro or try expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
+            gap: "Written array repeats with a literal zero and a nested call, method call, macro, try or closure expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
         },
     },
     Lint {

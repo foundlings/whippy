@@ -231,9 +231,12 @@ impl Site {
             Self::RedundantSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
             Self::ZeroRepeat(_) => {},
-            Self::ManualRepeatN(site) => asks.push(site.ask()),
+            Self::ManualRepeatN(site) => site.asks(asks),
             Self::DefaultIterEmpty(site) => asks.push(site.ask()),
-            Self::ChunksExact(site) => asks.push(site.ask()),
+            Self::ChunksExact(site) => {
+                asks.push(site.ask());
+                asks.push(site.definition_ask());
+            },
             Self::RangeZip(site) => site.asks(asks),
             Self::ManualSliceSize(site) => asks.push(site.ask()),
             Self::SameItemPush(site) => site.asks(asks),

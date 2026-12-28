@@ -20,6 +20,9 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let loop_ = ast::ForExpr::cast(node.clone())?;
+        if !matches!(loop_.pat()?, ast::Pat::WildcardPat(_)) {
+            return None;
+        }
         let body = loop_.loop_body()?;
         let statements = body.stmt_list()?.statements().collect::<Vec<_>>();
         let [ast::Stmt::ExprStmt(statement)] = statements.as_slice() else {
