@@ -747,10 +747,13 @@ fn resolved_candidates(
                 .filter_map(|site| whippy_resolved_rules::must_use_candidate::check(*site, facts)),
         )
         .chain(
-            file.matches.iter().flat_map(|site| {
+            file.matches.iter().filter_map(|site| {
                 whippy_resolved_rules::wildcard_enum_match_arm::check(*site, facts)
             }),
         )
+        .chain(file.matches.iter().filter_map(|site| {
+            whippy_resolved_rules::match_wildcard_for_single_variants::check(*site, facts)
+        }))
         .chain(
             file.matches
                 .iter()

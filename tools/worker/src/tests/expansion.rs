@@ -72,6 +72,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::Indexing(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument

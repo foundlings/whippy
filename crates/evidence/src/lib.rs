@@ -227,6 +227,14 @@ pub enum Provenance {
     },
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Wildcard {
+    None,
+    Single { start: u32 },
+    MultipleOrOpen { start: u32 },
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
@@ -239,6 +247,8 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    /// Which wildcard rule applies at the final arm, if any.
+    Wildcard(Wildcard),
     /// Byte offsets in the queried source.
     Offsets(Vec<u32>),
     /// Verified byte ranges in the queried source.
@@ -484,6 +494,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -504,6 +515,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -524,6 +536,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -539,6 +552,7 @@ impl Facts {
             Some(Answer::Offsets(found)) => found,
             Some(
                 Answer::Spans(_)
+                | Answer::Wildcard(_)
                 | Answer::Type(_)
                 | Answer::Definition(_)
                 | Answer::Constant(_)
@@ -570,6 +584,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::Unavailable(_) => None,
@@ -593,6 +608,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
@@ -613,6 +629,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Listed(_)
             | Answer::Holds(_)
+            | Answer::Wildcard(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
