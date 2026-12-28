@@ -1105,6 +1105,13 @@ fn resolved_candidates(
             .chain(file.references.iter().filter_map(|reference| {
                 whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
             }))
+            .chain(file.references.iter().filter_map(|reference| {
+                whippy_resolved_rules::incompatible_msrv::check(
+                    reference,
+                    facts,
+                    settings.msrv.as_deref(),
+                )
+            }))
             .chain(file.discards.iter().filter_map(|discard| {
                 whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
             }))

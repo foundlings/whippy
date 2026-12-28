@@ -28,6 +28,18 @@ pub enum PolicyError {
     Mixed,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PriorityConflict {
+    pub group: String,
+    pub group_range: std::ops::Range<usize>,
+    pub lint: String,
+    pub lint_range: std::ops::Range<usize>,
+}
+
+pub fn priority_conflicts(source: &str) -> Result<Vec<PriorityConflict>, PolicyError> {
+    manifest::priority_conflicts(source)
+}
+
 pub struct Workspace(Option<Arc<Directives>>);
 pub struct Levels {
     manifest: Arc<Directives>,

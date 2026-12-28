@@ -46,6 +46,7 @@ pub mod cast_abs_to_unsigned;
 pub mod unnecessary_cast;
 pub mod mismatched_bit_width_type;
 pub mod unnecessary_fallible_conversions;
+pub mod incompatible_msrv;
 pub mod needless_nonzero_get;
 pub mod approx_constant;
 pub mod excessive_precision;
@@ -305,6 +306,7 @@ pub struct Reference {
     pub asked: TextRange,
     /// What a report underlines.
     pub range: TextRange,
+    pub(crate) local_msrv: Option<crate::written_msrv::Msrv>,
 }
 
 /// A node's range as the compiler sees it: without the comments and attributes
@@ -339,6 +341,16 @@ impl Reference {
         ask(self.asked, Want::Listed)
     }
 
+    #[must_use]
+    pub fn definition_ask(&self) -> Ask {
+        ask(self.asked, Want::Definition)
+    }
+
+    #[must_use]
+    pub fn has_local_msrv(&self) -> bool {
+        matches!(self.local_msrv, Some(crate::written_msrv::Msrv::Explicit(..)))
+    }
+
     /// Method calls and paths, each path once for every prefix that names something.
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
@@ -350,6 +362,7 @@ impl Reference {
                 qualifier: None,
                 asked: node.text_range(),
                 range: TextRange::new(name.syntax().text_range().start(), node.text_range().end()),
+                local_msrv: crate::written_msrv::inherited(node),
             });
         }
         let path = ast::Path::cast(node.clone())?;
@@ -377,6 +390,7 @@ impl Reference {
             qualifier,
             asked: node.text_range(),
             range,
+            local_msrv: crate::written_msrv::inherited(node),
         })
     }
 }

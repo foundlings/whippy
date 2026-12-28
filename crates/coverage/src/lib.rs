@@ -977,6 +977,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::incompatible_msrv",
+        status: Status::Partial {
+            gap: "Typed calls to standard Option::is_none_or are compared with written clippy::msrv attributes and explicit clippy.toml msrv settings. Other standard items, const stability, package rust-version, conditional settings, tests, expansions, external items and compiler stability metadata are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::init_numbered_fields",
         status: Status::Partial {
             gap: "Written numbered record initializers without a base, with ordered fields or independently evaluated names and literals. Cross-file type aliases, other reorderable values and expanded code are unchecked",
@@ -1040,6 +1046,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iter_cloned_collect",
         status: Status::Partial {
             gap: "Direct Vec.iter().cloned().collect() chains with standard Vec source and result types. Other iterator adapters, custom clone behavior, generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::lint_groups_priority",
+        status: Status::Partial {
+            gap: "Direct lint and known Rust or Clippy group entries in package and workspace lint tables are checked for differing levels at equal priorities. Unknown compiler groups, duplicate conflict detail, unusual quoted or inline table forms and compiler parsing diagnostics are unchecked",
         },
     },
     Lint {

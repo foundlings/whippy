@@ -12,6 +12,7 @@ fn only_a_listed_resolution_of_a_fitting_reference() -> Result<(), toml::de::Err
         qualifier: None,
         asked: ra_ap_syntax::TextRange::new(0.into(), 4.into()),
         range: ra_ap_syntax::TextRange::new(0.into(), 4.into()),
+        local_msrv: Some(crate::written_msrv::Msrv::Unspecified),
     };
     let resolved = |path: Option<&str>| {
         std::iter::once(Fact {
@@ -40,6 +41,7 @@ fn an_associated_path_has_to_show_its_type() -> Result<(), toml::de::Error> {
         qualifier: Some(qualifier.into()),
         asked: ra_ap_syntax::TextRange::new(0.into(), 4.into()),
         range: ra_ap_syntax::TextRange::new(0.into(), 4.into()),
+        local_msrv: Some(crate::written_msrv::Msrv::Unspecified),
     };
     assert!(spellings.could_name(&path("Client")));
     assert!(spellings.could_name(&path("Http")));
