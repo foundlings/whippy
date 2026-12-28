@@ -42,7 +42,7 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.type_of(self.range), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "iter::Empty")
+        matches!(facts.type_of(self.range), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path.starts_with("iter::") && path.ends_with("::Empty"))
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
