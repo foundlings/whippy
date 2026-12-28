@@ -377,3 +377,20 @@ Baseline from jj change `tstxrtll` on an M1 Max with 32 GiB RAM, macOS 26.7.5, r
 Across six requests per session, `/usr/bin/time -l` reported median CPU of 15.43 s user and 2.74 s system, with median peak RSS 622,608,384 bytes. Both high percentiles were 16.61 s user, 2.96 s system and 623,149,056 bytes. Peak RSS is the maximum reported by the timer, not the sum of simultaneous process footprints.
 
 All 18 served reports equalled the corresponding cache-disabled report for the same source. Object key order and JSON formatting are ignored. The full evidence, diagnostic order, multiplicity, levels, coverage and declared-feature gap must agree. Changing the public return type from `Option` to a custom type removes both dependent findings. The independent normal and test findings survive. Even the blank line invalidated six normal and two test questions, including four independent ones. These are disk response counts, separate from inference within rust-analyzer. The [next experiment](incremental.md) checks which independent replies can be retained.
+
+### Source-root dependency comparison
+
+Run `nice -n 15 python3 scripts/benchmark-edits.py --consumers 2 --samples 3` on the same M1 Max with the release binaries at jj change `ymunmuvz`. Use the geometry, timer and sample caveats from [served edits](#served-edits). This run was separate from other Whippy commands. Other host activity can affect wall time. The three-sample maxima reported as p95 and p99 are not tail estimates.
+
+| Phase | p50 ms | p95 ms | p99 ms | Questions reused per request | Median cache bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | 4634 | 8381 | 8381 | 0/8 | 8269 |
+| Idle | 427 | 595 | 595 | 8/8 | 8269 |
+| Blank line | 2957 | 3105 | 3105 | 4/8 | 8271 |
+| Private body | 3066 | 3191 | 3191 | 4/8 | 8272 |
+| Public signature | 3306 | 4185 | 4185 | 4/8 | 8208 |
+| Revert | 3281 | 3513 | 3513 | 4/8 | 8269 |
+
+Median CPU per six-request session was 13.43 s user and 2.16 s system. Median peak RSS was 632,127,488 bytes. Both high percentiles were 13.70 s user, 2.22 s system and 645,152,768 bytes. The new keys cost extra disk space. These timings do not establish a general speedup.
+
+All 18 complete reports matched both their clean references and the corresponding baseline reports. Compare the parsed JSON for each `sample-*/PHASE.json` under the two result directories. Each provider edit kept two normal and two test questions in the independent crate. The normal batch was a partial hit, and the test batch was a full hit. Run `python3 scripts/check-query-reuse.py` to verify two source lookups after each provider edit, recovery after corruption, and invalidation through renamed transitive paths. The scan still loads a worker and hashes the workspace on every request.
