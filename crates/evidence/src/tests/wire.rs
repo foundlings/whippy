@@ -67,6 +67,21 @@ fn formatting_trait_questions_and_impl_checks_keep_their_wire_names()
 }
 
 #[test]
+fn future_checks_keep_their_wire_names() -> Result<(), serde_json::Error> {
+    for check in [
+        FutureCheck::Expression,
+        FutureCheck::FunctionReturn,
+        FutureCheck::WakeImplementation,
+        FutureCheck::WakerClone,
+    ] {
+        let want = Want::FutureCheck(check);
+        let text = serde_json::to_string(&want)?;
+        assert_eq!(serde_json::from_str::<Want>(&text)?, want);
+    }
+    Ok(())
+}
+
+#[test]
 fn receiver_adjustments_are_distinct_on_the_wire() -> Result<(), serde_json::Error> {
     for value in [
         DisplayReceiver::Direct,

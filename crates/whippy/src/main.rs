@@ -8,6 +8,7 @@ mod format_literals;
 mod doc_sections;
 mod record;
 mod changes;
+mod future_calls;
 mod methods;
 mod memory;
 mod iterator_steps;

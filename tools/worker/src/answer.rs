@@ -3,7 +3,7 @@ use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
 use whippy_evidence::{
-    Answer, Ask, CastModel, Expansion, ForwardingModel, Fact, Provenance, Reason, Span, Type, Want,
+    Answer, Ask, CastModel, Expansion, ForwardingModel, FutureCheck, Fact, Provenance, Reason, Span, Type, Want,
 };
 
 /// The innermost node of the wanted kind covering exactly this range.
@@ -76,6 +76,7 @@ pub fn answer(
         && node::<ast::MacroCall>(source, ask.span)
             .is_some_and(|call| crate::expansion::irrelevant(context, &call));
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
+        Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),
         Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
             pruned: true,
             ..Expansion::default()

@@ -28,7 +28,7 @@ fn nested_future() {
 }
 
 fn redundant(future: impl Future<Output = u8>) {
-    let _wrapped = async { future.await };
+    let _wrapped = async move { future.await };
 }
 
 fn discarded() { let _ = std::future::ready(1); }
@@ -82,7 +82,7 @@ fn clean_custom() {
 SITES = (
     ("manual_async_fn", "fn manual()", "warning"),
     ("async_yields_async", "std::future::ready(1)", "warning"),
-    ("redundant_async_block", "async { future.await }", "warning"),
+    ("redundant_async_block", "async move { future.await }", "warning"),
     ("let_underscore_future", "let _ = std::future::ready(1);", "warning"),
     ("manual_noop_waker", "Wake for Noop", "warning"),
     ("waker_clone_wake", "context.waker().clone().wake();", "warning"),

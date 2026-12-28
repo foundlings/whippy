@@ -3004,6 +3004,42 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Written raw-pointer and NonNull calls with known pointee layout. Generic layouts, macros and fixes remain unchecked",
         },
     },
+    Lint {
+        name: "clippy::manual_async_fn",
+        status: Status::Partial {
+            gap: "Direct non-async functions returning a written Future type, with no reference parameters and one async block tail. Lifetime capture, extra statements, aliases not resolved by the worker and generated signatures remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::async_yields_async",
+        status: Status::Partial {
+            gap: "Direct async block tails whose expression is proven to implement the standard Future trait. Control-flow returns, async functions, closure bodies and expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_async_block",
+        status: Status::Partial {
+            gap: "Direct async move blocks with one awaited expression whose receiver implements Future. Borrowed captures, side effects, macros and other block forms are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::let_underscore_future",
+        status: Status::Partial {
+            gap: "Direct untyped wildcard let statements with an initializer proven to implement Future. Typed discards, nested patterns, macros and unavailable type answers remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_noop_waker",
+        status: Status::Partial {
+            gap: "Direct Wake implementations with at least two empty function bodies and a worker-resolved standard Wake trait. MSRV overrides, expansion and non-empty implementations remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::waker_clone_wake",
+        status: Status::Partial {
+            gap: "Direct clone().wake() method chains whose clone result has the standard Waker type. Other call shapes, macro expansion and unavailable type answers remain unchecked",
+        },
+    },
 ];
 
 #[cfg(test)]

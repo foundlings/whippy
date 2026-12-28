@@ -82,6 +82,7 @@ mod map_fallback;
 mod map_result;
 mod standard_item;
 mod extraction;
+mod future_check;
 mod literal_extraction;
 mod panicking_extraction;
 mod builtin_option_env;
