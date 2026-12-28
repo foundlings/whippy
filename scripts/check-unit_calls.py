@@ -76,6 +76,19 @@ NAMES = [
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    context_source = r'''#![allow(dead_code, unused_must_use)]
+#![warn(clippy::let_unit_value, clippy::option_map_unit_fn)]
+async fn direct() {
+    let _ = async { let _value = 3; }.await;
+}
+fn dispatch(slot: Option<&mut usize>) {
+    slot.map(|value| { *value += 1; }).unwrap_or_else(|| { println!("empty"); });
+}
+fn main() {}
+'''
+    context_names = ['clippy::let_unit_value', 'clippy::option_map_unit_fn']
+    context_driver = driver(folder, context_source, context_names)
+    check(root, context_source, context_names, context_driver)
     expected = driver(folder, SOURCE, NAMES)
     actual = locations(expected)
     present = {site.lint for site in actual}
