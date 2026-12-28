@@ -279,6 +279,11 @@ impl Extract for File {
                     use whippy_syntax_rules::{
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
+                    candidates.extend(whippy_syntax_rules::unused_parens::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_braces::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_labels::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_doc_comments::check(node));
+                    candidates.extend(whippy_syntax_rules::path_statements::check(node));
                     for site in [
                         whippy_syntax_rules::bool_comparison::lower(node),
                         whippy_syntax_rules::double_comparisons::lower(node),
