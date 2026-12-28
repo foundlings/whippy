@@ -23,6 +23,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "redundant_semicolons",
+        status: Status::Partial {
+            gap: "Groups of empty statements in written blocks. Macro expansion and automatic deletion are unchecked",
+        },
+    },
+    Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {
             gap: "Reached cfg and cfg_attr names with built-in and manifest declarations. Values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
@@ -56,6 +62,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "unused_variables",
         status: Status::Partial {
             gap: "Simple resolved parameters absent by spelling in direct free functions with known attributes and limited standard macros. Local bindings, methods, patterns, shadowing, assignments, expanded uses and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "while_true",
+        status: Status::Partial {
+            gap: "Literal true conditions with labels or parentheses. Generated loops, expanded conditions and automatic replacements are unchecked",
         },
     },
     Lint {

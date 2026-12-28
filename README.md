@@ -66,7 +66,7 @@ For a breakdown of repeated work, set `WHIPPY_METRICS=1` and read the [semantic 
 
 ## Coverage and limits
 
-Whippy checks selected unused imports, parameters, private functions, conditional names, casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [Clippy inventory](docs/clippy-catalog.md), [rustc inventory](docs/rustc-catalog.md), [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
+Whippy checks selected unused imports, parameters, private functions, conditional names, literal `while true` loops, redundant semicolons, casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [Clippy inventory](docs/clippy-catalog.md), [rustc inventory](docs/rustc-catalog.md), [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.
 
 Human reports count exact, partial and unsupported checks in the Whippy registry. Upstream lints missing from the registry are listed as untracked in the inventories.
 

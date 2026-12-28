@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470k2x7c checks literal `while true` and groups of redundant semicolons. Run `python3 scripts/check-statements.py` for both drivers, levels and edits. Preserve the statement terminator and skip macro tokens.
+
 Qew 0470jo7co measures all indexed ordinary Clippy cases. Run `python3 scripts/scan_ui.py --verify` after staging the [full suite](docs/clippy-suite.md). Keep [broad observations](docs/clippy-scan.md) separate from selected regression checks. Investigate `eq_op`, `cast_lossless`, `map_unwrap_or` and `needless_borrow` first among the unmatched registered checks. Count read and parse errors separately.
 
 Qew 0470jda9y classifies the [Clippy reference locations](docs/clippy-references.md). Run `python3 scripts/clippy_index.py --check` and use `--verify` with the full cached suite. Keep unassigned files visible and separate these upstream counts from actual scanner results.

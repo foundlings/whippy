@@ -4,6 +4,8 @@ pub mod collapsible_if;
 mod msrv;
 pub mod needless_lifetimes;
 pub mod redundant_field_names;
+pub mod redundant_semicolons;
+pub mod while_true;
 pub mod too_many_arguments;
 
 use ra_ap_syntax::{AstNode, NodeOrToken, ast, SyntaxNode, TextRange};

@@ -182,6 +182,8 @@ impl Extract for File {
                     imports.observe(node);
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
+                    candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
                     candidates.extend(as_conversions::check(node));
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
                         use whippy_syntax_rules::needless_lifetimes::Elision;
