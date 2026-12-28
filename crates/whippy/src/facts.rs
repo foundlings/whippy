@@ -81,6 +81,7 @@ pub struct File {
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
+    pub iterator_steps: Vec<whippy_resolved_rules::iterator_steps::Site>,
     pub scopes: Vec<(TextRange, Scope)>,
     pub written_conditions: Vec<(TextRange, whippy_candidate::Candidate)>,
     pub legacy_rustfmt: Vec<(TextRange, whippy_syntax_rules::deprecated_cfg_attr::Site)>,
@@ -150,6 +151,7 @@ impl Extract for File {
         let mut single_component_imports =
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
+        let mut iterator_steps = Vec::new();
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
@@ -304,6 +306,7 @@ impl Extract for File {
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
                     ));
+                    crate::iterator_steps::lower(node, &mut iterator_steps);
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
@@ -679,6 +682,7 @@ impl Extract for File {
             candidates,
             attribute_candidates,
             requests,
+            iterator_steps,
             scopes,
             written_conditions,
             legacy_rustfmt,

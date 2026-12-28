@@ -16,6 +16,7 @@ SITES = (
     ("filter_next", "(3..8).filter", "error"),
     ("filter_next", "(4..9).filter", "error"),
     ("while_let_on_iterator", "while let Some(name)", "warning"),
+    ("while_let_on_iterator", "while let Some(_) = self.next()", "warning"),
     ("while_let_on_iterator", "'walk: while let Some((key, value))", "warning"),
     ("for_unbounded_range", "for tick in 3u8.. {", "warning"),
 )
@@ -54,6 +55,21 @@ fn main() {
         std::hint::black_box(tick);
     }
 }
+struct CounterStream(std::ops::Range<u8>);
+impl Iterator for CounterStream {
+    type Item = u8;
+    fn next(&mut self) -> Option<u8> { self.0.next() }
+}
+#[allow(clippy::while_let_on_iterator)]
+fn clean_stream_with_reset(stream: &mut CounterStream) {
+    while let Some(_) = stream.next() {}
+    stream.0 = 0..8;
+}
+impl CounterStream {
+    fn exhaust(&mut self) {
+        while let Some(_) = self.next() {}
+    }
+}
 fn negatives() {
     for _ in Custom.next() {}
     let _ = Custom.skip(0);
@@ -74,8 +90,12 @@ fn negatives() {
 }
 """
 SUPPRESSED = SOURCE.replace(
-    "fn main()",
-    "#[allow(" + ", ".join(sorted(NAMES)) + ")]\nfn main()",
+    "#![deny(clippy::filter_next)]",
+    "#![allow(" + ", ".join(sorted(NAMES)) + ")]",
+)
+ESCALATED = SOURCE.replace(
+    "#![deny(clippy::filter_next)]",
+    "#![deny(" + ", ".join(sorted(NAMES)) + ")]",
 )
 EDITED = SOURCE.replace("skip(3 - 3)", "skip(4 - 3)").replace(
     "step_by(4 / 5)", "step_by(5 / 5)"
@@ -106,12 +126,16 @@ with TemporaryDirectory(prefix="whippy-iterator-steps-") as directory:
     require("pinned driver sites", pinned(SOURCE, SITES), locations(reference))
     quiet = driver(rust, SUPPRESSED, NAMES)
     require("driver suppression", Counter(), locations(quiet))
+    denied = driver(rust, ESCALATED, NAMES)
+    escalated_sites = [(lint, anchor, "error") for lint, anchor, _ in SITES]
+    require("driver escalation", pinned(ESCALATED, escalated_sites), locations(denied))
     edited_reference = driver(rust, EDITED, NAMES)
     removed = {"iter_skip_zero", "iterator_step_by_zero", "for_unbounded_range"}
     edited_sites = [site for site in SITES if site[0] not in removed and "Some(name)" not in site[1]]
     require("edited driver sites", pinned(EDITED, edited_sites), locations(edited_reference))
     initial = check(root, SOURCE, NAMES, reference)
     check(root, SUPPRESSED, NAMES, quiet)
+    check(root, ESCALATED, NAMES, denied)
     edited = check(root, EDITED, NAMES, edited_reference)
     edits(root, (SOURCE, initial), (EDITED, edited))
-    print(f"{sum(locations(reference).values())} driver sites, {sum(locations(edited_reference).values())} edited sites, suppression and served reversal")
+    print(f"{sum(locations(reference).values())} driver sites, {sum(locations(edited_reference).values())} edited sites, suppression, escalation and served reversal")

@@ -17,6 +17,60 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::iter_next_loop",
+        status: Status::Partial {
+            gap: "Check that a written next call in the iterable position resolves to the standard Iterator trait. Qualified calls and generated loops are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_skip_zero",
+        status: Status::Partial {
+            gap: "Resolve skip to Iterator and report the count only when its written expression evaluates to zero. Named values and some constant expressions are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iterator_step_by_zero",
+        status: Status::Partial {
+            gap: "Resolve step_by to Iterator and check whether its count evaluates to zero. Some const blocks, macro values and more involved constant expressions are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_nth_zero",
+        status: Status::Partial {
+            gap: "Check the zero count on Iterator::nth and defer slice-like iter().nth() chains to iter_nth. Associated functions, some constant expressions and generated calls are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_skip_next",
+        status: Status::Partial {
+            gap: "Check that the adjacent skip and next calls belong to Iterator. A custom skip returning a standard iterator may be treated differently upstream. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_nth",
+        status: Status::Partial {
+            gap: "Accept standard iteration on slices, Vec and VecDeque, including a receiver adjusted to a slice. Calls involving custom iter methods on slice-adjusting receivers are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::filter_next",
+        status: Status::Partial {
+            gap: "Resolve the adjacent filter and next or next_back calls to the standard iterator traits. Global or manifest MSRV and atypical custom filter methods are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::while_let_on_iterator",
+        status: Status::Partial {
+            gap: "Require a stable Iterator::next receiver, a standard Some pattern and a body that does not reuse the iterator. Macro uses are conservatively inferred from tokens, and receivers rooted in statics or complex indices are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::for_unbounded_range",
+        status: Status::Partial {
+            gap: "Check an open-ended integer or character range when the loop body has no recognized exit. Some generated and indirect divergent paths can be missed. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

@@ -105,7 +105,17 @@ pub fn infallible_tuple(
     Ok(Answer::Holds(holds))
 }
 
-fn binds_or_discards(sema: &Sema<'_>, pat: &ast::Pat) -> Result<bool, Reason> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PatternPolicy {
+    Binding,
+    Iterator,
+}
+
+fn binds_or_discards(
+    sema: &Sema<'_>,
+    pat: &ast::Pat,
+    policy: PatternPolicy,
+) -> Result<bool, Reason> {
     use ast::Pat;
     #[expect(
         clippy::wildcard_enum_match_arm,
@@ -115,28 +125,42 @@ fn binds_or_discards(sema: &Sema<'_>, pat: &ast::Pat) -> Result<bool, Reason> {
         Pat::WildcardPat(_) | Pat::RestPat(_) => Ok(true),
         Pat::IdentPat(ident) => Ok(binding(sema, ident)
             && match ident.pat() {
-                Some(inner) => binds_or_discards(sema, &inner)?,
+                Some(inner) => binds_or_discards(sema, &inner, policy)?,
                 None => true,
             }),
-        Pat::ParenPat(paren) => binds_or_discards(sema, &paren.pat().ok_or(Reason::NoNode)?),
-        Pat::TuplePat(tuple) => bind_fields(sema, tuple.fields()),
-        Pat::RefPat(reference) => binds_or_discards(sema, &reference.pat().ok_or(Reason::NoNode)?),
+        Pat::ParenPat(paren) => {
+            binds_or_discards(sema, &paren.pat().ok_or(Reason::NoNode)?, policy)
+        },
+        Pat::TuplePat(tuple) => bind_fields(sema, tuple.fields(), policy),
+        Pat::RefPat(reference) => {
+            binds_or_discards(sema, &reference.pat().ok_or(Reason::NoNode)?, policy)
+        },
         Pat::TupleStructPat(tuple) => {
             let definition = constructor(sema, tuple.path())?;
-            if !irrefutable_constructor(sema, tuple.syntax(), definition, ConstructorSyntax::Tuple)?
+            if (policy == PatternPolicy::Iterator
+                && matches!(definition, ModuleDef::EnumVariant(_)))
+                || !irrefutable_constructor(
+                    sema,
+                    tuple.syntax(),
+                    definition,
+                    ConstructorSyntax::Tuple,
+                )?
             {
                 return Ok(false);
             }
-            bind_fields(sema, tuple.fields())
+            bind_fields(sema, tuple.fields(), policy)
         },
         Pat::RecordPat(record) => {
             let definition = constructor(sema, record.path())?;
-            if !irrefutable_constructor(
-                sema,
-                record.syntax(),
-                definition,
-                ConstructorSyntax::Braced,
-            )? {
+            if (policy == PatternPolicy::Iterator
+                && matches!(definition, ModuleDef::EnumVariant(_)))
+                || !irrefutable_constructor(
+                    sema,
+                    record.syntax(),
+                    definition,
+                    ConstructorSyntax::Braced,
+                )?
+            {
                 return Ok(false);
             }
             for field in record
@@ -145,20 +169,45 @@ fn binds_or_discards(sema: &Sema<'_>, pat: &ast::Pat) -> Result<bool, Reason> {
                 .fields()
             {
                 if field.attrs().next().is_some()
-                    || !binds_or_discards(sema, &field.pat().ok_or(Reason::NoNode)?)?
+                    || !binds_or_discards(sema, &field.pat().ok_or(Reason::NoNode)?, policy)?
                 {
                     return Ok(false);
                 }
             }
             Ok(true)
         },
+        Pat::SlicePat(slice) if policy == PatternPolicy::Iterator => {
+            let ty = sema.type_of_pat(pat).ok_or(Reason::UnknownType)?.original;
+            let ty = ty.strip_references();
+            if ty.is_slice() {
+                let mut fields = slice.pats();
+                return Ok(
+                    matches!(fields.next(), Some(Pat::RestPat(_))) && fields.next().is_none()
+                );
+            }
+            let Some((_, length)) = ty.as_array(sema.db) else {
+                return Ok(false);
+            };
+            let minimum = slice
+                .pats()
+                .filter(|pat| !matches!(pat, Pat::RestPat(_)))
+                .count();
+            let has_rest = slice.pats().any(|pat| matches!(pat, Pat::RestPat(_)));
+            Ok((length == minimum || (has_rest && length > minimum))
+                && bind_fields(sema, slice.pats(), policy)?)
+        },
+        Pat::OrPat(or) if policy == PatternPolicy::Iterator => bind_fields(sema, or.pats(), policy),
         _ => Ok(false),
     }
 }
 
-fn bind_fields(sema: &Sema<'_>, fields: impl Iterator<Item = ast::Pat>) -> Result<bool, Reason> {
+fn bind_fields(
+    sema: &Sema<'_>,
+    fields: impl Iterator<Item = ast::Pat>,
+    policy: PatternPolicy,
+) -> Result<bool, Reason> {
     for field in fields {
-        if !binds_or_discards(sema, &field)? {
+        if !binds_or_discards(sema, &field, policy)? {
             return Ok(false);
         }
     }
@@ -171,5 +220,9 @@ pub fn single_binding(
     span: Span,
 ) -> Result<Answer, Reason> {
     let pat = crate::answer::node::<ast::Pat>(source, span).ok_or(Reason::NoNode)?;
-    binds_or_discards(sema, &pat).map(Answer::Holds)
+    binds_or_discards(sema, &pat, PatternPolicy::Binding).map(Answer::Holds)
+}
+
+pub fn iterator_binding(sema: &Sema<'_>, pat: &ast::Pat) -> Result<bool, Reason> {
+    binds_or_discards(sema, pat, PatternPolicy::Iterator)
 }

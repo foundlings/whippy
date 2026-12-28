@@ -120,6 +120,8 @@ pub enum Want {
     /// Whether a core constructor wraps a question-mark operand of exactly the same type.
     NeedlessQuestionMark,
     IteratorIdentity,
+    /// Whether a directly written iterator site meets a rule's semantic guards.
+    IteratorCheck(IteratorCheck),
     /// Whether a binding is a local parameter whose uses are visible in source.
     Parameter,
     /// Whether a by-value parameter, asked at its binding, is only borrowed.
@@ -151,6 +153,20 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum IteratorCheck {
+    Next,
+    SkipZero,
+    StepByZero,
+    NthZero,
+    SkipNext,
+    CollectionNth,
+    FilterNext,
+    WhileLet,
+    UnboundedRange,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
