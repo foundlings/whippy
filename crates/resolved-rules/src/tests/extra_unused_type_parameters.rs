@@ -37,3 +37,24 @@ fn reports_one_unused_generic_with_its_declared_parameter() -> Result<(), &'stat
     assert_eq!(super::check(function.syntax()).len(), 1);
     Ok(())
 }
+
+#[test]
+fn groups_unused_parameters_and_reads_nested_generic_bounds() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "fn grouped<T, U, V>(value: u8) { let _ = value; } fn bound_use<T, F: Fn() -> Result<T, ()>>(f: F) { let _ = f(); } fn where_only<T>() where T: Default { let _ = 0; }",
+        Edition::CURRENT,
+    );
+    let functions = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .collect::<Vec<_>>();
+    let grouped = functions.first().ok_or("missing grouped function")?;
+    let bound_use = functions.get(1).ok_or("missing bound-use function")?;
+    let where_only = functions.get(2).ok_or("missing where-only function")?;
+    assert_eq!(super::check(grouped.syntax()).len(), 1);
+    assert_eq!(super::check(bound_use.syntax()).len(), 0);
+    assert_eq!(super::check(where_only.syntax()).len(), 1);
+    Ok(())
+}

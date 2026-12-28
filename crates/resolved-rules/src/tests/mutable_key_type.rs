@@ -59,3 +59,30 @@ fn reports_outer_maps_once_when_a_key_contains_another_map() -> Result<(), &'sta
     assert!(outer.check(&outer_facts).is_some());
     Ok(())
 }
+
+#[test]
+fn lowers_an_inferred_map_key_in_a_constructor_call() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "fn f() { let map = HashMap::<Cell<u8>, u8>::new(); }",
+        Edition::CURRENT,
+    );
+    let call = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find(|node| ast::PathExpr::can_cast(node.kind()))
+        .ok_or("missing collection path")?;
+    let site = Site::lower_expression(call).ok_or("missing inferred key site")?;
+    let answers = ["std::collections::hash::map::HashMap", "core::cell::Cell"];
+    let facts = site
+        .questions()
+        .zip(answers)
+        .map(|(ask, path)| Fact {
+            ask,
+            answer: Answer::Listed(Some(path.into())),
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(site.check(&facts).is_some());
+    Ok(())
+}
