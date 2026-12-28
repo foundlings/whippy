@@ -66,20 +66,20 @@ fn main() {}
 def main():
     with TemporaryDirectory() as temporary:
         root = package(Path(temporary))
-        oracle = driver(root, SOURCE, NAMES)
+        oracle = driver(root.parent, SOURCE, NAMES)
         observed = {site.lint for site in locations(oracle)}
         require("each named lint has an original positive", NAMES, observed)
         default = check(root, SOURCE, NAMES, oracle)
         default_clippy = check(root, SOURCE, NAMES, oracle, clippy=True)
 
         suppressed_source = SOURCE.replace("#![warn(", "#![allow(", 1)
-        suppressed_oracle = driver(root, suppressed_source, NAMES)
+        suppressed_oracle = driver(root.parent, suppressed_source, NAMES)
         require("all original findings suppressed", Counter(), locations(suppressed_oracle))
         suppressed = check(root, suppressed_source, NAMES, suppressed_oracle)
         suppressed_clippy = check(root, suppressed_source, NAMES, suppressed_oracle, clippy=True)
 
         denied_source = SOURCE.replace("#![warn(", "#![deny(", 1)
-        denied_oracle = driver(root, denied_source, NAMES)
+        denied_oracle = driver(root.parent, denied_source, NAMES)
         if {site.lint for site in locations(denied_oracle)} != NAMES:
             raise ValueError(("deny retains each lint", locations(denied_oracle)))
         if any(site.level != "error" for site in locations(denied_oracle)):
@@ -102,7 +102,7 @@ fn quiet(value: &str, custom: &Custom) {
 }
 fn main() {}
 '''
-        clean_oracle = driver(root, clean, NAMES)
+        clean_oracle = driver(root.parent, clean, NAMES)
         require("plausible clean negatives", Counter(), locations(clean_oracle))
         clean_report = check(root, clean, NAMES, clean_oracle)
         clean_clippy = check(root, clean, NAMES, clean_oracle, clippy=True)
