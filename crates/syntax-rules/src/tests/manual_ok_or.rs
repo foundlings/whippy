@@ -11,7 +11,13 @@ fn lowered(source: &str) -> bool {
 
 #[test]
 fn requires_ok_and_err_constructors() {
-    assert!(lowered("fn f(x: Option<i32>) -> Result<i32, &'static str> { x.map_or(Err(\"missing\"), Ok) }"));
-    assert!(!lowered("fn f(x: Option<i32>) -> Result<i32, &'static str> { x.map_or(Err(\"missing\"), |v| Ok(v + 1)) }"));
-    assert!(!lowered("fn f(x: Option<i32>) -> Result<i32, &'static str> { x.map_or(0, Ok) }"));
+    assert!(lowered(
+        "fn f(x: Option<i32>) -> Result<i32, &'static str> { x.map_or(Err(\"missing\"), Ok) }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) -> Result<i32, &'static str> { x.map_or(Err(\"missing\"), |v| Ok(v + 1)) }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) -> Result<i32, &'static str> { x.map_or(0, Ok) }"
+    ));
 }

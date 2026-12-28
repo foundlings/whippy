@@ -11,7 +11,13 @@ fn lowered(source: &str) -> bool {
 
 #[test]
 fn requires_identity_and_both_option_branches() {
-    assert!(lowered("fn f(x: Option<i32>) { x.and_then(|v| if v > 0 { Some(v) } else { None }) }"));
-    assert!(!lowered("fn f(x: Option<i32>) { x.and_then(|v| if v > 0 { Some(v + 1) } else { None }) }"));
-    assert!(!lowered("fn f(x: Option<i32>) { x.and_then(|v| if v > 0 { Some(v) } else { Some(0) }) }"));
+    assert!(lowered(
+        "fn f(x: Option<i32>) { x.and_then(|v| if v > 0 { Some(v) } else { None }) }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) { x.and_then(|v| if v > 0 { Some(v + 1) } else { None }) }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) { x.and_then(|v| if v > 0 { Some(v) } else { Some(0) }) }"
+    ));
 }

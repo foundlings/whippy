@@ -1,7 +1,10 @@
 //! Shared syntax helpers for direct `Option` and `Result` control flow.
-use crate::pattern_sites::{ask, holds, unparenthesized, variant_pattern_name};
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasArgList, HasName}};
-use whippy_evidence::{Ask, Facts, StandardItem, StandardVariant, Want};
+use crate::pattern_sites::{ask, unparenthesized, variant_pattern_name};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
+use whippy_evidence::{Ask, StandardItem, StandardVariant, Want};
 
 pub(crate) fn variant(pattern: &ast::Pat, variant: StandardVariant) -> Ask {
     ask(pattern, Want::StandardVariant(variant))
@@ -34,21 +37,25 @@ pub(crate) fn unwrapped_binding(pattern: &ast::Pat, expected: &str) -> Option<(S
     if binding.pat().is_some() || binding.ref_token().is_some() {
         return None;
     }
-    Some((binding.name()?.text().to_string(), variant(&ast::Pat::TupleStructPat(tuple),
-        match expected { "Some" => StandardVariant::OptionSome, "Ok" => StandardVariant::ResultOk,
-            "Err" => StandardVariant::ResultErr, _ => return None })))
+    Some((
+        binding.name()?.text().to_string(),
+        variant(
+            &ast::Pat::TupleStructPat(tuple),
+            match expected {
+                "Some" => StandardVariant::OptionSome,
+                "Ok" => StandardVariant::ResultOk,
+                "Err" => StandardVariant::ResultErr,
+                _ => return None,
+            },
+        ),
+    ))
 }
 
-pub(crate) fn standard_none(pattern: &ast::Pat, facts: &Facts) -> bool {
-    is_variant_name(pattern, "None") && holds(facts, variant(pattern, StandardVariant::OptionNone))
-}
-
-pub(crate) fn standard_some(pattern: &ast::Pat, facts: &Facts) -> Option<String> {
-    let (name, ask) = unwrapped_binding(pattern, "Some")?;
-    holds(facts, ask).then_some(name)
-}
-
-pub(crate) fn single_variant(pattern: &ast::Pat, expected: &str, variant: StandardVariant) -> Option<Ask> {
+pub(crate) fn single_variant(
+    pattern: &ast::Pat,
+    expected: &str,
+    variant: StandardVariant,
+) -> Option<Ask> {
     let pattern = unparenthesized(pattern.clone())?;
     let ast::Pat::TupleStructPat(tuple) = pattern else {
         return None;
@@ -58,17 +65,10 @@ pub(crate) fn single_variant(pattern: &ast::Pat, expected: &str, variant: Standa
     {
         return None;
     }
-    Some(crate::pattern_sites::ask(&ast::Pat::TupleStructPat(tuple), Want::StandardVariant(variant)))
-}
-
-pub(crate) fn standard_ok(pattern: &ast::Pat, facts: &Facts) -> Option<String> {
-    let (name, ask) = unwrapped_binding(pattern, "Ok")?;
-    holds(facts, ask).then_some(name)
-}
-
-pub(crate) fn standard_err(pattern: &ast::Pat, facts: &Facts) -> Option<String> {
-    let (name, ask) = unwrapped_binding(pattern, "Err")?;
-    holds(facts, ask).then_some(name)
+    Some(crate::pattern_sites::ask(
+        &ast::Pat::TupleStructPat(tuple),
+        Want::StandardVariant(variant),
+    ))
 }
 
 pub(crate) fn constructor_argument(expr: &ast::Expr, name: &str) -> Option<ast::Expr> {
@@ -159,15 +159,7 @@ pub(crate) fn simple_default_literal(expression: &ast::Expr) -> bool {
     let ast::Expr::Literal(literal) = expression else {
         return false;
     };
-    matches!(literal.kind(), ast::LiteralKind::Bool(false))
-        || literal.syntax().text() == "\"\""
-}
-
-pub(crate) fn standard_unit_variant(expr: &ast::Expr, name: &str, facts: &Facts) -> bool {
-    let Some(ask) = unit_variant_ask(expr, name) else {
-        return false;
-    };
-    holds(facts, ask)
+    matches!(literal.kind(), ast::LiteralKind::Bool(false)) || literal.syntax().text() == "\"\""
 }
 
 pub(crate) fn unit_variant_ask(expr: &ast::Expr, name: &str) -> Option<Ask> {
@@ -175,7 +167,11 @@ pub(crate) fn unit_variant_ask(expr: &ast::Expr, name: &str) -> Option<Ask> {
         return None;
     };
     let path = path_expr.path()?;
-    if path.segment().and_then(|segment| segment.name_ref()).is_none_or(|written| written.text() != name) {
+    if path
+        .segment()
+        .and_then(|segment| segment.name_ref())
+        .is_none_or(|written| written.text() != name)
+    {
         return None;
     }
     let expected_item = match name {
@@ -202,7 +198,7 @@ pub(crate) fn two_arms(matching: &ast::MatchExpr) -> Option<(ast::MatchArm, ast:
         && second.guard().is_none()
         && !crate::pattern_sites::conditional(&first)
         && !crate::pattern_sites::conditional(&second))
-        .then_some((first, second))
+    .then_some((first, second))
 }
 
 pub(crate) fn match_range(matching: &ast::MatchExpr) -> Option<TextRange> {

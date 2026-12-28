@@ -1,6 +1,9 @@
 //! Recognize the direct `Option::and_then` implementation of `Option::filter`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasArgList, HasName}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem};
 use whippy_levels::{Level, Lint};
@@ -55,14 +58,14 @@ impl Site {
             ast::ElseBranch::Block(block) => support::plain_expr(ast::Expr::BlockExpr(block))?,
             ast::ElseBranch::IfExpr(branch) => support::plain_expr(ast::Expr::IfExpr(branch))?,
         };
-        let (some_body, none_body) =
-            if support::constructor_argument(&then_value, "Some").is_some() {
-                (then_value, else_value)
-            } else if support::constructor_argument(&else_value, "Some").is_some() {
-                (else_value, then_value)
-            } else {
-                return None;
-            };
+        let (some_body, none_body) = if support::constructor_argument(&then_value, "Some").is_some()
+        {
+            (then_value, else_value)
+        } else if support::constructor_argument(&else_value, "Some").is_some() {
+            (else_value, then_value)
+        } else {
+            return None;
+        };
         let mapped = support::plain_expr(support::constructor_argument(&some_body, "Some")?)?;
         if !support::same_written_name(&mapped, &name) {
             return None;

@@ -11,7 +11,13 @@ fn lowered(source: &str) -> bool {
 
 #[test]
 fn requires_a_standard_option_failure_return() {
-    assert!(lowered("fn f(x: Option<i32>) -> Option<i32> { let Some(v) = x else { return None; }; Some(v) }"));
-    assert!(lowered("fn f(x: Option<i32>) -> Option<i32> { if x.is_none() { return None; } x }"));
-    assert!(!lowered("fn f(x: Option<i32>) -> Option<i32> { let Some(v) = x else { panic!(); }; Some(v) }"));
+    assert!(lowered(
+        "fn f(x: Option<i32>) -> Option<i32> { let Some(v) = x else { return None; }; Some(v) }"
+    ));
+    assert!(lowered(
+        "fn f(x: Option<i32>) -> Option<i32> { if x.is_none() { return None; } x }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) -> Option<i32> { let Some(v) = x else { panic!(); }; Some(v) }"
+    ));
 }

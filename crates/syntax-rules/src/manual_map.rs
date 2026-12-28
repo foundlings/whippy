@@ -40,11 +40,8 @@ impl Site {
             } else {
                 return None;
             };
-        let some_pattern = support::single_variant(
-            &some_pattern,
-            "Some",
-            StandardVariant::OptionSome,
-        )?;
+        let some_pattern =
+            support::single_variant(&some_pattern, "Some", StandardVariant::OptionSome)?;
         Some(Self {
             range: support::match_range(&matching)?,
             some_pattern,
@@ -55,7 +52,13 @@ impl Site {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [self.some_pattern, self.none_pattern, self.some_result, self.none_result].into_iter()
+        [
+            self.some_pattern,
+            self.none_pattern,
+            self.some_result,
+            self.none_result,
+        ]
+        .into_iter()
     }
 
     #[must_use]

@@ -1,11 +1,10 @@
 //! Connect the independent Option and Result branch checks to one source walk.
-use ra_ap_syntax::{SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_syntax_rules::{
     manual_filter, manual_map, manual_ok_err, manual_ok_or, manual_unwrap_or,
-    manual_unwrap_or_default, question_mark, unnecessary_unwrap,
-    unnecessary_unwrap_unchecked,
+    manual_unwrap_or_default, question_mark, unnecessary_unwrap, unnecessary_unwrap_unchecked,
 };
 
 #[derive(Default)]

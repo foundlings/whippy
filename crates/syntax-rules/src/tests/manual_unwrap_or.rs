@@ -11,7 +11,13 @@ fn lowered(source: &str) -> bool {
 
 #[test]
 fn only_literal_fallbacks_can_move_into_unwrap_or() {
-    assert!(lowered("fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => 7 } }"));
-    assert!(!lowered("fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => make_value() } }"));
-    assert!(!lowered("fn f(x: Option<i32>) -> i32 { match x { Some(v) => v + 1, None => 7 } }"));
+    assert!(lowered(
+        "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => 7 } }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => make_value() } }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v + 1, None => 7 } }"
+    ));
 }

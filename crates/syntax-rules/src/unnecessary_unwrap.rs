@@ -25,11 +25,24 @@ impl Site {
         let ast::Expr::MethodCallExpr(check) = condition else {
             return None;
         };
-        let checked_name = check.name_ref()?.text();
+        let name = check.name_ref()?;
+        let checked_name = name.text();
         let (check_item, unwrap_name, unwrap_item) = match checked_name {
-            "is_some" => (StandardItem::OptionIsSome, "unwrap", StandardItem::OptionUnwrap),
-            "is_ok" => (StandardItem::ResultIsOk, "unwrap", StandardItem::ResultUnwrap),
-            "is_err" => (StandardItem::ResultIsErr, "unwrap_err", StandardItem::ResultUnwrapErr),
+            "is_some" => (
+                StandardItem::OptionIsSome,
+                "unwrap",
+                StandardItem::OptionUnwrap,
+            ),
+            "is_ok" => (
+                StandardItem::ResultIsOk,
+                "unwrap",
+                StandardItem::ResultUnwrap,
+            ),
+            "is_err" => (
+                StandardItem::ResultIsErr,
+                "unwrap_err",
+                StandardItem::ResultUnwrapErr,
+            ),
             _ => return None,
         };
         if check.arg_list()?.args().next().is_some() {

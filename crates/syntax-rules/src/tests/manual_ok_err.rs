@@ -11,7 +11,13 @@ fn lowered(source: &str) -> bool {
 
 #[test]
 fn requires_result_variants_and_preserved_success() {
-    assert!(lowered("fn f(x: Result<i32, ()>) -> Option<i32> { match x { Ok(v) => Some(v), Err(_) => None } }"));
-    assert!(!lowered("fn f(x: Result<i32, ()>) -> Option<i32> { match x { Ok(v) => Some(v + 1), Err(_) => None } }"));
-    assert!(!lowered("fn f(x: Result<i32, ()>) -> Option<i32> { match x { Ok(v) => Some(v), Err(_) => Some(0) } }"));
+    assert!(lowered(
+        "fn f(x: Result<i32, ()>) -> Option<i32> { match x { Ok(v) => Some(v), Err(_) => None } }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Result<i32, ()>) -> Option<i32> { match x { Ok(v) => Some(v + 1), Err(_) => None } }"
+    ));
+    assert!(!lowered(
+        "fn f(x: Result<i32, ()>) -> Option<i32> { match x { Ok(v) => Some(v), Err(_) => Some(0) } }"
+    ));
 }

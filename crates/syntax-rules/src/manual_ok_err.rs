@@ -41,11 +41,7 @@ impl Site {
                 return None;
             };
         let (name, ok_pattern) = support::unwrapped_binding(&ok_pattern, "Ok")?;
-        let err_pattern = support::single_variant(
-            &err_pattern,
-            "Err",
-            StandardVariant::ResultErr,
-        )?;
+        let err_pattern = support::single_variant(&err_pattern, "Err", StandardVariant::ResultErr)?;
         let mapped = support::plain_expr(support::constructor_argument(&ok_body, "Some")?)?;
         if !support::same_written_name(&mapped, &name) {
             return None;
@@ -62,7 +58,13 @@ impl Site {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [self.ok_pattern, self.err_pattern, self.some_result, self.none_result].into_iter()
+        [
+            self.ok_pattern,
+            self.err_pattern,
+            self.some_result,
+            self.none_result,
+        ]
+        .into_iter()
     }
 
     #[must_use]

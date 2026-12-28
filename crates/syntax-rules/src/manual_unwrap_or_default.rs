@@ -39,9 +39,7 @@ impl Site {
                 return None;
             };
         let (name, some) = support::unwrapped_binding(&some_pattern, "Some")?;
-        if !support::same_written_name(&some_body, &name)
-            || !support::integer_zero(&none_body)
-        {
+        if !support::same_written_name(&some_body, &name) || !support::integer_zero(&none_body) {
             return None;
         }
         Some(Self {

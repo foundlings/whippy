@@ -44,10 +44,7 @@ impl Site {
         let none = support::unit_variant_ask(&returned, "None")?;
         Some(Self {
             range: branch.syntax().text_range(),
-            checks: vec![
-                support::item(&call, StandardItem::OptionIsNone),
-                none,
-            ],
+            checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
         })
     }
 
