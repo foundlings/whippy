@@ -5,10 +5,7 @@ use whippy_evidence::{Answer, Reason, Span};
 
 use crate::answer::node;
 
-fn standard_forget(
-    sema: &Semantics<'_, RootDatabase>,
-    call: &ast::CallExpr,
-) -> Option<Function> {
+fn standard_forget(sema: &Semantics<'_, RootDatabase>, call: &ast::CallExpr) -> Option<Function> {
     let ast::Expr::PathExpr(callee) = call.expr()? else {
         return None;
     };

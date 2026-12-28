@@ -5,6 +5,7 @@ use whippy_evidence::{Ask, Facts, Want};
 #[derive(Clone, Copy)]
 pub struct StatementValue {
     pub range: TextRange,
+    call: Option<Ask>,
 }
 
 impl StatementValue {
@@ -14,6 +15,11 @@ impl StatementValue {
         let expression = statement.expr()?;
         Some(Self {
             range: expression.syntax().text_range(),
+            call: matches!(
+                expression,
+                ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)
+            )
+            .then(|| crate::ask(expression.syntax().text_range(), Want::MustUseFunction)),
         })
     }
 }
@@ -24,20 +30,20 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
-#[must_use]
-pub fn question(site: StatementValue) -> Ask {
-    Ask {
-        span: site.range,
-        want: Want::MustUse,
-    }
+pub fn questions(site: StatementValue) -> impl Iterator<Item = Ask> {
+    std::iter::once(crate::ask(site.range, Want::MustUseType)).chain(site.call)
 }
 
-#[must_use]
-pub fn check(site: StatementValue, facts: &Facts) -> Option<Candidate> {
-    let asked = question(site);
-    facts.holds(asked.span, asked.want).then_some(Candidate {
-        lint: &LINT,
-        range: site.range,
-        message: "unused result of a type flagged as `#[must_use]`",
+pub fn check(site: StatementValue, facts: &Facts) -> impl Iterator<Item = Candidate> + '_ {
+    questions(site).filter_map(move |asked| {
+        facts.holds(asked.span, asked.want).then_some(Candidate {
+            lint: &LINT,
+            range: site.range,
+            message: if asked.want == Want::MustUseFunction {
+                "unused return value of a function marked `#[must_use]`"
+            } else {
+                "unused value of a type marked `#[must_use]`"
+            },
+        })
     })
 }
