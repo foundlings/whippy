@@ -168,6 +168,32 @@ impl Lookalike {
 fn custom(mut data: Lookalike) {
     data = data.into_iter().filter(|x| x > 0).collect();
 }
+fn borrowed(mut data: Vec<u8>, other: Vec<u8>, mut text: String) {
+    data = data.iter().filter(|&x| *x != 1).copied().collect();
+    data = data.iter().filter(|&&x| x != 2).cloned().collect();
+    text = text.chars().filter(|&ch| ch != ' ').to_owned().collect();
+    data = data.iter().filter(|x| **x != 3).cloned().collect();
+    data = other.iter().filter(|&x| *x != 4).copied().collect();
+    data = data.iter().filter(|&x| *x != 5).copied().collect::<Vec<u8>>();
+    text = text.chars().filter(|ch| *ch != '-').to_owned().collect();
+}
+#[clippy::msrv = "1.25"]
+fn old(mut text: String) {
+    text = text.chars().filter(|&ch| ch != ' ').to_owned().collect();
+}
+impl Lookalike {
+    fn iter(self) -> MockIterator { MockIterator }
+}
+struct MockIterator;
+impl MockIterator {
+    fn filter(self, _: fn(&u8) -> bool) -> Lookalike { Lookalike }
+}
+impl Lookalike {
+    fn copied(self) -> Self { self }
+}
+fn also_custom(mut data: Lookalike) {
+    data = data.iter().filter(|&x| x > 0).copied().collect();
+}
 fn main() {}
 '''
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
@@ -176,7 +202,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     names = ["clippy::manual_retain"]
     sample = FILTER_CHAIN
     expected = driver(folder, sample, names)
-    require("positive lines for filter_chain", [4, 5],
+    require("positive lines for filter_chain", [4, 5, 20, 21, 22],
             sorted(site.line for site in locations(expected).elements()))
     for profile in (False, True):
         check(root, sample, names, expected, clippy=profile)
