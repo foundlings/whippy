@@ -5,13 +5,15 @@ use whippy_evidence::{Ask, Facts};
 use whippy_levels::Lint;
 use whippy_resolved_rules::{
     assert_is_empty, comparison_to_empty, get_first, get_last_with_len, len_zero,
-    unnecessary_first_then_check, unnecessary_get_then_check, unnecessary_min_or_max,
+    stable_sort_primitive, unnecessary_first_then_check, unnecessary_get_then_check,
+    unnecessary_min_or_max,
 };
 
 pub enum Site {
     Assertion(assert_is_empty::Site),
     EmptyComparison(comparison_to_empty::Site),
     First(get_first::Site),
+    Sort(stable_sort_primitive::Site),
     Last(get_last_with_len::Site),
     Length(len_zero::Site),
     FirstThenCheck(unnecessary_first_then_check::Site),
@@ -29,6 +31,7 @@ impl Site {
                 return;
             };
             match name.text() {
+                "sort" => sites.extend(stable_sort_primitive::Site::lower(&call).map(Self::Sort)),
                 "get" => {
                     sites.extend(get_first::Site::lower(&call, node).map(Self::First));
                     sites.extend(get_last_with_len::Site::lower(&call, node).map(Self::Last));
@@ -64,6 +67,7 @@ impl Site {
             Self::Assertion(site) => (site.range, &assert_is_empty::LINT),
             Self::EmptyComparison(site) => (site.range, &comparison_to_empty::LINT),
             Self::First(site) => (site.range, &get_first::LINT),
+            Self::Sort(site) => (site.range, &stable_sort_primitive::LINT),
             Self::Last(site) => (site.range, &get_last_with_len::LINT),
             Self::Length(site) => (site.range, &len_zero::LINT),
             Self::FirstThenCheck(site) => (site.range, &unnecessary_first_then_check::LINT),
@@ -77,6 +81,7 @@ impl Site {
             Self::Assertion(site) => asks.push(site.ask()),
             Self::EmptyComparison(site) => asks.extend(site.asks()),
             Self::First(site) => asks.push(site.ask()),
+            Self::Sort(site) => asks.push(site.ask()),
             Self::Last(site) => asks.extend(site.asks()),
             Self::Length(site) => asks.push(site.ask()),
             Self::FirstThenCheck(site) => asks.extend(site.asks()),
@@ -90,6 +95,7 @@ impl Site {
             Self::Assertion(site) => site.check(facts),
             Self::EmptyComparison(site) => site.check(facts),
             Self::First(site) => site.check(facts),
+            Self::Sort(site) => site.check(facts),
             Self::Last(site) => site.check(facts),
             Self::Length(site) => site.check(facts),
             Self::FirstThenCheck(site) => site.check(facts),

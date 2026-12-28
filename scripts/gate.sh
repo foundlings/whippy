@@ -37,6 +37,7 @@ nice -n 15 python3 scripts/check-format_calls.py
 nice -n 15 python3 scripts/check-iterator_maps.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
+nice -n 15 python3 scripts/check-primitive-sort.py
 nice -n 15 python3 scripts/check-matching.py
 nice -n 15 python3 scripts/check-naming.py
 nice -n 15 python3 scripts/check-result-wraps.py

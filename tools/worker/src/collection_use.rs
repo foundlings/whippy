@@ -28,6 +28,7 @@ pub fn of(
         },
         CollectionUse::Length
         | CollectionUse::SliceOrDequeGet
+        | CollectionUse::PrimitiveSliceSort
         | CollectionUse::SliceFirst
         | CollectionUse::MapOrSetGet => {
             let call =
@@ -49,6 +50,37 @@ fn receiver_type<'db>(
         .ok_or(Reason::UnknownType)?
         .original
         .strip_references())
+}
+
+/// Match Clippy's recursive primitive element test. A reference is only
+/// eligible when it is a string slice. References to equal integers may point to distinct objects.
+fn primitive_element(sema: &Sema<'_>, ty: &Type<'_>, budget: u8) -> Result<bool, Reason> {
+    let next = budget.checked_sub(1).ok_or(Reason::UnknownType)?;
+    if ty.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if ty.as_builtin().is_some() {
+        return Ok(true);
+    }
+    if let Some((inner, _)) = ty.as_reference() {
+        return Ok(inner.is_str());
+    }
+    if let Some(element) = ty.as_slice() {
+        return primitive_element(sema, &element, next);
+    }
+    if ty.is_array() {
+        let (element, _) = ty.as_array(sema.db).ok_or(Reason::UnknownType)?;
+        return primitive_element(sema, &element, next);
+    }
+    if ty.is_tuple() {
+        for field in ty.tuple_fields(sema.db) {
+            if !primitive_element(sema, &field, next)? {
+                return Ok(false);
+            }
+        }
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 fn method_matches(
@@ -104,6 +136,13 @@ fn method_matches(
         },
         CollectionUse::SliceOrDequeGet => {
             inherent_slice() || standard(sema, &adjusted, &["collections::vec_deque::VecDeque"])
+        },
+        CollectionUse::PrimitiveSliceSort => {
+            if !inherent_slice() || method.name(sema.db).as_str() != "sort" {
+                return Ok(false);
+            }
+            let element = adjusted.as_slice().ok_or(Reason::UnknownType)?;
+            primitive_element(sema, &element, 32)?
         },
         CollectionUse::SliceFirst => {
             inherent_slice()

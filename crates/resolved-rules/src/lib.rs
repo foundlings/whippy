@@ -119,6 +119,7 @@ pub mod assert_is_empty;
 mod collection_expression;
 pub mod comparison_to_empty;
 pub mod get_first;
+pub mod stable_sort_primitive;
 pub mod get_last_with_len;
 pub mod len_zero;
 pub mod unnecessary_first_then_check;

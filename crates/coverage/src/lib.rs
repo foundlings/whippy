@@ -1703,6 +1703,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::stable_sort_primitive",
+        status: Status::Partial {
+            gap: "Resolved standard slice sorts on primitives, borrowed strings and their array or tuple combinations. Unresolved element types, generated calls, exact type labels and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::string_extend_chars",
         status: Status::Partial {
             gap: "Written String extension by standard chars of str or String. Generated chains, other dereferenced wrappers and fixes are unchecked",
