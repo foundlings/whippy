@@ -11,6 +11,12 @@ from ui_cases import ROOT
 
 
 DEPENDENCIES = {
+    "ui": [
+        'non_exhaustive_enum = { path = "auxiliary/non_exhaustive_enum" }',
+        'option_helpers = { path = "auxiliary/option_helpers" }',
+        'proc_macro_derive = { path = "auxiliary/proc_macro_derive" }',
+        'proc_macros = { package = "ui-proc-macros", path = "auxiliary/proc_macros" }',
+    ],
     "ui-toml/disallowed_macros": [
         'macros = { path = "auxiliary" }',
         'proc_macros = { path = "auxiliary/derive" }',
@@ -36,6 +42,23 @@ def prepare(root):
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / path, target)
+        if path.parent == Path("ui/auxiliary"):
+            key = path.stem.replace("-", "_")
+            package = path.parent / key
+            members.add(str(package))
+            (root / package).mkdir()
+            # The TOML fixtures use a different proc_macros crate.
+            package_name = "ui-proc-macros" if key == "proc_macros" else key
+            manifest = ["[package]", f'name = "{package_name}"', 'version = "0.1.0"',
+                        'edition = "2024"', "[lib]", f'name = "{key}"',
+                        f'path = "../{path.name}"', "test = false", "doctest = false"]
+            if key in {"proc_macro_derive", "proc_macros"}:
+                manifest.append("proc-macro = true")
+            if key == "proc_macros":
+                manifest.extend(["[dependencies]", 'quote = "=1.0.47"',
+                                 'syn = { version = "=2.0.119", features = ["full"] }'])
+            (root / package / "Cargo.toml").write_text("\n".join(manifest) + "\n")
+            continue
         if name == "ui-toml/disallowed_macros/auxiliary/proc_macros.rs":
             package = path.parent / "derive"
             members.add(str(package))

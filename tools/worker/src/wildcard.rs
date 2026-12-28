@@ -1,5 +1,5 @@
 //! A final catch-all must cover a known variant, even for a foreign open enum.
-use ra_ap_hir::{Adt, EnumVariant, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{HasAttrs as _, Adt, EnumVariant, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode,
@@ -87,6 +87,12 @@ pub fn of(sema: &Sema<'_>, source: &ast::SourceFile, span: Span) -> Result<Answe
         if arm.guard().is_none() {
             covered(sema, &arm.pat().ok_or(Reason::NoNode)?, &mut remaining)?;
         }
+    }
+    if enumeration.attrs(sema.db).is_non_exhaustive()
+        && sema.scope(expr.syntax()).ok_or(Reason::Unresolved)?.krate()
+            != enumeration.module(sema.db).krate(sema.db)
+    {
+        remaining.retain(|variant| !variant.attrs(sema.db).is_doc_hidden());
     }
     Ok(Answer::Offsets(if remaining.is_empty() {
         Vec::new()

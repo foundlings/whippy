@@ -299,7 +299,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
-            gap: "Final unguarded catch-alls over resolved enums. Complex subpatterns, hidden variants, configured arms and generated matches remain incomplete",
+            gap: "Final unguarded catch-alls over resolved enums, excluding doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
         },
     },
 ];
