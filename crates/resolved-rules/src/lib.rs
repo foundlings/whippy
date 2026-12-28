@@ -174,6 +174,9 @@ pub mod derived_hash_with_manual_eq;
 pub mod to_string_trait_impl;
 pub mod from_over_into;
 pub mod infallible_try_from;
+mod inherent_to_string_common;
+pub mod inherent_to_string;
+pub mod inherent_to_string_shadow_display;
 
 /// How a name is referred to, which decides where Clippy points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -73,6 +73,7 @@ impl Written {
         let range = call.syntax().text_range();
         let tree = call.token_tree()?;
         let mut checks = Vec::new();
+        checks.extend(crate::print_in_format_impl::check(call, name));
         if matches!(name, "write" | "writeln") {
             checks.extend(crate::explicit_write::macro_check(call));
         }
@@ -137,11 +138,16 @@ impl Written {
                         range,
                         template: &template,
                         expressions: &expressions,
+                        names: &names,
                         prefix: *prefix,
                         start: *start,
                     };
                     checks.extend(crate::format_in_format_args::checks(&model));
                     checks.extend(crate::unused_format_specs::checks(&model));
+                    checks.extend(crate::recursive_format_impl::checks(call, &model));
+                    checks.extend(crate::to_string_in_format_args::checks(&model));
+                    checks.extend(crate::uninlined_format_args::check(&model));
+                    checks.extend(crate::useless_borrows_in_formatting::checks(&model));
                     if name == "format" {
                         checks.extend(crate::useless_format::check(&model, borrowed));
                     }
@@ -195,6 +201,7 @@ pub(crate) struct Format<'a> {
     pub(crate) range: TextRange,
     pub(crate) template: &'a Template,
     expressions: &'a [Option<ast::Expr>],
+    names: &'a [Option<String>],
     prefix: TextSize,
     start: TextSize,
 }
@@ -237,6 +244,47 @@ impl Format<'_> {
             .enumerate()
             .filter(|(_, usage)| **usage == Use::Plain)
             .filter_map(|(index, _)| self.expression(index))
+    }
+
+    pub(crate) fn has_inlineable_argument(&self) -> bool {
+        self.template.placeholders.iter().any(|placeholder| {
+            let Value::Argument(index) = &placeholder.value else {
+                return false;
+            };
+            let index = *index;
+            let Some(expression) = self.expression(index) else {
+                return false;
+            };
+            let ast::Expr::PathExpr(path) = expression else {
+                return false;
+            };
+            let Some(path) = path.path() else {
+                return false;
+            };
+            let Some(segment) = path.segment() else {
+                return false;
+            };
+            let Some(local) = segment.name_ref() else {
+                return false;
+            };
+            let local = local.text().to_string();
+            self.names
+                .get(index)
+                .and_then(Option::as_deref)
+                .is_none_or(|name| name == local)
+        })
+    }
+
+    pub(crate) fn formatting_arguments(
+        &self,
+    ) -> impl Iterator<Item = (whippy_evidence::FormattingTrait, ast::Expr)> + '_ {
+        self.template.placeholders.iter().filter_map(|placeholder| {
+            let formatting = placeholder.formatting?;
+            let crate::format_template::Value::Argument(index) = &placeholder.value else {
+                return None;
+            };
+            Some((formatting, self.expression(*index)?))
+        })
     }
 }
 

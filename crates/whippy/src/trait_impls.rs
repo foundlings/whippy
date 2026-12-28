@@ -9,6 +9,27 @@ use whippy_resolved_rules::{
 
 pub(crate) fn collect(implementation: &ast::Impl, output: &mut Vec<Site>) {
     if implementation.trait_().is_none() {
+        if let Some(items) = implementation.assoc_item_list() {
+            for method in items.assoc_items().filter_map(|item| match item {
+                ast::AssocItem::Fn(method) => Some(method),
+                ast::AssocItem::Const(_)
+                | ast::AssocItem::MacroCall(_)
+                | ast::AssocItem::TypeAlias(_) => None,
+            }) {
+                if method.name().is_some_and(|name| name.text() == "to_string") {
+                    output.extend(whippy_resolved_rules::inherent_to_string::lower(
+                        implementation,
+                        &method,
+                    ));
+                    output.extend(
+                        whippy_resolved_rules::inherent_to_string_shadow_display::lower(
+                            implementation,
+                            &method,
+                        ),
+                    );
+                }
+            }
+        }
         return;
     }
     let Some(items) = implementation.assoc_item_list() else {

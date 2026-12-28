@@ -88,6 +88,13 @@ pub enum FormatCapture {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum FormattingTrait {
+    Display,
+    Debug,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum MacroOperand {
     StandardFormat,
     StandardConcat,
@@ -103,6 +110,8 @@ pub enum Want {
     MacroOperand(MacroOperand),
     /// Type of a name captured by a written format template.
     FormatCapture(FormatCapture),
+    /// Whether a borrowed formatting argument is Sized and implements Display or Debug.
+    FormattingBorrow(FormattingTrait),
     /// Whether an unwrap writes formatting arguments directly to standard I/O.
     ExplicitWrite,
     /// Resolve a directly written trait implementation in its own generic environment.
@@ -259,6 +268,9 @@ pub enum ImplementationCheck {
     ManualOrd,
     DerivedHash,
     DirectToString,
+    InherentToString,
+    InherentToStringShadowDisplay,
+    FormattingTrait(FormattingTrait),
     DirectInto,
     InfallibleTryFrom,
 }

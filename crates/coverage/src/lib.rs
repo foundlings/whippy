@@ -599,6 +599,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::to_string_in_format_args",
+        status: Status::Partial {
+            gap: "Written plain placeholders whose argument calls a method resolved as standard ToString. Display implementation, dereference adjustments, generated arguments and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::uninlined_format_args",
+        status: Status::Partial {
+            gap: "Simple positional and named arguments whose expressions are bare paths. Numbered argument rewriting, width and precision, mixed captures, MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::four_forward_slashes",
         status: Status::Partial {
             gap: "Ordinary four-slash lines before written items. Generated items and unusual comment placement are unchecked",
@@ -716,6 +728,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::infallible_try_from",
         status: Status::Partial {
             gap: "Written TryFrom implementations with a resolved never type or an empty error enum that can be exhaustively matched. Other uninhabited types, generated impls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inherent_to_string",
+        status: Status::Partial {
+            gap: "Safe inherent methods named to_string with an implicit self receiver, no explicit arguments or type parameters, and a resolved standard String return. Lifetime parameters, expanded methods and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inherent_to_string_shadow_display",
+        status: Status::Partial {
+            gap: "The same directly written inherent method shape when its owner type resolves to standard Display. Lifetime parameters, expanded methods and fixes are unchecked",
         },
     },
     Lint {
@@ -1397,6 +1421,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::print_in_format_impl",
+        status: Status::Partial {
+            gap: "Directly written standard print and println macro names within a Debug::fmt or Display::fmt method. Nested macro expansion and nonstandard formatting methods are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::print_literal",
         status: Status::Partial {
             gap: "Written string, character and boolean arguments used once in plain placeholders of resolved print macros. Raw formats skip literals that require decoding escapes other than quote and backslash escapes. Parenthesized arguments, generated formats and fixes are unchecked",
@@ -1472,6 +1502,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::recursive_format_impl",
+        status: Status::Partial {
+            gap: "A standard ToString call on self in a plain Display formatting argument. Direct self placeholders, Debug formatting, dereference chains and expansion are unchecked",
         },
     },
     Lint {
@@ -1982,6 +2018,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::upper_case_acronyms",
         status: Status::Partial {
             gap: "Written non-public type names and enum variants at the default acronym threshold. Aggressive mode, generated names and effective reachability are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_borrows_in_formatting",
+        status: Status::Partial {
+            gap: "Written explicit borrows passed to Display or Debug placeholders, when the worker proves the peeled type is Sized and implements that trait. Width and precision arguments, other format traits, generated arguments and fixes are unchecked",
         },
     },
     Lint {

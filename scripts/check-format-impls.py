@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     quiet = original_driver(folder, NEGATIVE)
     require("independent quiet negatives", Counter(), quiet)
     original = check(root, SOURCE, NAMES, observed)
-    changed_source = SOURCE.replace('println!("{count}", count = count);', 'println!("{count}", count);')
+    changed_source = SOURCE.replace('println!("{count}", count = count);', 'println!("{count}");')
     changed_expected = original_driver(folder, changed_source)
     changed = check(root, changed_source, NAMES, changed_expected)
     edits(root, (SOURCE, original), (changed_source, changed))

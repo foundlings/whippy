@@ -39,3 +39,22 @@ fn string_like_indexing_survives_the_wire() -> Result<(), serde_json::Error> {
     assert_eq!(serde_json::from_str::<Response>(&text)?, reply);
     Ok(())
 }
+
+#[test]
+fn formatting_trait_questions_and_impl_checks_keep_their_wire_names()
+-> Result<(), serde_json::Error> {
+    assert_eq!(serde_json::to_string(&FormattingTrait::Display)?, "\"display\"");
+    assert_eq!(serde_json::to_string(&FormattingTrait::Debug)?, "\"debug\"");
+    assert_eq!(
+        serde_json::to_string(&ImplementationCheck::InherentToString)?,
+        "\"inherent_to_string\""
+    );
+    assert_eq!(
+        serde_json::to_string(&ImplementationCheck::InherentToStringShadowDisplay)?,
+        "\"inherent_to_string_shadow_display\""
+    );
+    let want = Want::FormattingBorrow(FormattingTrait::Display);
+    let text = serde_json::to_string(&want)?;
+    assert_eq!(serde_json::from_str::<Want>(&text)?, want);
+    Ok(())
+}
