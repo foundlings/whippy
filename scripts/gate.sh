@@ -65,6 +65,7 @@ nice -n 15 python3 scripts/check-conditions.py
 nice -n 15 python3 scripts/check-field-names.py
 nice -n 15 python3 scripts/check-profiles.py
 nice -n 15 python3 scripts/check-profile-casts.py
+nice -n 15 python3 scripts/check-profile-forwarding.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py

@@ -106,6 +106,10 @@ if macro_sites - left or observed != macro_sites:
 
 require_ui_score(left, right)
 if args.compat:
+    wrappers = Counter(Site("clippy::redundant_closure", "ui/eta.rs", line, column)
+                       for line, column in ((589, 16), (606, 16), (658, 38)))
+    if wrappers - left or wrappers - right:
+        raise ValueError(("Clippy profile forwarding", wrappers - left, wrappers - right))
     output = Site("clippy::default_numeric_fallback", "ui/default_numeric_fallback_i32.rs", 95, 29)
     if left[output] != 1 or right[output] != 1:
         raise ValueError(("Clippy profile closure output", output, left[output], right[output]))

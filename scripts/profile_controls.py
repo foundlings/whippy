@@ -51,3 +51,4 @@ def compare_profiles(source, lints, native, known):
             if report != baseline or bool(hits) != warm:
                 raise ValueError(("profile cache", profile, hits, warm, report == baseline))
         print(source.name, native.total(), "native", driver.total(), "Clippy, cache switches checked")
+        return reference
