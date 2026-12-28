@@ -1,12 +1,14 @@
 """Check dependency fan-out against clean Whippy reports and actual source visits."""
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 
-from edit_observations import batches, checked_report, same_report
-from edit_workspace import CALL_QUESTIONS, INDEPENDENT, PROVIDER, CUSTOM, STATES, generate, member
+from edit_observations import batches, checked_report, require_questions, same_report
+from edit_workspace import (PUBLIC_CALL, PUBLIC_RETURN, INDEPENDENT, PROVIDER, CUSTOM,
+                            STATES, generate, member)
 
 
 def add_relay(root):
@@ -42,60 +44,83 @@ def verify(directory):
     original = branch.read_text()
     clean = {}
 
-    def check(label, normal, test, *, custom=False, independent=True):
+    standalone = "independent/src/lib.rs"
+    harness = "independent/src/checks.rs"
+    origin = "provider/src/lib.rs"
+    consumers = ("user0/src/lib.rs", "user1/src/lib.rs")
+
+    def check(label, normal, test, *, custom=False, branch_questions=PUBLIC_CALL):
         key = (provider.read_text(), branch.read_text(), (root / "user1/Cargo.toml").read_text())
-        sizes = (3 if independent else 2, 1)
+        required = {path: PUBLIC_CALL for path in consumers}
+        required[origin] = PUBLIC_RETURN * (2 if custom else 1)
+        if branch_questions:
+            required[standalone] = branch_questions
+        hits = {"normal": normal, "test": test}
+        requests = {"normal": required, "test": {harness: PUBLIC_CALL}}
+        independent = branch_questions == PUBLIC_CALL
+        count = len(required) + 1
         if key not in clean:
             reference, metrics, sources = visit(root, "", custom, independent)
-            if sources != sum(sizes) or any(m["access"] != "disabled" for m in metrics.values()):
+            if sources != count or any(m["access"] != "disabled" for m in metrics.values()):
                 raise ValueError((label, "reference", sources, metrics))
             clean[key] = reference
         actual, metrics, sources = visit(root, cache, custom, independent)
         same_report(clean[key], actual, label)
-        for mode, size, reused in zip(("normal", "test"), sizes, (normal, test)):
+        require_questions(json.loads(actual)["evidence"], {**required, harness: PUBLIC_CALL})
+        for mode, files in requests.items():
+            size = len(files)
+            reused = sum(len(files[path]) for path in hits[mode])
+            total = sum(map(len, files.values()))
+            expected = "miss" if not reused else "hit" if reused == total else "partial"
             row = metrics[mode]
-            expected = "miss" if not reused else "hit" if reused == size else "partial"
             observed = (row["access"], row["packages"], row["queries"], row["questions"],
                         row["reused"])
-            if observed != (expected, size, size, size * CALL_QUESTIONS, reused * CALL_QUESTIONS):
-                raise ValueError((label, mode, expected, size, reused, observed))
-        if sources != sum(sizes) - normal - test:
+            if observed != (expected, size, size, total, reused):
+                raise ValueError((label, mode, expected, size, total, reused, observed))
+        if sources != count - len(normal) - len(test):
             raise ValueError((label, "source lookups", sources, metrics))
-        print(label, "reused", CALL_QUESTIONS * (normal + test), "questions, source lookups", sources, flush=True)
+        print(label, "reused", sum(m["reused"] for m in metrics.values()),
+              "questions, source lookups", sources, flush=True)
 
-    check("cold", 0, 0)
-    check("idle", 3, 1)
+    provider_chain = (*consumers, origin)
+    all_normal = (*provider_chain, standalone)
+    test = (harness,)
+    check("cold", (), ())
+    check("idle", all_normal, test)
     for phase in ("whitespace", "private_body", "public_signature", "revert"):
         provider.write_text(STATES[phase])
-        check(phase, 1, 1, custom=phase == "public_signature")
+        check(phase, (standalone,), test, custom=phase == "public_signature")
 
+    branch.write_text(original.replace(INDEPENDENT, ""))
+    check("removed earlier query", provider_chain, (), branch_questions=())
+    # The reduced request is a full normal hit. It must preserve the earlier reply.
+    branch.write_text(original)
+    check("restored byte-identical query", all_normal, ())
     branch.write_text(original.replace(INDEPENDENT, "pub fn read() -> u8 { 0 }\n"))
-    check("removed earlier query", 2, 0, independent=False)
-    # The reduced request was a full normal hit. Its file still contains the
-    # prior record, so an exact restoration can reuse all three normal replies.
+    check("only documentation questions", provider_chain, (), branch_questions=PUBLIC_RETURN)
     branch.write_text(original)
-    check("restored byte-identical query", 3, 0)
+    check("restored call questions", provider_chain, ())
     branch.write_text(original.replace("x: Option", "y: Option").replace("x.unwrap", "y.unwrap"))
-    check("same-span edited binding", 2, 0)
+    check("same-span edited binding", provider_chain, ())
     branch.write_text(original)
-    check("restored earlier query", 2, 0)
+    check("restored earlier query", provider_chain, ())
 
     # Macro reachability reads across source roots, even outside Cargo edges.
     provider.write_text(PROVIDER + "macro_rules! helper { () => { 1 } }\n")
-    check("added global macro input", 0, 0)
+    check("added global macro input", (), ())
     provider.write_text(PROVIDER)
-    check("removed global macro input", 0, 0)
+    check("removed global macro input", (), ())
 
     add_relay(root)
-    check("added renamed edges", 0, 0)
-    check("idle through relay", 3, 1)
+    check("added renamed edges", (), ())
+    check("idle through relay", all_normal, test)
     provider.write_text(CUSTOM)
-    check("direct and transitive signature", 1, 1, custom=True)
+    check("direct and transitive signature", (standalone,), test, custom=True)
     provider.write_text(PROVIDER)
-    check("restored both consumers", 1, 1)
+    check("restored both consumers", (standalone,), test)
     (cache / "normal.answers").write_bytes(b"corrupt")
-    check("damaged normal", 0, 1)
-    check("repaired normal", 3, 1)
+    check("damaged normal", (), test)
+    check("repaired normal", all_normal, test)
     if (root / "target").exists():
         raise ValueError("unexpected build artifacts")
 

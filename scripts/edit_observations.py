@@ -103,6 +103,14 @@ def distribution(values):
     }}
 
 
+def require_questions(evidence, expected):
+    actual = {path: Counter(fact["ask"]["want"] for fact in facts)
+              for path, facts in evidence.items()}
+    required = {path: Counter(names) for path, names in expected.items()}
+    if actual != required:
+        raise ValueError(("question kinds by file", required, actual))
+
+
 def checked_report(raw, *, status, consumers, custom, independent_unwrap=True):
     report = json.loads(raw)
     # A streaming request has no process status until the session closes.
