@@ -56,6 +56,13 @@ def control(edited):
             if level is not None and body == flagged:
                 expected[Finding(name, "main.rs", len(lines) - 1,
                                  5 + COLUMNS.get(short, 0), level)] += 1
+    argument = "&value" if edited else "&*value"
+    lines.extend(["#[warn(clippy::explicit_auto_deref)]",
+                  "fn explicit_auto_deref_call(value: String) {",
+                  f"    take_str({argument});", "}"])
+    if not edited:
+        expected[Finding("clippy::explicit_auto_deref", "main.rs", len(lines) - 1,
+                         14, "warning")] += 1
     lines.extend("""
 #[warn(clippy::implicit_clone, clippy::default_trait_access, clippy::cloned_ref_to_slice_refs)]
 mod lookalikes {
