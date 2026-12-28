@@ -19,9 +19,11 @@ SOURCE = r'''#![allow(dead_code)]
 use std::ops::Range;
 use std::string::String;
 struct Guard;
+impl Drop for Guard { fn drop(&mut self) {} }
 async fn pause() {}
 async fn guarded() { let guard = Guard; pause().await; let _ = &guard; }
 async fn dropped() { let guard = Guard; drop(guard); pause().await; }
+async fn shadowed() { let guard = Guard; pause().await; { let guard = Guard; let _ = &guard; } }
 fn fields(range: Range<u8>) -> (u8, u8) { (range.start, range.end) }
 fn nested() { if true { if true { if true { let _ = 1; } } } }
 '''
@@ -29,9 +31,11 @@ CLEAN = r'''#![allow(dead_code)]
 use std::ops::Range as Span;
 use std::string::String as Text;
 struct Guard;
+impl Drop for Guard { fn drop(&mut self) {} }
 async fn pause() {}
 async fn guarded() { let guard = Guard; pause().await; let _ = &guard; }
 async fn dropped() { let guard = Guard; drop(guard); pause().await; }
+async fn shadowed() { let guard = Guard; pause().await; { let guard = Guard; let _ = &guard; } }
 fn fields(range: Span<u8>) -> (u8, u8) { (range.start, range.end) }
 fn nested() { if true { if true { if true { let _ = 1; } } } }
 '''
@@ -90,3 +94,6 @@ with TemporaryDirectory(dir="scratch") as temporary:
     malformed = subprocess.run([BINARY, root, "--message-format=json"], capture_output=True,
                                env=dict(os.environ, WHIPPY_CACHE_DIR=""), timeout=180)
     require("malformed config is setup failure", 2, malformed.returncode)
+    malformed_report = json.loads(malformed.stdout)
+    require("malformed settings diagnostic", {"clippy_config_parse"},
+            {diagnostic["code"] for diagnostic in malformed_report["diagnostics"]})

@@ -10,7 +10,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 #[derive(Clone, Copy)]
-pub struct Site { initializer: TextRange, name: TextRange, await_range: TextRange }
+pub struct Site { initializer: TextRange, name: TextRange }
 
 impl Site {
     #[must_use]
