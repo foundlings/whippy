@@ -1,0 +1,23 @@
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
+
+#[test]
+fn definitions_can_follow_use_and_span_fragments() {
+    let parsed = SourceFile::parse(
+        "/// Valid[^2], missing[^1], named[^other], code `[^6]`, escaped\\[^8].\n/// [site](https://example.test/[^4]), <https://example.test/[^5]>.\n///\n#[doc = \"[^2]: Defined.\"]\nfn f() {}",
+        Edition::CURRENT,
+    );
+    let tree = parsed.tree();
+    let mut findings = Vec::new();
+    for document in tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| crate::documentation::Document::lower(&node))
+    {
+        super::check(&super::Markup::lower(&document), &mut findings);
+    }
+    let spans: Vec<_> = findings
+        .into_iter()
+        .map(|hit| tree.syntax().text().slice(hit.range).to_string())
+        .collect();
+    assert_eq!(spans, ["[^1]"]);
+}

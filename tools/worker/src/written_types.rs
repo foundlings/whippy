@@ -1,0 +1,83 @@
+//! Canonical identities and layout of directly written types.
+use ra_ap_hir::{LangItem, ModuleDef, PathResolution, Semantics, Trait};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{AstNode, SourceFile, ast};
+use whippy_evidence::{Answer, Reason, Span};
+
+use crate::answer::node;
+
+pub fn builtin_adt(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let path = node::<ast::Path>(source, span).ok_or(Reason::NoNode)?;
+    let definition = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
+    let PathResolution::Def(ModuleDef::Adt(adt)) = definition else {
+        return Ok(Answer::Listed(None));
+    };
+    Ok(Answer::Listed(crate::definition::builtin_path(
+        sema.db,
+        ModuleDef::Adt(adt),
+    )))
+}
+
+pub fn borrowed_payload(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, span).ok_or(Reason::NoNode)?;
+    if !matches!(written, ast::Type::DynTraitType(_)) {
+        return Ok(Answer::Holds(true));
+    }
+    let ty = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
+    if ty.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let binding = ty.as_dyn_trait().is_some_and(|principal| {
+        crate::definition::builtin_path(sema.db, ModuleDef::Trait(principal)).as_deref()
+            == Some("any::Any")
+    });
+    Ok(Answer::Holds(!binding))
+}
+
+pub fn smaller_than(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+    bytes: u64,
+) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, span).ok_or(Reason::NoNode)?;
+    let db = sema.db;
+    let ty = sema
+        .resolve_type(&written)
+        .filter(|ty| !ty.is_unknown())
+        .or_else(|| {
+            // Some declaration signatures have name resolution without type inference.
+            let ast::Type::PathType(path) = &written else {
+                return None;
+            };
+            let PathResolution::Def(ModuleDef::BuiltinType(primitive)) =
+                sema.resolve_path(&path.path()?)?
+            else {
+                return None;
+            };
+            Some(primitive.ty(db))
+        })
+        .ok_or(Reason::UnknownType)?;
+    if ty.contains_unknown() || !ty.generic_params(db).is_empty() {
+        return Ok(Answer::Holds(false));
+    }
+    let krate = sema
+        .scope(written.syntax())
+        .ok_or(Reason::Unresolved)?
+        .krate();
+    let sized = Trait::lang(db, krate, LangItem::Sized).ok_or(Reason::Unresolved)?;
+    if !ty.impls_trait(db, sized, &[]) {
+        return Ok(Answer::Holds(false));
+    }
+    Ok(Answer::Holds(
+        ty.layout(db).map_err(|_| Reason::UnknownLayout)?.size() < bytes,
+    ))
+}

@@ -1,0 +1,175 @@
+//! Resolve written patterns without making exhaustiveness guesses from names.
+use ra_ap_hir::{Adt, EnumVariant, HasAttrs as _, ModuleDef, PathResolution, Semantics, StructKind};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{
+    AstNode, SyntaxNode,
+    ast::{self, HasAttrs},
+};
+use whippy_evidence::{Answer, Reason, Span};
+
+type Sema<'db> = Semantics<'db, RootDatabase>;
+
+fn constructor(sema: &Sema<'_>, path: Option<ast::Path>) -> Result<ModuleDef, Reason> {
+    let path = path.ok_or(Reason::NoNode)?;
+    let PathResolution::Def(definition) = sema.resolve_path(&path).ok_or(Reason::Unresolved)?
+    else {
+        return Err(Reason::Unresolved);
+    };
+    Ok(definition)
+}
+
+fn same_crate(sema: &Sema<'_>, pattern: &SyntaxNode, variant: EnumVariant) -> Result<bool, Reason> {
+    let scope = sema.scope(pattern).ok_or(Reason::Unresolved)?;
+    Ok(scope.krate() == variant.module(sema.db).krate(sema.db))
+}
+
+fn permitted_variant(
+    sema: &Sema<'_>,
+    pattern: &SyntaxNode,
+    variant: EnumVariant,
+) -> Result<bool, Reason> {
+    Ok(!variant.attrs(sema.db).is_non_exhaustive() || same_crate(sema, pattern, variant)?)
+}
+
+pub fn unit_variant(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let pattern = crate::answer::node::<ast::RecordPat>(source, span).ok_or(Reason::NoNode)?;
+    let ModuleDef::EnumVariant(variant) = constructor(sema, pattern.path())? else {
+        return Ok(Answer::Holds(false));
+    };
+    let holds = variant.kind(sema.db) == StructKind::Unit
+        && permitted_variant(sema, pattern.syntax(), variant)?;
+    Ok(Answer::Holds(holds))
+}
+
+enum ConstructorSyntax {
+    Tuple,
+    Braced,
+}
+
+impl ConstructorSyntax {
+    fn accepts(self, kind: StructKind) -> bool {
+        match self {
+            Self::Tuple => kind == StructKind::Tuple,
+            Self::Braced => matches!(kind, StructKind::Tuple | StructKind::Record),
+        }
+    }
+}
+
+fn irrefutable_constructor(
+    sema: &Sema<'_>,
+    pattern: &SyntaxNode,
+    definition: ModuleDef,
+    shape: ConstructorSyntax,
+) -> Result<bool, Reason> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only constructors can make the pattern irrefutable"
+    )]
+    match definition {
+        ModuleDef::Adt(Adt::Struct(item)) => Ok(shape.accepts(item.kind(sema.db))),
+        ModuleDef::EnumVariant(variant) => {
+            let enumeration = variant.parent_enum(sema.db);
+            Ok(shape.accepts(variant.kind(sema.db))
+                && enumeration.variants(sema.db).len() == 1
+                && permitted_variant(sema, pattern, variant)?
+                && (!enumeration.attrs(sema.db).is_non_exhaustive()
+                    || same_crate(sema, pattern, variant)?))
+        },
+        _ => Ok(false),
+    }
+}
+
+fn binding(sema: &Sema<'_>, ident: &ast::IdentPat) -> bool {
+    sema.resolve_bind_pat_to_const(ident).is_none() && sema.to_def(ident).is_some()
+}
+
+pub fn infallible_tuple(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let pattern = crate::answer::node::<ast::TupleStructPat>(source, span).ok_or(Reason::NoNode)?;
+    let definition = constructor(sema, pattern.path())?;
+    if !irrefutable_constructor(sema, pattern.syntax(), definition, ConstructorSyntax::Tuple)? {
+        return Ok(Answer::Holds(false));
+    }
+    let holds = pattern
+        .syntax()
+        .descendants()
+        .find_map(ast::IdentPat::cast)
+        .is_some_and(|ident| binding(sema, &ident));
+    Ok(Answer::Holds(holds))
+}
+
+fn binds_or_discards(sema: &Sema<'_>, pat: &ast::Pat) -> Result<bool, Reason> {
+    use ast::Pat;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "other pattern shapes have no irrefutability proof"
+    )]
+    match pat {
+        Pat::WildcardPat(_) | Pat::RestPat(_) => Ok(true),
+        Pat::IdentPat(ident) => Ok(binding(sema, ident)
+            && match ident.pat() {
+                Some(inner) => binds_or_discards(sema, &inner)?,
+                None => true,
+            }),
+        Pat::ParenPat(paren) => binds_or_discards(sema, &paren.pat().ok_or(Reason::NoNode)?),
+        Pat::TuplePat(tuple) => bind_fields(sema, tuple.fields()),
+        Pat::RefPat(reference) => binds_or_discards(sema, &reference.pat().ok_or(Reason::NoNode)?),
+        Pat::TupleStructPat(tuple) => {
+            let definition = constructor(sema, tuple.path())?;
+            if !irrefutable_constructor(sema, tuple.syntax(), definition, ConstructorSyntax::Tuple)?
+            {
+                return Ok(false);
+            }
+            bind_fields(sema, tuple.fields())
+        },
+        Pat::RecordPat(record) => {
+            let definition = constructor(sema, record.path())?;
+            if !irrefutable_constructor(
+                sema,
+                record.syntax(),
+                definition,
+                ConstructorSyntax::Braced,
+            )? {
+                return Ok(false);
+            }
+            for field in record
+                .record_pat_field_list()
+                .ok_or(Reason::NoNode)?
+                .fields()
+            {
+                if field.attrs().next().is_some()
+                    || !binds_or_discards(sema, &field.pat().ok_or(Reason::NoNode)?)?
+                {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        },
+        _ => Ok(false),
+    }
+}
+
+fn bind_fields(sema: &Sema<'_>, fields: impl Iterator<Item = ast::Pat>) -> Result<bool, Reason> {
+    for field in fields {
+        if !binds_or_discards(sema, &field)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+pub fn single_binding(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let pat = crate::answer::node::<ast::Pat>(source, span).ok_or(Reason::NoNode)?;
+    binds_or_discards(sema, &pat).map(Answer::Holds)
+}

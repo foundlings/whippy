@@ -87,6 +87,16 @@ pub(crate) fn append<'a>(
             Checked::Nothing => continue,
         }
         let file = &item.source.facts;
+        if let Ok(path) = item.source.physical.strip_prefix(root) {
+            for &(range, reason) in &file.float_errors {
+                if item.includes(range) {
+                    gaps.insert(Gap::Unanswered {
+                        path: path.to_owned(),
+                        reason,
+                    });
+                }
+            }
+        }
         // A false predicate excludes the item, never the condition itself.
         for condition in &item.conditions {
             emit(
@@ -98,7 +108,118 @@ pub(crate) fn append<'a>(
                 &mut emitted,
             );
         }
+        let manifest_msrv = item
+            .visit
+            .target
+            .package
+            .rust_version
+            .as_ref()
+            .map(|version| (version.major, version.minor));
+        for (scope, candidate) in &file.written_conditions {
+            emit(
+                root,
+                item,
+                candidate,
+                Site::Written(*scope),
+                diagnostics,
+                &mut emitted,
+            );
+        }
+        for (scope, site) in &file.legacy_rustfmt {
+            if let Some(candidate) =
+                site.check(item.package.settings.msrv.as_deref(), manifest_msrv)
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::Written(*scope),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
+        let mut attribute_candidates = Vec::new();
+        for attributes in &file.item_attributes {
+            if !item.includes(attributes.scope) {
+                continue;
+            }
+            let active = attributes.active(|range| item.applied_attributes.contains(&range));
+            if item.visit.target.mode == whippy_targets::Mode::Normal
+                && (active
+                    .clone()
+                    .any(|attr| matches!(attr.path.as_str(), "bench" | "test"))
+                    || file.in_test_scope(attributes.scope))
+            {
+                continue;
+            }
+            if !file.opaque.is_empty()
+                && active.clone().any(|attr| {
+                    file.opaque
+                        .binary_search_by_key(&attr.range.start(), |(range, _)| range.start())
+                        .is_ok()
+                })
+            {
+                continue;
+            }
+            whippy_syntax_rules::duplicated_attributes::check(
+                active.clone(),
+                &mut attribute_candidates,
+            );
+            attribute_candidates.extend(whippy_syntax_rules::mixed_attributes_style::check(
+                attributes.first_outer,
+                active.clone(),
+            ));
+            if let Some(function) = &attributes.function {
+                attribute_candidates.extend(whippy_syntax_rules::no_mangle_with_rust_abi::check(
+                    function, active,
+                ));
+            }
+            for candidate in attribute_candidates.drain(..) {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::Attribute(attributes.scope),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         let mut semantic = resolved_candidates(root, item, observations);
+        let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
+            item.raw_hashes(hashes)
+        };
+        let raw_candidate = whippy_syntax_rules::needless_raw_string_hashes::Hashes::candidate;
+        semantic.extend(file.raw_hashes.iter().filter(raw_hashes).map(raw_candidate));
+        if let Ok(relative) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(relative)
+        {
+            semantic.extend(
+                file.character_casts
+                    .iter()
+                    .filter_map(|cast| cast.check(facts)),
+            );
+            for format in file
+                .format_literals
+                .iter()
+                .filter(|format| format.is_standard(facts))
+            {
+                for candidate in &format.candidates {
+                    if item.includes(candidate.range) {
+                        emit(
+                            root,
+                            item,
+                            candidate,
+                            Site::Source(None),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+                semantic.extend(format.hashes.iter().filter(raw_hashes).map(raw_candidate));
+            }
+        }
         semantic.extend(module_file(item));
         if item.private_functions()
             && file
@@ -146,7 +267,32 @@ pub(crate) fn append<'a>(
                 item.profile.argument_anchor(),
             )
         }));
-        for candidate in file.candidates.iter().chain(&semantic) {
+        for marked in &file.marked_items {
+            if item.includes(marked.candidate.range) {
+                emit(
+                    root,
+                    item,
+                    &marked.candidate,
+                    Site::SourceAt(marked.line_start),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
+        let attributes = file.attribute_candidates.iter().filter(|candidate| {
+            item.visit.target.mode == whippy_targets::Mode::Test
+                || !file.in_test_scope(candidate.range)
+        });
+        for candidate in file.candidates.iter().chain(&semantic).chain(attributes) {
+            if candidate.lint.name == whippy_syntax_rules::struct_excessive_bools::LINT.name
+                && item
+                    .package
+                    .settings
+                    .unhandled
+                    .contains_key("max-struct-bools")
+            {
+                continue;
+            }
             if item.includes(candidate.range) {
                 emit(
                     root,
@@ -164,6 +310,9 @@ pub(crate) fn append<'a>(
     let whole = items.filter(|item| matches!(item.checked, Checked::Whole));
     for item in whole {
         for target in item.context.pending() {
+            if item.written_context.fulfilled(target.range) {
+                continue;
+            }
             let Some(candidate) = whippy_syntax_rules::unfulfilled_lint_expectations::check(
                 &target.name,
                 target.range,
@@ -252,8 +401,11 @@ struct FindingKey<'a> {
 
 enum Site<'a> {
     Source(Option<&'a str>),
+    SourceAt(ra_ap_syntax::TextSize),
     Expansion(Location),
     Condition(TextRange),
+    Written(TextRange),
+    Attribute(TextRange),
 }
 
 fn emit<'a>(
@@ -272,9 +424,30 @@ fn emit<'a>(
         item.context
             .record(candidate.range, &item.package.levels, candidate.lint)
     };
+    let start = match &site {
+        Site::SourceAt(offset) => *offset,
+        Site::Source(_)
+        | Site::Expansion(_)
+        | Site::Condition(_)
+        | Site::Written(_)
+        | Site::Attribute(_) => candidate.range.start(),
+    };
     let (decision, reason, place) = match site {
+        Site::SourceAt(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Expansion(place) => (record(), None, Some(place)),
+        Site::Written(scope) => (
+            item.written_context
+                .record(scope, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
+        Site::Attribute(scope) => (
+            item.context
+                .record(scope, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
         Site::Condition(owner) => (
             item.context
                 .record_condition(owner, &item.package.levels, candidate.lint),
@@ -309,7 +482,7 @@ fn emit<'a>(
             None => candidate.message.to_owned(),
         },
         site: Some(match place {
-            None => diagnostic::site(root, visit, file.position(candidate.range.start())),
+            None => diagnostic::site(root, visit, file.position(start)),
             Some(Location { path, line, column }) => diagnostic::Site {
                 path,
                 ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
@@ -552,13 +725,7 @@ fn resolved_candidates(
         if invoked == whippy_invocation_rules::Target::Test
             && settings.allow_panic_in_tests
             && matches!(item.source.origin, whippy_modules::Origin::Root)
-            && !file
-                .test_scopes
-                .get(
-                    file.test_scopes
-                        .partition_point(|scope| scope.end() <= range.start()),
-                )
-                .is_some_and(|scope| scope.contains_range(range))
+            && !file.in_test_scope(range)
         {
             whippy_invocation_rules::Target::Harness
         } else {
@@ -606,6 +773,19 @@ fn resolved_candidates(
             file.parameters
                 .iter()
                 .filter_map(|parameter| parameter.check(facts)),
+        )
+        .chain(file.booleans.iter().filter_map(|site| {
+            item.enabled(site.range(), site.lint())
+                .then(|| site.check(facts))
+                .flatten()
+        }))
+        .chain(
+            file.trailing_arrays
+                .iter()
+                .filter(|site| {
+                    item.enabled(site.range, &whippy_syntax_rules::trailing_empty_array::LINT)
+                })
+                .filter_map(|site| site.check(facts)),
         )
         .chain(file.lossless_casts.iter().flat_map(|cast| {
             item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
@@ -657,6 +837,16 @@ fn resolved_candidates(
                         .flatten()
                 })
         }))
+        .chain(file.remainders.iter().filter_map(|site| {
+            item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
+                .then(|| site.check(facts))
+                .flatten()
+        }))
+        .chain(file.adjusted_comparisons.iter().filter_map(|site| {
+            item.enabled(site.range, &whippy_resolved_rules::int_plus_one::LINT)
+                .then(|| site.check(facts))
+                .flatten()
+        }))
         .chain(file.divisions.iter().filter_map(|division| {
             item.enabled(
                 division.range,
@@ -665,6 +855,11 @@ fn resolved_candidates(
             .then(|| division.check(facts))
             .flatten()
         }))
+        .chain(
+            file.question_mark_wrappings
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(
             file.error_mappings
                 .iter()
@@ -687,6 +882,16 @@ fn resolved_candidates(
                 .filter_map(|site| site.check(facts)),
         )
         .chain(macros)
+        .chain(
+            file.float_literals
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.float_comparisons
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(file.derives.iter().flat_map(|range| {
             whippy_invocation_rules::disallowed_macros::check(*range, facts, settings)
         }))
@@ -698,6 +903,30 @@ fn resolved_candidates(
                 target_at(site.range),
             )
         }))
+        .chain(whippy_resolved_rules::written_types::outermost(
+            file.option_option
+                .iter()
+                .filter_map(|site| site.check(facts))
+                .chain(
+                    file.borrowed_box
+                        .iter()
+                        .filter_map(|site| site.check(facts)),
+                )
+                .chain(
+                    file.box_collection
+                        .iter()
+                        .filter_map(|site| site.check(facts)),
+                )
+                .chain(file.linkedlist.iter().filter_map(|site| site.check(facts)))
+                .chain(file.vec_box.iter().filter_map(|site| site.check(facts)))
+                .filter(|site| item.includes(site.range)),
+        ))
+        .chain(
+            file.ref_option_ref
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(file.box_default.iter().filter_map(|site| site.check(facts)))
         .chain(file.references.iter().filter_map(|reference| {
             whippy_resolved_rules::disallowed_types::check(reference, facts, settings)
         }))
@@ -759,7 +988,42 @@ fn resolved_candidates(
                 .iter()
                 .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
         )
+        .chain(
+            file.unit_patterns
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.reference_matches
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.single_bindings
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.destructuring_matches
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.boolean_matches
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(file.overlaps.iter().filter_map(|site| site.check(facts)))
+        .chain(
+            file.reversed_ranges
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
+            file.range_offsets
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
         .chain(
             file.masks
                 .iter()
@@ -791,6 +1055,7 @@ fn resolved_candidates(
                 .iter()
                 .flat_map(|site| site.check(facts, item.profile.numeric_closures())),
         )
+        .chain(file.extractions.iter().filter_map(|site| site.check(facts)))
         .chain(
             file.map_fallbacks
                 .iter()

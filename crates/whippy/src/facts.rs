@@ -6,19 +6,33 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
+    pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
+    pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
+    pub question_mark_wrappings: Vec<whippy_syntax_rules::needless_question_mark::Wrapping>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
+    pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
+    pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
+    pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
     pub template_fields: bool,
     pub derives: Vec<TextRange>,
-    pub test_scopes: Vec<TextRange>,
+    test_scopes: Vec<TextRange>,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
+    pub option_option: Vec<whippy_resolved_rules::option_option::Site>,
+    pub ref_option_ref: Vec<whippy_resolved_rules::ref_option_ref::Site>,
+    pub borrowed_box: Vec<whippy_resolved_rules::borrowed_box::Site>,
+    pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
+    pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
+    pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
+    pub box_default: Vec<whippy_resolved_rules::box_default::Site>,
     pub references: Vec<whippy_resolved_rules::Reference>,
     /// `use a as b` pairs of this file.
     pub renames: Vec<(String, String)>,
@@ -30,11 +44,20 @@ pub struct File {
     pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
+    pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
+    pub unit_patterns: Vec<whippy_syntax_rules::unneeded_struct_pattern::BracedVariant>,
+    pub reference_matches: Vec<whippy_syntax_rules::match_ref_pats::ReferenceMatch>,
+    pub single_bindings: Vec<whippy_syntax_rules::match_single_binding::SingleBinding>,
+    pub destructuring_matches:
+        Vec<whippy_syntax_rules::infallible_destructuring_match::Destructuring>,
+    pub boolean_matches: Vec<whippy_syntax_rules::match_bool::BooleanMatch>,
+    pub reversed_ranges: Vec<whippy_syntax_rules::reversed_empty_ranges::Range>,
+    pub range_offsets: Vec<whippy_syntax_rules::range_offset::RangeOffset>,
     pub overlaps: Vec<whippy_syntax_rules::match_overlapping_arm::Intervals>,
     pub matches: Vec<whippy_resolved_rules::Matching>,
     pub masks: Vec<whippy_resolved_rules::bit_mask::Comparison>,
@@ -50,26 +73,49 @@ pub struct File {
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
+    pub marked_items: Vec<whippy_syntax_rules::four_forward_slashes::MarkedItem>,
+    pub trailing_arrays: Vec<whippy_syntax_rules::trailing_empty_array::ArrayLength>,
+    pub format_literals: Vec<crate::format_literals::FormatLiterals>,
+    pub character_casts: Vec<whippy_syntax_rules::char_lit_as_u8::Cast>,
+    pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
+    pub written_conditions: Vec<(TextRange, whippy_candidate::Candidate)>,
+    pub legacy_rustfmt: Vec<(TextRange, whippy_syntax_rules::deprecated_cfg_attr::Site)>,
+    pub item_attributes: Vec<whippy_syntax_rules::attribute_facts::Item>,
     lines: LineIndex,
 }
 
 impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
+        let mut booleans = Vec::new();
         let mut lossless_casts = Vec::new();
+        let mut remainders = Vec::new();
+        let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
+        let mut question_mark_wrappings = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut equal_operands = Vec::new();
+        let mut float_literals = Vec::new();
+        let mut float_errors = Vec::new();
+        let mut float_comparisons = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut template_casts = false;
         let mut template_fields = false;
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
+        let mut option_option = Vec::new();
+        let mut ref_option_ref = Vec::new();
+        let mut borrowed_box = Vec::new();
+        let mut box_collection = Vec::new();
+        let mut linkedlist = Vec::new();
+        let mut vec_box = Vec::new();
+        let mut box_default = Vec::new();
         let mut references = Vec::new();
         let mut renames = Vec::new();
         let mut discards = Vec::new();
@@ -79,12 +125,20 @@ impl Extract for File {
         let mut borrows = Vec::new();
         let mut numeric_fallbacks = Vec::new();
         let mut map_fallbacks = Vec::new();
+        let mut extractions = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut by_value = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
         let mut records = Vec::new();
         let mut matches = Vec::new();
+        let mut unit_patterns = Vec::new();
+        let mut reference_matches = Vec::new();
+        let mut single_bindings = Vec::new();
+        let mut destructuring_matches = Vec::new();
+        let mut boolean_matches = Vec::new();
+        let mut reversed_ranges = Vec::new();
+        let mut range_offsets = Vec::new();
         let mut overlaps = Vec::new();
         let mut masks = Vec::new();
         let mut computing = Vec::new();
@@ -93,14 +147,28 @@ impl Extract for File {
         let mut declarations = Vec::new();
         let mut callings = Vec::new();
         let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
+        let mut single_component_imports =
+            whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
+        let mut marked_items = Vec::new();
+        let mut trailing_arrays = Vec::new();
+        let mut format_literals = Vec::new();
+        let mut character_casts = Vec::new();
+        let mut raw_hashes = Vec::new();
         let mut candidates = Vec::new();
+        let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
+        let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
         let mut test_scopes: Vec<TextRange> = Vec::new();
         let mut scopes = Vec::new();
+        let mut written_conditions = Vec::new();
+        let mut legacy_rustfmt = Vec::new();
+        let mut item_attributes = Vec::new();
+        let mut attribute_owners = std::collections::HashSet::new();
+        let mut predicates = Vec::new();
         let mut last = None;
         for attr in
             parsed
@@ -122,21 +190,75 @@ impl Extract for File {
                             }
                         }));
                         requests.extend(whippy_method_rules::Request::lower(node));
+                        if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                            extractions.extend(whippy_resolved_rules::unnecessary_literal_unwrap::lower(&call));
+                            extractions.extend(whippy_resolved_rules::panicking_unwrap::lower(&call));
+                            extractions.extend(whippy_resolved_rules::option_env_unwrap::lower(&call));
+                            extractions.extend(whippy_resolved_rules::ok_expect::lower(&call));
+                            extractions.extend(whippy_resolved_rules::err_expect::lower(&call));
+                            extractions.extend(whippy_resolved_rules::unwrap_or_default::lower(&call));
+                        }
                     }
                 })
                 .inspect(|node| {
                     use whippy_syntax_rules::{
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
+                    for site in [
+                        whippy_syntax_rules::bool_comparison::lower(node),
+                        whippy_syntax_rules::double_comparisons::lower(node),
+                        whippy_syntax_rules::needless_bitwise_bool::lower(node),
+                        whippy_syntax_rules::overly_complex_bool_expr::lower(node),
+                        whippy_syntax_rules::nonminimal_bool::lower(node),
+                    ].into_iter().flatten() {
+                        if site.asks().next().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            booleans.push(site);
+                        }
+                    }
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
+                    let kind = node.kind();
+                    if ast::BinExpr::can_cast(kind) {
+                        remainders.extend(
+                            whippy_resolved_rules::modulo_one::Remainder::lower(node),
+                        );
+                        adjusted_comparisons.extend(
+                            whippy_resolved_rules::int_plus_one::Comparison::lower(node),
+                        );
+                        candidates.extend(
+                            whippy_syntax_rules::decimal_bitwise_operands::check(node),
+                        );
+                        candidates.extend(whippy_syntax_rules::precedence::check(node));
+                        candidates.extend(whippy_syntax_rules::precedence_bits::check(node));
+                        candidates.extend(whippy_syntax_rules::zero_divided_by_zero::check(node));
+                    } else if ast::MethodCallExpr::can_cast(kind) {
+                        candidates.extend(whippy_syntax_rules::precedence::check(node));
+                    } else if ast::RangeExpr::can_cast(kind) {
+                        candidates.extend(
+                            whippy_syntax_rules::needless_parens_on_range_literals::check(node),
+                        );
+                    }
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,
                     ));
+                    question_mark_wrappings.extend(whippy_syntax_rules::needless_question_mark::Wrapping::lower(node));
                     error_mappings.extend(whippy_resolved_rules::map_err_ignore::Mapping::lower(node));
  division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
                     );
                     equal_operands.extend(whippy_resolved_rules::eq_op::Operation::lower(node));
+                    match whippy_resolved_rules::float_literal::check(
+                        node,
+                        &mut candidates,
+                        |minimum| whippy_syntax_rules::msrv::supports_at(node, minimum),
+                    ) {
+                        Ok(inferred) => float_literals.extend(inferred),
+                        Err(reason) => float_errors.push((node.text_range(), reason)),
+                    }
+                    float_comparisons.extend(
+                        whippy_resolved_rules::float_equality_without_abs::Comparison::lower(node),
+                    );
                     operations
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
@@ -149,8 +271,20 @@ impl Extract for File {
                             token.as_token().is_some_and(|token| token.text() == "as")
                         });
                     }
-                    invocations.extend(whippy_invocation_rules::Invocation::lower(node));
+                    invocations.extend(whippy_invocation_rules::Invocation::lower(
+                        node,
+                        parsed.key.edition,
+                    ));
                     opaque.extend(whippy_invocation_rules::opaque::macros(node));
+                    if let Some(ty) = ast::Type::cast(node.clone()) {
+                        option_option.extend(whippy_resolved_rules::option_option::Site::lower(&ty));
+                        ref_option_ref.extend(whippy_resolved_rules::ref_option_ref::Site::lower(&ty));
+                        borrowed_box.extend(whippy_resolved_rules::borrowed_box::Site::lower(&ty));
+                        box_collection.extend(whippy_resolved_rules::box_collection::Site::lower(&ty));
+                        linkedlist.extend(whippy_resolved_rules::linkedlist::Site::lower(&ty));
+                        vec_box.extend(whippy_resolved_rules::vec_box::Site::lower(&ty));
+                    }
+                    box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));
                     renames.extend(whippy_resolved_rules::rename(node));
                     discards.extend(whippy_resolved_rules::Discard::lower(node));
@@ -183,11 +317,138 @@ impl Extract for File {
                     declarations.extend(crate::held_types::Declaration::lower(node));
                     callings.extend(whippy_resolved_rules::Calling::lower(node));
                     imports.observe(node);
+                    if parsed.key.edition.at_least_2018() {
+                        single_component_imports.observe(node);
+                    }
+                    if ast::Visibility::can_cast(node.kind())
+                        && let Some(visibility) =
+                            whippy_syntax_rules::restricted_visibility::RestrictedVisibility::lower(node)
+                    {
+                        candidates.extend(whippy_syntax_rules::needless_pub_self::check(
+                            &visibility,
+                        ));
+                        candidates.extend(whippy_syntax_rules::pub_with_shorthand::check(
+                            &visibility,
+                        ));
+                        candidates.extend(whippy_syntax_rules::pub_without_shorthand::check(
+                            &visibility,
+                        ));
+                    }
+                    if ast::Use::can_cast(node.kind()) {
+                        candidates.extend(whippy_syntax_rules::pub_use::check(node));
+                        whippy_syntax_rules::unnecessary_self_imports::check(node, &mut candidates);
+                    }
+                    if ast::Module::can_cast(node.kind()) {
+                        candidates.extend(whippy_syntax_rules::module_inception::check(node));
+                    }
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
+                    marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
+                        node, parsed.text,
+                    ));
+                    if let Some(document) =
+                        whippy_syntax_rules::documentation::Document::lower(node)
+                    {
+                        candidates.extend(whippy_syntax_rules::empty_docs::check(&document));
+                        let markup = whippy_syntax_rules::doc_markup::Markup::lower(&document);
+                        candidates.extend(
+                            whippy_syntax_rules::doc_comment_double_space_linebreaks::check(&markup),
+                        );
+                        whippy_syntax_rules::doc_link_with_quotes::check(&markup, &mut candidates);
+                        whippy_syntax_rules::doc_suspicious_footnotes::check(&markup, &mut candidates);
+                        whippy_syntax_rules::needless_doctest_main::check(&markup, &mut candidates);
+                    }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
+                        use whippy_syntax_rules::{
+                            digit_grouping::GroupingIssue, inconsistent_digit_grouping,
+                            large_digit_groups, mistyped_literal_suffixes, mixed_case_hex_literals,
+                            separated_literal_suffix, unreadable_literal, unseparated_literal_suffix,
+                            unusual_byte_groupings, zero_prefixed_literal,
+                        };
+                        let literal = token.spelling();
+                        candidates.extend(mixed_case_hex_literals::check(&literal));
+                        candidates.extend(zero_prefixed_literal::check(&literal));
+                        candidates.extend(separated_literal_suffix::check(&literal));
+                        candidates.extend(unseparated_literal_suffix::check(&literal));
+                        if let Some(candidate) = mistyped_literal_suffixes::check(&literal) {
+                            candidates.push(candidate);
+                        } else if let Some(grouping) = GroupingIssue::lower(&literal) {
+                            candidates.extend(inconsistent_digit_grouping::check(&grouping));
+                            candidates.extend(unusual_byte_groupings::check(&grouping));
+                            candidates.extend(large_digit_groups::check(&grouping));
+                            candidates.extend(unreadable_literal::check(&grouping));
+                        }
+                    }
+                    candidates.extend(whippy_syntax_rules::almost_complete_range::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_range_patterns::check(node));
+                    candidates.extend(whippy_syntax_rules::single_element_loop::check(node));
+                    if ast::RangeExpr::can_cast(node.kind()) {
+                        if let Some(site) = whippy_syntax_rules::reversed_empty_ranges::Range::lower(node) {
+                            if site.asks().next().is_none() {
+                                candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                            } else {
+                                reversed_ranges.push(site);
+                            }
+                        }
+                        for site in whippy_syntax_rules::range_plus_one::lower(node)
+                            .into_iter()
+                            .chain(whippy_syntax_rules::range_minus_one::lower(node))
+                        {
+                            if site.asks().next().is_none() {
+                                candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                            } else {
+                                range_offsets.push(site);
+                            }
+                        }
+                    }
+                    candidates.extend(whippy_syntax_rules::needless_arbitrary_self_type::check(node));
+                    whippy_syntax_rules::multiple_bound_locations::check(node, &mut candidates);
+                    whippy_syntax_rules::extra_unused_lifetimes::check(node, &mut candidates);
+                    whippy_syntax_rules::redundant_static_lifetimes::check(node, &mut candidates);
+                    whippy_syntax_rules::needless_maybe_sized::check(node, &mut candidates);
+                    whippy_syntax_rules::type_repetition_in_bounds::check(node, &mut candidates);
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
+                    if let Some(site) =
+                        whippy_syntax_rules::operator_spacing::AdjacentOperators::lower(node)
+                    {
+                        candidates.extend(
+                            whippy_syntax_rules::suspicious_assignment_formatting::check(&site),
+                        );
+                        candidates.extend(
+                            whippy_syntax_rules::suspicious_unary_op_formatting::check(&site),
+                        );
+                    }
+                    candidates.extend(whippy_syntax_rules::suspicious_else_formatting::check(
+                        node, parsed.text,
+                    ));
+                    whippy_syntax_rules::possible_missing_else::check(
+                        node, parsed.text, &mut candidates,
+                    );
+                    whippy_syntax_rules::possible_missing_comma::check(
+                        node, parsed.text, &mut candidates,
+                    );
+                    if let Some(gap) = whippy_syntax_rules::attachment_gap::Gap::lower(node) {
+                        candidates.extend(whippy_syntax_rules::empty_line_after_outer_attr::check(&gap));
+                        candidates.extend(whippy_syntax_rules::empty_line_after_doc_comments::check(&gap));
+                    }
                     candidates.extend(as_conversions::check(node));
+                    candidates.extend(whippy_syntax_rules::byte_char_slices::check(node));
+                    format_literals.extend(crate::format_literals::FormatLiterals::lower(node));
+                    character_casts.extend(whippy_syntax_rules::char_lit_as_u8::Cast::lower(node));
+                    if let Some(token) = whippy_syntax_rules::literal_spelling::token(node) {
+                        whippy_syntax_rules::octal_escapes::check(&token, &mut candidates);
+                        candidates.extend(whippy_syntax_rules::needless_raw_strings::check(&token));
+                        raw_hashes.extend(whippy_syntax_rules::needless_raw_string_hashes::check(&token));
+                        if !node.parent().is_some_and(|parent| {
+                            ast::LiteralPat::can_cast(parent.kind())
+                                || ast::Meta::can_cast(parent.kind())
+                                || ast::Attr::can_cast(parent.kind())
+                        }) {
+                            candidates.extend(whippy_syntax_rules::invisible_characters::check(&token));
+                            candidates.extend(whippy_syntax_rules::non_ascii_literal::check(&token));
+                        }
+                    }
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
                         use whippy_syntax_rules::needless_lifetimes::Elision;
                         match elision {
@@ -196,6 +457,31 @@ impl Extract for File {
                         }
                     }
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
+                    candidates.extend(whippy_syntax_rules::redundant_at_rest_pattern::check(node));
+                    whippy_syntax_rules::unneeded_field_pattern::check(node, &mut candidates);
+                    unit_patterns.extend(whippy_syntax_rules::unneeded_struct_pattern::BracedVariant::lower(node));
+                    if let Some(site) = whippy_syntax_rules::match_ref_pats::ReferenceMatch::lower(node) {
+                        if site.question().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            reference_matches.push(site);
+                        }
+                    }
+                    if let Some(site) = whippy_syntax_rules::match_single_binding::SingleBinding::lower(node) {
+                        if site.question().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            single_bindings.push(site);
+                        }
+                    }
+                    destructuring_matches.extend(whippy_syntax_rules::infallible_destructuring_match::Destructuring::lower(node));
+                    if let Some(site) = whippy_syntax_rules::match_bool::BooleanMatch::lower(node) {
+                        if site.question().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            boolean_matches.push(site);
+                        }
+                    }
                     if let Some(intervals) = whippy_syntax_rules::match_overlapping_arm::Intervals::lower(node) {
                         if intervals.asks().next().is_none() {
                             candidates.extend(intervals.check(&whippy_evidence::Facts::default()));
@@ -203,18 +489,104 @@ impl Extract for File {
                             overlaps.push(intervals);
                         }
                     }
+                    candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
+                    candidates.extend(whippy_syntax_rules::needless_continue::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
+                    candidates.extend(whippy_syntax_rules::semicolon_inside_block::check(node));
+                    candidates.extend(whippy_syntax_rules::semicolon_outside_block::check(node));
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
+                    if let Some(branch) = ast::IfExpr::cast(node.clone()) {
+                        candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
+                        candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::else_if_without_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::if_not_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::needless_bool::check(&branch));
+                        candidates.extend(whippy_syntax_rules::bool_to_int_with_if::check(&branch));
+                    }
+                    candidates.extend(whippy_syntax_rules::empty_loop::check(node));
+                    candidates.extend(whippy_syntax_rules::double_parens::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
+                    if let Some(binding) = ast::IdentPat::cast(node.clone()) {
+                        candidates.extend(whippy_syntax_rules::just_underscores_and_digits::check(&binding));
+                        candidates.extend(whippy_syntax_rules::redundant_pattern::check(&binding));
+                    }
+                    if let Some(parameters) = ast::ParamList::cast(node.clone()) {
+                        whippy_syntax_rules::duplicate_underscore_argument::check(&parameters, &mut candidates);
+                    }
+                    if let Some(statement) = ast::LetStmt::cast(node.clone()) {
+                        candidates.extend(whippy_syntax_rules::let_with_type_underscore::check(&statement));
+                    }
+                    if let Some(function) = ast::Fn::cast(node.clone()) {
+                        whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);
+                    }
+                    placeholder_names.observe(node);
+                    whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
+                    candidates.extend(whippy_syntax_rules::items_after_test_module::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_non_exhaustive::check(node));
+                    candidates.extend(whippy_syntax_rules::partialeq_ne_impl::check(node));
+                    candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
+                    candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
+                    if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
+                        use whippy_syntax_rules::trailing_empty_array::Length;
+                        match length {
+                            Length::Literal(candidate) => candidates.push(candidate),
+                            Length::Expression(length) => trailing_arrays.push(length),
+                        }
+                    }
                     signatures.extend(Signature::lower(node));
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
-                .filter_map(ast::Attr::cast)
+                .filter_map(ast::AnyAttr::cast)
         {
+            use whippy_syntax_rules::attribute_facts::Item;
+            let owner = Item::owner(&attr);
+            if let Some(owner) = &owner
+                && attribute_owners.insert(owner.text_range())
+            {
+                item_attributes.extend(Item::lower(owner));
+            }
+            let ast::AnyAttr::Attr(attr) = attr else {
+                continue;
+            };
+            if let Some(meta) = attr.meta() {
+                whippy_syntax_rules::non_minimal_cfg::check(&meta, &mut predicates);
+                whippy_syntax_rules::deprecated_clippy_cfg_attr::check(&meta, &mut predicates);
+                let legacy = whippy_syntax_rules::deprecated_cfg_attr::Site::lower(&attr, &meta);
+                if !predicates.is_empty() || legacy.is_some() {
+                    let scope = owner.as_ref().map_or(attr.syntax().text_range(), Item::scope);
+                    written_conditions.extend(
+                        predicates.drain(..).map(|candidate| (scope, candidate)),
+                    );
+                    legacy_rustfmt.extend(legacy.map(|site| (scope, site)));
+                }
+            }
             let Some(owner) = attr.syntax().parent() else {
                 continue;
             };
-            if attr.simple_name().as_deref() == Some("derive") {
-                derives.push(attr.syntax().text_range());
+            use whippy_syntax_rules::{
+                allow_attributes, allow_attributes_without_reason, deprecated_semver,
+                ignore_without_reason, inline_always, inline_fn_without_body,
+                should_panic_without_expect,
+            };
+            match attr.simple_name().as_deref() {
+                Some("allow") => {
+                    attribute_candidates.extend(allow_attributes::check(&attr));
+                    attribute_candidates.extend(allow_attributes_without_reason::check(&attr));
+                },
+                Some("expect") => {
+                    attribute_candidates.extend(allow_attributes_without_reason::check(&attr));
+                },
+                Some("ignore") => attribute_candidates.extend(ignore_without_reason::check(&attr)),
+                Some("should_panic") => {
+                    attribute_candidates.extend(should_panic_without_expect::check(&attr));
+                },
+                Some("inline") => {
+                    attribute_candidates.extend(inline_always::check(&attr));
+                    attribute_candidates.extend(inline_fn_without_body::check(&attr));
+                },
+                Some("deprecated") => attribute_candidates.extend(deprecated_semver::check(&attr)),
+                Some("derive") => derives.push(attr.syntax().text_range()),
+                Some(_) | None => {},
             }
             let range = owner.text_range();
             // Source order lets us retain only disjoint outer test scopes.
@@ -226,19 +598,31 @@ impl Extract for File {
                 continue;
             }
             last = Some(range);
+            attribute_candidates.extend(
+                whippy_syntax_rules::repr_packed_without_abi::check(&owner),
+            );
             scopes.push((
                 range,
                 Scope::lower(owner.children().filter_map(ast::Attr::cast)),
             ));
         }
+        placeholder_names.finish(&test_scopes, &mut candidates);
+        candidates.extend(single_component_imports.finish());
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
             unreferenced: functions.finish(&words),
+            booleans,
             lossless_casts,
+            remainders,
+            adjusted_comparisons,
             divisions,
+            question_mark_wrappings,
             error_mappings,
             division_assertions,
             equal_operands,
+            float_literals,
+            float_errors,
+            float_comparisons,
             arithmetic: operations,
             calls,
             template_casts,
@@ -247,6 +631,13 @@ impl Extract for File {
             test_scopes,
             invocations,
             opaque,
+            option_option,
+            ref_option_ref,
+            borrowed_box,
+            box_collection,
+            linkedlist,
+            vec_box,
+            box_default,
             references,
             renames,
             discards,
@@ -256,12 +647,20 @@ impl Extract for File {
             borrows,
             numeric_fallbacks,
             map_fallbacks,
+            extractions,
             identity_conversions,
             by_value,
             object_lifetimes,
             updates,
             records,
             matches,
+            unit_patterns,
+            reference_matches,
+            single_bindings,
+            destructuring_matches,
+            boolean_matches,
+            reversed_ranges,
+            range_offsets,
             overlaps,
             masks,
             computing,
@@ -272,14 +671,32 @@ impl Extract for File {
             imports: imports.finish(&words),
             signatures,
             parameters,
+            marked_items,
+            trailing_arrays,
+            format_literals,
+            character_casts,
+            raw_hashes,
             candidates,
+            attribute_candidates,
             requests,
             scopes,
+            written_conditions,
+            legacy_rustfmt,
+            item_attributes,
             lines: LineIndex::new(parsed.text),
         }
     }
 }
 impl File {
+    pub(crate) fn in_test_scope(&self, range: TextRange) -> bool {
+        let index = self
+            .test_scopes
+            .partition_point(|scope| scope.end() <= range.start());
+        self.test_scopes
+            .get(index)
+            .is_some_and(|scope| scope.contains_range(range))
+    }
+
     pub fn position(&self, offset: TextSize) -> Option<Position> {
         let pos = self
             .lines

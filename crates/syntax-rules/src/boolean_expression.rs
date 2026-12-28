@@ -1,0 +1,307 @@
+//! Side-effect-free written operands and the type evidence their operators need.
+use ra_ap_syntax::{
+    AstNode, SyntaxKind, SyntaxNode, TextRange,
+    ast::{self, ArithOp, BinaryOp, CmpOp, Expr, HasAttrs, LiteralKind, LogicOp, UnaryOp},
+};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Span, Type, Want};
+use whippy_levels::Lint;
+
+#[derive(Clone, Copy)]
+enum Operand {
+    Boolean,
+    Integer(Span),
+    Path(Span),
+}
+
+impl Operand {
+    fn lower(expression: &Expr) -> Option<Self> {
+        let span = span(expression.syntax().text_range());
+        if let Expr::Literal(literal) = expression {
+            let kind = literal.kind();
+            if matches!(kind, LiteralKind::Bool(_)) {
+                return Some(Self::Boolean);
+            }
+            if matches!(kind, LiteralKind::IntNumber(_)) {
+                return Some(Self::Integer(span));
+            }
+        }
+        if let Expr::PathExpr(path) = expression
+            && path.path()?.as_single_name_ref().is_some()
+        {
+            return Some(Self::Path(span));
+        }
+        None
+    }
+
+    fn integer_type(self, facts: &Facts) -> Option<&str> {
+        let span = match self {
+            Self::Path(span) | Self::Integer(span) => span,
+            Self::Boolean => return None,
+        };
+        let Type::Integer(name) = facts.type_of(span)? else {
+            return None;
+        };
+        Some(name)
+    }
+
+    fn boolean(self, facts: &Facts) -> bool {
+        match self {
+            Self::Boolean => true,
+            Self::Integer(_) => false,
+            Self::Path(span) => facts.holds(span, Want::Boolean),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Requirement {
+    Boolean(Span),
+    SamePrimitive(Operand, Operand),
+}
+
+impl Requirement {
+    fn questions(self) -> impl Iterator<Item = Ask> {
+        fn ask(span: Span, want: Want) -> Option<Ask> {
+            Some(Ask { span, want })
+        }
+        fn operands(operand: Operand) -> [Option<Ask>; 2] {
+            match operand {
+                Operand::Boolean => [None, None],
+                Operand::Integer(span) => [ask(span, Want::Type), None],
+                Operand::Path(span) => [ask(span, Want::Boolean), ask(span, Want::Type)],
+            }
+        }
+        match self {
+            Self::Boolean(span) => [ask(span, Want::Boolean), None, None, None],
+            Self::SamePrimitive(left, right) => {
+                let [first, second] = operands(left);
+                let [third, fourth] = operands(right);
+                [first, second, third, fourth]
+            },
+        }
+        .into_iter()
+        .flatten()
+    }
+
+    fn satisfied(self, facts: &Facts) -> bool {
+        match self {
+            Self::Boolean(span) => facts.holds(span, Want::Boolean),
+            Self::SamePrimitive(left, right) => {
+                (left.boolean(facts) && right.boolean(facts))
+                    || left
+                        .integer_type(facts)
+                        .is_some_and(|left| right.integer_type(facts) == Some(left))
+            },
+        }
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Proof(Vec<Requirement>);
+
+impl Proof {
+    pub(crate) fn comparison(&mut self, left: &Expr, right: &Expr) -> Option<()> {
+        let left = Operand::lower(left)?;
+        let right = Operand::lower(right)?;
+        self.0.push(Requirement::SamePrimitive(left, right));
+        Some(())
+    }
+
+    pub(crate) fn boolean(&mut self, expression: Expr) -> Option<()> {
+        self.boolean_within(expression, 16)
+    }
+
+    fn boolean_within(&mut self, expression: Expr, depth: usize) -> Option<()> {
+        let expression = ungroup(expression)?;
+        let depth = depth.checked_sub(1)?;
+        if literal(&expression).is_some() {
+            return Some(());
+        }
+        if let Expr::PathExpr(path) = &expression
+            && path.path()?.as_single_name_ref().is_some()
+        {
+            self.0
+                .push(Requirement::Boolean(span(path.syntax().text_range())));
+            return Some(());
+        }
+        if let Some(inner) = negated(&expression) {
+            return self.boolean_within(inner, depth);
+        }
+        let Expr::BinExpr(binary) = expression else {
+            return None;
+        };
+        match binary.op_kind()? {
+            BinaryOp::CmpOp(_) => {
+                let left = ungroup(binary.lhs()?)?;
+                let right = ungroup(binary.rhs()?)?;
+                if self.comparison(&left, &right).is_some() {
+                    return Some(());
+                }
+                self.boolean_within(left, depth)?;
+                self.boolean_within(right, depth)
+            },
+            BinaryOp::LogicOp(_)
+            | BinaryOp::ArithOp(ArithOp::BitAnd | ArithOp::BitOr | ArithOp::BitXor) => {
+                self.boolean_within(binary.lhs()?, depth)?;
+                self.boolean_within(binary.rhs()?, depth)
+            },
+            BinaryOp::ArithOp(_) | BinaryOp::Assignment { .. } => None,
+        }
+    }
+
+    pub(crate) fn finish(
+        self,
+        node: &SyntaxNode,
+        lint: &'static Lint<'static>,
+        message: &'static str,
+    ) -> Option<Site> {
+        // Writes, calls and dereferences were excluded by lowering. In unsafe
+        // contexts even a path could read a mutable static.
+        if node.ancestors().any(|ancestor| {
+            ast::BlockExpr::cast(ancestor.clone())
+                .is_some_and(|block| block.unsafe_token().is_some())
+                || ast::Fn::cast(ancestor).is_some_and(|function| function.unsafe_token().is_some())
+        }) {
+            return None;
+        }
+        let range = TextRange::new(
+            node.children_with_tokens()
+                .find(|element| !element.kind().is_trivia() && element.kind() != SyntaxKind::ATTR)?
+                .text_range()
+                .start(),
+            node.text_range().end(),
+        );
+        Some(Site {
+            candidate: Candidate {
+                lint,
+                range,
+                message,
+            },
+            requirements: self.0,
+        })
+    }
+}
+
+/// A prospective finding whose written operands must have primitive types.
+pub struct Site {
+    candidate: Candidate,
+    requirements: Vec<Requirement>,
+}
+
+impl Site {
+    #[must_use]
+    pub fn range(&self) -> TextRange {
+        self.candidate.range
+    }
+
+    #[must_use]
+    pub fn lint(&self) -> &'static Lint<'static> {
+        self.candidate.lint
+    }
+
+    pub fn asks(&self) -> impl Iterator<Item = Ask> + '_ {
+        self.requirements
+            .iter()
+            .copied()
+            .flat_map(Requirement::questions)
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let Candidate {
+            lint,
+            range,
+            message,
+        } = self.candidate;
+        self.requirements
+            .iter()
+            .all(|requirement| requirement.satisfied(facts))
+            .then_some(Candidate {
+                lint,
+                range,
+                message,
+            })
+    }
+}
+
+fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    }
+}
+
+pub(crate) fn ungroup(mut expression: Expr) -> Option<Expr> {
+    loop {
+        if expression.attrs().next().is_some() {
+            return None;
+        }
+        let Expr::ParenExpr(group) = expression else {
+            return Some(expression);
+        };
+        expression = group.expr()?;
+    }
+}
+
+pub(crate) fn literal(expression: &Expr) -> Option<bool> {
+    let Expr::Literal(literal) = expression else {
+        return None;
+    };
+    let LiteralKind::Bool(value) = literal.kind() else {
+        return None;
+    };
+    Some(value)
+}
+
+pub(crate) fn negated(expression: &Expr) -> Option<Expr> {
+    let Expr::PrefixExpr(prefix) = expression else {
+        return None;
+    };
+    (prefix.op_kind() == Some(UnaryOp::Not)).then_some(())?;
+    ungroup(prefix.expr()?)
+}
+
+pub(crate) fn logical(expression: &Expr) -> Option<(LogicOp, Expr, Expr)> {
+    let Expr::BinExpr(binary) = expression else {
+        return None;
+    };
+    let BinaryOp::LogicOp(operator) = binary.op_kind()? else {
+        return None;
+    };
+    Some((operator, ungroup(binary.lhs()?)?, ungroup(binary.rhs()?)?))
+}
+
+pub(crate) fn comparison(expression: &Expr) -> Option<(CmpOp, Expr, Expr)> {
+    let Expr::BinExpr(binary) = expression else {
+        return None;
+    };
+    let BinaryOp::CmpOp(operator) = binary.op_kind()? else {
+        return None;
+    };
+    Some((operator, ungroup(binary.lhs()?)?, ungroup(binary.rhs()?)?))
+}
+
+pub(crate) fn operand_key(expression: &Expr) -> Option<String> {
+    Operand::lower(expression)?;
+    Some(expression.syntax().text().to_string())
+}
+
+pub(crate) fn grouped(node: &SyntaxNode) -> SyntaxNode {
+    node.ancestors()
+        .skip(1)
+        .take_while(|parent| ast::ParenExpr::can_cast(parent.kind()))
+        .last()
+        .unwrap_or_else(|| node.clone())
+}
+
+pub(crate) fn is_nested_formula(node: &SyntaxNode) -> bool {
+    let parent = node
+        .ancestors()
+        .skip(1)
+        .find(|parent| !ast::ParenExpr::can_cast(parent.kind()));
+    parent.and_then(Expr::cast).is_some_and(|parent| {
+        matches!(&parent, Expr::BinExpr(binary) if matches!(binary.op_kind(), Some(BinaryOp::LogicOp(_))))
+            || matches!(parent, Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(UnaryOp::Not))
+    })
+}

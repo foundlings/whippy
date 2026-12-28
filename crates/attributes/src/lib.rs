@@ -121,6 +121,14 @@ impl<T> Attributes<T> {
         )
     }
 
+    /// Payloads written directly on this scope, before cfg expansion.
+    pub fn written(&self) -> impl Iterator<Item = &T> {
+        self.0.iter().filter_map(|entry| match entry {
+            Entry::Payload(value) => Some(value),
+            Entry::Require(_) | Entry::When(..) => None,
+        })
+    }
+
     pub fn select(&self, options: &CfgOptions) -> Result<Selection<'_, T>, AttributeError> {
         self.select_observing(options, &mut |_, _, _| {})
     }
@@ -130,6 +138,16 @@ impl<T> Attributes<T> {
         &self,
         options: &CfgOptions,
         visit: &mut impl FnMut(&str, Option<&str>, TextRange),
+    ) -> Result<Selection<'_, T>, AttributeError> {
+        self.select_applying(options, visit, &mut |_| {})
+    }
+
+    /// Observe cfg_attr groups whose predicate succeeded.
+    pub fn select_applying(
+        &self,
+        options: &CfgOptions,
+        visit: &mut impl FnMut(&str, Option<&str>, TextRange),
+        applied: &mut impl FnMut(TextRange),
     ) -> Result<Selection<'_, T>, AttributeError> {
         let mut selected = Vec::new();
         for entry in &self.0 {
@@ -141,7 +159,8 @@ impl<T> Attributes<T> {
                 },
                 Entry::When(predicate, group) => {
                     if predicate.evaluate(options, visit)? {
-                        match group.select_observing(options, visit)? {
+                        applied(predicate.range);
+                        match group.select_applying(options, visit, applied)? {
                             Selection::Inactive => return Ok(Selection::Inactive),
                             Selection::Active(values) => selected.extend(values),
                         }

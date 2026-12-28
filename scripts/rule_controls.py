@@ -21,7 +21,7 @@ def package(directory):
     return root
 
 
-def driver(directory, text, names):
+def driver(directory, text, names, *, paired_primary=None):
     source = directory / "main.rs"
     source.write_text(text)
     process = subprocess.run(
@@ -32,7 +32,14 @@ def driver(directory, text, names):
     for message in map(json.loads, process.stderr.splitlines()):
         code = message["code"]
         if code and code["code"] in names:
-            primary, = (s for s in message["spans"] if s["is_primary"])
+            primary_spans = [s for s in message["spans"] if s["is_primary"]]
+            if paired_primary is not None and code["code"] == paired_primary[0]:
+                primary, companion = primary_spans
+                if Path(companion["file_name"]) != source:
+                    raise ValueError(companion)
+                paired_primary[1][(companion["line_start"], companion["column_start"])] += 1
+            else:
+                primary, = primary_spans
             if Path(primary["file_name"]) != source:
                 raise ValueError(primary)
             site = Finding(code["code"], "main.rs", primary["line_start"],

@@ -27,7 +27,11 @@ pub fn check(
     Some(Candidate {
         lint: &LINT,
         range: invocation.range,
-        message: "use of `eprint!`",
+        message: if standard(origin, path, &["eprintln"]) {
+            "use of `eprintln!`"
+        } else {
+            "use of `eprint!`"
+        },
     })
 }
 

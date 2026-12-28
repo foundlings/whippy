@@ -61,6 +61,11 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NumericFallback
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
+                        | Want::LiteralExtraction
+                        | Want::PanickingExtraction
+                        | Want::BuiltinOptionEnv
+                        | Want::DebugDiscardedVariant
+                        | Want::StandardDefaultFallback
                         | Want::IdentityConversion
                         | Want::IteratorIdentity
                         | Want::Indexing
@@ -76,6 +81,15 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ClippyCastSignLoss
                         | Want::CastSignLoss
                         | Want::DirectIntegerCastOperand
+                        | Want::BuiltinTypePath
+                        | Want::BorrowedBoxTarget
+                        | Want::WrittenTypeSmallerThan(_)
+                        | Want::BoxDefault
+                        | Want::NeedlessQuestionMark
+                        | Want::Boolean
+                        | Want::UnitVariantPattern
+                        | Want::InfallibleTuplePattern
+                        | Want::IrrefutableBindingPattern
                         | Want::Operator
                         | Want::LifetimeFreeTrait
                         | Want::CompleteUpdate

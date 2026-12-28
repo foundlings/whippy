@@ -170,6 +170,16 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::map_err_ignore::LINT)
             })
             .map(|site| site.question());
+        let character_casts = file
+            .character_casts
+            .iter()
+            .filter(|cast| self.enabled(cast.range, &whippy_syntax_rules::char_lit_as_u8::LINT))
+            .map(whippy_syntax_rules::char_lit_as_u8::Cast::ask);
+        let format_literals = file
+            .format_literals
+            .iter()
+            .filter(|format| self.format_literals(format))
+            .map(crate::format_literals::FormatLiterals::ask);
         let division_assertions = file
             .division_assertions
             .iter()
@@ -191,7 +201,7 @@ impl<'a> Active<'a> {
             .flat_map(whippy_arithmetic_rules::Operation::asks);
         let private_functions = !file.invocations.is_empty() && self.private_functions();
         let invocations = file.invocations.iter().filter_map(|invocation| {
-            let enabled = |lint| self.enabled(invocation.range, lint);
+            let enabled = |lint: &whippy_levels::Lint<'_>| self.enabled(invocation.range, lint);
             let inside = every
                 || self.template_casts(invocation)
                 || self.template_fields(invocation)
@@ -203,7 +213,10 @@ impl<'a> Active<'a> {
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
-                || enabled(&whippy_invocation_rules::print_stderr::LINT);
+                || enabled(&whippy_invocation_rules::print_stderr::LINT)
+                || whippy_invocation_rules::format_targets(invocation, enabled)
+                    .next()
+                    .is_some();
             (inside || named).then(|| invocation.ask(inside))
         });
         let settings = &self.package.settings;
@@ -380,6 +393,51 @@ impl<'a> Active<'a> {
                     })
                     .flat_map(whippy_syntax_rules::match_overlapping_arm::Intervals::asks),
             )
+            .chain(file.trailing_arrays.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::trailing_empty_array::LINT))
+                .map(whippy_syntax_rules::trailing_empty_array::ArrayLength::question))
+            .chain(
+                file.unit_patterns
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::unneeded_struct_pattern::LINT))
+                    .map(whippy_syntax_rules::unneeded_struct_pattern::BracedVariant::question),
+            )
+            .chain(
+                file.reference_matches
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_ref_pats::LINT))
+                    .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
+            )
+            .chain(
+                file.single_bindings
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_single_binding::LINT))
+                    .filter_map(whippy_syntax_rules::match_single_binding::SingleBinding::question),
+            )
+            .chain(
+                file.destructuring_matches
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::infallible_destructuring_match::LINT))
+                    .map(whippy_syntax_rules::infallible_destructuring_match::Destructuring::question),
+            )
+            .chain(
+                file.boolean_matches
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_bool::LINT))
+                    .filter_map(whippy_syntax_rules::match_bool::BooleanMatch::question),
+            )
+            .chain(
+                file.reversed_ranges
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::reversed_empty_ranges::LINT))
+                    .flat_map(whippy_syntax_rules::reversed_empty_ranges::Range::asks),
+            )
+            .chain(
+                file.range_offsets
+                    .iter()
+                    .filter(|site| self.enabled(site.range, site.lint()))
+                    .flat_map(whippy_syntax_rules::range_offset::RangeOffset::asks),
+            )
             .chain(wildcards)
             .chain(
                 file.records
@@ -396,6 +454,12 @@ impl<'a> Active<'a> {
             .chain(borrows)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
+            .chain(
+                file.extractions
+                    .iter()
+                    .filter(|site| self.enabled(site.range, site.lint))
+                    .map(whippy_resolved_rules::extraction::Site::question),
+            )
             .chain(identity_conversions)
             .chain(invocations)
             .chain(
@@ -413,6 +477,55 @@ impl<'a> Active<'a> {
                         },
                         want: whippy_evidence::Want::Expansion,
                     }),
+            )
+            // An allowed outer type still stops the recursive Clippy type visitor.
+            .chain(
+                file.option_option
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.ref_option_ref
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self
+                                .enabled(site.range, &whippy_resolved_rules::ref_option_ref::LINT)
+                    })
+                    .flat_map(|site| site.question(&file.renames)),
+            )
+            .chain(
+                file.borrowed_box
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.box_collection
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.linkedlist
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.question(&file.renames)),
+            )
+            .chain(
+                file.vec_box
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.box_default
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_resolved_rules::box_default::LINT)
+                    })
+                    .map(whippy_resolved_rules::box_default::Site::question),
             )
             .chain(imports)
             .chain(
@@ -432,10 +545,63 @@ impl<'a> Active<'a> {
                     })
                     .map(whippy_resolved_rules::eq_op::Operation::ask),
             )
+            .chain(
+                file.booleans
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range(), site.lint()))
+                    .flat_map(whippy_syntax_rules::boolean_expression::Site::asks),
+            )
             .chain(casts)
             .chain(divisions)
+            .chain(
+                file.remainders
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
+                    })
+                    .flat_map(|site| site.asks()),
+            )
+            .chain(
+                file.adjusted_comparisons
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(site.range, &whippy_resolved_rules::int_plus_one::LINT)
+                    })
+                    .flat_map(|site| site.asks()),
+            )
+            .chain(
+                file.float_literals
+                    .iter()
+                    .copied()
+                    .filter(|site| every || site.lints().any(|lint| self.enabled(site.range, lint)))
+                    .map(whippy_resolved_rules::float_literal::Inferred::ask),
+            )
+            .chain(
+                file.float_comparisons
+                    .iter()
+                    .copied()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::float_equality_without_abs::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::float_equality_without_abs::Comparison::asks),
+            )
+            .chain(character_casts)
+            .chain(format_literals)
             .chain(sign_loss)
             .chain(enum_casts)
+            .chain(
+                file.question_mark_wrappings
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_syntax_rules::needless_question_mark::LINT)
+                    })
+                    .map(|site| site.question()),
+            )
             .chain(error_mappings)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
@@ -461,7 +627,18 @@ impl<'a> Active<'a> {
                 whippy_invocation_rules::invoked_targets(|lint| {
                     private_functions || self.enabled(invocation.range, lint)
                 })
+                .into_iter()
+                .chain(whippy_invocation_rules::format_targets(
+                    invocation,
+                    |lint| self.enabled(invocation.range, lint),
+                ))
             })
+            .chain(
+                file.format_literals
+                    .iter()
+                    .filter(|format| self.format_literals(format))
+                    .map(|format| format.name),
+            )
             .map(str::to_owned)
             .collect();
         let unwraps = file.invocations.iter().any(|invocation| {

@@ -14,6 +14,15 @@ pub fn origin(db: &RootDatabase, krate: ra_ap_hir::Crate) -> Origin {
     }
 }
 
+/// Canonical path of a definition in the sysroot.
+pub fn builtin_path(db: &RootDatabase, definition: ModuleDef) -> Option<String> {
+    let krate = definition.module(db)?.krate(db);
+    krate
+        .is_builtin(db)
+        .then(|| definition.canonical_path(db, krate.edition(db)))
+        .flatten()
+}
+
 pub fn method(
     sema: &Semantics<'_, RootDatabase>,
     call: &ast::MethodCallExpr,

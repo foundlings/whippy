@@ -64,6 +64,11 @@ impl<'a> Context<'a> {
         let frames = self.at(range).map(AsRef::as_ref).collect::<Vec<_>>();
         crate::decide(levels, lint, &frames, crate::Operation::Preview)
     }
+    #[must_use]
+    pub fn fulfilled(&self, range: TextRange) -> bool {
+        self.local.iter().any(|(_, frame)| frame.fulfilled(range))
+    }
+
     pub fn pending(&self) -> impl Iterator<Item = &Target> {
         self.local.iter().flat_map(|(_, frame)| frame.pending())
     }

@@ -33,6 +33,8 @@ fn definition(
         crate::definition::call(sema, &call)
     } else if let Some(tree) = node::<ast::UseTree>(source, span) {
         crate::definition::import(sema, &tree)
+    } else if let Some(path) = node::<ast::PathExpr>(source, span) {
+        crate::epsilon::definition(sema, &path)
     } else {
         return Err(Reason::NoNode);
     };
@@ -93,8 +95,19 @@ pub fn answer(
                 .and_then(|attr| crate::derives::resolve(sema, &attr, context.listed)),
         },
         Want::Type => expression(sema, source, ask.span, false),
+        Want::Boolean => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
+            Ok(Answer::Holds(info.original.is_bool()))
+        },
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
+        Want::BuiltinTypePath => crate::written_types::builtin_adt(sema, source, ask.span),
+        Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
+        Want::WrittenTypeSmallerThan(bytes) => {
+            crate::written_types::smaller_than(sema, source, ask.span, bytes)
+        },
+        Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
@@ -110,8 +123,14 @@ pub fn answer(
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)
         },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
+        Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
+        Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
+        Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
+        Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
+        Want::StandardDefaultFallback => crate::default_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
         Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),
         Want::MustUseCandidate => crate::candidate::must_use_candidate(
@@ -160,6 +179,13 @@ pub fn answer(
         },
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),
         Want::Indexing => crate::indexing::of(sema, source, ask.span),
+        Want::UnitVariantPattern => crate::pattern_shape::unit_variant(sema, source, ask.span),
+        Want::InfallibleTuplePattern => {
+            crate::pattern_shape::infallible_tuple(sema, source, ask.span)
+        },
+        Want::IrrefutableBindingPattern => {
+            crate::pattern_shape::single_binding(sema, source, ask.span)
+        },
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
         },

@@ -1,14 +1,33 @@
 pub mod unsafe_code;
 pub mod as_conversions;
+pub mod let_and_return;
+pub mod needless_continue;
+pub mod needless_question_mark;
+pub mod needless_return;
+pub mod semicolon_inside_block;
+pub mod semicolon_outside_block;
+mod tail_position;
 pub mod collapsible_if;
-mod msrv;
+pub mod msrv;
 pub mod needless_lifetimes;
 pub mod redundant_field_names;
 pub mod redundant_semicolons;
 pub mod while_true;
 pub mod too_many_arguments;
+pub mod suspicious_assignment_formatting;
+pub mod suspicious_unary_op_formatting;
+pub mod suspicious_else_formatting;
+pub mod possible_missing_else;
+pub mod possible_missing_comma;
+pub mod empty_line_after_outer_attr;
+pub mod empty_line_after_doc_comments;
+pub mod attachment_gap;
+pub mod operator_spacing;
 
-use ra_ap_syntax::{AstNode, NodeOrToken, ast, SyntaxNode, TextRange};
+use ra_ap_syntax::{
+    AstNode, NodeOrToken, SyntaxNode, SyntaxToken, TextRange, TextSize,
+    ast::{self, HasGenericArgs},
+};
 
 fn item_span(node: &SyntaxNode) -> Option<TextRange> {
     let start = node
@@ -25,12 +44,25 @@ fn item_span(node: &SyntaxNode) -> Option<TextRange> {
 pub mod unfulfilled_lint_expectations;
 pub mod unreachable_patterns;
 pub mod match_overlapping_arm;
+pub mod redundant_at_rest_pattern;
+pub mod unneeded_field_pattern;
+pub mod unneeded_struct_pattern;
+pub mod match_ref_pats;
+pub mod match_single_binding;
+mod pattern_sites;
+pub mod infallible_destructuring_match;
+pub mod match_bool;
 pub mod spellings;
 pub mod dead_code;
 pub mod unused_imports;
 pub mod unused_variables;
 mod cfg_declarations;
 pub mod unexpected_cfgs;
+pub mod decimal_bitwise_operands;
+pub mod needless_parens_on_range_literals;
+pub mod precedence;
+pub mod precedence_bits;
+pub mod zero_divided_by_zero;
 
 fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
     let mut tokens = node
@@ -42,3 +74,195 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+mod attribute_arguments;
+pub mod allow_attributes;
+pub mod allow_attributes_without_reason;
+pub mod ignore_without_reason;
+pub mod should_panic_without_expect;
+pub mod inline_always;
+pub mod inline_fn_without_body;
+pub mod repr_packed_without_abi;
+pub mod deprecated_semver;
+
+fn conditional(node: &SyntaxNode) -> bool {
+    node.children().map_while(ast::Attr::cast).any(|attr| {
+        matches!(
+            attr.meta(),
+            Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
+        )
+    })
+}
+
+pub mod just_underscores_and_digits;
+pub mod duplicate_underscore_argument;
+pub mod let_with_type_underscore;
+pub mod disallowed_names;
+pub mod many_single_char_names;
+pub mod redundant_pattern;
+
+fn function_body(function: &ast::Fn) -> Option<ast::BlockExpr> {
+    if let Some(owner) = function.syntax().parent().and_then(|list| list.parent())
+        && ast::Trait::can_cast(owner.kind())
+    {
+        return None;
+    }
+    function.body()
+}
+
+pub mod bool_comparison;
+pub mod boolean_expression;
+pub mod double_comparisons;
+pub mod needless_bitwise_bool;
+pub mod nonminimal_bool;
+pub mod overly_complex_bool_expr;
+pub mod collapsible_else_if;
+pub mod needless_else;
+pub mod else_if_without_else;
+pub mod if_not_else;
+pub mod needless_bool;
+pub mod bool_to_int_with_if;
+pub mod empty_loop;
+pub mod double_parens;
+
+fn without_parens(mut expr: ast::Expr) -> Option<ast::Expr> {
+    loop {
+        if expr
+            .syntax()
+            .children()
+            .any(|child| ast::Attr::can_cast(child.kind()))
+        {
+            return None;
+        }
+        let ast::Expr::ParenExpr(group) = expr else {
+            return Some(expr);
+        };
+        group.r_paren_token()?;
+        expr = group.expr()?;
+    }
+}
+
+fn binds_pattern(branch: &ast::IfExpr) -> bool {
+    branch.condition().is_none_or(|condition| {
+        condition
+            .syntax()
+            .descendants()
+            .any(|node| ast::LetExpr::can_cast(node.kind()))
+    })
+}
+
+pub mod deprecated_cfg_attr;
+pub mod deprecated_clippy_cfg_attr;
+pub mod non_minimal_cfg;
+pub mod attribute_facts;
+pub mod duplicated_attributes;
+pub mod mixed_attributes_style;
+pub mod no_mangle_with_rust_abi;
+
+pub mod doc_comment_double_space_linebreaks;
+pub mod doc_link_with_quotes;
+pub mod doc_markup;
+pub mod doc_suspicious_footnotes;
+pub mod documentation;
+pub mod empty_docs;
+pub mod four_forward_slashes;
+pub mod needless_doctest_main;
+
+pub mod items_after_statements;
+pub mod items_after_test_module;
+pub mod manual_non_exhaustive;
+pub mod partialeq_ne_impl;
+pub mod struct_excessive_bools;
+pub mod init_numbered_fields;
+pub mod trailing_empty_array;
+
+fn is_test_cfg(attr: &ast::Attr) -> bool {
+    spelling(attr.syntax(), &["#", "[", "cfg", "(", "test", ")", "]"])
+}
+
+fn has_cfg_attribute(node: &SyntaxNode) -> bool {
+    node.children()
+        .filter_map(ast::Attr::cast)
+        .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
+}
+
+fn source_between(source: &str, start: TextSize, end: TextSize) -> Option<&str> {
+    source.get(usize::from(start)..usize::from(end))
+}
+
+pub mod numeric_token;
+pub mod digit_grouping;
+pub mod mistyped_literal_suffixes;
+pub mod mixed_case_hex_literals;
+pub mod zero_prefixed_literal;
+pub mod inconsistent_digit_grouping;
+pub mod unusual_byte_groupings;
+pub mod large_digit_groups;
+pub mod unreadable_literal;
+pub mod separated_literal_suffix;
+pub mod unseparated_literal_suffix;
+
+pub mod almost_complete_range;
+pub mod manual_range_patterns;
+mod range_literals;
+pub mod single_element_loop;
+mod range_context;
+pub mod range_offset;
+pub mod range_minus_one;
+pub mod range_plus_one;
+pub mod reversed_empty_ranges;
+
+pub mod extra_unused_lifetimes;
+pub mod multiple_bound_locations;
+pub mod needless_arbitrary_self_type;
+pub mod needless_maybe_sized;
+pub mod redundant_static_lifetimes;
+pub mod type_repetition_in_bounds;
+
+fn plain_type_name(ty: &ast::Type) -> Option<SyntaxToken> {
+    let ast::Type::PathType(path) = ty else {
+        return None;
+    };
+    let path = path.path()?;
+    let segment = path.segment()?;
+    if path.qualifier().is_some()
+        || path.coloncolon_token().is_some()
+        || segment.generic_arg_list().is_some()
+        || segment.parenthesized_arg_list().is_some()
+    {
+        return None;
+    }
+    let name = segment.name_ref()?;
+    name.syntax().first_token()
+}
+
+fn identifier(token: &SyntaxToken) -> &str {
+    let text = token.text();
+    let name = text.strip_prefix('\'').unwrap_or(text);
+    name.strip_prefix("r#").unwrap_or(name)
+}
+
+fn syntax_cast<N: AstNode>(node: &SyntaxNode) -> Option<N> {
+    if N::can_cast(node.kind()) {
+        N::cast(node.clone())
+    } else {
+        None
+    }
+}
+pub mod byte_char_slices;
+pub mod char_lit_as_u8;
+pub mod invisible_characters;
+pub mod literal_spelling;
+pub mod needless_raw_string_hashes;
+pub mod needless_raw_strings;
+pub mod non_ascii_literal;
+pub mod octal_escapes;
+
+pub mod module_inception;
+pub mod needless_pub_self;
+pub mod pub_use;
+pub mod pub_with_shorthand;
+pub mod pub_without_shorthand;
+pub mod restricted_visibility;
+pub mod single_component_path_imports;
+pub mod unnecessary_self_imports;

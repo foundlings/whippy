@@ -85,6 +85,14 @@ pub enum Want {
     Expansion,
     /// Which listed path a method call or a path resolves to.
     Listed,
+    /// Canonical path of an ADT defined by the standard library.
+    BuiltinTypePath,
+    /// Whether a written Box payload permits borrowing the payload directly.
+    BorrowedBoxTarget,
+    /// Whether a concrete written type is sized and smaller than these bytes.
+    WrittenTypeSmallerThan(u64),
+    /// Whether a boxed value is a standard default with a known expected type.
+    BoxDefault,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
@@ -101,9 +109,16 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    LiteralExtraction,
+    PanickingExtraction,
+    BuiltinOptionEnv,
+    DebugDiscardedVariant,
+    StandardDefaultFallback,
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
+    /// Whether a core constructor wraps a question-mark operand of exactly the same type.
+    NeedlessQuestionMark,
     IteratorIdentity,
     /// Whether a binding is a local parameter whose uses are visible in source.
     Parameter,
@@ -128,6 +143,14 @@ pub enum Want {
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
     SamePrimitiveOperands,
+    /// Whether an expression has the primitive boolean type before adjustments.
+    Boolean,
+    /// Whether the braced pattern names an accessible unit enum variant.
+    UnitVariantPattern,
+    /// Whether the tuple-style constructor may be used in an irrefutable binding.
+    InfallibleTuplePattern,
+    /// Whether the written pattern binds or discards each component without tests.
+    IrrefutableBindingPattern,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -451,6 +474,8 @@ pub enum Owner {
 pub enum Item {
     /// A data type, constant, static, variant or function.
     Value,
+    /// The inherent EPSILON constant of a sysroot float primitive.
+    PrimitiveFloatEpsilon,
     Other,
 }
 
@@ -599,7 +624,15 @@ impl Facts {
 
     #[must_use]
     pub fn listed(&self, span: Span) -> Option<&str> {
-        match self.answer(span, Want::Listed)? {
+        self.listed_for(Ask {
+            span,
+            want: Want::Listed,
+        })
+    }
+
+    #[must_use]
+    pub fn listed_for(&self, question: Ask) -> Option<&str> {
+        match self.answer(question.span, question.want)? {
             Answer::Listed(path) => path.as_deref(),
             Answer::Type(_)
             | Answer::Definition(_)
