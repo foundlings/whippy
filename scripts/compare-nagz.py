@@ -65,6 +65,13 @@ def compare(binary, scanner):
                     for lint, line, _, col in expected), right)
                 if scan.returncode != (1 if expected else 3):
                     raise ValueError(("changed Whippy exit", control, scan.returncode))
+                compatible = subprocess.run(
+                    [scanner, ".", "--compat=nagz", "--message-format=json"], cwd=root, env=env,
+                    capture_output=True, text=True, timeout=180)
+                if compatible.returncode != reference.returncode:
+                    raise ValueError(("nagz profile exit", control, compatible.returncode))
+                with_profile = parse_whippy(compatible.returncode, compatible.stdout, profile=True)
+                require((level, control, "nagz profile"), left, with_profile)
                 if (root / "target").exists():
                     raise ValueError("unexpected project target directory")
                 rows.append(f"| {level} | {control} | {left.total()} | {right.total()} | "
