@@ -32,6 +32,9 @@ class Workspace(unittest.TestCase):
                         for line in source.read_text().splitlines()
                         if line.startswith("//@aux-build:")}
             self.assertIn("non-exhaustive-enum.rs", required)
+            for helper in ("extern_fake_libc.rs", "interior_mutable_const.rs",
+                           "unnecessary_unwrap_unchecked_helper.rs"):
+                self.assertIn(helper, required)
             manifest = tomllib.loads((package / "Cargo.toml").read_text())
             dependencies = manifest.get("dependencies", {})
             for name in required:

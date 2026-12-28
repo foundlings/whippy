@@ -24,6 +24,25 @@ class RuleCounts(unittest.TestCase):
                 ("dead_code", 10, 4), ("dead_code", 12, 11), ("dead_code", 59, 8),
                 ("dropping_copy_types", 43, 5), ("unfulfilled_lint_expectations", 14, 10),
                 ("while_true", 63, 5), ("redundant_semicolons", 66, 15),
+                ("non_camel_case_types", 69, 12),
+                ("non_upper_case_globals", 70, 11),
+                ("non_snake_case", 72, 8),
+                ("non_shorthand_field_patterns", 73, 20),
+                ("unused_parens", 74, 8),
+                ("unused_braces", 75, 8),
+                ("unused_labels", 76, 5),
+                ("unused_doc_comments", 77, 5),
+                ("path_statements", 79, 5),
+                ("dropping_references", 87, 5),
+                ("forgetting_copy_types", 88, 5),
+                ("forgetting_references", 89, 5),
+                ("unused_must_use", 90, 5),
+                ("unused_allocation", 94, 5),
+                ("unreachable_code", 99, 5),
+                ("unused_mut", 103, 9),
+                ("irrefutable_let_patterns", 104, 8),
+                ("unused_comparisons", 105, 13),
+                ("for_loops_over_fallibles", 106, 17),
                 ("unfulfilled_lint_expectations", 47, 10),
             ]
         ]
@@ -34,6 +53,8 @@ class RuleCounts(unittest.TestCase):
         names = {item.lint for item in reference}
         require_compiler_controls(reference, reference, names)
         for index, site in enumerate(reference):
+            with self.assertRaises(ValueError):
+                require_compiler_controls(reference, reference + [site], names)
             missing = reference[:index] + reference[index + 1:]
             with self.subTest(site=site), self.assertRaises(ValueError):
                 require_compiler_controls(missing, reference, names)
