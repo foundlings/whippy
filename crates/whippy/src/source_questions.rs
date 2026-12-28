@@ -863,6 +863,7 @@ impl<'a> Active<'a> {
             file.maybe_flow
                 .asks(|range, lint| every || self.enabled(range, lint)),
         );
+        questions.extend(file.flow_checks.asks(self, every));
         questions.extend(
             file.operators
                 .iter()

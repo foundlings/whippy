@@ -35,6 +35,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "for_loops_over_fallibles",
+        status: Status::Partial {
+            gap: "Direct for-loop iterable expressions with resolved standard Option or Result types, including one reference layer. Generic IntoIterator forwarding, aliases unresolved by the worker, expanded loops and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "forgetting_copy_types",
         status: Status::Partial {
             gap: "Direct standard mem::forget calls with a resolved non-reference Copy argument. Macro expansion and unknown generic Copy answers are not checked",
@@ -44,6 +50,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "forgetting_references",
         status: Status::Partial {
             gap: "Direct standard mem::forget calls with a resolved reference argument. Macro expansion is not checked",
+        },
+    },
+    Lint {
+        name: "irrefutable_let_patterns",
+        status: Status::Partial {
+            gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
         },
     },
     Lint {
@@ -95,6 +107,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "unreachable_code",
+        status: Status::Partial {
+            gap: "The first following statement in a directly terminated written block after return, break, continue or a direct diverging macro. Conditional exits, async or await desugaring, generated control flow and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unreachable_patterns",
         status: Status::Partial {
             gap: "Only identical literal patterns after an unguarded attribute-free arm. No general pattern usefulness analysis",
@@ -119,6 +137,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "unused_comparisons",
+        status: Status::Partial {
+            gap: "Written comparisons of a known primitive unsigned integer with literal zero for the always-true or always-false minimum boundary. Signed extrema, other widths and limits, general constants, overloaded operators, expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unused_doc_comments",
         status: Status::Partial {
             gap: "Outer doc comments directly preceding a let statement. Doc attributes, comments on other statement and expression forms, macro expansion and compiler attachment details remain unchecked",
@@ -140,6 +164,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "unused_must_use",
         status: Status::Partial {
             gap: "Direct expression statements with a resolved #[must_use] result type or function. Operators, some opaque and trait-provided must-use facts, macros, block-tail expressions and unavailable types are not checked",
+        },
+    },
+    Lint {
+        name: "unused_mut",
+        status: Status::Partial {
+            gap: "Simple directly written local bindings with no visible assignment, mutable borrow or method use in their enclosing block. Shadowing, nested binding resolution, closure captures, macro expansion and indirect mutation remain unchecked",
         },
     },
     Lint {

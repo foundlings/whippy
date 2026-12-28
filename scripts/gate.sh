@@ -87,6 +87,7 @@ nice -n 15 python3 scripts/check-move_bits.py
 nice -n 15 python3 scripts/check-number_types.py
 nice -n 15 python3 scripts/check-range_math.py
 nice -n 15 python3 scripts/check-raw_api.py
+nice -n 15 python3 scripts/check-rust_flow.py
 nice -n 15 python3 scripts/check-rust_names.py
 nice -n 15 python3 scripts/check-rust_unused.py
 nice -n 15 python3 scripts/check-rust_values.py

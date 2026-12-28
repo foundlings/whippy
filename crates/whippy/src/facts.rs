@@ -9,6 +9,7 @@ pub struct File {
     pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) control_flow: crate::control_flow::Sites,
     pub(crate) maybe_flow: crate::maybe_flow::Sites,
+    pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
@@ -221,6 +222,8 @@ impl Extract for File {
         let mut candidates = Vec::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
+        let mut flow_checks = crate::flow_checks::Sites::default();
+        let mut mutable_bindings = whippy_syntax_rules::unused_mut::Sites::default();
         let mut naming = crate::naming::Naming::default();
         let discarded_constructors =
             whippy_syntax_rules::discarded_expression::Constructors::default();
@@ -687,6 +690,8 @@ impl Extract for File {
                         }
                     }
                     control_flow.observe(node, &mut candidates);
+                    flow_checks.observe(node, &mut candidates);
+                    mutable_bindings.observe(node);
                     candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
                     if let Some(binary) = ast::BinExpr::cast(node.clone())
                         && matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
@@ -828,10 +833,12 @@ impl Extract for File {
         let method_sites = trait_methods.finish(&mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         naming.finish(&mut candidates);
+        mutable_bindings.finish(&mut candidates);
         Self {
             unit_calls,
             control_flow,
             maybe_flow,
+            flow_checks,
             matching,
             unreferenced: functions.finish(&words),
             booleans,

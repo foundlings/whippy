@@ -777,6 +777,7 @@ fn resolved_candidates(
     let available = observations.get(relative);
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     candidates.extend(file.maybe_flow.candidates(item, available));
+    candidates.extend(file.flow_checks.candidates(item, available));
     if let Some(facts) = available {
         candidates.extend(file.unit_calls.candidates(facts));
     }
