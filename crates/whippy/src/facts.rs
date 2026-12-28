@@ -50,6 +50,9 @@ pub struct File {
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
+    pub format_literals: Vec<crate::format_literals::FormatLiterals>,
+    pub character_casts: Vec<whippy_syntax_rules::char_lit_as_u8::Cast>,
+    pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
@@ -97,6 +100,9 @@ impl Extract for File {
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
+        let mut format_literals = Vec::new();
+        let mut character_casts = Vec::new();
+        let mut raw_hashes = Vec::new();
         let mut candidates = Vec::new();
         let mut derives = Vec::new();
         let mut test_scopes: Vec<TextRange> = Vec::new();
@@ -188,6 +194,22 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
                     candidates.extend(as_conversions::check(node));
+                    candidates.extend(whippy_syntax_rules::byte_char_slices::check(node));
+                    format_literals.extend(crate::format_literals::FormatLiterals::lower(node));
+                    character_casts.extend(whippy_syntax_rules::char_lit_as_u8::Cast::lower(node));
+                    if let Some(token) = whippy_syntax_rules::literal_spelling::token(node) {
+                        whippy_syntax_rules::octal_escapes::check(&token, &mut candidates);
+                        candidates.extend(whippy_syntax_rules::needless_raw_strings::check(&token));
+                        raw_hashes.extend(whippy_syntax_rules::needless_raw_string_hashes::check(&token));
+                        if !node.parent().is_some_and(|parent| {
+                            ast::LiteralPat::can_cast(parent.kind())
+                                || ast::Meta::can_cast(parent.kind())
+                                || ast::Attr::can_cast(parent.kind())
+                        }) {
+                            candidates.extend(whippy_syntax_rules::invisible_characters::check(&token));
+                            candidates.extend(whippy_syntax_rules::non_ascii_literal::check(&token));
+                        }
+                    }
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
                         use whippy_syntax_rules::needless_lifetimes::Elision;
                         match elision {
@@ -272,6 +294,9 @@ impl Extract for File {
             imports: imports.finish(&words),
             signatures,
             parameters,
+            format_literals,
+            character_casts,
+            raw_hashes,
             candidates,
             requests,
             scopes,

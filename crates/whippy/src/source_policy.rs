@@ -50,6 +50,34 @@ impl Active<'_> {
                 != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
     }
 
+    pub(crate) fn raw_hashes(
+        &self,
+        hashes: &whippy_syntax_rules::needless_raw_string_hashes::Hashes,
+    ) -> bool {
+        use whippy_syntax_rules::{needless_raw_string_hashes::Spelling, needless_raw_strings};
+        self.package
+            .settings
+            .unhandled
+            .get("allow-one-hash-in-raw-strings")
+            .is_none_or(|value| value.as_bool() == Some(false))
+            && (hashes.spelling == Spelling::NeedsRaw
+                || !self.enabled(hashes.range, &needless_raw_strings::LINT))
+    }
+
+    pub(crate) fn format_literals(&self, format: &crate::format_literals::FormatLiterals) -> bool {
+        format
+            .candidates
+            .iter()
+            .any(|candidate| self.enabled(candidate.range, candidate.lint))
+            || format.hashes.iter().any(|hashes| {
+                self.raw_hashes(hashes)
+                    && self.enabled(
+                        hashes.range,
+                        &whippy_syntax_rules::needless_raw_string_hashes::LINT,
+                    )
+            })
+    }
+
     pub(crate) fn private_functions(&self) -> bool {
         !self.has_child_modules
             && matches!(self.source.origin, Origin::Root)

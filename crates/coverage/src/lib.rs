@@ -89,6 +89,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::byte_char_slices",
+        status: Status::Partial {
+            gap: "Written arrays of byte characters and direct shared borrows. Repeats, arrays containing comments or attributes, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cast_enum_truncation",
         status: Status::Partial {
             gap: "Direct fieldless enum variants with resolved discriminants, including fixed-width repr and portable pointer-sized targets. Generated definitions, macro operands and fixes are unchecked",
@@ -125,6 +131,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::char_lit_as_u8",
+        status: Status::Partial {
+            gap: "Written character literal casts with resolved u8 results. Generated casts, unresolved types and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",
@@ -134,6 +146,36 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::default_numeric_fallback",
         status: Status::Partial {
             gap: "Direct i32 and f64 literals in isolated unused unannotated bindings and independent generic arguments to free functions and methods with ordinary receivers. Includes discarded single-field generic struct and qualified enum constructors, inferred literal results of unused synchronous closures and integer literal matches ending in a wildcard. The Clippy profile also checks unsuffixed i32 and f64 results of direct synchronous closures in unannotated bindings with explicit outputs or later constraints. Flat standard vec lists of unsuffixed integer or float literals are checked in isolated unused untyped bindings. Other inference origins, other patterns, generated literals, other macro inputs, and custom targets remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::invisible_characters",
+        status: Status::Partial {
+            gap: "Written string and character expressions with soft hyphen, zero-width space or word joiner, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_raw_string_hashes",
+        status: Status::Partial {
+            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions, custom hash settings and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_raw_strings",
+        status: Status::Partial {
+            gap: "Written raw strings, byte strings and C strings without quotes or backslashes in their body, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::non_ascii_literal",
+        status: Status::Partial {
+            gap: "Written string and character expressions with non-ASCII spelling, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::octal_escapes",
+        status: Status::Partial {
+            gap: "Octal-looking null escapes in written cooked strings and byte strings, including simple formatting substitutions. Other macro inputs, expansions and fixes are unchecked",
         },
     },
     Lint {

@@ -8,18 +8,18 @@ from rule_controls import check, driver, edits, locations, package
 
 SOURCE = Path("corpus/strings/main.rs")
 SITES = {
-    "octal_escapes": [(5, 24), (5, 28), (6, 25), (46, 14)],
-    "invisible_characters": [(9, 21)],
-    "non_ascii_literal": [(9, 21), (11, 19), (27, 26)],
+    "octal_escapes": [(5, 24), (5, 28), (6, 25), (46, 14), (53, 27)],
+    "invisible_characters": [(9, 21), (51, 17)],
+    "non_ascii_literal": [(9, 21), (11, 19), (27, 26), (51, 17), (54, 36)],
     "needless_raw_string_hashes": [(15, 18)],
-    "needless_raw_strings": [(13, 21), (14, 17)],
+    "needless_raw_strings": [(13, 21), (14, 17), (52, 19), (54, 36)],
     "byte_char_slices": [(17, 17), (18, 23)],
-    "char_lit_as_u8": [(22, 21), (27, 26), (47, 13)],
+    "char_lit_as_u8": [(22, 21), (27, 26), (47, 13), (61, 13), (62, 13)],
 }
 NAMES = {f"clippy::{name}" for name in SITES}
 EXPECTED = Counter(
     Finding(f"clippy::{name}", SOURCE.name, line, column,
-            "error" if line in (9, 46, 47) and name != "non_ascii_literal" else "warning")
+            "error" if name == "invisible_characters" or line in (46, 47) else "warning")
     for name, sites in SITES.items() for line, column in sites
 )
 
@@ -40,8 +40,11 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         observed = driver(folder, text, NAMES)
         require("Clippy locations and levels", expected, locations(observed))
         reports.append((text, observed))
+    clean = []
     for text, observed in reports:
-        check(root, text, NAMES, observed, messages=True)
+        report = check(root, text, NAMES, observed, messages=True)
+        clean.append((text, report))
         check(root, text, NAMES, observed, messages=True, clippy=True)
-    edits(root, original, changed)
-    print("matched seven literal lints, including 16 original and 13 edited sites")
+    original_report, changed_report = clean
+    edits(root, original_report, changed_report)
+    print("matched seven literal lints, including 24 original and 21 edited sites")

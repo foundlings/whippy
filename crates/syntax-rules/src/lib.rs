@@ -41,3 +41,11 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+pub mod byte_char_slices;
+pub mod char_lit_as_u8;
+pub mod invisible_characters;
+pub mod literal_spelling;
+pub mod needless_raw_string_hashes;
+pub mod needless_raw_strings;
+pub mod non_ascii_literal;
+pub mod octal_escapes;

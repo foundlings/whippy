@@ -99,6 +99,35 @@ pub(crate) fn append<'a>(
             );
         }
         let mut semantic = resolved_candidates(root, item, observations);
+        let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
+            item.raw_hashes(hashes)
+        };
+        let raw_candidate = whippy_syntax_rules::needless_raw_string_hashes::Hashes::candidate;
+        semantic.extend(file.raw_hashes.iter().filter(raw_hashes).map(raw_candidate));
+        if let Ok(relative) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(relative)
+        {
+            semantic.extend(file.character_casts.iter().filter_map(|cast| cast.check(facts)));
+            for format in file
+                .format_literals
+                .iter()
+                .filter(|format| format.is_standard(facts))
+            {
+                for candidate in &format.candidates {
+                    if item.includes(candidate.range) {
+                        emit(
+                            root,
+                            item,
+                            candidate,
+                            Site::Source(None),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+                semantic.extend(format.hashes.iter().filter(raw_hashes).map(raw_candidate));
+            }
+        }
         semantic.extend(module_file(item));
         if item.private_functions()
             && file

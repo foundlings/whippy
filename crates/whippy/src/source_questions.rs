@@ -170,6 +170,16 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::map_err_ignore::LINT)
             })
             .map(|site| site.question());
+        let character_casts = file
+            .character_casts
+            .iter()
+            .filter(|cast| self.enabled(cast.range, &whippy_syntax_rules::char_lit_as_u8::LINT))
+            .map(whippy_syntax_rules::char_lit_as_u8::Cast::ask);
+        let format_literals = file
+            .format_literals
+            .iter()
+            .filter(|format| self.format_literals(format))
+            .map(crate::format_literals::FormatLiterals::ask);
         let division_assertions = file
             .division_assertions
             .iter()
@@ -431,6 +441,8 @@ impl<'a> Active<'a> {
             )
             .chain(casts)
             .chain(divisions)
+            .chain(character_casts)
+            .chain(format_literals)
             .chain(sign_loss)
             .chain(enum_casts)
             .chain(error_mappings)
@@ -459,6 +471,12 @@ impl<'a> Active<'a> {
                     private_functions || self.enabled(invocation.range, lint)
                 })
             })
+            .chain(
+                file.format_literals
+                    .iter()
+                    .filter(|format| self.format_literals(format))
+                    .map(|format| format.name),
+            )
             .map(str::to_owned)
             .collect();
         let unwraps = file.invocations.iter().any(|invocation| {

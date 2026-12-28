@@ -46,3 +46,21 @@ fn escalated() {
     let _ = "\017";
     let _ = 'Q' as u8;
 }
+
+fn format_controls() {
+    std::print!("x⁠");
+    std::println!(r#"a label"#);
+    std::println!("{}", "p\065");
+    std::println!("{item}", item = r#"é"#);
+    macro_rules! print { ($value:literal) => { () } }
+    print!("ignored⁠");
+}
+
+fn cast_aliases() {
+    type Octet = core::primitive::u8;
+    let _ = ('Z') as Octet;
+    let _ = '\t' as core::primitive::u8;
+    #[allow(non_camel_case_types)]
+    type u8 = u16;
+    let _ = 'N' as u8;
+}
