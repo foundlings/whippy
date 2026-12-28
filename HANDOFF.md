@@ -1,5 +1,7 @@
 # Whippy handoff
 
+Qew 0470fcrcs checks ordered command-line lint levels with `python3 scripts/check-levels.py`. Set `WHIPPY_NAGZ` to include the black-box reference. The Clippy UI comparison now repeats with `-Dwarnings` and rejects changes to the site multiset.
+
 Qew 0470ezo1h separates compiler and tool lint inventories and example counts. Run `python3 scripts/compare-live.py` for [rustc and Clippy driver differences](docs/measurements.md#live-compiler-controls). Keep untracked findings visible. Regenerate `docs/rustc-catalog.md` with `python3 scripts/rustc_catalog.py` after a compiler coverage change.
 
 See the [incremental analysis plan](docs/incremental.md) in Qew 0470dj4c6. Task 0470dk6fm measures repeated, whitespace, body, signature and reverted inputs with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`. Require identical complete reports for each clean and served state. Measure disk answer reuse separately from rust-analyzer inference. Run benchmarks in isolation.

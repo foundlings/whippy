@@ -111,6 +111,12 @@ The generic by-value comparison checks both mixed bound orders and distinguishes
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
 
+## Command-line lint levels
+
+Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
+
+`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 738 warnings and 10 errors for 42 selected names. With warnings denied, all 748 matched Clippy occurrences were errors at the same locations. The two missing occurrences, suggestions and untested configurations remain open.
+
 ## Live compiler controls
 
 Run `python3 scripts/compare-live.py` on [the original control](../corpus/control/main.rs). The reference commands use `rustc` and `clippy-driver` with `-Dwarnings`, the same edition and the same check-cfg setting. The scanner reads a locked copy of the source without building it. The counts compare primary lint IDs, file names, lines, columns and multiplicity. The tool records both reference sets and actual sites in `comparison.json`. They are independent comparisons on a single file.

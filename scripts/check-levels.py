@@ -107,6 +107,14 @@ def levels(directory):
         require((source, flags), Counter([site] if severity else []), reference)
         require((source, flags), reference, whippy(root, flags, serve=True)[0])
 
+    for place in [root, oracle]:
+        (place / "src/lib.rs").write_text(SOURCE + "#[allow(clippy::missing_safety_doc)]\npub unsafe fn marker() {}\n")
+    mixed = ["--warn", LINT, "-Wunsafe-code", "-Dwarnings"]
+    reference = clippy(oracle, ["-A", LINT, *mixed])
+    require("mixed driver", Counter([Finding(LINT, "src/lib.rs", 1, 1, "error"),
+                                     Finding("unsafe_code", "src/lib.rs", 3, 1, "error")]), reference)
+    require("mixed scan", reference, whippy(root, mixed)[0])
+
     (root / "src/lib.rs").write_text(SOURCE)
     for name in ("clippy::missing_control", "missing_check"):
         _, report, _ = whippy(root, ["--deny", name])

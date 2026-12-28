@@ -48,6 +48,12 @@ whippy --lint-status
 - Human lint headers and JSON `severity` agree in every profile. Warn produces `warning`, and deny or forbid produces `error`. Setup and source inspection diagnostics keep their existing format. Run `python3 scripts/check-bounds.py` for level controls.
 - Exit codes are 0 for complete and clean, 1 for findings, 2 for setup or usage errors and 3 for incomplete coverage without findings. Read coverage and configuration gaps even on 1.
 
+## Lint levels
+
+Use `whippy . -W clippy::unwrap_used -D warnings` to enable the rule and turn warnings into errors. Whippy accepts `-A` (`--allow`), `-W` (`--warn`), `-D` (`--deny`) and `-F` (`--forbid`). Use a separate name, a joined short form such as `-Dwarnings`, or a long form such as `--warn=clippy::unwrap-used`. Names accept hyphens and underscores.
+
+Whippy applies manifest priorities, command-line options in order, then source attributes. Forbid remains in effect. The `warnings` selector affects checks at warning level. Group settings reach only the rules Whippy implements. Inspect `configuration_gaps` and the [coverage table](docs/lint-status.md) for incomplete groups and unknown names. The scanner does not implement `--force-warn`, `--cap-lints` or rustc's conflict diagnostics for overriding a forbid.
+
 ## Diagnostic profiles
 
 Use `whippy . --compat=clippy` or `whippy . --compat=nagz` for the corresponding exit convention and `too_many_arguments` location. Both profiles return 0 for warnings alone or an incomplete scan with no findings, 1 for error findings and 2 for setup errors. **Exit 0 can still mean incomplete coverage.** Check the JSON outcome, coverage and configuration gaps. For gates that require a complete scan, keep the default exit policy.

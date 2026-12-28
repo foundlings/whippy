@@ -6,6 +6,7 @@ mod methods;
 mod diagnostic;
 mod report;
 mod profile;
+mod lint_flags;
 mod policy;
 mod source_policy;
 mod source_questions;
@@ -43,17 +44,16 @@ struct Check {
     profile: Profile,
 }
 
-#[derive(Clone, Copy)]
 enum Action {
     Traverse,
-    Check(Check),
+    Check(Check, whippy_levels::Overrides),
 }
 
 impl Action {
-    fn profile(self) -> Profile {
+    fn profile(&self) -> Profile {
         match self {
             Self::Traverse => Profile::Native,
-            Self::Check(check) => check.profile,
+            Self::Check(check, _) => check.profile,
         }
     }
 }
@@ -71,7 +71,7 @@ enum Against<'a> {
 fn scan(
     directory: &Path,
     against: Against<'_>,
-    action: Action,
+    action: &Action,
     session: &mut Session<facts::File>,
     cache: Option<&mut whippy_discovery::cache::Cache>,
     graph: Option<&mut whippy_discovery::cache::GraphCache>,
@@ -178,7 +178,7 @@ fn scan(
         units: units.len(),
         parsed_visits: visits.iter().filter(|visit| visit.result.is_ok()).count(),
     };
-    let Action::Check(check) = action else {
+    let Action::Check(check, commands) = action else {
         let mut paths = std::collections::HashSet::new();
         let mut keys = std::collections::HashSet::new();
         for visit in &visits {
@@ -205,14 +205,14 @@ fn scan(
             configuration_gaps: gaps,
         });
     };
-    let mut policies = policy::load(&workspace, base_config)?;
+    let mut policies = policy::load(&workspace, base_config, commands)?;
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
         &workspace.root,
         &visits,
         &selection,
         &mut policies,
-        check,
+        *check,
         graph,
         &mut diagnostics,
     )?;
@@ -254,7 +254,7 @@ fn run_with_input(
         if arg == "--help" {
             writeln!(
                 out,
-                "Usage: whippy [directory] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json]\n       whippy [directory] [--compat=clippy|nagz] --serve (send scan on each line for JSON)\n       whippy --lint-status"
+                "Usage: whippy [directory] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json]\n       whippy [directory] [--compat=clippy|nagz] --serve (send scan on each line for JSON)\n       whippy --lint-status"
             )?;
             return Ok(ExitCode::SUCCESS);
         }
@@ -267,13 +267,24 @@ fn run_with_input(
     };
     let mut root = None;
     let mut base = Against::Nothing;
-    let mut action = Action::Check(Check {
-        mode: methods::Mode::Automatic,
-        profile: Profile::Native,
-    });
+    let mut action = Action::Check(
+        Check {
+            mode: methods::Mode::Automatic,
+            profile: Profile::Native,
+        },
+        whippy_levels::Overrides::default(),
+    );
     let mut remaining = args.iter();
     while let Some(arg) = remaining.next() {
-        if let Action::Check(check) = &mut action {
+        if let Action::Check(check, commands) = &mut action {
+            match lint_flags::parse(arg, &mut remaining) {
+                Ok(Some((level, name))) => {
+                    commands.push(level, name);
+                    continue;
+                },
+                Ok(None) => {},
+                Err(error) => return report::emit(Err(error), format, check.profile, out),
+            }
             if arg == "--evidence" {
                 check.mode = methods::Mode::Observe;
                 continue;
@@ -286,14 +297,14 @@ fn run_with_input(
             }
         }
         if arg == "--traversal-only"
-            && matches!(
-                action,
-                Action::Traverse
-                    | Action::Check(Check {
-                        mode: methods::Mode::Automatic,
-                        profile: Profile::Native
-                    })
-            )
+            && match &action {
+                Action::Traverse => true,
+                Action::Check(check, commands) => {
+                    matches!(check.mode, methods::Mode::Automatic)
+                        && check.profile == Profile::Native
+                        && commands.is_empty()
+                },
+            }
         {
             action = Action::Traverse;
             continue;
@@ -339,7 +350,7 @@ fn run_with_input(
     let mut observed = None;
     if !serve {
         return report::emit(
-            scan(root, base, action, &mut session, None, None, &mut observed),
+            scan(root, base, &action, &mut session, None, None, &mut observed),
             format,
             action.profile(),
             out,
@@ -354,7 +365,7 @@ fn run_with_input(
             scan(
                 root,
                 base,
-                action,
+                &action,
                 &mut session,
                 Some(&mut cache),
                 Some(&mut graph),

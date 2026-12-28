@@ -74,7 +74,11 @@ pub struct Policies<'a> {
     pub packages: HashMap<&'a Path, Package>,
     pub gaps: BTreeSet<Gap>,
 }
-pub fn load(workspace: &Resolution, mut base: Option<Search>) -> Result<Policies<'_>, SetupError> {
+pub fn load<'a>(
+    workspace: &'a Resolution,
+    mut base: Option<Search>,
+    commands: &whippy_levels::Overrides,
+) -> Result<Policies<'a>, SetupError> {
     let mut packages = HashMap::new();
     let manifest = workspace.root.join("Cargo.toml");
     let shared =
@@ -84,10 +88,14 @@ pub fn load(workspace: &Resolution, mut base: Option<Search>) -> Result<Policies
         })?;
     let mut search = Search::new(std::env::var_os("CLIPPY_CONF_DIR").map(PathBuf::from));
     let mut gaps = BTreeSet::new();
+    track(
+        &mut gaps,
+        commands.names().filter(|name| *name != "warnings"),
+    );
     for member in &workspace.members {
         let path = member.package.manifest_path.as_std_path();
         let levels = shared
-            .package(&read(path)?)
+            .package_with(&read(path)?, commands)
             .map_err(|source| SetupError::ManifestPolicy {
                 path: path.to_owned(),
                 source: Box::new(source),

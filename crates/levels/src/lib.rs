@@ -29,13 +29,39 @@ pub enum PolicyError {
 }
 
 pub struct Workspace(Option<Arc<Directives>>);
-pub struct Levels(Arc<Directives>);
+pub struct Levels {
+    manifest: Arc<Directives>,
+    commands: Overrides,
+}
+
+/// Ordered command-line settings shared by every package in one invocation.
+#[derive(Clone, Default)]
+pub struct Overrides(Arc<Vec<Directive>>);
+
+impl Overrides {
+    pub fn push(&mut self, level: Level, name: &str) {
+        Arc::make_mut(&mut self.0).push(Directive {
+            name: name.replace('-', "_"),
+            level,
+        });
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|item| item.name.as_str())
+    }
+}
 
 struct Directives {
     ordered: Vec<Directive>,
     check_cfg: Vec<String>,
 }
 
+#[derive(Clone)]
 struct Directive {
     name: String,
     level: Level,
@@ -47,15 +73,26 @@ impl Workspace {
     }
 
     pub fn package(&self, manifest: &str) -> Result<Levels, PolicyError> {
-        match manifest::package(manifest)? {
-            manifest::Selection::Local(local) => Ok(Levels(Arc::new(local))),
+        self.package_with(manifest, &Overrides::default())
+    }
+
+    pub fn package_with(
+        &self,
+        manifest: &str,
+        commands: &Overrides,
+    ) -> Result<Levels, PolicyError> {
+        let manifest = match manifest::package(manifest)? {
+            manifest::Selection::Local(local) => Arc::new(local),
             manifest::Selection::Inherited => self
                 .0
                 .as_ref()
                 .map(Arc::clone)
-                .map(Levels)
-                .ok_or(PolicyError::MissingWorkspace),
-        }
+                .ok_or(PolicyError::MissingWorkspace)?,
+        };
+        Ok(Levels {
+            manifest,
+            commands: commands.clone(),
+        })
     }
 }
 
@@ -66,7 +103,7 @@ pub struct Base {
 
 impl Levels {
     pub fn enabled_names(&self) -> impl Iterator<Item = &str> {
-        self.0
+        self.manifest
             .ordered
             .iter()
             .filter(|directive| directive.level != Level::Allow)
@@ -88,7 +125,7 @@ impl Levels {
     pub fn base(&self, lint: &Lint<'_>) -> Base {
         let mut level = lint.default;
         let mut warnings = Level::Warn;
-        for directive in &self.0.ordered {
+        for directive in self.manifest.ordered.iter().chain(self.commands.0.iter()) {
             if directive.name == "warnings" {
                 if warnings != Level::Forbid {
                     warnings = directive.level;
@@ -105,7 +142,7 @@ impl Levels {
 
     #[must_use]
     pub fn check_cfg(&self) -> &[String] {
-        &self.0.check_cfg
+        &self.manifest.check_cfg
     }
 }
 

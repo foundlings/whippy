@@ -100,3 +100,23 @@ fn bad_or_ambiguous_policy_does_not_become_defaults() -> Result<(), PolicyError>
     ));
     Ok(())
 }
+
+#[test]
+fn ordered_commands_do_not_mutate_inherited_manifests() -> Result<(), PolicyError> {
+    let ws = Workspace::parse("[workspace.lints.clippy]\nall = 'deny'")?;
+    let manifest = "[lints]\nworkspace = true";
+    let mut options = super::Overrides::default();
+    options.push(Allow, "clippy::too-many-arguments");
+    let quiet = ws.package_with(manifest, &options)?;
+    options.push(Warn, "clippy::complexity");
+    options.push(Deny, "warnings");
+    let strict = ws.package_with(manifest, &options)?;
+    assert_eq!(ws.package(manifest)?.level(&ARGUMENTS), Deny);
+    assert_eq!(quiet.level(&ARGUMENTS), Allow);
+    assert_eq!(strict.base(&ARGUMENTS).lint, Warn);
+    assert_eq!(strict.level(&ARGUMENTS), Deny);
+    assert_eq!(strict.level(&UNUSED), Deny);
+    let protected = ws.package_with("[lints.clippy]\ntoo_many_arguments='forbid'", &options)?;
+    assert_eq!(protected.level(&ARGUMENTS), Forbid);
+    Ok(())
+}
