@@ -18,7 +18,8 @@ def reference(path, *, invocation_sites=True):
     ]
 
 
-def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=False):
+def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=False,
+                     compiler_only=False):
     if not path.resolve().is_relative_to(Path("corpus").resolve()):
         raise ValueError("expected a checked-in control")
     flags = ["-Dwarnings"] if deny_warnings else []
@@ -26,7 +27,8 @@ def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=F
         flags.append("--test")
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         run = subprocess.run(
-            ["clippy-driver", "--edition=2024", "--emit=metadata", "--check-cfg=cfg()",
+            ["rustc" if compiler_only else "clippy-driver", "--edition=2024", "--emit=metadata",
+             "--check-cfg=cfg()",
              *flags, "--error-format=json", "--out-dir", directory, path],
             env=dict(os.environ, CLIPPY_CONF_DIR=str(path.parent.resolve())),
             stderr=subprocess.PIPE, text=True, check=False)

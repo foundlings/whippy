@@ -111,6 +111,20 @@ The generic by-value comparison checks both mixed bound orders and distinguishes
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
 
+## Live compiler controls
+
+Run `python3 scripts/compare-live.py` on [the original control](../corpus/control/main.rs). The reference commands use `rustc` and `clippy-driver` with `-Dwarnings`, the same edition and the same check-cfg setting. The scanner reads a locked copy of the source without building it. The counts compare primary lint IDs, file names, lines, columns and multiplicity. The tool records both reference sets and actual sites in `comparison.json`. They are independent comparisons on a single file.
+
+| Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| rustc alone, built-ins | 8 | 10 | 4 | 6 | 1 |
+| Clippy driver, built-ins | 8 | 11 | 5 | 6 | 0 |
+| Clippy driver, tool lints | 7 | 7 | 6 | 1 | 0 |
+
+The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The missed built-ins are three `dead_code` sites, one `unexpected_cfgs`, one `unused_variables` and the unfulfilled expectation at line 14. The driver also reports `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+
+Run `python3 scripts/rustc_catalog.py --check` and `python3 scripts/clippy_catalog.py --check` for the pinned [compiler catalog](rustc-catalog.md) and [Clippy catalog](clippy-catalog.md). A catalog row records an upstream check and its Whippy support status. Test counts report individual test functions. One integration script can check hundreds of occurrences. The gate runs the test suites and the separate live and UI comparisons.
+
 ## Retained locations and independent replay
 
 Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cache using [the UI lockfile](../corpus/control/ui-Cargo.lock). Run `PYTHONPATH=scripts python3 -m unittest test_ui_workspace` to check the dependency graph against UI auxiliary directives. The UI proc_macros helper depends on syn and quote and stays separate from the TOML macro fixture, which uses serde. Whippy resolves their manifests without executing procedural macros. The methods fixture uses regex and futures. The types fixture uses syn with full syntax, quote and proc-macro2. No implementation dependencies change. The offline comparison checks the original sources and uses Cargo metadata for resolution. The output check rejects a fixture target directory or new rlib and rmeta files in the isolated output directory. It permits older cached artifacts restored by metadata. This check alone cannot detect every possible compiler invocation.

@@ -1,7 +1,7 @@
 import unittest
 
 from oracle import Site, compare
-from rule_counts import counts, require_compiler_controls
+from rule_counts import counts, require_compiler_controls, require_rustc_only
 
 
 class RuleCounts(unittest.TestCase):
@@ -26,6 +26,10 @@ class RuleCounts(unittest.TestCase):
                 ("unfulfilled_lint_expectations", 47, 10),
             ]
         ]
+        require_rustc_only(reference, reference[:-1])
+        for bad in (reference, reference[:-2], reference[:-1] + reference[:1]):
+            with self.assertRaises(ValueError):
+                require_rustc_only(reference, bad)
         names = {item.lint for item in reference}
         require_compiler_controls(reference, reference, names)
         for index, site in enumerate(reference):

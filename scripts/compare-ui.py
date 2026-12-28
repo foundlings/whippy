@@ -19,6 +19,7 @@ import tempfile
 import time
 
 from oracle import Site, compare, observations, require_ui_score, write_ui_baseline
+from rule_counts import counts as rule_counts, describe
 from ui_cases import read_cases
 from ui_workspace import check_output, prepare
 
@@ -72,7 +73,9 @@ result = {
     "unscored_reference": [vars(site) for site in cases if site.lint not in names],
     "outside_set": [vars(site) for site in actual if site.lint not in names],
 }
+result["summary"] = {"clippy": rule_counts(result["lints"], "clippy")}
 (folder / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
+print(describe("clippy", result["summary"]["clippy"]))
 print(report["scope"], report["outcome"], len(names), "Clippy names")
 unscored = Counter(site["lint"] for site in result["unscored_reference"])
 print("unscored reference sites", unscored.total(), "across", len(unscored), "lints")
