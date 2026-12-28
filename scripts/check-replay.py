@@ -90,6 +90,23 @@ def whippy_sites(package):
     return report_json, observations(report_json)
 
 
+def check_features(name, scanned):
+    pinned = {
+        "itoa_replay": [("lib", 1, 7), ("lib", 6, 12), ("lib", 33, 12)],
+        "arrayvec_replay": [
+            ("lib", 23, 17), ("lib", 28, 11), ("arrayvec", 14, 7), ("arrayvec", 1333, 7),
+            ("array_string", 8, 7), ("array_string", 503, 7), ("errors", 2, 7),
+            ("errors", 4, 7), ("errors", 34, 7),
+        ],
+    }
+    expected = Counter(("unexpected_cfgs", f"src/{path}.rs", line, col, "warning")
+                       for path, line, col in pinned[name])
+    builtin = Counter((d["code"], d["path"], d["line"], d["column"], d["severity"])
+                      for d in scanned["diagnostics"] if not d["code"].startswith("clippy::"))
+    if builtin != expected:
+        raise ValueError((name, "built-in warnings", expected - builtin, builtin - expected))
+
+
 def main():
     show_mutations()
     integer_source = validate_holdout(ROOT)
@@ -113,6 +130,7 @@ def main():
             actual_for_lint = [site for site in actual if site.lint == LINT]
             print(name, LINT, report(expected, actual_for_lint, [LINT])[LINT])
             require_exact(expected, actual_for_lint, [LINT])
+            check_features(name, scanned)
 
 
 if __name__ == "__main__":
