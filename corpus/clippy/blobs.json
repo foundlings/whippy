@@ -77,6 +77,8 @@
   "ui/print_stderr.stderr": "17019b886905a099234915934925a1fb81dcfa07",
   "ui/print_stdout.rs": "a379457f18696258b74d9f1e6f99536a90a12081",
   "ui/print_stdout.stderr": "e1360e59b4126db0d1e97b60e4ce4c2fa0060e77",
+  "ui/redundant_field_names.rs": "4aa14fec4086ca3b02bb55d5cf3a410ef29be21c",
+  "ui/redundant_field_names.stderr": "8b5ae4d169385b29438cddea355727782f03aeb0",
   "ui/string_slice.rs": "b67d84bbea8976b8696a7906a3523c346c59c6ca",
   "ui/string_slice.stderr": "f99413c6dfc6f9e521d2e61791607ceba3e79602",
   "ui/unwrap_expect_used.rs": "3fb1c8d8381064a49ed08ebcab821ff7b27aa743",

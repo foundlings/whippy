@@ -58,6 +58,7 @@ nice -n 15 python3 scripts/check-qualified-clone.py
 nice -n 15 python3 scripts/check-sign-arithmetic.py
 nice -n 15 python3 scripts/check-forwarding.py
 nice -n 15 python3 scripts/check-conditions.py
+nice -n 15 python3 scripts/check-field-names.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py
