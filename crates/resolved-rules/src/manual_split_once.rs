@@ -13,7 +13,8 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     let terminal = ast::MethodCallExpr::cast(node.clone())?;
-    let terminal_name = terminal.name_ref()?.text();
+    let terminal_name_token = terminal.name_ref()?;
+    let terminal_name = terminal_name_token.text();
     let split = if terminal_name == "nth"
         && terminal.arg_list()?.args().next()?.syntax().text() == "1"
         && terminal.arg_list()?.args().count() == 1

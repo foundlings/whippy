@@ -26,36 +26,36 @@ pub(crate) fn lower(
         (rhs, lhs)
     };
     let terminal = ast::MethodCallExpr::cast(terminal_expr.syntax().clone())?;
-    let terminal_name = terminal.name_ref()?.text();
-    let (iterator, some) = if terminal_name == iterator_name
-        && terminal.arg_list()?.args().next().is_none()
-    {
-        let some = ast::CallExpr::cast(some_expr.syntax().clone())?;
-        let mut args = some.arg_list()?.args();
-        let literal = args.next()?;
-        if args.next().is_some() || !is_char(&literal) {
-            return None;
-        }
-        (terminal.clone(), Some(some))
-    } else if terminal_name == "unwrap" && terminal.arg_list()?.args().next().is_none() {
-        let iterator = ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone())?;
-        if iterator.name_ref()?.text() != iterator_name
-            || iterator.arg_list()?.args().next().is_some()
-        {
-            return None;
-        }
-        let literal = if is_char(&binary.lhs()?) {
-            binary.lhs()?
+    let terminal_id = terminal.name_ref()?;
+    let terminal_name = terminal_id.text();
+    let (iterator, some) =
+        if terminal_name == iterator_name && terminal.arg_list()?.args().next().is_none() {
+            let some = ast::CallExpr::cast(some_expr.syntax().clone())?;
+            let mut args = some.arg_list()?.args();
+            let literal = args.next()?;
+            if args.next().is_some() || !is_char(&literal) {
+                return None;
+            }
+            (terminal.clone(), Some(some))
+        } else if terminal_name == "unwrap" && terminal.arg_list()?.args().next().is_none() {
+            let iterator = ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone())?;
+            if iterator.name_ref()?.text() != iterator_name
+                || iterator.arg_list()?.args().next().is_some()
+            {
+                return None;
+            }
+            let literal = if is_char(&binary.lhs()?) {
+                binary.lhs()?
+            } else {
+                binary.rhs()?
+            };
+            if !is_char(&literal) {
+                return None;
+            }
+            (iterator, None)
         } else {
-            binary.rhs()?
-        };
-        if !is_char(&literal) {
             return None;
-        }
-        (iterator, None)
-    } else {
-        return None;
-    }
+        };
     let chars = ast::MethodCallExpr::cast(iterator.receiver()?.syntax().clone())?;
     if chars.name_ref()?.text() != "chars" || chars.arg_list()?.args().next().is_some() {
         return None;

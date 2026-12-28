@@ -17,7 +17,9 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     }
     if let Some(parent) = outer.syntax().parent().and_then(ast::MethodCallExpr::cast)
-        && parent.name_ref().is_some_and(|name| name.text() == "replace")
+        && parent
+            .name_ref()
+            .is_some_and(|name| name.text() == "replace")
     {
         return None;
     }
@@ -28,7 +30,11 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         values.next().is_none().then_some((from, to))
     };
     let (outer_from, outer_to) = args(&outer)?;
-    let mut chain = vec![(outer.clone(), outer_from, outer_to.syntax().text().to_string())];
+    let mut chain = vec![(
+        outer.clone(),
+        outer_from,
+        outer_to.syntax().text().to_string(),
+    )];
     let mut receiver = outer.receiver()?;
     loop {
         let Some(inner) = ast::MethodCallExpr::cast(receiver.syntax().clone()) else {
@@ -54,14 +60,15 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
                 break;
             }
             group.clear();
-            group_output = None;
         }
-        if group.iter().any(|(_, prior)| prior.syntax().text() == from.syntax().text()) {
+        if group
+            .iter()
+            .any(|(_, prior)| prior.syntax().text() == from.syntax().text())
+        {
             if group.len() >= 2 {
                 break;
             }
             group.clear();
-            group_output = None;
         }
         group_output = Some(output);
         group.push((call, from));
@@ -70,7 +77,7 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     }
     let first = group.first()?;
-    let mut requirements = Vec::with_capacity(group.len() * 2);
+    let mut requirements = Vec::with_capacity(group.len().saturating_mul(2));
     for (call, from) in &group {
         requirements.push(fact(call, StringFact::StrMethod));
         requirements.push(fact(from, StringFact::Character));
