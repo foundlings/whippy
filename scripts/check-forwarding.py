@@ -136,3 +136,30 @@ observed = Counter((d["line"], d["column"], d["severity"])
 if observed != static:
     raise ValueError({"missed": static - observed, "extra": observed - static})
 print("static fallback closures", observed.total(), "matched, shorter and custom excluded")
+
+borrowed_items = Path("corpus/typed/forwarding_borrowed.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(borrowed_items)
+                 if s.lint == lint)
+items = Counter([(18, 10, "warning"), (29, 12, "error")])
+if driver != items + Counter([(20, 10, "warning")]):
+    raise ValueError(driver)
+# These synthetic programs prove why the custom Deref suggestion is excluded.
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    original = borrowed_items.read_text()
+    direct = original.replace("read(|| label());", "read(label);", 1).replace(
+        "number(|| value());", "number(value);")
+    eager = direct.replace("read(|| nested());", "read(**nested);")
+    for program, count in [(original, 2), (direct, 2), (eager, 1)]:
+        rewritten = Path(directory) / "callback.rs"
+        rewritten.write_text(program)
+        binary = Path(directory) / "callback"
+        subprocess.run(["rustc", "--edition=2024", rewritten, "-o", binary], check=True)
+        output = subprocess.check_output([binary])
+        if output != b"dereferenced\n" * count:
+            raise ValueError((count, output))
+_, report, _ = scan(borrowed_items, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != items:
+    raise ValueError({"missed": items - observed, "extra": observed - items})
+print("borrowed function items", observed.total(), "matched, custom Deref changes evaluation count")
