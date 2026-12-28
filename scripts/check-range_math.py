@@ -86,6 +86,16 @@ fn main() {}
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    guard_source = r'''#![warn(clippy::manual_range_contains, clippy::manual_is_multiple_of)]
+pub const fn inside(value: u16) -> bool { 7 <= value && value < 20 }
+fn main() {
+    let divisors = |n| (1..=n / 2).filter(|i| n % i == 0).sum();
+    let _: u32 = (1..500).filter(|&i| i == divisors(divisors(i)) && i != divisors(i)).sum();
+}
+'''
+    guard_names = ['clippy::manual_range_contains', 'clippy::manual_is_multiple_of']
+    guard_driver = driver(folder, guard_source, guard_names)
+    check(root, guard_source, guard_names, guard_driver)
     text = source()
     expected = driver(folder, text, NAMES)
     observed = locations(expected)
