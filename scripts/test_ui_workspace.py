@@ -9,6 +9,19 @@ from ui_cases import read_cases
 
 
 class Workspace(unittest.TestCase):
+    def test_test_annotations_are_reachable_without_an_explicit_driver_flag(self):
+        with tempfile.TemporaryDirectory(dir="scratch") as directory:
+            root = Path(directory)
+            prepare(root)
+            ui = root / "ui"
+            package = tomllib.loads((ui / "Cargo.toml").read_text())
+            tests = {target["path"] for target in package.get("test", ())}
+            self.assertIn("ignore_without_reason.rs", tests)
+            self.assertIn("should_panic_without_expect.rs", tests)
+            self.assertIn("approx_const.rs", {target["path"] for target in package["bin"]})
+            nested = tomllib.loads((ui / "items_after_test_module/Cargo.toml").read_text())
+            self.assertIn("root_module.rs", {target["path"] for target in nested["test"]})
+
     def test_auxiliary_dependencies_match_declared_sources(self):
         with tempfile.TemporaryDirectory(dir="scratch") as directory:
             root = Path(directory)
@@ -39,7 +52,11 @@ class Workspace(unittest.TestCase):
             external = {key: set(value["dependencies"]) for key, value in manifests.items()
                         if value.get("dependencies")}
             self.assertEqual(external, {
-                "ui": {"non_exhaustive_enum", "option_helpers", "proc_macro_derive", "proc_macros"},
+                "ui": {"non_exhaustive_enum", "option_helpers", "proc_macro_derive", "proc_macros",
+                       "macro_rules", "proc_macro_attr", "proc_macro_suspicious_else_formatting"},
+                "proc_macro_attr": {"quote", "syn"},
+                "crashes": {"proc_macros"},
+                "empty_line_after": {"proc_macro_attr"},
                 "proc_macros": {"quote", "syn"},
                 "disallowed_macros": {"macros", "proc_macros", "serde"},
                 "toml_disallowed_methods": {"futures", "regex"},

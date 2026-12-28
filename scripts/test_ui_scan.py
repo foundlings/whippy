@@ -24,6 +24,24 @@ def report(*diagnostics):
 
 
 class BroadScan(unittest.TestCase):
+    def test_harness_directive_and_written_test_attributes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source, root = Path(temp) / "source", Path(temp) / "scan"
+            (source / "ui").mkdir(parents=True)
+            root.mkdir()
+            examples = {
+                "ui/plain.rs": '// #[test]\nfn main() { let _ = "#[test]"; }',
+                "ui/manual.rs": "//@ compile-flags: --test -D warnings\nfn helper() {}",
+                "ui/nested.rs": "mod tests {\n    #[test]\n    fn example() {}\n}",
+                "ui/flag.rs": "//@compile-flags: --test-threads=2\nfn main() {}",
+            }
+            for name, text in examples.items():
+                (source / name).write_text(text)
+            prepare(source, root, examples)
+            data = tomllib.loads((root / "Cargo.toml").read_text())
+            self.assertEqual({row["path"] for row in data["test"]}, {"ui/manual.rs", "ui/nested.rs"})
+            self.assertEqual({row["path"] for row in data["bin"]}, {"ui/plain.rs", "ui/flag.rs"})
+
     def test_multiplicity_levels_columns_and_unregistered_expectations(self):
         run = attempt([PATH], 1, report(finding(), finding(25), finding(severity="warning"),
                                         finding(), finding(), finding(code="dead_code")))
