@@ -287,6 +287,18 @@ pub(crate) fn written(text: &str) -> Option<Invocation> {
 }
 
 #[cfg(test)]
+pub(crate) fn written_source(text: &str) -> Vec<Invocation> {
+    let parsed = ast::SourceFile::parse(text, Edition::CURRENT);
+    assert!(parsed.errors().is_empty());
+    parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Invocation::lower(&node, Edition::CURRENT))
+        .collect()
+}
+
+#[cfg(test)]
 pub(crate) fn written_in_edition(text: &str, edition: Edition) -> Option<Invocation> {
     let parsed = ast::Expr::parse(text, edition);
     assert!(parsed.errors().is_empty());

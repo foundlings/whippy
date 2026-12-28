@@ -48,6 +48,7 @@ fn formatting_trait_questions_and_impl_checks_keep_their_wire_names()
         "\"display\""
     );
     assert_eq!(serde_json::to_string(&FormattingTrait::Debug)?, "\"debug\"");
+    assert_eq!(serde_json::to_string(&StringFact::DisplayToString)?, "\"display_to_string\"");
     assert_eq!(
         serde_json::to_string(&ImplementationCheck::InherentToString)?,
         "\"inherent_to_string\""

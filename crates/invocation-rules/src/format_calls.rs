@@ -114,7 +114,7 @@ impl Written {
                     }
                     template_at(&operands, 1)
                 },
-                "write" | "writeln" => template_at(&operands, 0),
+                "write" | "writeln" => template_at(&operands, 1),
                 _ => arguments
                     .template()
                     .map(|template| (template, operands.as_slice())),
@@ -138,7 +138,6 @@ impl Written {
                         range,
                         template: &template,
                         expressions: &expressions,
-                        names: &names,
                         prefix: *prefix,
                         start: *start,
                     };
@@ -201,7 +200,6 @@ pub(crate) struct Format<'a> {
     pub(crate) range: TextRange,
     pub(crate) template: &'a Template,
     expressions: &'a [Option<ast::Expr>],
-    names: &'a [Option<String>],
     prefix: TextSize,
     start: TextSize,
 }
@@ -247,32 +245,29 @@ impl Format<'_> {
     }
 
     pub(crate) fn has_inlineable_argument(&self) -> bool {
-        self.template.placeholders.iter().any(|placeholder| {
-            let Value::Argument(index) = &placeholder.value else {
-                return false;
-            };
-            let index = *index;
-            let Some(expression) = self.expression(index) else {
-                return false;
-            };
-            let ast::Expr::PathExpr(path) = expression else {
+        let mut found = false;
+        for (index, usage) in self.template.usage.iter().enumerate() {
+            if *usage == Use::Unused {
+                continue;
+            }
+            let Some(ast::Expr::PathExpr(path)) = self.expression(index) else {
                 return false;
             };
             let Some(path) = path.path() else {
                 return false;
             };
+            if path.qualifier().is_some() {
+                return false;
+            }
             let Some(segment) = path.segment() else {
                 return false;
             };
-            let Some(local) = segment.name_ref() else {
+            if segment.name_ref().is_none() {
                 return false;
-            };
-            let local = local.text().to_string();
-            self.names
-                .get(index)
-                .and_then(Option::as_deref)
-                .is_none_or(|name| name == local)
-        })
+            }
+            found = true;
+        }
+        found
     }
 
     pub(crate) fn formatting_arguments(

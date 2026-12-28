@@ -1,28 +1,26 @@
-use crate::{recursive_format_impl::LINT, written};
+use crate::{recursive_format_impl::LINT, written_source};
 
 #[test]
-fn requires_display_fmt_and_a_standard_self_to_string_call() {
+fn requires_matching_format_trait_and_self_formatting() {
     let count = |text| {
-        written(text)
-            .and_then(|invocation| invocation.written)
-            .map_or(0, |call| {
-                call.checks
-                    .iter()
-                    .filter(|check| check.lint.name == LINT.name)
-                    .count()
-            })
+        written_source(text)
+            .iter()
+            .flat_map(|invocation| invocation.written.iter())
+            .flat_map(|call| &call.checks)
+            .filter(|check| check.lint.name == LINT.name)
+            .count()
     };
     assert_eq!(
         count(
-            "impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { println!(\"{}\", self.to_string()); Ok(()) } }"
+            "struct Item; impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, \"{}\", self.to_string()) } }"
         ),
         1
     );
     assert_eq!(
         count(
-            "impl std::fmt::Debug for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { println!(\"{}\", self.to_string()); Ok(()) } }"
+            "struct Item; impl std::fmt::Debug for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, \"{:?}\", self) } }"
         ),
-        0
+        1
     );
     assert_eq!(
         count("fn fmt(&self) { println!(\"{}\", self.to_string()); }"),

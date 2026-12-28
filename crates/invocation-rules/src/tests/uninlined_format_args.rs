@@ -1,7 +1,7 @@
 use crate::{uninlined_format_args::LINT, written};
 
 #[test]
-fn reports_only_simple_named_arguments() {
+fn reports_only_rewritable_referenced_arguments() {
     let count = |text| {
         written(text)
             .and_then(|invocation| invocation.written)
@@ -13,7 +13,10 @@ fn reports_only_simple_named_arguments() {
             })
     };
     assert_eq!(count("println!(\"{value}\", value = value)"), 1);
-    assert_eq!(count("println!(\"{value}\", value = other)"), 0);
+    assert_eq!(count("println!(\"{value}\", value = other)"), 1);
+    assert_eq!(count("println!(\"{value}\", value = other + 1)"), 0);
     assert_eq!(count("println!(\"{}\", value)"), 1);
     assert_eq!(count("println!(\"{}\", 1)"), 0);
+    assert_eq!(count("println!(\"{value:width$}\", value = value, width = width)"), 1);
+    assert_eq!(count("println!(\"{} {1}\", value, 2)"), 0);
 }

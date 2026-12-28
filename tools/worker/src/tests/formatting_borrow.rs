@@ -1,7 +1,8 @@
 use std::{fs, path::Path};
 
 use whippy_evidence::{
-    Ask, Facts, FormattingTrait, ImplementationCheck, Mode, Query, Response, Span, Unit, Want,
+    Ask, Facts, FormattingTrait, ImplementationCheck, Mode, Query, Response, Span, StringFact,
+    Unit, Want,
 };
 
 fn span(source: &str, text: &str) -> anyhow::Result<Span> {
@@ -24,16 +25,28 @@ impl Displayed { fn to_string(&self) -> String { String::new() } }
 impl std::fmt::Display for Displayed {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "displayed") }
 }
+struct DisplayOnly;
+impl std::fmt::Display for DisplayOnly {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "shown") }
+}
 mod custom { pub trait Display { fn fmt(&self); } }
 struct Custom;
 impl custom::Display for Custom {
     fn fmt(&self) { println!("custom"); }
+}
+struct ManualString;
+impl std::string::ToString for ManualString {
+    fn to_string(&self) -> String { String::new() }
 }
 fn main() {
     let value: i32 = 1;
     let _ = &value;
     let values: [i32; 1] = [1];
     let _ = &values[..];
+    let manual = ManualString;
+    let _ = manual.to_string();
+    let shown = DisplayOnly;
+    let _ = shown.to_string();
 }"#;
     let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch"))?;
     let root = dir.path();
@@ -64,6 +77,8 @@ fn main() {
         source,
         "impl custom::Display for Custom {\n    fn fmt(&self) { println!(\"custom\"); }\n}",
     )?;
+    let manual_call = span(source, "manual.to_string()")?;
+    let displayed_call = span(source, "shown.to_string()")?;
     let asks = [
         Ask {
             span: value,
@@ -98,6 +113,14 @@ fn main() {
             want: Want::TraitImplementation(ImplementationCheck::FormattingTrait(
                 FormattingTrait::Display,
             )),
+        },
+        Ask {
+            span: manual_call,
+            want: Want::StringFact(StringFact::DisplayToString),
+        },
+        Ask {
+            span: displayed_call,
+            want: Want::StringFact(StringFact::DisplayToString),
         },
     ];
     let mut snapshot = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
@@ -151,6 +174,14 @@ fn main() {
             FormattingTrait::Display,
         )),
     };
+    let manual_display_to_string = Ask {
+        span: manual_call,
+        want: Want::StringFact(StringFact::DisplayToString),
+    };
+    let actual_display_to_string = Ask {
+        span: displayed_call,
+        want: Want::StringFact(StringFact::DisplayToString),
+    };
     anyhow::ensure!(facts.holds(value_display.span, value_display.want));
     anyhow::ensure!(facts.holds(value_debug.span, value_debug.want));
     anyhow::ensure!(!facts.holds(slice_debug.span, slice_debug.want));
@@ -159,5 +190,7 @@ fn main() {
     anyhow::ensure!(!facts.holds(displayed_string.span, displayed_string.want));
     anyhow::ensure!(facts.holds(displayed_shadow.span, displayed_shadow.want));
     anyhow::ensure!(!facts.holds(custom_display.span, custom_display.want));
+    anyhow::ensure!(!facts.holds(manual_display_to_string.span, manual_display_to_string.want));
+    anyhow::ensure!(facts.holds(actual_display_to_string.span, actual_display_to_string.want));
     Ok(())
 }

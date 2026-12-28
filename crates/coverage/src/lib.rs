@@ -601,13 +601,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::to_string_in_format_args",
         status: Status::Partial {
-            gap: "Written plain placeholders whose argument calls a method resolved as standard ToString. Display implementation, dereference adjustments, generated arguments and fixes are unchecked",
+            gap: "Written plain Display placeholders whose method resolves to standard ToString and whose receiver implements standard Display. Needed receiver dereference adjustments, generated arguments and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::uninlined_format_args",
         status: Status::Partial {
-            gap: "Simple positional and named arguments whose expressions are bare paths. Numbered argument rewriting, width and precision, mixed captures, MSRV and fixes are unchecked",
+            gap: "Referenced positional and named arguments whose expressions are unqualified paths, including dynamic width and precision arguments. Captured-variable resolution, non-path mixed arguments, edition-dependent behavior, expansion and fixes are unchecked",
         },
     },
     Lint {
@@ -1423,7 +1423,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::print_in_format_impl",
         status: Status::Partial {
-            gap: "Directly written standard print and println macro names within a Debug::fmt or Display::fmt method. Nested macro expansion and nonstandard formatting methods are unchecked",
+            gap: "Directly written standard print, println, eprint and eprintln macro names within a Debug::fmt or Display::fmt method. Nested macro expansion and nonstandard formatting methods are unchecked",
         },
     },
     Lint {
@@ -1507,7 +1507,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::recursive_format_impl",
         status: Status::Partial {
-            gap: "A standard ToString call on self in a plain Display formatting argument. Direct self placeholders, Debug formatting, dereference chains and expansion are unchecked",
+            gap: "Standard ToString calls on self in Display formatting, plus direct self references matching the enclosing Display or Debug implementation, including references and one explicit dereference. Captures, deeper semantic dereference chains, nonstandard outer formatting-trait aliases on ToString calls and expansion are unchecked",
         },
     },
     Lint {

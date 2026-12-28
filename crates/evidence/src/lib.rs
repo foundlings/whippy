@@ -68,6 +68,7 @@ pub enum StringFact {
     ByteLength,
     Extend,
     ToString,
+    DisplayToString,
     FromUtf8,
     RepeatFunction,
     IteratorMethod,

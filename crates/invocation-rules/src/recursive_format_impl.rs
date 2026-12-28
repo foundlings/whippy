@@ -1,5 +1,5 @@
 use ra_ap_syntax::{AstNode, ast, ast::HasArgList, ast::HasName};
-use whippy_evidence::{StringFact, Want};
+use whippy_evidence::{ImplementationCheck, StringFact, Want};
 
 use crate::format_calls::{Check, Format, question};
 
@@ -13,24 +13,48 @@ pub(crate) fn checks<'a>(
     call: &ast::MacroCall,
     format: &'a Format<'_>,
 ) -> impl Iterator<Item = Check> + 'a {
-    let display_impl = call
+    let implementation = call
         .syntax()
         .ancestors()
         .find_map(ast::Fn::cast)
         .filter(|function| function.name().is_some_and(|name| name.text() == "fmt"))
-        .and_then(|function| function.syntax().ancestors().find_map(ast::Impl::cast))
-        .and_then(|implementation| implementation.trait_())
-        .is_some_and(|trait_| {
-            trait_.syntax().text().to_string().rsplit("::").next() == Some("Display")
-        });
-    format.plain_arguments().filter_map(move |expression| {
-        if !display_impl {
+        .and_then(|function| function.syntax().ancestors().find_map(ast::Impl::cast));
+    let implementation_trait = implementation.as_ref().and_then(|implementation| {
+        implementation
+            .trait_()
+            .map(|trait_| trait_.syntax().text().to_string())
+            .and_then(|path| path.rsplit("::").next().map(str::to_owned))
+    });
+    format.formatting_arguments().filter_map(move |(formatting, expression)| {
+        let Some(implementation) = implementation.as_ref() else {
             return None;
+        };
+        let Some(implementation_trait) = implementation_trait.as_deref() else {
+            return None;
+        };
+        let trait_name = match formatting {
+            whippy_evidence::FormattingTrait::Display => "Display",
+            whippy_evidence::FormattingTrait::Debug => "Debug",
+        };
+        if implementation_trait != trait_name {
+            return None;
+        }
+        if is_self(expression.clone()) {
+            return Some(Check {
+                lint: &LINT,
+                message: "using `self` in a formatting implementation will cause infinite recursion",
+                range: format.range,
+                evidence: Some(question(
+                    implementation.syntax().text_range(),
+                    Want::TraitImplementation(ImplementationCheck::FormattingTrait(formatting)),
+                )),
+            });
         }
         let ast::Expr::MethodCallExpr(method) = expression else {
             return None;
         };
-        if method.name_ref()?.text() != "to_string"
+        if formatting != whippy_evidence::FormattingTrait::Display
+            || method.name_ref()?.text() != "to_string"
             || method.arg_list()?.args().next().is_some()
             || method.receiver()?.syntax().text().to_string() != "self"
         {
@@ -39,13 +63,50 @@ pub(crate) fn checks<'a>(
         Some(Check {
             lint: &LINT,
             message: "using `self.to_string` in a Display implementation will cause infinite recursion",
-            range: format.range,
+            range: format.source(method.syntax().text_range())?,
             evidence: Some(question(
                 format.source(method.syntax().text_range())?,
-                Want::StringFact(StringFact::ToString),
+                Want::StringFact(StringFact::DisplayToString),
             )),
         })
     })
+}
+
+fn is_self(mut expression: ast::Expr) -> bool {
+    let mut dereferenced = false;
+    loop {
+        match expression {
+            ast::Expr::ParenExpr(parentheses) => {
+                let Some(inner) = parentheses.expr() else {
+                    return false;
+                };
+                expression = inner;
+            },
+            ast::Expr::RefExpr(reference) => {
+                let Some(inner) = reference.expr() else {
+                    return false;
+                };
+                expression = inner;
+            },
+            ast::Expr::PrefixExpr(prefix)
+                if prefix.op_kind() == Some(ast::UnaryOp::Deref) && !dereferenced =>
+            {
+                let Some(inner) = prefix.expr() else {
+                    return false;
+                };
+                dereferenced = true;
+                expression = inner;
+            },
+            ast::Expr::PathExpr(path) => {
+                return path
+                    .path()
+                    .and_then(|path| path.segment())
+                    .and_then(|segment| segment.name_ref())
+                    .is_some_and(|name| name.text() == "self");
+            },
+            _ => return false,
+        }
+    }
 }
 
 #[cfg(test)]

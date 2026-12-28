@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     expected_names = {site.lint for site, _ in observed}
     require("all seven Clippy positives", set(NAMES), expected_names)
     expected_counts = Counter({
-        "clippy::recursive_format_impl": 2,
+        "clippy::recursive_format_impl": 3,
         "clippy::inherent_to_string_shadow_display": 1,
         "clippy::print_in_format_impl": 4,
         "clippy::inherent_to_string": 1,

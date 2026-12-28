@@ -1,5 +1,5 @@
 //! Standard-library identities needed by written string operations.
-use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, ModuleDef, PathResolution, Semantics, Type};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, Impl, ModuleDef, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span, StringFact};
@@ -61,6 +61,20 @@ fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Resu
                 )
         },
         StringFact::ToString => builtin_trait_method(db, function, "string::ToString"),
+        StringFact::DisplayToString => {
+            if !builtin_trait_method(db, function, "string::ToString") {
+                false
+            } else {
+                let receiver = call.receiver().ok_or(Reason::NoNode)?;
+                let ty = original(sema, &receiver)?;
+                Impl::all_for_type(db, ty).into_iter().any(|implementation| {
+                    implementation.trait_ref(db).is_some_and(|trait_ref| {
+                        builtin_path(db, ModuleDef::Trait(trait_ref.trait_())).as_deref()
+                            == Some("fmt::Display")
+                    })
+                })
+            }
+        },
         StringFact::IteratorMethod => {
             builtin_trait_method(db, function, "iter::traits::iterator::Iterator")
         },
@@ -108,6 +122,7 @@ fn function(sema: &Sema<'_>, call: &ast::CallExpr, fact: StringFact) -> Result<b
         | StringFact::ByteLength
         | StringFact::Extend
         | StringFact::ToString
+        | StringFact::DisplayToString
         | StringFact::IteratorMethod
         | StringFact::RepeatMethod
         | StringFact::OwnedString
@@ -130,6 +145,7 @@ pub fn answer(
         | StringFact::ByteLength
         | StringFact::Extend
         | StringFact::ToString
+        | StringFact::DisplayToString
         | StringFact::IteratorMethod
         | StringFact::RepeatMethod => {
             method(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
@@ -166,6 +182,7 @@ pub fn answer(
                 | StringFact::ByteLength
                 | StringFact::Extend
                 | StringFact::ToString
+                | StringFact::DisplayToString
                 | StringFact::IteratorMethod
                 | StringFact::RepeatMethod
                 | StringFact::FromUtf8
