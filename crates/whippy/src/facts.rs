@@ -123,6 +123,13 @@ pub struct File {
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
+    pub if_let_mutex: Vec<whippy_resolved_rules::if_let_mutex::Site>,
+    pub let_underscore_lock: Vec<whippy_resolved_rules::let_underscore_lock::Site>,
+    pub await_holding_lock: Vec<whippy_resolved_rules::await_holding_lock::Site>,
+    pub await_holding_refcell_ref: Vec<whippy_resolved_rules::await_holding_refcell_ref::Site>,
+    pub arc_with_non_send_sync: Vec<whippy_resolved_rules::arc_with_non_send_sync::Site>,
+    pub readonly_write_lock: Vec<whippy_resolved_rules::readonly_write_lock::Site>,
+    pub mut_mutex_lock: Vec<whippy_resolved_rules::mut_mutex_lock::Site>,
     pub iterator_steps: Vec<whippy_resolved_rules::iterator_steps::Site>,
     pub scopes: Vec<(TextRange, Scope)>,
     pub written_conditions: Vec<(TextRange, whippy_candidate::Candidate)>,
@@ -227,6 +234,13 @@ impl Extract for File {
         let mut single_component_imports =
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
+        let mut if_let_mutex = Vec::new();
+        let mut let_underscore_lock = Vec::new();
+        let mut await_holding_lock = Vec::new();
+        let mut await_holding_refcell_ref = Vec::new();
+        let mut arc_with_non_send_sync = Vec::new();
+        let mut readonly_write_lock = Vec::new();
+        let mut mut_mutex_lock = Vec::new();
         let mut iterator_steps = Vec::new();
         let mut parameters = Vec::new();
         let mut trait_methods = crate::trait_methods::Checks::default();
@@ -268,9 +282,34 @@ impl Extract for File {
                 .inspect(|node| {
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
+                    if ast::IfExpr::can_cast(node.kind())
+                        && let Some(site) = whippy_resolved_rules::if_let_mutex::Site::lower(node, parsed.key.edition)
+                    {
+                        if_let_mutex.push(site);
+                    }
+                    if ast::LetStmt::can_cast(node.kind()) {
+                        if let Some(site) = whippy_resolved_rules::let_underscore_lock::Site::lower(node) {
+                            let_underscore_lock.push(site);
+                        }
+                        if let Some(site) = whippy_resolved_rules::await_holding_lock::Site::lower(node) {
+                            await_holding_lock.push(site);
+                        }
+                        if let Some(site) = whippy_resolved_rules::await_holding_refcell_ref::Site::lower(node) {
+                            await_holding_refcell_ref.push(site);
+                        }
+                    }
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
+                        if let Some(site) = whippy_resolved_rules::arc_with_non_send_sync::Site::lower(node) {
+                            arc_with_non_send_sync.push(site);
+                        }
+                        if let Some(site) = whippy_resolved_rules::readonly_write_lock::Site::lower(node) {
+                            readonly_write_lock.push(site);
+                        }
+                        if let Some(site) = whippy_resolved_rules::mut_mutex_lock::Site::lower(node) {
+                            mut_mutex_lock.push(site);
+                        }
                         needless_nonzero_get.extend(
                             whippy_resolved_rules::needless_nonzero_get::Site::lower(node).filter(|site| whippy_syntax_rules::msrv::supports_at(node, site.minimum())),
                         );
@@ -1029,6 +1068,13 @@ impl Extract for File {
             method_sites,
             attribute_candidates,
             requests,
+            if_let_mutex,
+            let_underscore_lock,
+            await_holding_lock,
+            await_holding_refcell_ref,
+            arc_with_non_send_sync,
+            readonly_write_lock,
+            mut_mutex_lock,
             iterator_steps,
             scopes,
             written_conditions,

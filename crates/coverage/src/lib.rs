@@ -227,6 +227,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::arc_with_non_send_sync",
+        status: Status::Partial {
+            gap: "Direct standard Arc::new calls with resolved concrete RefCell, MutexGuard or RwLock guard argument types. Trait solving is not reproduced; raw pointers, generic values, aliases and custom !Send or !Sync types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
             gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
@@ -260,6 +266,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::async_yields_async",
         status: Status::Partial {
             gap: "Direct async block tails whose expression is proven to implement the standard Future trait. Control-flow returns, async functions, closure bodies and expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_lock",
+        status: Status::Partial {
+            gap: "A directly initialized local whose standard MutexGuard or RwLock guard type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes, parking_lot and complex control flow remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_refcell_ref",
+        status: Status::Partial {
+            gap: "A directly initialized local whose standard Ref or RefMut type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes and complex control flow remain unchecked",
         },
     },
     Lint {
@@ -965,6 +983,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::if_let_mutex",
+        status: Status::Partial {
+            gap: "Direct if-let conditions and branch calls using the same written receiver when worker evidence proves both receivers are the standard Mutex. Edition 2024 is excluded. Equivalent aliases, nested closure flow, and other control-flow shapes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::if_not_else",
         status: Status::Partial {
             gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
@@ -1280,6 +1304,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::let_underscore_future",
         status: Status::Partial {
             gap: "Direct untyped wildcard let statements with an initializer proven to implement Future. Typed discards, nested patterns, macros and unavailable type answers remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::let_underscore_lock",
+        status: Status::Partial {
+            gap: "Direct wildcard let initializers whose worker-proven type contains an exact parking_lot lock_api guard path. Standard locks are handled by rustc's separate lint; unrecognized aliases and custom guard types remain unchecked",
         },
     },
     Lint {
@@ -1901,6 +1931,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::mut_mutex_lock",
+        status: Status::Partial {
+            gap: "Direct standard Mutex::lock calls on an explicit mutable reference with worker-proven Mutex receiver type. Reborrow adjustments, custom Deref, aliases and macro-generated calls remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mut_range_bound",
         status: Status::Partial {
             gap: "Direct assignment operators to a written mutable name used as a for-range endpoint in the same function. Binding identity, nested scope shadowing, mutable borrows, method mutation, destructuring, macro expansion and alternate range forms remain unchecked",
@@ -2456,6 +2492,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::readonly_write_lock",
+        status: Status::Partial {
+            gap: "Direct standard RwLock::write calls bound to a non-underscore local with no written mutable borrow or direct assignment use. MIR consume and mutation analysis, aliases, nested scopes and other indirect mutations remain unchecked",
         },
     },
     Lint {
