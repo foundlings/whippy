@@ -1,0 +1,15 @@
+pub struct Pair { pub left: u8, pub right: u8 }
+pub fn build(left: u8, right: u8) -> Pair {
+    Pair { left, right }
+}
+pub fn combined(ready: bool, enabled: bool) -> String {
+    if ready && enabled { format!("{ready}") } else { String::new() }
+}
+pub fn read(input: Option<u8>) -> u8 { input.unwrap_or(0) }
+pub fn scaled(input: Option<u8>) -> u16 { input.map_or(0, u16::from) }
+pub fn identity(input: &str) -> &str { input }
+pub fn seven(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8) -> [u8; 7] {
+    [a, b, c, d, e, f, g]
+}
+pub fn name() { let _ = std::env::var_os("WHIPPY_TEST"); }
+pub fn checked() {}
