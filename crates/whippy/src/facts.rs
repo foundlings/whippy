@@ -81,6 +81,7 @@ pub struct File {
     pub records: Vec<crate::record::Record>,
     pub unit_patterns: Vec<whippy_syntax_rules::unneeded_struct_pattern::BracedVariant>,
     pub reference_matches: Vec<whippy_syntax_rules::match_ref_pats::ReferenceMatch>,
+    pub snake_bindings: Vec<whippy_syntax_rules::non_snake_case::Binding>,
     pub single_bindings: Vec<whippy_syntax_rules::match_single_binding::SingleBinding>,
     pub destructuring_matches:
         Vec<whippy_syntax_rules::infallible_destructuring_match::Destructuring>,
@@ -191,6 +192,7 @@ impl Extract for File {
         let mut matches = Vec::new();
         let mut unit_patterns = Vec::new();
         let mut reference_matches = Vec::new();
+        let mut snake_bindings = Vec::new();
         let mut single_bindings = Vec::new();
         let mut destructuring_matches = Vec::new();
         let mut boolean_matches = Vec::new();
@@ -555,7 +557,13 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::short_circuit_statement::check(node));
                     candidates.extend(whippy_syntax_rules::while_let_loop::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_closure_call::check(node));
-                    candidates.extend(whippy_syntax_rules::non_snake_case::check(node));
+                    if let Some(site) = whippy_syntax_rules::non_snake_case::lower(node) {
+                        use whippy_syntax_rules::non_snake_case::Site;
+                        match site {
+                            Site::Item(candidate) => candidates.push(candidate),
+                            Site::Pattern(binding) => snake_bindings.push(binding),
+                        }
+                    }
                     candidates.extend(whippy_syntax_rules::non_camel_case_types::check(node));
                     candidates.extend(whippy_syntax_rules::non_upper_case_globals::check(node));
                     candidates.extend(whippy_syntax_rules::non_shorthand_field_patterns::check(node));
@@ -909,6 +917,7 @@ impl Extract for File {
             matches,
             unit_patterns,
             reference_matches,
+            snake_bindings,
             single_bindings,
             destructuring_matches,
             boolean_matches,

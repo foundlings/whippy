@@ -1,9 +1,10 @@
 //! Rust item and binding names conventionally use lowercase snake case.
 use ra_ap_syntax::{
-    AstNode, SyntaxNode,
+    AstNode, SyntaxNode, TextRange,
     ast::{self, HasAttrs, HasName},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -12,8 +13,48 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-fn candidate(node: &SyntaxNode) -> Option<Candidate> {
-    let (name, sort) = if let Some(item) = ast::Fn::cast(node.clone()) {
+pub enum Site {
+    Item(Candidate),
+    Pattern(Binding),
+}
+
+pub struct Binding {
+    pub range: TextRange,
+    pattern: TextRange,
+}
+
+impl Binding {
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: Span {
+                start: self.pattern.start().into(),
+                end: self.pattern.end().into(),
+            },
+            want: Want::IrrefutableBindingPattern,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let ask = self.question();
+        matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "variable should have a snake case name",
+        })
+    }
+}
+
+fn needs_snake_case(name: &ast::Name) -> bool {
+    let spelling = name.text().trim_start_matches("r#");
+    let normalized = spelling.trim_matches('_');
+    !normalized.contains("__") && normalized.chars().any(|c| !c.to_lowercase().eq([c]))
+}
+
+#[must_use]
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    let (name, message) = if let Some(item) = ast::Fn::cast(node.clone()) {
         if item.abi().is_some()
             && item
                 .attrs()
@@ -21,39 +62,35 @@ fn candidate(node: &SyntaxNode) -> Option<Candidate> {
         {
             return None;
         }
-        (item.name()?, "function or method")
+        (
+            item.name()?,
+            "function or method should have a snake case name",
+        )
     } else if let Some(item) = ast::Module::cast(node.clone()) {
-        (item.name()?, "module")
+        (item.name()?, "module should have a snake case name")
     } else if let Some(item) = ast::RecordField::cast(node.clone()) {
-        (item.name()?, "structure field")
+        (
+            item.name()?,
+            "structure field should have a snake case name",
+        )
     } else {
+        // Bare names in patterns can also refer to constants or unit variants.
         let item = ast::IdentPat::cast(node.clone())?;
-        if item.at_token().is_some() || item.name().is_none() {
-            return None;
-        }
-        (item.name()?, "variable")
+        let name = item.name()?;
+        return (item.at_token().is_none() && needs_snake_case(&name)).then(|| {
+            Site::Pattern(Binding {
+                range: name.syntax().text_range(),
+                pattern: node.text_range(),
+            })
+        });
     };
-    let spelling = name.text().trim_start_matches("r#");
-    let normalized = spelling.trim_matches('_');
-    if normalized.contains("__") || normalized.chars().all(|c| c.to_lowercase().eq([c])) {
-        return None;
-    }
-    Some(Candidate {
-        lint: &LINT,
-        range: name.syntax().text_range(),
-        message: match sort {
-            "function or method" => "function or method should have a snake case name",
-            "module" => "module should have a snake case name",
-            "structure field" => "structure field should have a snake case name",
-            "lifetime" => "lifetime should have a snake case name",
-            _ => "variable should have a snake case name",
-        },
+    needs_snake_case(&name).then(|| {
+        Site::Item(Candidate {
+            lint: &LINT,
+            range: name.syntax().text_range(),
+            message,
+        })
     })
-}
-
-#[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
-    candidate(node)
 }
 
 #[cfg(test)]

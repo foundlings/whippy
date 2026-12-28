@@ -561,6 +561,12 @@ impl<'a> Active<'a> {
                     .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
             )
             .chain(
+                file.snake_bindings
+                    .iter()
+                    .filter(|site| self.enabled(site.range, &whippy_syntax_rules::non_snake_case::LINT))
+                    .map(whippy_syntax_rules::non_snake_case::Binding::question),
+            )
+            .chain(
                 file.single_bindings
                     .iter()
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_single_binding::LINT))
