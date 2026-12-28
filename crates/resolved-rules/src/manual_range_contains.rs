@@ -22,6 +22,9 @@ pub struct Site {
 
 impl Site {
     pub fn lower(left: Expr, right: Expr, range: TextRange, conjunction: bool) -> Option<Self> {
+        if !crate::operator_site::msrv_at_least(left.syntax(), (1, 49)) {
+            return None;
+        }
         Some(Self {
             range,
             comparison: Conjunction::lower(left, right, range)?,

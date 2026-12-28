@@ -1,9 +1,10 @@
 use super::*;
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use whippy_evidence::{Answer, Constant, Fact, Facts, Provenance, Type, Want};
 
-fn lowers(expression: &str) -> bool {
+fn lower(expression: &str) -> Option<(Site, String)> {
     let source = format!("fn f(x: i32, y: i32) {{ let _ = {expression}; }}");
-    SourceFile::parse(&source, Edition::Edition2024)
+    let site = SourceFile::parse(&source, Edition::Edition2024)
         .tree()
         .syntax()
         .descendants()
@@ -15,12 +16,32 @@ fn lowers(expression: &str) -> bool {
                 ))
         })
         .and_then(|binary| Some((binary.lhs()?, binary.rhs()?, binary.syntax().text_range())))
-        .is_some_and(|(left, right, range)| Site::lower(left, right, range, true).is_some())
+        .and_then(|(left, right, range)| Site::lower(left, right, range, true))?;
+    Some((site, source))
+}
+
+fn reports(expression: &str) -> bool {
+    let Some((site, source)) = lower(expression) else { return false };
+    let facts = site.asks().into_iter().map(|ask| {
+        let answer = match ask.want {
+            Want::Type => Answer::Type(Type::Integer("i32".to_owned())),
+            Want::DirectConstant => source
+                .get(ask.span.start as usize..ask.span.end as usize)
+                .and_then(|text| text.parse::<i128>().ok())
+                .map_or(Answer::Constant(Constant::Runtime), |value| {
+                    Answer::Constant(Constant::Integer(value))
+                }),
+            _ => Answer::Constant(Constant::Unknown),
+        };
+        Fact { ask, provenance: Provenance::Source, answer }
+    }).collect::<Facts>();
+    site.check(&facts).is_some()
 }
 
 #[test]
 fn requires_ordered_bounds_on_the_same_value() {
-    assert!(lowers("x >= 1 && x < 9"));
-    assert!(!lowers("x >= 9 && x < 1"));
-    assert!(!lowers("x >= 1 && y < 9"));
+    assert!(reports("x >= 1 && x < 9"));
+    assert!(lower("x >= 9 && x < 1").is_some());
+    assert!(!reports("x >= 9 && x < 1"));
+    assert!(lower("x >= 1 && y < 9").is_none());
 }

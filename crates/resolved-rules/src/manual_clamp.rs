@@ -25,6 +25,9 @@ pub struct Site {
 
 impl Site {
     pub fn lower(branch: &ast::IfExpr) -> Option<Self> {
+        if !crate::operator_site::msrv_at_least(branch.syntax(), (1, 66)) {
+            return None;
+        }
         let (CmpOp::Ord { ordering, .. }, left, right) = comparison(branch.condition()?)? else {
             return None;
         };

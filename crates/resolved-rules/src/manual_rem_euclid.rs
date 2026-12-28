@@ -6,7 +6,7 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
 
-use crate::operator_site::location;
+use crate::operator_site::{in_const_function, location, msrv_at_least};
 use crate::operator_value::{literal_integer, strip};
 
 pub static LINT: Lint<'static> = Lint {
@@ -23,6 +23,11 @@ pub struct Site {
 
 impl Site {
     pub fn lower(binary: &ast::BinExpr) -> Option<Self> {
+        if !msrv_at_least(binary.syntax(), (1, 38))
+            || (in_const_function(binary.syntax()) && !msrv_at_least(binary.syntax(), (1, 52)))
+        {
+            return None;
+        }
         if binary.op_kind()? != BinaryOp::ArithOp(ArithOp::Rem) {
             return None;
         }
@@ -89,15 +94,31 @@ impl Site {
 }
 
 fn has_declared_integer(expr: &Expr) -> bool {
+    let Some(name) = (match expr {
+        Expr::PathExpr(path) => path.path()?.segment()?.name_ref()?.text().to_string(),
+        _ => return false,
+    }) else {
+        return false;
+    };
     let node = expr.syntax();
-    if let Some(local) = node.ancestors().find_map(ast::LetStmt::cast) {
-        return local
-            .ty()
-            .is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)));
+    for block in node.ancestors().filter_map(ast::BlockExpr::cast) {
+        if let Some(statements) = block.stmt_list()
+            && statements.statements().any(|statement| {
+                let ast::Stmt::LetStmt(local) = statement else { return false };
+                local.pat().is_some_and(|pattern| pattern.syntax().text().to_string() == name)
+                    && local.ty().is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)))
+            })
+        {
+            return true;
+        }
     }
-    node.ancestors()
-        .find_map(ast::Param::cast)
-        .is_some_and(|parameter| parameter.ty().is_some())
+    let Some(function) = node.ancestors().find_map(ast::Fn::cast) else { return false };
+    function.param_list().is_some_and(|parameters| {
+        parameters.params().any(|parameter| {
+            parameter.pat().is_some_and(|pattern| pattern.syntax().text().to_string() == name)
+                && parameter.ty().is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)))
+        })
+    })
 }
 
 #[cfg(test)]

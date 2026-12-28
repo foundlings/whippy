@@ -6,7 +6,7 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
 
-use crate::operator_site::location;
+use crate::operator_site::{in_const_function, location, msrv_at_least};
 use crate::operator_value::{literal_integer, strip};
 
 pub static LINT: Lint<'static> = Lint {
@@ -23,6 +23,9 @@ pub struct Site {
 
 impl Site {
     pub fn lower(binary: &ast::BinExpr) -> Option<Self> {
+        if !msrv_at_least(binary.syntax(), (1, 87)) || in_const_function(binary.syntax()) {
+            return None;
+        }
         let op = match binary.op_kind()? {
             BinaryOp::CmpOp(op) => op,
             _ => return None,
@@ -51,6 +54,9 @@ impl Site {
         }
         let value = strip(rem.lhs()?)?;
         let divisor = strip(rem.rhs()?)?;
+        if !certain_closure_operand(&value) {
+            return None;
+        }
         if literal_integer(divisor.clone()).is_some_and(|(n, _)| n == 0) {
             return None;
         }
@@ -69,9 +75,10 @@ impl Site {
     }
 
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let integer = |range| match facts.type_of(crate::ask(range, Want::Type).span)? {
-            Type::Integer(name) => Some(name),
-            _ => None,
+        let integer = |range| {
+            let mut ty = facts.type_of(crate::ask(range, Want::Type).span)?;
+            while let Type::Reference(inner) = ty { ty = inner.as_ref(); }
+            match ty { Type::Integer(name) => Some(name), _ => None }
         };
         let ty = integer(self.value)?;
         if !ty.starts_with('u') || integer(self.divisor)? != ty {
@@ -83,6 +90,23 @@ impl Site {
             message: "manual implementation of `.is_multiple_of()`",
         })
     }
+}
+
+fn certain_closure_operand(expr: &Expr) -> bool {
+    let Some(closure) = expr.syntax().ancestors().find_map(ast::ClosureExpr::cast) else {
+        return true;
+    };
+    let Expr::PathExpr(path) = expr else { return true };
+    let Some(name) = path.path().and_then(|path| path.segment()).and_then(|segment| segment.name_ref()) else {
+        return false;
+    };
+    let Some(parameters) = closure.param_list() else { return true };
+    let Some(parameter) = parameters.params().find(|parameter| {
+        parameter.pat().is_some_and(|pattern| pattern.syntax().text().to_string() == name.text())
+    }) else {
+        return true;
+    };
+    parameter.ty().is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)))
 }
 
 #[cfg(test)]

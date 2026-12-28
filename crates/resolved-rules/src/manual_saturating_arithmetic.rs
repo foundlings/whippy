@@ -54,7 +54,9 @@ impl Site {
         let amount = operation.arg_list()?.args().next()?;
         let spelling = fallback.syntax().text().to_string();
         if matches!(method.as_str(), "checked_add" | "checked_mul")
-            && literal_integer(fallback.clone()).is_some_and(|(value, _)| value == 0)
+            && (literal_integer(fallback.clone()).is_some_and(|(value, _)| value == 0)
+                || (spelling.starts_with('u')
+                    && (spelling.ends_with("::MIN") || spelling.ends_with("::min_value()"))))
         {
             return None;
         }

@@ -19,6 +19,7 @@ pub struct Site {
     pub range: TextRange,
     dividend: TextRange,
     divisor: TextRange,
+    integer_roundings_feature: bool,
 }
 
 impl Site {
@@ -74,6 +75,10 @@ impl Site {
             range: location(binary.syntax()),
             dividend: base.syntax().text_range(),
             divisor: divisor.syntax().text_range(),
+            integer_roundings_feature: crate::operator_site::crate_has_feature(
+                binary.syntax(),
+                "int_roundings",
+            ),
         })
     }
 
@@ -88,6 +93,11 @@ impl Site {
         let dividend = facts.type_of(crate::ask(self.dividend, Want::Type).span)?;
         let divisor = facts.type_of(crate::ask(self.divisor, Want::Type).span)?;
         if dividend != divisor || !matches!(dividend, Type::Integer(_)) {
+            return None;
+        }
+        if matches!(dividend, Type::Integer(name) if name.starts_with('i'))
+            && !self.integer_roundings_feature
+        {
             return None;
         }
         Some(Candidate {

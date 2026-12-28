@@ -1,7 +1,7 @@
 //! Shared lowering and evidence requests for written primitive operators.
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
-    ast::{self, ArithOp, BinaryOp, CmpOp, Expr, LogicOp, Ordering},
+    ast::{self, ArithOp, BinaryOp, CmpOp, Expr, HasAttrs, LogicOp, Ordering},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
@@ -251,6 +251,37 @@ pub(crate) fn reverse(op: CmpOp) -> CmpOp {
             strict,
         },
     }
+}
+
+pub(crate) fn msrv_at_least(node: &SyntaxNode, minimum: (u16, u16)) -> bool {
+    let Some(function) = node.ancestors().find_map(ast::Fn::cast) else {
+        return true;
+    };
+    let requested = function.attrs().find_map(|attribute| {
+        let text = attribute.syntax().text().to_string();
+        let value = text.split_once("clippy::msrv")?.1.split_once('=')?.1;
+        let quoted = value.trim().strip_prefix('"')?.split('"').next()?;
+        let (major, minor) = quoted.split_once('.')?;
+        Some((major.parse::<u16>().ok()?, minor.parse::<u16>().ok()?))
+    });
+    requested.is_none_or(|version| version >= minimum)
+}
+
+pub(crate) fn crate_has_feature(node: &SyntaxNode, feature: &str) -> bool {
+    node.ancestors()
+        .find_map(ast::SourceFile::cast)
+        .is_some_and(|source| {
+            source.attrs().any(|attribute| {
+                let text = attribute.syntax().text().to_string();
+                text.contains("feature") && text.contains(feature)
+            })
+        })
+}
+
+pub(crate) fn in_const_function(node: &SyntaxNode) -> bool {
+    node.ancestors()
+        .find_map(ast::Fn::cast)
+        .is_some_and(|function| function.const_token().is_some())
 }
 
 /// Match a single named place without dereferencing, indexing or calling.
