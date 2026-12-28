@@ -23,7 +23,7 @@ impl Site {
         if count.syntax().text().to_string() != "0" || !has_call(initializer.syntax()) {
             return None;
         }
-        Some(Self { range: node.text_range() })
+        Some(Self { range: report_range(node) })
     }
 
     #[must_use]
@@ -43,6 +43,35 @@ fn has_call(node: &SyntaxNode) -> bool {
             || ast::MacroExpr::can_cast(child.kind())
             || ast::TryExpr::can_cast(child.kind())
     })
+}
+
+fn report_range(node: &SyntaxNode) -> TextRange {
+    let repeated = node.text_range();
+    for parent in node.ancestors().skip(1) {
+        if let Some(statement) = ast::LetStmt::cast(parent.clone())
+            && statement
+                .initializer()
+                .is_some_and(|initializer| initializer.syntax().text_range().contains_range(repeated))
+        {
+            return parent.text_range();
+        }
+        if let Some(assignment) = ast::BinExpr::cast(parent.clone())
+            && matches!(assignment.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
+            && assignment
+                .rhs()
+                .is_some_and(|right| right.syntax().text_range().contains_range(repeated))
+        {
+            return parent.text_range();
+        }
+        if let Some(statement) = ast::ExprStmt::cast(parent.clone())
+            && statement
+                .expr()
+                .is_some_and(|expression| expression.syntax().text_range().contains_range(repeated))
+        {
+            return statement.expr().map_or(repeated, |expression| expression.syntax().text_range());
+        }
+    }
+    repeated
 }
 
 #[cfg(test)]

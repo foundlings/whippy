@@ -18,6 +18,6 @@ fn reports_zero_repeat_calls_and_keeps_quiet_expressions() {
         sites
             .first()
             .map(|site| tree.syntax().text().slice(site.range).to_string()),
-        Some("[make(); 0]".to_owned())
+        Some("let _ = [make(); 0];".to_owned())
     );
 }

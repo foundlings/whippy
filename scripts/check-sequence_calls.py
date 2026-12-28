@@ -17,23 +17,41 @@ SOURCE = r'''#![allow(dead_code)]
 #![warn(clippy::chunks_exact_to_as_chunks, clippy::range_zip_with_len,
 clippy::manual_slice_size_calculation, clippy::zero_repeat_side_effects,
 clippy::same_item_push, clippy::manual_repeat_n, clippy::default_instead_of_iter_empty)]
+#[clippy::msrv = "1.88"]
 fn chunks(bytes: &[u8]) { let _ = bytes.chunks_exact(2); }
-fn zipped<T>(slice: &[T]) { for _ in slice.iter().zip(0..slice.len()) {} }
+fn zipped(slice: Vec<u8>) { for _ in slice.iter().zip(0..slice.len()) {} }
 fn size(slice: &[u8]) -> usize { slice.len() * std::mem::size_of::<u8>() }
 fn repeat() { let _ = [side_effect(); 0]; }
 fn side_effect() -> u8 { 1 }
 fn pushes() { let mut v = Vec::new(); for _ in 0..3 { v.push(7); } }
+#[clippy::msrv = "1.82"]
 fn repeated() -> Vec<u8> { std::iter::repeat(1).take(3).collect() }
 fn empty() -> std::iter::Empty<u8> { std::iter::Empty::default() }
 fn quiet<T>(slice: &[T]) { let _ = slice.len(); }
 #[allow(clippy::chunks_exact_to_as_chunks)]
 fn suppressed_chunks(slice: &[u8]) { let _ = slice.chunks_exact(2); }
+#[clippy::msrv = "1.82"]
 #[deny(clippy::manual_repeat_n)]
 fn escalated_repeat() { let _ = std::iter::repeat(1).take(3); }
 fn main() {}
 '''
 CLEAN = r'''#![allow(dead_code)]
-fn quiet<T>(slice: &[T]) { let _ = slice.len(); }
+struct CustomRepeat;
+impl CustomRepeat { fn take(self, _: usize) {} }
+struct Empty;
+impl Default for Empty { fn default() -> Self { Self } }
+fn quiet(slice: &[u8], other: Vec<u8>, count: usize) {
+    let _ = slice.chunks_exact(count);
+    let _ = slice.iter().zip(0..other.len());
+    let _ = slice.len() + std::mem::size_of::<u16>();
+    let _ = [side_effect(); 1];
+    let mut values = Vec::new();
+    for _ in 0..3 { values.push(1); values.push(2); }
+    CustomRepeat.take(3);
+    let _ = Vec::<u8>::default();
+    let _ = Empty::default();
+}
+fn side_effect() -> u8 { 1 }
 fn main() {}
 '''
 
