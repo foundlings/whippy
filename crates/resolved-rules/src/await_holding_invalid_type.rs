@@ -34,8 +34,8 @@ impl Site {
             .any(|other| other.text() == name_text && other.syntax().text_range().start() != name.start());
         let dropped = body.syntax().descendants().filter_map(ast::CallExpr::cast)
             .any(|call| call.syntax().text_range().start() < await_node.syntax().text_range().start()
-                && call.syntax().text().to_string().starts_with("drop(")
-                && call.syntax().text().to_string().contains(&name_text));
+                && call.syntax().text().to_string().split_whitespace().collect::<String>()
+                    == format!("drop({name_text})"));
         if !later_use || shadowed || dropped { return None; }
         Some(Self { initializer: initializer.syntax().text_range(), name })
     }
