@@ -528,6 +528,7 @@ impl Extract for File {
                         }) {
                             candidates.extend(whippy_syntax_rules::invisible_characters::check(&token));
                             candidates.extend(whippy_syntax_rules::non_ascii_literal::check(&token));
+                            candidates.extend(whippy_syntax_rules::unicode_not_nfc::check(&token));
                         }
                     }
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {

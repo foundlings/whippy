@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+unicode-normalization = { version = "=0.1.26", default-features = false }
 whippy-evidence = { path = "../evidence" }
 ra_ap_syntax = "=0.0.373"
 whippy-levels = { path = "../levels" }

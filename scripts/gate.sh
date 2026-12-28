@@ -66,6 +66,7 @@ nice -n 15 python3 scripts/check-ranges.py
 nice -n 15 python3 scripts/check-returns.py
 nice -n 15 python3 scripts/check-signatures.py
 nice -n 15 python3 scripts/check-strings.py
+nice -n 15 python3 scripts/check-nfc.py
 nice -n 15 python3 scripts/check-types.py
 nice -n 15 python3 scripts/check-unwraps.py
 nice -n 15 python3 scripts/check-visibility.py

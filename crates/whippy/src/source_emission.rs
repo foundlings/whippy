@@ -466,6 +466,15 @@ fn emit<'a>(
     diagnostics: &mut Vec<Diagnostic>,
     emitted: &mut std::collections::HashMap<FindingKey<'a>, whippy_targets::Mode>,
 ) {
+    // Clippy gives non_ascii_literal precedence for both written and formatted literals.
+    if candidate.lint.name == whippy_syntax_rules::unicode_not_nfc::LINT.name
+        && item.enabled(
+            candidate.range,
+            &whippy_syntax_rules::non_ascii_literal::LINT,
+        )
+    {
+        return;
+    }
     let file = &item.source.facts;
     let visit = item.visit;
     use whippy_levels::Level;

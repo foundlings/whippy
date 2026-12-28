@@ -275,6 +275,7 @@ pub mod literal_spelling;
 pub mod needless_raw_string_hashes;
 pub mod needless_raw_strings;
 pub mod non_ascii_literal;
+pub mod unicode_not_nfc;
 pub mod octal_escapes;
 
 pub mod module_inception;

@@ -1847,6 +1847,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unicode_not_nfc",
+        status: Status::Partial {
+            gap: "Written strings, characters and supported standard formatting literals when non_ascii_literal is allowed. Other macro origins and suggested replacements are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_filter_map",
         status: Status::Partial {
             gap: "Written Iterator::filter_map closures with standard Some, None, boolean then_some and simple branches or returns. Non-Copy filtering, generated callbacks and fixes are unchecked",

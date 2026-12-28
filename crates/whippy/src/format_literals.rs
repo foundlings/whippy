@@ -78,6 +78,8 @@ impl FormatLiterals {
     fn literal(&mut self, token: &SyntaxToken) {
         self.candidates.extend(invisible_characters::check(token));
         self.candidates.extend(non_ascii_literal::check(token));
+        self.candidates
+            .extend(whippy_syntax_rules::unicode_not_nfc::check(token));
         self.candidates.extend(needless_raw_strings::check(token));
         self.hashes.extend(needless_raw_string_hashes::check(token));
     }
