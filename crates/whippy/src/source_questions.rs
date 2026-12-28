@@ -651,6 +651,43 @@ impl<'a> Active<'a> {
             .chain(file.calls.iter().copied().filter(|_| every))
             .collect();
         questions.extend(
+            file.redundant_allocations
+                .iter()
+                .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::redundant_allocation::LINT))
+                .flat_map(whippy_resolved_rules::redundant_allocation::Site::questions),
+        );
+        questions.extend(
+            file.interior_const_declarations
+                .iter()
+                .filter(|declaration| {
+                    every
+                        || self.enabled(declaration.range, &whippy_resolved_rules::declare_interior_mutable_const::LINT)
+                        || file.interior_const_borrows.iter().any(|borrow| {
+                            borrow.names_constant(&declaration.name)
+                                && self.enabled(borrow.range, &whippy_resolved_rules::borrow_interior_mutable_const::LINT)
+                        })
+                })
+                .flat_map(whippy_resolved_rules::declare_interior_mutable_const::Site::questions),
+        );
+        questions.extend(
+            file.large_result_errors
+                .iter()
+                .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::result_large_err::LINT))
+                .flat_map(whippy_resolved_rules::result_large_err::Site::questions),
+        );
+        questions.extend(
+            file.unit_result_errors
+                .iter()
+                .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::result_unit_err::LINT))
+                .flat_map(whippy_resolved_rules::result_unit_err::Site::questions),
+        );
+        questions.extend(
+            file.mutable_key_types
+                .iter()
+                .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::mutable_key_type::LINT))
+                .flat_map(whippy_resolved_rules::mutable_key_type::Site::questions),
+        );
+        questions.extend(
             file.complexity
                 .constants
                 .iter()

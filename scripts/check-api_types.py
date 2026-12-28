@@ -36,6 +36,7 @@ fn implied() -> impl Child + Parent { struct Both; impl Parent for Both {} impl 
 fn distinct() -> impl Parent { struct Only; impl Parent for Only {} Only }
 fn large_error() -> Result<(), [u8; 256]> { Ok(()) }
 fn small_error() -> Result<(), u8> { Ok(()) }
+fn unknown_error<T>() -> Result<(), T> { loop {} }
 fn mutable_key() { let _map = HashMap::<Cell<u8>, u8>::new(); }
 fn stable_key() { let _: HashMap<u8, Cell<u8>> = HashMap::new(); }
 fn unit_error() -> Result<u8, ()> { Ok(0) }
@@ -51,13 +52,16 @@ mod custom_result {
     struct Result<T, E>(T, E);
     fn quiet() -> Result<u8, ()> { Result(0, ()) }
 }
+mod custom_box {
+    struct Box<T>(T);
+    fn quiet(_: Box<Box<u8>>) {}
+}
 fn main() {}
 '''
 
 LEVEL_SOURCE = r'''#![allow(dead_code)]
 use std::cell::Cell;
 use std::collections::HashMap;
-const QUIET_CELL: Cell<u8> = Cell::new(0);
 #[allow(clippy::declare_interior_mutable_const)] const ALLOWED_CELL: Cell<u8> = Cell::new(0);
 #[deny(clippy::declare_interior_mutable_const)] const DENIED_CELL: Cell<u8> = Cell::new(0);
 #[allow(clippy::borrow_interior_mutable_const)] fn quiet_borrow() { let _ = &ALLOWED_CELL; }

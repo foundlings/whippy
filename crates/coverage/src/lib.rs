@@ -77,6 +77,38 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::borrow_interior_mutable_const",
+        status: Status::Partial { gap: "Direct borrows of same-file constants with a directly written, resolved standard Cell, RefCell or atomic type. Field projections, generic and custom interior-mutability types, aliases and macro expansion are unchecked" },
+    },
+    Lint {
+        name: "clippy::declare_interior_mutable_const",
+        status: Status::Partial { gap: "Directly written const item types resolved to standard Cell, RefCell or atomic types. Interior mutability hidden by user-defined fields, aliases and macro expansion is unchecked" },
+    },
+    Lint {
+        name: "clippy::extra_unused_type_parameters",
+        status: Status::Partial { gap: "Type parameters absent from written names in direct function signatures and bodies. Exported API policy, precise semantic uses, closures, macro expansion and impl method scope are not fully modeled" },
+    },
+    Lint {
+        name: "clippy::implied_bounds_in_impls",
+        status: Status::Partial { gap: "Direct supertrait pairs declared in the same file and repeated in an impl Trait bound list. Resolved external traits, generic arguments, associated type constraints and where clauses are unchecked" },
+    },
+    Lint {
+        name: "clippy::mutable_key_type",
+        status: Status::Partial { gap: "Direct standard map or set types whose written key contains a resolved standard Cell, RefCell or atomic type. Interior mutability hidden in custom types, raw pointer distinctions beyond direct syntax and macro expansion are unchecked" },
+    },
+    Lint {
+        name: "clippy::redundant_allocation",
+        status: Status::Partial { gap: "Nested directly written standard Box, Rc or Arc wrappers in signatures and fields. Borrowed pointer parameters, cross-wrapper and unsized payload cases, aliases and macro expansion are unchecked" },
+    },
+    Lint {
+        name: "clippy::result_large_err",
+        status: Status::Partial { gap: "Concrete standard Result error types in direct function return signatures at the default 128-byte host layout threshold. Configured thresholds, closures, generic layouts and macro output are unchecked" },
+    },
+    Lint {
+        name: "clippy::result_unit_err",
+        status: Status::Partial { gap: "Direct standard Result return signatures with a written unit error type. Type aliases, closures, no_std MSRV behavior and macro output are unchecked" },
+    },
+    Lint {
         name: "clippy::absurd_extreme_comparisons",
         status: Status::Partial {
             gap: "Written primitive integer and Boolean ordering with known extrema, including associated constants. Legacy minimum and maximum function calls are excluded. General constant expressions, unconventional constant names, target-dependent widths, casts, macros and fixes are incomplete",
