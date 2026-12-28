@@ -16,6 +16,12 @@ pub struct Lint {
 }
 
 pub const REGISTRY: &[Lint] = &[
+    Lint { name: "clippy::crate_in_macro_def", status: Status::Partial { gap: "Written exported macro_rules definitions with a common crate:: token spelling. Full token-tree hygiene, alternate macro forms and exact token spans remain unchecked" } },
+    Lint { name: "clippy::manual_c_str_literals", status: Status::Partial { gap: "Written cooked string and byte-string literals ending in \0 or \x00 when followed by as_ptr in edition 2021 or later and at an MSRV supporting C string literals. CStr constructor forms and macro expansions remain unchecked" } },
+    Lint { name: "clippy::nonstandard_macro_braces", status: Status::Partial { gap: "Written calls to selected standard macros using a nonconventional delimiter. Custom configured macro names and calls written inside macro definitions remain unchecked" } },
+    Lint { name: "clippy::macro_metavars_in_unsafe", status: Status::Partial { gap: "Written exported macro_rules definitions with a direct written invocation of a single-arm macro and metavariable tokens inside a written unsafe block. Multi-arm dispatch, expansion provenance, some cross-invocation reuse and compiler hygiene remain unchecked" } },
+    Lint { name: "clippy::pointers_in_nomem_asm_block", status: Status::Partial { gap: "Written asm register inputs with nomem are checked using worker-resolved pointer, reference or function-pointer types. Macro-expanded and non-register operand forms remain unchecked" } },
+    Lint { name: "clippy::strlen_on_c_strings", status: Status::Partial { gap: "Written direct strlen calls with one as_ptr argument are reported only when the worker resolves the actual libc function and standard CStr or CString receiver type. Macro expansions and other argument forms remain unchecked" } },
     Lint {
         name: "dead_code",
         status: Status::Partial {

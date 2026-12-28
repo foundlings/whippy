@@ -1,4 +1,8 @@
 pub mod zero_ptr;
+pub mod crate_in_macro_def;
+pub mod manual_c_str_literals;
+pub mod nonstandard_macro_braces;
+pub mod macro_metavars_in_unsafe;
 mod constant_context;
 pub mod unsafe_code;
 pub mod as_conversions;

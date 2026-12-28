@@ -1286,6 +1286,13 @@ fn resolved_candidates(
     candidates.extend(item.vector_candidates(facts));
     candidates.extend(item.memory_candidates(facts));
     candidates.extend(
+        file.strlen_on_c_strings
+            .iter()
+            .copied()
+            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::strlen_on_c_strings::LINT))
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.pointers
             .iter()
             .copied()

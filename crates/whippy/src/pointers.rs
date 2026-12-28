@@ -15,6 +15,9 @@ use whippy_syntax_rules::{msrv, zero_ptr};
 
 pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>, syntax: &mut Vec<Candidate>) {
     let kind = node.kind();
+    if ast::AsmExpr::can_cast(kind) {
+        sites.extend(whippy_resolved_rules::pointers_in_nomem_asm_block::lower(node));
+    }
     if ast::BinExpr::can_cast(kind) {
         sites.extend(cmp_null::lower(node));
         sites.extend(ptr_eq::lower(node));

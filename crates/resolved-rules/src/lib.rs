@@ -40,6 +40,8 @@ pub mod zst_offset;
 pub mod ptr_offset_with_cast;
 pub mod ptr_eq;
 pub mod pointer_site;
+pub mod pointers_in_nomem_asm_block;
+pub mod strlen_on_c_strings;
 pub mod cmp_null;
 pub mod cast_enum_truncation;
 pub mod cast_abs_to_unsigned;

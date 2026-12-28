@@ -24,6 +24,10 @@ pub fn answer(
         (PointerCheck::PointerEquality, ast::Expr::BinExpr(binary)) => {
             pointer_equality(sema, &binary)?
         },
+        (PointerCheck::AnyPointerOperand, expression) => {
+            let ty = sema.type_of_expr(&expression).ok_or(Reason::UnknownType)?.original;
+            ty.is_raw_ptr() || ty.is_reference() || ty.is_fn()
+        },
         (PointerCheck::OffsetCast, ast::Expr::MethodCallExpr(call)) => offset_cast(sema, &call)?,
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
             zero_sized(sema, &call)?
@@ -631,6 +635,7 @@ fn transmute(
         PointerCheck::EagerTransmute => eager_parent && integer && non_zero,
         PointerCheck::NullComparison
         | PointerCheck::PointerEquality
+        | PointerCheck::AnyPointerOperand
         | PointerCheck::OffsetCast
         | PointerCheck::ZeroSizedOffset
         | PointerCheck::RawSliceCast

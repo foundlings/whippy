@@ -132,6 +132,8 @@ pub enum Want {
     Type,
     /// The type of an expression after autoref, autoderef and coercions.
     Receiver,
+    /// Whether a call is the standard libc strlen operation on a C string.
+    CStringLength,
     /// What a call or an import resolves to.
     Definition,
     FileIo(FileIo),
@@ -400,6 +402,7 @@ pub enum FileIo {
 pub enum PointerCheck {
     NullComparison,
     PointerEquality,
+    AnyPointerOperand,
     OffsetCast,
     ZeroSizedOffset,
     RawSliceCast,

@@ -45,6 +45,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     provenance: Provenance::Source,
                     answer: match ask.want {
                         Want::Constant => Answer::Constant(if first { left } else { right }),
+                        Want::CStringLength => Answer::Holds(false),
                         Want::Type
                         | Want::Receiver
                         | Want::Definition
