@@ -99,3 +99,21 @@ observed = Counter((row["line"], row["column"], row["severity"])
 if observed != driver:
     raise ValueError({"missed": driver - observed, "extra": observed - driver})
 print("independent numeric constructor fields", observed.total(), "matched")
+
+vectors = Path("corpus/typed/numeric_vectors.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(vectors)
+                 if s.lint == lint)
+independent = Counter([(4, 23, "warning"), (4, 26, "warning"), (4, 29, "warning"),
+                       (8, 28, "error"), (8, 43, "error")])
+# An explicit sibling suffix, later type constraint or different macro
+# prevents us from proving independent standard vector fallback.
+excluded = Counter((line, column, "warning") for line, column in
+                   [(14, 23), (17, 23), (17, 26), (26, 23), (26, 26)])
+if driver != independent + excluded:
+    raise ValueError(driver)
+_, report, _ = scan(vectors, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != independent:
+    raise ValueError({"missed": independent - observed, "extra": observed - independent})
+print("numeric vector elements", observed.total(), "matched,", excluded.total(), "excluded")
