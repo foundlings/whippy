@@ -115,7 +115,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::bad_bit_mask",
         status: Status::Partial {
-            gap: "Impossible comparisons with fixed-width unsigned masks and nonnegative signed equality. Pointer widths, signed ordering, nested truncation, expanded code and suggestions remain unchecked",
+            gap: "Impossible comparisons with fixed-width unsigned masks and nonnegative signed equality. Shifts use the fixed width of the left operand. Pointer widths, signed ordering, values beyond i128, expanded code and suggestions remain unchecked",
         },
     },
     Lint {
@@ -331,13 +331,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::empty_line_after_outer_attr",
         status: Status::Partial {
-            gap: "Written item attributes separated from their item by blank lines outside comments. Conditional attribute expansion and edits are unchecked",
+            gap: "Written item attributes separated from their item by blank lines outside comments. Consumed derives are excluded. Conditional attribute expansion and edits are unchecked",
         },
     },
     Lint {
         name: "clippy::empty_loop",
         status: Status::Partial {
-            gap: "Direct empty loop expressions including labels and bodies containing only comments or semicolons. Generated loops, configuration-dependent emptiness and fixes are unchecked",
+            gap: "Direct empty loop expressions including labels and bodies containing only comments or semicolons. Written panic handlers are excluded. Generated loops, configuration-dependent emptiness and fixes are unchecked",
         },
     },
     Lint {
@@ -487,7 +487,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::let_and_return",
         status: Status::Partial {
-            gap: "Direct untyped local bindings returned immediately from a written block. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
+            gap: "Direct untyped local bindings returned immediately from a written block without intervening comments. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
         },
     },
     Lint {
@@ -811,7 +811,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::possible_missing_comma",
         status: Status::Partial {
-            gap: "Direct array list elements split across lines by subtraction or multiplication at the element indentation or less. Expanded arrays and edits are unchecked",
+            gap: "Direct array list elements split across lines by subtraction, multiplication or logical conjunction at the element indentation or less. Expanded arrays and edits are unchecked",
         },
     },
     Lint {
@@ -925,7 +925,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
-            gap: "Written references in free constants and statics through reference, array, slice and tuple types. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
+            gap: "Explicit static lifetimes on references to paths, arrays, slices and tuples in free constants and statics, including nested references. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
         },
     },
     Lint {
@@ -937,7 +937,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::repr_packed_without_abi",
         status: Status::Partial {
-            gap: "Written packed or packed(N) on structs and unions without explicit C or Rust. Conditional representations and fixes are unchecked",
+            gap: "Written packed or packed(N) on structs and unions without explicit C or Rust. Local and enclosing written Rust versions below 1.74 are excluded. Manifest versions, conditional representations and fixes are unchecked",
         },
     },
     Lint {
@@ -979,7 +979,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::single_component_path_imports",
         status: Status::Partial {
-            gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",
+            gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Earlier declarative macro definitions in the same scope suppress their own re-exports. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",
         },
     },
     Lint {

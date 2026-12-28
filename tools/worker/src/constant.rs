@@ -23,19 +23,85 @@ fn operation(expr: &ast::BinExpr) -> Option<ArithOp> {
     }
 }
 
-fn evaluate(op: ArithOp, a: i128, b: i128) -> Option<i128> {
+// Rust truncates a left shift to the operand's width before evaluating
+// enclosing expressions. A signed right shift must preserve its sign.
+fn shift<T: TryFrom<i128> + TryInto<i128>>(
+    value: i128,
+    count: i128,
+    checked: fn(T, u32) -> Option<T>,
+) -> Constant {
+    let (Ok(value), Ok(count)) = (T::try_from(value), u32::try_from(count)) else {
+        return Constant::Unknown;
+    };
+    let Some(result) = checked(value, count) else {
+        return Constant::Unknown;
+    };
+    match result.try_into() {
+        Ok(integer) => Constant::Integer(integer),
+        Err(_outside_signed_range) => Constant::Unknown,
+    }
+}
+
+#[derive(Clone, Copy)]
+enum IntegerBytes {
+    Signed(u64),
+    Unsigned(u64),
+}
+
+fn shift_type(
+    sema: &Semantics<'_, RootDatabase>,
+    lhs: &Expr,
+) -> Result<Option<IntegerBytes>, Reason> {
+    let ty = sema.type_of_expr(lhs).ok_or(Reason::UnknownType)?.original;
+    let Some(primitive) = ty.as_builtin() else {
+        return Ok(None);
+    };
+    // Ask for the target layout, including for inferred array indices.
+    let bytes = ty
+        .layout(sema.db)
+        .map_err(|_error| Reason::UnknownLayout)?
+        .size();
+    if primitive.is_int() {
+        Ok(Some(IntegerBytes::Signed(bytes)))
+    } else if primitive.is_uint() {
+        Ok(Some(IntegerBytes::Unsigned(bytes)))
+    } else {
+        Ok(None)
+    }
+}
+
+fn evaluate(op: ArithOp, a: i128, b: i128, operand: Option<IntegerBytes>) -> Constant {
+    use IntegerBytes::{Signed, Unsigned};
+    macro_rules! fixed_width {
+        ($checked:ident) => {
+            match operand {
+                Some(Signed(1)) => shift(a, b, i8::$checked),
+                Some(Signed(2)) => shift(a, b, i16::$checked),
+                Some(Signed(4)) => shift(a, b, i32::$checked),
+                Some(Signed(8)) => shift(a, b, i64::$checked),
+                Some(Signed(16)) => shift(a, b, i128::$checked),
+                Some(Unsigned(1)) => shift(a, b, u8::$checked),
+                Some(Unsigned(2)) => shift(a, b, u16::$checked),
+                Some(Unsigned(4)) => shift(a, b, u32::$checked),
+                Some(Unsigned(8)) => shift(a, b, u64::$checked),
+                Some(Unsigned(16)) => shift(a, b, u128::$checked),
+                Some(Signed(_) | Unsigned(_)) | None => Constant::Unknown,
+            }
+        };
+    }
     match op {
         ArithOp::Add => a.checked_add(b),
         ArithOp::Sub => a.checked_sub(b),
         ArithOp::Mul => a.checked_mul(b),
         ArithOp::Div => a.checked_div(b),
         ArithOp::Rem => a.checked_rem(b),
-        ArithOp::Shl => u32::try_from(b).ok().and_then(|shift| a.checked_shl(shift)),
-        ArithOp::Shr => u32::try_from(b).ok().and_then(|shift| a.checked_shr(shift)),
+        ArithOp::Shl => return fixed_width!(checked_shl),
+        ArithOp::Shr => return fixed_width!(checked_shr),
         ArithOp::BitXor => Some(a ^ b),
         ArithOp::BitOr => Some(a | b),
         ArithOp::BitAnd => Some(a & b),
     }
+    .map_or(Constant::Unknown, Constant::Integer)
 }
 
 /// The initializer of a plain `let name = init;` binding. Parameters, mutable,
@@ -151,7 +217,12 @@ fn value(
             value(sema, &rhs, next, reading)?,
         ) {
             (Integer(a), Integer(b)) => {
-                return Ok(evaluate(op, a, b).map_or(Unknown, Integer));
+                let operand = if matches!(op, ArithOp::Shl | ArithOp::Shr) {
+                    shift_type(sema, &lhs)?
+                } else {
+                    None
+                };
+                return Ok(evaluate(op, a, b, operand));
             },
             (Runtime, Integer(_) | Runtime) | (Integer(_), Runtime)
                 if matches!(

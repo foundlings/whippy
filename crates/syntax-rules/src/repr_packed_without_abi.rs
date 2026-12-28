@@ -41,7 +41,7 @@ pub fn check(owner: &SyntaxNode) -> Option<Candidate> {
             }
         }
     }
-    if !packed {
+    if !packed || !crate::msrv::supports_at(owner, (1, 74)) {
         return None;
     }
     Some(Candidate {

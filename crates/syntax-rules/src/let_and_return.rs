@@ -28,6 +28,12 @@ pub fn check(node: &SyntaxNode, edition_2024: bool) -> Option<Candidate> {
     if statement.ty().is_some()
         || statement.let_else().is_some()
         || statement.attrs().next().is_some()
+        || statement
+            .syntax()
+            .siblings_with_tokens(ra_ap_syntax::Direction::Next)
+            .skip(1)
+            .take_while(|part| part.as_token().is_some())
+            .any(|part| part.kind() != SyntaxKind::WHITESPACE)
     {
         return None;
     }
