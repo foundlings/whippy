@@ -15,7 +15,7 @@ pub struct File {
     pub template_casts: bool,
     pub template_fields: bool,
     pub derives: Vec<TextRange>,
-    pub test_scopes: Vec<TextRange>,
+    test_scopes: Vec<TextRange>,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
@@ -51,6 +51,7 @@ pub struct File {
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
     lines: LineIndex,
@@ -98,6 +99,7 @@ impl Extract for File {
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
         let mut candidates = Vec::new();
+        let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut test_scopes: Vec<TextRange> = Vec::new();
         let mut scopes = Vec::new();
@@ -213,8 +215,30 @@ impl Extract for File {
             let Some(owner) = attr.syntax().parent() else {
                 continue;
             };
-            if attr.simple_name().as_deref() == Some("derive") {
-                derives.push(attr.syntax().text_range());
+            use whippy_syntax_rules::{
+                allow_attributes, allow_attributes_without_reason, deprecated_semver,
+                ignore_without_reason, inline_always, inline_fn_without_body,
+                should_panic_without_expect,
+            };
+            match attr.simple_name().as_deref() {
+                Some("allow") => {
+                    attribute_candidates.extend(allow_attributes::check(&attr));
+                    attribute_candidates.extend(allow_attributes_without_reason::check(&attr));
+                },
+                Some("expect") => {
+                    attribute_candidates.extend(allow_attributes_without_reason::check(&attr));
+                },
+                Some("ignore") => attribute_candidates.extend(ignore_without_reason::check(&attr)),
+                Some("should_panic") => {
+                    attribute_candidates.extend(should_panic_without_expect::check(&attr));
+                },
+                Some("inline") => {
+                    attribute_candidates.extend(inline_always::check(&attr));
+                    attribute_candidates.extend(inline_fn_without_body::check(&attr));
+                },
+                Some("deprecated") => attribute_candidates.extend(deprecated_semver::check(&attr)),
+                Some("derive") => derives.push(attr.syntax().text_range()),
+                Some(_) | None => {},
             }
             let range = owner.text_range();
             // Source order lets us retain only disjoint outer test scopes.
@@ -226,6 +250,9 @@ impl Extract for File {
                 continue;
             }
             last = Some(range);
+            attribute_candidates.extend(
+                whippy_syntax_rules::repr_packed_without_abi::check(&owner),
+            );
             scopes.push((
                 range,
                 Scope::lower(owner.children().filter_map(ast::Attr::cast)),
@@ -273,6 +300,7 @@ impl Extract for File {
             signatures,
             parameters,
             candidates,
+            attribute_candidates,
             requests,
             scopes,
             lines: LineIndex::new(parsed.text),
@@ -280,6 +308,15 @@ impl Extract for File {
     }
 }
 impl File {
+    pub(crate) fn in_test_scope(&self, range: TextRange) -> bool {
+        let index = self
+            .test_scopes
+            .partition_point(|scope| scope.end() <= range.start());
+        self.test_scopes
+            .get(index)
+            .is_some_and(|scope| scope.contains_range(range))
+    }
+
     pub fn position(&self, offset: TextSize) -> Option<Position> {
         let pos = self
             .lines

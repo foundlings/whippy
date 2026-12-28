@@ -1,4 +1,4 @@
-//! Function-local version overrides. Package and workspace versions are external.
+//! Written version overrides. Package and workspace versions are external.
 use ra_ap_syntax::{
     AstNode, AstToken,
     ast::{self, HasAttrs},
@@ -11,13 +11,25 @@ pub(crate) enum Msrv {
 }
 
 pub(crate) fn local(function: &ast::Fn) -> Option<Msrv> {
-    let mut versions = function
-        .attrs()
-        .filter_map(|attr| attr.meta())
-        .filter(|meta| {
-            meta.path()
-                .is_some_and(|path| spelling(path.syntax(), &["clippy", "::", "msrv"]))
-        });
+    explicit(function.attrs())
+}
+
+pub(crate) fn supports_expect(attr: &ast::Attr) -> bool {
+    for owner in attr.syntax().ancestors().skip(1) {
+        match explicit(owner.children().filter_map(ast::Attr::cast)) {
+            Some(Msrv::Unspecified) => {},
+            Some(Msrv::Explicit(major, minor)) => return (major, minor) >= (1, 81),
+            None => return false,
+        }
+    }
+    true
+}
+
+fn explicit(attrs: impl Iterator<Item = ast::Attr>) -> Option<Msrv> {
+    let mut versions = attrs.filter_map(|attr| attr.meta()).filter(|meta| {
+        meta.path()
+            .is_some_and(|path| spelling(path.syntax(), &["clippy", "::", "msrv"]))
+    });
     let Some(first) = versions.next() else {
         return Some(Msrv::Unspecified);
     };

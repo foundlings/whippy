@@ -146,7 +146,10 @@ pub(crate) fn append<'a>(
                 item.profile.argument_anchor(),
             )
         }));
-        for candidate in file.candidates.iter().chain(&semantic) {
+        let attributes = file.attribute_candidates.iter().filter(|candidate| {
+            item.visit.target.mode == whippy_targets::Mode::Test || !file.in_test_scope(candidate.range)
+        });
+        for candidate in file.candidates.iter().chain(&semantic).chain(attributes) {
             if item.includes(candidate.range) {
                 emit(
                     root,
@@ -552,13 +555,7 @@ fn resolved_candidates(
         if invoked == whippy_invocation_rules::Target::Test
             && settings.allow_panic_in_tests
             && matches!(item.source.origin, whippy_modules::Origin::Root)
-            && !file
-                .test_scopes
-                .get(
-                    file.test_scopes
-                        .partition_point(|scope| scope.end() <= range.start()),
-                )
-                .is_some_and(|scope| scope.contains_range(range))
+            && !file.in_test_scope(range)
         {
             whippy_invocation_rules::Target::Harness
         } else {

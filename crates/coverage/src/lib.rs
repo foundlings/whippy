@@ -71,6 +71,54 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::allow_attributes",
+        status: Status::Partial {
+            gap: "Explicit outer allow lists with written local MSRV overrides. Cargo and Clippy configuration MSRV, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::allow_attributes_without_reason",
+        status: Status::Partial {
+            gap: "Explicit allow and expect lists with literal reasons and written local MSRV overrides. Cargo and Clippy configuration MSRV, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ignore_without_reason",
+        status: Status::Partial {
+            gap: "Bare written ignore annotations in active source. Generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::should_panic_without_expect",
+        status: Status::Partial {
+            gap: "Bare written should_panic annotations in active source. Generated attributes, malformed expected values and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inline_always",
+        status: Status::Partial {
+            gap: "Written inline(always) on functions and trait methods. Trivial body exclusions use syntax. Expanded bodies, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inline_fn_without_body",
+        status: Status::Partial {
+            gap: "Written inline attributes on bodyless trait methods. Generated methods, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::repr_packed_without_abi",
+        status: Status::Partial {
+            gap: "Written packed or packed(N) on structs and unions without explicit C or Rust. Conditional representations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::deprecated_semver",
+        status: Status::Partial {
+            gap: "Written deprecated since strings, including raw literals. Escaped strings, generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
             gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
