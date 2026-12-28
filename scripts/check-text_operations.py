@@ -47,6 +47,13 @@ fn custom() { let _ = custom::Text.replace("x", "x"); }
 fn suppressed(text: &str) { if text.starts_with("prefix") { let _ = &text[6..]; } }
 #[deny(clippy::no_effect_replace)]
 fn escalated(text: &str) { let _ = text.replace("x", "x"); }
+#[clippy::msrv = "1.86"]
+mod before {
+    pub const fn old(c: char) -> bool { c.to_digit(8).is_some() }
+    pub fn runtime(c: char) -> bool { c.to_digit(8).is_some() }
+}
+#[clippy::msrv = "1.87"]
+const fn boundary(c: char) -> bool { c.to_digit(8).is_some() }
 fn main() {}
 '''
 CLEAN = r'''#![allow(dead_code)]
@@ -61,7 +68,7 @@ fn quiet(text: &str, digit: char, n: usize) {
     let _ = text.replace("x", "y");
     for (index, _) in text.char_indices() { let _ = index; }
 }
-mod custom { pub struct Text; impl Text { pub fn replace(&self, _: &str, _: &str) -> String { String::new() } } }
+mod custom { pub struct Text; impl Text { pub fn replace(&self, _: &str, _: &str) -> usize { 2 } } }
 fn custom() { let _ = custom::Text.replace("x", "x"); }
 fn main() {}
 '''
@@ -70,8 +77,20 @@ fn main() {}
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory))
-        original_driver = driver(root, SOURCE, NAMES)
-        clean_driver = driver(root, CLEAN, NAMES)
+        original_driver = driver(root.parent, SOURCE, NAMES)
+        clean_driver = driver(root.parent, CLEAN, NAMES)
+        # The pinned driver checks the result type, including custom methods
+        # returning a String. A same-named method returning usize is quiet.
+        line = next(i for i, text in enumerate(SOURCE.splitlines(), 1) if text.startswith("fn custom()"))
+        custom = [site for site in locations(original_driver).elements()
+                  if site.line == line and site.lint == "clippy::no_effect_replace"]
+        require("custom String result", [(23, "warning")],
+                [(site.column, site.level) for site in custom])
+        digit_calls = Counter(SOURCE.splitlines()[site.line - 1].strip().split("(")[0]
+                              for site in locations(original_driver).elements()
+                              if site.lint == "clippy::to_digit_is_some" and site.line > line)
+        require("const is_digit boundary and old runtime", Counter(["pub fn runtime", "const fn boundary"]),
+                digit_calls)
         observed = {site.lint for site in locations(original_driver)}
         require("nonempty original indexed driver", NAMES, observed)
         suppressed_line = SOURCE.splitlines().index('fn suppressed(text: &str) { if text.starts_with("prefix") { let _ = &text[6..]; } }') + 1
