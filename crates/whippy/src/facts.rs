@@ -553,6 +553,12 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::diverging_sub_expression::check(node));
                     candidates.extend(whippy_syntax_rules::short_circuit_statement::check(node));
                     candidates.extend(whippy_syntax_rules::while_let_loop::check(node));
+                    candidates.extend(whippy_syntax_rules::main_recursion::check(node));
+                    candidates.extend(whippy_syntax_rules::unconditional_recursion::check(node));
+                    candidates.extend(whippy_syntax_rules::only_used_in_recursion::check(node));
+                    candidates.extend(whippy_syntax_rules::mut_range_bound::check(node));
+                    candidates.extend(whippy_syntax_rules::missing_spin_loop::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_while_let_some::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_closure_call::check(node));
                     candidates.extend(whippy_syntax_rules::non_snake_case::check(node));
                     candidates.extend(whippy_syntax_rules::non_camel_case_types::check(node));

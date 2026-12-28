@@ -197,6 +197,42 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::main_recursion",
+        status: Status::Partial {
+            gap: "Direct zero-argument main calls in a directly written main body when the source does not declare no_std. Resolution of a shadowing main, macro-generated calls, alternate entry-point attributes and other executable entry shapes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unconditional_recursion",
+        status: Status::Partial {
+            gap: "Direct self-comparison expressions in written eq and ne methods inside PartialEq impl blocks. Trait identity, resolved operand types, default/from/to_string recursion, conditional-return analysis, macros and generated impls remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::only_used_in_recursion",
+        status: Status::Partial {
+            gap: "Simple named parameters appearing once as unchanged arguments to direct same-name calls. Function identity, parameter-to-argument dependency propagation, shadowing, method recursion, side effects, closures, macros and generated code remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mut_range_bound",
+        status: Status::Partial {
+            gap: "Direct assignment operators to a written mutable name used as a for-range endpoint in the same function. Binding identity, nested scope shadowing, mutable borrows, method mutation, destructuring, macro expansion and alternate range forms remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_spin_loop",
+        status: Status::Partial {
+            gap: "Empty while bodies around load or compare-exchange calls when a fully qualified standard AtomicBool or AtomicUsize type is written in the function. Type aliases, other atomics, imported paths, expression normalization, custom shadowing and no_std core selection remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_while_let_some",
+        status: Status::Partial {
+            gap: "A direct Vec-typed binding in a while !name.is_empty() loop whose first statement binds name.pop().unwrap() or expect(). Vec identity, VecDeque, arbitrary pop expressions, argument use, equivalent conditions, shadowing, macro expansion and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::allow_attributes",
         status: Status::Partial {
             gap: "Explicit outer allow lists with written local MSRV overrides. Cargo and Clippy configuration MSRV, generated attributes and fixes are unchecked",

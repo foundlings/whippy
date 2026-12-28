@@ -20,7 +20,7 @@ SOURCE = '''#![allow(dead_code, unused_variables, unused_mut, unused_assignments
 fn main() { main(); }
 struct Recursive;
 impl PartialEq for Recursive {
-    fn eq(&self, other: &Self) -> bool { self == other }
+    fn eq(&self, other: &Self) -> bool { std::ptr::addr_eq(other, other); self == other }
 }
 fn descend(depth: usize, carried: usize) -> usize {
     if depth == 0 { 0 } else { descend(depth - 1, carried) }
@@ -64,20 +64,22 @@ fn pop(values: &mut Vec<u8>) {
 '''
 
 
-def expected(source):
+def expected(source, level="warning"):
     cases = (
-        ("clippy::main_recursion", "main();", "warning"),
-        ("clippy::unconditional_recursion", "fn eq", "warning"),
-        ("clippy::only_used_in_recursion", "carried: usize", "warning"),
-        ("clippy::mut_range_bound", "end += 1", "warning"),
-        ("clippy::missing_spin_loop", "while !flag.load", "warning"),
-        ("clippy::manual_while_let_some", "let item = values.pop().unwrap();", "warning"),
+        ("clippy::main_recursion", "main();", level),
+        ("clippy::unconditional_recursion", "fn eq", level),
+        ("clippy::only_used_in_recursion", "carried: usize", level),
+        ("clippy::mut_range_bound", "end += 1", level),
+        ("clippy::missing_spin_loop", "while !flag.load", level),
+        ("clippy::manual_while_let_some", "let item = values.pop().unwrap();", level),
     )
     result = Counter()
     for lint, anchor, level in cases:
         offset = source.index(anchor)
         if lint == "clippy::missing_spin_loop":
             offset = source.index("{}", offset)
+        if lint == "clippy::unconditional_recursion":
+            offset = source.index("eq", offset)
         if lint == "clippy::manual_while_let_some":
             offset = source.index("let item", offset)
         line = source.count("\n", 0, offset) + 1
@@ -94,11 +96,21 @@ def main():
         require("pinned original positives", expected(SOURCE), locations(oracle))
         clean_oracle = driver(root, CLEAN, NAMES)
         require("plausible clean negatives", Counter(), locations(clean_oracle))
+        suppressed = SOURCE.replace("#![warn(", "#![allow(", 1)
+        suppressed_oracle = driver(root, suppressed, NAMES)
+        require("allow suppression", Counter(), locations(suppressed_oracle))
+        denied = SOURCE.replace("#![warn(", "#![deny(", 1)
+        denied_oracle = driver(root, denied, NAMES)
+        require("deny escalation", expected(denied, "error"), locations(denied_oracle))
         original = check(root, SOURCE, NAMES, oracle)
         changed = check(root, CLEAN, NAMES, clean_oracle)
+        check(root, suppressed, NAMES, suppressed_oracle)
+        denied_report = check(root, denied, NAMES, denied_oracle)
         edits(root, (SOURCE, original), (CLEAN, changed))
         original_clippy = check(root, SOURCE, NAMES, oracle, clippy=True)
         changed_clippy = check(root, CLEAN, NAMES, clean_oracle, clippy=True)
+        check(root, suppressed, NAMES, suppressed_oracle, clippy=True)
+        denied_clippy = check(root, denied, NAMES, denied_oracle, clippy=True)
         edits(root, (SOURCE, original_clippy), (CLEAN, changed_clippy), clippy=True)
         print("six original positives and clean negatives match in both profiles and served reversals")
 
