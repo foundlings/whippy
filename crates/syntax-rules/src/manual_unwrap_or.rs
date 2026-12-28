@@ -2,7 +2,7 @@
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_evidence::{Answer, Ask, Facts, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -16,11 +16,16 @@ pub struct Site {
     some: Ask,
     none: Ask,
     default_fallback: bool,
+    before_adjustment: Ask,
+    after_adjustment: Ask,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if crate::constant_context::contains(node) {
+            return None;
+        }
         let matching = ast::MatchExpr::cast(node.clone())?;
         let (first, second) = support::two_arms(&matching)?;
         let first_pattern = first.pat()?;
@@ -52,17 +57,26 @@ impl Site {
             some,
             none: support::variant(&none_pattern, StandardVariant::OptionNone),
             default_fallback,
+            before_adjustment: crate::pattern_sites::ask(&matching, Want::Type),
+            after_adjustment: crate::pattern_sites::ask(&matching, Want::Receiver),
         })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [self.some, self.none].into_iter()
+        [
+            self.some,
+            self.none,
+            self.before_adjustment,
+            self.after_adjustment,
+        ]
+        .into_iter()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts, default_lint_enabled: bool) -> Option<Candidate> {
         if (self.default_fallback && default_lint_enabled)
-            || !self.questions().all(|ask| holds(facts, ask))
+            || ![self.some, self.none].into_iter().all(|ask| holds(facts, ask))
+            || !same_adjusted_type(facts, self.before_adjustment, self.after_adjustment)
         {
             return None;
         }
@@ -72,6 +86,13 @@ impl Site {
             message: "this pattern reimplements `Option::unwrap_or`",
         })
     }
+}
+
+fn same_adjusted_type(facts: &Facts, before: Ask, after: Ask) -> bool {
+    matches!(
+        (facts.answer(before.span, before.want), facts.answer(after.span, after.want)),
+        (Some(Answer::Type(before)), Some(Answer::Type(after))) if before == after
+    )
 }
 
 #[cfg(test)]

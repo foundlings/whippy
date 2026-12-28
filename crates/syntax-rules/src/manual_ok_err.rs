@@ -23,6 +23,9 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let matching = ast::MatchExpr::cast(node.clone())?;
+        if crate::constant_context::contains(matching.syntax()) {
+            return None;
+        }
         let (first, second) = support::two_arms(&matching)?;
         let first_pattern = first.pat()?;
         let second_pattern = second.pat()?;

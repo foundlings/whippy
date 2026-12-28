@@ -2,7 +2,7 @@
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant, Want};
+use whippy_evidence::{Answer, Ask, Facts, Origin, StandardVariant, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -21,6 +21,9 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if crate::constant_context::contains(node) {
+            return None;
+        }
         let matching = ast::MatchExpr::cast(node.clone())?;
         let (first, second) = support::two_arms(&matching)?;
         let first_pattern = first.pat()?;
@@ -63,7 +66,9 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !self.questions().all(|ask| holds(facts, ask)) {
+        if ![self.some, self.none].into_iter().all(|ask| holds(facts, ask))
+            || self.default.is_some_and(|ask| !default_type(facts, ask))
+        {
             return None;
         }
         Some(Candidate {
@@ -83,8 +88,24 @@ fn default_fallback(expression: &ast::Expr) -> Option<Ask> {
     };
     let name_token = callee.path()?.segment()?.name_ref()?;
     let name = name_token.text();
-    matches!(name, "default" | "new")
-        .then(|| crate::pattern_sites::ask(expression, Want::StandardDefaultFallback))
+    let qualifier = callee.path()?.qualifier()?.syntax().text().to_string();
+    matches!(
+        (name, qualifier.as_str()),
+        ("default", "Vec" | "String" | "std::vec::Vec" | "std::string::String")
+            | ("new", "Vec" | "String" | "std::vec::Vec" | "std::string::String")
+    )
+        .then(|| crate::pattern_sites::ask(expression, Want::Type))
+}
+
+fn default_type(facts: &Facts, ask: Ask) -> bool {
+    matches!(
+        facts.answer(ask.span, ask.want),
+        Some(Answer::Type(Type::Adt {
+            origin: Origin::Builtin,
+            path,
+            ..
+        })) if matches!(path.as_str(), "vec::Vec" | "string::String")
+    )
 }
 
 #[cfg(test)]

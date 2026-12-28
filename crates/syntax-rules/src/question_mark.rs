@@ -2,21 +2,35 @@
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardItem};
+use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, Type, Want};
 
 pub use crate::manual_let_else::QUESTION_MARK as LINT;
 
 pub struct Site {
     pub range: TextRange,
     checks: Vec<Ask>,
+    input_type: Option<Ask>,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if crate::constant_context::contains(node)
+            || !crate::msrv::supports_at(node, (1, 13))
+            || inside_try_block(node)
+        {
+            return None;
+        }
         if let Some(local) = ast::LetStmt::cast(node.clone())
             && let Some(else_branch) = local.let_else()
         {
+            if else_branch
+                .syntax()
+                .descendants_with_tokens()
+                .any(|element| element.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+            {
+                return None;
+            }
             let pattern = local.pat()?;
             let Some((_, option_pattern)) = support::unwrapped_binding(&pattern, "Some") else {
                 return None;
@@ -24,9 +38,11 @@ impl Site {
             let block = else_branch.block_expr()?;
             let returned = return_value(ast::Expr::BlockExpr(block))?;
             let none = support::unit_variant_ask(&returned, "None")?;
+            let initializer = local.initializer()?;
             return Some(Self {
                 range: crate::pattern_sites::local_range(&local)?,
                 checks: vec![option_pattern, none],
+                input_type: Some(crate::pattern_sites::ask(&initializer, Want::Type)),
             });
         }
         let branch = ast::IfExpr::cast(node.clone())?;
@@ -45,16 +61,31 @@ impl Site {
         Some(Self {
             range: branch.syntax().text_range(),
             checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
+            input_type: None,
         })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.checks.iter().copied()
+        self.checks
+            .iter()
+            .copied()
+            .chain(self.input_type)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !self.questions().all(|ask| holds(facts, ask)) {
+        if !self.checks.iter().copied().all(|ask| holds(facts, ask))
+            || self.input_type.is_some_and(|ask| {
+                !matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Type(Type::Adt {
+                        origin: Origin::Builtin,
+                        path,
+                        ..
+                    })) if path == "option::Option"
+                )
+            })
+        {
             return None;
         }
         Some(Candidate {
@@ -63,6 +94,18 @@ impl Site {
             message: "this can be simplified with the `?` operator",
         })
     }
+}
+
+fn inside_try_block(node: &SyntaxNode) -> bool {
+    node.ancestors().any(|ancestor| {
+        ancestor.first_token().is_some_and(|token| token.text() == "try")
+            && ancestor
+                .text()
+                .to_string()
+                .trim_start()
+                .strip_prefix("try")
+                .is_some_and(|rest| rest.trim_start().starts_with('{'))
+    })
 }
 
 fn return_value(expression: ast::Expr) -> Option<ast::Expr> {

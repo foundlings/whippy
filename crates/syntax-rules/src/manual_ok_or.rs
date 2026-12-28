@@ -61,8 +61,13 @@ impl Site {
             },
             _ => return None,
         };
+        let receiver = call.receiver()?;
+        let range = TextRange::new(
+            receiver.syntax().text_range().start(),
+            call.syntax().text_range().end(),
+        );
         Some(Self {
-            range: call.syntax().text_range(),
+            range,
             method: support::item(&call, StandardItem::OptionMapOr),
             ok,
             err,

@@ -17,7 +17,8 @@ pub struct Site {
     none_pattern: Ask,
     some_result: Ask,
     none_result: Ask,
-    unchanged: Ask,
+    before_adjustment: Ask,
+    after_adjustment: Ask,
     unit_result: Ask,
 }
 
@@ -25,9 +26,7 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let matching = ast::MatchExpr::cast(node.clone())?;
-        if matching.syntax().ancestors().any(|ancestor| {
-            ast::Fn::cast(ancestor).is_some_and(|function| function.const_token().is_some())
-        }) {
+        if crate::constant_context::contains(matching.syntax()) {
             return None;
         }
         let (first, second) = support::two_arms(&matching)?;
@@ -62,7 +61,8 @@ impl Site {
             none_pattern: support::variant(&none_pattern, StandardVariant::OptionNone),
             some_result: support::constructor_ask(&some_body, "Some")?,
             none_result: support::unit_variant_ask(&none_body, "None")?,
-            unchanged: crate::pattern_sites::ask(&matching, Want::UnadjustedExpression),
+            before_adjustment: crate::pattern_sites::ask(&matching, Want::Type),
+            after_adjustment: crate::pattern_sites::ask(&matching, Want::Receiver),
             unit_result: crate::pattern_sites::ask(&mapped, Want::Unit),
         })
     }
@@ -73,7 +73,8 @@ impl Site {
             self.none_pattern,
             self.some_result,
             self.none_result,
-            self.unchanged,
+            self.before_adjustment,
+            self.after_adjustment,
             self.unit_result,
         ]
         .into_iter()
@@ -89,7 +90,7 @@ impl Site {
         ]
         .into_iter()
         .all(|ask| holds(facts, ask))
-            || facts.answer(self.unchanged.span, self.unchanged.want) != Some(&Answer::Holds(true))
+            || !same_adjusted_type(facts, self.before_adjustment, self.after_adjustment)
             || facts.answer(self.unit_result.span, self.unit_result.want)
                 != Some(&Answer::Holds(false))
         {
@@ -101,6 +102,13 @@ impl Site {
             message: "manual implementation of `Option::map`",
         })
     }
+}
+
+fn same_adjusted_type(facts: &Facts, before: Ask, after: Ask) -> bool {
+    matches!(
+        (facts.answer(before.span, before.want), facts.answer(after.span, after.want)),
+        (Some(Answer::Type(before)), Some(Answer::Type(after))) if before == after
+    )
 }
 
 fn simple_some_pattern(pattern: &ast::Pat) -> bool {
