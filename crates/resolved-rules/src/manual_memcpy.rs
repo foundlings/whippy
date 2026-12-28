@@ -53,6 +53,11 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let rhs = ast::IndexExpr::cast(assignment.rhs()?.syntax().clone())?;
     let (left_base, left_index) = index_parts(&lhs)?;
     let (right_base, right_index) = index_parts(&rhs)?;
+    if local_shadow_is_vec_deque(&loop_expr, &left_base)
+        || local_shadow_is_vec_deque(&loop_expr, &right_base)
+    {
+        return None;
+    }
     let copies = left_index == pattern
         && right_index == pattern
         && left_base != right_base
@@ -77,6 +82,55 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         range: loop_expr.syntax().text_range(),
         message: "it looks like you're manually copying between slices",
     })
+}
+
+fn local_shadow_is_vec_deque(loop_expr: &ast::ForExpr, name: &str) -> bool {
+    let Some(block) = loop_expr
+        .syntax()
+        .ancestors()
+        .find_map(ast::BlockExpr::cast)
+    else {
+        return false;
+    };
+    let loop_start = loop_expr.syntax().text_range().start();
+    let mut latest = None;
+    for statement in block.statements() {
+        if statement.syntax().text_range().start() >= loop_start {
+            break;
+        }
+        let ast::Stmt::LetStmt(local) = statement else {
+            continue;
+        };
+        let Some(pattern) = local.pat() else {
+            continue;
+        };
+        let Some(binding) = ast::IdentPat::cast(pattern.syntax().clone()) else {
+            continue;
+        };
+        if !binding.name().is_some_and(|binding| binding.text() == name) {
+            continue;
+        }
+        let declared_type_is_vec_deque = local
+            .ty()
+            .is_some_and(|ty| ty.syntax().text().to_string().contains("VecDeque"));
+        let initializer_is_vec_deque = local.initializer().is_some_and(|initializer| {
+            initializer
+                .syntax()
+                .descendants()
+                .filter_map(ast::PathExpr::cast)
+                .any(|path| {
+                    path.path().is_some_and(|path| {
+                        path.syntax()
+                            .text()
+                            .to_string()
+                            .split("::")
+                            .any(|segment| segment == "VecDeque")
+                    })
+                })
+        });
+        latest = Some(declared_type_is_vec_deque || initializer_is_vec_deque);
+    }
+    latest.unwrap_or(false)
 }
 
 fn index_parts(index: &ast::IndexExpr) -> Option<(String, String)> {

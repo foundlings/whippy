@@ -74,6 +74,8 @@ fn retained_method_is_unavailable(expression: &ast::Expr) -> bool {
         (1, 70)
     } else if source.contains("BTreeMap") || source.contains("BTreeSet") {
         (1, 53)
+    } else if source.contains("HashMap") || source.contains("HashSet") {
+        (1, 18)
     } else {
         (1, 0)
     };

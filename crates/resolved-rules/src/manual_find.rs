@@ -10,6 +10,22 @@ pub static LINT: Lint<'static> = Lint {
 
 pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let loop_expr = ast::ForExpr::cast(node.clone())?;
+    let owner_body = direct_owner_body(&loop_expr)?;
+    let mut loop_is_last = owner_body.tail_expr().is_some_and(|tail| {
+        ast::ForExpr::cast(tail.syntax().clone()).is_some_and(|candidate| {
+            candidate.syntax().text_range().start() == loop_expr.syntax().text_range().start()
+        })
+    });
+    for statement in owner_body.statements() {
+        if statement.syntax().text_range().start() == loop_expr.syntax().text_range().start() {
+            loop_is_last = true;
+        } else if loop_is_last {
+            return None;
+        }
+    }
+    if !loop_is_last {
+        return None;
+    }
     let body = loop_expr
         .syntax()
         .children()
@@ -33,6 +49,7 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         ast::ReturnExpr::can_cast(node.kind())
             || ast::BreakExpr::can_cast(node.kind())
             || ast::ContinueExpr::can_cast(node.kind())
+            || ast::TryExpr::can_cast(node.kind())
     }) {
         return None;
     }
@@ -58,6 +75,9 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let mut names = Vec::new();
     let pattern_node = loop_expr.pat()?;
     if let Some(binding) = ast::IdentPat::cast(pattern_node.syntax().clone()) {
+        if binding.mut_token().is_some() {
+            return None;
+        }
         names.push(binding.name()?.text().to_string());
     } else {
         names.extend(
@@ -65,18 +85,38 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
                 .syntax()
                 .descendants()
                 .filter_map(ast::IdentPat::cast)
-                .filter_map(|binding| binding.name().map(|name| name.text().to_string())),
+                .filter_map(|binding| {
+                    if binding.mut_token().is_some() {
+                        None
+                    } else {
+                        binding.name().map(|name| name.text().to_string())
+                    }
+                }),
         );
     }
     let returned_name = returned.strip_prefix('&').unwrap_or(&returned);
-    names
-        .iter()
-        .any(|name| name == returned_name)
+    (names.len() == 1 && names.iter().any(|name| name == returned_name))
         .then_some(Candidate {
             lint: &LINT,
             range: loop_expr.syntax().text_range(),
             message: "manual implementation of `Iterator::find`",
         })
+}
+
+fn direct_owner_body(loop_expr: &ast::ForExpr) -> Option<ast::BlockExpr> {
+    let mut found_body = None;
+    for ancestor in loop_expr.syntax().ancestors() {
+        if ast::Fn::can_cast(ancestor.kind()) || ast::ClosureExpr::can_cast(ancestor.kind()) {
+            return found_body;
+        }
+        if let Some(block) = ast::BlockExpr::cast(ancestor.clone()) {
+            if found_body.is_some() {
+                return None;
+            }
+            found_body = Some(block);
+        }
+    }
+    None
 }
 
 #[cfg(test)]

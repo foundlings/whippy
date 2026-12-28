@@ -46,6 +46,23 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .any(|part| part == parameter);
     let left_is_item = left == parameter && (by_reference || left_deref);
     let right_is_item = right == parameter && (by_reference || right_deref);
+    let other_side = if left_is_item {
+        binary.rhs()?
+    } else if right_is_item {
+        binary.lhs()?
+    } else {
+        return None;
+    };
+    if ast::CallExpr::cast(other_side.syntax().clone()).is_some()
+        || ast::MethodCallExpr::cast(other_side.syntax().clone()).is_some()
+        || other_side.syntax().descendants().any(|node| {
+            ast::CallExpr::can_cast(node.kind())
+                || ast::MethodCallExpr::can_cast(node.kind())
+                || ast::MacroExpr::can_cast(node.kind())
+        })
+    {
+        return None;
+    }
     ((left_is_item && !right_uses) || (right_is_item && !left_uses)).then_some(Candidate {
         lint: &LINT,
         range: call.syntax().text_range(),
