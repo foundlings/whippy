@@ -46,11 +46,20 @@ fn keep_unknown_inputs_distinct_from_allowing_any_name() {
         "cfg(odd value)",
         "cfg(unterminated",
         "cfg(one,,two)",
+        "cfg(one, any())",
+        "cfg(values())",
+        r#"cfg(feature, values(any(), "new"))"#,
+        r#"cfg(feature, values("new", any()))"#,
+        "cfg(feature, values()) trailing",
+        "cfg(feature, values(none(), any()))",
     ] {
-        assert!(matches!(
-            Vocabulary::declared(&[declaration.into()], std::iter::empty()),
-            Vocabulary::Unrecognized
-        ));
+        assert!(
+            matches!(
+                Vocabulary::declared(&[declaration.into()], std::iter::empty()),
+                Vocabulary::Unrecognized
+            ),
+            "{declaration}"
+        );
     }
 }
 
