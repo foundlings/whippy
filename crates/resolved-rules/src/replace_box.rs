@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasArgList;
 use ra_ap_syntax::{
     AstNode,
     ast::{self},
@@ -33,7 +34,8 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     let ast::Expr::PathExpr(path) = ctor.clone() else {
         return None;
     };
-    let name = path.path()?.segment()?.name_ref()?.text();
+    let written = path.path()?.segment()?.name_ref()?;
+    let name = written.text();
     let mut site = Site::new(
         &LINT,
         node.text_range(),

@@ -51,13 +51,13 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
                 ast::Expr::MethodCallExpr(reserve)
                     if reserve.name_ref()?.text() == "reserve"
                         && reserve.arg_list()?.args().count() == 1
-                        && reserve.receiver()?.syntax().text() == place =>
+                        && reserve.receiver()?.syntax().text() == place.as_str() =>
                 {
                     site.standard(reserve.syntax().text_range(), StandardItem::VecReserve);
                 },
                 ast::Expr::BinExpr(assignment)
                     if assignment.op_kind()? == (ast::BinaryOp::Assignment { op: None })
-                        && assignment.lhs()?.syntax().text() == place =>
+                        && assignment.lhs()?.syntax().text() == place.as_str() =>
                 {
                     let ast::Expr::CallExpr(alloc) = assignment.rhs()? else {
                         return None;
@@ -77,7 +77,8 @@ fn add_vec_constructor(site: &mut Site, call: &ast::CallExpr) -> Option<()> {
     let ast::Expr::PathExpr(path) = call.expr()? else {
         return None;
     };
-    let name = path.path()?.segment()?.name_ref()?.text();
+    let name_token = path.path()?.segment()?.name_ref()?;
+    let name = name_token.text();
     let item = match name {
         "with_capacity" => StandardItem::VecCapacity,
         "new" => StandardItem::VecNew,
