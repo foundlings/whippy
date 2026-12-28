@@ -898,6 +898,15 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::file_options::Site::questions),
         );
         questions.extend(
+            file.system_calls
+                .iter()
+                .filter(|site| {
+                    let (range, lint) = site.target();
+                    every || self.enabled(range, lint)
+                })
+                .flat_map(whippy_resolved_rules::system_calls::Site::questions),
+        );
+        questions.extend(
             file.pointers
                 .iter()
                 .copied()

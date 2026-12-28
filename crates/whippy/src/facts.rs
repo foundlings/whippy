@@ -75,6 +75,7 @@ pub struct File {
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
+    pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
@@ -183,6 +184,7 @@ impl Extract for File {
         let mut option_transforms = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut file_options = Vec::new();
+        let mut system_calls = Vec::new();
         let mut by_value = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
@@ -443,6 +445,16 @@ impl Extract for File {
                         whippy_resolved_rules::file_options::lower(node, &mut file_options, |minimum| {
                             whippy_syntax_rules::msrv::supports_at(node, minimum)
                         });
+                    }
+                    if ast::MethodCallExpr::can_cast(kind)
+                        || ast::CallExpr::can_cast(kind)
+                        || ast::TryExpr::can_cast(kind)
+                    {
+                        if let Some(site) = whippy_resolved_rules::system_calls::lower(node, |minimum| {
+                            whippy_syntax_rules::msrv::supports_at(node, minimum)
+                        }) {
+                            system_calls.push(site);
+                        }
                     }
                     if let Some(site) = whippy_resolved_rules::declare_interior_mutable_const::Site::lower(node) {
                         interior_const_declarations.push(site);
@@ -901,6 +913,7 @@ impl Extract for File {
             option_transforms,
             identity_conversions,
             file_options,
+            system_calls,
             by_value,
             object_lifetimes,
             updates,

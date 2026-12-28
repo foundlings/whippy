@@ -1289,6 +1289,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_main_separator_str",
+        status: Status::Partial {
+            gap: "Directly written MAIN_SEPARATOR.to_string() references are checked. Aliases, non-reference contexts, MSRV and expanded expressions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_ok_err",
         status: Status::Partial {
             gap: "Two direct Result match arms that preserve the Ok binding inside standard Some and discard Err as standard None. If-let forms, reversed variants, borrowed Results and fixes are unchecked",
@@ -2273,6 +2279,36 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::io_other_error",
+        status: Status::Partial {
+            gap: "Direct standard Error::new(ErrorKind::Other, value) calls are checked. Aliased constructors, non-direct ErrorKind expressions, MSRV variation and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::join_absolute_paths",
+        status: Status::Partial {
+            gap: "Standard Path and PathBuf joins with a directly written slash or backslash prefix are checked. Computed paths, target-specific normalization and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::path_ends_with_ext",
+        status: Status::Partial {
+            gap: "Standard Path::ends_with with a short alphanumeric dot suffix is checked. Dotfile allowlist, computed arguments, configuration and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::read_line_without_trim",
+        status: Status::Partial {
+            gap: "Direct Stdin::read_line into a local followed by its first direct parse of standard bool, integer or float is checked. String comparisons, complex control flow and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_command_arg_space",
+        status: Status::Partial {
+            gap: "Direct Command::arg calls with a literal flag-like prefix and ASCII space are checked. Other whitespace, computed strings and expanded calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::seek_from_current",
         status: Status::Partial {
             gap: "The check resolves the standard Current constructor and requires an unsuffixed zero. Inherent seek calls on Seek implementors and package MSRV are outside this check. Generated calls and fixes are unchecked",
@@ -2966,6 +3002,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::writeln_empty_string",
         status: Status::Partial {
             gap: "Written empty string formats passed to resolved writeln macros. Generated formats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zombie_processes",
+        status: Status::Partial {
+            gap: "Direct Command::spawn results assigned to one local or discarded in a statement are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
         },
     },
     Lint {

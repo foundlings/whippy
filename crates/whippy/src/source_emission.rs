@@ -210,6 +210,11 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            semantic.extend(
+                file.system_calls
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
             semantic.extend(file.matching.resolved(item, facts));
             semantic.extend(
                 file.string_sites
