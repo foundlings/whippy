@@ -14,6 +14,7 @@ nice -n 15 python3 scripts/compare-ui.py
 nice -n 15 python3 scripts/check-changed-types.py
 nice -n 15 python3 scripts/check-cache.py
 nice -n 15 python3 scripts/check-methods.py
+nice -n 15 python3 scripts/check-panic-context.py
 nice -n 15 python3 scripts/check-macros.py
 nice -n 15 python3 scripts/check-lint.py wildcard_enum_match_arm
 nice -n 15 python3 scripts/check-lint.py arithmetic_side_effects
