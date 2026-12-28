@@ -9,23 +9,37 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
-pub struct Site { pub range: TextRange, name: String }
+pub struct Site {
+    pub range: TextRange,
+    name: String,
+}
 
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let reference = ast::RefExpr::cast(node.clone())?;
-        let ast::Expr::PathExpr(path) = reference.expr()? else { return None; };
+        let ast::Expr::PathExpr(path) = reference.expr()? else {
+            return None;
+        };
         let name = path.path()?.segment()?.name_ref()?.text().to_string();
-        Some(Self { range: path.syntax().text_range(), name })
+        Some(Self {
+            range: path.syntax().text_range(),
+            name,
+        })
     }
     #[must_use]
-    pub fn names_constant(&self, name: &str) -> bool { self.name == name }
+    pub fn names_constant(&self, name: &str) -> bool {
+        self.name == name
+    }
     #[must_use]
     pub fn check(&self, declarations: &[Declaration], facts: &Facts) -> Option<Candidate> {
-        declarations.iter().filter(|item| item.name == self.name).count() == 1
-            && declarations.iter().any(|item| item.name == self.name && item.path_resolves(facts))
-            .then_some(Candidate { lint: &LINT, range: self.range, message: "this borrows a copy of a constant with interior mutability" })
+        let mut matching = declarations.iter().filter(|item| item.name == self.name);
+        let declaration = matching.next()?;
+        (matching.next().is_none() && declaration.path_resolves(facts)).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "this borrows a copy of a constant with interior mutability",
+        })
     }
 }
 

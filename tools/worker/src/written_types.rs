@@ -83,4 +83,3 @@ pub fn smaller_than(
         .map_err(|_layout_error| Reason::UnknownLayout)?;
     Ok(Answer::Holds(layout.size() < bytes))
 }
-

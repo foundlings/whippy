@@ -20,12 +20,20 @@ impl Site {
     pub fn lower(ty: &ast::Type) -> Option<Self> {
         let inner_ty = only_argument(ty)?;
         let payload = only_argument(&inner_ty)?;
-        if matches!(payload, ast::Type::DynTraitType(_) | ast::Type::SliceType(_) | ast::Type::ImplTraitType(_))
-            || payload.syntax().text() == "str"
-        { return None; }
+        if matches!(
+            payload,
+            ast::Type::DynTraitType(_) | ast::Type::SliceType(_) | ast::Type::ImplTraitType(_)
+        ) || payload.syntax().text() == "str"
+        {
+            return None;
+        }
         let outer = Path::lower(ty, Standard::PointerWrapper)?;
         let inner = Path::lower(&inner_ty, Standard::PointerWrapper)?;
-        Some(Self { range: ty.syntax().text_range(), outer, inner })
+        Some(Self {
+            range: ty.syntax().text_range(),
+            outer,
+            inner,
+        })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = whippy_evidence::Ask> {

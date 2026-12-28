@@ -1,11 +1,18 @@
 use super::Site;
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn recognizes_only_a_direct_constant_borrow() -> Result<(), &'static str> {
-    let parsed = SourceFile::parse("fn f() { let _ = &VALUE; let _ = &local; }", Edition::CURRENT);
-    let root = parsed.tree().syntax();
-    let sites = root.descendants().filter_map(|node| Site::lower(&node)).collect::<Vec<_>>();
+    let parsed = SourceFile::parse(
+        "fn f() { let _ = &VALUE; let _ = &local; }",
+        Edition::CURRENT,
+    );
+    let tree = parsed.tree();
+    let root = tree.syntax();
+    let sites = root
+        .descendants()
+        .filter_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
     let first = sites.first().ok_or("missing first reference")?;
     assert_eq!(first.name, "VALUE");

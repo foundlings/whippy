@@ -39,7 +39,21 @@ impl Standard {
             Self::PointerWrapper => &["Box", "Rc", "Arc"],
             Self::Result => &["Result"],
             Self::KeyCollection => &["HashMap", "BTreeMap", "HashSet", "BTreeSet"],
-            Self::InteriorMutable => &["Cell", "RefCell", "AtomicBool", "AtomicU8", "AtomicU16", "AtomicU32", "AtomicU64", "AtomicUsize", "AtomicI8", "AtomicI16", "AtomicI32", "AtomicI64", "AtomicIsize"],
+            Self::InteriorMutable => &[
+                "Cell",
+                "RefCell",
+                "AtomicBool",
+                "AtomicU8",
+                "AtomicU16",
+                "AtomicU32",
+                "AtomicU64",
+                "AtomicUsize",
+                "AtomicI8",
+                "AtomicI16",
+                "AtomicI32",
+                "AtomicI64",
+                "AtomicIsize",
+            ],
         }
     }
 
@@ -61,8 +75,13 @@ impl Standard {
                 matches!(path, "boxed::Box" | "rc::Rc" | "sync::Arc")
             },
             Self::Result => path == "result::Result",
-            Self::KeyCollection => path.starts_with("collections::") && self.names().iter().any(|name| path.ends_with(name)),
-            Self::InteriorMutable => path.starts_with("cell::") || path.starts_with("sync::atomic::"),
+            Self::KeyCollection => {
+                path.starts_with("collections::")
+                    && self.names().iter().any(|name| path.ends_with(name))
+            },
+            Self::InteriorMutable => {
+                path.starts_with("cell::") || path.starts_with("sync::atomic::")
+            },
         }
     }
 }
