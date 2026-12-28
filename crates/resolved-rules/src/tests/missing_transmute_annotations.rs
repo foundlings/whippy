@@ -8,7 +8,7 @@ fn requires_semantic_evidence_at_the_written_site() -> Result<(), &'static str> 
     let site = tree
         .syntax()
         .descendants()
-        .find_map(super::lower)
+        .find_map(|node| super::lower(&node))
         .ok_or("expected transmute site")?;
     assert_eq!(
         tree.syntax().text().slice(site.range).to_string(),

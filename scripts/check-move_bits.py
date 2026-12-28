@@ -21,7 +21,7 @@ fn quiet(x: u16) { unsafe { let _: u16 = std::mem::transmute::<u16, u16>(x); } }
 fn missing(x: u16) { let mut target: u16 = 0; target = unsafe { std::mem::transmute([0u8; 2]) }; let _ = target; }
 mod custom { pub fn transmute(x: u8) -> u8 { x } }
 fn custom(x: u8) { let _ = custom::transmute(x); }
-fn typed_lifetime(data: &[u8]) { unsafe { let _: &str = std::mem::transmute::<&[u8], '_ str>(data); } }
+fn typed_lifetime(data: &[u8]) { unsafe { let _: &str = std::mem::transmute::<&[u8], &'_ str>(data); } }
 #[allow(clippy::transmute_int_to_bool)]
 fn suppressed(x: u8) { unsafe { let _: bool = std::mem::transmute::<u8, bool>(x); } }
 #[deny(clippy::transmute_int_to_bool)]
@@ -32,9 +32,9 @@ fn main() {}
 CLEAN = r'''#![allow(dead_code)]
 mod custom { pub fn transmute(x: u8) -> u8 { x } }
 fn custom(x: u8) { let _ = custom::transmute(x); }
-fn typed_lifetime(data: &[u8]) { unsafe { let _: &str = std::mem::transmute::<&[u8], '_ str>(data); } }
+fn typed_lifetime(data: &[u8]) { unsafe { let _: &str = std::mem::transmute::<&[u8], &'_ str>(data); } }
 fn main() {}
-''' 
+'''
 NAMES = ["clippy::unsound_collection_transmute", "clippy::eager_transmute", "clippy::wrong_transmute", "clippy::useless_transmute", "clippy::missing_transmute_annotations", "clippy::transmute_int_to_non_zero", "clippy::transmute_int_to_bool"]
 
 
