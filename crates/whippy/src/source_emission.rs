@@ -607,6 +607,11 @@ fn resolved_candidates(
                 .iter()
                 .filter_map(|parameter| parameter.check(facts)),
         )
+        .chain(file.booleans.iter().filter_map(|site| {
+            item.enabled(site.range(), site.lint())
+                .then(|| site.check(facts))
+                .flatten()
+        }))
         .chain(file.lossless_casts.iter().flat_map(|cast| {
             item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
                 .then(|| cast.check(facts))

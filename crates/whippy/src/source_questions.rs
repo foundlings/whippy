@@ -429,6 +429,12 @@ impl<'a> Active<'a> {
                     })
                     .map(whippy_resolved_rules::eq_op::Operation::ask),
             )
+            .chain(
+                file.booleans
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range(), site.lint()))
+                    .flat_map(whippy_syntax_rules::boolean_expression::Site::asks),
+            )
             .chain(casts)
             .chain(divisions)
             .chain(sign_loss)

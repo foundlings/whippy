@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
@@ -59,6 +60,7 @@ pub struct File {
 impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
+        let mut booleans = Vec::new();
         let mut lossless_casts = Vec::new();
         let mut divisions = Vec::new();
         let mut error_mappings = Vec::new();
@@ -128,6 +130,19 @@ impl Extract for File {
                     use whippy_syntax_rules::{
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
+                    for site in [
+                        whippy_syntax_rules::bool_comparison::lower(node),
+                        whippy_syntax_rules::double_comparisons::lower(node),
+                        whippy_syntax_rules::needless_bitwise_bool::lower(node),
+                        whippy_syntax_rules::overly_complex_bool_expr::lower(node),
+                        whippy_syntax_rules::nonminimal_bool::lower(node),
+                    ].into_iter().flatten() {
+                        if site.asks().next().is_none() {
+                            candidates.extend(site.check(&whippy_evidence::Facts::default()));
+                        } else {
+                            booleans.push(site);
+                        }
+                    }
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,
@@ -234,6 +249,7 @@ impl Extract for File {
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         Self {
             unreferenced: functions.finish(&words),
+            booleans,
             lossless_casts,
             divisions,
             error_mappings,

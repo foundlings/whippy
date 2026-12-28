@@ -128,6 +128,8 @@ pub enum Want {
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
     SamePrimitiveOperands,
+    /// Whether an expression has the primitive boolean type before adjustments.
+    Boolean,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

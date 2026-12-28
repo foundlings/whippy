@@ -41,3 +41,10 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod bool_comparison;
+pub mod boolean_expression;
+pub mod double_comparisons;
+pub mod needless_bitwise_bool;
+pub mod nonminimal_bool;
+pub mod overly_complex_bool_expr;

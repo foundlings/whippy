@@ -17,6 +17,36 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::nonminimal_bool",
+        status: Status::Partial {
+            gap: "Written primitive boolean negations, identity operations, selected De Morgan transformations and repeated terms. Methods, calls, overloaded operators, general minimization, generated expressions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::overly_complex_bool_expr",
+        status: Status::Partial {
+            gap: "Written short-circuit expressions with up to five primitive atoms and an irrelevant input. Calls, assignments, generated operands, larger formulas and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_bitwise_bool",
+        status: Status::Partial {
+            gap: "Written boolean bitwise AND and OR with a pure binary or negated right operand. Calls, dereferences, mutable static reads, overloaded operators, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::double_comparisons",
+        status: Status::Partial {
+            gap: "Pairs of written comparisons joining the same simple integer or boolean operands in the same order. Reversed operands, floats, references, overloaded comparisons and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::bool_comparison",
+        status: Status::Partial {
+            gap: "Written equality against boolean literals and strict ordering of proven primitive booleans. Calls, mutable static reads, overloaded operands, macros and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

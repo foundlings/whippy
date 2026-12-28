@@ -93,6 +93,11 @@ pub fn answer(
                 .and_then(|attr| crate::derives::resolve(sema, &attr, context.listed)),
         },
         Want::Type => expression(sema, source, ask.span, false),
+        Want::Boolean => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
+            Ok(Answer::Holds(info.original.is_bool()))
+        },
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),

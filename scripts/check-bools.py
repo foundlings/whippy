@@ -34,12 +34,34 @@ def verify(directory):
     require("edited pinned diagnostics",
             Counter({site: count for site, count in expected.items() if site.line not in CHANGED}),
             locations(after))
-    cold = check(root, original, NAMES, before)
+    defaults = original.replace(", clippy::all", "", 1).replace(
+        original.splitlines(keepends=True)[1], "\n", 1)
+    default_findings = driver(directory, defaults, NAMES)
+    require("default warning and allow levels",
+            Counter({site: count for site, count in expected.items() if site.lint in NAMES[:2]}),
+            locations(default_findings))
+    check(root, defaults, NAMES, default_findings, messages=True)
+    cold = check(root, original, NAMES, before, messages=True)
     edited = check(root, changed, NAMES, after)
     check(root, original, NAMES, before, clippy=True)
     # The driver can flag a custom BitAnd that returns bool. Whippy excludes it.
-    custom = original.replace("Switch(flag) & flag", "Switch(flag) & !flag")
+    custom = original.replace("Switch(flag) & flag", "a & !flag")
+    overloaded = Finding("clippy::needless_bitwise_bool", "main.rs", 62, 13, "warning")
+    require("known overloaded bitwise divergence",
+            expected + Counter({overloaded: 1}),
+            locations(driver(directory, custom, NAMES)))
     check(root, custom, NAMES, before)
+    grouped = (original.replace("a == false", "(a == false)", 1)
+               .replace("x == y || x < y", "(x == y || x < y)", 1)
+               .replace("a & !b", "(a & !b)", 1)
+               .replace("a || a && b", "(a || a && b)", 1)
+               .replace("a && true", "(a && true)", 1))
+    grouped_findings = driver(directory, grouped, NAMES)
+    require("parenthesized primary locations",
+            Counter({Finding(site.lint, site.path, site.line, 14 if site.line == 5 else 13,
+                             site.level): count for site, count in expected.items()}),
+            locations(grouped_findings))
+    check(root, grouped, NAMES, grouped_findings)
     edits(root, (original, cold), (changed, edited))
     print(f"{before.total()} original and {after.total()} edited diagnostics matched")
 
