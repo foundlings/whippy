@@ -51,6 +51,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::Expansion
                         | Want::Listed
                         | Want::MustUse
+                        | Want::MustUseType
+                        | Want::MustUseFunction
                         | Want::CopyClone
                         | Want::MethodForwardingClosure
                         | Want::ForwardingClosure
@@ -69,6 +71,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::IdentityConversion
                         | Want::IteratorIdentity
                         | Want::Indexing
+                        | Want::SharedSlice
                         | Want::Parameter
                         | Want::ByValue
                         | Want::DirectConstant
@@ -83,8 +86,11 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::DirectIntegerCastOperand
                         | Want::BuiltinTypePath
                         | Want::BorrowedBoxTarget
+                        | Want::RequiresInitialization(_)
+                        | Want::WrittenTypeSized
                         | Want::WrittenTypeSmallerThan(_)
                         | Want::BoxDefault
+                        | Want::SizedBox
                         | Want::NeedlessQuestionMark
                         | Want::NegatablePredicate
                         | Want::Boolean
@@ -133,8 +139,15 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StringFact(_)
                         | Want::TraitImplementation(_)
                         | Want::UnadjustedExpression
+                        | Want::UnadjustedMapCall
                         | Want::Unit
                         | Want::UnnecessaryToOwned
+                        | Want::DropsReference
+                        | Want::ForgetsCopy
+                        | Want::ForgetsReference
+                        | Want::FormattingBorrow(_)
+                        | Want::ResultUnit
+                        | Want::UnusedAllocation
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
                         )),

@@ -1,5 +1,5 @@
 //! Resolve the constructor, the source of its default, and its expected type.
-use ra_ap_hir::{ModuleDef, PathResolution, Semantics, Type};
+use ra_ap_hir::{LangItem, ModuleDef, PathResolution, Semantics, Trait, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
@@ -144,6 +144,29 @@ fn known_expected_type(
     } else {
         Some(false)
     }
+}
+
+/// Reusing the allocation requires a sized value behind the destination.
+pub fn sized_destination(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&expr)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if !standard_type(&ty, sema.db, "boxed::Box") {
+        return Ok(Answer::Holds(false));
+    }
+    let payload = ty.type_arguments().next().ok_or(Reason::UnknownType)?;
+    let krate = sema.scope(expr.syntax()).ok_or(Reason::Unresolved)?.krate();
+    let sized = Trait::lang(sema.db, krate, LangItem::Sized).ok_or(Reason::Unresolved)?;
+    Ok(Answer::Holds(payload.impls_trait(sema.db, sized, &[])))
 }
 
 pub fn of(

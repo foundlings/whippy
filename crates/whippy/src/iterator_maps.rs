@@ -8,6 +8,25 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             return;
         };
         match name.text() {
+            "count" => sites.extend(
+                rules::infinite_iter::lower(&call)
+                    .into_iter()
+                    .chain(rules::iter_count::lower(&call)),
+            ),
+            "into_iter" => sites.extend(rules::into_iter_on_ref::lower(&call)),
+            "fold" => sites.extend(rules::unnecessary_fold::lower(&call)),
+            "take" | "skip" => {
+                sites.extend(rules::iter_overeager_cloned::lower(&call));
+                sites.extend(rules::iter_out_of_bounds::lower(&call));
+            },
+            "map" => {
+                sites.extend(rules::iter_kv_map::lower(&call));
+                sites.extend(rules::map_identity::lower(&call));
+                sites.extend(rules::manual_find_map::lower(&call));
+                sites.extend(rules::manual_filter_map::lower(&call));
+                sites.extend(rules::map_clone::lower(&call));
+            },
+            "is_some" => sites.extend(rules::search_is_some::lower(&call)),
             "filter_map" => {
                 sites.extend(rules::filter_map_identity::lower(&call));
                 sites.extend(rules::unnecessary_filter_map::lower(&call));
@@ -17,7 +36,6 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             "find_map" => sites.extend(rules::unnecessary_find_map::lower(&call)),
             "flatten" => sites.extend(rules::map_flatten::lower(&call)),
             "all" | "any" => sites.extend(rules::map_all_any_identity::lower(&call)),
-            "map" => sites.extend(rules::map_clone::lower(&call)),
             _ => {},
         }
         if matches!(

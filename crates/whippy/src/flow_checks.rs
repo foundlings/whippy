@@ -1,0 +1,80 @@
+//! Collect independent flow checks and the small semantic questions they need.
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts};
+use whippy_syntax_rules::{for_loops_over_fallibles, irrefutable_let_patterns, unused_comparisons};
+
+#[derive(Default)]
+pub(crate) struct Sites {
+    irrefutable: Vec<irrefutable_let_patterns::Site>,
+    comparisons: Vec<unused_comparisons::Comparison>,
+    fallible_loops: Vec<for_loops_over_fallibles::Site>,
+}
+
+impl Sites {
+    pub(crate) fn observe(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
+        if ast::StmtList::can_cast(node.kind()) {
+            candidates.extend(whippy_syntax_rules::unreachable_code::check(node));
+        }
+        if ast::LetExpr::can_cast(node.kind()) {
+            self.irrefutable
+                .extend(irrefutable_let_patterns::Site::lower(node));
+        }
+        if ast::BinExpr::can_cast(node.kind()) {
+            self.comparisons
+                .extend(unused_comparisons::Comparison::lower(node));
+        }
+        if ast::ForExpr::can_cast(node.kind()) {
+            self.fallible_loops
+                .extend(for_loops_over_fallibles::Site::lower(node));
+        }
+    }
+
+    pub(crate) fn asks<'a>(
+        &'a self,
+        item: &'a crate::source_policy::Active<'_>,
+        every: bool,
+    ) -> impl Iterator<Item = Ask> + 'a {
+        self.irrefutable
+            .iter()
+            .filter(move |site| every || item.enabled(site.range, &irrefutable_let_patterns::LINT))
+            .map(irrefutable_let_patterns::Site::question)
+            .chain(
+                self.comparisons
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.range, &unused_comparisons::LINT)
+                    })
+                    .map(unused_comparisons::Comparison::question),
+            )
+            .chain(
+                self.fallible_loops
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.range, &for_loops_over_fallibles::LINT)
+                    })
+                    .map(for_loops_over_fallibles::Site::question),
+            )
+    }
+
+    pub(crate) fn candidates(
+        &self,
+        item: &crate::source_policy::Active<'_>,
+        facts: Option<&Facts>,
+    ) -> Vec<Candidate> {
+        let Some(facts) = facts else {
+            return Vec::new();
+        };
+        self.irrefutable
+            .iter()
+            .filter_map(|site| site.check(facts))
+            .chain(self.comparisons.iter().filter_map(|site| site.check(facts)))
+            .chain(
+                self.fallible_loops
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .filter(|candidate| item.enabled(candidate.range, candidate.lint))
+            .collect()
+    }
+}

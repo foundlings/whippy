@@ -32,6 +32,9 @@ class Workspace(unittest.TestCase):
                         for line in source.read_text().splitlines()
                         if line.startswith("//@aux-build:")}
             self.assertIn("non-exhaustive-enum.rs", required)
+            for helper in ("extern_fake_libc.rs", "interior_mutable_const.rs",
+                           "unnecessary_unwrap_unchecked_helper.rs"):
+                self.assertIn(helper, required)
             manifest = tomllib.loads((package / "Cargo.toml").read_text())
             dependencies = manifest.get("dependencies", {})
             for name in required:
@@ -53,7 +56,8 @@ class Workspace(unittest.TestCase):
                         if value.get("dependencies")}
             self.assertEqual(external, {
                 "ui": {"external_consts", "non_exhaustive_enum", "option_helpers", "proc_macro_derive", "proc_macros",
-                       "macro_rules", "proc_macro_attr", "proc_macro_suspicious_else_formatting"},
+                       "macro_rules", "proc_macro_attr", "proc_macro_suspicious_else_formatting",
+                       "extern_fake_libc", "interior_mutable_const", "unnecessary_unwrap_unchecked_helper"},
                 "proc_macro_attr": {"quote", "syn"},
                 "crashes": {"proc_macros"},
                 "empty_line_after": {"proc_macro_attr"},

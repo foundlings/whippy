@@ -97,6 +97,9 @@ pub fn answer(
         Want::FileIo(kind) => crate::file_io::of(sema, source, ask.span, kind),
         Want::MacroOperand(operand) => crate::macro_operand::of(sema, source, ask.span, operand),
         Want::FormatCapture(kind) => crate::macro_operand::capture(sema, source, ask.span, kind),
+        Want::FormattingBorrow(kind) => {
+            crate::formatting_borrow::answer(sema, source, ask.span, kind)
+        },
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false),
@@ -113,6 +116,7 @@ pub fn answer(
                 Ok(Answer::Holds(ty.is_unit()))
             }
         },
+        Want::ResultUnit => crate::unit_result::of(sema, source, ask.span),
         Want::StandardVariant(variant) => {
             crate::pattern_shape::standard_variant(sema, source, ask.span, variant)
         },
@@ -124,13 +128,18 @@ pub fn answer(
             Ok(Answer::Holds(info.original.is_bool()))
         },
         Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
+        Want::RequiresInitialization(target) => {
+            crate::initialization::answer(sema, source, ask.span, target)
+        },
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
-        Want::BuiltinTypePath => crate::written_types::builtin_adt(sema, source, ask.span),
+        Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
+        Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::WrittenTypeSmallerThan(bytes) => {
             crate::written_types::smaller_than(sema, source, ask.span, bytes)
         },
+        Want::SizedBox => crate::boxed_defaults::sized_destination(sema, source, ask.span),
         Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
         Want::EmptyVector => crate::vector::empty(sema, source, ask.span),
         Want::StandardRepeat => crate::vector::standard_repeat(sema, source, ask.span),
@@ -139,6 +148,12 @@ pub fn answer(
         Want::ArrayInsteadOfVector => crate::useless_vec::of(sema, source, ask.span),
         Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
+        Want::MustUseType => {
+            crate::resolved::must_use_type(sema, source, ask.span).map(Answer::Holds)
+        },
+        Want::MustUseFunction => {
+            crate::resolved::must_use_function(sema, source, ask.span).map(Answer::Holds)
+        },
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
@@ -170,6 +185,7 @@ pub fn answer(
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::UnadjustedMapCall => crate::map_result::of(sema, source, ask.span),
         Want::UnadjustedExpression => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
@@ -201,6 +217,10 @@ pub fn answer(
         Want::ResultReturn => crate::documentation::result_return(sema, source, ask.span),
         Want::PanicAny => crate::resolved::panic_any(sema, source, ask.span),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
+        Want::DropsReference => crate::dropping_references::of(sema, source, ask.span),
+        Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
+        Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
+        Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
             if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {
@@ -238,6 +258,7 @@ pub fn answer(
             crate::cast_operand::of(sema, source, ask.span, CastModel::Clippy)
         },
         Want::UnsignedOperands => crate::unsigned::of(sema, source, ask.span),
+        Want::SharedSlice => crate::indexing::shared_slice(sema, source, ask.span),
         Want::Indexing => crate::indexing::of(sema, source, ask.span),
         Want::UnitVariantPattern => crate::pattern_shape::unit_variant(sema, source, ask.span),
         Want::InfallibleTuplePattern => {

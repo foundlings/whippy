@@ -1,6 +1,6 @@
 # Whippy
 
-Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust workspaces offline. Never compile inspected packages or run their build scripts. Use stable Rust and isolate semantic analysis in whippy-worker. Keep Cargo jobs at four. Overlap small builds only with CPU and memory headroom. Run benchmarks in isolation.
+Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust workspaces offline. Never compile inspected packages or run their build scripts. Use stable Rust and isolate semantic analysis in whippy-worker. Keep Cargo jobs at four. Use Luna for delegated code and test design. Only the lead builds and runs checks. Run benchmarks in isolation.
 
 - Write English identifiers and concise documentation. Cite the command behind each measurement. Use "section N" for references.
 - Keep crates flat and focused. One module and test file per rule. Pass typed evidence into rules. Keep file IO and workspace traversal outside them.
@@ -8,7 +8,7 @@ Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust worksp
 - Cargo.toml denies unwrap, expect, panic and indexing across all targets. Use scoped test exemptions and reasoned expectations. Keep dependencies permissively licensed or MPL-2.0.
 - Prioritize breadth for default and project-enabled lints. Read the pinned Clippy and rustc checks and their guards. Adapt them to written syntax and selective rust-analyzer evidence. Preserve applicable notices in THIRD_PARTY.md. Use only published documentation and original black-box controls for nagz.
 - Compare original positive and negative cases with the pinned driver. Name gaps per lint and regenerate docs/lint-status.md with target/release/whippy --lint-status.
-- Commit a failing control before its fix. Never weaken tests or squash changes. Run sh scripts/gate.sh. End commits with a model Co-Authored-By trailer when applicable.
+- Commit a failing control before its fix. Never weaken tests or squash changes. Use sh scripts/gate.sh for edits, --test or --clippy for focused checks and --full for combined verification. End commits with a model Co-Authored-By trailer when applicable.
 - Use jj. Push only reviewed main or reviewed PR branches. Never push local archives, customer inputs or private history. Releases and crate publication require the owner's approval.
 
 ## Qew

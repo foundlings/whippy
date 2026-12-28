@@ -3,6 +3,7 @@ use ra_ap_syntax::{
     AstToken, TextRange, TextSize,
     ast::{self, IsString},
 };
+use whippy_evidence::FormattingTrait;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Use {
@@ -28,6 +29,7 @@ pub(crate) struct Placeholder {
     pub(crate) range: TextRange,
     pub(crate) value: Value,
     pub(crate) spec: Spec,
+    pub(crate) formatting: Option<FormattingTrait>,
 }
 
 pub(crate) struct Template {
@@ -121,6 +123,7 @@ impl Template {
                 position(index, names)
             };
             let spec = options(spec);
+            let formatting = formatting_trait(field);
             let value = if let Some(argument) = argument {
                 used(template.usage.get_mut(argument)?, spec == Spec::Plain);
                 Value::Argument(argument)
@@ -130,14 +133,34 @@ impl Template {
                 }
                 Value::Capture(decoded.range(start.checked_add(1)?, index.len())?)
             };
-            template
-                .placeholders
-                .push(Placeholder { range, value, spec });
+            template.placeholders.push(Placeholder {
+                range,
+                value,
+                spec,
+                formatting,
+            });
             text = rest;
         }
         template.literal_text |= !text.is_empty();
         Some(template)
     }
+}
+
+fn formatting_trait(field: &str) -> Option<FormattingTrait> {
+    let (_, spec) = field.split_once(':').unwrap_or((field, ""));
+    if ["x?", "X?", "?"]
+        .iter()
+        .any(|suffix| spec.ends_with(suffix))
+    {
+        return Some(FormattingTrait::Debug);
+    }
+    if ["x", "X", "o", "b", "e", "E", "p"]
+        .iter()
+        .any(|suffix| spec.ends_with(suffix))
+    {
+        return None;
+    }
+    Some(FormattingTrait::Display)
 }
 
 fn position(index: &str, names: &[Option<String>]) -> Option<usize> {

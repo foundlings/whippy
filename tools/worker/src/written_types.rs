@@ -6,19 +6,21 @@ use whippy_evidence::{Answer, Reason, Span};
 
 use crate::answer::node;
 
-pub fn builtin_adt(
+pub fn builtin_type_path(
     sema: &Semantics<'_, RootDatabase>,
     source: &SourceFile,
     span: Span,
 ) -> Result<Answer, Reason> {
     let path = node::<ast::Path>(source, span).ok_or(Reason::NoNode)?;
     let definition = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
-    let PathResolution::Def(ModuleDef::Adt(adt)) = definition else {
+    // Recent core releases expose atomic integer types through aliases.
+    // Keep the written standard identity and reject user aliases.
+    let PathResolution::Def(item @ (ModuleDef::Adt(_) | ModuleDef::TypeAlias(_))) = definition
+    else {
         return Ok(Answer::Listed(None));
     };
     Ok(Answer::Listed(crate::definition::builtin_path(
-        sema.db,
-        ModuleDef::Adt(adt),
+        sema.db, item,
     )))
 }
 
@@ -40,6 +42,24 @@ pub fn borrowed_payload(
             == Some("any::Any")
     });
     Ok(Answer::Holds(!binding))
+}
+
+pub fn sized(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, span).ok_or(Reason::NoNode)?;
+    let ty = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let krate = sema
+        .scope(written.syntax())
+        .ok_or(Reason::Unresolved)?
+        .krate();
+    let sized = Trait::lang(sema.db, krate, LangItem::Sized).ok_or(Reason::Unresolved)?;
+    Ok(Answer::Holds(ty.impls_trait(sema.db, sized, &[])))
 }
 
 pub fn smaller_than(

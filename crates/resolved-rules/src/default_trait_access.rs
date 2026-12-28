@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
-    ast::{self, HasArgList},
+    ast::{self, HasArgList, HasName},
 };
 use whippy_evidence::Want;
 use whippy_levels::{Level, Lint};
@@ -26,6 +26,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
             .any(|segment| segment.type_anchor().is_some())
         || call.arg_list()?.args().next().is_some()
         || ast::RecordExprFieldList::can_cast(outside_group(node)?.kind())
+        || immediately_reassigned(&call)
     {
         return None;
     }
@@ -36,6 +37,47 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         Want::DefaultTraitAccess,
         "calling `default` on the concrete type is more clear than this expression",
     ))
+}
+
+fn immediately_reassigned(call: &ast::CallExpr) -> bool {
+    let Some(statement) = call
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .find(|parent| !ast::ParenExpr::can_cast(parent.kind()))
+        .and_then(ast::LetStmt::cast)
+    else {
+        return false;
+    };
+    let Some(ast::Pat::IdentPat(binding)) = statement.pat() else {
+        return false;
+    };
+    let Some(name) = binding.name() else {
+        return false;
+    };
+    let Some(assignment) = statement
+        .syntax()
+        .next_sibling()
+        .and_then(ast::ExprStmt::cast)
+        .and_then(|statement| statement.expr())
+    else {
+        return false;
+    };
+    let ast::Expr::BinExpr(assignment) = assignment else {
+        return false;
+    };
+    if assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None }) {
+        return false;
+    }
+    let Some(ast::Expr::FieldExpr(field)) = assignment.lhs() else {
+        return false;
+    };
+    let Some(ast::Expr::PathExpr(base)) = field.expr() else {
+        return false;
+    };
+    base.path()
+        .and_then(|path| path.as_single_name_ref())
+        .is_some_and(|base| base.text() == name.text())
 }
 
 #[cfg(test)]

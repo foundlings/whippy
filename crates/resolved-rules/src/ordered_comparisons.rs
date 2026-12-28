@@ -29,6 +29,7 @@ pub(crate) struct Comparison {
     pub lhs: Ordering,
     pub rhs: Ordering,
     pub left_strict: bool,
+    pub right_strict: bool,
     pub constants: std::cmp::Ordering,
 }
 
@@ -122,6 +123,7 @@ impl Conjunction {
             lhs: self.left.direction,
             rhs: self.right.direction,
             left_strict: self.left.strict,
+            right_strict: self.right.strict,
             constants,
         })
     }

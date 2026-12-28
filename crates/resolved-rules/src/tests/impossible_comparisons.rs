@@ -7,6 +7,7 @@ fn recognizes_crossed_bounds_in_either_direction() {
         lhs: Ordering::Less,
         rhs: Ordering::Greater,
         left_strict: true,
+        right_strict: true,
         constants: std::cmp::Ordering::Less,
     };
     assert!(check(pair).is_some());

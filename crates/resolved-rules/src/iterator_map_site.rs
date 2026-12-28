@@ -107,6 +107,51 @@ impl<'a> Method<'a> {
     }
 }
 
+/// Reject unrelated chains before requesting any callback or iterator resolution.
+pub(crate) fn predicate_map(
+    call: &ast::MethodCallExpr,
+    selector: &str,
+    lint: &'static Lint<'static>,
+    message: &'static str,
+) -> Option<Site> {
+    let method = Method::named(call, "map")?;
+    let ast::Expr::MethodCallExpr(search) = bare(call.receiver()?)? else {
+        return None;
+    };
+    let selected = Method::named(&search, selector)?;
+    let ast::Expr::MethodCallExpr(test) = tail(closure(selected.argument()?)?.body()?)? else {
+        return None;
+    };
+    let ast::Expr::MethodCallExpr(get) = tail(closure(method.argument()?)?.body()?)? else {
+        return None;
+    };
+    if !matches!(test.name_ref()?.text(), "is_some" | "is_ok")
+        || !matches!(get.name_ref()?.text(), "unwrap" | "expect" | "unwrap_or")
+    {
+        return None;
+    }
+    // Direct unwrap chains belong to option_filter_map or result_filter_map.
+    if selector == "filter"
+        && get.name_ref()?.text() == "unwrap"
+        && matches!(bare(test.receiver()?)?, ast::Expr::PathExpr(_))
+        && matches!(bare(get.receiver()?)?, ast::Expr::PathExpr(_))
+    {
+        return None;
+    }
+    if let (ast::Expr::CallExpr(a), ast::Expr::CallExpr(b)) = (test.receiver()?, get.receiver()?)
+        && a.expr()?.syntax().text() != b.expr()?.syntax().text()
+    {
+        return None;
+    }
+    Some(Site::new(
+        method.expression(),
+        TextRange::new(selected.range().start(), call.syntax().text_range().end()),
+        IteratorMap::PredicateMap,
+        lint,
+        message,
+    ))
+}
+
 pub(crate) fn bare(mut expr: ast::Expr) -> Option<ast::Expr> {
     while let ast::Expr::ParenExpr(paren) = expr {
         expr = paren.expr()?;
@@ -156,5 +201,39 @@ pub(crate) fn tail(mut expr: ast::Expr) -> Option<ast::Expr> {
             },
             _ => return Some(expr),
         }
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn method_control(
+    lower: impl Fn(&ast::MethodCallExpr) -> Option<Site>,
+    snippet: &str,
+    primary: Option<&str>,
+) {
+    use ra_ap_syntax::{Edition, SourceFile};
+    use whippy_evidence::{Answer, Fact, Facts, Provenance};
+
+    let wrapped = format!("fn main() {{ {snippet} }}");
+    let tree = SourceFile::parse(&wrapped, Edition::Edition2024).tree();
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| ast::MethodCallExpr::cast(node).and_then(|call| lower(&call)))
+        .collect();
+    if let Some(primary) = primary {
+        assert_eq!(sites.len(), 1);
+        for site in sites {
+            assert_eq!(Some(usize::from(site.range.start())), wrapped.find(primary));
+            assert!(site.check(&Facts::default()).is_none());
+            let facts = std::iter::once(Fact {
+                ask: site.question(),
+                provenance: Provenance::Source,
+                answer: Answer::Holds(true),
+            })
+            .collect();
+            assert!(site.check(&facts).is_some());
+        }
+    } else {
+        assert!(sites.is_empty());
     }
 }

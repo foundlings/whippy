@@ -3,16 +3,19 @@
 ## Breadth for large Rust projects
 
 Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
-Develop independent families in parallel and choose each worker model for the work.
+Develop independent families in parallel. Share builds and run checks centrally.
 Share typed evidence through the existing scanner. Rules overlap in the signals
 they need and the groups they serve. Keep these links explicit and avoid assigning
 a token, query or configuration to a single group.
 
 - [x] Report distinct locations alongside strict [project comparisons](project-comparison.md) with `python3 scripts/compare-project.py`. Preserve differences in multiplicity, targets, modes and severity. [Qew 0470vi73v](https://github.com/foundlings/whippy/issues/244).
 - [ ] Recheck the frozen project's remaining sites against the pinned driver. Track [Boolean predicates](https://github.com/foundlings/whippy/issues/243), [stable sorting](https://github.com/foundlings/whippy/issues/245), [success wrappers](https://github.com/foundlings/whippy/issues/246), [debug formatting](https://github.com/foundlings/whippy/issues/247) and [Unicode literals](https://github.com/foundlings/whippy/issues/248) independently.
-- [ ] Track each delivery in the [breadth checklist](https://github.com/foundlings/whippy/issues/160) and keep its verified results separate from pending checks. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) covers the initial cross-check.
+- [x] Keep the [edit gate](../CONTRIBUTING.md#choose-the-check-you-need) free of builds and tests. Verify command selection and failure handling with `python3 -m unittest discover -s scripts -p test_gate.py`. [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249).
+- [x] Track each delivery in the [breadth checklist](https://github.com/foundlings/whippy/issues/160) and keep its verified results separate from pending checks. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) covers the initial cross-check.
 - [ ] Review [one PR per agent](https://github.com/foundlings/whippy/issues/241) for the next 20 assignments. Include per-rule controls, Qew and issue links, preserved change IDs and the observed verification results.
-- [ ] Compare the next 133 Clippy and 19 built-in checks in 20 parallel Qew issues. Require independent upstream guards and preserve earlier selected sites.
+- [x] Compare 133 additional Clippy and 19 built-in checks in 20 parallel Qew issues. [Both selected profiles](measurements.md) retain all earlier sites.
+- [x] Check the 29 built-in names and declared auxiliary sources with [the shared compiler controls](measurements.md#live-compiler-controls). [Qew 04715cpfj](https://github.com/foundlings/whippy/issues/250).
+- [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [x] Retest inferred arguments and constructor re-exports with `python3 scripts/check-trait-coercion.py` and `python3 scripts/check-constructor-visibility.py`.
 - [x] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
 - [x] Verify checked powers under unwrap and expect in both profiles with `python3 scripts/check-checked-powers.py`.
@@ -21,7 +24,7 @@ a token, query or configuration to a single group.
 - [x] Verify overlapping integer patterns across match arms and the disjoint edit using `python3 scripts/check-arm-values.py`.
 - [x] Verify test and constant exemptions independently for indexing, bounds and string slices with `python3 scripts/check-index-context.py`.
 - [x] Check default-level differences on written attributes, scope and constant operations with `python3 scripts/check-decision-guards.py`. Retain prior sites on the [broad scan](clippy-scan.md).
-- [x] Review all 346 registered checks against [upstream decisions](implementation-references.md). Keep compiler-only inputs visible in each rule’s scope.
+- [x] Review all 498 registered checks against [upstream decisions](implementation-references.md). Keep compiler-only inputs visible in each rule’s scope.
 - [x] Share one semantic decision between `suspicious_to_owned` and `implicit_clone`. Compare the driver and edited scans with `python3 scripts/check-cow-owned.py`.
 - [x] Check both mask rules against generated input and the selected primary spans with `python3 scripts/check-masks.py` and `python3 scripts/compare-ui.py`.
 - [x] Integrate 20 families with 131 additional Clippy names. Preserve prior primary locations and multiplicity in both selected profiles, compare levels on original controls and require edited and reversed reports to match clean scans.
