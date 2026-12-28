@@ -249,6 +249,8 @@ pub enum Want {
     IrrefutableBindingPattern,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
+    /// Whether a standard Result expression has unit as its success type.
+    ResultUnit,
     /// Whether replacing a written match with its scrutinee preserves the type.
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.

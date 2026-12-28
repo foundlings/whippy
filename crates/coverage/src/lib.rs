@@ -887,6 +887,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::let_unit_value",
+        status: Status::Partial {
+            gap: "Direct written local initializers with worker-proven unit type. Direct unit literals and explicit unit annotations are skipped. Generic output inference, assignments, expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::let_with_type_underscore",
         status: Status::Partial {
             gap: "Written let statements with a top-level underscore type. Generated statements and fixes are unchecked",
@@ -962,6 +968,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::map_clone",
         status: Status::Partial {
             gap: "Standard Iterator, Option and Result map with written copy or Clone callbacks. Some generic clone input types, overloaded deref, generated callbacks and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_collect_result_unit",
+        status: Status::Partial {
+            gap: "Written map followed directly by collect when worker evidence proves a standard Result with unit success type. Method resolution for map and collect, indirect chains and fixes remain unchecked",
         },
     },
     Lint {
@@ -1409,6 +1421,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::option_map_unit_fn",
+        status: Status::Partial {
+            gap: "Direct standard Option::map calls with a written closure whose output has worker-proven unit type. Function-item callbacks, never-returning closures, expanded code and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::option_option",
         status: Status::Partial {
             gap: "Direct nested Option types in signatures and fields, with same-file renamed imports. Type alias bodies, locals, trait implementations, generated types and fixes are unchecked",
@@ -1670,6 +1688,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::result_map_or_into_option",
         status: Status::Partial {
             gap: "Standard Result map_or and map_or_else with a resolved Some function and direct None fallback. Generated operands, statements in fallback closures and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::result_map_unit_fn",
+        status: Status::Partial {
+            gap: "Direct standard Result::map calls with a written closure whose output has worker-proven unit type. Function-item callbacks, never-returning closures, expanded code and fixes are unchecked",
         },
     },
     Lint {
@@ -2000,6 +2024,30 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::uninit_vec",
         status: Status::Partial {
             gap: "Adjacent allocation, assignment or reserve before standard Vec::set_len on the same binding. Uses bounded element validity checks. Complex control flow, full layout validity, expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unit_arg",
+        status: Status::Partial {
+            gap: "Direct call arguments with worker-proven unit type, excluding unit literals and path expressions. Method receivers, macro expansions and compiler desugaring are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unit_cmp",
+        status: Status::Partial {
+            gap: "Written binary comparisons with a worker-proven unit operand. Assertion macros and expanded comparisons are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unit_hash",
+        status: Status::Partial {
+            gap: "Written hash method calls whose receiver has worker-proven unit type. Standard Hash method resolution is not verified, and macro expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unit_return_expecting_ord",
+        status: Status::Partial {
+            gap: "Written sort_by_key closures with worker-proven unit output. Other Ord or PartialOrd callback bounds, custom same-named methods, function items and expansions are unchecked",
         },
     },
     Lint {

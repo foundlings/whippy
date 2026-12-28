@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) control_flow: crate::control_flow::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
     pub matching: crate::matching::Sites,
@@ -110,6 +111,7 @@ impl Extract for File {
     fn extract(parsed: &Parsed<'_>) -> Self {
         let chains = parsed.key.edition.at_least_2024();
         let mut booleans = Vec::new();
+        let mut unit_calls = crate::unit_calls::Sites::default();
         let mut matching = crate::matching::Sites::default();
         let mut pointers = Vec::new();
         let mut lossless_casts = Vec::new();
@@ -213,6 +215,7 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    unit_calls.observe(node);
                     trait_methods.observe(node);
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
@@ -730,6 +733,7 @@ impl Extract for File {
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         naming.finish(&mut candidates);
         Self {
+            unit_calls,
             control_flow,
             matching,
             unreferenced: functions.finish(&words),

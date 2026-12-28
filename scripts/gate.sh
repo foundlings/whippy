@@ -78,6 +78,7 @@ nice -n 15 python3 scripts/check-move_bits.py
 nice -n 15 python3 scripts/check-raw_api.py
 nice -n 15 python3 scripts/check-slice-chains.py
 nice -n 15 python3 scripts/check-transmute_refs.py
+nice -n 15 python3 scripts/check-unit_calls.py
 nice -n 15 python3 scripts/check-assignments.py
 nice -n 15 python3 scripts/check-complexity.py
 nice -n 15 python3 scripts/check-control_flow.py

@@ -51,6 +51,7 @@ mod view;
 mod parallel;
 mod trace;
 mod types;
+mod unit_result;
 mod template;
 mod template_cast;
 mod trait_impls;
