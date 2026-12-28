@@ -125,6 +125,7 @@ pub fn answer(
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
         Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
+        Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),

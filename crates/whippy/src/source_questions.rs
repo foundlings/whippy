@@ -270,6 +270,11 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| site.question(self.profile.numeric_closures()));
+        let iterator_maps = file
+            .iterator_maps
+            .iter()
+            .filter(|site| self.enabled(site.range, site.lint))
+            .map(whippy_resolved_rules::iterator_map_site::Site::question);
         let map_fallbacks = file
             .map_fallbacks
             .iter()
@@ -337,7 +342,7 @@ impl<'a> Active<'a> {
             .calls_named("panic_any")
             .filter(|site| self.enabled(site.range, &whippy_invocation_rules::panic::LINT))
             .map(|site| whippy_invocation_rules::panic::question(site.range));
-        calls
+        let mut asks: Vec<_> = calls
             .chain(panics)
             .chain(drops)
             .chain(
@@ -605,7 +610,9 @@ impl<'a> Active<'a> {
             .chain(error_mappings)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
-            .collect()
+            .collect();
+        asks.extend(iterator_maps);
+        asks
     }
 
     /// What could make an enabled rule report from inside an expansion.

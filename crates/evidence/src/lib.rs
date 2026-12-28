@@ -109,6 +109,7 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    IteratorMap(IteratorMap),
     LiteralExtraction,
     PanickingExtraction,
     BuiltinOptionEnv,
@@ -151,6 +152,19 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum IteratorMap {
+    FilterMapIdentity,
+    FlatMapIdentity,
+    MapFlatten,
+    UnnecessaryOptionMap,
+    FilterMapBoolThen,
+    MapAllAnyIdentity,
+    MapClone,
+    UnusedEnumerateIndex,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

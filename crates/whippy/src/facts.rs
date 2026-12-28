@@ -43,6 +43,7 @@ pub struct File {
     pub forwarding: Vec<whippy_resolved_rules::redundant_closure::Forwarding>,
     pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
+    pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
@@ -124,6 +125,7 @@ impl Extract for File {
         let mut forwarding = Vec::new();
         let mut borrows = Vec::new();
         let mut numeric_fallbacks = Vec::new();
+        let mut iterator_maps = Vec::new();
         let mut map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
         let mut identity_conversions = Vec::new();
@@ -301,6 +303,7 @@ impl Extract for File {
                             node,
                         ),
                     );
+                    crate::iterator_maps::collect(node, &mut iterator_maps);
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
                     ));
@@ -646,6 +649,7 @@ impl Extract for File {
             forwarding,
             borrows,
             numeric_fallbacks,
+            iterator_maps,
             map_fallbacks,
             extractions,
             identity_conversions,

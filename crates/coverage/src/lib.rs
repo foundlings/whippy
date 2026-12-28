@@ -371,6 +371,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::filter_map_bool_then",
+        status: Status::Partial {
+            gap: "Written Iterator::filter_map closures returning the standard boolean then with a closure on Copy items. Generated callbacks and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::filter_map_identity",
+        status: Status::Partial {
+            gap: "Resolved Iterator::filter_map with direct identity bindings and the standard identity function. Record destructuring, binding chains, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::flat_map_identity",
+        status: Status::Partial {
+            gap: "Resolved Iterator::flat_map with untyped direct identity bindings and the standard identity function. Record destructuring, binding chains, macros and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::float_equality_without_abs",
         status: Status::Partial {
             gap: "Written strict comparisons of floating-point subtraction with a resolved primitive EPSILON constant. Expanded comparisons and fixes are unchecked",
@@ -533,9 +551,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::map_all_any_identity",
+        status: Status::Partial {
+            gap: "Standard Iterator map followed directly by all or any with a simple identity. Record destructuring, binding chains, generated callbacks and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_clone",
+        status: Status::Partial {
+            gap: "Standard Iterator, Option and Result map with written copy or Clone callbacks. Some generic clone input types, overloaded deref, generated callbacks and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::map_err_ignore",
         status: Status::Partial {
             gap: "Wildcard closures passed directly to Result::map_err using method syntax, including println arguments. Qualified calls, generated callbacks, other macros and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_flatten",
+        status: Status::Partial {
+            gap: "Written adjacent standard Iterator, Option and Result map and flatten calls. Qualified syntax, mixed owners, generated chains and fixes are unchecked",
         },
     },
     Lint {
@@ -1037,6 +1073,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_filter_map",
+        status: Status::Partial {
+            gap: "Written Iterator::filter_map closures with standard Some, None, boolean then_some and simple branches or returns. Non-Copy filtering, generated callbacks and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_find_map",
+        status: Status::Partial {
+            gap: "Written Iterator::find_map closures with standard Some, None, boolean then_some and simple branches or returns. Non-Copy filtering, generated callbacks and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_literal_unwrap",
         status: Status::Partial {
             gap: "Written Option and Result extraction from standard variants, including simple immutable local initializers. Generated and qualified calls, indirection and suggestions are unchecked",
@@ -1070,6 +1118,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unseparated_literal_suffix",
         status: Status::Partial {
             gap: "Written integer and float suffixes without a preceding underscore. Expanded tokens and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unused_enumerate_index",
+        status: Status::Partial {
+            gap: "Standard enumerate consumed by loops and selected iterator methods, directly or through an immutable local initializer. Other bindings, generated code and fixes are unchecked",
         },
     },
     Lint {
