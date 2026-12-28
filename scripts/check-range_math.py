@@ -1,5 +1,4 @@
 """Compare numeric range idioms with original Clippy controls and served edits."""
-from collections import Counter
 from pathlib import Path
 import tempfile
 
@@ -39,14 +38,34 @@ fn negative(x: usize, y: usize, z: usize, u: u32) {
     let _ = ((x % 4) + 5) % 4;
     let _ = (u + 6) / 8;
 }
-#[allow(clippy::manual_clamp, clippy::manual_div_ceil)]
-fn suppressed(x: usize, u: u32) {
+#[allow(clippy::min_max, clippy::inverted_saturating_sub, clippy::manual_clamp,
+    clippy::manual_range_contains, clippy::manual_saturating_arithmetic,
+    clippy::manual_abs_diff, clippy::manual_is_multiple_of,
+    clippy::manual_rem_euclid, clippy::manual_div_ceil)]
+fn suppressed(x: usize, y: usize, u: u32, signed: i32) {
+    let _ = x.max(100).min(0);
+    let _ = if x > y { y - x } else { 0 };
     let _ = if x > 10 { 10 } else if x < 3 { 3 } else { x };
+    let _ = x >= 3 && x < 10;
+    let _ = u.checked_add(1).unwrap_or(u32::MAX);
+    let _ = if x > y { x - y } else { y - x };
+    let _ = u % 4 == 0;
+    let _ = ((signed % 4) + 4) % 4;
     let _ = (u + 7) / 8;
 }
-#[deny(clippy::manual_clamp, clippy::manual_div_ceil)]
-fn escalated(x: usize, u: u32) {
+#[deny(clippy::min_max, clippy::inverted_saturating_sub, clippy::manual_clamp,
+    clippy::manual_range_contains, clippy::manual_saturating_arithmetic,
+    clippy::manual_abs_diff, clippy::manual_is_multiple_of,
+    clippy::manual_rem_euclid, clippy::manual_div_ceil)]
+fn escalated(x: usize, y: usize, u: u32, signed: i32) {
+    let _ = x.max(100).min(0);
+    let _ = if x > y { y - x } else { 0 };
     let _ = if x > 10 { 10 } else if x < 3 { 3 } else { x };
+    let _ = x >= 3 && x < 10;
+    let _ = u.checked_add(1).unwrap_or(u32::MAX);
+    let _ = if x > y { x - y } else { y - x };
+    let _ = u % 4 == 0;
+    let _ = ((signed % 4) + 4) % 4;
     let _ = (u + 7) / 8;
 }
 fn main() {}
@@ -62,7 +81,6 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     for name in NAMES:
         if not any(site.lint == name for site in observed):
             raise ValueError(("missing original positive", name, observed))
-    references = [(text, expected)]
     clean = check(root, text, NAMES, expected)
     edited_text = text.replace("x.max(100).min(0)", "x.max(100).min(200)")
     edited_expected = driver(folder, edited_text, NAMES)

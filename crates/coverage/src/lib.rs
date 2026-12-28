@@ -659,6 +659,60 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::min_max",
+        status: Status::Partial {
+            gap: "Opposed standard integer min and max method calls with direct integer constants. Free functions, named constants, float types, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_clamp",
+        status: Status::Partial {
+            gap: "Nested written comparisons on one path returning the input or direct bounds with a proven ordered integer interval. Multiple statement and match forms, floating point NaN behavior, custom expressions, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_saturating_arithmetic",
+        status: Status::Partial {
+            gap: "Direct checked integer add, subtract or multiply calls with a sign-compatible boundary fallback. Default fallbacks, named aliases, wider literal bounds, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_abs_diff",
+        status: Status::Partial {
+            gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::inverted_saturating_sub",
+        status: Status::Partial {
+            gap: "Written unsigned conditional subtraction with reversed operands and a zero alternative. Computed comparisons, side effects, constants, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_is_multiple_of",
+        status: Status::Partial {
+            gap: "Written remainder expressions compared with zero on unsigned primitive integers. Signed operands, nonzero comparison forms, custom operators, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_rem_euclid",
+        status: Status::Partial {
+            gap: "Written nested remainder and addition expressions with repeated nonzero integer literals. Named constants, local bindings, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_div_ceil",
+        status: Status::Partial {
+            gap: "Written integer division with a one less than divisor adjustment in supported operand orders. Named divisors, other equivalent forms, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_range_contains",
+        status: Status::Partial {
+            gap: "Written conjunctions of ordered integer comparisons with one repeated path and literal bounds. Disjunctions, float NaN behavior, custom operators, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::implicit_saturating_add",
         status: Status::Partial {
             gap: "Written guarded unit increments of primitive integers at known maxima. Expanded conditions, arbitrary constant evaluation and fixes are unchecked",

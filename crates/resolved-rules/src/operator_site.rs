@@ -20,6 +20,15 @@ pub enum Site {
     Ordered(crate::ordered_comparisons::Conjunction),
     SaturatingAdd(implicit_saturating_add::Increment),
     SaturatingSub(implicit_saturating_sub::Subtraction),
+    ManualRangeContains(crate::manual_range_contains::Site),
+    MinMax(crate::min_max::Site),
+    ManualIsMultipleOf(crate::manual_is_multiple_of::Site),
+    ManualRemEuclid(crate::manual_rem_euclid::Site),
+    ManualDivCeil(crate::manual_div_ceil::Site),
+    ManualSaturatingArithmetic(crate::manual_saturating_arithmetic::Site),
+    ManualAbsDiff(crate::manual_abs_diff::Site),
+    InvertedSaturatingSub(crate::inverted_saturating_sub::Site),
+    ManualClamp(crate::manual_clamp::Site),
 }
 
 impl Site {
@@ -36,10 +45,22 @@ impl Site {
         {
             let range = location(node);
             match op {
-                BinaryOp::ArithOp(op) => questions.extend(
-                    crate::arithmetic_identity::Arithmetic::lower(&bin, &lhs, &rhs, op, range)
-                        .map(Self::Arithmetic),
-                ),
+                BinaryOp::ArithOp(op) => {
+                    questions.extend(
+                        crate::arithmetic_identity::Arithmetic::lower(&bin, &lhs, &rhs, op, range)
+                            .map(Self::Arithmetic),
+                    );
+                    if op == ArithOp::Rem {
+                        questions.extend(
+                            crate::manual_rem_euclid::Site::lower(&bin).map(Self::ManualRemEuclid),
+                        );
+                    }
+                    if op == ArithOp::Div {
+                        questions.extend(
+                            crate::manual_div_ceil::Site::lower(&bin).map(Self::ManualDivCeil),
+                        );
+                    }
+                },
                 BinaryOp::CmpOp(CmpOp::Ord { ordering, strict }) => {
                     let (less, greater) = if ordering == Ordering::Less {
                         (&lhs, &rhs)
@@ -57,23 +78,46 @@ impl Site {
                         );
                     }
                 },
-                BinaryOp::LogicOp(LogicOp::And) => questions.extend(
-                    crate::ordered_comparisons::Conjunction::lower(lhs, rhs, range)
+                BinaryOp::LogicOp(LogicOp::And) => {
+                    questions.extend(
+                        crate::ordered_comparisons::Conjunction::lower(
+                            lhs.clone(),
+                            rhs.clone(),
+                            range,
+                        )
                         .map(Self::Ordered),
+                    );
+                    questions.extend(
+                        crate::manual_range_contains::Site::lower(lhs, rhs, range)
+                            .map(Self::ManualRangeContains),
+                    );
+                },
+                BinaryOp::CmpOp(CmpOp::Eq { .. }) => questions.extend(
+                    crate::manual_is_multiple_of::Site::lower(&bin).map(Self::ManualIsMultipleOf),
                 ),
-                BinaryOp::LogicOp(LogicOp::Or)
-                | BinaryOp::CmpOp(CmpOp::Eq { .. })
-                | BinaryOp::Assignment { .. } => {},
+                BinaryOp::LogicOp(LogicOp::Or) | BinaryOp::Assignment { .. } => {},
             }
         } else if let Some(branch) = ast::IfExpr::cast(node.clone()) {
             questions.extend(
                 implicit_saturating_add::Increment::lower(&branch).map(Self::SaturatingAdd),
+            );
+            questions.extend(crate::manual_abs_diff::Site::lower(&branch).map(Self::ManualAbsDiff));
+            questions.extend(crate::manual_clamp::Site::lower(&branch).map(Self::ManualClamp));
+            questions.extend(
+                crate::inverted_saturating_sub::Site::lower(&branch)
+                    .map(Self::InvertedSaturatingSub),
             );
             if !crate::saturating_guard::in_constant_context(node) || current_const_msrv() {
                 questions.extend(
                     implicit_saturating_sub::Subtraction::lower(&branch).map(Self::SaturatingSub),
                 );
             }
+        } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+            questions.extend(crate::min_max::Site::lower(&call, node).map(Self::MinMax));
+            questions.extend(
+                crate::manual_saturating_arithmetic::Site::lower(&call, node)
+                    .map(Self::ManualSaturatingArithmetic),
+            );
         }
     }
 
@@ -85,6 +129,15 @@ impl Site {
             Self::Ordered(site) => site.range,
             Self::SaturatingAdd(site) => site.range,
             Self::SaturatingSub(site) => site.range,
+            Self::ManualRangeContains(site) => site.range,
+            Self::MinMax(site) => site.range,
+            Self::ManualIsMultipleOf(site) => site.range,
+            Self::ManualRemEuclid(site) => site.range,
+            Self::ManualDivCeil(site) => site.range,
+            Self::ManualSaturatingArithmetic(site) => site.range,
+            Self::ManualAbsDiff(site) => site.range,
+            Self::InvertedSaturatingSub(site) => site.range,
+            Self::ManualClamp(site) => site.range,
         }
     }
 
@@ -102,11 +155,38 @@ impl Site {
             },
             Self::SaturatingAdd(site) if enabled(&implicit_saturating_add::LINT) => site.asks(),
             Self::SaturatingSub(site) if enabled(&implicit_saturating_sub::LINT) => site.asks(),
+            Self::ManualRangeContains(site) if enabled(&crate::manual_range_contains::LINT) => {
+                site.asks()
+            },
+            Self::MinMax(site) if enabled(&crate::min_max::LINT) => site.asks(),
+            Self::ManualIsMultipleOf(site) if enabled(&crate::manual_is_multiple_of::LINT) => {
+                site.asks()
+            },
+            Self::ManualRemEuclid(site) if enabled(&crate::manual_rem_euclid::LINT) => site.asks(),
+            Self::ManualDivCeil(site) if enabled(&crate::manual_div_ceil::LINT) => site.asks(),
+            Self::ManualSaturatingArithmetic(site)
+                if enabled(&crate::manual_saturating_arithmetic::LINT) =>
+            {
+                site.asks()
+            },
+            Self::ManualAbsDiff(site) if enabled(&crate::manual_abs_diff::LINT) => site.asks(),
+            Self::InvertedSaturatingSub(site) if enabled(&crate::inverted_saturating_sub::LINT) => {
+                site.asks()
+            },
+            Self::ManualClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
             Self::Extreme(_)
             | Self::Overflow(_)
             | Self::Ordered(_)
             | Self::SaturatingAdd(_)
             | Self::SaturatingSub(_) => Vec::new(),
+            Self::ManualRangeContains(_) => Vec::new(),
+            Self::MinMax(_) => Vec::new(),
+            Self::ManualIsMultipleOf(_) => Vec::new(),
+            Self::ManualRemEuclid(_) => Vec::new(),
+            Self::ManualDivCeil(_) => Vec::new(),
+            Self::ManualSaturatingArithmetic(_) => Vec::new(),
+            Self::ManualAbsDiff(_) | Self::InvertedSaturatingSub(_) => Vec::new(),
+            Self::ManualClamp(_) => Vec::new(),
         }
     }
 
@@ -127,6 +207,15 @@ impl Site {
             },
             Self::SaturatingAdd(site) => findings.extend(site.check(facts)),
             Self::SaturatingSub(site) => findings.extend(site.check(facts)),
+            Self::ManualRangeContains(site) => findings.extend(site.check(facts)),
+            Self::MinMax(site) => findings.extend(site.check(facts)),
+            Self::ManualIsMultipleOf(site) => findings.extend(site.check(facts)),
+            Self::ManualRemEuclid(site) => findings.extend(site.check(facts)),
+            Self::ManualDivCeil(site) => findings.extend(site.check(facts)),
+            Self::ManualSaturatingArithmetic(site) => findings.extend(site.check(facts)),
+            Self::ManualAbsDiff(site) => findings.extend(site.check(facts)),
+            Self::InvertedSaturatingSub(site) => findings.extend(site.check(facts)),
+            Self::ManualClamp(site) => findings.extend(site.check(facts)),
         }
         findings.into_iter()
     }
