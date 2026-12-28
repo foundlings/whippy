@@ -26,6 +26,58 @@ pub fn of(
     };
 
     let matches = match expected {
+        StandardItem::MemoryReplace
+        | StandardItem::MemoryUninitialized
+        | StandardItem::MemoryZeroed
+        | StandardItem::MaybeUninitUninit
+        | StandardItem::AssumeInit
+        | StandardItem::VecSetLen
+        | StandardItem::VecNew
+        | StandardItem::VecCapacity
+        | StandardItem::VecReserve
+        | StandardItem::BoxNew
+        | StandardItem::DefaultMethod => {
+            let Some(ModuleDef::Function(function)) = resolved else {
+                return Ok(Answer::Holds(false));
+            };
+            let def = definition::function_definition(sema.db, function);
+            let (owner, name) = match def {
+                Definition::Method { owner, name } => (owner, name),
+                Definition::Item(_) => return Ok(Answer::Holds(false)),
+                Definition::Macro { .. } => return Ok(Answer::Holds(false)),
+            };
+            let standard = |path: &str, expected: &str| {
+                matches!(&owner, Owner::Inherent { origin: Origin::Builtin, path: actual } if actual == path)
+                    && name == expected
+            };
+            let free = |path: &str| {
+                matches!(&owner, Owner::Free)
+                    && definition::builtin_path(sema.db, ModuleDef::Function(function)).as_deref()
+                        == Some(path)
+            };
+            match expected {
+                StandardItem::MemoryReplace => free("mem::replace"),
+                StandardItem::MemoryUninitialized => free("mem::uninitialized"),
+                StandardItem::MemoryZeroed => free("mem::zeroed"),
+                StandardItem::MaybeUninitUninit => {
+                    standard("mem::maybe_uninit::MaybeUninit", "uninit")
+                },
+                StandardItem::AssumeInit => {
+                    standard("mem::maybe_uninit::MaybeUninit", "assume_init")
+                },
+                StandardItem::VecSetLen => standard("vec::Vec", "set_len"),
+                StandardItem::VecNew => standard("vec::Vec", "new"),
+                StandardItem::VecCapacity => standard("vec::Vec", "with_capacity"),
+                StandardItem::VecReserve => standard("vec::Vec", "reserve"),
+                StandardItem::BoxNew => standard("boxed::Box", "new"),
+                StandardItem::DefaultMethod => {
+                    matches!(&owner, Owner::Trait)
+                        && name == "default"
+                        && definition::builtin_trait_method(sema.db, function, "default::Default")
+                },
+                _ => false,
+            }
+        },
         StandardItem::IteratorMethod => matches!(
             resolved,
             Some(ModuleDef::Function(function))

@@ -1162,6 +1162,7 @@ fn resolved_candidates(
     candidates.extend(file.ownership.iter().filter_map(|site| site.check(facts)));
     candidates.extend(explicit_writes);
     candidates.extend(item.vector_candidates(facts));
+    candidates.extend(item.memory_candidates(facts));
     candidates.extend(
         file.pointers
             .iter()

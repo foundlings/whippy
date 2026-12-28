@@ -1,0 +1,18 @@
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
+
+fn has_site(body: &str) -> bool {
+    let source = format!("fn check(mut x: String) {{ {body} }}");
+    SourceFile::parse(&source, Edition::CURRENT)
+        .tree()
+        .syntax()
+        .descendants()
+        .any(|node| super::lower(&node).is_some())
+}
+
+#[test]
+fn recognizes_positive_and_rejects_nearby_negative() {
+    assert!(has_site(
+        r###"mem::replace(&mut x, mem::uninitialized())"###
+    ));
+    assert!(!has_site(r###"mem::replace(&mut x, String::new())"###));
+}

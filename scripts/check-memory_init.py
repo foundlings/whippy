@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
-from rule_controls import Finding, check, driver, edits, locations, package, require
+from rule_controls import check, driver, edits, locations, package
 
 NAMES = [
     "clippy::uninit_vec", "clippy::mem_replace_with_uninit",
@@ -37,22 +37,36 @@ fn quiet(value: &mut Option<u8>, n: usize) {
     unsafe { values.set_len(n); }
     let _ = mem::replace(value, Some(4));
     let _ = value.take();
+    let mut text = String::new();
+    let _ = mem::replace(&mut text, String::from("not default"));
+    let mut byte = 0_u8;
+    let _ = unsafe { mem::replace(&mut byte, mem::zeroed()) };
+    let mut boxed = Box::new(String::new());
+    boxed = Box::new(String::new());
+    *boxed = String::new();
+    let _ = unsafe { MaybeUninit::<MaybeUninit<u8>>::uninit().assume_init() };
+    let mut flag = false;
+    let _ = if flag { flag = false; true } else { true };
+    let mut empty: Vec<u8> = Vec::with_capacity(2);
+    unsafe { empty.set_len(0); }
     let _ = n;
 }
 use std::mem::MaybeUninit;
+#[allow(clippy::mem_replace_option_with_none)]
+fn allowed(value: &mut Option<u8>) { let _ = mem::replace(value, None); }
+#[deny(clippy::mem_replace_with_default)]
+fn denied(value: &mut String) { let _ = mem::replace(value, String::default()); }
 fn main() {}
 '''
-EDITED = SOURCE.replace("Some(3)", "Some(3)", 1).replace(
+EDITED = SOURCE.replace("mem::replace(value, Some(3))", "value.replace(3)").replace(
     "fn quiet(value: &mut Option<u8>, n: usize) {", "fn quiet(value: &mut Option<u8>, n: usize) {\n    let _clean = 1;")
 
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
-    expected = Counter()
-    for line in (8, 9, 12, 13, 14, 15, 16):
-        pass
     companions = Counter()
     original_result = driver(folder, SOURCE, NAMES, paired_primary=("clippy::uninit_vec", companions))
+    print("uninit_vec companion starts", sorted(companions.items()))
     print("pinned driver primary locations:")
     for site, count in sorted(locations(original_result).items(), key=lambda item: (item[0].lint, item[0].line)):
         print(site.lint, site.line, site.column, site.level, count)

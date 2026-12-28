@@ -40,6 +40,7 @@ pub struct File {
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
     pub vector_sites: Vec<whippy_resolved_rules::vector::Site>,
+    pub memory_sites: Vec<whippy_resolved_rules::memory_init::Site>,
     pub box_default: Vec<whippy_resolved_rules::box_default::Site>,
     pub references: Vec<whippy_resolved_rules::Reference>,
     /// `use a as b` pairs of this file.
@@ -137,6 +138,7 @@ impl Extract for File {
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
         let mut vector_sites = Vec::new();
+        let mut memory_sites = Vec::new();
         let mut box_default = Vec::new();
         let mut references = Vec::new();
         let mut renames = Vec::new();
@@ -328,6 +330,7 @@ impl Extract for File {
                         vec_box.extend(whippy_resolved_rules::vec_box::Site::lower(&ty));
                     }
                     crate::vectors::lower(node, &mut vector_sites);
+                    crate::memory::lower(node, &mut memory_sites);
                     box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
                     references.extend(whippy_resolved_rules::Reference::lower(node));
                     renames.extend(whippy_resolved_rules::rename(node));
@@ -748,6 +751,7 @@ impl Extract for File {
             vec_box,
             box_default,
             vector_sites,
+            memory_sites,
             references,
             renames,
             discards,

@@ -1559,6 +1559,54 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_take",
+        status: Status::Partial {
+            gap: "Direct bool if branches assigning false with opposite literal branch values; other types, complex branches, macros, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_option_with_none",
+        status: Status::Partial {
+            gap: "Direct resolved mem::replace calls with standard Option::None; aliases and macro expansion depend on worker resolution, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_option_with_some",
+        status: Status::Partial {
+            gap: "Direct resolved mem::replace calls with standard Option::Some; MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_with_default",
+        status: Status::Partial {
+            gap: "Direct standard mem::replace calls with recognized standard default values; other default-equivalent expressions and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mem_replace_with_uninit",
+        status: Status::Partial {
+            gap: "Direct standard mem::replace calls with mem::uninitialized or MaybeUninit::uninit().assume_init(); mem::zeroed and other nested forms are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::replace_box",
+        status: Status::Partial {
+            gap: "Direct assignment through a dereferenced place from standard Box::new; default assignments, moved-place analysis, and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::uninit_assumed_init",
+        status: Status::Partial {
+            gap: "Direct MaybeUninit::uninit().assume_init() calls; type validity filtering, aliases, and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::uninit_vec",
+        status: Status::Partial {
+            gap: "Adjacent local Vec allocation and set_len calls on the same binding; element validity, reserve calls, assignments, and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::reserve_after_initialization",
         status: Status::Partial {
             gap: "Direct empty standard vector creation followed by reserve in the same block. Generated mutations and fixes are unchecked",

@@ -9,6 +9,7 @@ mod doc_sections;
 mod record;
 mod changes;
 mod methods;
+mod memory;
 mod iterator_steps;
 mod collection_checks;
 mod matching;

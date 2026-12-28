@@ -1,0 +1,94 @@
+//! Shared typed evidence for direct initialization and replacement calls.
+use ra_ap_syntax::TextRange;
+use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, Type, Want};
+use whippy_levels::Lint;
+
+pub struct Site {
+    pub lint: &'static Lint<'static>,
+    pub range: TextRange,
+    pub message: &'static str,
+    checks: Vec<(Ask, Expected)>,
+}
+
+enum Expected {
+    Standard,
+    UnsafeUninit,
+    ValidVecElements,
+    BoxType,
+    NonPrimitive,
+}
+
+impl Site {
+    pub(crate) fn new(
+        lint: &'static Lint<'static>,
+        range: TextRange,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            lint,
+            range,
+            message,
+            checks: Vec::new(),
+        }
+    }
+    pub(crate) fn standard(&mut self, range: TextRange, item: StandardItem) {
+        self.checks.push((
+            crate::ask(range, Want::StandardItem(item)),
+            Expected::Standard,
+        ));
+    }
+    pub(crate) fn unsafe_uninit(&mut self, range: TextRange) {
+        self.checks
+            .push((crate::ask(range, Want::Type), Expected::UnsafeUninit));
+    }
+    pub(crate) fn valid_vec_elements(&mut self, range: TextRange) {
+        self.checks
+            .push((crate::ask(range, Want::Type), Expected::ValidVecElements));
+    }
+    pub(crate) fn box_type(&mut self, range: TextRange) {
+        self.checks
+            .push((crate::ask(range, Want::Type), Expected::BoxType));
+    }
+    pub(crate) fn non_primitive(&mut self, range: TextRange) {
+        self.checks
+            .push((crate::ask(range, Want::Type), Expected::NonPrimitive));
+    }
+    pub fn asks(&self) -> impl Iterator<Item = Ask> + '_ {
+        self.checks.iter().map(|(ask, _)| *ask)
+    }
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        self.checks.iter().all(|(ask, expected)| match expected {
+            Expected::Standard => matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))),
+            Expected::NonPrimitive => matches!(facts.answer(ask.span, ask.want), Some(Answer::Type(Type::Adt { .. }))),
+            Expected::UnsafeUninit => match facts.answer(ask.span, ask.want) {
+                Some(Answer::Type(Type::Integer(_) | Type::Float(_) | Type::Other | Type::Reference(_))) => true,
+                Some(Answer::Type(Type::Adt { origin: Origin::Builtin, path, .. })) => matches!(path.as_str(), "string::String" | "vec::Vec" | "option::Option" | "boxed::Box"),
+                _ => false,
+            },
+            Expected::BoxType => match facts.answer(ask.span, ask.want) {
+                Some(Answer::Type(Type::Adt { origin: Origin::Builtin, path, .. })) => path == "boxed::Box",
+                Some(Answer::Type(Type::Reference(inner))) => matches!(inner.as_ref(), Type::Adt { origin: Origin::Builtin, path, .. } if path == "boxed::Box"),
+                _ => false,
+            },
+            Expected::ValidVecElements => match facts.answer(ask.span, ask.want) {
+                Some(Answer::Type(Type::Reference(inner))) => vector_elements_valid(inner),
+                Some(Answer::Type(ty)) => vector_elements_valid(ty),
+                _ => false,
+            },
+        }).then_some(Candidate { lint: self.lint, range: self.range, message: self.message })
+    }
+}
+
+fn vector_elements_valid(ty: &Type) -> bool {
+    let Type::Adt {
+        origin: Origin::Builtin,
+        path,
+        arguments,
+    } = ty
+    else {
+        return false;
+    };
+    path == "vec::Vec"
+        && !matches!(arguments.first(), Some(Type::Adt { path, .. }) if path == "mem::maybe_uninit::MaybeUninit")
+}

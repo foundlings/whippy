@@ -301,6 +301,17 @@ pub enum StandardItem {
     OptionUnwrap,
     IteratorMethod,
     Identity,
+    MemoryReplace,
+    MemoryUninitialized,
+    MemoryZeroed,
+    MaybeUninitUninit,
+    AssumeInit,
+    VecSetLen,
+    VecNew,
+    VecCapacity,
+    VecReserve,
+    BoxNew,
+    DefaultMethod,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.
