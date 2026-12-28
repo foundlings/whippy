@@ -29,6 +29,8 @@ pub struct File {
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub question_mark_wrappings: Vec<whippy_syntax_rules::needless_question_mark::Wrapping>,
+    pub branch_question_returns: Vec<whippy_syntax_rules::needless_return_with_question_mark::Site>,
+    pub temporary_swaps: Vec<whippy_syntax_rules::swap_with_temporary::Site>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
@@ -152,6 +154,8 @@ impl Extract for File {
         let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
         let mut question_mark_wrappings = Vec::new();
+        let mut branch_question_returns = Vec::new();
+        let mut temporary_swaps = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut collection_checks = Vec::new();
@@ -318,6 +322,15 @@ impl Extract for File {
                     };
                     candidates.extend(whippy_syntax_rules::unused_parens::check(node));
                     candidates.extend(whippy_syntax_rules::unused_braces::check(node));
+                    candidates.extend(whippy_syntax_rules::blocks_in_conditions::check(node));
+                    if !chains {
+                        candidates.extend(whippy_syntax_rules::block_scrutinee::check(node));
+                    }
+                    candidates.extend(whippy_syntax_rules::needless_ifs::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_unit::check(node));
+                    candidates.extend(whippy_syntax_rules::redundant_guards::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_bool_assign::check(node));
+
                     candidates.extend(whippy_syntax_rules::unused_labels::check(node));
                     candidates.extend(whippy_syntax_rules::unused_doc_comments::check(node));
                     candidates.extend(whippy_syntax_rules::path_statements::check(node));
@@ -417,6 +430,8 @@ impl Extract for File {
                         node,
                     ));
                     question_mark_wrappings.extend(whippy_syntax_rules::needless_question_mark::Wrapping::lower(node));
+                    branch_question_returns.extend(whippy_syntax_rules::needless_return_with_question_mark::Site::lower(node));
+                    temporary_swaps.extend(whippy_syntax_rules::swap_with_temporary::Site::lower(node));
                     error_mappings.extend(whippy_resolved_rules::map_err_ignore::Mapping::lower(node));
  division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
@@ -926,6 +941,8 @@ impl Extract for File {
             adjusted_comparisons,
             divisions,
             question_mark_wrappings,
+            branch_question_returns,
+            temporary_swaps,
             error_mappings,
             division_assertions,
             collection_checks,

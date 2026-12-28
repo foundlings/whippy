@@ -269,6 +269,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::block_scrutinee",
+        status: Status::Partial {
+            gap: "Empty ordinary blocks around direct match and if-let or while-let scrutinees in pre-2024 editions. Temporary lifetime distinctions and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::blocks_in_conditions",
+        status: Status::Partial {
+            gap: "Ordinary block expressions directly used as if, while or match conditions, including simple match scrutinees. Closures with blocks, temporary drop analysis, returns and expansion context remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::bool_assert_comparison",
         status: Status::Partial {
             gap: "Written standard equality and inequality assertions with one literal boolean and a copyable operand whose Not output is bool. Generated assertions, aliased macros and fixes are unchecked",
@@ -1901,6 +1913,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_bool_assign",
+        status: Status::Partial {
+            gap: "Boolean assignments in direct if branches. Binding resolution, extra statements, side effects and expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_borrow",
         status: Status::Partial {
             gap: "Written call arguments, reference-typed let initializers, direct match arms in those contexts, shared tuple fields in typed lets, declared tuple parameters and Option::unwrap_or, shared borrows in inferred matches with an independent reference arm (including block tails and single unlabelled loop exits), field and callable-field access, and method receivers with proven built-in reference adjustments. Mutable field reborrows on Copy union members distinguish block copies from direct ManuallyDrop places. Generated expressions, pattern bindings, other union projections, other overloaded deref and suggestions are unchecked",
@@ -1940,6 +1958,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_else",
         status: Status::Partial {
             gap: "Direct empty else blocks without comments. Macro expansion, configuration-dependent emptiness and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_ifs",
+        status: Status::Partial {
+            gap: "Direct empty if bodies without else, excluding let conditions and blocks with comments. Expansion context and exact compiler side-effect classification remain unchecked",
         },
     },
     Lint {
@@ -2030,6 +2054,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_return",
         status: Status::Partial {
             gap: "Written terminal returns in functions, closures and async blocks, including if branches and match arms. Borrow-sensitive operands, unit transfers in matches with unproven arm types, attributed returns, labeled blocks, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_return_with_question_mark",
+        status: Status::Partial {
+            gap: "Non-final direct return statements whose question-mark operand calls the standard Result::Err constructor. Never-type coercions, nested control flow and expansion remain unchecked",
         },
     },
     Lint {
@@ -2459,6 +2489,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_guards",
+        status: Status::Partial {
+            gap: "Direct literal and binding match guards only when written syntax proves an equivalent pattern. Standard methods, references, custom equality and expansion remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_iter_cloned",
         status: Status::Partial {
             gap: "Direct standard Iterator cloned followed by count. Other consumers, item-usage analysis and cloned calls separated by adapters are unchecked",
@@ -2828,6 +2864,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::swap_ptr_to_ref",
         status: Status::Partial {
             gap: "Resolved direct standard mem::swap calls with either argument written as a mutable borrow of a raw-pointer dereference. Other pointer-derived expressions, macro expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::swap_with_temporary",
+        status: Status::Partial {
+            gap: "Direct standard swap imports or qualified std::mem::swap calls where one mutable reference wraps a direct temporary call and the other is a simple local place. Alias resolution, arbitrary dereference chains and macro expansions are unchecked",
         },
     },
     Lint {
@@ -3236,6 +3278,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unused_io_amount",
         status: Status::Partial {
             gap: "A written statement or wildcard pattern has to discard a standard read or write count. Async extension methods and expanded control flow are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unused_unit",
+        status: Status::Partial {
+            gap: "Direct function return types explicitly written as empty tuples. Callable outputs, unit expressions, never-type fallback and macro expansion remain unchecked",
         },
     },
     Lint {

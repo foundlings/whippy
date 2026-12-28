@@ -398,6 +398,7 @@ pub enum StandardItem {
     IteratorMethod,
     Identity,
     MemoryReplace,
+    MemorySwap,
     MemoryUninitialized,
     MemoryZeroed,
     MaybeUninitUninit,

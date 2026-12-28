@@ -1089,6 +1089,16 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.branch_question_returns
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.temporary_swaps
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.error_mappings
                     .iter()
                     .flat_map(|site| site.check(facts)),
