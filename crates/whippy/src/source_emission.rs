@@ -146,6 +146,18 @@ pub(crate) fn append<'a>(
                 item.profile.argument_anchor(),
             )
         }));
+        for marked in &file.marked_items {
+            if item.includes(marked.candidate.range) {
+                emit(
+                    root,
+                    item,
+                    &marked.candidate,
+                    Site::SourceAt(marked.line_start),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         for candidate in file.candidates.iter().chain(&semantic) {
             if item.includes(candidate.range) {
                 emit(
@@ -252,6 +264,7 @@ struct FindingKey<'a> {
 
 enum Site<'a> {
     Source(Option<&'a str>),
+    SourceAt(ra_ap_syntax::TextSize),
     Expansion(Location),
     Condition(TextRange),
 }
@@ -272,7 +285,12 @@ fn emit<'a>(
         item.context
             .record(candidate.range, &item.package.levels, candidate.lint)
     };
+    let start = match &site {
+        Site::SourceAt(offset) => *offset,
+        Site::Source(_) | Site::Expansion(_) | Site::Condition(_) => candidate.range.start(),
+    };
     let (decision, reason, place) = match site {
+        Site::SourceAt(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Expansion(place) => (record(), None, Some(place)),
         Site::Condition(owner) => (
@@ -309,7 +327,7 @@ fn emit<'a>(
             None => candidate.message.to_owned(),
         },
         site: Some(match place {
-            None => diagnostic::site(root, visit, file.position(candidate.range.start())),
+            None => diagnostic::site(root, visit, file.position(start)),
             Some(Location { path, line, column }) => diagnostic::Site {
                 path,
                 ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))

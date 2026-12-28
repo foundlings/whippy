@@ -41,3 +41,12 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
 }
+
+pub mod doc_comment_double_space_linebreaks;
+pub mod doc_link_with_quotes;
+pub mod doc_markup;
+pub mod doc_suspicious_footnotes;
+pub mod documentation;
+pub mod empty_docs;
+pub mod four_forward_slashes;
+pub mod needless_doctest_main;

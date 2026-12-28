@@ -173,6 +173,30 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_comment_double_space_linebreaks",
+        status: Status::Partial {
+            gap: "First hard break in simple written paragraphs. Complex Markdown containers, attributes and additional span highlights are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_link_with_quotes",
+        status: Status::Partial {
+            gap: "Quoted bracket labels in simple written Markdown. Nested, multiline and sophisticated reference links are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_suspicious_footnotes",
+        status: Status::Partial {
+            gap: "Unresolved numeric labels in simple written documentation. Complex Markdown layouts, raw literal groups, escaped literals and conditional or generated attributes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::empty_docs",
+        status: Status::Partial {
+            gap: "Whitespace-only written documentation and direct string attributes. Expanded documentation and conditional attributes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::eq_op",
         status: Status::Partial {
             gap: "Direct primitive operations on matching paths, including grouped paths. Calls, fields, generated expressions, overloaded operators, arbitrary equivalence and fixes are unchecked",
@@ -182,6 +206,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::expect_used",
         status: Status::Partial {
             gap: "Option and Result calls in the source and in macro arguments. Qualified calls inside macros, derive and procedural macros, exact test scopes and target agreement are missing",
+        },
+    },
+    Lint {
+        name: "clippy::four_forward_slashes",
+        status: Status::Partial {
+            gap: "Ordinary four-slash lines before written items. Generated items and unusual comment placement are unchecked",
         },
     },
     Lint {
@@ -266,6 +296,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_borrow",
         status: Status::Partial {
             gap: "Written call arguments, reference-typed let initializers, direct match arms in those contexts, shared tuple fields in typed lets, declared tuple parameters and Option::unwrap_or, shared borrows in inferred matches with an independent reference arm (including block tails and single unlabelled loop exits), field and callable-field access, and method receivers with proven built-in reference adjustments. Mutable field reborrows on Copy union members distinguish block copies from direct ManuallyDrop places. Generated expressions, pattern bindings, other union projections, other overloaded deref and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_doctest_main",
+        status: Status::Partial {
+            gap: "A sole plain main in simple Rust fences. Hidden lines, indented code, complex fences and expanded documentation are unchecked",
         },
     },
     Lint {

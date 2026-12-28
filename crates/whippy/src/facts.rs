@@ -50,6 +50,7 @@ pub struct File {
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
+    pub marked_items: Vec<whippy_syntax_rules::four_forward_slashes::MarkedItem>,
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub scopes: Vec<(TextRange, Scope)>,
@@ -97,6 +98,7 @@ impl Extract for File {
         let mut parameters = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut signatures = Vec::new();
+        let mut marked_items = Vec::new();
         let mut candidates = Vec::new();
         let mut derives = Vec::new();
         let mut test_scopes: Vec<TextRange> = Vec::new();
@@ -185,6 +187,21 @@ impl Extract for File {
                     imports.observe(node);
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
+                    marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
+                        node, parsed.text,
+                    ));
+                    if let Some(document) =
+                        whippy_syntax_rules::documentation::Document::lower(node)
+                    {
+                        candidates.extend(whippy_syntax_rules::empty_docs::check(&document));
+                        let markup = whippy_syntax_rules::doc_markup::Markup::lower(&document);
+                        candidates.extend(
+                            whippy_syntax_rules::doc_comment_double_space_linebreaks::check(&markup),
+                        );
+                        whippy_syntax_rules::doc_link_with_quotes::check(&markup, &mut candidates);
+                        whippy_syntax_rules::doc_suspicious_footnotes::check(&markup, &mut candidates);
+                        whippy_syntax_rules::needless_doctest_main::check(&markup, &mut candidates);
+                    }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
                     candidates.extend(as_conversions::check(node));
@@ -272,6 +289,7 @@ impl Extract for File {
             imports: imports.finish(&words),
             signatures,
             parameters,
+            marked_items,
             candidates,
             requests,
             scopes,

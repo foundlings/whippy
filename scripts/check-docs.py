@@ -90,16 +90,16 @@ def main():
         expected = Counter(Finding(f"clippy::{name}", "main.rs", line, column, severity)
                            for name, line, column, severity in SITES)
         require("pinned driver sites", expected, locations(oracle))
-        for clippy in (False, True):
-            check(root, SOURCE, NAMES, oracle, clippy=clippy)
+        original_report = check(root, SOURCE, NAMES, oracle)
+        check(root, SOURCE, NAMES, oracle, clippy=True)
         edited = SOURCE.replace("Missing[^12]", "Resolved").replace(
             "//// An accidental documentation marker", "/// Documentation").replace(
             "/// A hard break  ", "/// A soft break")
         edited_oracle = driver(directory, edited, NAMES)
         require("edited driver sites", Counter({site: count for site, count in expected.items()
                 if site.line not in (3, 7, 21)}), locations(edited_oracle))
-        check(root, edited, NAMES, edited_oracle)
-        edits(root, SOURCE, edited)
+        edited_report = check(root, edited, NAMES, edited_oracle)
+        edits(root, (SOURCE, original_report), (edited, edited_report))
     print("Documentation lint sites and served edits match")
 
 
