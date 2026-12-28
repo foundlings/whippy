@@ -39,6 +39,18 @@ impl Wake for Noop {
     fn wake_by_ref(self: &Arc<Self>) {}
 }
 
+struct Single;
+impl Wake for Single {
+    fn wake(self: Arc<Self>) {}
+}
+
+struct Legacy;
+#[clippy::msrv = "1.84"]
+impl Wake for Legacy {
+    fn wake(self: Arc<Self>) {}
+    fn wake_by_ref(self: &Arc<Self>) {}
+}
+
 fn cloned_waker(context: &Context<'_>) { context.waker().clone().wake(); }
 
 #[allow(clippy::manual_async_fn, clippy::async_yields_async,
@@ -87,6 +99,7 @@ SITES = (
     ("redundant_async_block", "async move { future.await }", "warning"),
     ("let_underscore_future", "let _ = std::future::ready(1);", "warning"),
     ("manual_noop_waker", "Wake for Noop", "warning"),
+    ("manual_noop_waker", "Wake for Single", "warning"),
     ("waker_clone_wake", "context.waker().clone().wake();", "warning"),
 )
 
@@ -110,7 +123,7 @@ def main():
         folder = Path(directory).resolve()
         root = package(folder)
         original_driver = driver(folder, SOURCE, NAMES)
-        require("one positive for every requested lint", NAMES,
+        require("positive for every requested lint", NAMES,
                 {site.lint for site in locations(original_driver)})
         require("pinned default locations, levels and multiplicity",
                 expected(SOURCE), locations(original_driver))
