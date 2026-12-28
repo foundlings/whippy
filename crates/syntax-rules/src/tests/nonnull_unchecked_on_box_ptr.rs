@@ -62,3 +62,25 @@ fn box_aliases_do_not_shadow_standard_box_evidence() {
         0
     );
 }
+
+#[test]
+fn unsafe_arguments_keep_the_call_span_and_old_msrv_suppresses_the_lint() {
+    let source_text = "use std::ptr::NonNull; unsafe fn make<T>(value: T) -> T { value } fn f() { let one = Box::new(1); let _ = unsafe { NonNull::new_unchecked(Box::into_raw(make(one))) }; } #[clippy::msrv = \"1.98\"] fn old() { let one = Box::new(1); let _ = unsafe { NonNull::new_unchecked(Box::into_raw(one)) }; }";
+    let source = SourceFile::parse(source_text, Edition::CURRENT);
+    let candidates = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| check(&node))
+        .collect::<Vec<_>>();
+    let span = candidates.first().map(|candidate| {
+        source
+            .tree()
+            .syntax()
+            .text()
+            .slice(candidate.range)
+            .to_string()
+    });
+    assert_eq!(candidates.len(), 1);
+    assert_eq!(span.as_deref(), Some("NonNull::new_unchecked(Box::into_raw(make(one)))"));
+}
