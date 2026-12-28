@@ -17,7 +17,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let branch = call.syntax().ancestors().find_map(ast::IfExpr::cast)?;
     let branch_text = branch.then_branch()?.syntax().text().to_string();
     let target = receiver.syntax().text().to_string();
-    if branch_text.contains(&format!("{target} =")) { return None; }
+    if branch_text.contains(&format!("{target} =")) || branch_text.contains(&format!("{target}.")) || branch_text.contains(&format!("&mut {target}")) { return None; }
     if !matches!(&receiver, ast::Expr::PathExpr(_)) { return None; }
     if !branch_text.contains(&target) { return None; }
     if branch.then_branch()?.syntax().descendants().filter_map(ast::IdentPat::cast).any(|binding| binding.name().is_some_and(|name| name.text().to_string() == target)) { return None; }
