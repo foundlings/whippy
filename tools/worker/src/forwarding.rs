@@ -211,9 +211,18 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     // A bare type parameter is safe here only when both inputs and the
     // output are that same item, without adjustments on any of them.
     let generic_item = reduction && output.original.as_type_param(sema.db).is_some();
+    let borrowed_output = expected_capture.is_some()
+        && output.original.is_reference()
+        && call
+            .arg_list()
+            .ok_or(Reason::NoNode)?
+            .args()
+            .next()
+            .is_none();
     if output.has_adjustment()
         || output.original.is_never()
         || (!generic_item
+            && !borrowed_output
             && !stable_type(sema, &output.original)
             && !(call
                 .arg_list()
@@ -250,7 +259,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if capture.local() != local || capture.has_field_projections() {
         return Ok(Answer::Holds(false));
     }
-    if !generic_item && stateless_local(sema, local)? {
+    if !borrowed_output && !generic_item && stateless_local(sema, local)? {
         return Ok(Answer::Holds(true));
     }
     let ast::Expr::ClosureExpr(wrapper) = wrapper else {
@@ -271,8 +280,14 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     }
     let mut args = call.arg_list().ok_or(Reason::NoNode)?.args();
     let Some(argument) = args.next() else {
-        return crate::nullary_consumer::accepts(sema, &wrapper, &ty, capture.kind())
-            .map(Answer::Holds);
+        return crate::nullary_consumer::accepts(
+            sema,
+            &wrapper,
+            &ty,
+            capture.kind(),
+            &output.original,
+        )
+        .map(Answer::Holds);
     };
     if args.next().is_some() || !immediate_consumer(sema, &wrapper, 1)? {
         return Ok(Answer::Holds(false));

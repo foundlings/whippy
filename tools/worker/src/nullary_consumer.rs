@@ -45,16 +45,60 @@ fn sole_bound(sema: &Sema<'_>, function: Function, declaration: &ast::Fn) -> Opt
     };
     let path = ty.path()?;
     let segment = path.segment()?;
-    if segment.ret_type().is_some()
-        || segment
-            .parenthesized_arg_list()?
-            .type_args()
-            .next()
-            .is_some()
+    if segment
+        .parenthesized_arg_list()?
+        .type_args()
+        .next()
+        .is_some()
     {
         return None;
     }
     Some(path)
+}
+
+fn static_reference(ret: &ast::RetType) -> bool {
+    matches!(ret.ty(), Some(ast::Type::RefType(reference))
+        if reference.mut_token().is_none()
+        && reference.lifetime().and_then(|lt| lt.lifetime_ident_token()).is_some_and(|token| token.text() == "'static"))
+}
+
+// Dereferencing a user-defined wrapper before the consumer runs may change
+// observable behavior. Only peel actual shared references to function items.
+fn borrowed_function<'db>(
+    sema: &Sema<'db>,
+    callback: &Type<'db>,
+    expected: &ast::RetType,
+    output: &Type<'db>,
+) -> Result<bool, Reason> {
+    let db = sema.db;
+    if !callback.is_reference()
+        || callback.is_mutable_reference()
+        || !static_reference(expected)
+        || !output.is_reference()
+        || !crate::forwarding::stable_type(sema, &output.strip_reference())
+    {
+        return Ok(false);
+    }
+    let Some(function) = callback
+        .strip_reference()
+        .as_callable(db)
+        .and_then(|callee| callee.as_function())
+    else {
+        return Ok(false);
+    };
+    let Some(declaration) = crate::forwarding::safe_function(sema, function)? else {
+        return Ok(false);
+    };
+    Ok(function.as_assoc_item(db).is_none()
+        && declaration.generic_param_list().is_none()
+        && declaration
+            .ret_type()
+            .as_ref()
+            .is_some_and(static_reference)
+        && sema
+            .resolve_type(&expected.ty().ok_or(Reason::NoNode)?)
+            .as_ref()
+            == Some(output))
 }
 
 pub fn accepts<'db>(
@@ -62,6 +106,7 @@ pub fn accepts<'db>(
     wrapper: &ast::ClosureExpr,
     callback: &Type<'db>,
     capture: CaptureKind,
+    output: &Type<'db>,
 ) -> Result<bool, Reason> {
     let Some(call) = wrapper
         .syntax()
@@ -101,9 +146,15 @@ pub fn accepts<'db>(
         return Ok(false);
     };
     let krate = function.module(db).krate(db);
-    if ![LangItem::FnMut, LangItem::FnOnce]
-        .into_iter()
-        .any(|item| Trait::lang(db, krate, item) == Some(required))
+    if let Some(ret) = bound.segment().and_then(|segment| segment.ret_type()) {
+        return Ok(capture == CaptureKind::SharedRef
+            && Trait::lang(db, krate, LangItem::Fn) == Some(required)
+            && borrowed_function(sema, callback, &ret, output)?);
+    }
+    if !output.is_unit()
+        || ![LangItem::FnMut, LangItem::FnOnce]
+            .into_iter()
+            .any(|item| Trait::lang(db, krate, item) == Some(required))
     {
         return Ok(false);
     }
