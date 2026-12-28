@@ -20,10 +20,11 @@ fn BadFunction(BadArg: i32) { let BadLocal = BadArg; let _ = BadLocal; }
 const bad_const: i32 = 1;
 static bad_static: i32 = 2;
 struct Point { x: i32 }
-fn fields(point: Point) { let Point { x: x } = point; }
+fn fields(point: Point) { let Point { x: x } = point; let Point { x: other } = point; }
 #[allow(non_snake_case)] fn allowed(BadName: i32) { let _ = BadName; }
 #[deny(non_upper_case_globals)] const denied: i32 = 3;
 fn main() {}
+trait AssociatedNames { type bad_associated_type; const bad_associated_constant: i32 = 4; }
 '''
 
 
@@ -41,6 +42,8 @@ def expected(text):
             9: [("non_upper_case_globals", "bad_static")],
             11: [("non_shorthand_field_patterns", "x: x")],
             13: [("non_upper_case_globals", "denied")],
+            15: [("non_camel_case_types", "bad_associated_type"),
+                 ("non_upper_case_globals", "bad_associated_constant")],
         }.get(line_number, [])
         for lint, spelling in specs:
             level = "error" if line_number == 13 else "warning"
@@ -71,10 +74,27 @@ def main():
                                      primary["column_start"], message["level"])] += 1
             require(executable, wanted, observed)
         wanted_messages = Counter({(site, ""): count for site, count in wanted.items()})
+        require("original clippy-driver controls", wanted, locations(driver(directory, SOURCE, NAMES)))
         original = check(root, SOURCE, NAMES, wanted_messages)
         changed_text = SOURCE.replace("BadLocal", "bad_local").replace("x: x", "x")
         changed_expected = Counter({site: count for site, count in wanted.items()
-                                    if not ((site.line == 7 and site.column == 36) or site.line == 11)})
+                                    if not ((site.line == 7 and site.column == 35) or site.line == 11)})
+        for executable in ("rustc", "clippy-driver"):
+            source = directory / "main.rs"
+            source.write_text(changed_text)
+            process = subprocess.run(
+                [executable, "--edition=2024", "--emit=metadata", "--error-format=json",
+                 "--out-dir", directory, source], capture_output=True, timeout=180,
+                env=dict(os.environ, CLIPPY_CONF_DIR=str(directory)))
+            observed = Counter()
+            for line in process.stderr.splitlines():
+                message = json.loads(line)
+                code = message.get("code")
+                if code and code["code"] in NAMES:
+                    primary, = [span for span in message["spans"] if span["is_primary"]]
+                    observed[Finding(code["code"], "main.rs", primary["line_start"],
+                                     primary["column_start"], message["level"])] += 1
+            require(f"edited {executable}", changed_expected, observed)
         changed_messages = Counter({(site, ""): count for site, count in changed_expected.items()})
         changed = check(root, changed_text, NAMES, changed_messages)
         edits(root, (SOURCE, original), (changed_text, changed))

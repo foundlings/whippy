@@ -17,6 +17,30 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "non_snake_case",
+        status: Status::Partial {
+            gap: "Written function, method, module, field and identifier binding names. Lifetime parameters, foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
+        },
+    },
+    Lint {
+        name: "non_camel_case_types",
+        status: Status::Partial {
+            gap: "Written structs, enums, unions, aliases, traits, associated types, variants and type parameters. Trait aliases, full Unicode case mapping and macro-generated names remain unchecked",
+        },
+    },
+    Lint {
+        name: "non_upper_case_globals",
+        status: Status::Partial {
+            gap: "Written constants, associated constants, statics and const parameters. Constant paths in patterns, no_mangle attributes, effective visibility, Unicode mappings and macro expansion remain unchecked",
+        },
+    },
+    Lint {
+        name: "non_shorthand_field_patterns",
+        status: Status::Partial {
+            gap: "Written record pattern fields whose binding spelling exactly matches the field spelling. Type-resolved field identity, tuple patterns, generated patterns and macro expansion remain unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

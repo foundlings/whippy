@@ -439,6 +439,10 @@ impl Extract for File {
                         doc_contracts.observe_owner(node, None, &mut candidates);
                     }
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
+                    candidates.extend(whippy_syntax_rules::non_snake_case::check(node));
+                    candidates.extend(whippy_syntax_rules::non_camel_case_types::check(node));
+                    candidates.extend(whippy_syntax_rules::non_upper_case_globals::check(node));
+                    candidates.extend(whippy_syntax_rules::non_shorthand_field_patterns::check(node));
                     if let Some(token) = whippy_syntax_rules::numeric_token::NumericToken::lower(node) {
                         use whippy_syntax_rules::{
                             digit_grouping::GroupingIssue, inconsistent_digit_grouping,
