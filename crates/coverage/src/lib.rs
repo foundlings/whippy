@@ -323,6 +323,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::builtin_type_shadow",
+        status: Status::Partial {
+            gap: "Direct generic type parameters matching primitive spellings. Const parameters, raw identifiers, resolved aliases and generated declarations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::by_ref_peekable_peek",
         status: Status::Partial {
             gap: "Direct standard Iterator by_ref, peekable and peek chains. Macro-origin exclusions, cloneability suggestions and subsequent iterator-use analysis are unchecked",
@@ -527,6 +533,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::default_constructed_unit_structs",
+        status: Status::Partial {
+            gap: "Direct default calls on locally declared unit structs with a direct derive(Default), or the corresponding Self type, when no inherent default method is written. Standard identity, aliases, non-exhaustive types, PhantomData and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::default_instead_of_iter_empty",
         status: Status::Partial {
             gap: "Written std::iter::Empty::default() or core::iter::Empty::default() calls with no arguments. Worker type evidence confirms the builtin Empty iterator. Generic aliases, imported or unqualified calls and fixes are unchecked",
@@ -566,6 +578,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::deref_addrof",
         status: Status::Partial {
             gap: "Direct dereferences of written borrows. Arrays, projected fields and expanded expressions are skipped",
+        },
+    },
+    Lint {
+        name: "clippy::derivable_impls",
+        status: Status::Partial {
+            gap: "Direct standard Default implementations with one method returning a Self record literal containing false, zero or None. Generic bounds, enum defaults, field-specific derive semantics, other default values and generated implementations are unchecked",
         },
     },
     Lint {
@@ -2585,6 +2603,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::serde_api_misuse",
+        status: Status::Partial {
+            gap: "Direct serde::de::Visitor implementations missing visit_str beside visit_string when no local serde module is declared. External identity, aliases and generated implementations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::short_circuit_statement",
         status: Status::Partial {
             gap: "Written logical expressions directly used as statements. Macro expansion and type-dependent operator distinctions are unchecked",
@@ -3140,6 +3164,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unreadable_literal",
         status: Status::Partial {
             gap: "Long written integer and fractional digit sequences in supported bases. Exponent groups, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unsafe_removed_from_name",
+        status: Status::Partial {
+            gap: "Direct renamed imports whose final source segment contains Unsafe or unsafe and alias omits it. Nested import trees and generated imports are unchecked",
         },
     },
     Lint {

@@ -231,6 +231,11 @@ pub mod items_after_test_module;
 pub mod manual_non_exhaustive;
 pub mod partialeq_ne_impl;
 pub mod struct_excessive_bools;
+pub mod default_constructed_unit_structs;
+pub mod derivable_impls;
+pub mod serde_api;
+pub mod builtin_type_shadow;
+pub mod unsafe_removed_from_name;
 pub mod init_numbered_fields;
 pub mod trailing_empty_array;
 

@@ -808,6 +808,11 @@ impl Extract for File {
                         crate::trait_impls::collect(&implementation, &mut trait_impls);
                     }
                     candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
+                    candidates.extend(whippy_syntax_rules::default_constructed_unit_structs::check(node));
+                    candidates.extend(whippy_syntax_rules::derivable_impls::check(node));
+                    candidates.extend(whippy_syntax_rules::serde_api::check(node));
+                    candidates.extend(whippy_syntax_rules::builtin_type_shadow::check(node));
+                    candidates.extend(whippy_syntax_rules::unsafe_removed_from_name::check(node));
                     candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
                     if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
                         use whippy_syntax_rules::trailing_empty_array::Length;
