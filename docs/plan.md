@@ -6,6 +6,7 @@ Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan st
 
 Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.
 
+- [x] Check simple unused function parameters, identity expectations and served edits against the [live controls](measurements.md#live-compiler-controls) with `python3 scripts/check-parameters.py`.
 - [x] Check ordered lint flags, levels and cache reuse with `python3 scripts/check-levels.py`. Verify that `-Dwarnings` preserves the Clippy profile site multiset while changing warning levels to errors.
 - [x] Count registered rules and example occurrences separately. Check the [compiler inventory](rustc-catalog.md) and [live controls](measurements.md#live-compiler-controls) against both pinned drivers.
 - [x] [Measure served edits](measurements.md#served-edits) against cache-free references with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`.

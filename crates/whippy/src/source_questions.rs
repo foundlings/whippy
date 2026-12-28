@@ -386,6 +386,14 @@ impl<'a> Active<'a> {
                     }),
             )
             .chain(imports)
+            .chain(
+                file.parameters
+                    .iter()
+                    .filter(|p| {
+                        every || self.enabled(p.range, &whippy_syntax_rules::unused_variables::LINT)
+                    })
+                    .map(whippy_syntax_rules::unused_variables::Parameter::ask),
+            )
             .chain(operations)
             .chain(
                 file.equal_operands

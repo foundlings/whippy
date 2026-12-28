@@ -19,11 +19,29 @@ pub fn check(name: &str, range: TextRange, signatures: &[Signature]) -> Option<C
                 && s.attributes
                     .is_some_and(|attrs| attrs.contains_range(range))
         })
-        .then_some(Candidate {
-            lint: &LINT,
-            range,
-            message: "this lint expectation is unfulfilled",
-        })
+        .then(|| unfulfilled(range))
+}
+
+#[must_use]
+pub fn parameter(
+    name: &str,
+    range: TextRange,
+    parameters: &[crate::unused_variables::Parameter],
+    facts: &whippy_evidence::Facts,
+) -> Option<Candidate> {
+    (name == crate::unused_variables::LINT.name
+        && parameters
+            .iter()
+            .any(|param| param.proves_read(range, facts)))
+    .then(|| unfulfilled(range))
+}
+
+fn unfulfilled(range: TextRange) -> Candidate {
+    Candidate {
+        lint: &LINT,
+        range,
+        message: "this lint expectation is unfulfilled",
+    }
 }
 
 #[cfg(test)]

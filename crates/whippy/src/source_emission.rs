@@ -133,7 +133,18 @@ pub(crate) fn append<'a>(
                 &target.name,
                 target.range,
                 &item.source.facts.signatures,
-            ) else {
+            )
+            .or_else(|| {
+                let Ok(path) = item.source.physical.strip_prefix(root) else {
+                    return None;
+                };
+                whippy_syntax_rules::unfulfilled_lint_expectations::parameter(
+                    &target.name,
+                    target.range,
+                    &item.source.facts.parameters,
+                    observations.get(path)?,
+                )
+            }) else {
                 gaps.insert(Gap::UncheckedExpectation {
                     target: target.name.to_owned(),
                 });
@@ -540,6 +551,11 @@ fn resolved_candidates(
                 .iter()
                 .filter(|_| !opaque)
                 .filter_map(|import| import.check(facts)),
+        )
+        .chain(
+            file.parameters
+                .iter()
+                .filter_map(|parameter| parameter.check(facts)),
         )
         .chain(file.lossless_casts.iter().flat_map(|cast| {
             item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)

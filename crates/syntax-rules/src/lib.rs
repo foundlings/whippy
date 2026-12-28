@@ -23,6 +23,7 @@ fn item_span(node: &SyntaxNode) -> Option<TextRange> {
 pub mod unfulfilled_lint_expectations;
 pub mod unreachable_patterns;
 pub mod unused_imports;
+pub mod unused_variables;
 
 fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
     let mut tokens = node

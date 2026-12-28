@@ -28,7 +28,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "unfulfilled_lint_expectations",
         status: Status::Partial {
-            gap: "Direct too_many_arguments on known functions and needless_pass_by_value on plain async functions without nested functions or macro calls. Generated items and other targets remain unchecked",
+            gap: "Direct unused_variables on proven single-parameter identity functions, too_many_arguments on known functions and needless_pass_by_value on plain async functions without nested functions or macro calls. Generated items and other targets remain unchecked",
         },
     },
     Lint {
@@ -49,7 +49,12 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Only resolved private data and function imports absent by spelling in a direct file without external modules. Traits, aliases, globs, expansion and cfg-specific uses remain unchecked",
         },
     },
-    unsupported("unused_variables", "No binding-use analysis"),
+    Lint {
+        name: "unused_variables",
+        status: Status::Partial {
+            gap: "Simple resolved parameters absent by spelling in direct free functions with known attributes and limited standard macros. Local bindings, methods, patterns, shadowing, assignments, expanded uses and fixes remain unchecked",
+        },
+    },
     Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {

@@ -95,6 +95,8 @@ pub enum Want {
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
     IteratorIdentity,
+    /// Whether a binding is a local parameter whose uses are visible in source.
+    Parameter,
     /// Whether a by-value parameter, asked at its binding, is only borrowed.
     ByValue,
     /// Whether the function named here is exported and only computes a result.
@@ -190,6 +192,8 @@ pub enum Reason {
     InvalidLiteral,
     /// A field's size could not be computed.
     UnknownLayout,
+    /// An attribute or macro could introduce a read absent from the source.
+    OpaqueParameterUse,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]

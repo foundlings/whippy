@@ -1,0 +1,52 @@
+//! Distinguish a local parameter from a unit constructor or constant pattern.
+use ra_ap_hir::Semantics;
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{AstNode, NodeOrToken, SyntaxKind, ast};
+use whippy_evidence::{Answer, Origin, Reason, Span};
+use crate::{answer::node, definition};
+
+pub fn of(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let binding = node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
+    if sema.resolve_bind_pat_to_const(&binding).is_some() {
+        return Ok(Answer::Holds(false));
+    }
+    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    if !local.is_param(sema.db) {
+        return Ok(Answer::Holds(false));
+    }
+    let body = binding
+        .syntax()
+        .ancestors()
+        .find_map(ast::Fn::cast)
+        .and_then(|function| function.body())
+        .ok_or(Reason::NoNode)?;
+    for child in body.syntax().descendants() {
+        if ast::Attr::can_cast(child.kind()) {
+            return Err(Reason::OpaqueParameterUse);
+        }
+        let Some(call) = ast::MacroCall::cast(child) else {
+            continue;
+        };
+        let item = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
+        if definition::origin(sema.db, item.module(sema.db).krate(sema.db)) != Origin::Builtin
+            || !matches!(
+                item.name(sema.db).as_str(),
+                "println" | "eprintln" | "panic" | "todo" | "unreachable" | "unimplemented"
+            )
+            || call
+                .token_tree()
+                .ok_or(Reason::NoNode)?
+                .syntax()
+                .descendants_with_tokens()
+                .filter_map(NodeOrToken::into_token)
+                .any(|token| token.kind() == SyntaxKind::BANG)
+        {
+            return Err(Reason::OpaqueParameterUse);
+        }
+    }
+    Ok(Answer::Holds(true))
+}

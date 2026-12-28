@@ -123,11 +123,13 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| rustc alone, built-ins | 8 | 10 | 4 | 6 | 1 |
-| Clippy driver, built-ins | 8 | 11 | 5 | 6 | 0 |
+| rustc alone, built-ins | 8 | 10 | 6 | 4 | 1 |
+| Clippy driver, built-ins | 8 | 11 | 7 | 4 | 0 |
 | Clippy driver, tool lints | 7 | 7 | 6 | 1 | 0 |
 
-The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The missed built-ins are three `dead_code` sites, one `unexpected_cfgs`, one `unused_variables` and the unfulfilled expectation at line 14. The driver also reports `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The missed built-ins are three `dead_code` sites and one `unexpected_cfgs`. The driver also reports `clippy::match_overlapping_arm`. Keep untracked reference lints in the totals.
+
+Run `python3 scripts/check-parameters.py` on the [parameter control](../corpus/parameters/main.rs). Both drivers and Whippy reported seven unused parameters and one unfulfilled expectation at the same positions and levels. The gate compares four served reports to clean scans, including an equal-length edit and its reversal. Removing the worker or encountering an unresolved macro must leave a gap. This covers simple function parameters, with local bindings, methods and fixes still open.
 
 Run `python3 scripts/rustc_catalog.py --check` and `python3 scripts/clippy_catalog.py --check` for the pinned [compiler catalog](rustc-catalog.md) and [Clippy catalog](clippy-catalog.md). A catalog row records an upstream check and its Whippy support status. Test counts report individual test functions. One integration script can check hundreds of occurrences. The gate runs the test suites and the separate live and UI comparisons.
 

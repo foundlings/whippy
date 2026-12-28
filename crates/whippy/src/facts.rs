@@ -44,6 +44,7 @@ pub struct File {
     pub callings: Vec<(String, whippy_resolved_rules::Calling)>,
     /// What the observation mode asks about every method call.
     pub calls: Vec<whippy_evidence::Ask>,
+    pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
     pub candidates: Vec<whippy_candidate::Candidate>,
@@ -88,6 +89,7 @@ impl Extract for File {
         let mut callings = Vec::new();
         let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
         let mut requests = Vec::new();
+        let mut parameters = Vec::new();
         let mut signatures = Vec::new();
         let mut candidates = Vec::new();
         let mut derives = Vec::new();
@@ -187,6 +189,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
                     signatures.extend(Signature::lower(node));
+                    whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
                 .filter_map(ast::Attr::cast)
         {
@@ -247,6 +250,7 @@ impl Extract for File {
             callings,
             imports: imports.finish(parsed.text),
             signatures,
+            parameters,
             candidates,
             requests,
             scopes,
