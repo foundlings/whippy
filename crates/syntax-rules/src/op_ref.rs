@@ -19,13 +19,11 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
             && value.expr().is_some_and(|expr| matches!(expr, ast::Expr::Literal(literal) if matches!(literal.kind(), ast::LiteralKind::IntNumber(_))))
     });
     if left_ref.is_some() && right_ref.is_some() {
-        return vec![Candidate { lint: &LINT, range: binary.syntax().text_range(), message: "needlessly taken reference of both operands" }];
-    }
-    if right_ref.is_some() {
-        return vec![Candidate { lint: &LINT, range: binary.syntax().text_range(), message: "taken reference of right operand" }];
-    }
-    if left_ref.is_some() {
-        return vec![Candidate { lint: &LINT, range: binary.syntax().text_range(), message: "taken reference of left operand" }];
+        return vec![Candidate {
+            lint: &LINT,
+            range: binary.syntax().text_range(),
+            message: "needlessly taken reference of both operands",
+        }];
     }
     Vec::new()
 }

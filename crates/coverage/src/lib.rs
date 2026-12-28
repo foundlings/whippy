@@ -1927,7 +1927,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::op_ref",
         status: Status::Partial {
-            gap: "Written integer literal references on binary operands. Named values, overloaded operators, type-specific Copy evidence and other operand shapes are not checked",
+            gap: "Both operands of a written binary operation are references to integer literals. Named values, overloaded operators, type-specific Copy evidence and other operand shapes are not checked",
         },
     },
     Lint {
@@ -2089,7 +2089,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ptr_arg",
         status: Status::Partial {
-            gap: "Direct written function parameters spelled &Vec or &String. Type aliases, full body-use analysis, trait and foreign methods, ownership changes and fixes are not checked",
+            gap: "Direct written function parameters spelled &Vec or &String, excluding direct capacity() uses. Type aliases, other body-use analysis, trait and foreign methods, ownership changes and fixes are not checked",
         },
     },
     Lint {
@@ -2755,7 +2755,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_mut_passed",
         status: Status::Partial {
-            gap: "Direct calls to a unique same-scope written function with a first immutable-reference parameter and an explicit mutable-reference argument. Resolved methods, function pointers, later arguments, aliases and macro expansion are not checked",
+            gap: "Direct calls to a unique same-scope written function with a immutable-reference parameters and explicit mutable-reference arguments. Resolved methods, function pointers, later arguments, aliases and macro expansion are not checked",
         },
     },
     Lint {

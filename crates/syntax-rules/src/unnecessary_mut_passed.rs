@@ -12,19 +12,45 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else { return Vec::new() };
     let Some(name) = callee.path().and_then(|path| path.as_single_name_ref()) else { return Vec::new() };
     let Some(root) = node.ancestors().last() else { return Vec::new() };
-    let Some(function) = root.descendants().filter_map(ast::Fn::cast).find(|function| function.name().is_some_and(|candidate| candidate.text() == name.text())) else { return Vec::new() };
-    let Some(parameter) = function.param_list().and_then(|list| list.params().next()) else { return Vec::new() };
-    let Some(parameter_type) = parameter.ty() else { return Vec::new() };
-    let parameter_text = parameter_type.syntax().text().to_string();
-    if !parameter_text.starts_with('&') || parameter_text.starts_with("&mut") { return Vec::new() }
-    call.arg_list().into_iter().flat_map(|list| list.args()).filter_map(|argument| {
-        let ast::Expr::RefExpr(reference) = argument.clone() else { return None };
-        reference.mut_token().is_some().then_some(Candidate {
-            lint: &LINT,
-            range: argument.syntax().text_range(),
-            message: format!("the function `{}` doesn't need a mutable reference", name.text()),
+    let mut matching = root
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .filter(|function| function.name().is_some_and(|candidate| candidate.text() == name.text()));
+    let Some(function) = matching.next() else { return Vec::new() };
+    if matching.next().is_some() { return Vec::new() }
+    let imported_name = format!("::{}", name.text());
+    if root.descendants().filter_map(ast::Use::cast).any(|item| item.syntax().text().to_string().contains(&imported_name)) {
+        return Vec::new();
+    }
+    if node.ancestors().find_map(ast::Fn::cast).and_then(|caller| caller.body()).is_some_and(|body| {
+        body.syntax().descendants().filter_map(ast::IdentPat::cast).any(|binding| {
+            binding.name().is_some_and(|binding_name| binding_name.text() == name.text())
         })
-    }).collect()
+    }) { return Vec::new() }
+    let parameters = function
+        .param_list()
+        .into_iter()
+        .flat_map(|list| list.params())
+        .collect::<Vec<_>>();
+    let arguments = call
+        .arg_list()
+        .into_iter()
+        .flat_map(|list| list.args())
+        .collect::<Vec<_>>();
+    parameters
+        .into_iter()
+        .zip(arguments)
+        .filter_map(|(parameter, argument)| {
+            let ast::Type::RefType(parameter_type) = parameter.ty()? else { return None };
+            if parameter_type.mut_token().is_some() { return None }
+            let ast::Expr::RefExpr(reference) = argument.clone() else { return None };
+            reference.mut_token().is_some().then_some(Candidate {
+                lint: &LINT,
+                range: argument.syntax().text_range(),
+                message: format!("the function `{}` doesn't need a mutable reference", name.text()),
+            })
+        })
+        .collect()
 }
 
 #[path = "tests/unnecessary_mut_passed.rs"]
