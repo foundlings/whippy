@@ -1,6 +1,6 @@
 use std::path::Path;
 use whippy_levels::{Level, Lint, PriorityConflict};
-use crate::diagnostic::{self, Code, Diagnostic, Position, Severity, Site};
+use crate::diagnostic::{Code, Diagnostic, Position, Severity, Site};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::lint_groups_priority",

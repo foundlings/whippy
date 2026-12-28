@@ -27,10 +27,12 @@ pub(crate) fn append(
         let member = workspace
             .members
             .iter()
-            .find(|member| member.package.manifest_path.as_std_path() == path)
+            .find(|member| member.package.manifest_path.as_std_path() == path.as_path())
             .or_else(|| workspace.members.first());
         let Some(member) = member else { continue };
-        let package = policies.packages.get(path.as_path()).or_else(|| policies.packages.values().next());
+        let package = policies
+            .packages
+            .get(member.package.manifest_path.as_std_path());
         let Some(package) = package else { continue };
         for conflict in conflicts {
             if let Some(diagnostic) = lint_groups_priority::diagnostic(
