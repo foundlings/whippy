@@ -114,6 +114,17 @@ def controls(changed):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    context_source = r'''#![warn(clippy::redundant_slicing)]
+fn main() {
+    let data = &mut [1, 2, 3][..];
+    let _ = &data[..];
+    let same: &[i32] = &*data;
+    let _ = &same[..];
+}
+'''
+    context_names = ['clippy::redundant_slicing']
+    context_driver = driver(folder, context_source, context_names)
+    check(root, context_source, context_names, context_driver)
     original, _ = controls(False)
     reference = driver(folder, original, NAMES)
     observed = locations(reference)
