@@ -21,6 +21,9 @@ pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
                 return;
             };
             match name.text() {
+                "count" => sites.extend(
+                    whippy_resolved_rules::redundant_iter_cloned::lower(&call),
+                ),
                 "skip" => sites.extend(iter_skip_zero::lower(&call)),
                 "step_by" => sites.extend(iterator_step_by_zero::lower(&call)),
                 "nth" => {
@@ -30,7 +33,16 @@ pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
                 "next" => {
                     sites.extend(iter_skip_next::lower(&call));
                     sites.extend(filter_next::lower(&call));
+                    sites.extend(whippy_resolved_rules::iter_next_slice::lower(&call));
+                    sites.extend(whippy_resolved_rules::manual_next_back::lower(&call));
+                    sites.extend(whippy_resolved_rules::skip_while_next::lower(&call));
                 },
+                "last" => sites.extend(
+                    whippy_resolved_rules::double_ended_iterator_last::lower(&call),
+                ),
+                "peek" => sites.extend(
+                    whippy_resolved_rules::by_ref_peekable_peek::lower(&call),
+                ),
                 "next_back" => sites.extend(filter_next::lower(&call)),
                 _ => {},
             }

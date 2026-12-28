@@ -1061,6 +1061,42 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_next_slice",
+        status: Status::Partial {
+            gap: "Direct iter or iter_mut followed by next on arrays, slices and Vec values. Indexed slice starts, mutable return types, loop exclusions and source spellings outside these receivers are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_next_back",
+        status: Status::Partial {
+            gap: "Adjacent standard Iterator rev and next calls. Other DoubleEndedIterator-producing expressions and custom adapters are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::double_ended_iterator_last",
+        status: Status::Partial {
+            gap: "Standard last calls on bounded direct ranges and array, slice or Vec iter and iter_mut receivers. Other DoubleEndedIterator sources, mutable-use analysis, drop-order notes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::by_ref_peekable_peek",
+        status: Status::Partial {
+            gap: "Direct standard Iterator by_ref, peekable and peek chains. Macro-origin exclusions, cloneability suggestions and subsequent iterator-use analysis are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::skip_while_next",
+        status: Status::Partial {
+            gap: "Adjacent standard Iterator skip_while and next calls. Other adapters, custom skip_while methods returning standard iterators and generated chains are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_iter_cloned",
+        status: Status::Partial {
+            gap: "Direct standard Iterator cloned followed by count. Other consumers, item-usage analysis and cloned calls separated by adapters are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_nth",
         status: Status::Partial {
             gap: "Accept standard iteration on slices, Vec and VecDeque, including a receiver adjusted to a slice. Calls involving custom iter methods on slice-adjusting receivers are unchecked. General macro expansion and fixes are unchecked",

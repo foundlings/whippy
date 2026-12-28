@@ -21,8 +21,11 @@ SOURCE = r'''#![allow(dead_code)]
 fn positive(values: Vec<String>, array: [u8; 3]) {
     let _ = values.iter().filter(|item| item.len() > 0).cloned().count();
     let _ = array.iter().next();
+    let option = Some(1u8);
+    let _ = option.iter().next();
     let _ = (0..8).rev().next();
     let _ = values.iter().last();
+    let _ = (0..8).last();
     let mut iter = array.into_iter();
     let _ = iter.by_ref().peekable().peek();
     let _ = values.iter().skip_while(|item| item.is_empty()).next();
