@@ -6,6 +6,7 @@ use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
 pub struct File {
+    pub collection_checks: Vec<crate::collection_checks::Site>,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
@@ -99,6 +100,7 @@ impl Extract for File {
         let mut question_mark_wrappings = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
+        let mut collection_checks = Vec::new();
         let mut equal_operands = Vec::new();
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
@@ -219,6 +221,7 @@ impl Extract for File {
                     }
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     let kind = node.kind();
+                    crate::collection_checks::Site::collect(node, &mut collection_checks);
                     if ast::BinExpr::can_cast(kind) {
                         remainders.extend(
                             whippy_resolved_rules::modulo_one::Remainder::lower(node),
@@ -619,6 +622,7 @@ impl Extract for File {
             question_mark_wrappings,
             error_mappings,
             division_assertions,
+            collection_checks,
             equal_operands,
             float_literals,
             float_errors,

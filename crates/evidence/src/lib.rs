@@ -4,6 +4,8 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
 };
+pub mod collection_use;
+use collection_use::CollectionUse;
 use serde::{Serialize, Deserialize};
 
 /// A served request starts with this frame and commits only on its exact echo.
@@ -106,6 +108,11 @@ pub enum Want {
     /// Unsuffixed i32 and f64 closure output literals under Clippy's heuristic.
     ClippyClosureOutputs,
     AssertionDivisions,
+    AssertionEmptiness,
+    CollectionUse(CollectionUse),
+    OrdMinMax,
+    PrimitiveIntegerBound,
+    PartialEqualityMethod,
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,

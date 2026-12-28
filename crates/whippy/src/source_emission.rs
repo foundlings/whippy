@@ -200,6 +200,12 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|cast| cast.check(facts)),
             );
+            semantic.extend(file.collection_checks.iter().filter_map(|site| {
+                let (range, lint) = site.target();
+                item.enabled(range, lint)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }));
             for format in file
                 .format_literals
                 .iter()

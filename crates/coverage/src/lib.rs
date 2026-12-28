@@ -107,6 +107,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::assert_is_empty",
+        status: Status::Partial {
+            gap: "Direct standard assert and debug_assert predicates without a message on strings, slices, arrays and vectors with printable and comparable elements. Generated predicates, macro aliases and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::as_conversions",
         status: Status::Partial {
             gap: "Only direct cast expressions. Macro expansion is missing",
@@ -212,6 +218,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::collapsible_if",
         status: Status::Partial {
             gap: "Source only; macro arguments and definitions are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::comparison_to_empty",
+        status: Status::Partial {
+            gap: "Written equality, inequality and let conditions comparing standard strings or sequences with empty literals. Custom comparisons, generated expressions and fixes are unchecked",
         },
     },
     Lint {
@@ -383,6 +395,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::get_first",
+        status: Status::Partial {
+            gap: "Written slice and VecDeque get calls with literal zero. Named indices, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::get_last_with_len",
+        status: Status::Partial {
+            gap: "Written slice and VecDeque get calls using len minus one on a repeated path, field or standard literal index. Other receiver expressions, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::if_not_else",
         status: Status::Partial {
             gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
@@ -482,6 +506,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::large_enum_variant",
         status: Status::Partial {
             gap: "Host layouts with known tuple components counted separately when generic parameters prevent a full layout. Unmeasurable generic leaves contribute no known bytes. Enums under a path attribute macro or written by a macro are missed. With --changed, an unchanged enum is rechecked for a held type that a changed file declares, including transitive local path dependents. Name collisions, constants and generated declarations remain gaps",
+        },
+    },
+    Lint {
+        name: "clippy::len_zero",
+        status: Status::Partial {
+            gap: "Written length comparisons with literal zero or one on selected standard types. Custom length semantics, configured MSRV, expanded comparisons and fixes are unchecked",
         },
     },
     Lint {
@@ -1037,9 +1067,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_first_then_check",
+        status: Status::Partial {
+            gap: "Written slice first followed by standard Option presence checks. Expanded calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_get_then_check",
+        status: Status::Partial {
+            gap: "Written get followed by standard Option presence checks on directly held standard maps and sets. Expanded calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_literal_unwrap",
         status: Status::Partial {
             gap: "Written Option and Result extraction from standard variants, including simple immutable local initializers. Generated and qualified calls, indirection and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_min_or_max",
+        status: Status::Partial {
+            gap: "Written integer Ord min and max calls on simple literals or proven integer extrema. General constant pairs, noninteger values, generated calls and fixes are unchecked",
         },
     },
     Lint {

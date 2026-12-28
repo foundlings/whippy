@@ -4,6 +4,7 @@ mod format_literals;
 mod record;
 mod changes;
 mod methods;
+mod collection_checks;
 mod diagnostic;
 mod report;
 mod profile;
