@@ -14,6 +14,7 @@ if [ -n "${WHIPPY_NAGZ:-}" ]; then
 fi
 nice -n 15 python3 scripts/compare-live.py
 nice -n 15 python3 scripts/compare-ui.py
+nice -n 15 python3 scripts/compare-ui.py --compat clippy
 nice -n 15 python3 scripts/check-changed-types.py
 nice -n 15 python3 scripts/check-cache.py
 nice -n 15 python3 scripts/check-methods.py
@@ -63,6 +64,7 @@ nice -n 15 python3 scripts/check-forwarding.py
 nice -n 15 python3 scripts/check-conditions.py
 nice -n 15 python3 scripts/check-field-names.py
 nice -n 15 python3 scripts/check-profiles.py
+nice -n 15 python3 scripts/check-profile-casts.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py

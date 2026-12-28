@@ -25,7 +25,10 @@ from ui_workspace import check_output, prepare
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--write-baseline", type=Path, metavar="NEW_FILE",
                     help="write a candidate baseline after all checks pass")
+parser.add_argument("--compat", choices=["clippy"], help="check the explicit Clippy profile")
 args = parser.parse_args()
+if args.compat and args.write_baseline:
+    parser.error("the retained UI baseline tracks native behavior")
 
 os.environ["CARGO_NET_OFFLINE"] = "true"
 os.environ["RAYON_NUM_THREADS"] = "4"
@@ -40,14 +43,18 @@ prepare(folder)
 with tempfile.TemporaryDirectory(dir="scratch") as output:
     # Metadata may restore already-built dependency libraries from the local cache.
     start = time.time_ns()
-    run = subprocess.run(["target/release/whippy", folder, "--message-format=json"],
+    flags = [f"--compat={args.compat}"] if args.compat else []
+    run = subprocess.run(["target/release/whippy", folder, "--message-format=json", *flags],
                          env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
                          stdout=subprocess.PIPE, check=False)
     check_output(folder, Path(output), start)
 (folder / "report.json").write_bytes(run.stdout)
 report = json.loads(run.stdout)
 actual = observations(report)
-if run.returncode != {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]:
+status = {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]
+if args.compat:
+    status = int(any(d.get("severity") != "warning" for d in report["diagnostics"]))
+if run.returncode != status:
     raise ValueError("exit mismatch")
 registry = {row["name"]: row for row in report["coverage"]}
 names = {name for name in registry if name.startswith("clippy::")}
@@ -98,6 +105,12 @@ if macro_sites - left or observed != macro_sites:
     raise ValueError(f"macro calls missing {macro_sites - observed}, extra {observed - macro_sites}")
 
 require_ui_score(left, right)
+if args.compat:
+    casts = Counter(Site("clippy::" + name, "ui/cast.rs", line, 5)
+                    for name, lines in (("cast_possible_truncation", (566, 569)),
+                                        ("cast_sign_loss", (169, 185))) for line in lines)
+    if casts - left or casts - right:
+        raise ValueError(("Clippy profile cast regression", casts - left, casts - right))
 
 # Pin direct overloads and borrowed integer operands separately from method calls.
 operators = Counter({site: count for site, count in left.items()
