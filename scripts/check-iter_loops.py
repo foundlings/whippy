@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
-from rule_controls import Finding, check, driver, edits, locations, package, require
+from rule_controls import check, driver, edits, locations, package, require
 
 NAMES = [
     "clippy::manual_pop_if",
@@ -30,19 +30,51 @@ fn maybe(x: i32) -> Option<i32> { Some(x) }
 fn filter_map(values: &[i32]) -> Vec<i32> { values.iter().filter(|x| maybe(**x).is_some()).map(|x| maybe(*x).unwrap()).collect() }
 fn find(values: &[i32]) -> Option<&i32> { for x in values { if *x > 0 { return Some(x); } } None }
 fn contains(values: &[i32], needle: i32) -> bool { values.iter().any(|x| *x == needle) }
+#[allow(clippy::manual_contains)]
+fn quiet_contains(values: &[i32], needle: i32) -> bool { values.iter().any(|x| *x == needle) }
 fn quiet(values: &[i32]) { for value in values { let _ = value; } }
+fn near_misses(mut values: Vec<i32>, mut other: Vec<i32>, src: &[i32], dst: &mut [i32], needle: i32) -> Option<i32> {
+    if values.last().is_some_and(|x| *x > 0) { other.pop().unwrap(); }
+    values = other.into_iter().filter(|x| *x > 0).collect();
+    for i in 1..src.len() { dst[i] += src[i]; }
+    for i in 0..src.len() { let _ = src.get(i); }
+    let _ = values.into_iter().count();
+    let mut count = 0;
+    for value in src { if *value > 0 { count += 1; } }
+    let _ = count;
+    let _ = src.iter().filter(|x| **x > 0).map(|x| other_value(*x)).collect::<Vec<_>>();
+    for value in src { if *value > 0 { return Some(needle); } }
+    let _ = src.iter().any(|x| *x > needle);
+    None
+}
+fn other_value(value: i32) -> i32 { value }
+fn main() {}
+'''
+
+CHANGED = SOURCE.replace(
+    "values.iter().any(|x| *x == needle)", "values.contains(&needle)", 1
+)
+LEVELS = r'''#![allow(dead_code)]
+#[allow(clippy::manual_contains)]
+fn allowed(values: &[i32], needle: i32) -> bool { values.iter().any(|x| *x == needle) }
+#[deny(clippy::manual_contains)]
+fn denied(values: &[i32], needle: i32) -> bool { values.iter().any(|x| *x == needle) }
 fn main() {}
 '''
 
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
-    expected = Counter()
     reference = driver(folder, SOURCE, NAMES, paired_primary=("clippy::manual_pop_if", Counter()))
-    expected = reference
-    found = locations(expected)
+    found = locations(reference)
     require("original driver emits one site per assigned lint", 9, len(found))
     print("original driver lint counts:", sorted((name, sum(site.lint == name for site in found)) for name in NAMES))
-    report = check(root, SOURCE, NAMES, expected)
-    print("original driver locations:", sorted((s.lint, s.line, s.column, s.level, count) for s, count in expected.items()))
+    report = check(root, SOURCE, NAMES, reference)
+    changed_reference = driver(folder, CHANGED, NAMES, paired_primary=("clippy::manual_pop_if", Counter()))
+    changed_report = check(root, CHANGED, NAMES, changed_reference)
+    edits(root, (SOURCE, report), (CHANGED, changed_report))
+    level_reference = driver(folder, LEVELS, ["clippy::manual_contains"])
+    check(root, LEVELS, ["clippy::manual_contains"], level_reference)
+    require("allow suppresses and deny escalates", ["error"], sorted(site.level for site in locations(level_reference)))
+    print("original driver locations:", sorted((s.lint, s.line, s.column, s.level, count) for s, count in found.items()))
     print("baseline Whippy locations:", sorted((s.lint, s.line, s.column, s.level, count) for s, count in locations(report).items() if s.lint in NAMES))

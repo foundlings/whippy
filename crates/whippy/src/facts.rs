@@ -258,6 +258,15 @@ impl Extract for File {
                     crate::pointers::collect(node, &mut pointers, &mut candidates);
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
                     let kind = node.kind();
+                    candidates.extend(whippy_resolved_rules::manual_pop_if::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_retain::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_memcpy::check(node));
+                    candidates.extend(whippy_resolved_rules::needless_range_loop::check(node));
+                    candidates.extend(whippy_resolved_rules::into_iter_on_ref::check(node));
+                    candidates.extend(whippy_resolved_rules::explicit_counter_loop::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_filter_map::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_find::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_contains::check(node));
                     complexity.observe(node);
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     naming.observe(node, &mut candidates);

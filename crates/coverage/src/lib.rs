@@ -17,6 +17,60 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::manual_pop_if",
+        status: Status::Partial {
+            gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_retain",
+        status: Status::Partial {
+            gap: "Written self-assignments whose right side contains a direct `filter()` and `collect()` chain. Resolved collection type, map tuple patterns, iterator adapters, MSRV, aliasing and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_memcpy",
+        status: Status::Partial {
+            gap: "Direct indexed assignments with identical loop indexes in a written range starting at zero. Slice-like types, continuous offsets, extra side effects, branches and aliasing are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_range_loop",
+        status: Status::Partial {
+            gap: "A written range beginning at zero and ending in `.len()` whose body indexes a place with its binding, excluding recognized direct copies. Collection identity, borrow semantics, useful index uses and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::into_iter_on_ref",
+        status: Status::Partial {
+            gap: "Direct `into_iter()` calls whose parenthesized receiver is a written shared or mutable borrow. Resolved IntoIterator implementations, aliases and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::explicit_counter_loop",
+        status: Status::Partial {
+            gap: "A direct loop with one `+= 1` body update and a zero-initialized mutable binding in its enclosing block. Counter use, conditional increments, nested updates, shadowing and resets are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_filter_map",
+        status: Status::Partial {
+            gap: "A direct `filter().map()` chain with matching closure bindings, an `is_some()` predicate and an `unwrap()` output. Shared expressions, Result variants, field projections, reference adjustments and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_find",
+        status: Status::Partial {
+            gap: "A direct for-loop body containing a conditional return of `Some` with the loop binding. Function return shape, early exits, pattern bindings, aliases and side effects are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_contains",
+        status: Status::Partial {
+            gap: "A direct `any()` closure comparing its single binding for equality. Iterator resolution, reference adjustments, negated predicates and equality side effects are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
