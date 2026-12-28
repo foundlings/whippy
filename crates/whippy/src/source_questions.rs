@@ -152,9 +152,11 @@ impl<'a> Active<'a> {
                         &whippy_resolved_rules::cast_precision_loss::LINT,
                     ));
             let same_type = !cast.has_macro_tokens()
+                && cast.may_be_same_primitive()
                 && (every
                     || self.enabled(cast.range, &whippy_resolved_rules::unnecessary_cast::LINT));
             let unsigned_abs = !cast.has_macro_tokens()
+                && cast.is_abs_method()
                 && (every
                     || self.enabled(
                         cast.range,

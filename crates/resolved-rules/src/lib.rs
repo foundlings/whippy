@@ -52,6 +52,7 @@ pub mod excessive_precision;
 pub mod float_equality_without_abs;
 pub mod float_literal;
 pub mod lossy_float_literal;
+pub mod cast_input;
 pub mod cast_lossless;
 pub mod cast_possible_truncation;
 pub mod cast_possible_wrap;
