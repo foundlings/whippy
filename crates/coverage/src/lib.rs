@@ -1307,6 +1307,60 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_lazy_evaluations",
+        status: Status::Partial {
+            gap: "Direct unwrap_or_else, ok_or_else and or_else closures returning literals with builtin container methods. Binding bodies, closure captures, nested expressions, eager evaluation effects and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_map_or",
+        status: Status::Partial {
+            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback. Other predicates, paths, result variant queries, drop order and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::obfuscated_if_else",
+        status: Status::Partial {
+            gap: "Direct literal-Boolean then or then_some chains ending in Option unwrap_or, unwrap_or_else or unwrap_or_default with builtin unwrap methods. Other Boolean expressions, eager evaluation effects and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_as_ref_deref",
+        status: Status::Partial {
+            gap: "Direct Option as_ref followed by map and a written double-dereference borrow closure. Named Deref functions, mutable forms, receiver aliases, MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::expect_fun_call",
+        status: Status::Partial {
+            gap: "Direct calls used as expect messages on builtin Option and Result methods. Nested calls, formatting macros, return expressions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_option_map_or_else",
+        status: Status::Partial {
+            gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure. Resolved identity functions, closure aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_result_map_or_else",
+        status: Status::Partial {
+            gap: "Builtin Result map_or_else with a direct one-parameter identity mapping closure. Resolved identity functions, closure aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_option_as_slice",
+        status: Status::Partial {
+            gap: "Builtin Option as_ref followed by map_or with an empty slice spelling and a fully qualified from_ref path. Match, if-let, other fallback forms, aliases, MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_option_zip",
+        status: Status::Partial {
+            gap: "Builtin Option and_then and map with direct binding closures returning the two bindings as a tuple and a path map receiver. Other receiver expressions, operand evaluation effects, MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::option_map_or_none",
         status: Status::Partial {
             gap: "Standard Option map_or with a resolved None fallback. Macro-generated fallbacks and fixes are unchecked",

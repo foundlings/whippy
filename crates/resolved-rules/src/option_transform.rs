@@ -25,6 +25,7 @@ impl Container {
 pub(crate) enum Proof {
     Holds(Ask),
     Method(Ask, Container),
+    NamedMethod(Ask, Container, &'static str),
     Unadjusted(Ask, Container),
 }
 
@@ -41,13 +42,24 @@ impl Proof {
         Self::Method(ask(node.syntax().text_range(), Want::Definition), owner)
     }
 
+    pub(crate) fn named_method(node: &impl AstNode, owner: Container, name: &'static str) -> Self {
+        Self::NamedMethod(
+            ask(node.syntax().text_range(), Want::Definition),
+            owner,
+            name,
+        )
+    }
+
     pub(crate) fn unadjusted(node: &impl AstNode, container: Container) -> Self {
         Self::Unadjusted(ask(node.syntax().text_range(), Want::Type), container)
     }
 
     fn ask(&self) -> Ask {
         match self {
-            Self::Holds(ask) | Self::Method(ask, _) | Self::Unadjusted(ask, _) => *ask,
+            Self::Holds(ask)
+            | Self::Method(ask, _)
+            | Self::NamedMethod(ask, _, _)
+            | Self::Unadjusted(ask, _) => *ask,
         }
     }
 
@@ -58,6 +70,11 @@ impl Proof {
                 facts.definition(ask.span),
                 Some(Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, .. })
                     if container.includes(path)
+            ),
+            Self::NamedMethod(ask, container, name) => matches!(
+                facts.definition(ask.span),
+                Some(Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name: found })
+                    if container.includes(path) && found == name
             ),
             Self::Unadjusted(ask, container) => matches!(
                 facts.type_of(ask.span),
