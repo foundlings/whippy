@@ -5,7 +5,8 @@ import unittest
 
 from oracle import Site
 from ui_cases import read_cases
-from ui_reference import State, inspect_output, load_index, validate
+from ui_reference import State, inspect_output
+from clippy_index import load_index, validate
 
 A = "clippy::indexing_slicing"
 B = "clippy::out_of_bounds_indexing"

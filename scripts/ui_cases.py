@@ -43,8 +43,12 @@ def locations(stderr):
         yield span[1], span[2], int(span[3]), int(span[4])
 
 
-def case(path):
-    output = (ROOT / path).read_text()
+def source_path(path):
+    return path.removesuffix(".stderr").removesuffix(".r64bit") + ".rs"
+
+
+def case(path, root=ROOT):
+    output = (root / path).read_text()
     if path.startswith("ui-cargo/"):
         names = set(re.findall(r"`-D (clippy::[a-z-]+)`", output))
         if len(names) != 1:
@@ -53,8 +57,8 @@ def case(path):
         for _, file, line, column in locations(output):
             yield Site(lint, str(Path(path).parent / file), line, column)
         return
-    source = path.removesuffix(".stderr").removesuffix(".r64bit") + ".rs"
-    labels = annotations((ROOT / source).read_text())
+    source = source_path(path)
+    labels = annotations((root / source).read_text())
     # Multi-span arm diagnostics can annotate the second arm. Only a single
     # lint across the entire fixture permits matching by count alone.
     names = {name for items in labels.values() for name in items}
