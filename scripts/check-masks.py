@@ -1,6 +1,7 @@
 """Compare two mask checks on generated comparisons, casts and runtime values."""
 from collections import Counter
 from itertools import product
+import operator
 from pathlib import Path
 import tempfile
 
@@ -19,7 +20,27 @@ def generated():
                          [0, 1, 2, 3, 5, 8], [0, 1, 2, 3, 4, 5, 8]))
     rows.extend(f"    let _ = x {op} {mask} {cmp} {bound};" for op, cmp, mask, bound in cases)
     rows += ["}", "fn main() {}"]
-    return len(cases), "\n".join(rows) + "\n"
+    return cases, "\n".join(rows) + "\n"
+
+
+def truth_table(reference, cases):
+    operations = {"&": operator.and_, "|": operator.or_, "^": operator.xor}
+    comparisons = {"==": operator.eq, "!=": operator.ne, "<": operator.lt, ">": operator.gt,
+                   "<=": operator.le, ">=": operator.ge}
+    native = Counter()
+    for (site, message), count in reference.items():
+        op, cmp, mask, bound = cases[site.line - 4]
+        results = {comparisons[cmp](operations[op](value, mask), bound) for value in range(256)}
+        if site.lint == BAD:
+            outcome, = results
+            message = f"this comparison is always {str(outcome).lower()}"
+        elif not all(comparisons[cmp](operations[op](value, mask), bound)
+                     == comparisons[cmp](value, bound) for value in range(256)):
+            raise ValueError(("mask affects comparison", site))
+        native[site, message] += count
+    if (native - reference).total() != 70:
+        raise ValueError("review the pinned diagnostic wording differences")
+    return native
 
 
 def verify(directory):
@@ -34,7 +55,8 @@ def verify(directory):
             or {s.line for s in locations(after)} != expected - {7, 8}
             or {s.column for s in locations(before) if s.level == "error"} != {21, 41}):
         raise ValueError((before, after))
-    count, text = generated()
+    cases, text = generated()
+    count = len(cases)
     reference = driver(directory, text, NAMES)
     counts = Counter(s.lint for s in locations(reference).elements())
     if count != 756 or counts != {BAD: 282, INEFFECTIVE: 104}:
@@ -43,7 +65,8 @@ def verify(directory):
     cold = check(root, original, NAMES, before, messages=True)
     edited = check(root, changed, NAMES, after, messages=True)
     edits(root, (original, cold), (changed, edited))
-    check(root, text, NAMES, reference, messages=True)
+    check(root, text, NAMES, truth_table(reference, cases), messages=True)
+    check(root, text, NAMES, reference, messages=True, clippy=True)
     print("mask diagnostics, messages, edits and reversal matched")
 
 

@@ -52,12 +52,12 @@ def locations(messages):
     return counts
 
 
-def check(root, text, names, expected, *, messages=False):
+def check(root, text, names, expected, *, messages=False, clippy=False):
     (root / "main.rs").write_text(text)
     process = subprocess.run(
-        [BINARY, root, "--message-format=json"], capture_output=True, timeout=180,
+        [BINARY, root, "--message-format=json", *(["--compat=clippy"] if clippy else [])], capture_output=True, timeout=180,
         env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
-    findings = parse_whippy(process.returncode, process.stdout)
+    findings = parse_whippy(process.returncode, process.stdout, profile=clippy)
     actual = Counter({s: count for s, count in findings.items() if s.lint in names})
     require("primary locations and levels", locations(expected), actual)
     report = json.loads(process.stdout)
