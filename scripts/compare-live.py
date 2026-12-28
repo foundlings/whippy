@@ -36,7 +36,10 @@ print(describe("rustc alone", standalone_score))
 for lint, counts in result.items():
     if any(counts.values()):
         print(lint, counts)
-for required in ("unused_variables", "dropping_copy_types", "unsafe_code", "unreachable_patterns", "clippy::unwrap_used", "clippy::expect_used"):
+overlap = Site("clippy::match_overlapping_arm", "main.rs", 36, 9)
+if expected.count(overlap) != 1 or actual.count(overlap) != 1:
+    raise ValueError("missing first duplicated match arm")
+for required in ("clippy::match_overlapping_arm", "unused_variables", "dropping_copy_types", "unsafe_code", "unreachable_patterns", "clippy::unwrap_used", "clippy::expect_used"):
     if result[required] != {"found": 1, "missed": 0, "false": 0}:
         raise ValueError(f"live regression for {required}: {result[required]}")
 if result["unfulfilled_lint_expectations"] != {"found": 2, "missed": 0, "false": 0}:

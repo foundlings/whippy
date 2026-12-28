@@ -121,6 +121,10 @@ if macro_sites - left or observed != macro_sites:
     raise ValueError(f"macro calls missing {macro_sites - observed}, extra {observed - macro_sites}")
 
 require_ui_score(left, right)
+overlaps = Counter(Site("clippy::match_overlapping_arm", "ui/match_overlapping_arm.rs", line, 9)
+                   for line in (9, 16, 54, 80, 86, 99, 109, 124))
+if overlaps - left or overlaps - right:
+    raise ValueError(("overlapping arm locations", overlaps - left, overlaps - right))
 field = Site("clippy::redundant_field_names", "ui/redundant_field_names.rs", 77, 25)
 if left[field] != 1 or right[field] != 1:
     raise ValueError(("local field template regression", field, left[field], right[field]))

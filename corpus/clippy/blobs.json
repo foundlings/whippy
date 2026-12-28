@@ -61,6 +61,8 @@
   "ui/map_err.stderr": "702c5e9783a4da08bae663bde4a9a17e8d8941d0",
   "ui/map_unwrap_or.rs": "cfad8efc23979cd569a236b3b92ee0e8a64d46f9",
   "ui/map_unwrap_or.stderr": "cd62c178485831ac7220a282e6ca9762c46abbd8",
+  "ui/match_overlapping_arm.rs": "25df602fe3afdcf2b772e417c09d704867cdca5e",
+  "ui/match_overlapping_arm.stderr": "a60a09a079907e5ade777a9f83b1f30967ab7c58",
   "ui/match_same_arms.rs": "9c7899122afb76ec5bbdeccaaf33946276348f73",
   "ui/match_same_arms.stderr": "bd0b7b2871ec59a008f3cf8838d8ffa5a36f0bda",
   "ui/must_use_candidates.rs": "23a184c69f36b3a6480e4b92f77f86c1e3fe2077",
