@@ -138,3 +138,7 @@ fn direct_parameter(
     }
     primitive(param.ty()?)
 }
+
+#[cfg(test)]
+#[path = "tests/cast_input.rs"]
+mod tests;
