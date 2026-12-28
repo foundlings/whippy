@@ -116,17 +116,50 @@ enum Admission {
     Oversized,
 }
 
+struct Body<'a> {
+    bytes: &'a mut Vec<u8>,
+    limit: usize,
+}
+
+impl Write for Body<'_> {
+    fn write(&mut self, chunk: &[u8]) -> io::Result<usize> {
+        if chunk.len() > self.limit.saturating_sub(self.bytes.len()) {
+            return Err(io::ErrorKind::FileTooLarge.into());
+        }
+        let required = self.bytes.len().saturating_add(chunk.len());
+        if required > self.bytes.capacity() {
+            // Keep geometric growth without doubling past the body budget.
+            let next = self
+                .bytes
+                .capacity()
+                .saturating_mul(2)
+                .max(128)
+                .max(required)
+                .min(self.limit);
+            self.bytes
+                .reserve_exact(next.saturating_sub(self.bytes.len()));
+        }
+        self.bytes.extend_from_slice(chunk);
+        Ok(chunk.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 fn encode(
     answers: &[(usize, Response)],
     bytes: &mut Vec<u8>,
     limit: usize,
 ) -> anyhow::Result<Admission> {
-    *bytes = serde_json::to_vec(answers)?;
-    Ok(if bytes.len() > limit {
-        Admission::Oversized
-    } else {
-        Admission::Fits
-    })
+    match serde_json::to_writer(Body { bytes, limit }, answers) {
+        Ok(()) => Ok(Admission::Fits),
+        Err(error) if error.io_error_kind() == Some(io::ErrorKind::FileTooLarge) => {
+            Ok(Admission::Oversized)
+        },
+        Err(error) => Err(error.into()),
+    }
 }
 
 impl Batch {
@@ -137,7 +170,10 @@ impl Batch {
             Err(e) => return Err(e.into()),
         };
         let mut bytes = Vec::new();
-        file.take(LIMIT).read_to_end(&mut bytes)?;
+        let read = (&file).take(LIMIT).read_to_end(&mut bytes)?;
+        if u64::try_from(read)? == LIMIT && (&file).read(&mut [0])? != 0 {
+            return Ok(None);
+        }
         let Some((tag, body)) = bytes.split_at_checked(32) else {
             return Ok(None);
         };

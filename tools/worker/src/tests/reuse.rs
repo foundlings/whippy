@@ -59,6 +59,7 @@ fn bounded_encoding_stops_before_growing_past_budget() -> anyhow::Result<()> {
         encode(&small, &mut short, expected.len() - 1)?,
         Admission::Oversized
     ));
+    assert!(short.len() < expected.len() && short.capacity() < expected.len());
     let limit = 64 * 1024;
     let mut bytes = Vec::new();
     let large = answers("x".repeat(1024 * 1024));
@@ -66,11 +67,12 @@ fn bounded_encoding_stops_before_growing_past_budget() -> anyhow::Result<()> {
         encode(&large, &mut bytes, limit)?,
         Admission::Oversized
     ));
-    println!(
+    writeln!(
+        std::io::stdout(),
         "budget {limit} length {} capacity {}",
         bytes.len(),
         bytes.capacity()
-    );
+    )?;
     assert!(bytes.len() <= limit && bytes.capacity() <= limit);
     Ok(())
 }

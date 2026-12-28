@@ -9,6 +9,7 @@ Use Clippy as the per-rule diagnostic reference. Use nagz release documentation 
 - [x] [Measure first, warm and edited scans on Whippy and a portable workspace](measurements.md#full-scans-and-a-provider-edit). Report elapsed and CPU time, peak memory, disk usage, per-rule counts and gaps. Verify unchanged results on identical inputs and compare edited results to fresh analysis.
 - [x] [Separate worker source costs](measurements.md#worker-source-lookup). Module lookup dominates the measured Source interval.
 - [x] [Reuse the worker database across modes](measurements.md#one-source-snapshot-across-modes) while retaining separate cfg graphs and validating file digests.
+- [x] Bound semantic answer serialization and reject oversized files with `cargo test --locked --release -p whippy-worker reuse::tests`.
 - [x] [Fingerprint each loaded snapshot once](measurements.md#one-fingerprint-per-request) and enter a new graph only on a cache miss.
 - [ ] Use the measurements to select the biggest avoidable cost. Separate discovery, source traversal, worker loading and inference. Keep disk reuse bounded and reject stale evidence.
 - [x] Check every pinned arithmetic location and multiplicity with `python3 scripts/compare-ui.py`. Keep configured arithmetic exemptions and macro expansion open under Qew 046y82veb.
