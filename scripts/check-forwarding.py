@@ -175,3 +175,18 @@ observed = Counter((d["line"], d["column"], d["severity"])
 if observed != driver:
     raise ValueError({"missed": driver - observed, "extra": observed - driver})
 print("immediate forwarding closures", observed.total(), "matched")
+
+shared = Path("corpus/typed/forwarding_shared.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(shared)
+                 if s.lint == lint)
+independent = Counter([(12, 21, "warning"), (22, 25, "error")])
+# Static, mutable and returned borrows need separate lifetime reasoning.
+excluded = Counter((line, column, "warning") for line, column in [(16, 28), (17, 32), (18, 28)])
+if driver != independent + excluded:
+    raise ValueError(driver)
+_, report, _ = scan(shared, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != independent:
+    raise ValueError({"missed": independent - observed, "extra": observed - independent})
+print("independent shared inputs", observed.total(), "matched", excluded.total(), "excluded")
