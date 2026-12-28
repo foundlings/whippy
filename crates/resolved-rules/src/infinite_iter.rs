@@ -1,5 +1,5 @@
 use crate::iterator_map_site::{Method, Site};
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::RangeItem};
 use whippy_evidence::IteratorMap;
 use whippy_levels::{Level, Lint};
 
@@ -30,13 +30,23 @@ fn infinite_source(expression: ast::Expr) -> bool {
         ast::Expr::MethodCallExpr(call)
             if call.name_ref().is_some_and(|name| {
                 matches!(
-                    name.text().as_str(),
-                    "map" | "filter" | "skip" | "inspect" | "enumerate" | "cloned" | "rev" | "peekable" | "fuse"
+                    name.text(),
+                    "map"
+                        | "filter"
+                        | "skip"
+                        | "inspect"
+                        | "enumerate"
+                        | "cloned"
+                        | "rev"
+                        | "peekable"
+                        | "fuse"
                 )
-            }) => call
-                .receiver()
+            }) =>
+        {
+            call.receiver()
                 .and_then(crate::iterator_map_site::bare)
-                .is_some_and(infinite_source),
+                .is_some_and(infinite_source)
+        },
         ast::Expr::ParenExpr(paren) => paren.expr().is_some_and(infinite_source),
         _ => false,
     }

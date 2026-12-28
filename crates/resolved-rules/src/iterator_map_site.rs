@@ -177,10 +177,7 @@ pub(crate) fn method_control(
     if let Some(primary) = primary {
         assert_eq!(sites.len(), 1);
         for site in sites {
-            assert_eq!(
-                Some(usize::from(site.range.start())),
-                snippet.find(primary)
-            );
+            assert_eq!(Some(usize::from(site.range.start())), snippet.find(primary));
             assert!(site.check(&Facts::default()).is_none());
             let facts = std::iter::once(Fact {
                 ask: site.question(),

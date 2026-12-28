@@ -3,8 +3,8 @@ use crate::{answer::node, definition};
 use ra_ap_hir::{Function, Local, ModuleDef, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
-    SourceFile, ast,
-    ast::{HasArgList, HasGenericArgs},
+    AstNode, SourceFile, ast,
+    ast::{HasArgList, HasGenericArgs, RangeItem},
 };
 use whippy_evidence::{Answer, Definition, IteratorMap, Origin, Owner, Reason, Span};
 
@@ -321,7 +321,7 @@ fn collection_count(
         return Ok(false);
     };
     if !matches!(
-        iter.name_ref().as_ref().map(|name| name.text().as_str()),
+        iter.name_ref().as_ref().map(|name| name.text()),
         Some("iter" | "iter_mut" | "into_iter" | "values" | "values_mut" | "keys")
     ) {
         return Ok(false);
@@ -375,10 +375,20 @@ fn infinite_source(
         },
         ast::Expr::RangeExpr(range) => Ok(range.end().is_none()),
         ast::Expr::MethodCallExpr(call)
-            if call
-                .name_ref()
-                .is_some_and(|name| matches!(name.text().as_str(), "map" | "filter" | "skip" | "inspect" | "enumerate" | "cloned" | "rev" | "peekable" | "fuse"))
-                && method_owner(sema, &call)? == Some(Container::Iterator) =>
+            if call.name_ref().is_some_and(|name| {
+                matches!(
+                    name.text(),
+                    "map"
+                        | "filter"
+                        | "skip"
+                        | "inspect"
+                        | "enumerate"
+                        | "cloned"
+                        | "rev"
+                        | "peekable"
+                        | "fuse"
+                )
+            }) && method_owner(sema, &call)? == Some(Container::Iterator) =>
         {
             infinite_source(sema, source, bare(call.receiver().ok_or(Reason::NoNode)?)?)
         },
@@ -386,7 +396,9 @@ fn infinite_source(
             infinite_source(sema, source, paren.expr().ok_or(Reason::NoNode)?)
         },
         ast::Expr::BlockExpr(block) if block.statements().next().is_none() => {
-            let Some(tail) = block.tail_expr() else { return Ok(false) };
+            let Some(tail) = block.tail_expr() else {
+                return Ok(false);
+            };
             infinite_source(sema, source, tail)
         },
         _ => Ok(false),
@@ -405,7 +417,7 @@ fn key_value_map(
         return Ok(false);
     };
     if !matches!(
-        iter.name_ref().as_ref().map(|name| name.text().as_str()),
+        iter.name_ref().as_ref().map(|name| name.text()),
         Some("iter" | "into_iter")
     ) {
         return Ok(false);
@@ -480,7 +492,7 @@ fn eager_clone(
     };
     if !iter
         .name_ref()
-        .is_some_and(|name| matches!(name.text().as_str(), "iter" | "values"))
+        .is_some_and(|name| matches!(name.text(), "iter" | "values"))
     {
         return Ok(false);
     }
@@ -534,10 +546,10 @@ fn manual_find_map(
     };
     Ok(check
         .name_ref()
-        .is_some_and(|name| matches!(name.text().as_str(), "is_some" | "is_ok"))
+        .is_some_and(|name| matches!(name.text(), "is_some" | "is_ok"))
         && extract
             .name_ref()
-            .is_some_and(|name| matches!(name.text().as_str(), "unwrap" | "ok")))
+            .is_some_and(|name| matches!(name.text(), "unwrap" | "ok")))
 }
 
 fn out_of_bounds_skip(
