@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasArgList;
 use crate::iterator_map_site::{Method, Site};
 use ra_ap_syntax::{AstNode, ast, ast::RangeItem};
 use whippy_evidence::IteratorMap;
@@ -13,8 +14,20 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let method = Method::one_of(
         call,
         &[
-            "count", "collect", "fold", "for_each", "partition", "max", "max_by",
-            "max_by_key", "min", "min_by", "min_by_key", "sum", "product", "last",
+            "count",
+            "collect",
+            "fold",
+            "for_each",
+            "partition",
+            "max",
+            "max_by",
+            "max_by_key",
+            "min",
+            "min_by",
+            "min_by_key",
+            "sum",
+            "product",
+            "last",
         ],
     )?;
     infinite_source(crate::iterator_map_site::bare(call.receiver()?)?).then_some(())?;
@@ -61,8 +74,15 @@ fn infinite_source(expression: ast::Expr) -> bool {
                 })
             } else if matches!(
                 name.as_str(),
-                "map" | "filter" | "skip" | "inspect" | "enumerate" | "cloned" | "rev"
-                    | "peekable" | "fuse"
+                "map"
+                    | "filter"
+                    | "skip"
+                    | "inspect"
+                    | "enumerate"
+                    | "cloned"
+                    | "rev"
+                    | "peekable"
+                    | "fuse"
             ) {
                 call.receiver()
                     .and_then(crate::iterator_map_site::bare)

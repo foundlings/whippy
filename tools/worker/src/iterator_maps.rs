@@ -357,9 +357,20 @@ fn infinite_consumer(
     if owner != Some(Container::Iterator)
         || !matches!(
             name.as_str(),
-            "count" | "fold" | "for_each" | "partition" | "max" | "max_by"
-                | "max_by_key" | "min" | "min_by" | "min_by_key" | "sum" | "product"
-                | "last" | "collect"
+            "count"
+                | "fold"
+                | "for_each"
+                | "partition"
+                | "max"
+                | "max_by"
+                | "max_by_key"
+                | "min"
+                | "min_by"
+                | "min_by_key"
+                | "sum"
+                | "product"
+                | "last"
+                | "collect"
         )
     {
         return Ok(false);
@@ -524,11 +535,13 @@ fn fold_shape(call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     let uses_item = right_text
         .split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
         .any(|part| part == item);
-    Ok(left.syntax().text().to_string() == first.syntax().text().to_string()
-        && uses_item
-        && binary
-            .op_token()
-            .is_some_and(|token| matches!(token.text(), "+" | "*" | "&&" | "||")))
+    Ok(
+        left.syntax().text().to_string() == first.syntax().text().to_string()
+            && uses_item
+            && binary
+                .op_token()
+                .is_some_and(|token| matches!(token.text(), "+" | "*" | "&&" | "||")),
+    )
 }
 
 fn eager_clone(
@@ -619,18 +632,25 @@ fn manual_find_map(
     let check_owner = method_owner(sema, &check)?;
     let extract_owner = method_owner(sema, &extract)?;
     if !matches!(
-        (check.name_ref().map(|name| name.text()), check_owner, extract_owner),
-        (Some("is_some"), Some(Container::Option), Some(Container::Option))
-            | (Some("is_ok"), Some(Container::Result), Some(Container::Result))
+        (
+            check.name_ref().as_ref().map(ast::NameRef::text),
+            check_owner,
+            extract_owner
+        ),
+        (
+            Some("is_some"),
+            Some(Container::Option),
+            Some(Container::Option)
+        ) | (
+            Some("is_ok"),
+            Some(Container::Result),
+            Some(Container::Result)
+        )
     ) {
         return Ok(false);
     }
-    let find_parameter = one_parameter(&predicate)?
-        .pat()
-        .ok_or(Reason::NoNode)?;
-    let map_parameter = one_parameter(&extraction)?
-        .pat()
-        .ok_or(Reason::NoNode)?;
+    let find_parameter = one_parameter(&predicate)?.pat().ok_or(Reason::NoNode)?;
+    let map_parameter = one_parameter(&extraction)?.pat().ok_or(Reason::NoNode)?;
     let Some(find_local) = local_for_pattern(sema, &find_parameter)? else {
         return Ok(false);
     };
@@ -643,7 +663,13 @@ fn manual_find_map(
     let Some(extract_receiver) = extract.receiver() else {
         return Ok(false);
     };
-    same_callback_value(sema, check_receiver, extract_receiver, find_local, map_local)
+    same_callback_value(
+        sema,
+        check_receiver,
+        extract_receiver,
+        find_local,
+        map_local,
+    )
 }
 
 fn local_for_pattern<'db>(
@@ -656,7 +682,7 @@ fn local_for_pattern<'db>(
     if binding.pat().is_some() || binding.mut_token().is_some() {
         return Ok(None);
     }
-    Ok(Some(sema.to_def(&binding).ok_or(Reason::Unresolved)?))
+    Ok(Some(sema.to_def(binding).ok_or(Reason::Unresolved)?))
 }
 
 fn same_callback_value<'db>(
@@ -722,8 +748,7 @@ fn same_callback_input(
         },
         other => other,
     };
-    Ok(local_of(sema, &left)? == Some(left_local)
-        && local_of(sema, &right)? == Some(right_local))
+    Ok(local_of(sema, &left)? == Some(left_local) && local_of(sema, &right)? == Some(right_local))
 }
 
 fn out_of_bounds_skip(

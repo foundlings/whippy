@@ -14,7 +14,10 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     identity_input(method.argument()?)?;
     Some(Site::new(
         method.expression(),
-        ra_ap_syntax::TextRange::new(method.range().start() - TextSize::from(1), method.range().end()),
+        ra_ap_syntax::TextRange::new(
+            method.range().start() - TextSize::from(1),
+            method.range().end(),
+        ),
         IteratorMap::MapIdentity,
         &LINT,
         "unnecessary map of the identity function",
