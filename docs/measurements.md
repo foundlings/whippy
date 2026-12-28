@@ -344,3 +344,22 @@ Run `python3 scripts/benchmark.py --workspace CHECKOUT` on checkout b83f17bc wit
 | B | synthetic | warm | 0.51 | 113295360 | 2300 |
 | B | synthetic | edited | 3.09 | 608894976 | 2284 |
 | B | synthetic | edited-cache-disabled | 3.39 | 607191040 | 0 |
+
+### Served edits
+
+Run `nice -n 15 python3 scripts/benchmark-edits.py --consumers 2 --samples 3` after building the two release binaries. The harness creates a locked provider, two path dependents and an independent crate with a test-only module. Increase `--consumers` and `--modules` to vary the fan-out and extra files per dependent. Each session has a new private cache. The output directory holds raw reports, stderr and `results.json`. The CLI reports only after a full scan. Latency includes transport and reply reading, with process launch included for cold requests. The cold measurement refers to Whippy caches, not the OS page cache.
+
+Baseline from jj change `tstxrtll` on an M1 Max with 32 GiB RAM, macOS 26.7.5, rustc 1.100.0 and four worker threads. The benchmark ran serially, separately from Whippy builds and tests. Other applications were active on this machine. These three observations per phase are a smoke test. Both high percentiles are the maximum sample and cannot establish tail latency or performance on a large workspace.
+
+| Phase | p50 ms | p95 ms | p99 ms | Questions reused per request | Cache bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | 4792 | 5088 | 5088 | 0/8 | 7815 |
+| Idle | 599 | 800 | 800 | 8/8 | 7815 |
+| Blank line | 3354 | 4740 | 4740 | 0/8 | 7815 |
+| Private body | 3313 | 3502 | 3502 | 0/8 | 7815 |
+| Public signature | 4112 | 4459 | 4459 | 0/8 | 7747 |
+| Revert | 3266 | 3521 | 3521 | 0/8 | 7815 |
+
+Across six requests per session, `/usr/bin/time -l` reported median CPU of 15.43 s user and 2.74 s system, with median peak RSS 622,608,384 bytes. Both high percentiles were 16.61 s user, 2.96 s system and 623,149,056 bytes. Peak RSS is the maximum reported by the timer, not the sum of simultaneous process footprints.
+
+All 18 served reports equalled the corresponding cache-disabled report for the same source. Object key order and JSON formatting are ignored. The full evidence, diagnostic order, multiplicity, levels, coverage and declared-feature gap must agree. Changing the public return type from `Option` to a custom type removes both dependent findings. The independent normal and test findings survive. Even the blank line invalidated six normal and two test questions, including four independent ones. These are disk response counts, separate from inference within rust-analyzer. The [next experiment](incremental.md) checks which independent replies can be retained.

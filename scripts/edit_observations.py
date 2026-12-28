@@ -58,14 +58,21 @@ def distribution(values):
 
 def checked_report(raw, *, status, consumers, custom):
     report = json.loads(raw)
-    if status != 1 or report["outcome"] != "findings":
+    # A streaming request has no process status until the session closes.
+    if (status is not None and status != 1) or report["outcome"] != "findings":
         raise ValueError(("unexpected scan result", status, report["outcome"]))
     if not report["evidence"] or not report["coverage"] or not isinstance(
             report["configuration_gaps"], list):
         raise ValueError("expected evidence, coverage and explicit gaps")
-    users = ["independent"] + ([] if custom else [f"user{i}" for i in range(consumers)])
-    expected = Counter((f"{user}/src/lib.rs", "error") for user in users)
-    actual = Counter((d["path"], d["severity"]) for d in report["diagnostics"] if d["code"] == LINT)
+    expected = Counter([
+        ("independent/src/lib.rs", LINT, 2, 36, "normal", "error"),
+        ("independent/src/checks.rs", "clippy::expect_used", 2, 37, "test", "error"),
+    ])
+    if not custom:
+        expected.update((f"user{i}/src/lib.rs", LINT, 2, 23, "normal", "error")
+                        for i in range(consumers))
+    actual = Counter((d["path"], d["code"], d["line"], d["column"], d["mode"], d["severity"])
+                     for d in report["diagnostics"])
     if actual != expected:
         raise ValueError(("missing", expected - actual, "extra", actual - expected))
     return canonical_json(raw)

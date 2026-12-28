@@ -86,3 +86,33 @@ pub fn questions() {
         );
     }
 }
+
+/// Count submitted questions at the response-cache boundary. A miss does not
+/// imply that every corresponding rust-analyzer inference ran.
+pub fn semantic_batch(
+    mode: whippy_evidence::Mode,
+    lookup: &crate::reuse::Lookup,
+    packages: &BTreeMap<&str, crate::parallel::Group<'_>>,
+) -> std::io::Result<()> {
+    use crate::reuse::Lookup;
+    if !std::env::var_os("WHIPPY_METRICS").is_some_and(|setting| setting == "1") {
+        return Ok(());
+    }
+    let queries = packages.values().map(Vec::len).sum::<usize>();
+    let questions = packages
+        .values()
+        .flatten()
+        .map(|(_, query)| query.asks.len())
+        .sum::<usize>();
+    let (access, reused) = match lookup {
+        Lookup::Hit(_) => ("hit", questions),
+        Lookup::Disabled => ("disabled", 0),
+        Lookup::Miss => ("miss", 0),
+        Lookup::ReadError => ("read_error", 0),
+    };
+    let data = serde_json::json!({
+        "mode": mode, "access": access, "packages": packages.len(),
+        "queries": queries, "questions": questions, "reused": reused
+    });
+    writeln!(std::io::stderr().lock(), "whippy.semantic.v1 {data}")
+}

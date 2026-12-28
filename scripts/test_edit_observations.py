@@ -14,7 +14,9 @@ def report():
     return dict(outcome="findings", evidence={"independent/src/lib.rs": [{"answer": "call"}]},
                 coverage=[{"name": LINT, "status": "partial"}], configuration_gaps=["incomplete"],
                 diagnostics=[dict(code=LINT, path="independent/src/lib.rs", severity="error",
-                                  line=2, column=12)])
+                                  line=2, column=36, mode="normal"),
+                             dict(code="clippy::expect_used", path="independent/src/checks.rs",
+                                  severity="error", line=2, column=37, mode="test")])
 
 
 class EditObservations(unittest.TestCase):

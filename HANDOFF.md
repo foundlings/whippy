@@ -1,5 +1,7 @@
 # Whippy handoff
 
+See the [incremental analysis plan](docs/incremental.md) in Qew 0470dj4c6. Task 0470dk6fm measures repeated, whitespace, body, signature and reverted inputs with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`. Require identical complete reports for each clean and served state. Measure disk answer reuse separately from rust-analyzer inference. Run benchmarks in isolation.
+
 The goal is fast, high-signal Rust diagnostics without compiling inspected packages. Use python3 scripts/benchmark.py for the baseline in docs/measurements.md. See the paired mode benchmarks in docs/measurements.md. Profile cold module lookup and warm file hashing separately. The changed-type closure now follows reverse edges. Run cargo test -p whippy held_types for the work bound. Use Clippy to verify individual rules, nagz as a black-box speed and design reference and rust-analyzer for selective semantic evidence. Work is tracked in qew. Read CLAUDE.md and docs/plan.md.
 
 Whippy is an independent linter licensed under MIT OR Apache-2.0 for Cargo projects. Use only synthetic controls and the pinned upstream UI corpus. No legacy history belongs on the remote.

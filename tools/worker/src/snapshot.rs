@@ -227,17 +227,20 @@ impl Snapshot {
                 .as_ref()
                 .map(|fingerprint| fingerprint.batch(mode, &packages))
                 .transpose()?;
-            let hit = match &batch {
+            use crate::reuse::Lookup;
+            let lookup = match &batch {
                 Some(entry) => match entry.read() {
-                    Ok(value) => value,
+                    Ok(Some(answers)) => Lookup::Hit(answers),
+                    Ok(None) => Lookup::Miss,
                     Err(error) => {
                         writeln!(std::io::stderr(), "semantic cache read failed {error}")?;
-                        None
+                        Lookup::ReadError
                     },
                 },
-                None => None,
+                None => Lookup::Disabled,
             };
-            let answers = if let Some(cached) = hit {
+            crate::trace::semantic_batch(mode, &lookup, &packages)?;
+            let answers = if let Lookup::Hit(cached) = lookup {
                 crate::trace::phase(start, "semantic cache hit");
                 cached
             } else {

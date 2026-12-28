@@ -54,7 +54,11 @@ def generate(root: Path, consumers: int, modules: int):
     (root / "Cargo.toml").write_text(
         '[workspace]\nresolver="3"\nmembers=["provider", "independent", "user*"]\n')
     base = member(root, "provider", PROVIDER)
-    member(root, "independent", INDEPENDENT)
+    # Shared source questions are coalesced. A test-only module guarantees a
+    # distinct semantic request without changing the dependent unwrap controls.
+    member(root, "independent", INDEPENDENT + "#[cfg(test)]\nmod checks;\n")
+    (root / "independent/src/checks.rs").write_text(
+        '#![deny(clippy::expect_used)]\npub fn check(x: Option<u8>) -> u8 { x.expect("unit") }\n')
     for i in range(consumers):
         member(root, f"user{i}", USER, provider=True, modules=modules)
     subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True, timeout=120)

@@ -106,6 +106,14 @@ impl Fingerprint {
     }
 }
 
+/// A cache refusal always goes back through analysis. Only Hit carries answers.
+pub enum Lookup {
+    Disabled,
+    Miss,
+    ReadError,
+    Hit(Vec<(usize, Response)>),
+}
+
 pub struct Batch {
     path: PathBuf,
     key: blake3::Hash,

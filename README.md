@@ -56,6 +56,8 @@ The Clippy profile points to the start of the declaration. It also uses conserva
 
 The nagz profile points to the function name. Both work with `--serve` and `--message-format=json`. These options cover the measured conventions only. See [the nagz comparison](docs/nagz-comparison.md) and run `python3 scripts/check-profiles.py` for the scope.
 
+For a breakdown of repeated work, set `WHIPPY_METRICS=1` and read the [semantic cache counters](tools/worker/README.md) on standard error. The [incremental analysis plan](docs/incremental.md) describes which edits invalidate results. Reproduce the [served edit measurements](docs/measurements.md#served-edits) with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`.
+
 ## Coverage and limits
 
 Whippy checks selected casts, integer arithmetic, Copy drops, method calls, signatures, enum layouts, match arms, lint expectations and configured restrictions. It follows some declarative and built-in macro expansions. See the [full Clippy inventory](docs/clippy-catalog.md), the [generated coverage table](docs/lint-status.md) for the exact scope of each check and [comparison notes](docs/measurements.md) for how to reproduce the evidence.

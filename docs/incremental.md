@@ -26,7 +26,7 @@ A caller can keep its inferred types after an ordinary private callee body edit.
 | [Semantic snapshot](../tools/worker/src/snapshot.rs) | One loaded source set, separate normal and test graph configurations | A single fingerprint includes every loaded text and shared macro targets. |
 | [Answer files](../tools/worker/src/reuse.rs) | One bounded, atomically replaced batch per mode | Worker binary, environment, root, graph, toolchain, target, cfg, paths, texts and ordered questions affect reuse. A private edit can reject both batches. |
 
-Run `qew plan status A`, `qew plan status B` and `qew list --state approved` before filing more work. The existing [measurements](measurements.md#mode-local-semantic-targets), [cache matrix](../scripts/check-cache-matrix.py) and [mode replays](../scripts/mode_requests.py) cover disk validity and shared inputs. They do not show how many calls a private edit rechecks in a live scanner.
+Run `qew plan status A`, `qew plan status B` and `qew list --state approved` before filing more work. The existing [measurements](measurements.md#mode-local-semantic-targets), [cache matrix](../scripts/check-cache-matrix.py) and [mode replays](../scripts/mode_requests.py) cover disk validity and shared inputs. The [served edit benchmark](measurements.md#served-edits) adds counts for the questions a private edit sends back to analysis. Keep the existing bounded files and mode checks as regression controls.
 
 ## Independently reviewable deliveries
 
@@ -46,11 +46,13 @@ Each row needs a reviewed finishable contract before implementation. Run clean c
 
 ### Keys and trust
 
+[Blood normalizes names and strips source positions](https://github.com/jkindrix/blood/blob/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2/docs/spec/CONTENT_ADDRESSED.md#31-canonicalization-goals) for semantic identity. Whippy can do this only for queries that ignore those inputs. Renaming a binding with the same type can change `redundant_field_names`. A blank line can move the replacement span, and a documentation comment can become an attribute. Verify binding names, exact syntax and current locations wherever a rule observes them.
+
 Separate stable identity from revision-specific content. Keys need the analyzer and schema version, lint and query kind, package and target identity, toolchain, cfg, features, relevant environment and ordered input identities. Keep body, signature, visibility, bounds, type layout, trait impl, constant, macro and lint configuration fingerprints distinct. Store the dependency list and the result fingerprint alongside any persisted answer. Avoid absolute positions as cross-revision identities. Validate or recompute anchors for diagnostics, expansion provenance and suggested replacements.
 
 Treat ambiguous identities, new matching impls, path-sensitive macros, build outputs, unresolved cfg, generic and const bodies, inference and opaque types conservatively. A stable public interface cannot certify a compiled artifact or the behavior of a test. Never execute project build scripts or procedural macros. The default scanner has no test runner, compiler, verifier or network service.
 
-An optional shared store would require a separate trust boundary. Untrusted PRs must not publish trusted results. Authenticate provenance, limit reads and decoding, reject incompatible data and fall back to local computation on any validation failure. Content hashes alone cannot establish who computed an answer. Keep source, local paths, environment and raw diagnostics out of public artifacts.
+An optional shared store would require a separate trust boundary. Untrusted PRs must not publish trusted results. Authenticate provenance, limit reads and decoding, reject incompatible data and fall back to local computation on any validation failure. Content hashes alone cannot establish who computed an answer. Keep private source, local paths, environment and raw workspace diagnostics out of public artifacts.
 
 ### Scale and stopping rules
 
