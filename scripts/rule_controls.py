@@ -21,12 +21,14 @@ def package(directory):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None):
-    source = directory / "main.rs"
-    source.write_text(text)
+def driver(directory, text, names, *, paired_primary=None, test_target=None):
+    source = directory / "main.rs" if test_target is None else Path(test_target)
+    input_file = source if test_target is None else directory / source
+    input_file.write_text(text)
     process = subprocess.run(
         ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
-         "--out-dir", directory, source], timeout=180, capture_output=True,
+         "--out-dir", directory, *(["--test"] if test_target else []), source],
+        timeout=180, capture_output=True, cwd=directory if test_target else None,
         env=dict(os.environ, CLIPPY_CONF_DIR=str(directory)))
     findings = Counter()
     for message in map(json.loads, process.stderr.splitlines()):
@@ -42,7 +44,7 @@ def driver(directory, text, names, *, paired_primary=None):
                 primary, = primary_spans
             if Path(primary["file_name"]) != source:
                 raise ValueError(primary)
-            site = Finding(code["code"], "main.rs", primary["line_start"],
+            site = Finding(code["code"], test_target or "main.rs", primary["line_start"],
                            primary["column_start"], message["level"])
             findings[(site, message["message"])] += 1
         elif message["level"] == "error" and not message["message"].startswith("aborting due to "):
