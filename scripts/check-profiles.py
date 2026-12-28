@@ -65,15 +65,16 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
             flags = [] if profile == "native" else [f"--compat={profile}"]
             status = (3 if level == "allow" else 1) if not flags else int(level == "deny")
             check_report(json.loads(run(root, status, *flags, "--message-format=json")), level, column)
-            if not flags:
-                continue
             text = run(root, status, *flags)
             if f"partial {LINT}" not in text:
                 raise ValueError("lost human coverage gap")
-            if level != "allow":
-                severity = "error" if level == "deny" else "warning"
-                if f"--> src/lib.rs:1:{column} " not in text or f"{severity}[{LINT}]" not in text:
-                    raise ValueError(text[:240])
+            headers = [line.partition(": ")[0] for line in text.splitlines()
+                       if f"[{LINT}]" in line]
+            expected = {"warn": [f"warning[{LINT}]"], "deny": [f"error[{LINT}]"], "allow": []}
+            if headers != expected[level]:
+                raise ValueError((profile, level, expected[level], headers))
+            if level != "allow" and f"--> src/lib.rs:1:{column} " not in text:
+                raise ValueError(text[:240])
             responses = run(root, status, *flags, "--serve", stdin="scan\nscan\n").splitlines()
             if len(responses) != 2:
                 raise ValueError("missing serve response")
@@ -85,8 +86,12 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         if json.loads(run(root, 2, *flags, "--message-format=json"))["outcome"] != "failed":
             raise ValueError(flags)
     (root / "src/lib.rs").write_text("pub fn bad(\n")
-    for profile in ("nagz", "clippy"):
-        report = json.loads(run(root, 1, f"--compat={profile}", "--message-format=json"))
+    for profile in ("nagz", "clippy", "native"):
+        flags = [] if profile == "native" else [f"--compat={profile}"]
+        text = run(root, 1, *flags)
+        if "error[parse]: " not in text or "warning[parse]" in text:
+            raise ValueError((profile, "parse severity", text[:240]))
+        report = json.loads(run(root, 1, *flags, "--message-format=json"))
         if not any(item["code"] == "parse" for item in report["diagnostics"]):
             raise ValueError("lost source error")
     print("profile positions, statuses, serving, errors and visible coverage checked")
