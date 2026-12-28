@@ -35,6 +35,8 @@ def require_compiler_controls(expected, actual, registry):
         Site("dead_code", "main.rs", 10, 4),
         Site("dead_code", "main.rs", 12, 11),
         Site("dead_code", "main.rs", 59, 8),
+        Site("while_true", "main.rs", 63, 5),
+        Site("redundant_semicolons", "main.rs", 66, 15),
     ])
     names = {site.lint for site in controls}
     if missing := names - set(registry):

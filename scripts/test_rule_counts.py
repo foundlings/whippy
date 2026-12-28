@@ -23,6 +23,7 @@ class RuleCounts(unittest.TestCase):
                 ("unreachable_patterns", 37, 9), ("unused_variables", 28, 25),
                 ("dead_code", 10, 4), ("dead_code", 12, 11), ("dead_code", 59, 8),
                 ("dropping_copy_types", 43, 5), ("unfulfilled_lint_expectations", 14, 10),
+                ("while_true", 63, 5), ("redundant_semicolons", 66, 15),
                 ("unfulfilled_lint_expectations", 47, 10),
             ]
         ]
