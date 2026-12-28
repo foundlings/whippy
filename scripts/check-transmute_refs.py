@@ -6,6 +6,7 @@ import tempfile
 from rule_controls import Finding, check, driver, edits, locations, package, require
 
 SOURCE = r'''#![allow(dead_code)]
+#![allow(unsafe_op_in_unsafe_fn)]
 use std::mem;
 unsafe fn slice(p: *const [u8]) { let _ = p as *const [u16]; }
 unsafe fn null_ref() { let _ = mem::transmute::<*const u8, &u8>(0 as *const u8); }
