@@ -17,12 +17,13 @@ NAMES = [
 ]
 
 POSITIVE = r'''#![allow(dead_code)]
-#![deny(clippy::not_unsafe_ptr_arg_deref, clippy::mut_from_ref,
+#![warn(clippy::not_unsafe_ptr_arg_deref, clippy::mut_from_ref,
     clippy::nonnull_unchecked_on_box_ptr, clippy::manual_dangling_ptr,
     clippy::from_raw_with_void_ptr, clippy::fn_to_numeric_cast,
     clippy::fn_to_numeric_cast_with_truncation, clippy::cast_enum_constructor)]
 use std::ffi::c_void;
 use std::ptr::NonNull;
+#[deny(clippy::not_unsafe_ptr_arg_deref)]
 pub fn read_pointer(pointer: *const i32) -> i32 { unsafe { *pointer } }
 fn mutable_from_shared<'a>(value: &'a std::cell::UnsafeCell<i32>) -> &'a mut i32 {
     unsafe { &mut *value.get() }
@@ -32,6 +33,8 @@ fn dangling() { let _ = 1 as *const i32; }
 unsafe fn void_box(pointer: *mut c_void) { let _ = Box::from_raw(pointer); }
 fn target() {}
 fn function_casts() { let _ = target as u64; let _ = target as u32; }
+#[allow(clippy::fn_to_numeric_cast)]
+fn suppressed_cast() { let _ = target as u64; }
 enum Choice { Item(i32) }
 fn constructor_cast() { let _ = Choice::Item as usize; }
 fn main() {}
@@ -51,6 +54,8 @@ fn non_aligned() { let _ = 8 as *const u8; }
 unsafe fn typed_box(pointer: *mut i32) { let _ = Box::from_raw(pointer); }
 fn target() {}
 fn usize_cast() { let _ = target as usize; }
+fn parameter_shadow(target: u32) { let _ = target as u64; }
+fn local_shadow() { let target = 1u32; let _ = target as u64; }
 enum Choice { Item(i32) }
 fn non_constructor_cast(value: u32) { let _ = value as usize; }
 fn main() {}
@@ -65,16 +70,17 @@ def main():
         negative = driver(folder, NEGATIVE, NAMES)
         expected = Counter()
         for name, line, column in [
-            (NAMES[0], 8, 61),
-            (NAMES[1], 9, 70),
-            (NAMES[2], 12, 28),
-            (NAMES[3], 13, 25),
-            (NAMES[4], 14, 52),
-            (NAMES[5], 16, 31),
-            (NAMES[6], 16, 54),
-            (NAMES[7], 18, 33),
+            (NAMES[0], 9, 61),
+            (NAMES[1], 10, 70),
+            (NAMES[2], 13, 28),
+            (NAMES[3], 14, 25),
+            (NAMES[4], 15, 52),
+            (NAMES[5], 17, 31),
+            (NAMES[6], 17, 54),
+            (NAMES[7], 21, 33),
         ]:
-            expected[Finding(name, "main.rs", line, column, "error")] += 1
+            level = "error" if name == NAMES[0] else "warning"
+            expected[Finding(name, "main.rs", line, column, level)] += 1
         require("pinned positive controls", expected, locations(positive))
         require("pinned negative controls", Counter(), locations(negative))
         original = check(root, POSITIVE, NAMES, positive)

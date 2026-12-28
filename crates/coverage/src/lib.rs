@@ -2092,6 +2092,54 @@ pub const REGISTRY: &[Lint] = &[
             gap: "Written raw-pointer and NonNull calls with known pointee layout. Generic layouts, macros and fixes remain unchecked",
         },
     },
+    Lint {
+        name: "clippy::not_unsafe_ptr_arg_deref",
+        status: Status::Partial {
+            gap: "Direct unary dereferences, as_ref or as_mut methods, and fully qualified ptr::read or read_unaligned calls on named raw pointer parameters in public safe functions. Complex type aliases, other unsafe operations, effective export reachability, generated bodies and other targets are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mut_from_ref",
+        status: Status::Partial {
+            gap: "Named lifetimes shared by direct immutable reference inputs and a mutable reference return in functions with written unsafe code. Elided or generic lifetime relations, nested return forms, traits, unsafe function declarations and generated items are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::nonnull_unchecked_on_box_ptr",
+        status: Status::Partial {
+            gap: "Direct nested NonNull::new_unchecked(Box::into_raw(value)) calls with written standard imports. Aliases, intervening calls, macro expansion, local MSRV and standard item identity are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_dangling_ptr",
+        status: Status::Partial {
+            gap: "Written positive integer literal one cast directly to a raw pointer. Other aligned values, align_of expressions, inferred pointer types, layout and MSRV are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::from_raw_with_void_ptr",
+        status: Status::Partial {
+            gap: "Direct standard Box, Rc, Arc and Weak from_raw calls whose pointer cast or named function parameter spells c_void. Resolved type aliases, some import forms, standard item identity and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::fn_to_numeric_cast",
+        status: Status::Partial {
+            gap: "Direct paths to same-file free functions cast to i64, u64, i128 or u128 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::fn_to_numeric_cast_with_truncation",
+        status: Status::Partial {
+            gap: "Direct paths to same-file free functions cast to i8, u8, i16, u16, i32 or u32 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::cast_enum_constructor",
+        status: Status::Partial {
+            gap: "Direct local tuple enum constructors cast to written integer types. External and re-exported constructors, aliases, expansions and semantic path resolution are unchecked",
+        },
+    },
 ];
 
 #[cfg(test)]
