@@ -19,7 +19,6 @@ SOURCE = r'''#![allow(dead_code)]
 use std::ops::Range;
 use std::string::String;
 struct Guard;
-impl Drop for Guard { fn drop(&mut self) {} }
 async fn pause() {}
 async fn guarded() { let guard = Guard; pause().await; let _ = &guard; }
 async fn dropped() { let guard = Guard; drop(guard); pause().await; }
@@ -31,7 +30,6 @@ CLEAN = r'''#![allow(dead_code)]
 use std::ops::Range as Span;
 use std::string::String as Text;
 struct Guard;
-impl Drop for Guard { fn drop(&mut self) {} }
 async fn pause() {}
 async fn guarded() { let guard = Guard; pause().await; let _ = &guard; }
 async fn dropped() { let guard = Guard; drop(guard); pause().await; }

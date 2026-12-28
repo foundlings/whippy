@@ -122,7 +122,7 @@ impl From<Entry> for Restriction {
 }
 
 impl Settings {
-    /// Only new restrictions can make an unchanged site newly reportable.
+    /// Mark policy changes so edited scans reconsider unchanged source sites.
     #[must_use]
     pub fn additions(&self, base: &Self) -> Self {
         fn same_paths(left: &[Restriction], right: &[Restriction]) -> bool {
