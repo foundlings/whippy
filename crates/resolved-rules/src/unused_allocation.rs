@@ -19,6 +19,6 @@ pub fn check(site: Calling, facts: &Facts) -> Option<Candidate> {
     facts.holds(asked.span, asked.want).then_some(Candidate {
         lint: &LINT,
         range: site.range,
-        message: "unnecessary allocation, use `&` instead",
+        message: "unnecessary allocation",
     })
 }
