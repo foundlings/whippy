@@ -407,6 +407,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::chunks_exact_to_as_chunks",
+        status: Status::Partial {
+            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",
@@ -476,6 +482,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::declare_interior_mutable_const",
         status: Status::Partial {
             gap: "Written constants with a resolved standard cell or atomic type. Empty Option and MaybeUninit initializers and direct Self projections are skipped. Full constant evaluation, nested projections and aliases are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::default_instead_of_iter_empty",
+        status: Status::Partial {
+            gap: "Written std::iter::Empty::default() or core::iter::Empty::default() calls with no arguments. Worker type evidence confirms the builtin Empty iterator. Generic aliases, imported or unqualified calls and fixes are unchecked",
         },
     },
     Lint {
@@ -1385,6 +1397,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_repeat_n",
+        status: Status::Partial {
+            gap: "Written standard repeat().take() with a direct std::iter::repeat or core::iter::repeat path, or an unaliased imported function. Worker evidence confirms standard repeat and Iterator::take. If or match contexts are skipped; aliases, package MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_retain",
         status: Status::Partial {
             gap: "Direct filter and collect self-assignments on resolved standard collections, including copied or cloned borrowed iterators and owned character filters. Checks written MSRV. Other adapters, complex places, method identity, configured MSRV and fixes are unchecked",
@@ -1400,6 +1418,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_slice_fill",
         status: Status::Partial {
             gap: "A direct loop over a mutably borrowed primitive array or slice parameter that assigns one literal to each element. Indexed loops, locals, side effects beyond literals, custom element Clone implementations, generated loops and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_slice_size_calculation",
+        status: Status::Partial {
+            gap: "A direct multiplication pairing a slice parameter len() with resolved standard size_of::<T>() when the written element type matches. Local aliases, references through bindings, chained products, package MSRV, and const contexts before a written MSRV of 1.85 are unchecked",
         },
     },
     Lint {
@@ -2165,6 +2189,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::range_zip_with_len",
+        status: Status::Partial {
+            gap: "Direct standard Vec iter().zip(0..same.len()) with worker evidence for the slice iterator, zip, len and collection. VecDeque, other iterator sources, aliases, expanded forms, binding suggestions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
@@ -2330,6 +2360,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::reversed_empty_ranges",
         status: Status::Partial {
             gap: "Written integer ranges with literal or selected proven constant bounds, including builtin slicing and equal exclusive bounds in direct for loops. Other constants, escaped bytes, generated ranges and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::same_item_push",
+        status: Status::Partial {
+            gap: "A written for loop with one literal Vec::push; worker evidence confirms standard Vec and its push method. Named constant values, immutable variables, multiple pushes with identical values, loop mutation and generated control flow are unchecked",
         },
     },
     Lint {
@@ -3092,6 +3128,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::zero_ptr",
         status: Status::Partial {
             gap: "Integer zero literals cast to a written raw pointer, with direct local MSRV overrides. Package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zero_repeat_side_effects",
+        status: Status::Partial {
+            gap: "Written array repeats with a literal zero and a nested call, method call, macro, try or closure expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
         },
     },
     Lint {

@@ -29,6 +29,13 @@ pub enum Site {
     SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
     RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
     SingleRange(whippy_resolved_rules::single_range_in_vec_init::Site),
+    ZeroRepeat(whippy_resolved_rules::zero_repeat_side_effects::Site),
+    ManualRepeatN(whippy_resolved_rules::manual_repeat_n::Site),
+    DefaultIterEmpty(whippy_resolved_rules::default_instead_of_iter_empty::Site),
+    ChunksExact(whippy_resolved_rules::chunks_exact_to_as_chunks::Site),
+    RangeZip(whippy_resolved_rules::range_zip_with_len::Site),
+    ManualSliceSize(whippy_resolved_rules::manual_slice_size_calculation::Site),
+    SameItemPush(whippy_resolved_rules::same_item_push::Site),
 }
 
 impl Site {
@@ -42,6 +49,18 @@ impl Site {
             };
             match name.text() {
                 "sort" => sites.extend(stable_sort_primitive::Site::lower(&call).map(Self::Sort)),
+                "chunks_exact" | "chunks_exact_mut" => sites.extend(
+                    whippy_resolved_rules::chunks_exact_to_as_chunks::Site::lower(node)
+                        .map(Self::ChunksExact),
+                ),
+                "zip" => sites.extend(
+                    whippy_resolved_rules::range_zip_with_len::Site::lower(node)
+                        .map(Self::RangeZip),
+                ),
+                "take" => sites.extend(
+                    whippy_resolved_rules::manual_repeat_n::Site::lower(node)
+                        .map(Self::ManualRepeatN),
+                ),
                 "sort_by" => sites.extend(
                     whippy_resolved_rules::unnecessary_sort_by::Site::lower(&call)
                         .map(Self::SortBy),
@@ -73,6 +92,11 @@ impl Site {
                 },
                 _ => {},
             }
+        } else if ast::CallExpr::can_cast(node.kind()) {
+            sites.extend(
+                whippy_resolved_rules::default_instead_of_iter_empty::Site::lower(node)
+                    .map(Self::DefaultIterEmpty),
+            );
         } else if ast::IfExpr::can_cast(node.kind()) {
             let branch = ast::IfExpr::cast(node.clone());
             if let Some(branch) = branch {
@@ -82,6 +106,10 @@ impl Site {
             }
         } else if ast::ForExpr::can_cast(node.kind()) {
             if let Some(loop_) = ast::ForExpr::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::same_item_push::Site::lower(node)
+                        .map(Self::SameItemPush),
+                );
                 sites.extend(
                     whippy_resolved_rules::for_kv_map::Site::lower(&loop_).map(Self::ForMap),
                 );
@@ -107,6 +135,10 @@ impl Site {
                 whippy_resolved_rules::single_range_in_vec_init::Site::lower(node)
                     .map(Self::SingleRange),
             );
+            sites.extend(
+                whippy_resolved_rules::zero_repeat_side_effects::Site::lower(node)
+                    .map(Self::ZeroRepeat),
+            );
         } else if ast::MacroCall::can_cast(node.kind()) {
             sites.extend(assert_is_empty::Site::lower(node).map(Self::Assertion));
             sites.extend(
@@ -122,6 +154,10 @@ impl Site {
             }
             sites.extend(len_zero::Site::lower(node).map(Self::Length));
             sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison));
+            sites.extend(
+                whippy_resolved_rules::manual_slice_size_calculation::Site::lower(node)
+                    .map(Self::ManualSliceSize),
+            );
         } else if ast::LetExpr::can_cast(node.kind()) {
             sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison));
         }
@@ -162,6 +198,27 @@ impl Site {
                 site.range,
                 &whippy_resolved_rules::single_range_in_vec_init::LINT,
             ),
+            Self::ZeroRepeat(site) => (
+                site.range,
+                &whippy_resolved_rules::zero_repeat_side_effects::LINT,
+            ),
+            Self::ManualRepeatN(site) => {
+                (site.range, &whippy_resolved_rules::manual_repeat_n::LINT)
+            },
+            Self::DefaultIterEmpty(site) => (
+                site.range,
+                &whippy_resolved_rules::default_instead_of_iter_empty::LINT,
+            ),
+            Self::ChunksExact(site) => (
+                site.range,
+                &whippy_resolved_rules::chunks_exact_to_as_chunks::LINT,
+            ),
+            Self::RangeZip(site) => (site.range, &whippy_resolved_rules::range_zip_with_len::LINT),
+            Self::ManualSliceSize(site) => (
+                site.range,
+                &whippy_resolved_rules::manual_slice_size_calculation::LINT,
+            ),
+            Self::SameItemPush(site) => (site.range, &whippy_resolved_rules::same_item_push::LINT),
         }
     }
 
@@ -186,6 +243,16 @@ impl Site {
             Self::SliceFill(_) => {},
             Self::RedundantSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
+            Self::ZeroRepeat(site) => asks.extend(site.ask()),
+            Self::ManualRepeatN(site) => site.asks(asks),
+            Self::DefaultIterEmpty(site) => asks.push(site.ask()),
+            Self::ChunksExact(site) => {
+                asks.push(site.ask());
+                asks.push(site.definition_ask());
+            },
+            Self::RangeZip(site) => site.asks(asks),
+            Self::ManualSliceSize(site) => asks.push(site.ask()),
+            Self::SameItemPush(site) => site.asks(asks),
         }
     }
 
@@ -210,6 +277,13 @@ impl Site {
             Self::SliceFill(site) => Some(site.candidate()),
             Self::RedundantSlice(site) => site.check(facts),
             Self::SingleRange(site) => site.check(facts),
+            Self::ZeroRepeat(site) => site.candidate(facts),
+            Self::ManualRepeatN(site) => site.check(facts),
+            Self::DefaultIterEmpty(site) => site.check(facts),
+            Self::ChunksExact(site) => site.check(facts),
+            Self::RangeZip(site) => site.check(facts),
+            Self::ManualSliceSize(site) => site.check(facts),
+            Self::SameItemPush(site) => site.check(facts),
         }
     }
 }
