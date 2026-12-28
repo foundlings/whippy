@@ -612,14 +612,28 @@ fn changed_mode_checks_only_the_files_that_differ_and_refuses_an_unknown_base() 
     };
     let (status, report) = scan(&base)?;
     assert_eq!(status, ExitCode::FAILURE);
-    let paths = report
+    let mut sites = report
         .get("diagnostics")
         .and_then(Value::as_array)
         .ok_or("missing diagnostics")?
         .iter()
-        .filter_map(|row| row.get("path").and_then(Value::as_str))
+        .map(|row| {
+            (
+                row.get("path").and_then(Value::as_str),
+                row.get("code").and_then(Value::as_str),
+                row.get("column").and_then(Value::as_u64),
+            )
+        })
         .collect::<Vec<_>>();
-    assert_eq!(paths, ["src/edited.rs"]);
+    sites.sort_unstable();
+    let edited = Some("src/edited.rs");
+    assert_eq!(
+        sites,
+        [
+            (edited, Some("clippy::match_overlapping_arm"), Some(35)),
+            (edited, Some("unreachable_patterns"), Some(43)),
+        ]
+    );
     let (status, report) = scan("0123456789012345678901234567890123456789")?;
     assert_eq!(status, ExitCode::from(2));
     assert_eq!(
