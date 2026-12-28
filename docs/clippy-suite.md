@@ -19,12 +19,12 @@ Rust files include drivers, helper crates, modules and tests with no expected ou
 
 | Suite | Rust | TOML | stderr | stdout | fixed | Other | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ui | 420 | 0 | 413 | 0 | 0 | 0 | 833 |
+| ui | 421 | 0 | 413 | 0 | 0 | 0 | 834 |
 | ui-toml | 7 | 5 | 5 | 0 | 0 | 0 | 17 |
 | ui-cargo | 7 | 2 | 2 | 0 | 0 | 0 | 11 |
 | ui-internal | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | other | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Total | 434 | 7 | 420 | 0 | 0 | 0 | 861 |
+| Total | 435 | 7 | 420 | 0 | 0 | 0 | 862 |
 
 The [selected manifest](../corpus/clippy/blobs.json) includes source and configuration dependencies. Its expected diagnostics identify 4666 occurrences of 351 distinct Clippy lint names in 421 source files. One Cargo stderr file can refer to more than one source. Run `python3 scripts/compare-ui.py` and `python3 scripts/compare-ui.py --compat clippy` for the [location comparisons](measurements.md#retained-locations-and-independent-replay).
 
@@ -32,12 +32,12 @@ The [selected manifest](../corpus/clippy/blobs.json) includes source and configu
 
 | Suite | Rust | TOML | stderr | stdout | fixed | Other | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ui | 831 | 1 | 670 | 12 | 634 | 3 | 2151 |
+| ui | 830 | 1 | 670 | 12 | 634 | 3 | 2150 |
 | ui-toml | 123 | 127 | 131 | 0 | 42 | 3 | 426 |
 | ui-cargo | 84 | 67 | 27 | 0 | 0 | 2 | 180 |
 | ui-internal | 15 | 0 | 15 | 0 | 6 | 0 | 36 |
 | other | 37 | 10 | 0 | 0 | 0 | 0 | 47 |
-| Total | 1090 | 205 | 843 | 12 | 682 | 8 | 2840 |
+| Total | 1089 | 205 | 843 | 12 | 682 | 8 | 2839 |
 
 843 stderr files and 682 fixed files remain outside the selection. Selected locations alone cannot establish correct replacements or applicability. The inventory counts files, including internal and revision-specific cases, without deciding which inputs a standalone scanner can support.
 

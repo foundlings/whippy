@@ -52,7 +52,7 @@ class Workspace(unittest.TestCase):
             external = {key: set(value["dependencies"]) for key, value in manifests.items()
                         if value.get("dependencies")}
             self.assertEqual(external, {
-                "ui": {"non_exhaustive_enum", "option_helpers", "proc_macro_derive", "proc_macros",
+                "ui": {"external_consts", "non_exhaustive_enum", "option_helpers", "proc_macro_derive", "proc_macros",
                        "macro_rules", "proc_macro_attr", "proc_macro_suspicious_else_formatting"},
                 "proc_macro_attr": {"quote", "syn"},
                 "crashes": {"proc_macros"},

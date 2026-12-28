@@ -12,6 +12,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "external_consts"
+version = "0.1.0"
+
+[[package]]
 name = "fail-mod"
 version = "0.1.0"
 
@@ -103,6 +107,7 @@ version = "0.1.0"
 name = "fixture-ui"
 version = "0.1.0"
 dependencies = [
+ "external_consts",
  "macro_rules",
  "non_exhaustive_enum",
  "option_helpers",

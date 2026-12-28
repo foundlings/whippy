@@ -13,6 +13,7 @@ from ui_targets import compiler_flags, test_target
 
 DEPENDENCIES = {
     "ui": [
+        'external_consts = { path = "auxiliary/external_consts" }',
         'macro_rules = { path = "auxiliary/macro_rules" }',
         'non_exhaustive_enum = { path = "auxiliary/non_exhaustive_enum" }',
         'proc_macro_attr = { path = "auxiliary/proc_macro_attr" }',
