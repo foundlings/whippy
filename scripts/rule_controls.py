@@ -21,10 +21,13 @@ def package(directory):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, test_target=None):
+def driver(directory, text, names, *, paired_primary=None, test_target=None, modules=()):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
+    inputs = {source: test_target or 'main.rs'}
+    for module in modules:
+        inputs[directory / module] = module
     process = subprocess.run(
         ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
          "--out-dir", directory, *(["--test"] if test_target else []), source],
@@ -42,9 +45,10 @@ def driver(directory, text, names, *, paired_primary=None, test_target=None):
                 paired_primary[1][(companion["line_start"], companion["column_start"])] += 1
             else:
                 primary, = primary_spans
-            if Path(primary["file_name"]) != source:
+            filename = inputs.get(Path(primary["file_name"]))
+            if filename is None:
                 raise ValueError(primary)
-            site = Finding(code["code"], test_target or "main.rs", primary["line_start"],
+            site = Finding(code["code"], filename, primary["line_start"],
                            primary["column_start"], message["level"])
             findings[(site, message["message"])] += 1
         elif message["level"] == "error" and not message["message"].startswith("aborting due to "):
