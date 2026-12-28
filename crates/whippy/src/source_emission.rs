@@ -796,6 +796,14 @@ fn resolved_candidates(
         whippy_targets::Mode::Test => whippy_invocation_rules::Target::Test,
     };
     let settings = &item.package.settings;
+    candidates.extend(file.regex_sites.iter().flat_map(|site| {
+        [
+            whippy_syntax_rules::invalid_regex::check(site, facts),
+            whippy_syntax_rules::regex_creation_in_loops::check(site, facts),
+        ]
+        .into_iter()
+        .flatten()
+    }));
     let target_at = |range: TextRange| {
         if invoked == whippy_invocation_rules::Target::Test
             && settings.allow_panic_in_tests

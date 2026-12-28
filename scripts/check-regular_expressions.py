@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Compare regular expression checks with original pinned controls."""
+"""Compare regex checks with fresh original Clippy controls."""
 from collections import Counter
+import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import check, edits, locations, package, require
 from nagz_differential import Finding
 
-SHORT_NAMES = ("invalid_regex", "regex_creation_in_loops")
-NAMES = {f"clippy::{name}" for name in SHORT_NAMES}
-SOURCE = r'''\
-extern crate regex;
+NAMES = {"clippy::invalid_regex", "clippy::regex_creation_in_loops"}
+SOURCE = '''#![warn(clippy::invalid_regex, clippy::regex_creation_in_loops)]
 use regex::Regex;
 fn direct() {
     let _bad = Regex::new("(");
@@ -19,31 +19,85 @@ fn direct() {
 }
 fn loops() {
     loop {
-        let _literal = Regex::new("a+");
+        let _once = Regex::new("c+");
         break;
     }
+    while false {
+        let _never = Regex::new("d+");
+    }
     for value in 0..2 {
+        let _literal = Regex::new("b+");
         let _dependent = Regex::new(&value.to_string());
     }
 }
 struct Custom;
 impl Custom { fn new(_: &str) -> Self { Self } }
-fn custom() { loop { let _ = Custom::new("a+"); break; } }
+fn custom() { for _ in 0..2 { let _ = Custom::new("b+"); } }
 fn main() {}
 '''
+
+
+def driver(root, source, expected=None):
+    (root / "main.rs").write_text(source)
+    process = subprocess.run(
+        ["cargo", "+1.100.0", "clippy", "--locked", "--offline", "--message-format=json"],
+        cwd=root, capture_output=True, timeout=180,
+    )
+    found = Counter()
+    for line in process.stdout.splitlines():
+        message = json.loads(line).get("message")
+        if not message or not message.get("code") or message["code"]["code"] not in NAMES:
+            continue
+        primary, = [span for span in message["spans"] if span["is_primary"]]
+        site = Finding(message["code"]["code"], "main.rs", primary["line_start"],
+                       primary["column_start"], message["level"])
+        found[site] += 1
+    original = Counter({
+        Finding("clippy::invalid_regex", "main.rs", 4, 28, "warning"): 1,
+        Finding("clippy::regex_creation_in_loops", "main.rs", 17, 24, "warning"): 1,
+    })
+    expected_findings = expected if expected is not None else original
+    require("original primary starts, levels and multiplicity", expected_findings, found)
+    require("synthetic driver status", bool(any(site.level == "error" for site in found)),
+            process.returncode != 0)
+    return found
 
 
 def main():
     with TemporaryDirectory() as directory:
         root = package(Path(directory))
-        oracle = driver(root, SOURCE, NAMES)
-        require("pinned expected lint set", NAMES, {site.lint for site in locations(oracle)})
+        manifest = root / "Cargo.toml"
+        manifest.write_text(manifest.read_text() + '\n[dependencies]\nregex = "1"\n')
+        subprocess.run(["cargo", "+1.100.0", "generate-lockfile", "--offline"], cwd=root,
+                       check=True, timeout=180)
+        oracle_root = root.parent / "oracle"
+        oracle_root.mkdir()
+        (oracle_root / "Cargo.toml").write_text(manifest.read_text())
+        (oracle_root / "Cargo.lock").write_text((root / "Cargo.lock").read_text())
+        oracle = driver(oracle_root, SOURCE)
         report = check(root, SOURCE, NAMES, oracle)
+        suppressed = SOURCE.replace("#![warn(", "#![allow(", 1)
+        require("full suppression", Counter(), driver(oracle_root, suppressed, Counter()))
+        check(root, suppressed, NAMES, Counter())
+        check(root, suppressed, NAMES, Counter(), clippy=True)
+        denied = SOURCE.replace("#![warn(", "#![deny(", 1)
+        denied_sites = Counter({
+            Finding("clippy::invalid_regex", "main.rs", 4, 28, "error"): 1,
+            Finding("clippy::regex_creation_in_loops", "main.rs", 17, 24, "error"): 1,
+        })
+        require("deny escalation", denied_sites, driver(oracle_root, denied, denied_sites))
+        check(root, denied, NAMES, denied_sites)
+        check(root, denied, NAMES, denied_sites, clippy=True)
+        clippy_report = check(root, SOURCE, NAMES, oracle, clippy=True)
         changed = SOURCE.replace('Regex::new("a+")', 'Regex::new("(")', 1)
-        changed_oracle = driver(root, changed, NAMES)
+        changed_expected = oracle.copy()
+        changed_expected[Finding("clippy::invalid_regex", "main.rs", 5, 29, "warning")] += 1
+        changed_oracle = driver(oracle_root, changed, changed_expected)
         changed_report = check(root, changed, NAMES, changed_oracle)
+        changed_clippy = check(root, changed, NAMES, changed_oracle, clippy=True)
         edits(root, (SOURCE, report), (changed, changed_report))
-        print("pinned regular expression controls and served reversal")
+        edits(root, (SOURCE, clippy_report), (changed, changed_clippy), clippy=True)
+        print("pinned originals, exact findings and served edit reversal in both profiles")
 
 
 if __name__ == "__main__":

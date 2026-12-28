@@ -134,6 +134,10 @@ pub enum Want {
     Receiver,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether a directly written regex pattern is accepted by regex-syntax.
+    RegexPattern,
+    /// Whether a call resolves to regex::Regex::new from the regex dependency.
+    RegexConstructor,
     FileIo(FileIo),
     /// Whether an expression is a compile-time integer.
     Constant,

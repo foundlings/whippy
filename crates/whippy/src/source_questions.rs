@@ -130,6 +130,15 @@ impl<'a> Active<'a> {
                 every || self.enabled(range, lint)
             })
             .flat_map(whippy_method_rules::Request::asks);
+        asks.extend(
+            file.regex_sites
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range(), &whippy_syntax_rules::invalid_regex::LINT)
+                        || self.enabled(site.range(), &whippy_syntax_rules::regex_creation_in_loops::LINT)
+                })
+                .flat_map(whippy_syntax_rules::regex_pattern::Site::asks),
+        );
         let imports = file
             .imports
             .iter()

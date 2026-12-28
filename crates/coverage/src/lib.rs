@@ -1103,6 +1103,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::invalid_regex",
+        status: Status::Partial {
+            gap: "Direct literal strings passed to a dependency-resolved regex::Regex::new. Escaped cooked strings, Unicode character classes, constants, RegexBuilder, RegexSet, bytes regex constructors, translation errors and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::just_underscores_and_digits",
         status: Status::Partial {
             gap: "Identifier patterns made only of ASCII underscores and digits in free functions and impl methods. Closure parameters, trait defaults, generated patterns and fixes are unchecked",
@@ -2120,6 +2126,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::recursive_format_impl",
         status: Status::Partial {
             gap: "Standard ToString calls on self in Display formatting, plus direct self references matching the enclosing Display or Debug implementation, including references and one explicit dereference. Captures, deeper semantic dereference chains, nonstandard outer formatting-trait aliases on ToString calls and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::regex_creation_in_loops",
+        status: Status::Partial {
+            gap: "Direct literal strings passed to dependency-resolved regex::Regex::new inside written loops without break expressions. Loop reachability and cycles, constants, RegexBuilder, RegexSet, bytes regex constructors and macro expansion are unchecked",
         },
     },
     Lint {

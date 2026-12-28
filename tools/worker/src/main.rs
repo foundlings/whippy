@@ -1,4 +1,5 @@
 mod string_facts;
+mod regex_pattern;
 mod answer;
 mod pointers;
 mod borrow_match;

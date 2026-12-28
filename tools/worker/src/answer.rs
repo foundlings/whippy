@@ -86,6 +86,8 @@ pub fn answer(
                 .ok_or(Reason::Unresolved),
             None => definition(sema, source, ask.span),
         },
+        Want::RegexPattern => crate::regex_pattern::of(source, ask.span),
+        Want::RegexConstructor => crate::regex_pattern::constructor(sema, source, ask.span),
         Want::Expansion => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => Ok(Answer::Expansion(crate::expansion::of(
                 sema, context, &call,
