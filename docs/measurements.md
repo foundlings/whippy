@@ -129,8 +129,8 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| rustc alone, built-ins | 8 | 10 | 10 | 0 | 1 |
-| Clippy driver, built-ins | 8 | 11 | 11 | 0 | 0 |
+| rustc alone, built-ins | 10 | 12 | 12 | 0 | 1 |
+| Clippy driver, built-ins | 10 | 13 | 13 | 0 | 0 |
 | Clippy driver, tool lints | 7 | 7 | 7 | 0 | 0 |
 
 The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.

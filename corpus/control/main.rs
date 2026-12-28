@@ -58,3 +58,10 @@ pub fn quiet_short() {}
 pub fn outer() {
     fn nested(_:u8, _:u8, _:u8, _:u8, _:u8, _:u8, _:u8, _:u8) {}
 }
+
+pub fn loop_until(mut stop: impl FnMut() -> bool) {
+    while true {
+        if stop() { break; }
+    }
+    let _ = 1;;
+}
