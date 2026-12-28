@@ -16,5 +16,7 @@ fn written_shape_requires_semantic_confirmation() -> Result<(), &'static str> {
     assert!(candidate.asks().next().is_some());
     assert!(candidate.check(&Facts::default()).is_none());
     assert!(site("take_vec(custom![5]);").is_none());
+    assert!(site("let _ = vec![1, 2][0];").is_none());
+    assert!(site("for item in vec![1, 2] {}").is_some());
     Ok(())
 }

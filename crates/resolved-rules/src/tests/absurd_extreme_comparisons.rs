@@ -35,4 +35,6 @@ fn normalizes_direction_before_classifying_integer_extrema() {
     assert_eq!(reports("x >= 255"), 1);
     assert_eq!(reports("x >= 254"), 0);
     assert_eq!(reports("x >= 256"), 0);
+    assert_eq!(reports("x >= u8::max_value()"), 0);
+    assert_eq!(reports("x < u8::min_value()"), 0);
 }
