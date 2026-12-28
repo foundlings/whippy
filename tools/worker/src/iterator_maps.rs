@@ -742,6 +742,48 @@ fn local_for_pattern<'db>(
     Ok(Some(sema.to_def(binding).ok_or(Reason::Unresolved)?))
 }
 
+fn borrowed_into_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    let method = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    if !definition::builtin_trait_method(sema.db, method, "iter::traits::collect::IntoIterator") {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .adjusted();
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if !ty.is_reference() {
+        return Ok(false);
+    }
+    let collection = ty.strip_references();
+    if collection.is_array() || collection.as_slice().is_some() {
+        return Ok(true);
+    }
+    let path = collection
+        .as_adt()
+        .and_then(|adt| definition::builtin_path(sema.db, ModuleDef::Adt(adt)));
+    Ok(matches!(
+        path.as_deref(),
+        Some(
+            "option::Option"
+                | "result::Result"
+                | "vec::Vec"
+                | "path::Path"
+                | "path::PathBuf"
+                | "collections::btree::map::BTreeMap"
+                | "collections::btree::set::BTreeSet"
+                | "collections::hash::map::HashMap"
+                | "collections::hash::set::HashSet"
+                | "collections::linked_list::LinkedList"
+                | "collections::binary_heap::BinaryHeap"
+                | "collections::vec_deque::VecDeque"
+        )
+    ))
+}
+
 fn out_of_bounds_skip(
     sema: &Sema<'_>,
     call: &ast::MethodCallExpr,
@@ -821,6 +863,7 @@ pub fn of(
                 Some(Container::Iterator | Container::Option | Container::Result)
             ) && identity(sema, &argument(&call)?, false)?,
         )),
+        IteratorMap::BorrowedIntoIter => Ok(Answer::Holds(borrowed_into_iter(sema, &call)?)),
         IteratorMap::PredicateMap => Ok(Answer::Holds(crate::predicate_map::applies(
             sema, &call, owner,
         )?)),

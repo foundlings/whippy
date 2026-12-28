@@ -593,6 +593,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_counter_loop",
+        status: Status::Partial {
+            gap: "A direct loop with one `+= 1` body update and a zero-initialized mutable binding in its enclosing block. Counter use, conditional increments, nested updates, shadowing and resets are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::explicit_write",
         status: Status::Partial {
             gap: "Direct unwraps of writes or write_fmt calls with standard stream constructors and written format arguments. Stored streams, generated call chains and fixes are unchecked",
@@ -845,6 +851,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::into_iter_on_ref",
+        status: Status::Partial {
+            gap: "Resolved IntoIterator methods on visibly borrowed arrays, slices and standard containers. Local type inference, implicit dereferences, other receivers, expansion and fixes are incomplete",
+        },
+    },
+    Lint {
         name: "clippy::inverted_saturating_sub",
         status: Status::Partial {
             gap: "Written unsigned conditional subtraction with reversed operands and a zero alternative. Computed comparisons, side effects, constants, macro expansion and fixes are unchecked",
@@ -1025,6 +1037,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_contains",
+        status: Status::Partial {
+            gap: "A direct `any()` closure comparing its single binding for equality. Iterator resolution, reference adjustments, negated predicates and equality side effects are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_dangling_ptr",
         status: Status::Partial {
             gap: "Written positive integer literal one or a direct standard align_of::<T>() call cast to a raw pointer with a matching written primitive pointee. Other aligned values, inferred pointer types, resolved type identity, layout and MSRV are unchecked",
@@ -1034,6 +1052,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_div_ceil",
         status: Status::Partial {
             gap: "Written integer division with a one less than divisor adjustment in supported operand orders. Named divisors, other equivalent forms, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_filter_map",
+        status: Status::Partial {
+            gap: "Standard Iterator filter and map calls with corresponding Option or Result callbacks, including simple fields and one-argument functions. Pattern matching, general equivalence, side effects and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_find",
+        status: Status::Partial {
+            gap: "Direct returns of Some with one binding in a for loop. Mixed bindings and subpatterns are skipped. Type aliases, complex control flow and extraction side effects remain unchecked",
         },
     },
     Lint {
@@ -1067,9 +1097,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_memcpy",
+        status: Status::Partial {
+            gap: "Direct indexed assignments with identical loop indexes in a written range starting at zero. Slice-like types, continuous offsets, extra side effects, branches and aliasing are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_non_exhaustive",
         status: Status::Partial {
             gap: "Written public structs with one nonpublic unit field and public enums with one unused hidden unit variant. Reexports, cross-file visibility and uses, generated declarations, aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_pop_if",
+        status: Status::Partial {
+            gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -1088,6 +1130,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_rem_euclid",
         status: Status::Partial {
             gap: "Written nested remainder and addition expressions with repeated nonzero integer literals. Named constants, local bindings, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_retain",
+        status: Status::Partial {
+            gap: "Written self-assignments whose right side contains a direct `filter()` and `collect()` chain. Resolved collection type, map tuple patterns, iterator adapters, MSRV, aliasing and fixes are unchecked",
         },
     },
     Lint {
@@ -1484,6 +1532,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_question_mark",
         status: Status::Partial {
             gap: "Written return operands and function, closure or async block tails that use core Some or Ok around an identically typed question-mark operand. Implicit branch returns, alias spellings, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_range_loop",
+        status: Status::Partial {
+            gap: "A written range beginning at zero and ending in `.len()` whose body indexes a place with its binding, excluding recognized direct copies. Collection identity, borrow semantics, useful index uses and fixes are unchecked",
         },
     },
     Lint {

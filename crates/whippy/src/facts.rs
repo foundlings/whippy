@@ -294,6 +294,13 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
                     }
                     lossless_casts.extend(whippy_resolved_rules::cast_lossless::Cast::lower(node));
+                    candidates.extend(whippy_resolved_rules::manual_pop_if::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_retain::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_memcpy::check(node));
+                    candidates.extend(whippy_resolved_rules::needless_range_loop::check(node));
+                    candidates.extend(whippy_resolved_rules::explicit_counter_loop::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_find::check(node));
+                    candidates.extend(whippy_resolved_rules::manual_contains::check(node));
                     complexity.observe(node);
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     naming.observe(node, &mut candidates);

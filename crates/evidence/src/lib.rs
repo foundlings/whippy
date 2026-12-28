@@ -322,6 +322,7 @@ pub enum IteratorMap {
     CollectionCount,
     EagerClone,
     PredicateMap,
+    BorrowedIntoIter,
     OutOfBoundsSkip,
     SearchIsSome,
     MapIdentity,

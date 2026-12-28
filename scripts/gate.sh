@@ -76,6 +76,7 @@ nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-operation-guards.py
 nice -n 15 python3 scripts/check-control_paths.py
 nice -n 15 python3 scripts/check-format-impls.py
+nice -n 15 python3 scripts/check-iter_loops.py
 nice -n 15 python3 scripts/check-iter_streams.py
 nice -n 15 python3 scripts/check-memory_init.py
 nice -n 15 python3 scripts/check-move_bits.py

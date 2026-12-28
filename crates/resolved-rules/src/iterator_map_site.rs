@@ -130,6 +130,14 @@ pub(crate) fn predicate_map(
     {
         return None;
     }
+    // Direct unwrap chains belong to option_filter_map or result_filter_map.
+    if selector == "filter"
+        && get.name_ref()?.text() == "unwrap"
+        && matches!(bare(test.receiver()?)?, ast::Expr::PathExpr(_))
+        && matches!(bare(get.receiver()?)?, ast::Expr::PathExpr(_))
+    {
+        return None;
+    }
     if let (ast::Expr::CallExpr(a), ast::Expr::CallExpr(b)) = (test.receiver()?, get.receiver()?)
         && a.expr()?.syntax().text() != b.expr()?.syntax().text()
     {
