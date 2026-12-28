@@ -146,3 +146,38 @@ fn main() {}
         (site.lint, site.line, site.column, site.level): count for site, count in found.items()
     }), baseline)
     print("all nine iterator controls matched through edited and reversed scans")
+
+
+
+# Only the filter feeding collect can justify a retain rewrite.
+FILTER_CHAIN = r'''#![allow(dead_code, unused_assignments)]
+#![warn(clippy::manual_retain)]
+fn inspect(mut data: Vec<u8>, other: Vec<u8>) {
+    data = data.into_iter().filter(|x| *x != 0).collect();
+    data = data . into_iter () . filter (|x| *x != 0) . collect ();
+    data = other.into_iter().filter(|x| *x != 0).collect();
+    data = data.into_iter().flat_map(|x| (0..x).filter(|y| *y > 0)).collect();
+    data = data.into_iter().filter(|x| *x != 0).map(|x| x + 1).collect();
+}
+struct Lookalike;
+impl Lookalike {
+    fn into_iter(self) -> Self { self }
+    fn filter(self, _: fn(u8) -> bool) -> Self { self }
+    fn collect(self) -> Self { self }
+}
+fn custom(mut data: Lookalike) {
+    data = data.into_iter().filter(|x| x > 0).collect();
+}
+fn main() {}
+'''
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    folder = Path(directory).resolve()
+    root = package(folder)
+    names = ["clippy::manual_retain"]
+    sample = FILTER_CHAIN
+    expected = driver(folder, sample, names)
+    require("positive lines for filter_chain", [4, 5],
+            sorted(site.line for site in locations(expected).elements()))
+    for profile in (False, True):
+        check(root, sample, names, expected, clippy=profile)
+    print("filter_chain matched in both profiles")
