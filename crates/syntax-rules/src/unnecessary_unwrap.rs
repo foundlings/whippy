@@ -48,7 +48,7 @@ impl Site {
         if check.arg_list()?.args().next().is_some() {
             return None;
         }
-        let body = support::plain_expr(ast::Expr::BlockExpr(branch.then_branch()?))?;
+        let body = branch_value(branch.then_branch()?)?;
         let ast::Expr::MethodCallExpr(unwrapping) = body else {
             return None;
         };
@@ -63,7 +63,7 @@ impl Site {
             return None;
         }
         Some(Self {
-            range: unwrapping.name_ref()?.syntax().text_range(),
+            range: unwrapping.syntax().text_range(),
             check: support::item(&check, check_item),
             unwrap: support::item(&unwrapping, unwrap_item),
         })
@@ -84,6 +84,21 @@ impl Site {
             message: "called `unwrap` after checking the value's variant",
         })
     }
+}
+
+fn branch_value(block: ast::BlockExpr) -> Option<ast::Expr> {
+    let statements = block.stmt_list()?;
+    let mut values = statements.statements();
+    if let Some(statement) = values.next() {
+        if values.next().is_some() || statements.tail_expr().is_some() {
+            return None;
+        }
+        let ast::Stmt::ExprStmt(statement) = statement else {
+            return None;
+        };
+        return statement.expr();
+    }
+    support::plain_expr(ast::Expr::BlockExpr(block))
 }
 
 #[cfg(test)]

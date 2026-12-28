@@ -2,7 +2,7 @@
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_evidence::{Answer, Ask, Facts, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -17,12 +17,19 @@ pub struct Site {
     none_pattern: Ask,
     some_result: Ask,
     none_result: Ask,
+    unchanged: Ask,
+    unit_result: Ask,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let matching = ast::MatchExpr::cast(node.clone())?;
+        if matching.syntax().ancestors().any(|ancestor| {
+            ast::Fn::cast(ancestor).is_some_and(|function| function.const_token().is_some())
+        }) {
+            return None;
+        }
         let (first, second) = support::two_arms(&matching)?;
         let first_pattern = first.pat()?;
         let second_pattern = second.pat()?;
@@ -40,14 +47,23 @@ impl Site {
             } else {
                 return None;
             };
+        if !simple_some_pattern(&some_pattern) {
+            return None;
+        }
         let some_pattern =
             support::single_variant(&some_pattern, "Some", StandardVariant::OptionSome)?;
+        let mapped = support::constructor_argument(&some_body, "Some")?;
+        if !simple_map_value(&mapped) || has_control_transfer(&mapped) {
+            return None;
+        }
         Some(Self {
             range: support::match_range(&matching)?,
             some_pattern,
             none_pattern: support::variant(&none_pattern, StandardVariant::OptionNone),
             some_result: support::constructor_ask(&some_body, "Some")?,
             none_result: support::unit_variant_ask(&none_body, "None")?,
+            unchanged: crate::pattern_sites::ask(&matching, Want::UnadjustedExpression),
+            unit_result: crate::pattern_sites::ask(&mapped, Want::Unit),
         })
     }
 
@@ -57,13 +73,27 @@ impl Site {
             self.none_pattern,
             self.some_result,
             self.none_result,
+            self.unchanged,
+            self.unit_result,
         ]
         .into_iter()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !self.questions().all(|ask| holds(facts, ask)) {
+        if ![
+            self.some_pattern,
+            self.none_pattern,
+            self.some_result,
+            self.none_result,
+        ]
+        .into_iter()
+        .all(|ask| holds(facts, ask))
+            || facts.answer(self.unchanged.span, self.unchanged.want)
+                != Some(&Answer::Holds(true))
+            || facts.answer(self.unit_result.span, self.unit_result.want)
+                != Some(&Answer::Holds(false))
+        {
             return None;
         }
         Some(Candidate {
@@ -72,6 +102,55 @@ impl Site {
             message: "manual implementation of `Option::map`",
         })
     }
+}
+
+fn simple_some_pattern(pattern: &ast::Pat) -> bool {
+    let Some(ast::Pat::TupleStructPat(tuple)) = crate::pattern_sites::unparenthesized(pattern.clone())
+    else {
+        return false;
+    };
+    let mut fields = tuple.fields();
+    let Some(field) = fields.next() else {
+        return false;
+    };
+    if fields.next().is_some() {
+        return false;
+    }
+    match crate::pattern_sites::unparenthesized(field) {
+        Some(ast::Pat::IdentPat(binding)) => {
+            binding.pat().is_none() && binding.ref_token().is_none() && binding.mut_token().is_none()
+        },
+        Some(ast::Pat::WildPat(_)) => true,
+        _ => false,
+    }
+}
+
+fn simple_map_value(expression: &ast::Expr) -> bool {
+    matches!(
+        expression,
+        ast::Expr::PathExpr(_)
+            | ast::Expr::Literal(_)
+            | ast::Expr::BinExpr(_)
+            | ast::Expr::PrefixExpr(_)
+            | ast::Expr::CallExpr(_)
+            | ast::Expr::MethodCallExpr(_)
+            | ast::Expr::IndexExpr(_)
+    )
+}
+
+fn has_control_transfer(expression: &ast::Expr) -> bool {
+    expression.syntax().descendants().any(|node| {
+        ast::Expr::cast(node).is_some_and(|expression| {
+            matches!(
+                expression,
+                ast::Expr::TryExpr(_)
+                    | ast::Expr::ReturnExpr(_)
+                    | ast::Expr::BreakExpr(_)
+                    | ast::Expr::ContinueExpr(_)
+                    | ast::Expr::AwaitExpr(_)
+            )
+        })
+    })
 }
 
 #[cfg(test)]

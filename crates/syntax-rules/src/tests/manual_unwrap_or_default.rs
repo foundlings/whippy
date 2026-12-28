@@ -20,4 +20,7 @@ fn requires_the_direct_default_literal() {
     assert!(!lowered(
         "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v + 1, None => 0 } }"
     ));
+    assert!(lowered(
+        "fn f(x: Option<Vec<i32>>) -> Vec<i32> { match x { Some(v) => v, None => Vec::default() } }"
+    ));
 }

@@ -1,8 +1,8 @@
 //! Replace a direct zero fallback match with `Option::unwrap_or_default`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_evidence::{Ask, Facts, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -15,6 +15,7 @@ pub struct Site {
     pub range: TextRange,
     some: Ask,
     none: Ask,
+    default: Option<Ask>,
 }
 
 impl Site {
@@ -39,18 +40,25 @@ impl Site {
                 return None;
             };
         let (name, some) = support::unwrapped_binding(&some_pattern, "Some")?;
-        if !support::same_written_name(&some_body, &name) || !support::integer_zero(&none_body) {
+        if !support::same_written_name(&some_body, &name) {
+            return None;
+        }
+        let default = default_fallback(&none_body);
+        if !support::simple_default_literal(&none_body) && default.is_none() {
             return None;
         }
         Some(Self {
             range: support::match_range(&matching)?,
             some,
             none: support::variant(&none_pattern, StandardVariant::OptionNone),
+            default,
         })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [self.some, self.none].into_iter()
+        [Some(self.some), Some(self.none), self.default]
+            .into_iter()
+            .flatten()
     }
 
     #[must_use]
@@ -64,6 +72,18 @@ impl Site {
             message: "this pattern can be simplified with `Option::unwrap_or_default`",
         })
     }
+}
+
+fn default_fallback(expression: &ast::Expr) -> Option<Ask> {
+    let ast::Expr::CallExpr(call) = expression else {
+        return None;
+    };
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    let name = callee.path()?.segment()?.name_ref()?.text();
+    matches!(name, "default" | "new")
+        .then(|| crate::pattern_sites::ask(expression, Want::StandardDefaultFallback))
 }
 
 #[cfg(test)]

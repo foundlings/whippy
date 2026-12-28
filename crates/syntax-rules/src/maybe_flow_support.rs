@@ -16,6 +16,18 @@ pub(crate) fn item(node: &impl AstNode, item: StandardItem) -> Ask {
 
 pub(crate) fn is_variant_name(pattern: &ast::Pat, expected: &str) -> bool {
     variant_pattern_name(pattern).as_deref() == Some(expected)
+        && variant_parent(pattern).is_none_or(|parent| {
+            matches!((expected, parent.as_str()), ("Some" | "None", "Option") | ("Ok" | "Err", "Result"))
+        })
+}
+
+fn variant_parent(pattern: &ast::Pat) -> Option<String> {
+    let path = match pattern {
+        ast::Pat::TupleStructPat(tuple) => tuple.path()?,
+        ast::Pat::PathPat(path) => path.path()?,
+        _ => return None,
+    };
+    Some(path.qualifier()?.segment()?.name_ref()?.text().to_string())
 }
 
 pub(crate) fn unwrapped_binding(pattern: &ast::Pat, expected: &str) -> Option<(String, Ask)> {
@@ -79,7 +91,7 @@ pub(crate) fn constructor_argument(expr: &ast::Expr, name: &str) -> Option<ast::
         return None;
     };
     let path = callee.path()?;
-    if path.segment()?.name_ref()?.text() != name {
+    if path.segment()?.name_ref()?.text() != name || !standard_variant_path(&path, name) {
         return None;
     }
     let mut args = call.arg_list()?.args();
@@ -95,7 +107,7 @@ pub(crate) fn constructor_ask(expr: &ast::Expr, name: &str) -> Option<Ask> {
         return None;
     };
     let path = callee.path()?;
-    if path.segment()?.name_ref()?.text() != name {
+    if path.segment()?.name_ref()?.text() != name || !standard_variant_path(&path, name) {
         return None;
     }
     let expected = match name {
@@ -113,7 +125,7 @@ pub(crate) fn constructor_path_ask(expr: &ast::Expr, name: &str) -> Option<Ask> 
         return None;
     };
     let path = path_expr.path()?;
-    if path.segment()?.name_ref()?.text() != name {
+    if path.segment()?.name_ref()?.text() != name || !standard_variant_path(&path, name) {
         return None;
     }
     let expected = match name {
@@ -171,6 +183,7 @@ pub(crate) fn unit_variant_ask(expr: &ast::Expr, name: &str) -> Option<Ask> {
         .segment()
         .and_then(|segment| segment.name_ref())
         .is_none_or(|written| written.text() != name)
+        || !standard_variant_path(&path, name)
     {
         return None;
     }
@@ -179,6 +192,21 @@ pub(crate) fn unit_variant_ask(expr: &ast::Expr, name: &str) -> Option<Ask> {
         _ => return None,
     };
     Some(item(path_expr, expected_item))
+}
+
+fn standard_variant_path(path: &ast::Path, name: &str) -> bool {
+    let Some(parent) = path.qualifier() else {
+        return true;
+    };
+    let expected_parent = match name {
+        "Some" | "None" => "Option",
+        "Ok" | "Err" => "Result",
+        _ => return false,
+    };
+    parent
+        .segment()
+        .and_then(|segment| segment.name_ref())
+        .is_some_and(|written| written.text() == expected_parent)
 }
 
 pub(crate) fn same_written_name(expression: &ast::Expr, name: &str) -> bool {
