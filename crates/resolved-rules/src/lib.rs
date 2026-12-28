@@ -99,6 +99,11 @@ pub mod extend_with_drain;
 pub mod drain_collect;
 pub mod written_types;
 pub mod dropping_copy_types;
+pub mod dropping_references;
+pub mod forgetting_copy_types;
+pub mod forgetting_references;
+pub mod unused_allocation;
+pub mod unused_must_use;
 pub mod eq_op;
 pub mod extraction;
 pub mod unnecessary_literal_unwrap;
@@ -539,6 +544,7 @@ impl Enumeration {
 #[derive(Clone, Copy)]
 pub struct Calling {
     pub range: TextRange,
+    pub drop_exempt_match_arm: bool,
 }
 
 impl Calling {
@@ -551,12 +557,35 @@ impl Calling {
         };
         let name = callee.path()?.segment()?.name_ref()?.text().to_string();
         (call.arg_list()?.args().count() == 1).then(|| {
+            let side_effecting_argument = call.arg_list().is_some_and(|arguments| {
+                arguments.args().any(|argument| {
+                    argument.syntax().descendants().any(|descendant| {
+                        ast::CallExpr::can_cast(descendant.kind())
+                            || ast::MethodCallExpr::can_cast(descendant.kind())
+                            || ast::MacroExpr::can_cast(descendant.kind())
+                            || ast::BinExpr::can_cast(descendant.kind())
+                            || ast::IndexExpr::can_cast(descendant.kind())
+                            || ast::AwaitExpr::can_cast(descendant.kind())
+                            || ast::TryExpr::can_cast(descendant.kind())
+                            || ast::BlockExpr::can_cast(descendant.kind())
+                            || ast::IfExpr::can_cast(descendant.kind())
+                            || ast::MatchExpr::can_cast(descendant.kind())
+                    })
+                })
+            });
             (
                 name,
                 Self {
                     range: node.text_range(),
+                    drop_exempt_match_arm: side_effecting_argument
+                        && node
+                            .parent()
+                            .is_some_and(|parent| ast::MatchArm::can_cast(parent.kind())),
                 },
             )
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

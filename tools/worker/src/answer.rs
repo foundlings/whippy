@@ -200,6 +200,12 @@ pub fn answer(
         Want::ResultReturn => crate::documentation::result_return(sema, source, ask.span),
         Want::PanicAny => crate::resolved::panic_any(sema, source, ask.span),
         Want::DropsCopy => crate::resolved::drops_copy(sema, source, ask.span),
+        Want::DropsReference => {
+            crate::dropping_references::of(sema, source, ask.span)
+        },
+        Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
+        Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
+        Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
             if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {

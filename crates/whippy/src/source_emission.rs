@@ -1016,6 +1016,24 @@ fn resolved_candidates(
             .chain(file.discards.iter().filter_map(|discard| {
                 whippy_resolved_rules::let_underscore_must_use::check(*discard, facts)
             }))
+            .chain(file.unused_results.iter().filter_map(|site| {
+                whippy_resolved_rules::unused_must_use::check(*site, facts)
+            }))
+            .chain(item.calls_named("drop").filter_map(|site| {
+                whippy_resolved_rules::dropping_references::check(site, facts)
+            }))
+            .chain(item.calls_named("drop_in_place").filter_map(|site| {
+                whippy_resolved_rules::dropping_references::check(site, facts)
+            }))
+            .chain(item.calls_named("forget").filter_map(|site| {
+                whippy_resolved_rules::forgetting_references::check(site, facts)
+            }))
+            .chain(item.calls_named("forget").filter_map(|site| {
+                whippy_resolved_rules::forgetting_copy_types::check(site, facts)
+            }))
+            .chain(item.calls_named("new").filter_map(|site| {
+                whippy_resolved_rules::unused_allocation::check(site, facts)
+            }))
             .chain(
                 item.calls_named("drop").filter_map(|site| {
                     whippy_resolved_rules::dropping_copy_types::check(site, facts)

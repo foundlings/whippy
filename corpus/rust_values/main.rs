@@ -1,6 +1,8 @@
 #![allow(dead_code)]
 
 struct Owned(String);
+use std::mem::drop as release;
+use std::mem::forget as forget_value;
 
 #[must_use]
 fn marked() -> Result<(), ()> {
@@ -8,7 +10,7 @@ fn marked() -> Result<(), ()> {
 }
 
 fn dropping_reference(value: &Owned) {
-    drop(value);
+    release(value);
 }
 
 fn dropping_owned(value: Owned) {
@@ -39,7 +41,7 @@ fn forgetting_reference(value: &Owned) {
 }
 
 fn forgetting_copy(value: u32) {
-    std::mem::forget(value);
+    forget_value(value);
 }
 
 fn forgetting_owned(value: Owned) {

@@ -270,6 +270,13 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|discard| whippy_resolved_rules::let_underscore_must_use::question(*discard));
+        let unused_results = file
+            .unused_results
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::unused_must_use::LINT)
+            })
+            .map(|site| whippy_resolved_rules::unused_must_use::question(*site));
         let clonings = file
             .clonings
             .iter()
@@ -371,12 +378,35 @@ impl<'a> Active<'a> {
         let drops = self
             .calls_named("drop")
             .filter(|site| {
+                !site.drop_exempt_match_arm
+                    &&
                 self.enabled(
                     site.range,
                     &whippy_resolved_rules::dropping_copy_types::LINT,
                 )
             })
             .map(whippy_resolved_rules::dropping_copy_types::question);
+        let drop_in_place_references = self
+            .calls_named("drop_in_place")
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::dropping_references::LINT))
+            .map(whippy_resolved_rules::dropping_references::question);
+        let dropping_references = self
+            .calls_named("drop")
+            .filter(|site| !site.drop_exempt_match_arm)
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::dropping_references::LINT))
+            .map(whippy_resolved_rules::dropping_references::question);
+        let forgetting_references = self
+            .calls_named("forget")
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::forgetting_references::LINT))
+            .map(whippy_resolved_rules::forgetting_references::question);
+        let forgetting_copy_types = self
+            .calls_named("forget")
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::forgetting_copy_types::LINT))
+            .map(whippy_resolved_rules::forgetting_copy_types::question);
+        let unused_allocations = self
+            .calls_named("new")
+            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::unused_allocation::LINT))
+            .map(whippy_resolved_rules::unused_allocation::question);
         let panics = self
             .calls_named("panic_any")
             .filter(|site| self.enabled(site.range, &whippy_invocation_rules::panic::LINT))
@@ -384,6 +414,12 @@ impl<'a> Active<'a> {
         let mut questions: Vec<Ask> = calls
             .chain(panics)
             .chain(drops)
+            .chain(dropping_references)
+            .chain(drop_in_place_references)
+            .chain(forgetting_references)
+            .chain(forgetting_copy_types)
+            .chain(unused_allocations)
+            .chain(unused_results)
             .chain(
                 file.indexing
                     .iter()
