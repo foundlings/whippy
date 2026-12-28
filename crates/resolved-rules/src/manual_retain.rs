@@ -17,8 +17,15 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     receiver: TextRange,
-    map_parameters: bool,
-    support: RetainSupport,
+    target: Target,
+}
+
+enum Target {
+    Collection {
+        map_parameters: bool,
+        support: RetainSupport,
+    },
+    Text,
 }
 
 // Each release also supports the collection families enabled by older releases.
@@ -37,9 +44,7 @@ impl Site {
             return None;
         }
         let dest = simple_name(&assignment.lhs()?)?;
-        let ast::Expr::MethodCallExpr(filter) = nullary(assignment.rhs()?, "collect")? else {
-            return None;
-        };
+        let (filter, input) = filter_input(nullary(assignment.rhs()?, "collect")?)?;
         if filter.name_ref()?.text() != "filter" {
             return None;
         }
@@ -49,28 +54,45 @@ impl Site {
         };
         let mut params = closure.param_list()?.params();
         let pat = params.next()?.pat()?;
-        let receiver = nullary(filter.receiver()?, "into_iter")?;
+        let node = assignment.syntax();
+        let (method, target) = match input {
+            Input::Owned => (
+                "into_iter",
+                Target::Collection {
+                    map_parameters: map_parameters(pat),
+                    support: RetainSupport::at(node),
+                },
+            ),
+            Input::Borrowed
+                if matches!(pat, ast::Pat::RefPat(_))
+                    || matches!(pat, ast::Pat::TuplePat(ref pair) if pair.fields().count() == 2) =>
+            {
+                (
+                    "iter",
+                    Target::Collection {
+                        map_parameters: false,
+                        support: RetainSupport::at(node),
+                    },
+                )
+            },
+            Input::Characters
+                if matches!(pat, ast::Pat::RefPat(_)) && supports_at(node, (1, 26)) =>
+            {
+                ("chars", Target::Text)
+            },
+            Input::Characters | Input::Borrowed => return None,
+        };
+        let receiver = nullary(filter.receiver()?, method)?;
         if args.next().is_some()
             || params.next().is_some()
             || simple_name(&receiver)?.text() != dest.text()
         {
             return None;
         }
-        let node = assignment.syntax();
-        let support = if supports_at(node, (1, 70)) {
-            RetainSupport::Heap
-        } else if supports_at(node, (1, 53)) {
-            RetainSupport::Tree
-        } else if supports_at(node, (1, 18)) {
-            RetainSupport::Hash
-        } else {
-            RetainSupport::Sequence
-        };
         Some(Self {
             range: code_range(node),
             receiver: receiver.syntax().text_range(),
-            map_parameters: map_parameters(pat),
-            support,
+            target,
         })
     }
 
@@ -82,32 +104,80 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let ty = facts.answer(self.ask().span, Want::Type);
-        let available =
-            container_type::is_builtin(ty, &["vec::Vec", "collections::vec_deque::VecDeque"])
-                || (self.support >= RetainSupport::Heap
+        let available = match self.target {
+            Target::Text => container_type::is_builtin(ty, &["string::String"]),
+            Target::Collection {
+                map_parameters,
+                ref support,
+            } => {
+                let collection = container_type::is_builtin(
+                    ty,
+                    &["vec::Vec", "collections::vec_deque::VecDeque"],
+                ) || (*support >= RetainSupport::Heap
                     && container_type::is_builtin(ty, &["collections::binary_heap::BinaryHeap"]))
-                || (self.support >= RetainSupport::Tree
-                    && container_type::is_builtin(
-                        ty,
-                        &[
-                            "collections::btree::map::BTreeMap",
-                            "collections::btree::set::BTreeSet",
-                        ],
-                    ))
-                || (self.support >= RetainSupport::Hash
-                    && container_type::is_builtin(
-                        ty,
-                        &[
-                            "collections::hash::map::HashMap",
-                            "collections::hash::set::HashSet",
-                        ],
-                    ));
-        (available && (self.map_parameters || !container_type::is_map(ty))).then_some(Candidate {
+                    || (*support >= RetainSupport::Tree
+                        && container_type::is_builtin(
+                            ty,
+                            &[
+                                "collections::btree::map::BTreeMap",
+                                "collections::btree::set::BTreeSet",
+                            ],
+                        ))
+                    || (*support >= RetainSupport::Hash
+                        && container_type::is_builtin(
+                            ty,
+                            &[
+                                "collections::hash::map::HashMap",
+                                "collections::hash::set::HashSet",
+                            ],
+                        ));
+                collection && (map_parameters || !container_type::is_map(ty))
+            },
+        };
+        available.then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "this expression can be written more simply using `.retain()`",
         })
     }
+}
+
+impl RetainSupport {
+    fn at(node: &ra_ap_syntax::SyntaxNode) -> Self {
+        if supports_at(node, (1, 70)) {
+            RetainSupport::Heap
+        } else if supports_at(node, (1, 53)) {
+            RetainSupport::Tree
+        } else if supports_at(node, (1, 18)) {
+            RetainSupport::Hash
+        } else {
+            RetainSupport::Sequence
+        }
+    }
+}
+
+enum Input {
+    Owned,
+    Borrowed,
+    Characters,
+}
+
+fn filter_input(expr: ast::Expr) -> Option<(ast::MethodCallExpr, Input)> {
+    let ast::Expr::MethodCallExpr(call) = expr else {
+        return None;
+    };
+    let name = call.name_ref()?;
+    let input = match name.text() {
+        "filter" => return Some((call, Input::Owned)),
+        "copied" | "cloned" => Input::Borrowed,
+        "to_owned" => Input::Characters,
+        _ => return None,
+    };
+    let ast::Expr::MethodCallExpr(filter) = nullary(ast::Expr::MethodCallExpr(call), name.text())?
+    else {
+        return None;
+    };
+    Some((filter, input))
 }
 
 fn nullary(expr: ast::Expr, name: &str) -> Option<ast::Expr> {
@@ -128,15 +198,13 @@ fn map_parameters(pat: ast::Pat) -> bool {
         return false;
     };
     let mut fields = tuple.fields();
-    let mut bindings = 0;
-    for _ in 0..2 {
-        match fields.next() {
-            Some(ast::Pat::IdentPat(binding)) if binding.at_token().is_none() => bindings += 1,
-            Some(ast::Pat::WildcardPat(_)) => {},
-            _ => return false,
-        }
-    }
-    fields.next().is_none() && bindings > 0
+    let (Some(key), Some(value), None) = (fields.next(), fields.next(), fields.next()) else {
+        return false;
+    };
+    let binding =
+        |field: &ast::Pat| matches!(field, ast::Pat::IdentPat(name) if name.at_token().is_none());
+    (binding(&key) && (binding(&value) || matches!(value, ast::Pat::WildcardPat(_))))
+        || (matches!(key, ast::Pat::WildcardPat(_)) && binding(&value))
 }
 
 #[cfg(test)]

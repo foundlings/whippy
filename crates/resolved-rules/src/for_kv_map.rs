@@ -106,19 +106,22 @@ fn unused_binding(pattern: &ast::Pat, body: &ast::BlockExpr) -> bool {
     !body
         .syntax()
         .descendants_with_tokens()
-        .filter_map(|child| child.into_token())
-        .any(|token| match token.kind() {
-            SyntaxKind::IDENT => token.text().trim_start_matches("r#") == ident,
-            SyntaxKind::STRING => token.text().match_indices(ident).any(|(start, _)| {
-                let Some((before, rest)) = token.text().split_at_checked(start) else {
-                    return false;
-                };
-                let Some(after) = rest.strip_prefix(ident) else {
-                    return false;
-                };
-                after.starts_with('$') || (before.ends_with('{') && after.starts_with(['}', ':']))
-            }),
-            _ => false,
+        .filter_map(ra_ap_syntax::SyntaxElement::into_token)
+        .any(|token| {
+            if token.kind() == SyntaxKind::IDENT {
+                return token.text().trim_start_matches("r#") == ident;
+            }
+            token.kind() == SyntaxKind::STRING
+                && token.text().match_indices(ident).any(|(start, _)| {
+                    let Some((before, rest)) = token.text().split_at_checked(start) else {
+                        return false;
+                    };
+                    let Some(after) = rest.strip_prefix(ident) else {
+                        return false;
+                    };
+                    after.starts_with('$')
+                        || (before.ends_with('{') && after.starts_with(['}', ':']))
+                })
         })
 }
 
