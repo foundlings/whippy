@@ -29,16 +29,11 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     if branch.else_branch().is_some() {
         return None;
     }
-    if branch
-        .condition()?
-        .syntax()
-        .descendants()
-        .any(|node| {
-            ast::ReturnExpr::can_cast(node.kind())
-                || ast::BreakExpr::can_cast(node.kind())
-                || ast::ContinueExpr::can_cast(node.kind())
-        })
-    {
+    if branch.condition()?.syntax().descendants().any(|node| {
+        ast::ReturnExpr::can_cast(node.kind())
+            || ast::BreakExpr::can_cast(node.kind())
+            || ast::ContinueExpr::can_cast(node.kind())
+    }) {
         return None;
     }
     let branch_body = branch.then_branch()?;
@@ -74,11 +69,14 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         );
     }
     let returned_name = returned.strip_prefix('&').unwrap_or(&returned);
-    names.iter().any(|name| name == returned_name).then_some(Candidate {
-        lint: &LINT,
-        range: loop_expr.syntax().text_range(),
-        message: "manual implementation of `Iterator::find`",
-    })
+    names
+        .iter()
+        .any(|name| name == returned_name)
+        .then_some(Candidate {
+            lint: &LINT,
+            range: loop_expr.syntax().text_range(),
+            message: "manual implementation of `Iterator::find`",
+        })
 }
 
 #[cfg(test)]

@@ -65,7 +65,9 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
                     ast::IdentPat::cast(pat.syntax().clone())
                         .and_then(|binding| binding.name())
                         .is_some_and(|binding| binding.text() == name)
-                }) && parameter.ty().is_some_and(|ty| ty.syntax().text().to_string().contains('['))
+                }) && parameter
+                    .ty()
+                    .is_some_and(|ty| ty.syntax().text().to_string().contains('['))
             })
         })
     };

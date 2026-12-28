@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
+use ra_ap_syntax::{
+    AstNode, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -50,10 +53,16 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
                 .is_some_and(|operator| operator.text() == "=")
         })
         .any(|assignment| {
-            let Some(left) = assignment.lhs().and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone())) else {
+            let Some(left) = assignment
+                .lhs()
+                .and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone()))
+            else {
                 return false;
             };
-            let Some(right) = assignment.rhs().and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone())) else {
+            let Some(right) = assignment
+                .rhs()
+                .and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone()))
+            else {
                 return false;
             };
             let Some((_, left_index)) = index_parts(&left) else {
@@ -106,7 +115,11 @@ fn index_parts(index: &ast::IndexExpr) -> Option<(ast::Expr, ast::Expr)> {
 fn root_base(mut expression: ast::Expr) -> Option<String> {
     loop {
         if let Some(index) = ast::IndexExpr::cast(expression.syntax().clone()) {
-            expression = index.syntax().children().filter_map(ast::Expr::cast).next()?;
+            expression = index
+                .syntax()
+                .children()
+                .filter_map(ast::Expr::cast)
+                .next()?;
             continue;
         }
         if let Some(field) = ast::FieldExpr::cast(expression.syntax().clone()) {
