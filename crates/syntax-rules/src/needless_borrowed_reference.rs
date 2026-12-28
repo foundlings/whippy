@@ -42,31 +42,33 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     {
         return None;
     }
-    let message = match crate::pattern_sites::unparenthesized(reference.pat()?)? {
-        ast::Pat::IdentPat(binding) if shared_binding(&binding) => {
-            "this pattern takes a reference on something that is being dereferenced"
-        },
-        ast::Pat::SlicePat(slice) if all_shared(slice.pats()) => {
-            "dereferencing a slice pattern where every element takes a reference"
-        },
-        ast::Pat::TuplePat(tuple) if all_shared(tuple.fields()) => {
-            "dereferencing a tuple pattern where every element takes a reference"
-        },
-        ast::Pat::TupleStructPat(tuple) if all_shared(tuple.fields()) => {
-            "dereferencing a tuple pattern where every element takes a reference"
-        },
-        ast::Pat::RecordPat(record) => {
-            let fields = record
-                .record_pat_field_list()?
-                .fields()
-                .map(|field| field.pat())
-                .collect::<Option<Vec<_>>>()?;
-            if !all_shared(fields.into_iter()) {
-                return None;
-            }
-            "dereferencing a struct pattern where every field's pattern takes a reference"
-        },
-        _ => return None,
+    let pattern = crate::pattern_sites::unparenthesized(reference.pat()?)?;
+    let message = if let ast::Pat::IdentPat(binding) = pattern {
+        if !shared_binding(&binding) {
+            return None;
+        }
+        "this pattern takes a reference on something that is being dereferenced"
+    } else if let ast::Pat::SlicePat(slice) = &pattern
+        && all_shared(slice.pats())
+    {
+        "dereferencing a slice pattern where every element takes a reference"
+    } else if matches!(pattern, ast::Pat::TuplePat(_) | ast::Pat::TupleStructPat(_)) {
+        if !all_shared(pattern.syntax().children().filter_map(ast::Pat::cast)) {
+            return None;
+        }
+        "dereferencing a tuple pattern where every element takes a reference"
+    } else if let ast::Pat::RecordPat(record) = pattern {
+        let fields = record
+            .record_pat_field_list()?
+            .fields()
+            .map(|field| field.pat())
+            .collect::<Option<Vec<_>>>()?;
+        if !all_shared(fields.into_iter()) {
+            return None;
+        }
+        "dereferencing a struct pattern where every field's pattern takes a reference"
+    } else {
+        return None;
     };
     Some(Candidate {
         lint: &LINT,

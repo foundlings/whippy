@@ -61,6 +61,14 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
     written_type(sema, &ast::Fn::cast(owner)?.ret_type()?.ty()?)
 }
 
+fn coerces<'db>(sema: &Sema<'db>, source: &Type<'db>, target: &Type<'db>) -> bool {
+    // A parameter's declared type can belong to a different function owner.
+    // The coercion API requires both types to share an owner.
+    target
+        .try_rebase_into(sema.db, source)
+        .is_some_and(|target| source.could_coerce_to(sema.db, &target))
+}
+
 fn field_access(
     sema: &Sema<'_>,
     field: &ast::FieldExpr,
@@ -150,7 +158,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     // removing the dereference preserves the inferred type.
     if target.contains_unknown()
         || !target.generic_params(sema.db).is_empty()
-        || !output.original.could_coerce_to(sema.db, &expected)
+        || !coerces(sema, &output.original, &expected)
         || matches!(inner, ast::Expr::BlockExpr(_)) && !target.is_str() && !target.is_slice()
     {
         return Ok(Answer::Holds(false));
@@ -180,6 +188,6 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         input
     };
     Ok(Answer::Holds(
-        replacement.is_reference() && replacement.could_coerce_to(sema.db, &expected),
+        replacement.is_reference() && coerces(sema, &replacement, &expected),
     ))
 }

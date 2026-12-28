@@ -42,13 +42,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     if place
-        && let Some(closure) = parent.ancestors().find_map(ast::ClosureExpr::cast)
+        && let Some(boundary) = parent.ancestors().find(|node| {
+            ast::ClosureExpr::can_cast(node.kind())
+                || ast::BlockExpr::cast(node.clone())
+                    .is_some_and(|block| block.async_token().is_some())
+        })
         && !extraction::local(sema, operand.clone()).is_some_and(|local| {
             local
                 .primary_source(sema.db)
                 .as_ident_pat()
                 .is_some_and(|pat| {
-                    pat.syntax().text_range().start() > closure.syntax().text_range().start()
+                    pat.syntax().text_range().start() > boundary.text_range().start()
                 })
         })
     {

@@ -27,14 +27,14 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let referent = ungroup(reference.expr()?)?;
     // Arrays can be promoted by this expression. Field paths can cross unions.
     let mut place = referent;
-    loop {
-        match place {
-            ast::Expr::ArrayExpr(_) | ast::Expr::FieldExpr(_) | ast::Expr::MacroExpr(_) => {
-                return None;
-            },
-            ast::Expr::IndexExpr(index) => place = ungroup(index.base()?)?,
-            _ => break,
-        }
+    while let ast::Expr::IndexExpr(index) = place {
+        place = ungroup(index.base()?)?;
+    }
+    if matches!(
+        place,
+        ast::Expr::ArrayExpr(_) | ast::Expr::FieldExpr(_) | ast::Expr::MacroExpr(_)
+    ) {
+        return None;
     }
     let expression = node
         .ancestors()

@@ -12,45 +12,51 @@ use crate::{
 };
 
 fn constant_expression(sema: &Sema<'_>, expression: ast::Expr) -> Option<bool> {
-    Some(match ungroup(expression)? {
-        ast::Expr::PathExpr(path) => matches!(
+    let expression = ungroup(expression)?;
+    if let ast::Expr::PathExpr(path) = expression {
+        return Some(matches!(
             sema.resolve_path(&path.path()?)?,
             PathResolution::Def(
                 ModuleDef::Const(_) | ModuleDef::Adt(_) | ModuleDef::EnumVariant(_)
             )
-        ),
-        ast::Expr::Literal(_) => true,
-        ast::Expr::FieldExpr(field) => constant_expression(sema, field.expr()?)?,
-        ast::Expr::RefExpr(reference) if reference.mut_token().is_none() => {
-            constant_expression(sema, reference.expr()?)?
-        },
-        ast::Expr::CallExpr(call) => {
-            let ast::Expr::PathExpr(path) = call.expr()? else {
-                return Some(false);
-            };
+        ));
+    }
+    if let ast::Expr::FieldExpr(field) = expression {
+        return constant_expression(sema, field.expr()?);
+    }
+    if let ast::Expr::RefExpr(reference) = &expression
+        && reference.mut_token().is_none()
+    {
+        return constant_expression(sema, reference.expr()?);
+    }
+    if let ast::Expr::CallExpr(call) = expression {
+        let ast::Expr::PathExpr(path) = call.expr()? else {
+            return Some(false);
+        };
+        return Some(
             matches!(
                 sema.resolve_path(&path.path()?)?,
                 PathResolution::Def(ModuleDef::Adt(_) | ModuleDef::EnumVariant(_))
             ) && call
                 .arg_list()?
                 .args()
-                .all(|argument| constant_expression(sema, argument) == Some(true))
-        },
-        _ => false,
-    })
+                .all(|argument| constant_expression(sema, argument) == Some(true)),
+        );
+    }
+    Some(matches!(expression, ast::Expr::Literal(_)))
 }
 
 fn stable_receiver(sema: &Sema<'_>, receiver: ast::Expr) -> Option<bool> {
     let receiver = ungroup(receiver)?;
-    match &receiver {
-        ast::Expr::PathExpr(path)
-            if let PathResolution::Local(local) = sema.resolve_path(&path.path()?)? =>
-        {
-            Some(!local.is_mut(sema.db))
-        },
-        ast::Expr::FieldExpr(field) => stable_receiver(sema, field.expr()?),
-        _ => constant_expression(sema, receiver),
+    if let ast::Expr::PathExpr(path) = &receiver
+        && let PathResolution::Local(local) = sema.resolve_path(&path.path()?)?
+    {
+        return Some(!local.is_mut(sema.db));
     }
+    if let ast::Expr::FieldExpr(field) = receiver {
+        return stable_receiver(sema, field.expr()?);
+    }
+    constant_expression(sema, receiver)
 }
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
