@@ -26,6 +26,9 @@ impl Site {
         let ast::Expr::IndexExpr(index) = borrow.expr()? else {
             return None;
         };
+        if requires_reborrow(node) {
+            return None;
+        }
         if !full_range(&index.index()?) {
             return None;
         }
@@ -79,6 +82,25 @@ impl Site {
             range: self.range,
             message: "redundant slicing of the entire range",
         })
+    }
+}
+
+fn requires_reborrow(node: &SyntaxNode) -> bool {
+    let Some(mut parent) = node.parent() else {
+        return false;
+    };
+    loop {
+        if ast::ParenExpr::can_cast(parent.kind()) {
+            let Some(next) = parent.parent() else {
+                return false;
+            };
+            parent = next;
+            continue;
+        }
+        if ast::RefExpr::cast(parent.clone()).is_some_and(|borrow| borrow.mut_token().is_some()) {
+            return true;
+        }
+        return ast::MethodCallExpr::cast(parent).is_some();
     }
 }
 

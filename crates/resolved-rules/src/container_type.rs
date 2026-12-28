@@ -42,7 +42,8 @@ pub(crate) fn is_primitive_vector(answer: Option<&Answer>) -> bool {
     else {
         return false;
     };
-    path == "vec::Vec" && matches!(arguments.as_slice(), [Type::Integer(_)])
+    path == "vec::Vec"
+        && matches!(arguments.first(), Some(Type::Integer(_)))
 }
 
 pub(crate) fn is_clearable(answer: Option<&Answer>) -> bool {

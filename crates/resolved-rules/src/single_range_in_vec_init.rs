@@ -1,7 +1,7 @@
-use crate::{ask, code_range};
+use crate::{ask, code_range, container_type};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Definition, Facts, Origin, Want};
+use whippy_evidence::{Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::single_range_in_vec_init",
@@ -28,7 +28,8 @@ impl Site {
             });
         }
         let call = ast::MacroCall::cast(node.clone())?;
-        if call.path()?.segment()?.name_ref()?.text() != "vec" {
+        let path = call.path()?.syntax().text().to_string();
+        if path.rsplit("::").next().is_none_or(|segment| segment.trim() != "vec") {
             return None;
         }
         let tree = call.token_tree()?;
@@ -48,25 +49,29 @@ impl Site {
         if range_operators != 1 || has_separator {
             return None;
         }
+        let macro_type = call
+            .syntax()
+            .parent()
+            .and_then(ast::MacroExpr::cast)?
+            .syntax()
+            .text_range();
         Some(Self {
             range: code_range(node),
-            macro_call: Some(node.text_range()),
+            macro_call: Some(macro_type),
         })
     }
 
     pub fn ask(&self, output: &mut Vec<whippy_evidence::Ask>) {
         if let Some(range) = self.macro_call {
-            output.push(ask(range, Want::Definition));
+            output.push(ask(range, Want::Type));
         }
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let standard_macro = self.macro_call.is_none_or(|range| {
-            let ask = ask(range, Want::Definition);
-            matches!(facts.answer(ask.span, ask.want),
-                Some(Answer::Definition(Definition::Macro { origin: Origin::Builtin, path, .. }))
-                    if path.ends_with("::vec"))
+            let ask = ask(range, Want::Type);
+            container_type::is_vector(facts.answer(ask.span, ask.want))
         });
         standard_macro.then_some(Candidate {
             lint: &LINT,

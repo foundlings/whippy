@@ -2131,13 +2131,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_slicing",
         status: Status::Partial {
-            gap: "A direct shared full-range slice whose base and result have the same known type. Vec-to-slice borrows, mutable reborrows, other reference depths, macro expansion and fixes are unchecked",
+            gap: "A direct shared full-range slice whose base and result have the same known type. Vec-to-slice borrows, nested mutable and method-receiver reborrows, other reference depths, macro expansion and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::single_range_in_vec_init",
         status: Status::Partial {
-            gap: "Direct arrays and resolved standard vec! macros containing exactly one range, including open bounds. Other macro spellings, nested comma-bearing bounds, generated expressions and fixes are unchecked",
+            gap: "Direct arrays and vec-named macro expressions with a standard Vec result containing one range, including open bounds. Macro definition identity, nested comma-bearing bounds, other macro spellings, generated expressions and fixes are unchecked",
         },
     },
     Lint {
