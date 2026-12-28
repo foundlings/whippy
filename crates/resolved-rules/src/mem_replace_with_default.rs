@@ -11,7 +11,15 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 #[must_use]
 pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
+    if !crate::memory_init::supports_msrv(node, (1, 40, 0)) {
+        return None;
+    }
     let call = ast::CallExpr::cast(node.clone())?;
+    if call.syntax().parent().is_some_and(|parent| ast::ExprStmt::can_cast(parent.kind()))
+        || discarded_let_value(&call)
+    {
+        return None;
+    }
     let list = call.arg_list()?;
     let mut args = list.args();
     let _dest = args.next()?;
@@ -55,6 +63,21 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     );
     site.non_primitive(default.syntax().text_range());
     Some(site)
+}
+
+fn discarded_let_value(call: &ast::CallExpr) -> bool {
+    let mut expression = call.syntax().clone();
+    while let Some(parent) = expression.parent() {
+        if ast::ParenExpr::can_cast(parent.kind()) {
+            expression = parent;
+            continue;
+        }
+        let Some(local) = ast::LetStmt::cast(parent) else {
+            return false;
+        };
+        return matches!(local.pat(), Some(ast::Pat::WildcardPat(_)));
+    }
+    false
 }
 
 #[cfg(test)]

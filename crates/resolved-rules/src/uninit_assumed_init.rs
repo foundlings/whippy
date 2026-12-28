@@ -18,6 +18,9 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     let ast::Expr::CallExpr(uninit) = call.receiver()? else {
         return None;
     };
+    if safe_written_result(node) {
+        return None;
+    }
     let callee = uninit.expr()?;
     let mut site = Site::new(
         &LINT,
@@ -31,6 +34,43 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     site.standard(call.syntax().text_range(), StandardItem::AssumeInit);
     site.unsafe_uninit(call.syntax().text_range());
     Some(site)
+}
+
+fn safe_written_result(node: &ra_ap_syntax::SyntaxNode) -> bool {
+    let Some(local) = node.ancestors().find_map(ast::LetStmt::cast) else {
+        return false;
+    };
+    let Some(written) = local.ty() else {
+        return false;
+    };
+    let type_text = written.syntax().text().to_string();
+    if type_text.trim() == "()" || type_text.contains("MaybeUninit") {
+        return true;
+    }
+    if let Some((_, length)) = type_text.rsplit_once(';')
+        && length.trim().trim_end_matches(']').trim() == "0"
+    {
+        return true;
+    }
+    let Some(source) = written
+        .syntax()
+        .ancestors()
+        .find_map(ast::SourceFile::cast)
+    else {
+        return false;
+    };
+    source
+        .syntax()
+        .descendants()
+        .filter_map(ast::Union::cast)
+        .any(|item| {
+            item.name().is_some_and(|name| type_text.contains(name.text()))
+                && item
+                    .syntax()
+                    .text()
+                    .to_string()
+                    .contains("()")
+        })
 }
 
 #[cfg(test)]

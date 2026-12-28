@@ -11,6 +11,9 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 #[must_use]
 pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
+    if !crate::memory_init::supports_msrv(node, (1, 31, 0)) {
+        return None;
+    }
     let call = ast::CallExpr::cast(node.clone())?;
     let list = call.arg_list()?;
     let mut args = list.args();

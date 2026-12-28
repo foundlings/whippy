@@ -7,6 +7,9 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 #[must_use]
 pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
+    if !crate::memory_init::supports_msrv(node, (1, 40, 0)) {
+        return None;
+    }
     let ast::Expr::IfExpr(expr) = ast::Expr::cast(node.clone())? else {
         return None;
     };

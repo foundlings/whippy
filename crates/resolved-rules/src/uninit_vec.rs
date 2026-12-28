@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode,
-    ast::{self, HasArgList, HasName},
+    ast::{self, HasArgList, HasAttrs, HasName},
 };
 use whippy_evidence::StandardItem;
 use crate::memory_init::Site;
@@ -20,6 +20,7 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     if values.next().is_some()
         || set_len.name_ref()?.text() != "set_len"
         || crate::vector::zero(&length)
+        || allowed_on_enclosing_block(set_len.syntax())
     {
         return None;
     }
@@ -34,6 +35,9 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     site.standard(set_len.syntax().text_range(), StandardItem::VecSetLen);
     match previous {
         ast::Stmt::LetStmt(local) => {
+            if local.ty().is_some_and(|written| uninit_value_valid_written_type(&written)) {
+                return None;
+            }
             let ast::Pat::IdentPat(pat) = local.pat()? else {
                 return None;
             };
@@ -71,6 +75,81 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         ast::Stmt::Item(_) => return None,
     }
     Some(site)
+}
+
+fn uninit_value_valid_written_type(written: &ast::Type) -> bool {
+    let type_text = written.syntax().text().to_string();
+    if type_text.contains("MaybeUninit") || type_text.trim().ends_with("<()>") {
+        return true;
+    }
+    let Some(source) = written
+        .syntax()
+        .ancestors()
+        .find_map(ast::SourceFile::cast)
+    else {
+        return false;
+    };
+    let matches_name = |item_name| {
+        item_name.is_some_and(|item_name| type_text.contains(item_name.text()))
+    };
+    for node in source.syntax().descendants() {
+        if let Some(item) = ast::Union::cast(node.clone())
+            && matches_name(item.name())
+        {
+            let declaration = item.syntax().text().to_string();
+            if declaration.contains("MaybeUninit") || declaration.contains("()") {
+                return true;
+            }
+        }
+        if let Some(item) = ast::Struct::cast(node.clone())
+            && matches_name(item.name())
+        {
+            let declaration = item.syntax().text().to_string();
+            if declaration.contains("MaybeUninit")
+                && !declaration.contains("*const")
+                && !declaration.contains("*mut")
+            {
+                return true;
+            }
+        }
+        if let Some(item) = ast::Enum::cast(node)
+            && matches_name(item.name())
+        {
+            let declaration = item.syntax().text().to_string();
+            let variants = item
+                .variant_list()
+                .map(|list| list.variants().collect::<Vec<_>>())
+                .unwrap_or_default();
+            if variants.is_empty()
+                || (variants.len() == 1
+                    && (variants.first().is_some_and(|variant| {
+                        let text = variant.syntax().text().to_string();
+                        !text.contains('(') && !text.contains('{')
+                    })
+                        || declaration.contains("MaybeUninit")))
+                || (type_text.contains(", core::convert::Infallible>>")
+                    || type_text.contains(", Infallible>>"))
+                    && declaration.contains("MaybeUninit"))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn allowed_on_enclosing_block(node: &ra_ap_syntax::SyntaxNode) -> bool {
+    node.ancestors()
+        .filter_map(ast::BlockExpr::cast)
+        .any(|block| {
+            block.attrs().any(|attribute| {
+                attribute
+                    .syntax()
+                    .text()
+                    .to_string()
+                    .contains("allow(clippy::uninit_vec)")
+            })
+        })
 }
 
 fn add_vec_constructor(site: &mut Site, call: &ast::CallExpr) -> Option<()> {

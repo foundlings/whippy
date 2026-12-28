@@ -1,5 +1,5 @@
 //! Shared typed evidence for direct initialization and replacement calls.
-use ra_ap_syntax::TextRange;
+use ra_ap_syntax::{AstNode, TextRange, ast::{self, HasAttrs}};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, Type, Want};
 use whippy_levels::Lint;
@@ -62,7 +62,7 @@ impl Site {
             Expected::Standard => matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))),
             Expected::NonPrimitive => matches!(facts.answer(ask.span, ask.want), Some(Answer::Type(Type::Adt { .. }))),
             Expected::UnsafeUninit => match facts.answer(ask.span, ask.want) {
-                Some(Answer::Type(Type::Integer(_) | Type::Float(_) | Type::Reference(_))) => true,
+                Some(Answer::Type(Type::Integer(_) | Type::Float(_) | Type::Other | Type::Reference(_))) => true,
                 Some(Answer::Type(Type::Adt { origin: Origin::Builtin, path, .. })) => matches!(path.as_str(), "string::String" | "vec::Vec" | "option::Option" | "boxed::Box"),
                 _ => false,
             },
@@ -91,4 +91,45 @@ fn vector_elements_valid(ty: &Type) -> bool {
     };
     path == "vec::Vec"
         && !matches!(arguments.first(), Some(Type::Adt { path, .. }) if path == "mem::maybe_uninit::MaybeUninit")
+}
+
+pub(crate) fn supports_msrv(node: &ra_ap_syntax::SyntaxNode, minimum: (u16, u16, u16)) -> bool {
+    for function in node.ancestors().filter_map(ast::Fn::cast) {
+        for attribute in function.attrs() {
+            let Some(meta) = attribute.meta() else { continue };
+            let Some(path) = meta.path() else { continue };
+            if path.syntax().text() != "clippy::msrv" {
+                continue;
+            }
+            let ast::Meta::KeyValueMeta(value) = meta else {
+                return false;
+            };
+            let Some(ast::Expr::Literal(literal)) = value.expr() else {
+                return false;
+            };
+            let ast::LiteralKind::String(version) = literal.kind() else {
+                return false;
+            };
+            let version = match version.value() {
+                Ok(version) => version,
+                Err(_) => return false,
+            };
+            let mut parts = version.split('.');
+            let Some(major) = parts.next().and_then(|part| part.parse::<u16>().ok()) else {
+                return false;
+            };
+            let Some(minor) = parts.next().and_then(|part| part.parse::<u16>().ok()) else {
+                return false;
+            };
+            let patch = match parts.next() {
+                Some(part) => match part.parse::<u16>() {
+                    Ok(patch) => patch,
+                    Err(_) => return false,
+                },
+                None => 0,
+            };
+            return parts.next().is_none() && (major, minor, patch) >= minimum;
+        }
+    }
+    true
 }
