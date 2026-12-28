@@ -276,6 +276,36 @@ fn active_directives_report_coverage_and_malformed_reasons() -> TestResult {
 }
 
 #[test]
+fn invalid_lint_directives_wait_for_their_owner_to_be_selected() -> TestResult {
+    let dir = project()?;
+    fs::write(
+        dir.path().join("src/lib.rs"),
+        r#"#[allow(unused, reason=7)] #[cfg(any())] pub fn hidden() {}
+#[cfg(any())] #[allow(unused, reason=7)] pub fn hidden_too() {}
+#[cfg_attr(any(), allow(unused, reason=7))] pub fn valid() {}
+#[cfg(test)] #[allow(unused, reason=7)] pub fn reached() {}
+"#,
+    )?;
+    let report = json(dir.path(), 1)?;
+    let diagnostics = report
+        .get("diagnostics")
+        .and_then(Value::as_array)
+        .ok_or("diagnostics")?;
+    let [error] = diagnostics.as_slice() else {
+        return Err(
+            format!("expected one reachable lint attribute error, got {diagnostics:?}").into(),
+        );
+    };
+    assert_eq!(
+        error.get("code").and_then(Value::as_str),
+        Some("lint_attribute")
+    );
+    assert_eq!(error.get("mode").and_then(Value::as_str), Some("test"));
+    assert_eq!(error.get("line").and_then(Value::as_u64), Some(4));
+    Ok(())
+}
+
+#[test]
 fn session_emits_one_json_report_per_request_and_recovers() -> TestResult {
     let dir = project()?;
     let mut out = Vec::new();
