@@ -105,6 +105,12 @@ def check_requests(root):
     replay("shared template casts", 0, test, normal)
     normal["targets"]["template_casts"] = True
     replay("duplicate template casts", 1, test, normal, changed="normal")
+    if any(q["targets"]["template_fields"] for q in (normal, test)):
+        raise ValueError("expected a control without template fields")
+    test["targets"]["template_fields"] = True
+    replay("shared template fields", 0, test, normal)
+    normal["targets"]["template_fields"] = True
+    replay("duplicate template fields", 1, test, normal, changed="normal")
     replay("warm after target changes", 2, test, normal)
     if failures:
         raise ValueError(failures)

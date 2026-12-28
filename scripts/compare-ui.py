@@ -105,6 +105,9 @@ if macro_sites - left or observed != macro_sites:
     raise ValueError(f"macro calls missing {macro_sites - observed}, extra {observed - macro_sites}")
 
 require_ui_score(left, right)
+field = Site("clippy::redundant_field_names", "ui/redundant_field_names.rs", 77, 25)
+if left[field] != 1 or right[field] != 1:
+    raise ValueError(("local field template regression", field, left[field], right[field]))
 if args.compat:
     wrappers = Counter(Site("clippy::redundant_closure", "ui/eta.rs", line, column)
                        for line, column in ((443, 19), (589, 16), (606, 16), (658, 38)))
