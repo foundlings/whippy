@@ -15,6 +15,7 @@ pub struct File {
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
+    pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub mismatched_bit_widths: Vec<whippy_resolved_rules::mismatched_bit_width_type::Site>,
     pub unnecessary_fallible_conversions:
@@ -154,6 +155,7 @@ impl Extract for File {
         let mut literal_results = whippy_resolved_rules::unit_arg::LiteralResults::default();
         let mut matching = crate::matching::Sites::default();
         let mut pointers = Vec::new();
+        let mut strlen_on_c_strings = Vec::new();
         let mut lossless_casts = Vec::new();
         let mut cast_scopes = whippy_resolved_rules::cast_input::Scopes::default();
         let mut mismatched_bit_widths = Vec::new();
@@ -373,6 +375,16 @@ impl Extract for File {
                     use whippy_syntax_rules::{
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
+                    candidates.extend(whippy_syntax_rules::crate_in_macro_def::check(node));
+                    candidates.extend(whippy_syntax_rules::manual_c_str_literals::check(
+                        node,
+                        parsed.key.edition.at_least_2021(),
+                    ));
+                    candidates.extend(whippy_syntax_rules::macro_metavars_in_unsafe::check(
+                        node,
+                        parsed.file.syntax(),
+                    ));
+                    candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
                     candidates.extend(whippy_syntax_rules::unused_parens::check(node));
                     candidates.extend(whippy_syntax_rules::unused_braces::check(node));
                     candidates.extend(whippy_syntax_rules::blocks_in_conditions::check(node));
@@ -429,6 +441,9 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::mut_from_ref::check(node));
                     }
                     if ast::CallExpr::can_cast(kind) {
+                        strlen_on_c_strings.extend(
+                            whippy_resolved_rules::strlen_on_c_strings::Site::lower(node),
+                        );
                         candidates.extend(whippy_syntax_rules::nonnull_unchecked_on_box_ptr::check(node));
                         candidates.extend(whippy_syntax_rules::from_raw_with_void_ptr::check(node));
                     }
@@ -1011,6 +1026,7 @@ impl Extract for File {
             unreferenced: functions.finish(&words),
             booleans,
             pointers,
+            strlen_on_c_strings,
             lossless_casts,
             mismatched_bit_widths,
             unnecessary_fallible_conversions,

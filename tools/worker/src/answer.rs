@@ -82,6 +82,7 @@ pub fn answer(
             pruned: true,
             ..Expansion::default()
         })),
+        Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
                 .map(Answer::Definition)

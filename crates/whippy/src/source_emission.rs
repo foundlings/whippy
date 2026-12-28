@@ -1442,10 +1442,17 @@ fn resolved_candidates(
     candidates.extend(item.vector_candidates(facts));
     candidates.extend(item.memory_candidates(facts));
     candidates.extend(
-        file.pointers
+        file.strlen_on_c_strings
             .iter()
             .copied()
-            .filter_map(|site| crate::pointers::finding(site, item, facts)),
+            .filter(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::strlen_on_c_strings::LINT,
+                )
+            })
+            .filter_map(|site| site.check(facts)),
     );
+    candidates.extend(crate::pointers::findings(&file.pointers, item, facts));
     candidates
 }

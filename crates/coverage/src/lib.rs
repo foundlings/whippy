@@ -557,6 +557,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::crate_in_macro_def",
+        status: Status::Partial {
+            gap: "Written exported macro_rules definitions with a common crate:: token spelling. Full token-tree hygiene, alternate macro forms and exact token spans remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::crosspointer_transmute",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",
@@ -1385,6 +1391,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::macro_metavars_in_unsafe",
+        status: Status::Partial {
+            gap: "Written exported macro_rules definitions with a direct written invocation of a single-arm macro and metavariable tokens inside a written unsafe block. Multi-arm dispatch, expansion provenance, some cross-invocation reuse and compiler hygiene remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::main_recursion",
         status: Status::Partial {
             gap: "Direct zero-argument main calls in a directly written main body when the source does not declare no_std. Resolution of a shadowing main, macro-generated calls, alternate entry-point attributes and other executable entry shapes remain unchecked",
@@ -1406,6 +1418,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_bits",
         status: Status::Partial {
             gap: "A standard size_of call with a written integer type multiplied by the literal eight. Aliases, associated types, constant expressions, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_c_str_literals",
+        status: Status::Partial {
+            gap: "Written cooked string and byte-string literals ending in \0 or \x00 when followed by as_ptr in edition 2021 or later and at an MSRV supporting C string literals. CStr constructor forms and macro expansions remain unchecked",
         },
     },
     Lint {
@@ -2285,6 +2303,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::nonstandard_macro_braces",
+        status: Status::Partial {
+            gap: "Written calls to selected standard macros using a nonconventional delimiter. Custom configured macro names and calls written inside macro definitions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::not_unsafe_ptr_arg_deref",
         status: Status::Partial {
             gap: "Direct unary dereferences, as_ref or as_mut methods, and fully qualified ptr::read or read_unaligned calls on named raw pointer parameters in public safe functions. Complex type aliases, other unsafe operations, effective export reachability, generated bodies and other targets are unchecked",
@@ -2426,6 +2450,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::permissions_set_readonly_false",
         status: Status::Partial {
             gap: "The argument must be literal false and the original receiver must be standard Permissions. Macro-generated calls are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pointers_in_nomem_asm_block",
+        status: Status::Partial {
+            gap: "Written asm register inputs with nomem are checked using worker-resolved pointer, reference or function-pointer types. Macro-expanded and non-register operand forms remain unchecked",
         },
     },
     Lint {
@@ -2930,6 +2960,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::string_slice",
         status: Status::Partial {
             gap: "Direct range indexing of str, String and Cow<str>, including explicit borrows. Indexing exemptions do not suppress this check. Generated code, custom Index implementations and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::strlen_on_c_strings",
+        status: Status::Partial {
+            gap: "Written direct strlen calls with one as_ptr argument are reported only when the worker resolves the actual libc function and standard CStr or CString receiver type. Macro expansions and other argument forms remain unchecked",
         },
     },
     Lint {

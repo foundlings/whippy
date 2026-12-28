@@ -1115,6 +1115,19 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::file_options::Site::questions),
         );
         questions.extend(
+            file.strlen_on_c_strings
+                .iter()
+                .copied()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::strlen_on_c_strings::LINT,
+                        )
+                })
+                .map(whippy_resolved_rules::strlen_on_c_strings::Site::question),
+        );
+        questions.extend(
             file.system_calls
                 .iter()
                 .filter(|site| {

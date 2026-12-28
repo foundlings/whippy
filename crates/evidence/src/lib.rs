@@ -143,6 +143,8 @@ pub enum Want {
     UselessAsRef,
     /// Whether an Option or Result as_ref call feeds a Clone callback to map.
     OptionAsRefClone,
+    /// Whether a call is the standard libc strlen operation on a C string.
+    CStringLength,
     /// What a call or an import resolves to.
     Definition,
     FileIo(FileIo),
@@ -460,6 +462,8 @@ pub enum FileIo {
 pub enum PointerCheck {
     NullComparison,
     PointerEquality,
+    AnyPointerOperand,
+    AsmMacroInput,
     OffsetCast,
     ZeroSizedOffset,
     RawSliceCast,
