@@ -139,6 +139,17 @@ Run `python3 scripts/check-parameters.py` on the [parameter control](../corpus/p
 
 Run `python3 scripts/rustc_catalog.py --check` and `python3 scripts/clippy_catalog.py --check` for the pinned [compiler catalog](rustc-catalog.md) and [Clippy catalog](clippy-catalog.md). A catalog row records an upstream check and its Whippy support status. Test counts report individual test functions. One integration script can check hundreds of occurrences. The gate runs the test suites and the separate live and UI comparisons.
 
+## Broad comparison
+
+Run `python3 scripts/scan_ui.py --verify` on the [verified suite](clippy-suite.md) to
+replay the [ordinary UI scan](clippy-scan.md). This measures even those Clippy
+expectations whose names Whippy has never registered. The denser sample below
+uses additional dependencies and auxiliary inputs. The two sets overlap, so
+adding their totals would double count many occurrences. A read or parse error
+can leave a target partially inspected even if the batch returned findings.
+The other diagnostics table includes those errors and built-in Rust findings.
+Only the [live controls](#live-compiler-controls) compare against the compiler.
+
 ## Retained locations and independent replay
 
 Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cache using [the UI lockfile](../corpus/control/ui-Cargo.lock). Run `PYTHONPATH=scripts python3 -m unittest test_ui_workspace` to check the dependency graph against UI auxiliary directives. The UI proc_macros helper depends on syn and quote and stays separate from the TOML macro fixture, which uses serde. Whippy resolves their manifests without executing procedural macros. The methods fixture uses regex and futures. The types fixture uses syn with full syntax, quote and proc-macro2. No implementation dependencies change. The offline comparison checks the original sources and uses Cargo metadata for resolution. The output check rejects a fixture target directory or new rlib and rmeta files in the isolated output directory. It permits older cached artifacts restored by metadata. This check alone cannot detect every possible compiler invocation.

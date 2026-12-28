@@ -70,7 +70,7 @@ Whippy checks selected unused imports, parameters, private functions, conditiona
 
 Human reports count exact, partial and unsupported checks in the Whippy registry. Upstream lints missing from the registry are listed as untracked in the inventories.
 
-The [live compiler comparison](docs/measurements.md#live-compiler-controls) checks built-in diagnostics from both rustc and the Clippy driver. The [Clippy UI comparison](docs/measurements.md#retained-locations-and-independent-replay) counts expected diagnostic occurrences separately from distinct lint names. Multiple examples of the same rule contribute multiple occurrences. The [full Clippy test inventory](docs/clippy-suite.md) and [reference index](docs/clippy-references.md) show which upstream cases and fix expectations are still outside the comparison.
+The [live compiler comparison](docs/measurements.md#live-compiler-controls) checks built-in diagnostics from both rustc and the Clippy driver. The [Clippy UI comparison](docs/measurements.md#retained-locations-and-independent-replay) counts expected diagnostic occurrences separately from distinct lint names. Multiple examples of the same rule contribute multiple occurrences. The [full Clippy test inventory](docs/clippy-suite.md) and [reference index](docs/clippy-references.md) show which upstream cases and fix expectations are still outside the comparison. A [broader scan](docs/clippy-scan.md) also counts missed occurrences for unimplemented rules and records missing fixture requirements.
 
 Whippy also reports E0063 for some direct record initializers with missing fields. This compiler diagnostic is separate from configurable lints. Updates with a base expression, conditional fields and generated expressions are outside this check.
 

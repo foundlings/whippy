@@ -10,6 +10,7 @@ target/release/whippy --lint-status | cmp - docs/lint-status.md
 nice -n 15 python3 scripts/clippy_catalog.py --check
 nice -n 15 python3 scripts/clippy_suite.py --check
 nice -n 15 python3 scripts/clippy_index.py --check
+nice -n 15 python3 scripts/scan_ui.py --check
 nice -n 15 python3 scripts/rustc_catalog.py --check
 nice -n 15 python3 -m unittest discover -s scripts
 if [ -n "${WHIPPY_NAGZ:-}" ]; then
