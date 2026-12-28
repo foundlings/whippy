@@ -1,7 +1,7 @@
 use crate::string_sites::{fact, range, Site};
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
-    ast::{self, HasArgList},
+    ast::{self, HasArgList, HasAttrs},
 };
 use whippy_evidence::StringFact;
 
@@ -40,7 +40,7 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     }
     split_args.next()?;
-    if split_args.next().is_some() {
+    if split_args.next().is_some() || !supports_split_once(node) {
         return None;
     }
     Some(Site::new(
@@ -49,6 +49,49 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         "manual split_once implementation",
         [fact(&split, StringFact::StrMethod)],
     ))
+}
+
+fn supports_split_once(node: &SyntaxNode) -> bool {
+    for owner in node.ancestors().filter_map(ast::AnyHasAttrs::cast) {
+        let mut versions = owner.attrs().filter_map(|attr| attr.meta()).filter(|meta| {
+            meta.path()
+                .is_some_and(|path| path.syntax().text().to_string() == "clippy::msrv")
+        });
+        let Some(first) = versions.next() else {
+            continue;
+        };
+        if versions.next().is_some() {
+            return false;
+        }
+        let ast::Meta::KeyValueMeta(meta) = first else {
+            return false;
+        };
+        let Some(ast::Expr::Literal(literal)) = meta.expr() else {
+            return false;
+        };
+        let ast::LiteralKind::String(text) = literal.kind() else {
+            return false;
+        };
+        let Some(version) = text
+            .text()
+            .strip_prefix('"')
+            .and_then(|value| value.strip_suffix('"'))
+            .and_then(parse_version)
+        else {
+            return false;
+        };
+        return version >= (1, 52);
+    }
+    true
+}
+
+fn parse_version(value: &str) -> Option<(u32, u32)> {
+    let mut parts = value.split('.');
+    let version = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+    if let Some(patch) = parts.next() {
+        patch.parse::<u32>().ok()?;
+    }
+    parts.next().is_none().then_some(version)
 }
 
 #[cfg(test)]

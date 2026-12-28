@@ -69,7 +69,7 @@ pub(crate) fn lower(
     }
     Some(Site::new(
         lint,
-        range(&terminal),
+        range(&binary),
         "use a string prefix or suffix check",
         requirements,
     ))
