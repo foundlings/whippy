@@ -115,3 +115,62 @@ class ProjectComparison(unittest.TestCase):
                 replay([record], report())
         with self.assertRaises(ValueError):
             compare_project(io.StringIO("{source secret"), report(), ROOT)
+
+    def test_malformed_fields_cannot_be_silently_treated_as_absent(self):
+        for message in ({"code": {}}, {"code": False}, {"spans": {}},
+                        {"spans": [span(primary="no")]},
+                        {"spans": [span(replacement=1)]}, {"children": {}}):
+            record = diagnostic()
+            record["message"].update(message)
+            with self.subTest(message=message), self.assertRaises(ValueError):
+                replay([record], report())
+        no_gaps = report()
+        del no_gaps["configuration_gaps"]
+        for scan in (no_gaps, dict(report(), configuration_gaps={}),
+                     dict(report(), outcome="clean"), report(finding("E0063"))):
+            with self.subTest(scan=scan), self.assertRaises(ValueError):
+                replay([], scan)
+
+    def test_comparison_exposes_partial_coverage_and_unlocated_edit_counts(self):
+        message = diagnostic(spans=[span(primary=False, replacement="")])
+        result = replay([message], report())
+        self.assertEqual(result["unlocated"], {LINT: 1})
+        self.assertEqual(result["counts"]["missing_edits"], 1)
+        self.assertEqual(result["coverage"], {"partial": 2})
+
+    def test_unspecified_targets_do_not_steal_known_mode_matches(self):
+        cargo = diagnostic()
+        cargo.pop("profile")
+        scan = report(finding(mode="test"), finding(level="error"))
+        result = replay([cargo, diagnostic(test=True)], scan)
+        self.assertEqual(result["counts"]["matched"], 1)
+        self.assertEqual(result["counts"]["wrong_level"], 1)
+        self.assertEqual(result["counts"]["unspecified_mode"], 1)
+
+    def test_cli_sanitizes_source_and_refuses_quiet_incomplete_reports(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            saved = base / "private-report.json"
+            reference = base / "private-control.jsonl"
+            command = [sys.executable, Path(__file__).with_name("compare-project.py"),
+                       "--cargo", reference, "--whippy", saved, "--root", base]
+            saved.write_text(json.dumps(report()))
+            reference.write_text(json.dumps(dict(reason="build-finished", success=True)) + "\n")
+            quiet = subprocess.run(command, capture_output=True, text=True, timeout=20)
+            self.assertEqual(quiet.returncode, 1)
+            self.assertEqual(json.loads(quiet.stdout)["whippy_outcome"], "incomplete")
+            self.assertNotIn("do_not_expose", quiet.stdout)
+            complete = dict(report(), outcome="clean", configuration_gaps=[],
+                            coverage=[{"name": LINT, "status": "exact"}])
+            saved.write_text(json.dumps(complete))
+            clean = subprocess.run(command, capture_output=True, text=True, timeout=20)
+            self.assertEqual(clean.returncode, 0, clean.stderr)
+            saved.write_text("private company text")
+            invalid = subprocess.run(command, capture_output=True, text=True, timeout=20)
+            self.assertEqual(invalid.returncode, 2)
+            self.assertNotIn(directory, invalid.stderr)
+            self.assertNotIn("private", invalid.stderr)
