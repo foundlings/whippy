@@ -1,6 +1,6 @@
 //! Cargo supplies test and feature. Keep the remaining built-ins aligned with
 //! https://doc.rust-lang.org/rustc/check-cfg.html#well-known-names-and-values.
-use std::collections::BTreeSet;
+use crate::cfg_declarations::{Declarations, Unrecognized};
 use ra_ap_syntax::TextRange;
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -53,64 +53,45 @@ fn known(name: &str) -> bool {
 }
 
 pub enum Vocabulary {
-    Declared(BTreeSet<String>),
-    Any,
+    Declared(Declarations),
     BuildScript,
     Unrecognized,
 }
 
-fn identifier(name: &str) -> bool {
-    let mut bytes = name.bytes();
-    bytes
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
-        && bytes.all(|c| c.is_ascii_alphanumeric() || c == b'_')
-}
-
 impl Vocabulary {
     #[must_use]
-    pub fn declared(declarations: &[String]) -> Self {
-        let mut names = BTreeSet::new();
-        for declaration in declarations {
-            let Some(list) = declaration
-                .trim()
-                .strip_prefix("cfg(")
-                .and_then(|s| s.strip_suffix(')'))
-            else {
-                return Self::Unrecognized;
-            };
-            if list.trim() == "any()" {
-                return Self::Any;
-            }
-            let mut rest = list.trim();
-            while !rest.is_empty() {
-                // Values are outside the name comparison. Only a final values
-                // group can follow a list of declared names.
-                if rest.starts_with("values(") && rest.ends_with(')') {
-                    break;
-                }
-                let (name, next) = rest.split_once(',').unwrap_or((rest, ""));
-                let name = name.trim();
-                if !identifier(name) {
-                    return Self::Unrecognized;
-                }
-                names.insert(name.to_owned());
-                rest = next.trim();
-            }
+    pub fn declared<'a>(declarations: &[String], features: impl Iterator<Item = &'a str>) -> Self {
+        match Declarations::parse(declarations, features) {
+            Ok(declared) => Self::Declared(declared),
+            // Neither invalid syntax nor an unsupported declaration proves a closed set.
+            Err(Unrecognized::Syntax | Unrecognized::Form | Unrecognized::InvalidString) => {
+                Self::Unrecognized
+            },
         }
-        Self::Declared(names)
     }
 
     #[must_use]
-    pub fn check(&self, spelling: &str, range: TextRange) -> Option<Candidate> {
-        let Self::Declared(names) = self else {
+    pub fn check(
+        &self,
+        spelling: &str,
+        value: Option<&str>,
+        range: TextRange,
+    ) -> Option<Candidate> {
+        let Self::Declared(declared) = self else {
             return None;
         };
         let name = spelling.strip_prefix("r#").unwrap_or(spelling);
-        (!known(name) && !names.contains(name)).then_some(Candidate {
+        let message = if name == "feature" && !declared.permits_feature(value) {
+            "unexpected `cfg` condition value"
+        } else if !known(name) && !declared.permits_name(name) {
+            "unexpected `cfg` condition name"
+        } else {
+            return None;
+        };
+        Some(Candidate {
             lint: &LINT,
             range,
-            message: "unexpected `cfg` condition name",
+            message,
         })
     }
 }

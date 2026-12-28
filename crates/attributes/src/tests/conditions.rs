@@ -64,14 +64,46 @@ fn observe_only_reached_conditions_even_when_the_item_is_inactive() -> TestResul
     let source = "#![cfg_attr(any(), cfg(hidden))] #![cfg_attr(not(off), cfg(all(left, right)))] #![cfg(late)]";
     let attributes = lower(source);
     let mut conditions = Vec::new();
-    let selection = attributes.select_observing(&CfgOptions::default(), &mut |name, range| {
-        assert_eq!(
-            source.get(usize::from(range.start())..usize::from(range.end())),
-            Some(name)
-        );
-        conditions.push(name.to_owned());
-    })?;
+    let selection =
+        attributes.select_observing(&CfgOptions::default(), &mut |name, value, range| {
+            assert!(value.is_none());
+            assert_eq!(
+                source.get(usize::from(range.start())..usize::from(range.end())),
+                Some(name)
+            );
+            conditions.push(name.to_owned());
+        })?;
     assert_eq!(selection, Selection::Inactive);
     assert_eq!(conditions, ["off", "left", "right"]);
+    Ok(())
+}
+
+#[test]
+fn observe_all_values_even_in_a_short_circuited_group() -> TestResult {
+    let source = r##"#![cfg(any(all(), feature = r#"raw"#, not(feature = "a\x62"), flag))]"##;
+    let attributes = lower(source);
+    let mut observed = Vec::new();
+    let selection =
+        attributes.select_observing(&CfgOptions::default(), &mut |name, value, range| {
+            let span = source.get(usize::from(range.start())..usize::from(range.end()));
+            observed.push((name.to_owned(), value.map(str::to_owned), span));
+        })?;
+    assert_eq!(selection, Selection::Active(Vec::new()));
+    assert_eq!(
+        observed,
+        [
+            (
+                "feature".into(),
+                Some("raw".into()),
+                Some(r##"feature = r#"raw"#"##)
+            ),
+            (
+                "feature".into(),
+                Some("ab".into()),
+                Some(r#"feature = "a\x62""#)
+            ),
+            ("flag".into(), None, Some("flag")),
+        ]
+    );
     Ok(())
 }

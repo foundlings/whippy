@@ -27,6 +27,7 @@ pub mod spellings;
 pub mod dead_code;
 pub mod unused_imports;
 pub mod unused_variables;
+mod cfg_declarations;
 pub mod unexpected_cfgs;
 
 fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {

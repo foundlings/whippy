@@ -63,13 +63,13 @@ impl Scope {
         Self(Attributes::lower(attrs, |meta| parse::extract(&meta)))
     }
     pub fn select(&self, cfg: &CfgOptions) -> Result<Option<Frame<'_>>, Error> {
-        self.select_observing(cfg, &mut |_, _| {})
+        self.select_observing(cfg, &mut |_, _, _| {})
     }
 
     pub fn select_observing(
         &self,
         cfg: &CfgOptions,
-        visit: &mut impl FnMut(&str, TextRange),
+        visit: &mut impl FnMut(&str, Option<&str>, TextRange),
     ) -> Result<Option<Frame<'_>>, Error> {
         let Selection::Active(groups) = self.0.select_observing(cfg, visit)? else {
             return Ok(None);

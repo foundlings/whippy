@@ -137,7 +137,10 @@ pub fn load<'a>(
         let vocabulary = if member.has_build_script() {
             Vocabulary::BuildScript
         } else {
-            Vocabulary::declared(levels.check_cfg())
+            Vocabulary::declared(
+                levels.check_cfg(),
+                member.package.features.keys().map(String::as_str),
+            )
         };
         match &vocabulary {
             Vocabulary::BuildScript => {
@@ -150,7 +153,7 @@ pub fn load<'a>(
                     package: member.package.name.to_string(),
                 });
             },
-            Vocabulary::Declared(_) | Vocabulary::Any => {},
+            Vocabulary::Declared(_) => {},
         }
         packages.insert(
             path,

@@ -2,6 +2,8 @@
 
 ## Fast feedback for Rust projects
 
+- [x] Check reached feature values, bare flags, declaration extensions and scoped levels with `python3 scripts/check-cfg-features.py`. Keep unsupported declarations and build-script inputs visible.
+
 Track [epic A](https://github.com/foundlings/whippy/issues/25) with `qew plan status A`. Prioritize the time from an edit to useful, trustworthy diagnostics. Never compile the inspected project or execute its build scripts or procedural macros.
 
 Use Clippy as the per-rule diagnostic reference. Use only published nagz documentation and original black-box controls for its behavior and speed. Use rust-analyzer libraries in the worker to answer selected semantic questions. The [nagz release inventory](nagz-inventory.md) and [Clippy driver inventory](clippy-catalog.md) reveal gaps. Track full compatibility separately with `qew plan status B`. Epic A measures speed and diagnostic quality.

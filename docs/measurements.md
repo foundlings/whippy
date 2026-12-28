@@ -119,6 +119,8 @@ Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned
 
 ## Live compiler controls
 
+Run `python3 scripts/check-cfg-features.py` for seven policies with both drivers and five served scans. Declaring the disabled feature removes three of seven findings. `python3 scripts/check-replay.py` also checks the three missing-feature warnings in the itoa source replay and nine in the arrayvec replay against the fixed test manifests.
+
 Run `python3 scripts/compare-live.py` on [the original control](../corpus/control/main.rs). The reference commands use `rustc` and `clippy-driver` with `-Dwarnings`, the same edition and the same check-cfg setting. The scanner reads a locked copy of the source without building it. The counts compare primary lint IDs, file names, lines, columns and multiplicity. The tool records both reference sets and actual sites in `comparison.json`. They are independent comparisons on a single file.
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
