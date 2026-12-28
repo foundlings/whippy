@@ -63,6 +63,14 @@ pub mod wildcard_enum_match_arm;
 pub mod match_wildcard_for_single_variants;
 pub mod must_use_candidate;
 pub mod needless_pass_by_value;
+pub mod trait_impl;
+pub mod non_canonical_clone_impl;
+pub mod non_canonical_partial_ord_impl;
+pub mod derive_ord_xor_partial_ord;
+pub mod derived_hash_with_manual_eq;
+pub mod to_string_trait_impl;
+pub mod from_over_into;
+pub mod infallible_try_from;
 
 /// How a name is referred to, which decides where Clippy points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

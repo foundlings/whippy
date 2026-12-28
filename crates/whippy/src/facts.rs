@@ -22,6 +22,7 @@ pub struct File {
     pub template_casts: bool,
     pub template_fields: bool,
     pub derives: Vec<TextRange>,
+    pub trait_impls: Vec<whippy_resolved_rules::trait_impl::Site>,
     test_scopes: Vec<TextRange>,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
     /// Derive and attribute macros, which are never expanded.
@@ -161,6 +162,7 @@ impl Extract for File {
         let mut candidates = Vec::new();
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
+        let mut trait_impls = Vec::new();
         let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
         let mut test_scopes: Vec<TextRange> = Vec::new();
         let mut scopes = Vec::new();
@@ -524,6 +526,9 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::items_after_test_module::check(node));
                     candidates.extend(whippy_syntax_rules::manual_non_exhaustive::check(node));
                     candidates.extend(whippy_syntax_rules::partialeq_ne_impl::check(node));
+                    if let Some(implementation) = ast::Impl::cast(node.clone()) {
+                        crate::trait_impls::collect(&implementation, &mut trait_impls);
+                    }
                     candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
                     candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
                     if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
@@ -628,6 +633,7 @@ impl Extract for File {
             template_casts,
             template_fields,
             derives,
+            trait_impls,
             test_scopes,
             invocations,
             opaque,

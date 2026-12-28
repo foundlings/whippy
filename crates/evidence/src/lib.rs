@@ -60,6 +60,8 @@ pub struct Unit {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Resolve a directly written trait implementation in its own generic environment.
+    TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
     Type,
     /// The type of an expression after autoref, autoderef and coercions.
@@ -151,6 +153,20 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+}
+
+/// Semantic conditions on a written trait implementation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum ImplementationCheck {
+    CloneOnCopy,
+    PartialOrdOnOrd,
+    DerivedOrd,
+    ManualOrd,
+    DerivedHash,
+    DirectToString,
+    DirectInto,
+    InfallibleTryFrom,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

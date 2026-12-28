@@ -110,6 +110,7 @@ pub fn answer(
         Want::BoxDefault => crate::boxed_defaults::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
+        Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
         Want::ForwardingClosure => {
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Conservative)

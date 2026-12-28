@@ -17,6 +17,48 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "clippy::non_canonical_clone_impl",
+        status: Status::Partial {
+            gap: "Written Clone methods on types proven Copy in their impl environment. Generated methods and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::non_canonical_partial_ord_impl",
+        status: Status::Partial {
+            gap: "Written same-type PartialOrd implementations on types proven Ord, with resolved standard comparison calls. Generated methods and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::derive_ord_xor_partial_ord",
+        status: Status::Partial {
+            gap: "Written same-type PartialOrd or Ord implementations paired with a resolved built-in derive in the same file. Conditional derives, const and lifetime parameters, multi-file pairs and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::derived_hash_with_manual_eq",
+        status: Status::Partial {
+            gap: "Written same-type PartialEq implementations paired with a resolved built-in Hash derive in the same file. Conditional derives, const and lifetime parameters, multi-file pairs and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::to_string_trait_impl",
+        status: Status::Partial {
+            gap: "Written implementations of the resolved standard ToString trait. Generated implementations and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::from_over_into",
+        status: Status::Partial {
+            gap: "Written Into implementations with a resolved non-opaque target and no blanket From on the source. Supports written local MSRV overrides. Package MSRV, generated implementations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::infallible_try_from",
+        status: Status::Partial {
+            gap: "Written TryFrom implementations with a resolved never type or an empty error enum that can be exhaustively matched. Other uninhabited types, generated impls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

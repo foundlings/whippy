@@ -187,6 +187,7 @@ pub(crate) fn append<'a>(
             }
         }
         let mut semantic = resolved_candidates(root, item, observations);
+        semantic.extend(crate::trait_impls::findings(root, item, observations));
         let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
             item.raw_hashes(hashes)
         };

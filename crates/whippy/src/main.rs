@@ -11,6 +11,7 @@ mod lint_flags;
 mod policy;
 mod source_policy;
 mod source_questions;
+mod trait_impls;
 mod source_emission;
 mod held_types;
 

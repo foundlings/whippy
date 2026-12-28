@@ -39,6 +39,7 @@ mod trace;
 mod types;
 mod template;
 mod template_cast;
+mod trait_impls;
 mod unsigned;
 mod inference;
 mod nullary_consumer;
