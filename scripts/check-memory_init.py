@@ -84,7 +84,10 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
     guard_source = r'''#![allow(dead_code)]
-#![warn(clippy::replace_box)]
+#![warn(clippy::replace_box, clippy::manual_take)]
+fn unrelated(mut active: bool) -> bool {
+    if active { true } else { active = false; false }
+}
 fn writes(mut values: Box<u8>, mut text: Box<str>) {
     *values = Default::default();
     *values = u8::default();
@@ -92,7 +95,7 @@ fn writes(mut values: Box<u8>, mut text: Box<str>) {
 }
 fn main() {}
 '''
-    guard_names = ['clippy::replace_box']
+    guard_names = ['clippy::replace_box', 'clippy::manual_take']
     guard_driver = driver(folder, guard_source, guard_names)
     check(root, guard_source, guard_names, guard_driver)
     companions = Counter()
