@@ -1,6 +1,9 @@
 """Compare direct forwarding closure locations and severity with live Clippy."""
 from collections import Counter
 from pathlib import Path
+import json
+import subprocess
+import tempfile
 
 from live import reference_levels, scan
 from oracle import Site
@@ -103,3 +106,33 @@ if observed != driver:
 if {"kind": "unchecked_expectation", "target": lint} in report["configuration_gaps"]:
     raise ValueError("expected vector closure was not recognized")
 print("empty vector closures", observed.total(), "matched, expectation fulfilled")
+
+fallbacks = Path("corpus/typed/forwarding_static.rs")
+driver = Counter((s.line, s.column, level) for s, level in reference_levels(fallbacks)
+                 if s.lint == lint)
+static = Counter([(7, 27, "warning"), (12, 27, "error")])
+# The driver also warns on a shorter receiver lifetime and a custom consumer.
+if driver != static + Counter([(15, 27, "warning"), (29, 19, "warning")]):
+    raise ValueError(driver)
+# Compile only this synthetic reference, independently of Whippy.
+with tempfile.TemporaryDirectory(dir="scratch") as directory:
+    for lines, errors in [({7, 12}, set()), ({8, 15, 18}, {(8, "E0597"), (15, "E0521"), (18, "E0597")})]:
+        source_lines = fallbacks.read_text().splitlines()
+        for line in lines:
+            source_lines[line - 1] = source_lines[line - 1].replace("|| text()", "text").replace("|| byte()", "byte")
+        rewritten = Path(directory) / "rewrite.rs"
+        rewritten.write_text("\n".join(source_lines))
+        run = subprocess.run(["rustc", "--edition=2024", "--error-format=json", "--emit=metadata",
+                              "--out-dir", directory, rewritten], stderr=subprocess.PIPE, check=False)
+        actual_errors = {(span["line_start"], message["code"]["code"])
+                         for raw in run.stderr.splitlines()
+                         if (message := json.loads(raw)).get("code") and message["level"] == "error"
+                         for span in message["spans"] if span["is_primary"]}
+        if run.returncode != int(bool(errors)) or actual_errors != errors:
+            raise ValueError((run.returncode, actual_errors, errors))
+_, report, _ = scan(fallbacks, deny_warnings=False)
+observed = Counter((d["line"], d["column"], d["severity"])
+                   for d in report["diagnostics"] if d["code"] == lint)
+if observed != static:
+    raise ValueError({"missed": static - observed, "extra": observed - static})
+print("static fallback closures", observed.total(), "matched, shorter and custom excluded")
