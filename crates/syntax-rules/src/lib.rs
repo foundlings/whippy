@@ -7,8 +7,17 @@ pub mod redundant_field_names;
 pub mod redundant_semicolons;
 pub mod while_true;
 pub mod too_many_arguments;
+pub mod suspicious_assignment_formatting;
+pub mod suspicious_unary_op_formatting;
+pub mod suspicious_else_formatting;
+pub mod possible_missing_else;
+pub mod possible_missing_comma;
+pub mod empty_line_after_outer_attr;
+pub mod empty_line_after_doc_comments;
+pub mod attachment_gap;
+pub mod operator_spacing;
 
-use ra_ap_syntax::{AstNode, NodeOrToken, ast, SyntaxNode, TextRange};
+use ra_ap_syntax::{AstNode, NodeOrToken, ast, SyntaxNode, TextRange, TextSize};
 
 fn item_span(node: &SyntaxNode) -> Option<TextRange> {
     let start = node
@@ -40,4 +49,8 @@ fn spelling(node: &SyntaxNode, expected: &[&str]) -> bool {
         .iter()
         .all(|part| tokens.next().is_some_and(|token| token.text() == *part))
         && tokens.next().is_none()
+}
+
+fn source_between(source: &str, start: TextSize, end: TextSize) -> Option<&str> {
+    source.get(usize::from(start)..usize::from(end))
 }

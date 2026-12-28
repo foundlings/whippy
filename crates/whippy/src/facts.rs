@@ -187,6 +187,29 @@ impl Extract for File {
                     candidates.extend(unsafe_code::check(node));
                     candidates.extend(whippy_syntax_rules::while_true::check(node));
                     whippy_syntax_rules::redundant_semicolons::check(node, &mut candidates);
+                    if let Some(site) =
+                        whippy_syntax_rules::operator_spacing::AdjacentOperators::lower(node)
+                    {
+                        candidates.extend(
+                            whippy_syntax_rules::suspicious_assignment_formatting::check(&site),
+                        );
+                        candidates.extend(
+                            whippy_syntax_rules::suspicious_unary_op_formatting::check(&site),
+                        );
+                    }
+                    candidates.extend(whippy_syntax_rules::suspicious_else_formatting::check(
+                        node, parsed.text,
+                    ));
+                    whippy_syntax_rules::possible_missing_else::check(
+                        node, parsed.text, &mut candidates,
+                    );
+                    whippy_syntax_rules::possible_missing_comma::check(
+                        node, parsed.text, &mut candidates,
+                    );
+                    if let Some(gap) = whippy_syntax_rules::attachment_gap::Gap::lower(node) {
+                        candidates.extend(whippy_syntax_rules::empty_line_after_outer_attr::check(&gap));
+                        candidates.extend(whippy_syntax_rules::empty_line_after_doc_comments::check(&gap));
+                    }
                     candidates.extend(as_conversions::check(node));
                     if let Some(elision) = whippy_syntax_rules::needless_lifetimes::check(node) {
                         use whippy_syntax_rules::needless_lifetimes::Elision;

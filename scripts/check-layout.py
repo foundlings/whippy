@@ -19,10 +19,10 @@ SITES = {
 NAMES = {f"clippy::{name}" for name in SITES}
 
 
-def expected(level):
+def expected(*, override=False):
     return Counter(
         Finding(f"clippy::{name}", SOURCE.name, line, column,
-                level or ("error" if name == "possible_missing_comma" else "warning"))
+                "error" if (name == "possible_missing_comma") != override else "warning")
         for name, sites in SITES.items() for line, column in sites
     )
 
@@ -33,13 +33,17 @@ def verify(directory):
     override = ", ".join(sorted(NAMES))
     allowed = original.replace("#![allow(dead_code, unused_assignments)]",
                                f"#![allow(dead_code, unused_assignments, {override})]")
-    escalated = original.replace("#![allow(dead_code, unused_assignments)]",
-                                 f"#![allow(dead_code, unused_assignments)] #![deny({override})]")
+    comma = "clippy::possible_missing_comma"
+    suspicious = ", ".join(sorted(NAMES - {comma}))
+    overridden = original.replace(
+        "#![allow(dead_code, unused_assignments)]",
+        f"#![allow(dead_code, unused_assignments)] #![deny({suspicious})] #![warn({comma})]",
+    )
     changed = original.replace("<=- 8", "<= -8").replace("number =- 7", "number = -7")
-    changed_expected = Counter({site: count for site, count in expected(None).items()
+    changed_expected = Counter({site: count for site, count in expected().items()
                                 if site.line not in (29, 31)})
-    variants = [(original, expected(None)), (allowed, Counter()),
-                (escalated, expected("error")), (changed, changed_expected)]
+    variants = [(original, expected()), (allowed, Counter()),
+                (overridden, expected(override=True)), (changed, changed_expected)]
     observations = []
     for source, sites in variants:
         reference = driver(directory, source, NAMES)

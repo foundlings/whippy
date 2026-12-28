@@ -143,6 +143,48 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_assignment_formatting",
+        status: Status::Partial {
+            gap: "Direct assignments with negation, dereference or logical negation. Expanded assignments and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_unary_op_formatting",
+        status: Status::Partial {
+            gap: "Adjacent operators in written binary expressions with negation, dereference or logical negation. Expanded expressions and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_else_formatting",
+        status: Status::Partial {
+            gap: "Written else branches separated by whitespace, including the conventional Allman layout exception. Generated branches and comments within the branch separator are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::possible_missing_else",
+        status: Status::Partial {
+            gap: "Adjacent direct if statements and plain or unsafe blocks separated only by same-line whitespace. Expanded expressions and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::possible_missing_comma",
+        status: Status::Partial {
+            gap: "Direct array list elements split across lines by subtraction or multiplication at the element indentation or less. Expanded arrays and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::empty_line_after_outer_attr",
+        status: Status::Partial {
+            gap: "Written item attributes separated from their item by blank lines outside comments. Conditional attribute expansion and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::empty_line_after_doc_comments",
+        status: Status::Partial {
+            gap: "Outer line and block doc comments on written items with blank lines outside comments. Generated comments and edits are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::collapsible_if",
         status: Status::Partial {
             gap: "Source only; macro arguments and definitions are not checked",
