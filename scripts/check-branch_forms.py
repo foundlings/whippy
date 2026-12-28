@@ -1,7 +1,8 @@
 """Compare branch and block checks with the pinned Clippy driver."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import check, edits, locations, package, require
+from nagz_differential import Finding
 
 NAMES = {f"clippy::{name}" for name in (
     "blocks_in_conditions", "redundant_guards", "needless_ifs", "needless_bool_assign",
@@ -29,15 +30,39 @@ fn work() {}
 fn main() {}
 '''
 
+
+def driver_2021(directory, text, names):
+    source = directory / "main.rs"
+    source.write_text(text)
+    process = subprocess.run(
+        ["clippy-driver", "--edition=2021", "--emit=metadata", "--error-format=json",
+         "--out-dir", directory, source], capture_output=True, cwd=directory,
+        env=dict(os.environ, CLIPPY_CONF_DIR=str(directory)))
+    findings = Counter()
+    for message in map(json.loads, process.stderr.splitlines()):
+        code = message["code"]
+        if code and code["code"] in names:
+            primary, = [span for span in message["spans"] if span["is_primary"]]
+            site = Finding(code["code"], "main.rs", primary["line_start"],
+                           primary["column_start"], message["level"])
+            findings[(site, message["message"])] += 1
+        elif message["level"] == "error" and not message["message"].startswith("aborting due to "):
+            raise ValueError(message)
+    if process.returncode != int(any(site.level == "error" for site, _ in findings)):
+        raise ValueError(("driver status", process.returncode))
+    return findings
+
 with TemporaryDirectory(dir="scratch") as temporary:
     folder = Path(temporary).resolve()
     root = package(folder)
+    manifest = root / "Cargo.toml"
+    manifest.write_text(manifest.read_text().replace("edition=\"2024\"", "edition=\"2021\""))
     for clippy in (False, True):
-        expected = driver(folder, SOURCE, NAMES)
+        expected = driver_2021(folder, SOURCE, NAMES)
         observed = {site.lint for site in locations(expected)}
         require("pinned driver has every requested positive", NAMES, observed)
         original = check(root, SOURCE, NAMES, expected, clippy=clippy)
-        clean_expected = driver(folder, CLEAN, NAMES)
+        clean_expected = driver_2021(folder, CLEAN, NAMES)
         require("plausible clean negatives", {}, locations(clean_expected))
         clean = check(root, CLEAN, NAMES, clean_expected, clippy=clippy)
         edits(root, (SOURCE, original), (CLEAN, clean), clippy=clippy)
