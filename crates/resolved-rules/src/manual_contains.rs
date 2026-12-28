@@ -17,7 +17,7 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         return None;
     }
     let closure = ast::ClosureExpr::cast(method.argument()?.syntax().clone())?;
-    let parameter = closure
+    let pattern = closure
         .param_list()?
         .params()
         .next()?
@@ -25,6 +25,8 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .syntax()
         .text()
         .to_string();
+    let by_reference = pattern.starts_with('&');
+    let parameter = pattern.strip_prefix('&').unwrap_or(&pattern).trim();
     let body = closure.body()?;
     let binary = ast::BinExpr::cast(body.syntax().clone())?;
     if binary.op_token()?.text() != "==" {
@@ -34,7 +36,13 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let right = binary.rhs()?.syntax().text().to_string();
     let left = left.trim().trim_start_matches('*').trim();
     let right = right.trim().trim_start_matches('*').trim();
-    ((left == parameter && right != parameter) || (right == parameter && left != parameter))
+    let left_uses = left.split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
+        .any(|part| part == parameter);
+    let right_uses = right.split(|character: char| !character.is_ascii_alphanumeric() && character != '_')
+        .any(|part| part == parameter);
+    let left_is_item = left == parameter && (by_reference || binary.lhs()?.syntax().text().starts_with('*'));
+    let right_is_item = right == parameter && (by_reference || binary.rhs()?.syntax().text().starts_with('*'));
+    ((left_is_item && !right_uses) || (right_is_item && !left_uses))
         .then_some(Candidate {
             lint: &LINT,
             range: call.syntax().text_range(),

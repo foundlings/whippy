@@ -1,3 +1,4 @@
+use crate::extraction::ungroup;
 use crate::iterator_map_site::Method;
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
@@ -16,7 +17,7 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     let filter_method = Method::named(&filter, "filter")?;
     let filter_closure = ast::ClosureExpr::cast(filter_method.argument()?.syntax().clone())?;
     let map_closure = ast::ClosureExpr::cast(map_method.argument()?.syntax().clone())?;
-    let filter_name = filter_closure
+    let filter_pattern = filter_closure
         .param_list()?
         .params()
         .next()?
@@ -24,7 +25,7 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .syntax()
         .text()
         .to_string();
-    let map_name = map_closure
+    let map_pattern = map_closure
         .param_list()?
         .params()
         .next()?
@@ -32,17 +33,44 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .syntax()
         .text()
         .to_string();
-    let predicate = filter_closure.body()?.syntax().text().to_string();
-    let output = map_closure.body()?.syntax().text().to_string();
-    let (filter_call, filter_input) = call_before(&predicate, ".is_some()")?;
-    let (map_call, map_input) = call_before(&output, ".unwrap()")?;
-    let filter_input = filter_input.trim_start_matches('*');
-    let map_input = map_input.trim_start_matches('*');
-    (filter_call == map_call && filter_input == filter_name && map_input == map_name).then_some(
+    let filter_test = ast::MethodCallExpr::cast(ungroup(filter_closure.body()?)?)?;
+    if !["is_some", "is_ok"].iter().any(|name| {
+        filter_test.name_ref().is_some_and(|method| method.text() == *name)
+    }) {
+        return None;
+    }
+    let map_result = ast::MethodCallExpr::cast(ungroup(map_closure.body()?)?)?;
+    if !["unwrap", "expect", "unwrap_or"].iter().any(|name| {
+        map_result.name_ref().is_some_and(|method| method.text() == *name)
+    }) {
+        return None;
+    }
+    let filter_value = filter_test.receiver()?.syntax().text().to_string();
+    let map_value = map_result.receiver()?.syntax().text().to_string();
+    let filter_name = filter_pattern.strip_prefix('&').unwrap_or(&filter_pattern).trim();
+    let map_name = map_pattern.strip_prefix('&').unwrap_or(&map_pattern).trim();
+    if !filter_pattern.starts_with('&')
+        && !filter_value.contains(&format!("*{filter_name}"))
+    {
+        return None;
+    }
+    let filter_argument = if filter_pattern.starts_with('&') {
+        filter_name.to_string()
+    } else {
+        format!("*{filter_name}")
+    };
+    let filter_key = normalize_binding(&filter_value, filter_name, &filter_argument);
+    let map_argument = if map_pattern.starts_with('&') {
+        map_name.to_string()
+    } else {
+        format!("*{map_name}")
+    };
+    let map_key = normalize_binding(&map_value, map_name, &map_argument);
+    (filter_key == map_key).then_some(
         Candidate {
             lint: &LINT,
             range: TextRange::new(
-                filter.syntax().text_range().start(),
+                filter_method.range().start(),
                 map.syntax().text_range().end(),
             ),
             message: "this `.filter().map()` can be written more simply with `.filter_map()`",
@@ -50,10 +78,38 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     )
 }
 
-fn call_before<'a>(source: &'a str, suffix: &str) -> Option<(&'a str, &'a str)> {
-    let call = source.strip_suffix(suffix)?;
-    let (name, input) = call.split_once('(')?;
-    Some((name.trim(), input.strip_suffix(')')?.trim()))
+fn normalize_binding(source: &str, name: &str, required: &str) -> String {
+    let requires_deref = required.starts_with('*');
+    let chars: Vec<char> = source.chars().collect();
+    let mut normalized = String::with_capacity(source.len());
+    let mut cursor = 0;
+    while cursor < chars.len() {
+        let star_start = cursor;
+        while cursor < chars.len() && chars[cursor] == '*' {
+            cursor += 1;
+        }
+        let stars = cursor - star_start;
+        let token_start = cursor;
+        if cursor < chars.len() && (chars[cursor].is_ascii_alphabetic() || chars[cursor] == '_') {
+            cursor += 1;
+            while cursor < chars.len() && (chars[cursor].is_ascii_alphanumeric() || chars[cursor] == '_') {
+                cursor += 1;
+            }
+            let token: String = chars[token_start..cursor].iter().collect();
+            if token == name && (requires_deref == (stars > 0)) {
+                normalized.push('$');
+            } else {
+                normalized.extend(chars[star_start..cursor].iter());
+            }
+        } else {
+            normalized.extend(chars[star_start..cursor].iter());
+            if cursor == star_start {
+                normalized.push(chars[cursor]);
+                cursor += 1;
+            }
+        }
+    }
+    normalized
 }
 
 #[cfg(test)]

@@ -29,11 +29,53 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .next()
         .or_else(|| text.split(".iter()").next())?
         .trim();
+    let filter = expression.syntax().descendants().filter_map(ast::MethodCallExpr::cast)
+        .find(|call| call.name_ref().is_some_and(|name| name.text() == "filter"))?;
+    let closure = filter.arg_list()?.args().next()?;
+    let ast::Expr::ClosureExpr(closure) = closure else {
+        return None;
+    };
+    let parameter = closure.param_list()?.params().next()?.pat()?.syntax().text().to_string();
+    let predicate = closure.body()?.syntax().text().to_string();
+    if parameter.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+        && (predicate.contains(".0") || predicate.contains(".1"))
+    {
+        return None;
+    }
+    if retained_method_is_unavailable(&expression) {
+        return None;
+    }
     (left == source).then_some(Candidate {
         lint: &LINT,
         range: assignment.syntax().text_range(),
         message: "this expression can be written more simply using `.retain()`",
     })
+}
+
+fn retained_method_is_unavailable(expression: &ast::Expr) -> bool {
+    let Some(function) = expression.syntax().ancestors().find_map(ast::Fn::cast) else {
+        return false;
+    };
+    let source = function.syntax().text().to_string();
+    let minimum = if source.contains("BinaryHeap") {
+        (1, 70)
+    } else if source.contains("BTreeMap") || source.contains("BTreeSet") {
+        (1, 53)
+    } else {
+        (1, 0)
+    };
+    let Some(attribute) = source.find("clippy::msrv") else {
+        return false;
+    };
+    let Some(value) = source[attribute..].split('"').nth(1) else {
+        return true;
+    };
+    let mut parts = value.split('.').filter_map(|part| part.parse::<u32>().ok());
+    let below = match (parts.next(), parts.next()) {
+        (Some(major), Some(minor)) => (major, minor) < minimum,
+        _ => true,
+    };
+    below
 }
 
 #[cfg(test)]

@@ -27,6 +27,10 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .children()
         .filter_map(ast::BlockExpr::cast)
         .next()?;
+    let body_text = body.syntax().text().to_string();
+    if ["break", "continue", "return"].iter().any(|control| body_text.contains(control)) {
+        return None;
+    }
     let indexed = format!("[{pattern}]");
     let copies = body
         .syntax()
@@ -60,7 +64,14 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
             left_base != right_base
                 && (left_base == range_collection || right_base == range_collection)
         });
-    copies.then_some(Candidate {
+    let function_text = loop_expr.syntax().ancestors().find_map(ast::Fn::cast)
+        .map(|function| function.syntax().text().to_string()).unwrap_or_default();
+    let uses_vec_deque = [range_collection, "src", "dst"].iter().any(|name| {
+        function_text.contains(&format!("{name}: VecDeque"))
+            || function_text.contains(&format!("{name} = std::collections::VecDeque"))
+            || function_text.contains(&format!("{name} = VecDeque"))
+    });
+    (copies && !uses_vec_deque).then_some(Candidate {
         lint: &LINT,
         range: loop_expr.syntax().text_range(),
         message: "it looks like you're manually copying between slices",

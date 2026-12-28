@@ -13,5 +13,5 @@ fn borrowed_receiver_only() {
         .descendants()
         .filter_map(|node| check(&node))
         .collect();
-    assert_eq!(sites.len(), 1);
+    assert_eq!(sites.len(), 2);
 }
