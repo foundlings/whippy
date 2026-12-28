@@ -15,7 +15,7 @@ fn lowers(expression: &str) -> bool {
                 ))
         })
         .and_then(|binary| Some((binary.lhs()?, binary.rhs()?, binary.syntax().text_range())))
-        .is_some_and(|(left, right, range)| Site::lower(left, right, range).is_some())
+        .is_some_and(|(left, right, range)| Site::lower(left, right, range, true).is_some())
 }
 
 #[test]

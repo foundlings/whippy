@@ -6,9 +6,9 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
 
-use crate::operator_site::{location, same_place};
+use crate::operator_site::same_place;
 use crate::operator_value::{literal_integer, strip};
-use crate::saturating_guard::{comparison, only_expr, peel_tails};
+use crate::saturating_guard::{Body, comparison, only_expr};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::inverted_saturating_sub",
@@ -29,32 +29,34 @@ impl Site {
         if !matches!(ordering, Ordering::Greater | Ordering::Less) {
             return None;
         }
-        let (then_expr, _) = only_expr(&branch.then_branch()?)?;
-        let ast::ElseBranch::Block(other_block) = branch.else_branch()? else {
-            return None;
-        };
-        let other = peel_tails(Expr::BlockExpr(other_block))?;
-        if !literal_integer(other.clone()).is_some_and(|(value, _)| value == 0) {
-            return None;
-        }
-        let Expr::BinExpr(subtract) = strip(then_expr)? else {
-            return None;
-        };
+        let (then_expr, then_body) = only_expr(&branch.then_branch()?)?;
+        let ast::ElseBranch::Block(other_block) = branch.else_branch()? else { return None };
+        let (other, other_body) = only_expr(&other_block)?;
+        if then_body != Body::Tail || other_body != Body::Tail { return None; }
+        let (subtract_expr, reversed) = if literal_integer(other.clone()).is_some_and(|(value, _)| value == 0) {
+            (strip(then_expr)?, true)
+        } else if literal_integer(then_expr.clone()).is_some_and(|(value, _)| value == 0) {
+            (strip(other)?, false)
+        } else { return None };
+        let Expr::BinExpr(subtract) = subtract_expr else { return None };
         if subtract.op_kind()? != BinaryOp::ArithOp(ArithOp::Sub) {
             return None;
         }
         let sub_left = strip(subtract.lhs()?)?;
         let sub_right = strip(subtract.rhs()?)?;
         let (expected_left, expected_right) = if ordering == Ordering::Greater {
-            (&right, &left)
+            if reversed { (&right, &left) } else { (&left, &right) }
         } else {
-            (&left, &right)
+            if reversed { (&left, &right) } else { (&right, &left) }
         };
         if !same_place(&sub_left, expected_left) || !same_place(&sub_right, expected_right) {
             return None;
         }
         Some(Self {
-            range: location(branch.condition()?.syntax()),
+            range: match branch.condition()? {
+                Expr::BinExpr(condition) => condition.op_token()?.text_range(),
+                _ => return None,
+            },
             operands: vec![
                 left.syntax().text_range(),
                 right.syntax().text_range(),

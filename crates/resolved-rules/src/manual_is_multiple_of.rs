@@ -17,27 +17,25 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    remainder: TextRange,
     value: TextRange,
     divisor: TextRange,
 }
 
 impl Site {
     pub fn lower(binary: &ast::BinExpr) -> Option<Self> {
-        let CmpOp::Eq { .. } = (match binary.op_kind()? {
+        let op = match binary.op_kind()? {
             BinaryOp::CmpOp(op) => op,
             _ => return None,
-        }) else {
-            return None;
         };
         let left = strip(binary.lhs()?)?;
         let right = strip(binary.rhs()?)?;
-        let (remainder, _zero) = if literal_integer(right.clone()).is_some_and(|(n, _)| n == 0) {
-            (left, right)
-        } else if literal_integer(left.clone()).is_some_and(|(n, _)| n == 0) {
-            (right, left)
-        } else {
-            return None;
+        let zero = |expr: &Expr| literal_integer(expr.clone()).is_some_and(|(n, _)| n == 0);
+        let remainder = match op {
+            CmpOp::Eq { .. } if zero(&right) => left,
+            CmpOp::Eq { .. } if zero(&left) => right,
+            CmpOp::Ord { ordering: ast::Ordering::Greater, strict: true } if zero(&right) => left,
+            CmpOp::Ord { ordering: ast::Ordering::Less, strict: true } if zero(&left) => right,
+            _ => return None,
         };
         let Expr::BinExpr(rem) = remainder.clone() else {
             return None;
@@ -47,19 +45,18 @@ impl Site {
         }
         let value = strip(rem.lhs()?)?;
         let divisor = strip(rem.rhs()?)?;
-        if literal_integer(divisor.clone()).is_none_or(|(n, _)| n == 0) {
+        if literal_integer(divisor.clone()).is_some_and(|(n, _)| n == 0) {
             return None;
         }
         Some(Self {
             range: location(binary.syntax()),
-            remainder: remainder.syntax().text_range(),
             value: value.syntax().text_range(),
             divisor: divisor.syntax().text_range(),
         })
     }
 
     pub fn asks(&self) -> Vec<Ask> {
-        [self.remainder, self.value, self.divisor]
+        [self.value, self.divisor]
             .into_iter()
             .map(|range| crate::ask(range, Want::Type))
             .collect()
@@ -70,8 +67,8 @@ impl Site {
             Type::Integer(name) => Some(name),
             _ => None,
         };
-        let ty = integer(self.remainder)?;
-        if !ty.starts_with('u') || integer(self.value)? != ty || integer(self.divisor)? != ty {
+        let ty = integer(self.value)?;
+        if !ty.starts_with('u') || integer(self.divisor)? != ty {
             return None;
         }
         Some(Candidate {

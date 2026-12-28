@@ -14,6 +14,10 @@ fn lowers(expression: &str) -> bool {
 #[test]
 fn matches_remainder_compared_with_zero() {
     assert!(lowers("x % 4 == 0"));
+    assert!(lowers("x % 4 != 0"));
+    assert!(lowers("x % 4 > 0"));
+    assert!(lowers("0 < x % 4"));
+    assert!(!lowers("0 > x % 4"));
     assert!(!lowers("x % 4 == 1"));
     assert!(!lowers("x % 0 == 0"));
 }

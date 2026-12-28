@@ -18,5 +18,5 @@ fn matches_one_less_than_the_divisor() {
     assert!(lowers("(7 + x) / 8"));
     assert!(lowers("(x + 8 - 1) / 8"));
     assert!(!lowers("(x + (7 - 1)) / 8"));
-    assert!(!lowers("(x + 7) / 8"));
+    assert!(!lowers("(x + 6) / 8"));
 }

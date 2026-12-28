@@ -7,6 +7,7 @@ use whippy_evidence::{Answer, Ask, Constant, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
 
 use crate::operator_site::location;
+use crate::operator_value::literal_integer;
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::manual_saturating_arithmetic",
@@ -52,6 +53,11 @@ impl Site {
         }
         let amount = operation.arg_list()?.args().next()?;
         let spelling = fallback.syntax().text().to_string();
+        if matches!(method.as_str(), "checked_add" | "checked_mul")
+            && literal_integer(fallback.clone()).is_some_and(|(value, _)| value == 0)
+        {
+            return None;
+        }
         Some(Self {
             range: location(node),
             value: operation.receiver()?.syntax().text_range(),

@@ -33,7 +33,7 @@ impl Site {
             Ordering::Less => (&right, &left),
         };
         let (then_expr, _) = only_expr(&branch.then_branch()?)?;
-        if !same_place(&strip(then_expr)?, max) {
+        if !same_written_value(&strip(then_expr)?, max) {
             return None;
         }
         let ElseBranch::IfExpr(inner) = branch.else_branch()? else {
@@ -58,7 +58,7 @@ impl Site {
             return None;
         }
         let (min_expr, _) = only_expr(&inner.then_branch()?)?;
-        if !same_place(&strip(min_expr)?, min) {
+        if !same_written_value(&strip(min_expr)?, min) {
             return None;
         }
         let ElseBranch::Block(inner_else) = inner.else_branch()? else {
@@ -93,6 +93,10 @@ impl Site {
             message: "using a clamp pattern instead of the clamp function",
         })
     }
+}
+
+fn same_written_value(left: &Expr, right: &Expr) -> bool {
+    same_place(left, right) || left.syntax().text() == right.syntax().text()
 }
 
 #[cfg(test)]

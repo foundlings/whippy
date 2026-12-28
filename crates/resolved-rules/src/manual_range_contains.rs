@@ -1,4 +1,4 @@
-use ra_ap_syntax::{TextRange, ast::Expr};
+use ra_ap_syntax::{TextRange, ast::{Expr, Ordering}};
 use whippy_candidate::Candidate;
 use whippy_evidence::Facts;
 use whippy_levels::{Level, Lint};
@@ -14,13 +14,15 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     comparison: Conjunction,
+    conjunction: bool,
 }
 
 impl Site {
-    pub fn lower(left: Expr, right: Expr, range: TextRange) -> Option<Self> {
+    pub fn lower(left: Expr, right: Expr, range: TextRange, conjunction: bool) -> Option<Self> {
         Some(Self {
             range,
             comparison: Conjunction::lower(left, right, range)?,
+            conjunction,
         })
     }
 
@@ -33,11 +35,19 @@ impl Site {
         if proof.lhs == proof.rhs {
             return None;
         }
-        let ordered = match proof.lhs {
-            ra_ap_syntax::ast::Ordering::Greater => {
-                proof.constants.is_lt() || proof.constants.is_eq()
-            },
-            ra_ap_syntax::ast::Ordering::Less => proof.constants.is_gt() || proof.constants.is_eq(),
+        let lower_strict = if self.conjunction {
+            if proof.lhs == Ordering::Greater { proof.left_strict } else { proof.right_strict }
+        } else if proof.lhs == Ordering::Less {
+            proof.left_strict
+        } else {
+            proof.right_strict
+        };
+        if self.conjunction == lower_strict { return None; }
+        let ordered = match (self.conjunction, proof.lhs) {
+            (true, Ordering::Greater) => proof.constants.is_lt() || proof.constants.is_eq(),
+            (true, Ordering::Less) => proof.constants.is_gt() || proof.constants.is_eq(),
+            (false, Ordering::Greater) => proof.constants.is_gt(),
+            (false, Ordering::Less) => proof.constants.is_lt(),
         };
         ordered.then_some(Candidate {
             lint: &LINT,

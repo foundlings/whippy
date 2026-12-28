@@ -57,6 +57,9 @@ impl Site {
         {
             return None;
         }
+        if !has_declared_integer(&inner_value) {
+            return None;
+        }
         Some(Self {
             range: location(binary.syntax()),
             value: inner_value.syntax().text_range(),
@@ -83,6 +86,16 @@ impl Site {
             message: "manual `rem_euclid` implementation",
         })
     }
+}
+
+fn has_declared_integer(expr: &Expr) -> bool {
+    let node = expr.syntax();
+    if let Some(local) = node.ancestors().find_map(ast::LetStmt::cast) {
+        return local.ty().is_some_and(|ty| !matches!(ty, ast::Type::InferType(_)));
+    }
+    node.ancestors()
+        .find_map(ast::Param::cast)
+        .is_some_and(|parameter| parameter.ty().is_some())
 }
 
 #[cfg(test)]

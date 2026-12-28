@@ -6,6 +6,8 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Constant, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
 
+use crate::operator_value::literal_integer;
+
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::min_max",
     groups: &["clippy::all", "clippy::default", "clippy::correctness"],
@@ -43,6 +45,17 @@ impl Site {
         }
         let outer_value = argument(call)?;
         let inner_value = argument(&inner)?;
+        if let (Some((outer, _)), Some((inside, _))) = (
+            literal_integer(outer_value.clone()),
+            literal_integer(inner_value.clone()),
+        ) {
+            let constant_result = match outer_method.as_str() {
+                "min" => outer <= inside,
+                "max" => outer >= inside,
+                _ => false,
+            };
+            if !constant_result { return None; }
+        }
         Some(Self {
             range: crate::operator_site::location(node),
             outer: call.syntax().text_range(),

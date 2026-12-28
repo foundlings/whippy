@@ -88,11 +88,15 @@ impl Site {
                         .map(Self::Ordered),
                     );
                     questions.extend(
-                        crate::manual_range_contains::Site::lower(lhs, rhs, range)
+                        crate::manual_range_contains::Site::lower(lhs, rhs, range, true)
                             .map(Self::ManualRangeContains),
                     );
                 },
-                BinaryOp::CmpOp(CmpOp::Eq { .. }) => questions.extend(
+                BinaryOp::LogicOp(LogicOp::Or) => questions.extend(
+                    crate::manual_range_contains::Site::lower(lhs, rhs, range, false)
+                        .map(Self::ManualRangeContains),
+                ),
+                BinaryOp::CmpOp(CmpOp::Eq { .. } | CmpOp::Ord { .. }) => questions.extend(
                     crate::manual_is_multiple_of::Site::lower(&bin).map(Self::ManualIsMultipleOf),
                 ),
                 BinaryOp::LogicOp(LogicOp::Or) | BinaryOp::Assignment { .. } => {},

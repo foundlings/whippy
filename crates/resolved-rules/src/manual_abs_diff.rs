@@ -19,6 +19,7 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     operands: Vec<TextRange>,
+    cast_type: Option<String>,
 }
 
 impl Site {
@@ -43,11 +44,13 @@ impl Site {
             || !same_place(&high_expr.1, low)
             || !same_place(&low_expr.0, low)
             || !same_place(&low_expr.1, high)
+            || high_expr.2 != low_expr.2
         {
             return None;
         }
         Some(Self {
             range: location(branch.syntax()),
+            cast_type: high_expr.2,
             operands: vec![
                 high.syntax().text_range(),
                 low.syntax().text_range(),
@@ -75,6 +78,12 @@ impl Site {
         {
             return None;
         }
+        let Type::Integer(name) = first else { return None };
+        match (name.strip_prefix('i'), name.strip_prefix('u'), &self.cast_type) {
+            (Some(width), None, Some(target)) if target == &format!("u{width}") => {},
+            (None, Some(_), None) => {},
+            _ => return None,
+        }
         Some(Candidate {
             lint: &LINT,
             range: self.range,
@@ -83,14 +92,21 @@ impl Site {
     }
 }
 
-fn subtraction(expr: Expr) -> Option<(Expr, Expr)> {
-    let Expr::BinExpr(binary) = strip(expr)? else {
+fn subtraction(expr: Expr) -> Option<(Expr, Expr, Option<String>)> {
+    let expr = strip(expr)?;
+    let (expr, cast) = if let Expr::CastExpr(cast) = expr {
+        let target = cast.ty()?.syntax().text().to_string();
+        (strip(cast.expr()?)?, Some(target))
+    } else {
+        (expr, None)
+    };
+    let Expr::BinExpr(binary) = expr else {
         return None;
     };
     if binary.op_kind()? != BinaryOp::ArithOp(ArithOp::Sub) {
         return None;
     }
-    Some((strip(binary.lhs()?)?, strip(binary.rhs()?)?))
+    Some((strip(binary.lhs()?)?, strip(binary.rhs()?)?, cast))
 }
 
 #[cfg(test)]
