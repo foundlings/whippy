@@ -24,8 +24,8 @@ fn positives(text: &str, digit: char) {
     if text.starts_with("prefix") { let _ = &text[6..]; }
     let _ = digit.to_digit(10).is_some();
     let _ = digit.is_digit(10);
-    let _ = text.as_bytes().len();
-    let _ = text.as_bytes().iter().nth(1);
+    let _ = text.bytes().count();
+    let _ = text.bytes().nth(1);
     let _ = text.chars().count();
     let _ = text.replace("x", "x");
     for (index, _) in text.char_indices() { let _ = &text[index..]; }
@@ -35,8 +35,8 @@ fn quiet(text: &str, digit: char, n: usize) {
     if text.starts_with("prefix") { let _ = &text[n..]; }
     let _ = digit.to_digit(16).is_none();
     let _ = digit.is_digit(16);
-    let _ = text.as_bytes().len().checked_add(1);
-    let _ = text.as_bytes().iter().nth(n);
+    let _ = text.bytes().count().checked_add(1);
+    let _ = text.bytes().nth(n);
     let _ = text.chars().next();
     let _ = text.replace("x", "y");
     for (index, _) in text.char_indices() { let _ = index; }
