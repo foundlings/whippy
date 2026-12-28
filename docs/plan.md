@@ -45,6 +45,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Check nested output lifetimes and callable bounds with `python3 scripts/check-nested-lifetimes.py`.
 - [x] Resolve the external disallowed method and type fixtures with a separate locked graph. Run `python3 scripts/ui_workspace.py fetch` then `python3 scripts/compare-ui.py`.
 - [x] Verify auxiliary dependencies and open enum catch-alls with `python3 scripts/check-lint.py wildcard_enum_match_arm` and `PYTHONPATH=scripts python3 -m unittest test_ui_workspace`.
+- [x] Check independent shared closure inputs and coercions with `python3 scripts/check-forwarding.py`.
 - [x] Verify immediately invoked forwarding closures with `python3 scripts/check-forwarding.py`.
 - [x] Compare evaluation counts for borrowed function and custom Deref wrappers with `python3 scripts/check-forwarding.py`.
 - [x] Check static Option fallback closures and compile replacement controls with `python3 scripts/check-forwarding.py`.

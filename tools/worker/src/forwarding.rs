@@ -1,6 +1,7 @@
 //! Function item and adjustment evidence for directly forwarding closures.
 use ra_ap_hir::{
-    Adt, Function, GenericDef, HirFileId, ModuleDef, PathResolution, Semantics, StructKind, Type,
+    Adt, AsAssocItem, Function, GenericDef, HirFileId, ModuleDef, PathResolution, Semantics,
+    StructKind, Type,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
@@ -82,6 +83,52 @@ fn unchanged(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reason> {
             .adjusted
             .as_ref()
             .is_none_or(|adjusted| *adjusted == info.original))
+}
+
+// Elided input lifetimes are independent. Check the written signature because
+// the inferred argument types alone cannot distinguish a fixed lifetime.
+fn independent_inputs(
+    sema: &Sema<'_>,
+    definition: PathResolution<'_>,
+    call: &ast::CallExpr,
+) -> Result<bool, Reason> {
+    let PathResolution::Def(ModuleDef::Function(function)) = definition else {
+        return Ok(false);
+    };
+    if function.as_assoc_item(sema.db).is_some()
+        || !GenericDef::Function(function).params(sema.db).is_empty()
+    {
+        return Ok(false);
+    }
+    let source = sema.source(function).ok_or(Reason::NoNode)?.value;
+    let mut args = call.arg_list().ok_or(Reason::NoNode)?.args();
+    for param in source.param_list().ok_or(Reason::NoNode)?.params() {
+        let Some(ast::Type::RefType(reference)) = param.ty() else {
+            return Ok(false);
+        };
+        if reference.lifetime().is_some() || reference.mut_token().is_some() {
+            return Ok(false);
+        }
+        let Some(argument) = args.next() else {
+            return Ok(false);
+        };
+        let info = sema
+            .type_of_expr(&ungroup(argument)?)
+            .ok_or(Reason::UnknownType)?;
+        if info
+            .adjusted
+            .as_ref()
+            .is_some_and(|ty| *ty != info.original)
+            || info.original.is_mutable_reference()
+            || !info
+                .original
+                .as_reference_inner()
+                .is_some_and(|ty| stable_type(sema, &ty))
+        {
+            return Ok(false);
+        }
+    }
+    Ok(args.next().is_none())
 }
 
 fn stateless_local<'db>(sema: &Sema<'db>, local: ra_ap_hir::Local<'db>) -> Result<bool, Reason> {
@@ -254,7 +301,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 return Ok(Answer::Holds(false));
             }
         } else if !unchanged(sema, &ungroup(argument)?)? {
-            return Ok(Answer::Holds(false));
+            if !independent_inputs(sema, definition, call)? {
+                return Ok(Answer::Holds(false));
+            }
+            break;
         }
     }
     let wrapper = ast::Expr::ClosureExpr(closure);
