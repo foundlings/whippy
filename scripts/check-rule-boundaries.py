@@ -62,6 +62,25 @@ fn interior(x: bool) -> i32 {
 ///    let x = 2;
 ///    ```
 fn ordered() {}
+fn declared(flag: bool) -> i32 {
+    if flag {
+        // one branch
+        const ITEM: i32 = 1;
+        ITEM
+    } else {
+        const ITEM: i32 = 1;
+        ITEM
+    }
+}
+fn plain(flag: bool) -> i32 {
+    if flag {
+        const ITEM: i32 = 1;
+        ITEM
+    } else {
+        const ITEM: i32 = 1;
+        ITEM
+    }
+}
 fn main() {}
 """
 NAMES = ["clippy::if_same_then_else", "clippy::absurd_extreme_comparisons", "clippy::useless_vec", "clippy::doc_markdown"]
@@ -75,7 +94,7 @@ def controls(changed):
                     .replace("u32::max_value()", "u32::MAX")
                     .replace("file_names", "`file_names`")
                     .replace("for _n in vec![3,4,5]", "for _n in [3,4,5]"))
-    sites = [(BRANCH, 8, 13), (BRANCH, 11, 13), (BRANCH, 51, 10),
+    sites = [(BRANCH, 8, 13), (BRANCH, 11, 13), (BRANCH, 51, 10), (BRANCH, 69, 13),
              (BOUND, 18, 13), (BOUND, 20, 13), (VECTOR, 44, 14)]
     if changed:
         sites.extend([(BRANCH, 5, 13), (BOUND, 17, 13)])
@@ -96,4 +115,4 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         references.append((text, result))
     scans = [(text, check(root, text, NAMES, result)) for text, result in references]
     edits(root, *scans)
-    print("four rule boundaries matched eight driver sites before and after the edit and reversal")
+    print("four rule boundaries matched nine driver sites before and after the edit and reversal")

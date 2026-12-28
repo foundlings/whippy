@@ -10,6 +10,14 @@ fn compares_inter_statement_comments_but_not_comments_inside_or_after_the_tail()
         if b { call(); /* comment */ value } else { call(); value }
         if a { call(); /* comment */ } else { call(); }
         if a { 1 /*a*/ + 2 } else { 1 /*b*/ + 2 }
+        if a {
+            // Item comment
+            const FLAG: bool = true;
+            FLAG
+        } else {
+            const FLAG: bool = true;
+            FLAG
+        }
         if let Some(value) = x { value } else { value }
         if a { todo!() } else { todo!() }
         if b { call(); unimplemented!(); } else { call(); unimplemented!(); }
