@@ -83,6 +83,10 @@ fn main() {}
 struct Row { label: Option<String>, fallback: Option<String> }
 fn wrap<T>(item: T) -> Option<T> { Some(item) }
 fn borrow<T>(item: T) -> T { item }
+fn standard(options: Vec<Option<u8>>, results: Vec<Result<u8, ()>>) {
+    let _ = options.into_iter().filter(|v| v.is_some()).map(|v| v.unwrap());
+    let _ = results.into_iter().filter(|r| r.is_ok()).map(|item| item.unwrap());
+}
 fn nested(rows: &[Row]) {
     let _ = (1..5).filter(|&x| wrap(borrow(x)).is_some()).map(|y| wrap(borrow(y)).unwrap());
     let _ = rows.iter().filter(|r| r.label.is_some()).map(|r| r.label.as_ref().unwrap());
