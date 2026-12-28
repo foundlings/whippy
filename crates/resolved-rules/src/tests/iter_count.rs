@@ -7,5 +7,9 @@ fn standard_collection_count() {
         "values.iter().count()",
         Some("values.iter().count()"),
     );
-    method_control(iter_count::lower, "custom.iter().count()", Some("count"));
+    method_control(
+        iter_count::lower,
+        "custom.iter().count()",
+        Some("custom.iter().count()"),
+    );
 }

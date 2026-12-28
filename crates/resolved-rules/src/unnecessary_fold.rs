@@ -1,5 +1,5 @@
 use crate::iterator_map_site::{Method, Site};
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::IteratorMap;
 use whippy_levels::{Level, Lint};
 
@@ -11,9 +11,12 @@ pub static LINT: Lint<'static> = Lint {
 
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let method = Method::named(call, "fold")?;
-    let ast::Expr::ClosureExpr(closure) = method.argument()? else {
+    let mut arguments = call.arg_list()?.args();
+    arguments.next()?;
+    let ast::Expr::ClosureExpr(closure) = arguments.next()? else {
         return None;
     };
+    arguments.next().is_none().then_some(())?;
     let body = closure.body()?;
     let text = body.syntax().text().to_string();
     ["+", "*", "&&", "||"]
