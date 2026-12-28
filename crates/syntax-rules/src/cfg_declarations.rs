@@ -2,7 +2,7 @@
 //! expression parser for nested calls, escapes, commas and raw strings.
 use std::collections::BTreeSet;
 use ra_ap_syntax::{
-    Edition,
+    AstNode, Edition,
     ast::{self, HasArgList, LiteralKind},
 };
 
@@ -65,13 +65,20 @@ impl Declarations {
     }
 
     fn extend(&mut self, declaration: &str) -> Result<(), Unrecognized> {
-        let expr = ast::Expr::parse(declaration, Edition::CURRENT)
-            .ok()
-            .map_err(|_errors| Unrecognized::Syntax)?;
+        let spelling = declaration.trim();
+        let parsed = ast::Expr::parse(spelling, Edition::CURRENT);
+        if !parsed.errors().is_empty() {
+            return Err(Unrecognized::Syntax);
+        }
+        // A recovered root can have no reported errors and still not be an expression.
+        let expr = ast::Expr::cast(parsed.syntax_node()).ok_or(Unrecognized::Syntax)?;
+        if expr.syntax().text() != spelling {
+            return Err(Unrecognized::Form);
+        }
         let args = arguments(&expr, "cfg").ok_or(Unrecognized::Form)?;
-        let mut inputs = args.args().peekable();
+        let mut inputs = args.args().enumerate().peekable();
         let mut feature = false;
-        while let Some(input) = inputs.next() {
+        while let Some((index, input)) = inputs.next() {
             if let Some(key) = name(&input) {
                 if let Names::Listed(names) = &mut self.names {
                     names.insert(key.text().to_owned());
@@ -79,11 +86,18 @@ impl Declarations {
                 feature |= key.text() == "feature";
             } else if inputs.peek().is_some() {
                 return Err(Unrecognized::Form);
-            } else if marker(&input, "any") && !feature {
+            } else if index == 0 {
+                if !marker(&input, "any") {
+                    return Err(Unrecognized::Form);
+                }
                 self.names = Names::Any;
             } else {
                 let values = arguments(&input, "values").ok_or(Unrecognized::Form)?;
-                for value in values.args() {
+                let mut items = values.args().enumerate().peekable();
+                while let Some((position, value)) = items.next() {
+                    if marker(&value, "any") && (position > 0 || items.peek().is_some()) {
+                        return Err(Unrecognized::Form);
+                    }
                     self.add_value(&value, feature)?;
                 }
                 return Ok(());
