@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from oracle import Site, observations
-from project_comparison import compare_project
+from project_comparison import compare_project, require_primary_matches
 from replay import (exact, mutation_cases, report, require_exact,
                     validate_arrayvec_holdout, validate_holdout)
 
@@ -146,6 +146,7 @@ def main():
                     or result["unlocated"] or result["whippy_issues"]):
                 raise ValueError(f"invalid project comparison for {name}")
             print(name, "all project diagnostics", json.dumps(result["counts"], sort_keys=True))
+            require_primary_matches(result, {"itoa_replay": 5, "arrayvec_replay": 17}[name])
             names = {entry["name"] for entry in scanned["coverage"]}
             if LINT not in names:
                 raise ValueError(f"Whippy registry does not contain {LINT}")

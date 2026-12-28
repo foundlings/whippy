@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from project_comparison import compare_project
+from project_comparison import compare_project, require_primary_matches
 
 
 LINT = "clippy::unwrap_used"
@@ -45,6 +45,22 @@ def replay(messages, scan, *, finished=True):
 
 
 class ProjectComparison(unittest.TestCase):
+    def test_holdout_requires_the_complete_primary_multiset_independent_of_edits(self):
+        source = diagnostic(children=[dict(spans=[span(replacement="new text")])])
+        exact = replay([source], report(finding()))
+        self.assertEqual(exact["counts"]["missing_edits"], 1)
+        require_primary_matches(exact, 1)
+        for result in (replay([source], report()),
+                       replay([source, diagnostic()], report(finding())),
+                       replay([source], report(finding(), finding())),
+                       replay([source], report(finding(level="error"))),
+                       replay([source], report(finding(column=11))),
+                       replay([source], report(finding()), finished=False),
+                       replay([source], report(finding(), dict(code="read"))),
+                       replay([], report())):
+            with self.subTest(counts=result["counts"]), self.assertRaises(ValueError):
+                require_primary_matches(result, 1)
+
     def test_levels_and_locations_keep_multiplicity_and_ignore_message_text(self):
         messages = [diagnostic(), diagnostic(), diagnostic(level="error"), diagnostic(MISSING),
                     diagnostic(CODE, spans=[span(path="/projects/untitled/src/lib.rs")])]
