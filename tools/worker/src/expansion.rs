@@ -64,7 +64,7 @@ impl Walk<'_, '_> {
         call: &ast::MacroCall,
         depth: u8,
         enclosing: Option<&str>,
-        template_casts: bool,
+        templates: crate::template::Selection,
     ) {
         let name = call
             .path()
@@ -114,9 +114,12 @@ impl Walk<'_, '_> {
         };
         let item_name = item.name(self.sema.db);
         let resolved = item_name.as_str();
-        let template_casts = template_casts
-            && (depth == 0 || !crate::template_cast::has_generated_scope(call.syntax()));
-        let template = (template_casts && self.reach.reaches_template_cast(resolved, &arguments))
+        let templates = if depth == 0 {
+            templates
+        } else {
+            templates.nested(call)
+        };
+        let template = (templates.any() && self.reach.reaches_template(resolved, &arguments))
             .then(|| crate::macro_scope::local(self.sema, item, self.file))
             .flatten();
         if template.is_none() && !self.reach.matters(resolved, &arguments, self.unwraps) {
@@ -156,7 +159,7 @@ impl Walk<'_, '_> {
             depth.saturating_add(1),
             &path,
             template.as_ref(),
-            template_casts,
+            templates,
         );
         self.stack.pop();
     }
@@ -178,16 +181,26 @@ impl Walk<'_, '_> {
         depth: u8,
         enclosing: &str,
         template: Option<&ast::MacroRules>,
-        template_casts: bool,
+        templates: crate::template::Selection,
     ) {
         for node in root.descendants() {
             if node.kind() == SyntaxKind::MACRO_CALL {
                 if let Some(call) = ast::MacroCall::cast(node) {
-                    self.walk(&call, depth, Some(enclosing), template_casts);
+                    self.walk(&call, depth, Some(enclosing), templates);
                 }
                 continue;
             }
-            if node.kind() == SyntaxKind::CAST_EXPR
+            if templates.fields
+                && node.kind() == SyntaxKind::RECORD_EXPR_FIELD
+                && let Some(template) = template
+                && let Some(field) = ast::RecordExprField::cast(node.clone())
+            {
+                self.out.fields.extend(crate::template::field(
+                    self.sema, self.file, template, &field,
+                ));
+            }
+            if templates.casts
+                && node.kind() == SyntaxKind::CAST_EXPR
                 && let Some(template) = template
                 && let Some(cast) = ast::CastExpr::cast(node.clone())
             {
@@ -270,7 +283,7 @@ pub fn irrelevant(context: &Context<'_>, call: &ast::MacroCall) -> bool {
         && !context
             .reach
             .matters(name.text(), &arguments, context.unwraps)
-        && !(context.template_casts && context.reach.reaches_template_cast(name.text(), &arguments))
+        && !(context.templates.any() && context.reach.reaches_template(name.text(), &arguments))
 }
 
 /// The macro an invocation names, without expanding it.
@@ -297,7 +310,7 @@ pub struct Context<'a> {
     pub file: ra_ap_vfs::FileId,
     pub reach: &'a crate::reach::Reach,
     pub unwraps: bool,
-    pub template_casts: bool,
+    pub templates: crate::template::Selection,
     pub listed: &'a crate::listed::Listed,
     pub exported: &'a std::cell::RefCell<crate::candidate::Exported>,
     pub place: &'a dyn Fn(ra_ap_vfs::FileId, ra_ap_syntax::TextSize) -> Option<Location>,
@@ -320,6 +333,6 @@ pub fn of(
         tokens: 0,
         out: Expansion::default(),
     };
-    walk.walk(call, 0, None, context.template_casts);
+    walk.walk(call, 0, None, context.templates);
     walk.out
 }

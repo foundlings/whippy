@@ -13,6 +13,7 @@ struct Definition {
     /// Spells a target, or builds a macro name from a fragment.
     reaches: bool,
     casts: bool,
+    fields: bool,
     calls: HashSet<String>,
 }
 
@@ -23,7 +24,7 @@ pub struct Reach {
     interesting: HashMap<String, String>,
     /// Every name under which a target itself can be written.
     spellings: HashSet<String>,
-    casts: HashSet<String>,
+    templates: HashSet<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -87,6 +88,11 @@ fn group<'t, 'a>(tokens: &'t [Token<'a>], start: usize) -> Option<(&'t [Token<'a
 }
 
 fn record(definition: &mut Definition, body: &[Token<'_>], names: &BTreeSet<String>) {
+    definition.fields |= body.windows(3).any(|window| {
+        matches!(window, [key, colon, value] if key.kind == SyntaxKind::IDENT
+            && colon.kind == SyntaxKind::COLON && value.kind == SyntaxKind::IDENT
+            && key.text.trim_start_matches("r#") == value.text.trim_start_matches("r#"))
+    });
     for (index, token) in body.iter().enumerate() {
         if token.kind == SyntaxKind::IDENT && names.contains(token.text) {
             definition.reaches = true;
@@ -98,6 +104,7 @@ fn record(definition: &mut Definition, body: &[Token<'_>], names: &BTreeSet<Stri
             if fragment {
                 definition.reaches = true;
                 definition.casts = true;
+                definition.fields = true;
             } else {
                 definition.calls.insert(name.to_owned());
             }
@@ -175,11 +182,11 @@ fn trace<'a>(
 impl Reach {
     /// `texts` must include every source that defines or renames a macro.
     pub fn build<'a>(
-        names: &BTreeSet<String>,
-        invoked: &BTreeSet<String>,
-        template_casts: bool,
+        targets: &whippy_evidence::Targets,
         texts: impl Iterator<Item = &'a str>,
     ) -> Self {
+        let names = &targets.names;
+        let invoked = &targets.invoked;
         let mut found = HashMap::new();
         let mut aliases = HashMap::<&str, Vec<&str>>::new();
         for text in texts {
@@ -219,13 +226,16 @@ impl Reach {
                 .map(|name| (name, name))
                 .collect(),
         );
-        let casts = if template_casts {
+        let templates = if targets.template_casts || targets.template_fields {
             trace(
                 &callers,
                 &aliases,
                 found
                     .iter()
-                    .filter(|(_, def)| def.casts)
+                    .filter(|(_, def)| {
+                        (targets.template_casts && def.casts)
+                            || (targets.template_fields && def.fields)
+                    })
                     .map(|(name, _)| (name.as_str(), name.as_str()))
                     .collect(),
             )
@@ -247,7 +257,7 @@ impl Reach {
         }
         Self {
             spellings,
-            casts,
+            templates,
             names: names.clone(),
             defined: found.into_keys().collect(),
             interesting,
@@ -277,17 +287,17 @@ impl Reach {
         self.interesting.contains_key(name) || !self.defined.contains(name)
     }
 
-    /// Only visible definitions can lead to a same-file template cast.
-    pub fn reaches_template_cast(&self, name: &str, arguments: &str) -> bool {
-        if self.casts.contains(name) {
+    /// Only visible definitions can lead to evidence in a same-file template.
+    pub fn reaches_template(&self, name: &str, arguments: &str) -> bool {
+        if self.templates.contains(name) {
             return true;
         }
-        if self.casts.is_empty() {
+        if self.templates.is_empty() {
             return false;
         }
         let tokens = tokens(arguments);
         tokens.iter().enumerate().any(|(index, _)| {
-            invoked(&tokens, index).is_some_and(|(name, _)| self.casts.contains(name))
+            invoked(&tokens, index).is_some_and(|(name, _)| self.templates.contains(name))
         })
     }
 

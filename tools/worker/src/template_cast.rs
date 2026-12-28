@@ -1,33 +1,9 @@
-use ra_ap_hir::{HirFileId, ModuleDef, PathResolution, Semantics};
-use ra_ap_hir_expand::files::InMacroFile;
+use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
+use crate::template::{mapped, Scope};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, Direction, SyntaxKind, SyntaxToken, TextRange, ast};
 use ra_ap_vfs::FileId;
 use whippy_evidence::{Span, TemplateCast, Type};
-
-fn mapped(
-    sema: &Semantics<'_, RootDatabase>,
-    file: FileId,
-    template: &ast::TokenTree,
-    token: &SyntaxToken,
-) -> Option<SyntaxToken> {
-    let HirFileId::MacroFile(expansion) = sema.hir_file_for(&token.parent()?) else {
-        return None;
-    };
-    let (mapped, _) =
-        InMacroFile::new(expansion, token.text_range().start()).original_file_range(sema.db);
-    if mapped.file_id.file_id(sema.db) != file
-        || !template.syntax().text_range().contains_range(mapped.range)
-        || mapped.range.is_empty()
-    {
-        return None;
-    }
-    let source = template
-        .syntax()
-        .covering_element(mapped.range)
-        .into_token()?;
-    (source.text_range() == mapped.range && source.text() == token.text()).then_some(source)
-}
 
 /// When a substituted token belongs to the caller, the adjacent marker in
 /// the definition is the source Clippy underlines.
@@ -47,33 +23,6 @@ fn fragment(keyword: &SyntaxToken, direction: Direction) -> Option<TextRange> {
     };
     (dollar.kind() == SyntaxKind::DOLLAR && name.kind() == SyntaxKind::IDENT)
         .then(|| dollar.text_range().cover(name.text_range()))
-}
-
-/// The caller checks source scopes. An expansion can add a lint level that
-/// has no source scope frame, so those casts require more policy evidence.
-pub fn has_generated_scope(node: &ra_ap_syntax::SyntaxNode) -> bool {
-    node.ancestors()
-        .flat_map(|node| node.children().filter_map(ast::Attr::cast))
-        .filter(|attr| {
-            matches!(
-                attr.simple_name().as_deref(),
-                Some("allow" | "expect" | "warn" | "deny" | "forbid" | "cfg_attr")
-            )
-        })
-        .any(|attr| {
-            attr.syntax().descendants_with_tokens().any(|element| {
-                element.as_token().is_some_and(|token| {
-                    matches!(
-                        token.text(),
-                        "cast_lossless"
-                            | "cast_possible_truncation"
-                            | "cast_sign_loss"
-                            | "pedantic"
-                            | "warnings"
-                    )
-                })
-            })
-        })
 }
 
 fn direct_integer(sema: &Semantics<'_, RootDatabase>, operand: &ast::Expr) -> bool {
@@ -105,7 +54,7 @@ pub fn of(
     definition: &ast::MacroRules,
     cast: &ast::CastExpr,
 ) -> Option<TemplateCast> {
-    if has_generated_scope(cast.syntax()) {
+    if Scope::Cast.generated(cast.syntax()) {
         return None;
     }
     let template = definition.token_tree()?;

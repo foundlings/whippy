@@ -96,7 +96,7 @@ pub(crate) fn append<'a>(
         semantic.retain(|candidate| seen.insert((candidate.lint.name, candidate.range)));
         for (candidate, place) in defined_elsewhere(root, item, observations)
             .into_iter()
-            .chain(template_casts(root, item, observations))
+            .chain(template_diagnostics(root, item, observations))
         {
             if item.includes(candidate.range) {
                 emit(
@@ -361,7 +361,7 @@ fn defined_elsewhere(
         .collect()
 }
 
-fn template_casts(
+fn template_diagnostics(
     root: &Path,
     item: &Active<'_>,
     observations: &crate::methods::Observations,
@@ -377,34 +377,43 @@ fn template_casts(
     };
     file.invocations
         .iter()
-        .filter(|invocation| item.template_casts(invocation))
+        .filter(|invocation| item.template_casts(invocation) || item.template_fields(invocation))
         .flat_map(|invocation| {
             let expansion = invocation.ask(true);
             facts
                 .expansion(expansion.span)
                 .into_iter()
-                .flat_map(|expansion| &expansion.casts)
-                .flat_map(move |cast| {
-                    [
-                        if cast.constant {
-                            None
-                        } else {
-                            cast_lossless::expanded(invocation.range, cast)
-                        },
-                        cast_possible_truncation::expanded(invocation.range, cast),
-                        cast_sign_loss::expanded(invocation.range, cast),
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .map(move |finding| (cast, finding))
+                .flat_map(move |expansion| {
+                    let casts = expansion.casts.iter().flat_map(move |cast| {
+                        [
+                            if cast.constant {
+                                None
+                            } else {
+                                cast_lossless::expanded(invocation.range, cast)
+                            },
+                            cast_possible_truncation::expanded(invocation.range, cast),
+                            cast_sign_loss::expanded(invocation.range, cast),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .map(move |finding| (cast.at, finding))
+                    });
+                    let fields = expansion.fields.iter().filter_map(move |field| {
+                        whippy_syntax_rules::redundant_field_names::expanded(
+                            invocation.range,
+                            field,
+                        )
+                        .map(|finding| (field.at, finding))
+                    });
+                    casts.chain(fields)
                 })
-                .filter_map(move |(cast, finding)| {
+                .filter_map(move |(at, finding)| {
                     if !item.enabled(finding.range, finding.lint) {
                         return None;
                     }
-                    let start = cast.at.start.into();
+                    let start = at.start.into();
                     let position = file.position(start)?;
-                    item.includes(TextRange::new(start, cast.at.end.into()))
+                    item.includes(TextRange::new(start, at.end.into()))
                         .then_some((
                             finding,
                             Location {

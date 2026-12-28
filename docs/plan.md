@@ -46,6 +46,7 @@ The epic groups review decisions. Individual fixtures may cover multiple lints a
 - [x] Compare qualified clones and value receivers against Clippy with `python3 scripts/check-qualified-clone.py`.
 - [x] Check signed arithmetic and powers before unsigned casts with `python3 scripts/check-sign-arithmetic.py`.
 - [x] Check direct forwarding to safe functions and tuple constructors with `python3 scripts/check-forwarding.py`.
+- [x] Compare same-file `macro_rules!` record fields, call-site levels and arm edits with `python3 scripts/check-template-fields.py`.
 - [x] Check redundant record field names and the Rust 1.17 boundary with `python3 scripts/check-field-names.py`.
 - [x] Check nested condition grouping and comment placement with `python3 scripts/check-conditions.py`.
 - [x] Check receiver adjustments in method forwarding with `python3 scripts/check-method-forwarding.py`.

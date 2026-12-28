@@ -139,6 +139,9 @@ pub struct Targets {
     /// Float cast evidence from local macro templates.
     #[serde(default)]
     pub template_casts: bool,
+    /// Written field and binding names in local declarative templates.
+    #[serde(default)]
+    pub template_fields: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -327,9 +330,19 @@ pub struct Expansion {
     pub sites: Vec<Site>,
     #[serde(default)]
     pub casts: Vec<TemplateCast>,
+    #[serde(default)]
+    pub fields: Vec<TemplateField>,
     pub unexpanded: Vec<Unexpanded>,
     /// Not expanded because nothing inside can reach a rule.
     pub pruned: bool,
+}
+
+/// A bare field initializer with all three tokens from a single macro definition.
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TemplateField {
+    pub at: Span,
+    pub name: String,
+    pub binding: String,
 }
 
 /// A cast with a verified source span inside a template in the queried file.

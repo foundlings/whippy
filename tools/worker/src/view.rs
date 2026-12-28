@@ -169,7 +169,10 @@ impl View<'_> {
                 file,
                 reach,
                 unwraps: query.targets.unwraps,
-                template_casts: query.targets.template_casts,
+                templates: crate::template::Selection {
+                    casts: query.targets.template_casts,
+                    fields: query.targets.template_fields,
+                },
                 listed,
                 exported,
                 place: &place,

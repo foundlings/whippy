@@ -1,13 +1,13 @@
 //! A bare identifier matching its record field can use shorthand.
 use crate::msrv::{self, Msrv};
 use ra_ap_syntax::{
-    AstNode, SyntaxNode,
+    AstNode, Direction, SyntaxKind, SyntaxNode, TextRange,
     ast::{self, HasGenericArgs},
 };
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
-static LINT: Lint<'static> = Lint {
+pub static LINT: Lint<'static> = Lint {
     name: "clippy::redundant_field_names",
     groups: &["clippy::style", "clippy::all"],
     default: Level::Warn,
@@ -15,6 +15,45 @@ static LINT: Lint<'static> = Lint {
 
 fn identifier(name: &str) -> &str {
     name.strip_prefix("r#").unwrap_or(name)
+}
+
+/// A token prefilter only. Expansion determines whether this arm was selected.
+#[must_use]
+pub fn may_expand(definition: &SyntaxNode) -> bool {
+    definition
+        .descendants_with_tokens()
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+        .filter(|token| token.kind() == SyntaxKind::COLON)
+        .any(|colon| {
+            let neighbor = |direction| {
+                colon
+                    .siblings_with_tokens(direction)
+                    .skip(1)
+                    .find(|part| !part.kind().is_trivia())
+                    .and_then(ra_ap_syntax::NodeOrToken::into_token)
+                    .filter(|token| token.kind() == SyntaxKind::IDENT)
+            };
+            match (neighbor(Direction::Prev), neighbor(Direction::Next)) {
+                (Some(key), Some(value)) => identifier(key.text()) == identifier(value.text()),
+                _ => false,
+            }
+        })
+}
+
+fn candidate(range: TextRange) -> Candidate {
+    Candidate {
+        lint: &LINT,
+        range,
+        message: "redundant field names in struct initialization",
+    }
+}
+
+#[must_use]
+pub fn expanded(
+    invocation: TextRange,
+    field: &whippy_evidence::TemplateField,
+) -> Option<Candidate> {
+    (identifier(&field.name) == identifier(&field.binding)).then(|| candidate(invocation))
 }
 
 #[must_use]
@@ -40,11 +79,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     {
         return None;
     }
-    Some(Candidate {
-        lint: &LINT,
-        range: node.text_range(),
-        message: "redundant field names in struct initialization",
-    })
+    Some(candidate(node.text_range()))
 }
 
 #[cfg(test)]

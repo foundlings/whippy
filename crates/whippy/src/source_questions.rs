@@ -193,6 +193,7 @@ impl<'a> Active<'a> {
             let enabled = |lint| self.enabled(invocation.range, lint);
             let inside = every
                 || self.template_casts(invocation)
+                || self.template_fields(invocation)
                 || (!self.package.settings.disallowed_macros.is_empty()
                     && enabled(&whippy_invocation_rules::disallowed_macros::LINT))
                 || (invocation.mentions_unwrap
@@ -434,6 +435,10 @@ impl<'a> Active<'a> {
             names,
             invoked,
             unwraps,
+            template_fields: file
+                .invocations
+                .iter()
+                .any(|invocation| self.template_fields(invocation)),
             template_casts: file
                 .invocations
                 .iter()

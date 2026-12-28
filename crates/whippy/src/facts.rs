@@ -13,6 +13,7 @@ pub struct File {
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
+    pub template_fields: bool,
     pub derives: Vec<TextRange>,
     pub test_scopes: Vec<TextRange>,
     pub invocations: Vec<whippy_invocation_rules::Invocation>,
@@ -62,6 +63,7 @@ impl Extract for File {
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut template_casts = false;
+        let mut template_fields = false;
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
         let mut references = Vec::new();
@@ -131,6 +133,9 @@ impl Extract for File {
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
                         }));
+                    if !template_fields && ast::MacroRules::can_cast(node.kind()) {
+                        template_fields = whippy_syntax_rules::redundant_field_names::may_expand(node);
+                    }
                     if !template_casts && ast::MacroRules::can_cast(node.kind()) {
                         template_casts = node.descendants_with_tokens().any(|token| {
                             token.as_token().is_some_and(|token| token.text() == "as")
@@ -215,6 +220,7 @@ impl Extract for File {
             arithmetic: operations,
             calls,
             template_casts,
+            template_fields,
             derives,
             test_scopes,
             invocations,

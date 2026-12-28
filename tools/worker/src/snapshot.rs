@@ -151,10 +151,12 @@ impl Snapshot {
                 names,
                 invoked,
                 template_casts,
+                template_fields,
                 listed: _,
                 unwraps: _,
             } = &query.targets;
             shared.template_casts |= *template_casts;
+            shared.template_fields |= *template_fields;
             for (source, union) in [(names, &mut shared.names), (invoked, &mut shared.invoked)] {
                 for name in source {
                     if !union.contains(name) {
@@ -172,12 +174,7 @@ impl Snapshot {
             .iter()
             .map(|(file, _)| self.db.file_text(file).text(&self.db).clone())
             .collect::<Vec<_>>();
-        Reach::build(
-            &targets.names,
-            &targets.invoked,
-            targets.template_casts,
-            texts.iter().map(|text| &**text),
-        )
+        Reach::build(targets, texts.iter().map(|text| &**text))
     }
 
     fn view(&self) -> View<'_> {

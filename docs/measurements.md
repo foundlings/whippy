@@ -4,8 +4,9 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 738 | 12 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 747 | 3 | 0 |
+| `python3 scripts/compare-ui.py` | 739 | 11 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 748 | 2 | 0 |
+| `python3 scripts/check-template-fields.py` | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (mixed lifetimes, Clippy profile) | 3 | 0 | 0 |
 | `python3 scripts/check-profile-forwarding.py` (Clippy profile) | 5 | 0 | 0 |
 | `python3 scripts/check-profile-casts.py` (Clippy profile) | 11 | 0 | 0 |
@@ -114,11 +115,11 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 Run `python3 scripts/ui_workspace.py fetch` once to populate the local Cargo cache using [the UI lockfile](../corpus/control/ui-Cargo.lock). Run `PYTHONPATH=scripts python3 -m unittest test_ui_workspace` to check the dependency graph against UI auxiliary directives. The UI proc_macros helper depends on syn and quote and stays separate from the TOML macro fixture, which uses serde. Whippy resolves their manifests without executing procedural macros. The methods fixture uses regex and futures. The types fixture uses syn with full syntax, quote and proc-macro2. No implementation dependencies change. The offline comparison checks the original sources and uses Cargo metadata for resolution. The output check rejects a fixture target directory or new rlib and rmeta files in the isolated output directory. It permits older cached artifacts restored by metadata. This check alone cannot detect every possible compiler invocation.
 
-The redundant field name fixture contributes eight written matches. The ninth site at `ui/redundant_field_names.rs:77:25` is inside a macro definition and remains a miss. The syntax pass checks function-local version overrides and leaves inherited MSRV and fixes uncovered.
+The redundant field name fixture contributes eight direct matches and one template match at `ui/redundant_field_names.rs:77:25`. `python3 scripts/check-template-fields.py` checks repeated and suppressed calls, raw identifiers, inactive arms, substitutions, changed arm selection and cache reuse. Each call selects its lint level and points back to three verified definition tokens. The syntax pass checks function-local version overrides and leaves inherited MSRV and fixes uncovered.
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The pinned auxiliary `proc_macros.rs` and locked Serde dependency let the worker resolve both disallowed derives. Run `python3 scripts/check-derives.py` to compare direct and aliased locations and verify that only the Clippy reference executes the control macro.
 
-`python3 scripts/compare-ui.py` scores all 750 occurrences across the 42 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 738 occurrences at 735 distinct locations. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores all 750 occurrences across the 42 Clippy names represented by the pinned fixtures. The `unscored_reference` list in comparison.json is empty. This sample covers a subset of the [driver catalog](clippy-catalog.md). The [baseline](../corpus/control/ui-matches.json) protects 739 occurrences at 736 distinct locations. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. These controls cover one rule and do not measure full project coverage. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 

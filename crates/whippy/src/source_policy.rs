@@ -117,6 +117,14 @@ impl Active<'_> {
             })
     }
 
+    pub(crate) fn template_fields(&self, invocation: &whippy_invocation_rules::Invocation) -> bool {
+        self.source.facts.template_fields
+            && self.enabled(
+                invocation.range,
+                &whippy_syntax_rules::redundant_field_names::LINT,
+            )
+    }
+
     pub(crate) fn template_casts(&self, invocation: &whippy_invocation_rules::Invocation) -> bool {
         self.source.facts.template_casts
             && (self.enabled(

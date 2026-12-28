@@ -32,6 +32,7 @@ mod view;
 mod parallel;
 mod trace;
 mod types;
+mod template;
 mod template_cast;
 mod unsigned;
 mod inference;
@@ -111,9 +112,10 @@ fn explain(
         .collect::<anyhow::Result<Vec<_>>>()?;
     let names = targets.split(',').map(str::to_owned).collect();
     let reach = reach::Reach::build(
-        &names,
-        &Default::default(),
-        false,
+        &whippy_evidence::Targets {
+            names,
+            ..Default::default()
+        },
         texts.iter().map(String::as_str),
     );
     for name in macros {
