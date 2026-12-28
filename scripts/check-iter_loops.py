@@ -65,6 +65,19 @@ fn main() {}
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    context_source = r'''#![allow(dead_code)]
+#![warn(clippy::into_iter_on_ref, clippy::explicit_into_iter_loop)]
+fn inspect<T>(items: &T) where for<'a> &'a T: IntoIterator<Item = &'a String> {
+    for _ in items.into_iter() {}
+}
+fn concrete(items: &[u8]) {
+    for _ in items.into_iter() {}
+}
+fn main() {}
+'''
+    context_names = ['clippy::into_iter_on_ref']
+    context_driver = driver(folder, context_source, context_names)
+    check(root, context_source, context_names, context_driver)
     mapping_source = r'''#![allow(dead_code, unused_must_use)]
 #![warn(clippy::manual_filter_map)]
 struct Row { label: Option<String>, fallback: Option<String> }
