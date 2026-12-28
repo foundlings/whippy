@@ -28,6 +28,10 @@ fn run(map: HashMap<i32, String>, values: Vec<i32>, custom: Custom) {
     let _ = values.iter().map(|item| item);
     let _ = custom.iter().count();
 }
+#[allow(clippy::map_identity)]
+fn suppressed(values: Vec<i32>) { let _ = values.iter().map(|item| item); }
+#[deny(clippy::iter_count)]
+fn escalated(values: &Vec<i32>) { let _ = values.iter().count(); }
 struct Custom;
 impl Custom { fn iter(&self) -> CustomIter { CustomIter } }
 struct CustomIter;

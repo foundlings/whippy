@@ -158,3 +158,39 @@ pub(crate) fn tail(mut expr: ast::Expr) -> Option<ast::Expr> {
         }
     }
 }
+
+#[cfg(test)]
+pub(crate) fn method_control(
+    lower: impl Fn(&ast::MethodCallExpr) -> Option<Site>,
+    snippet: &str,
+    primary: Option<&str>,
+) {
+    use ra_ap_syntax::{Edition, SourceFile};
+    use whippy_evidence::{Answer, Fact, Facts, Provenance};
+
+    let tree = SourceFile::parse(snippet, Edition::Edition2024).tree();
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| ast::MethodCallExpr::cast(node).and_then(|call| lower(&call)))
+        .collect();
+    if let Some(primary) = primary {
+        assert_eq!(sites.len(), 1);
+        for site in sites {
+            assert_eq!(
+                Some(usize::from(site.range.start())),
+                snippet.find(primary)
+            );
+            assert!(site.check(&Facts::default()).is_none());
+            let facts = std::iter::once(Fact {
+                ask: site.question(),
+                provenance: Provenance::Source,
+                answer: Answer::Holds(true),
+            })
+            .collect();
+            assert!(site.check(&facts).is_some());
+        }
+    } else {
+        assert!(sites.is_empty());
+    }
+}

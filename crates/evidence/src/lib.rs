@@ -288,6 +288,15 @@ pub enum IteratorMap {
     MapAllAnyIdentity,
     MapClone,
     UnusedEnumerateIndex,
+    InfiniteConsumer,
+    KeyValueMap,
+    UnnecessaryFold,
+    CollectionCount,
+    EagerClone,
+    ManualFindMap,
+    OutOfBoundsSkip,
+    SearchIsSome,
+    MapIdentity,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -779,9 +779,63 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::infinite_iter",
+        status: Status::Partial {
+            gap: "Direct standard iter::repeat(...).count() calls. Other infinite sources, adapter chains, other exhausting consumers and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_nth_zero",
         status: Status::Partial {
             gap: "Check the zero count on Iterator::nth and defer slice-like iter().nth() chains to iter_nth. Associated functions, some constant expressions and generated calls are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_count",
+        status: Status::Partial {
+            gap: "Direct standard collection iter, values, keys or into_iter followed by count. Chained adapters and custom collection types are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_kv_map",
+        status: Status::Partial {
+            gap: "Standard HashMap and BTreeMap iterator map calls with a two-field tuple parameter. Key-only projections, closure rewrites and non-direct adapters are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_out_of_bounds",
+        status: Status::Partial {
+            gap: "Literal array iter().skip(n) with n greater than its element count. take calls, named constants, vector macros and other exact-size sources are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_overeager_cloned",
+        status: Status::Partial {
+            gap: "Vec<String>::iter().cloned().take/skip(...) calls. Predicate adapters, other non-Copy item types, last and other downstream methods are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_find_map",
+        status: Status::Partial {
+            gap: "Standard Iterator find(...).map(...) calls whose mapping closure text contains unwrap. Resolved Option/Result predicate and mapping forms are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_identity",
+        status: Status::Partial {
+            gap: "Resolved standard Iterator, Option and Result map calls with direct identity callbacks. Inferred callback types, generated calls and changes to iterator mutability are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::search_is_some",
+        status: Status::Partial {
+            gap: "Standard Iterator find(...).is_some() calls. position, rposition, is_none and string searches are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_fold",
+        status: Status::Partial {
+            gap: "Direct Iterator fold closures with accumulator-first addition, multiplication, conjunction or disjunction. Method reducers, reversed operands, type inference and short-circuit semantics are unchecked",
         },
     },
     Lint {
