@@ -212,6 +212,11 @@ impl Extract for File {
                 .descendants()
                 .inspect(|node| {
                     trait_methods.observe(node);
+                    candidates.extend(whippy_syntax_rules::unused_parens::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_braces::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_labels::check(node));
+                    candidates.extend(whippy_syntax_rules::unused_doc_comments::check(node));
+                    candidates.extend(whippy_syntax_rules::path_statements::check(node));
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {

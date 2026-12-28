@@ -71,6 +71,36 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "unused_parens",
+        status: Status::Partial {
+            gap: "Direct parentheses around if and while conditions, match scrutinees and return values. Pattern, call argument, assignment, macro expansion and other grammar-sensitive contexts remain unchecked",
+        },
+    },
+    Lint {
+        name: "unused_braces",
+        status: Status::Partial {
+            gap: "Single-line plain blocks around direct if and while conditions. Other expression contexts, temporary lifetime changes, multiline blocks, attributes and macro expansion remain unchecked",
+        },
+    },
+    Lint {
+        name: "unused_labels",
+        status: Status::Partial {
+            gap: "Written loop labels and matching direct break or continue targets within the loop body. Shadowing, macro expansion and other label resolution contexts remain unchecked",
+        },
+    },
+    Lint {
+        name: "unused_doc_comments",
+        status: Status::Partial {
+            gap: "Outer doc comments directly preceding a let statement. Doc attributes, comments on other statement and expression forms, macro expansion and compiler attachment details remain unchecked",
+        },
+    },
+    Lint {
+        name: "path_statements",
+        status: Status::Partial {
+            gap: "Written bare path expressions terminated by semicolons. Type-dependent drop diagnostics use the same site, but drop-sensitive messaging, macro expansion and other path forms remain unchecked",
+        },
+    },
+    Lint {
         name: "while_true",
         status: Status::Partial {
             gap: "Literal true conditions with labels or parentheses. Generated loops, expanded conditions and automatic replacements are unchecked",
