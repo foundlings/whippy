@@ -37,16 +37,25 @@ fn gap_comments(list: &ast::StmtList) -> impl Iterator<Item = (usize, String)> {
     list.syntax()
         .children_with_tokens()
         .take_while(move |part| part.text_range().start() < end)
-        .filter_map(move |part| {
-            if part
-                .as_node()
-                .is_some_and(|node| ast::Stmt::can_cast(node.kind()))
-            {
+        .flat_map(move |part| {
+            let at = position;
+            if ast::Stmt::can_cast(part.kind()) {
                 position = position.saturating_add(1);
             }
-            let token = part.into_token()?;
-            (token.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
-                .then(|| (position, token.text().to_owned()))
+            // rust-analyzer attaches leading comments to the item they precede.
+            let attached = part
+                .as_node()
+                .filter(|node| ast::Item::can_cast(node.kind()))
+                .map(ra_ap_syntax::SyntaxNode::children_with_tokens)
+                .into_iter()
+                .flatten()
+                .take_while(|entry| entry.kind().is_trivia())
+                .filter_map(ra_ap_syntax::NodeOrToken::into_token);
+            part.into_token()
+                .into_iter()
+                .chain(attached)
+                .filter(|token| token.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+                .map(move |token| (at, token.text().to_owned()))
         })
 }
 

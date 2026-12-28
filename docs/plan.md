@@ -17,6 +17,7 @@ a token, query or configuration to a single group.
 - [x] Review all 186 rules at `4b484199` against [upstream decisions](implementation-references.md). Keep compiler-only inputs visible in each rule’s scope.
 - [x] Check both mask rules against generated input and the selected primary spans with `python3 scripts/check-masks.py` and `python3 scripts/compare-ui.py`.
 - [x] Integrate 20 families with 131 additional Clippy names. Preserve prior primary locations and multiplicity in both selected profiles, compare levels on original controls and require edited and reversed reports to match clean scans.
+- [x] Compare statement and item comments, Markdown fences, integer extrema and immediately indexed vectors with `python3 scripts/check-rule-boundaries.py` and the [full replay](clippy-scan.md).
 - [ ] Use the pinned implementations to expand default checks, starting with incorrect diagnostics and misses in the [project comparisons](project-comparison.md). Track per-rule limits separately from implementation counts.
 - [ ] Measure enabled checks and unique findings in large projects. Retire a Clippy job only where its required behavior and cost have been compared. Track unproven cases openly.
 
