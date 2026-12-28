@@ -66,10 +66,7 @@ impl Site {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.checks
-            .iter()
-            .copied()
-            .chain(self.input_type)
+        self.checks.iter().copied().chain(self.input_type)
     }
 
     #[must_use]
@@ -98,7 +95,9 @@ impl Site {
 
 fn inside_try_block(node: &SyntaxNode) -> bool {
     node.ancestors().any(|ancestor| {
-        ancestor.first_token().is_some_and(|token| token.text() == "try")
+        ancestor
+            .first_token()
+            .is_some_and(|token| token.text() == "try")
             && ancestor
                 .text()
                 .to_string()

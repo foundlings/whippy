@@ -66,7 +66,9 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if ![self.some, self.none].into_iter().all(|ask| holds(facts, ask))
+        if ![self.some, self.none]
+            .into_iter()
+            .all(|ask| holds(facts, ask))
             || self.default.is_some_and(|ask| !default_type(facts, ask))
         {
             return None;
@@ -91,10 +93,15 @@ fn default_fallback(expression: &ast::Expr) -> Option<Ask> {
     let qualifier = callee.path()?.qualifier()?.syntax().text().to_string();
     matches!(
         (name, qualifier.as_str()),
-        ("default", "Vec" | "String" | "std::vec::Vec" | "std::string::String")
-            | ("new", "Vec" | "String" | "std::vec::Vec" | "std::string::String")
+        (
+            "default",
+            "Vec" | "String" | "std::vec::Vec" | "std::string::String"
+        ) | (
+            "new",
+            "Vec" | "String" | "std::vec::Vec" | "std::string::String"
+        )
     )
-        .then(|| crate::pattern_sites::ask(expression, Want::Type))
+    .then(|| crate::pattern_sites::ask(expression, Want::Type))
 }
 
 fn default_type(facts: &Facts, ask: Ask) -> bool {

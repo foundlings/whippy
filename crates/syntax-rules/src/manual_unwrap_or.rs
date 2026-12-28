@@ -75,7 +75,9 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts, default_lint_enabled: bool) -> Option<Candidate> {
         if (self.default_fallback && default_lint_enabled)
-            || ![self.some, self.none].into_iter().all(|ask| holds(facts, ask))
+            || ![self.some, self.none]
+                .into_iter()
+                .all(|ask| holds(facts, ask))
             || !same_adjusted_type(facts, self.before_adjustment, self.after_adjustment)
         {
             return None;
