@@ -15,6 +15,12 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     if call.name_ref()?.text() != "map_or" {
         return None;
     }
+    if matches!(
+        crate::extraction::ungroup(call.receiver()?),
+        Some(ast::Expr::MacroExpr(_))
+    ) {
+        return None;
+    }
     let args = call.arg_list()?;
     let mut args = args.args();
     let fallback = args.next()?;

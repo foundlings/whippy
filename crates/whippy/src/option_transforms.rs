@@ -27,7 +27,9 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             sites.extend(option_map_or_none::lower(&call));
             sites.extend(result_map_or_into_option::lower(&call));
             sites.extend(unnecessary_map_or::lower(&call));
-            sites.extend(manual_option_as_slice::lower(&call));
+            if whippy_syntax_rules::msrv::supports_at(call.syntax(), (1, 75)) {
+                sites.extend(manual_option_as_slice::lower(&call));
+            }
         },
         "map_or_else" => {
             sites.extend(result_map_or_into_option::lower(&call));

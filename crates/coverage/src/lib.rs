@@ -1315,7 +1315,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_map_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback. Other predicates, paths, result variant queries, drop order and fixes are unchecked",
+            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback, excluding macro receivers. Other predicates, paths, result variant queries, drop order and fixes are unchecked",
         },
     },
     Lint {
@@ -1333,25 +1333,25 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::expect_fun_call",
         status: Status::Partial {
-            gap: "Direct calls used as expect messages on builtin Option and Result methods. Nested calls, formatting macros, return expressions and fixes are unchecked",
+            gap: "Direct calls used as expect messages on builtin Option and Result methods outside constant contexts. Nested calls, formatting macros, return expressions and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::unnecessary_option_map_or_else",
         status: Status::Partial {
-            gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure. Resolved identity functions, closure aliases and fixes are unchecked",
+            gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::unnecessary_result_map_or_else",
         status: Status::Partial {
-            gap: "Builtin Result map_or_else with a direct one-parameter identity mapping closure. Resolved identity functions, closure aliases and fixes are unchecked",
+            gap: "Builtin Result map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
         },
     },
     Lint {
         name: "clippy::manual_option_as_slice",
         status: Status::Partial {
-            gap: "Builtin Option as_ref followed by map_or with an empty slice spelling and a fully qualified from_ref path. Match, if-let, other fallback forms, aliases, MSRV and fixes are unchecked",
+            gap: "Builtin Option as_ref followed by map_or with an empty slice spelling and a fully qualified from_ref path. Match, if-let, other fallback forms, aliases, package MSRV and fixes are unchecked",
         },
     },
     Lint {

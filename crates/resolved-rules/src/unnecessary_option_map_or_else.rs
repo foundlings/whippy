@@ -20,12 +20,17 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let (parameter, body) = closure(mapping)?;
-    forwards(parameter, empty_blocks(body)?)?;
+    let body = empty_blocks(body)?;
+    let unchanged = Proof::unchanged(&body);
+    forwards(parameter, body)?;
     Some(Site::new(
         call.syntax(),
         &LINT,
         "unused map closure when calling Option::map_or_else",
-        [Proof::named_method(call, Container::Option, "map_or_else")],
+        [
+            Proof::named_method(call, Container::Option, "map_or_else"),
+            unchanged,
+        ],
     ))
 }
 

@@ -18,10 +18,10 @@ SOURCE = r'''#![allow(dead_code)]
     clippy::manual_option_as_slice, clippy::manual_option_zip)]
 fn make() -> u8 { 1 }
 fn message() -> &'static str { "missing" }
-fn controls(value: Option<u8>, result: Result<u8, u8>, other: Option<u8>, ready: bool) {
+fn controls(value: Option<u8>, result: Result<u8, u8>, other: Option<u8>) {
     let _ = value.unwrap_or_else(|| 7);
     let _ = value.map_or(false, |item| item == 7);
-    let _ = ready.then_some(1).unwrap_or(0);
+    let _ = true.then_some(1).unwrap_or(0);
     let _ = Some(Box::new(1)).as_ref().map(|item| &**item);
     let _ = value.expect(message());
     let _ = value.map_or_else(|| 0, |item| item);
@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     clean = check(root, SOURCE, NAMES, expected)
     changed = SOURCE.replace("value.unwrap_or_else(|| 7)", "value.unwrap_or(7)")
     changed = changed.replace("value.map_or(false, |item| item == 7)", "value.is_some_and(|item| item == 7)")
-    changed = changed.replace("ready.then_some(1).unwrap_or(0)", "if ready { 1 } else { 0 }")
+    changed = changed.replace("true.then_some(1).unwrap_or(0)", "if true { 1 } else { 0 }")
     changed = changed.replace("Some(Box::new(1)).as_ref().map(|item| &**item)", "Some(Box::new(1)).as_deref()")
     changed = changed.replace("value.expect(message())", "value.expect(\"missing\")")
     changed = changed.replace("value.map_or_else(|| 0, |item| item)", "value.map_or(0, |item| item + 1)")
