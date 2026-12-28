@@ -288,7 +288,32 @@ fn transmute(
         path.segment()
             .and_then(|segment| segment.generic_arg_list())
     });
-    let call_syntax = call.syntax().clone();
+    let binding_has_type = call
+        .syntax()
+        .ancestors()
+        .find_map(ast::LetStmt::cast)
+        .is_some_and(|statement| statement.ty().is_some());
+    let eager_parent = call
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .find_map(ast::MethodCallExpr::cast)
+        .filter(|parent| {
+            builtin_method(sema, parent)
+                && parent
+                    .name_ref()
+                    .is_some_and(|name| name.text() == "then_some")
+        })
+        .is_some_and(|parent| {
+            let argument_text = argument.syntax().text().to_string();
+            parent.receiver().is_some_and(|condition| {
+                condition
+                    .syntax()
+                    .text()
+                    .to_string()
+                    .contains(&argument_text)
+            })
+        });
     let input = sema
         .type_of_expr(&argument)
         .ok_or(Reason::UnknownType)?
@@ -351,30 +376,6 @@ fn transmute(
     let annotated = generic_arguments.is_some_and(|args| {
         args.generic_args().count() >= 2 && !args.syntax().text().to_string().contains('_')
     });
-    let binding_has_type = call_syntax
-        .ancestors()
-        .find_map(ast::LetStmt::cast)
-        .is_some_and(|statement| statement.ty().is_some());
-    let eager_parent = call_syntax
-        .ancestors()
-        .skip(1)
-        .find_map(ast::MethodCallExpr::cast)
-        .filter(|parent| {
-            builtin_method(sema, parent)
-                && parent
-                    .name_ref()
-                    .is_some_and(|name| name.text() == "then_some")
-        })
-        .is_some_and(|parent| {
-            let argument_text = argument.syntax().text().to_string();
-            parent.receiver().is_some_and(|condition| {
-                condition
-                    .syntax()
-                    .text()
-                    .to_string()
-                    .contains(&argument_text)
-            })
-        });
     let result = match check {
         PointerCheck::PointeeTransmute => pointee,
         PointerCheck::WrongTransmute => {

@@ -15,6 +15,10 @@ use crate::pointer_site::{Site, call_name};
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let call = ast::CallExpr::cast(node.clone())?;
+    let ast::Expr::PathExpr(path) = call.expr()? else {
+        return None;
+    };
+    let report = path.path()?.segment()?.syntax().clone();
     let mut arguments = call.arg_list()?.args();
     (call_name(&call)?.text() == "transmute"
         && arguments.next().is_some()
@@ -22,7 +26,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     .then(|| {
         Site::new(
             node,
-            node,
+            &report,
             PointerCheck::MissingTransmuteAnnotations,
             &LINT,
             MESSAGE,

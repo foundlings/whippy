@@ -12,7 +12,7 @@ fn requires_semantic_evidence_at_the_written_site() -> Result<(), &'static str> 
         .ok_or("expected transmute site")?;
     assert_eq!(
         tree.syntax().text().slice(site.range).to_string(),
-        "std::mem::transmute(x)"
+        "transmute"
     );
     assert!(site.finding(&Facts::default()).is_none());
     let facts = [Fact {
