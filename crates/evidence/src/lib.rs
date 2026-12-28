@@ -59,6 +59,25 @@ pub struct Unit {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum StringFact {
+    StrMethod,
+    StringMethod,
+    StringOrStrMethod,
+    ByteLength,
+    Extend,
+    ToString,
+    FromUtf8,
+    RepeatFunction,
+    IteratorMethod,
+    RepeatMethod,
+    OwnedString,
+    StringLike,
+    RepeatElement,
+    Character,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
     /// The type of an expression before adjustments.
     Type,
@@ -151,6 +170,8 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+    /// A standard string type, method or constructor needed by a written call.
+    StringFact(StringFact),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

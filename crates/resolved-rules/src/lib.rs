@@ -63,6 +63,16 @@ pub mod wildcard_enum_match_arm;
 pub mod match_wildcard_for_single_variants;
 pub mod must_use_candidate;
 pub mod needless_pass_by_value;
+pub mod needless_as_bytes;
+pub mod redundant_as_str;
+pub mod single_char_add_str;
+pub mod string_extend_chars;
+pub mod string_from_utf8_as_bytes;
+pub mod sliced_string_as_bytes;
+pub mod trim_split_whitespace;
+pub mod repeat_once;
+pub mod manual_str_repeat;
+pub mod string_sites;
 
 /// How a name is referred to, which decides where Clippy points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

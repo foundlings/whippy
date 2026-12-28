@@ -8,7 +8,17 @@ use whippy_evidence::Ask;
 
 impl<'a> Active<'a> {
     pub(crate) fn demand(&self, selection: &Selection<'_>, mode: Mode) -> Option<Demand<'a>> {
-        let asks = self.asks(mode);
+        let mut asks = self.asks(mode);
+        if matches!(&self.checked, Checked::Whole) {
+            asks.extend(
+                self.source
+                    .facts
+                    .string_sites
+                    .iter()
+                    .filter(|site| self.enabled(site.range, site.lint))
+                    .flat_map(|site| site.questions()),
+            );
+        }
         if asks.is_empty() {
             return None;
         }

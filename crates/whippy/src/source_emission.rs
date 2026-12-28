@@ -196,6 +196,11 @@ pub(crate) fn append<'a>(
             && let Some(facts) = observations.get(relative)
         {
             semantic.extend(
+                file.string_sites
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
+            semantic.extend(
                 file.character_casts
                     .iter()
                     .filter_map(|cast| cast.check(facts)),

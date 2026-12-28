@@ -527,6 +527,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_str_repeat",
+        status: Status::Partial {
+            gap: "Written standard repeat, take and collect chains with a String result and supported string operands or character literals. Generated chains, config and manifest MSRV, and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::many_single_char_names",
         status: Status::Partial {
             gap: "Default threshold in function bodies with written parameters, locals, nested blocks and match arms. Only the first binding span is reported. Custom thresholds, conditional scopes, ambiguous bare constant patterns, standalone constant bodies, generated bindings and fixes are unchecked",
@@ -632,6 +638,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_arbitrary_self_type",
         status: Status::Partial {
             gap: "Written direct Self and single shared or mutable reference receivers. Wrapped or generated receivers and fixes are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::needless_as_bytes",
+        status: Status::Partial {
+            gap: "Written as_bytes and bytes followed by standard len or is_empty on str and String. Calls in macro arguments or expansions and other dereferenced wrappers are unchecked",
         },
     },
     Lint {
@@ -923,6 +935,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_as_str",
+        status: Status::Partial {
+            gap: "Written String as_str followed by as_bytes or is_empty. Generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
             gap: "Written references in free constants and statics through reference, array, slice and tuple types. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
@@ -932,6 +950,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ref_option_ref",
         status: Status::Partial {
             gap: "Direct shared references to Option of a shared reference, with same-file renamed imports. Aliases of the reference shape, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::repeat_once",
+        status: Status::Partial {
+            gap: "Written repeat on str, String, arrays and slices with a count proved to be one by local integer evaluation. Generated calls, arbitrary compile-time expressions and fixes are unchecked",
         },
     },
     Lint {
@@ -977,6 +1001,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::single_char_add_str",
+        status: Status::Partial {
+            gap: "Written standard String push_str and insert_str with one decoded scalar or a borrowed conversion from char. Generated arguments and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::single_component_path_imports",
         status: Status::Partial {
             gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",
@@ -986,6 +1016,24 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_element_loop",
         status: Status::Partial {
             gap: "Nonempty written loops over explicitly listed singleton arrays, references to them or direct iterator methods. Complex loop control flow, generated singleton collections and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::sliced_string_as_bytes",
+        status: Status::Partial {
+            gap: "Written str as_bytes on a bounded range of str or String. Full ranges are quiet. Named ranges, generated bounds and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::string_extend_chars",
+        status: Status::Partial {
+            gap: "Written String extension by standard chars of str or String. Generated chains, other dereferenced wrappers and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::string_from_utf8_as_bytes",
+        status: Status::Partial {
+            gap: "Written standard str from_utf8 on borrowed, two-ended exclusive range indexing of a standard as_bytes result. Generated bounds and fixes are unchecked",
         },
     },
     Lint {
@@ -1028,6 +1076,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::trailing_empty_array",
         status: Status::Partial {
             gap: "Written structs with default representation and zero-length final array fields, including resolved integer constants and supported arithmetic. Array aliases, constant calls, expanded attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::trim_split_whitespace",
+        status: Status::Partial {
+            gap: "Written standard trim, trim_start or trim_end directly before split_whitespace, including resolved dereference receivers. Generated chains and fixes are unchecked",
         },
     },
     Lint {

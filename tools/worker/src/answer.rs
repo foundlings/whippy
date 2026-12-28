@@ -100,6 +100,7 @@ pub fn answer(
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
             Ok(Answer::Holds(info.original.is_bool()))
         },
+        Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
         Want::Receiver => expression(sema, source, ask.span, true),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::BuiltinTypePath => crate::written_types::builtin_adt(sema, source, ask.span),

@@ -1,3 +1,4 @@
+mod string_facts;
 mod answer;
 mod borrow_match;
 mod borrow_receiver;
