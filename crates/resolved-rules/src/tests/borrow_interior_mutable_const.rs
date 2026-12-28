@@ -29,7 +29,7 @@ fn skips_constants_selected_through_a_generic_type_parameter() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(Site::lower)
+        .filter_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
 }

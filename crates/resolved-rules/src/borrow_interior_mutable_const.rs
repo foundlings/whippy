@@ -1,5 +1,8 @@
 use crate::declare_interior_mutable_const::Site as Declaration;
-use ra_ap_syntax::{AstNode, TextRange, ast::{self, HasGenericParams, HasName}};
+use ra_ap_syntax::{
+    AstNode, TextRange,
+    ast::{self, HasGenericParams, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::Facts;
 
@@ -20,7 +23,8 @@ impl Site {
         let (expression, range) = if let Some(reference) = ast::RefExpr::cast(node.clone()) {
             (reference.expr()?, reference.syntax().text_range())
         } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-            let name = call.name_ref()?.text();
+            let name_token = call.name_ref()?;
+            let name = name_token.text();
             if !matches!(name, "get" | "set" | "swap") {
                 return None;
             }
@@ -41,8 +45,7 @@ impl Site {
                 let parameters = ast::Fn::cast(ancestor.clone())
                     .and_then(|item| item.generic_param_list())
                     .or_else(|| {
-                        ast::Impl::cast(ancestor.clone())
-                            .and_then(|item| item.generic_param_list())
+                        ast::Impl::cast(ancestor.clone()).and_then(|item| item.generic_param_list())
                     })
                     .or_else(|| {
                         ast::Trait::cast(ancestor).and_then(|item| item.generic_param_list())
@@ -58,10 +61,7 @@ impl Site {
             return None;
         }
         let name = path.segment()?.name_ref()?.text().to_string();
-        Some(Self {
-            range,
-            name,
-        })
+        Some(Self { range, name })
     }
     #[must_use]
     pub fn names_constant(&self, name: &str) -> bool {

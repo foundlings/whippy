@@ -35,13 +35,13 @@ impl Site {
         let mut paths = std::iter::once(ty.clone())
             .chain(ty.syntax().descendants().filter_map(ast::Type::cast))
             .filter(|nested| {
-                !nested
-                    .syntax()
-                    .ancestors()
-                    .any(|ancestor| {
-                        ast::PtrType::can_cast(ancestor.kind())
-                            && ty.syntax().text_range().contains_range(ancestor.text_range())
-                    })
+                !nested.syntax().ancestors().any(|ancestor| {
+                    ast::PtrType::can_cast(ancestor.kind())
+                        && ty
+                            .syntax()
+                            .text_range()
+                            .contains_range(ancestor.text_range())
+                })
             })
             .filter_map(|nested| Path::lower(&nested, Standard::InteriorMutable))
             .collect::<Vec<_>>();
@@ -65,8 +65,8 @@ impl Site {
         if name.text() == "_" {
             return None;
         }
-        let empty_container = Path::lower(&ty, Standard::Option)
-            .or_else(|| Path::lower(&ty, Standard::MaybeUninit));
+        let empty_container =
+            Path::lower(&ty, Standard::Option).or_else(|| Path::lower(&ty, Standard::MaybeUninit));
         let empty_initializer = item
             .syntax()
             .children()
@@ -118,8 +118,7 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let known_empty = self.empty_container.as_ref().is_some_and(|container| {
-            container.resolves(facts)
-                && self.empty_initializer != EmptyInitializer::Other
+            container.resolves(facts) && self.empty_initializer != EmptyInitializer::Other
         });
         if known_empty {
             return None;

@@ -34,7 +34,7 @@ fn skips_known_empty_standard_wrappers_and_accepts_core_paths() -> Result<(), &'
         .tree()
         .syntax()
         .descendants()
-        .filter_map(Site::lower)
+        .filter_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
     let empty = sites.first().ok_or("missing empty option")?;
@@ -45,7 +45,12 @@ fn skips_known_empty_standard_wrappers_and_accepts_core_paths() -> Result<(), &'
             ask,
             provenance: Provenance::Source,
             answer: Answer::Listed(Some(
-                if index == 0 { "core::cell::Cell" } else { "option::Option" }.into(),
+                if index == 0 {
+                    "core::cell::Cell"
+                } else {
+                    "option::Option"
+                }
+                .into(),
             )),
         })
         .collect();
@@ -73,7 +78,7 @@ fn finds_standard_mutability_in_a_written_aggregate_initializer() -> Result<(), 
         .tree()
         .syntax()
         .descendants()
-        .find_map(Site::lower)
+        .find_map(|node| Site::lower(&node))
         .ok_or("missing aggregate const")?;
     let facts = site
         .questions()
