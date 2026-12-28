@@ -137,6 +137,30 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::let_and_return",
+        status: Status::Partial {
+            gap: "Direct untyped local bindings returned immediately from a written block. Borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_continue",
+        status: Status::Partial {
+            gap: "Tail continues and sole-continue if branches within their own written loop. Cross-loop labels, non-tail nested rewrites, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_question_mark",
+        status: Status::Partial {
+            gap: "Written return operands and function, closure or async block tails that use core Some or Ok around an identically typed question-mark operand. Implicit branch returns, alias spellings, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_return",
+        status: Status::Partial {
+            gap: "Written terminal returns in functions, closures and async blocks, including if branches and match arms. Borrow-sensitive operands, unit transfers in matches with unproven arm types, labeled blocks, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_field_names",
         status: Status::Partial {
             gap: "Written record expressions with bare identifiers, including raw names and function-local MSRV. Invoked same-file macro_rules arms cover literal field and binding names with invocation levels. Substituted names, generated lint scopes, other macro output, inherited MSRV and fixes are unchecked",
@@ -314,6 +338,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_closure_for_method_calls",
         status: Status::Partial {
             gap: "Written single-parameter call arguments forwarding to safe nullary methods with unchanged by-value, shared or mutable receiver types. Stored closures, non-nullary calls, explicitly typed or lifetime-bound receivers, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::semicolon_inside_block",
+        status: Status::Partial {
+            gap: "Plain and unsafe block statements with a written tail and an external semicolon. Attributed statements, other block modifiers, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::semicolon_outside_block",
+        status: Status::Partial {
+            gap: "Plain and unsafe block statements ending in a semicolon-terminated expression. Tail-value and attributed blocks, generated code and fixes are unchecked",
         },
     },
     Lint {

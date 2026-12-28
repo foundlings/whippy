@@ -666,6 +666,11 @@ fn resolved_candidates(
             .flatten()
         }))
         .chain(
+            file.question_mark_wrappings
+                .iter()
+                .filter_map(|site| site.check(facts)),
+        )
+        .chain(
             file.error_mappings
                 .iter()
                 .flat_map(|site| site.check(facts)),

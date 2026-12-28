@@ -110,6 +110,7 @@ pub fn answer(
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)
         },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
+        Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),

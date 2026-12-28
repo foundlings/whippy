@@ -104,6 +104,8 @@ pub enum Want {
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
+    /// Whether a core constructor wraps a question-mark operand of exactly the same type.
+    NeedlessQuestionMark,
     IteratorIdentity,
     /// Whether a binding is a local parameter whose uses are visible in source.
     Parameter,

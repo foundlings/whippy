@@ -8,6 +8,7 @@ use crate::diagnostic::Position;
 pub struct File {
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
+    pub question_mark_wrappings: Vec<whippy_syntax_rules::needless_question_mark::Wrapping>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
@@ -61,6 +62,7 @@ impl Extract for File {
         let chains = parsed.key.edition.at_least_2024();
         let mut lossless_casts = Vec::new();
         let mut divisions = Vec::new();
+        let mut question_mark_wrappings = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut equal_operands = Vec::new();
@@ -132,6 +134,7 @@ impl Extract for File {
                     divisions.extend(whippy_resolved_rules::integer_division::Division::lower(
                         node,
                     ));
+                    question_mark_wrappings.extend(whippy_syntax_rules::needless_question_mark::Wrapping::lower(node));
                     error_mappings.extend(whippy_resolved_rules::map_err_ignore::Mapping::lower(node));
  division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
@@ -203,6 +206,11 @@ impl Extract for File {
                             overlaps.push(intervals);
                         }
                     }
+                    candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
+                    candidates.extend(whippy_syntax_rules::needless_continue::check(node));
+                    candidates.extend(whippy_syntax_rules::needless_return::check(node, chains));
+                    candidates.extend(whippy_syntax_rules::semicolon_inside_block::check(node));
+                    candidates.extend(whippy_syntax_rules::semicolon_outside_block::check(node));
                     candidates.extend(whippy_syntax_rules::collapsible_if::check(node, chains));
                     candidates.extend(whippy_syntax_rules::redundant_field_names::check(node));
                     signatures.extend(Signature::lower(node));
@@ -236,6 +244,7 @@ impl Extract for File {
             unreferenced: functions.finish(&words),
             lossless_casts,
             divisions,
+            question_mark_wrappings,
             error_mappings,
             division_assertions,
             equal_operands,

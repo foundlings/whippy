@@ -1,5 +1,12 @@
 pub mod unsafe_code;
 pub mod as_conversions;
+pub mod let_and_return;
+pub mod needless_continue;
+pub mod needless_question_mark;
+pub mod needless_return;
+pub mod semicolon_inside_block;
+pub mod semicolon_outside_block;
+mod tail_position;
 pub mod collapsible_if;
 mod msrv;
 pub mod needless_lifetimes;

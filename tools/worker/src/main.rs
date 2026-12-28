@@ -44,6 +44,7 @@ mod numeric_parameter;
 mod identity;
 mod fallback_borrow;
 mod needless_borrow;
+mod needless_question_mark;
 mod error_mapping;
 mod map_fallback;
 mod indexing;

@@ -433,6 +433,14 @@ impl<'a> Active<'a> {
             .chain(divisions)
             .chain(sign_loss)
             .chain(enum_casts)
+            .chain(
+                file.question_mark_wrappings
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range, &whippy_syntax_rules::needless_question_mark::LINT)
+                    })
+                    .map(|site| site.question()),
+            )
             .chain(error_mappings)
             .chain(division_assertions)
             .chain(file.calls.iter().copied().filter(|_| every))
