@@ -88,6 +88,7 @@ mod standard_item;
 mod owned_comparison;
 mod expression_relation;
 mod useless_asref;
+mod needs_drop;
 mod extraction;
 mod future_check;
 mod literal_extraction;

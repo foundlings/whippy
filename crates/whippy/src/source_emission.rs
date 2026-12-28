@@ -1083,6 +1083,39 @@ fn resolved_candidates(
                 .then(|| division.check(facts))
                 .flatten()
             }))
+            .chain(file.duration_subsecs.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.const_is_empty.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::const_is_empty::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.manual_hash_ones.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::manual_hash_one::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.thread_local_initializers.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::missing_const_for_thread_local::LINT,
+                )
+                .then(|| site.check(facts))
+                .flatten()
+            }))
+            .chain(file.drop_non_drops.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::drop_non_drop::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.forget_non_drops.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::forget_non_drop::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(
                 file.question_mark_wrappings
                     .iter()

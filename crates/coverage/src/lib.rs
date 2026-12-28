@@ -551,6 +551,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::const_is_empty",
+        status: Status::Partial {
+            gap: "Direct string, raw string and byte string literal receivers calling the standard string or slice is_empty method. Propagated const and local values, arrays, slices and macro-produced expressions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::crosspointer_transmute",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",
@@ -731,6 +737,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::drop_non_drop",
+        status: Status::Partial {
+            gap: "Direct standard mem::drop calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other struct and enum layouts, nested drop fields, uninhabited Result payloads and the full side-effecting match-arm conditions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::duplicate_underscore_argument",
         status: Status::Partial {
             gap: "Ordered pairs of simple written parameters in functions, closures and declarations. Conditional parameters, nested patterns, generated signatures and fixes are unchecked",
@@ -740,6 +752,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::duplicated_attributes",
         status: Status::Partial {
             gap: "Repeated active written attribute paths and flat arguments on an owner, including selected cfg_attr payloads. Documentation, derives, nested arguments, attributes split across files, generated items and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duration_subsec",
+        status: Status::Partial {
+            gap: "Written division by an accepted subsecond accessor on a resolved standard Duration with the corresponding constant divisor. Other Duration calculations, aliases without resolved type evidence and expansions remain unchecked",
         },
     },
     Lint {
@@ -932,6 +950,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::for_unbounded_range",
         status: Status::Partial {
             gap: "Check an open-ended integer or character range when the loop body has no recognized exit. Some generated and indirect divergent paths can be missed. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::forget_non_drop",
+        status: Status::Partial {
+            gap: "Direct standard mem::forget calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other layouts and nested drop fields remain unchecked",
         },
     },
     Lint {
@@ -1439,6 +1463,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_hash_one",
+        status: Status::Partial {
+            gap: "Adjacent written build_hasher, one hash with a mutable hasher borrow, and one finishing call when all three resolve to their standard traits. Reused hashers, nonadjacent statements, macro expansions and MSRV settings remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
             gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
@@ -1826,6 +1856,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::misrefactored_assign_op",
         status: Status::Partial {
             gap: "Written compound assignments with equivalent stable places. Computed index equivalence and expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_const_for_thread_local",
+        status: Status::Partial {
+            gap: "Direct literal initializers in a standard thread_local macro call. Const blocks, nonliteral constant expressions, function calls, attributes, conditional initialization and macro expansion parity remain unchecked",
         },
     },
     Lint {

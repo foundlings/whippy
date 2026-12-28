@@ -153,6 +153,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ResultUnit
                         | Want::UnusedAllocation
                         | Want::FutureCheck(_)
+                        | Want::NeedsDrop
                         | Want::OwnedComparison(_)
                         | Want::SameReferent(_)
                         | Want::SameType(_)

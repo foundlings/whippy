@@ -268,6 +268,8 @@ pub enum Want {
     ForgetsCopy,
     /// Whether standard forget receives a reference.
     ForgetsReference,
+    /// Whether a resolved expression has drop glue, when its written type is supported.
+    NeedsDrop,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
     /// The sizes of an enum's variants.
@@ -432,6 +434,11 @@ pub enum StandardItem {
     StringFrom,
     ToOwned,
     ToString,
+    MemoryDrop,
+    MemoryForget,
+    BuildHasherMethod,
+    HashMethod,
+    HasherFinish,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.

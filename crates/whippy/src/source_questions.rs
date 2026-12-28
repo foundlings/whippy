@@ -318,6 +318,52 @@ impl<'a> Active<'a> {
                     )
             })
             .map(|assertion| assertion.question());
+        let duration_subsecs = file
+            .duration_subsecs
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
+            })
+            .flat_map(whippy_resolved_rules::duration_subsec::Site::asks);
+        let const_is_empty = file
+            .const_is_empty
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::const_is_empty::LINT)
+            })
+            .map(whippy_resolved_rules::const_is_empty::Site::question);
+        let manual_hash_ones = file
+            .manual_hash_ones
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::manual_hash_one::LINT)
+            })
+            .flat_map(whippy_resolved_rules::manual_hash_one::Site::asks);
+        let thread_local_initializers = file
+            .thread_local_initializers
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::missing_const_for_thread_local::LINT,
+                    )
+            })
+            .map(whippy_resolved_rules::missing_const_for_thread_local::Site::question);
+        let drop_non_drops = file
+            .drop_non_drops
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::drop_non_drop::LINT)
+            })
+            .flat_map(whippy_resolved_rules::drop_non_drop::Site::asks);
+        let forget_non_drops = file
+            .forget_non_drops
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::forget_non_drop::LINT)
+            })
+            .flat_map(whippy_resolved_rules::forget_non_drop::Site::asks);
         let operations = file
             .arithmetic
             .iter()
@@ -534,6 +580,12 @@ impl<'a> Active<'a> {
             .filter(|site| self.enabled(site.range, &whippy_invocation_rules::panic::LINT))
             .map(|site| whippy_invocation_rules::panic::question(site.range));
         let mut questions: Vec<Ask> = calls
+            .chain(duration_subsecs)
+            .chain(const_is_empty)
+            .chain(manual_hash_ones)
+            .chain(thread_local_initializers)
+            .chain(drop_non_drops)
+            .chain(forget_non_drops)
             .chain(panics)
             .chain(drops)
             .chain(dropping_references)
