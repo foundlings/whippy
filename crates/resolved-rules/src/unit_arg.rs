@@ -30,7 +30,12 @@ impl Site {
         arguments
             .into_iter()
             .filter_map(|argument| {
-                if argument.syntax().text() == "()" || matches!(argument, ast::Expr::PathExpr(_)) {
+                if argument.syntax().text() == "()"
+                    || matches!(
+                        argument,
+                        ast::Expr::PathExpr(_) | ast::Expr::TryExpr(_)
+                    )
+                {
                     return None;
                 }
                 Some(Self {

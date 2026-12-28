@@ -20,10 +20,13 @@ pub(super) fn of(
         return Ok(Answer::Holds(false));
     }
     let krate = adt.module(sema.db).krate(sema.db);
+    if !krate.is_builtin(sema.db) {
+        return Ok(Answer::Holds(false));
+    }
     let Some(path) = ModuleDef::Adt(adt).canonical_path(sema.db, krate.edition(sema.db)) else {
         return Ok(Answer::Holds(false));
     };
-    let standard_result = path.ends_with("::result::Result");
+    let standard_result = path == "result::Result";
     let unit_success = ty
         .type_arguments()
         .next()

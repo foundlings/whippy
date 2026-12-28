@@ -19,6 +19,8 @@ impl Site {
         if call.name_ref()?.text() != "map" {
             return None;
         }
+        let statement = node.ancestors().find_map(ast::ExprStmt::cast)?;
+        statement.semicolon_token()?;
         let callback = call.arg_list()?.args().next()?;
         let ast::Expr::ClosureExpr(closure) = callback else {
             return None;
