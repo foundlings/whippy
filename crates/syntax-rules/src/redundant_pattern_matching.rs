@@ -87,11 +87,7 @@ fn matches_macro(call: &ast::MacroCall) -> Option<Test> {
     let mut guard = String::new();
     let mut saw_comma = false;
     let mut saw_guard = false;
-    for part in tree
-        .syntax()
-        .children_with_tokens()
-        .filter(|part| !part.kind().is_trivia())
-        .skip(1)
+    for part in tree.syntax().children_with_tokens().skip(1)
     {
         if part.as_token().is_some_and(|token| {
             matches!(token.kind(), SyntaxKind::R_PAREN | SyntaxKind::R_BRACK | SyntaxKind::R_CURLY)
