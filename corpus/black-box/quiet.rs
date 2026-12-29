@@ -13,3 +13,13 @@ pub fn seven(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8) -> [u8; 7] {
 }
 pub fn name() { let _ = std::env::var_os("WHIPPY_TEST"); }
 pub fn checked() {}
+
+pub fn written_syntax(value: u8) -> u8 {
+    let count = value;
+    let n = count;
+    let _ = 'A'..='Z';
+    n
+}
+pub fn pending() -> ! {
+    loop { std::thread::yield_now(); }
+}
