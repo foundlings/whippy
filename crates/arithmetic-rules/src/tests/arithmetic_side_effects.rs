@@ -71,6 +71,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NumericFallback
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
+                        | Want::MacroMapFallback(_)
                         | Want::LiteralExtraction
                         | Want::PanickingExtraction
                         | Want::BuiltinOptionEnv

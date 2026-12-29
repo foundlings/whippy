@@ -25,7 +25,7 @@ def main():
     counts = result["counts"]
     incomplete = (not result["cargo_success"] or result["whippy_outcome"] in {"failed", "incomplete"}
                   or result["gaps"] or result["unlocated"] or result["whippy_issues"]
-                  or any(counts[k] for k in counts if k != "matched"))
+                  or any(counts[k] for k in counts if k not in ("matched", "matched_edits", "multiple_primary", "matched_primary_sequences")))
     return int(bool(incomplete))
 
 

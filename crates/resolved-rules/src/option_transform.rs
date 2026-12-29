@@ -314,6 +314,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PartialEqualityMethod
                 | Want::IgnoredErrors
                 | Want::MapFallback
+                | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
                 | Want::UnadjustedExpression
                 | Want::UnadjustedMapCall

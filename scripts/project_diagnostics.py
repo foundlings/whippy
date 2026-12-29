@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from oracle import Site
+from project_edits import cargo_groups, scan_groups
 
 LEVELS = ("warning", "error")
 MODES = ("normal", "test")
@@ -15,7 +16,9 @@ MODES = ("normal", "test")
 class Evidence:
     sites: Counter = field(default_factory=Counter)
     edits: Counter = field(default_factory=Counter)
+    groups: Counter = field(default_factory=Counter)
     multi: Counter = field(default_factory=Counter)
+    primary_sequences: Counter = field(default_factory=Counter)
     unlocated: Counter = field(default_factory=Counter)
     issues: Counter = field(default_factory=Counter)
 
@@ -45,6 +48,13 @@ def anchor(name, path, line, column, target, mode, level):
             or (mode is not None and mode not in MODES)):
         raise ValueError("invalid primary position, level, target or mode")
     return Site(name, path, line, column), target, mode, level
+
+
+def source_range(path, line, column, end_line, end_column):
+    if (any(type(value) is not int or value < 1 for value in (line, column, end_line, end_column))
+            or (end_line, end_column) < (line, column)):
+        raise ValueError("invalid primary span range")
+    return path, line, column, end_line, end_column
 
 
 def edit_count(message):
@@ -90,6 +100,14 @@ def compiler_message(record, evidence, root):
     position = anchor(name, path, first["line_start"], first["column_start"],
                       record["target"]["name"], mode, level)
     evidence.sites[position] += 1
+    if len(spans) > 1:
+        sequence = tuple(source_range(relative(span["file_name"], root), span["line_start"],
+                                      span["column_start"], span["line_end"], span["column_end"])
+                         for span in spans)
+        if all(part[0] is not None for part in sequence):
+            evidence.primary_sequences[position, sequence] += 1
+    for group in cargo_groups(message, lambda path: relative(path, root)):
+        evidence.groups[position, group] += 1
 
 
 def cargo_evidence(lines, root):
@@ -144,8 +162,18 @@ def scan_evidence(report, root):
         level = "error" if name == "E0063" else row["severity"]
         position = anchor(name, path, row["line"], row["column"], row["target"], row["mode"], level)
         evidence.sites[position] += 1
-        if row.get("suggestions") or row.get("suggested_replacement") is not None:
-            raise ValueError("review the Whippy edit format before comparing suggestions")
+        spans = row.get("primary_spans", [])
+        if not isinstance(spans, list):
+            raise ValueError("invalid primary span sequence")
+        if spans:
+            sequence = tuple(source_range(relative(span["path"], root), span["line"], span["column"],
+                                          span["end_line"], span["end_column"]) for span in spans)
+            if (len(sequence) < 2 or sequence[0][:3] != (path, row["line"], row["column"])
+                    or any(part[0] is None for part in sequence)):
+                raise ValueError("primary span sequence does not agree with its anchor")
+            evidence.primary_sequences[position, sequence] += 1
+        for group in scan_groups(row, lambda path: relative(path, root)):
+            evidence.groups[position, group] += 1
     raw_gaps = report.get("configuration_gaps", []) if outcome == "failed" else report["configuration_gaps"]
     if not isinstance(raw_gaps, list):
         raise ValueError("invalid configuration gaps")

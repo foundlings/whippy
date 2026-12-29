@@ -1,6 +1,6 @@
 //! An embedded quote needs one more delimiter hash than the run following it.
 use crate::literal_spelling::Raw;
-use ra_ap_syntax::SyntaxToken;
+use ra_ap_syntax::{SyntaxToken, TextRange, TextSize};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -29,8 +29,23 @@ pub fn check(token: &SyntaxToken) -> Option<Hashes> {
         })
         .max()
         .unwrap_or(0);
-    (required < raw.hashes).then(|| Hashes {
-        range: token.text_range(),
+    let excess = raw
+        .hashes
+        .checked_sub(required)
+        .filter(|count| *count > 0)?;
+    let excess = TextSize::from(u32::try_from(excess).ok()?);
+    let (opening, _) = token.text().split_once('"')?;
+    let range = token.text_range();
+    let opening_end = range.start().checked_add(TextSize::of(opening))?;
+    let closing_start = range
+        .end()
+        .checked_sub(TextSize::from(u32::try_from(raw.hashes).ok()?))?;
+    Some(Hashes {
+        range,
+        deletions: [
+            TextRange::new(opening_end.checked_sub(excess)?, opening_end),
+            TextRange::new(closing_start, closing_start.checked_add(excess)?),
+        ],
         spelling: if raw.needs_raw() {
             Spelling::NeedsRaw
         } else {
@@ -46,7 +61,8 @@ pub enum Spelling {
 }
 
 pub struct Hashes {
-    pub range: ra_ap_syntax::TextRange,
+    pub range: TextRange,
+    pub deletions: [TextRange; 2],
     pub spelling: Spelling,
 }
 

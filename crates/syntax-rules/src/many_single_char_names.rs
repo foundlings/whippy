@@ -13,7 +13,12 @@ pub static LINT: Lint<'static> = Lint {
 
 const LIMIT: usize = 4;
 
-pub fn check(function: &ast::Fn, candidates: &mut Vec<Candidate>) {
+pub struct Finding {
+    pub candidate: Candidate,
+    pub primary_spans: Vec<TextRange>,
+}
+
+pub fn check(function: &ast::Fn, candidates: &mut Vec<Finding>) {
     let Some(body) = crate::function_body(function) else {
         return;
     };
@@ -57,7 +62,7 @@ fn bind(pattern: &ast::Pat, visible: &mut Vec<(char, TextRange)>) {
     }
 }
 
-fn walk(node: &SyntaxNode, visible: &mut Vec<(char, TextRange)>, candidates: &mut Vec<Candidate>) {
+fn walk(node: &SyntaxNode, visible: &mut Vec<(char, TextRange)>, candidates: &mut Vec<Finding>) {
     let kind = node.kind();
     if ast::Item::can_cast(kind)
         || ast::MatchGuard::can_cast(kind)
@@ -97,14 +102,17 @@ fn walk(node: &SyntaxNode, visible: &mut Vec<(char, TextRange)>, candidates: &mu
     }
 }
 
-fn report(visible: &[(char, TextRange)], inherited: usize, candidates: &mut Vec<Candidate>) {
+fn report(visible: &[(char, TextRange)], inherited: usize, candidates: &mut Vec<Finding>) {
     if visible.len() > LIMIT.max(inherited)
         && let Some((_, first)) = visible.first()
     {
-        candidates.push(Candidate {
-            lint: &LINT,
-            range: *first,
-            message: "too many bindings with single-character names in scope",
+        candidates.push(Finding {
+            candidate: Candidate {
+                lint: &LINT,
+                range: *first,
+                message: "too many bindings with single-character names in scope",
+            },
+            primary_spans: visible.iter().map(|(_, range)| *range).collect(),
         });
     }
 }

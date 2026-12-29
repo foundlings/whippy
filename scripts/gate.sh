@@ -161,6 +161,7 @@ nice -n 15 python3 scripts/check-trait_impls.py
 nice -n 15 python3 scripts/check-trait_methods.py
 nice -n 15 python3 scripts/check-vectors.py
 nice -n 15 python3 scripts/check-bindings.py
+nice -n 15 python3 scripts/check-binding-primary-spans.py
 nice -n 15 python3 scripts/check-bools.py
 nice -n 15 python3 scripts/check-boolean-predicates.py
 nice -n 15 python3 scripts/check-branches.py
@@ -178,6 +179,7 @@ nice -n 15 python3 scripts/check-ranges.py
 nice -n 15 python3 scripts/check-returns.py
 nice -n 15 python3 scripts/check-signatures.py
 nice -n 15 python3 scripts/check-strings.py
+nice -n 15 python3 scripts/check-raw-hash-edits.py
 nice -n 15 python3 scripts/check-ascii-literal.py
 nice -n 15 python3 scripts/check-nfc.py
 nice -n 15 python3 scripts/check-types.py
@@ -226,6 +228,7 @@ nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
 nice -n 15 python3 scripts/check-lossless-casts.py
 nice -n 15 python3 scripts/check-map-default.py
+nice -n 15 python3 scripts/check-macro-map-fallback.py
 nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-div-ceil-paths.py
@@ -256,6 +259,7 @@ nice -n 15 python3 scripts/check-policy.py
 nice -n 15 python3 scripts/check-lifetimes.py
 nice -n 15 python3 scripts/check-needless-borrow.py
 nice -n 15 python3 scripts/check-replay.py
+nice -n 15 python3 scripts/check-target-occurrences.py
 nice -n 15 python3 scripts/check-cast-widths.py
 nice -n 15 python3 scripts/check-sign-loss.py
 nice -n 15 python3 scripts/check-bounds.py
