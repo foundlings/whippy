@@ -1,4 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use whippy_evidence::{Answer, Definition, Fact, Origin, Owner, Provenance, Want};
 
 #[test]
 fn lowers_positive_shape_and_rejects_negative_shape() {
@@ -26,4 +27,68 @@ fn lowers_positive_shape_and_rejects_negative_shape() {
         .filter_map(|call| super::lower(&call))
         .count();
     assert_eq!(negative_count, 0);
+}
+
+#[test]
+fn lowers_non_dropping_paths_and_fields_with_typed_evidence() {
+    let source = SourceFile::parse(
+        "fn f(value: Option<u8>, named: u8, holder: Holder) { value.unwrap_or_else(|| named); value.unwrap_or_else(|| holder.field); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 2);
+    for site in sites {
+        assert!(site.questions().any(|ask| ask.want == Want::NeedsDrop));
+        assert!(site.check(&facts(&site, false)).is_some());
+        assert!(site.check(&facts(&site, true)).is_none());
+        assert!(site.check(&facts(&site, None)).is_none());
+    }
+}
+
+#[test]
+fn rejects_a_closure_parameter_used_as_its_result() {
+    let source = SourceFile::parse(
+        "fn f(value: Result<u8, u8>) { value.unwrap_or_else(|error| error); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .count();
+    assert_eq!(sites, 0);
+}
+
+fn facts(site: &super::Site, needs_drop: Option<bool>) -> whippy_evidence::Facts {
+    site.questions()
+        .map(|ask| {
+            let answer = match ask.want {
+                Want::Definition => Answer::Definition(Definition::Method {
+                    owner: Owner::Inherent {
+                        origin: Origin::Builtin,
+                        path: "option::Option".to_owned(),
+                    },
+                    name: "unwrap_or_else".to_owned(),
+                }),
+                Want::NeedsDrop => needs_drop.map_or(
+                    Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+                    Answer::Holds,
+                ),
+                _ => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+            };
+            Fact {
+                ask,
+                answer,
+                provenance: Provenance::Source,
+            }
+        })
+        .collect()
 }

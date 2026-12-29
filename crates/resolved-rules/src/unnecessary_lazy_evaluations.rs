@@ -40,15 +40,47 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let expression = empty_blocks(closure.body()?)?;
-    if !matches!(expression, ast::Expr::Literal(_)) {
+    if !parameters.iter().all(|parameter| parameter_is_unused(parameter, &expression)) {
+        return None;
+    }
+    let mut required = vec![Proof::named_method(call, container, lazy)];
+    if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) {
+        required.push(Proof::no_drop(&expression));
+    } else if !matches!(expression, ast::Expr::Literal(_)) {
         return None;
     }
     Some(Site::new(
         call.syntax(),
         &LINT,
         "unnecessary lazy evaluation",
-        [Proof::named_method(call, container, lazy)],
+        required,
     ))
+}
+
+fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
+    let Some(pattern) = parameter.pat() else {
+        return false;
+    };
+    match pattern {
+        ast::Pat::WildPat(_) => true,
+        ast::Pat::IdentPat(binding)
+            if binding.ref_token().is_none() && binding.pat().is_none() =>
+        {
+            let Some(name) = binding.name() else {
+                return false;
+            };
+            !expression
+                .syntax()
+                .descendants()
+                .filter_map(ast::PathExpr::cast)
+                .any(|path| {
+                    path.path()
+                        .and_then(|path| path.as_single_name_ref())
+                        .is_some_and(|used| used.text() == name.text())
+                })
+        },
+        _ => false,
+    }
 }
 
 #[cfg(test)]

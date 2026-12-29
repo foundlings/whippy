@@ -1,6 +1,6 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Definition, Facts, Origin, Owner, StandardItem, Type, Want};
+use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, Type, Want};
 use whippy_levels::Lint;
 
 use crate::{ask, code_range, extraction::ungroup};
@@ -35,6 +35,7 @@ pub(crate) enum Proof {
     UselessAsRef(Ask),
     OptionAsRefClone(Ask),
     OwnedComparison(Ask),
+    NoDrop(Ask),
 }
 
 impl Proof {
@@ -104,6 +105,10 @@ impl Proof {
         ))
     }
 
+    pub(crate) fn no_drop(node: &impl AstNode) -> Self {
+        Self::NoDrop(ask(node.syntax().text_range(), Want::NeedsDrop))
+    }
+
     fn ask(&self) -> Ask {
         match self {
             Self::Holds(ask)
@@ -117,7 +122,8 @@ impl Proof {
             | Self::StringSlice(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask)
-            | Self::OwnedComparison(ask) => *ask,
+            | Self::OwnedComparison(ask)
+            | Self::NoDrop(ask) => *ask,
         }
     }
 
@@ -148,6 +154,10 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::NoDrop(ask) => matches!(
+                facts.answer(ask.span, ask.want),
+                Some(Answer::Holds(false))
+            ),
             Self::StringValue(ask) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "string::String"
