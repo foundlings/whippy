@@ -585,3 +585,31 @@ All 54 requests matched their own clean references. Parsed reports for each phas
 Retaining the process alone did not improve edited scans here. With database retention, the median private edit took 983 ms and the median signature edit took 911 ms. Median user CPU for all six requests fell from 14.49 s to 6.36 s compared with the original worker. Median peak RSS rose from 598 to 818 MiB. The median idle scan took 846 ms, up from 676 ms. Keep the [admission limits](../tools/worker/README.md) in mind when running several sessions. Set `WHIPPY_SESSION_SCANS=1` to discard inference after each batch.
 
 Every warm request still loads current inputs for validation. Idle cost and memory growth across longer edit streams need further measurement. The small workspace and changing host load preclude a throughput or tail-latency claim for large projects.
+
+## Profiling scanner fact extraction on macOS
+
+Use a standalone checkout or unpacked Cargo package with a locked manifest.
+The Syn 3.0.10 published package records source revision
+`97ec37dda8a893a460066da694fd1eb7cb30538a`. Its packaged Cargo.lock
+has SHA-256 `a520598f761ea734d76b2f256a5a44d5116018c3b5ea86ee6aee8f6c00e83b77`.
+Fetch its locked dependencies before running the offline scan.
+
+```sh
+cargo fetch --locked --manifest-path "$fixture/Cargo.toml"
+python3 scripts/profile-scanner.py "$fixture" target/release/whippy "$output" --samples 3
+```
+
+Use a new output path and record the source revision used to build the scanner
+and worker. The command records their digests and the lockfile digest alongside
+the complete JSON reports, scanner counters and `time -l` output. It compares
+reports within and across samples. Each sample runs one cold batch scan, a warm
+batch scan using the same disk cache, and two unchanged requests in a separate
+served process. The served process starts with its own empty disk cache.
+The peak RSS for a served pair covers its entire process.
+
+The macOS sampler collects a one-second window near the start of each scan or
+request. It samples the scanner process only. Counts from those stacks locate
+work in the sampled interval. Compare them with the whole-scan traversal and
+extraction counters, whose accumulated per-thread intervals can overlap.
+Keep the raw stacks local when profiling a private project. Run profiles away
+from other builds and scans, and report time spent with sampling enabled.
