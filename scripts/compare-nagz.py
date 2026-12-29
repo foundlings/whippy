@@ -29,6 +29,10 @@ SITES = [
     ("clippy::double_parens", 24, 13, 13),
     ("clippy::almost_complete_range", 25, 13, 13),
     ("clippy::empty_loop", 29, 5, 5),
+    ("clippy::collapsible_else_if", 33, 21, 21),
+    ("clippy::double_comparisons", 37, 5, 5),
+    ("clippy::if_not_else", 41, 5, 5),
+    ("clippy::if_same_then_else", 45, 10, 10),
 ]
 
 
