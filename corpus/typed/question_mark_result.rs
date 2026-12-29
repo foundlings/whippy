@@ -66,4 +66,12 @@ fn suppressed(input: Result<i32, i32>) -> Result<(), i32> {
     Ok(())
 }
 
+#[warn(clippy::question_mark_used)]
+fn avoids_question_mark(input: Result<i32, i32>) -> Result<(), i32> {
+    if let Err(error) = input {
+        return Err(error);
+    }
+    Ok(())
+}
+
 fn main() {}
