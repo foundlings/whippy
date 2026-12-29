@@ -8,6 +8,11 @@ in test selection and unsupported settings. The comparison reads saved data
 offline. It never runs a compiler, reads project source, applies fixes or
 contacts a service.
 
+Use `--diagnostic-occurrences=target` when the reference includes each
+target compilation. The option preserves findings from normal and test
+units independently, including in `--serve`. The default compact report
+shows a shared source finding once across those modes.
+
 Use the existing job's `--message-format=json` output, including the final
 `build-finished` record. Capture a Whippy report with
 `whippy . --compat=clippy --message-format=json > whippy.json` and retain it
@@ -150,3 +155,12 @@ There is no evidence that the 84 repeated occurrences are redundant.
 
 This is one workspace at one revision. Use the existing project job and a
 matching Whippy scan to repeat the comparison before changing a merge gate.
+
+## Comparing target occurrences
+
+On the frozen workspace above, the target-occurrence report from
+`whippy . --compat=clippy --message-format=json -Wclippy::pedantic --diagnostic-occurrences=target`
+matched the mode-attributed reference at all 84 normal and 121 test
+primary starts. There were zero extras, misses or severity differences.
+The comparison still reports 138 missing edits and one message with a
+second primary span. Compact output matched 121 occurrences.

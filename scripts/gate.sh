@@ -222,6 +222,7 @@ nice -n 15 python3 scripts/check-policy.py
 nice -n 15 python3 scripts/check-lifetimes.py
 nice -n 15 python3 scripts/check-needless-borrow.py
 nice -n 15 python3 scripts/check-replay.py
+nice -n 15 python3 scripts/check-target-occurrences.py
 nice -n 15 python3 scripts/check-cast-widths.py
 nice -n 15 python3 scripts/check-sign-loss.py
 nice -n 15 python3 scripts/check-bounds.py

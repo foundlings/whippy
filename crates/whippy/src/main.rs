@@ -64,6 +64,7 @@ fn main() -> io::Result<ExitCode> {
 struct Check {
     mode: methods::Mode,
     profile: Profile,
+    occurrences: source_emission::Occurrences,
 }
 
 enum Action {
@@ -276,7 +277,7 @@ fn run_with_input(
         if arg == "--help" {
             writeln!(
                 out,
-                "Usage: whippy [directory] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json]\n       whippy [directory] [--compat=clippy|nagz] --serve (send scan on each line for JSON)\n       whippy --lint-status"
+                "Usage: whippy [directory] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json] [--diagnostic-occurrences=target]\n       whippy [directory] [--compat=clippy|nagz] [--diagnostic-occurrences=target] --serve (send scan on each line for JSON)\n       whippy --lint-status"
             )?;
             return Ok(ExitCode::SUCCESS);
         }
@@ -293,6 +294,7 @@ fn run_with_input(
         Check {
             mode: methods::Mode::Automatic,
             profile: Profile::Native,
+            occurrences: source_emission::Occurrences::Compact,
         },
         whippy_levels::Overrides::default(),
     );
@@ -306,6 +308,10 @@ fn run_with_input(
                 },
                 Ok(None) => {},
                 Err(error) => return report::emit(Err(error), format, check.profile, out),
+            }
+            if arg == "--diagnostic-occurrences=target" {
+                check.occurrences = source_emission::Occurrences::Target;
+                continue;
             }
             if arg == "--evidence" {
                 check.mode = methods::Mode::Observe;
@@ -324,6 +330,7 @@ fn run_with_input(
                 Action::Check(check, commands) => {
                     matches!(check.mode, methods::Mode::Automatic)
                         && check.profile == Profile::Native
+                        && check.occurrences == source_emission::Occurrences::Compact
                         && commands.is_empty()
                 },
             }

@@ -33,10 +33,10 @@ def response(pipe, timeout):
                 return data
 
 
-def compare_served(binary, root, cache, source, edits, *, clippy=False):
+def compare_served(binary, root, cache, source, edits, *, clippy=False, options=()):
     """Compare each complete served report to the corresponding clean result."""
     flags = ["--compat=clippy"] if clippy else []
-    with subprocess.Popen([binary, root, *flags, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    with subprocess.Popen([binary, root, *flags, *options, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           env=dict(os.environ, WHIPPY_CACHE_DIR=str(cache))) as child:
         try:
             for text, report in edits:
