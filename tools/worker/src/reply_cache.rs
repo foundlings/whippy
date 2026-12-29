@@ -3,7 +3,11 @@
 use blake3::Hash;
 use rustc_hash::FxHashMap;
 use whippy_evidence::{Query, Response};
-use crate::{inputs::Inputs, reuse::Batch, view::View};
+use crate::{
+    inputs::Inputs,
+    reuse::{Batch, WriteOutcome},
+    view::View,
+};
 
 pub struct Plan {
     store: Batch,
@@ -59,16 +63,16 @@ impl Plan {
     }
 
     /// Never replace a complete file with the subset from surviving threads.
-    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<()> {
+    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<WriteOutcome> {
         let records = self
             .slots
             .iter()
             .map(|(index, key)| Some((*key, replies.get(*index)?.as_ref()?)))
             .collect::<Option<Vec<_>>>();
-        if let Some(complete) = records {
-            self.store.write(&complete)?;
+        match records {
+            Some(complete) => self.store.write(&complete),
+            None => Ok(WriteOutcome::Incomplete),
         }
-        Ok(())
     }
 }
 

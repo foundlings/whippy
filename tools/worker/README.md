@@ -21,3 +21,9 @@ Set `WHIPPY_METRICS=1` for a line prefixed with `whippy.semantic.v1 ` followed b
 `WHIPPY_TRACE=1` prints CPU time and resident size after each phase on standard error. `WHIPPY_THREADS` overrides the four query threads.
 
 The experimental `--inference` mode accepts one JSON file name per line and uses test configuration. `nice -n 15 python3 scripts/check-inference.py` shows why its candidate offsets cannot serve as diagnostics.
+
+The semantic batch record's `write` field reports whether answers were
+`written`, reused on a `full_hit`, or skipped as `disabled`,
+`incomplete`, `ineligible` or `oversized`. An ineligible batch contains
+a failed or changed response. A write `error` retains the separate
+error message on standard error.
