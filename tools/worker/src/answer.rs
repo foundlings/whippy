@@ -93,6 +93,7 @@ pub fn answer(
             ..Expansion::default()
         })),
         Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
+        Want::ManualPopIf => crate::manual_pop_if::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
                 .map(Answer::Definition)
@@ -118,6 +119,7 @@ pub fn answer(
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
+        Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::Unit => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
@@ -141,6 +143,12 @@ pub fn answer(
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
             Ok(Answer::Holds(info.original.is_bool()))
+        },
+        Want::BooleanConstant(expected) => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let value = crate::assertion_constant::boolean(sema, &expr)
+                .map(|evaluation| *evaluation.value());
+            Ok(Answer::Holds(value == Some(expected)))
         },
         Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
         Want::RequiresInitialization(target) => {
@@ -194,12 +202,14 @@ pub fn answer(
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
         Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
+        Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),
         Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
         Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::AssertionEmptiness => crate::assertion_emptiness::of(sema, source, ask.span),
         Want::CollectionUse(kind) => crate::collection_use::of(sema, source, ask.span, kind),
+        Want::NeedlessCollect(kind) => crate::needless_collect::of(sema, source, ask.span, kind),
         Want::OrdMinMax => crate::collection_use::ord(sema, source, ask.span),
         Want::PrimitiveIntegerBound => crate::integer_bound::of(sema, source, ask.span),
         Want::PartialEqualityMethod => crate::collection_use::partial_eq(sema, source, ask.span),
@@ -207,14 +217,20 @@ pub fn answer(
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)
         },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
+        Want::OptionIfLetExtraction => crate::question_mark_if_let::option(sema, source, ask.span),
+        Want::ResultIfLetPropagation => crate::question_mark_if_let::result(sema, source, ask.span),
         Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
+        },
+        Want::SameLocal(other) => {
+            crate::expression_relation::same_local(sema, source, ask.span, other)
         },
         Want::SameReferent(other) => {
             crate::expression_relation::same_referent(sema, source, ask.span, other)

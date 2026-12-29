@@ -293,6 +293,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::big_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::host_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::little_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
         name: "clippy::bind_instead_of_map",
         status: Status::Partial {
             gap: "Standard Option and Result bindings with direct constructors and simple closure branches that all construct the same variant. Explicit returns, propagation, macro expansion and fixes are unchecked",
@@ -421,7 +439,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_lossless",
         status: Status::Partial {
-            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Same-file declarative macro templates cover integer literals and primitive limits at runtime. Other generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+            gap: "Runtime fixed-width integer widening, lossless conversions into f32 or f64, and Boolean-to-integer casts at Rust 1.28 or later, including resolved aliases. Same-file declarative macro templates cover integer literals and primitive limits. Other generated casts, other float widths, pointer-sized integer sources and suggestions remain unchecked",
         },
     },
     Lint {
@@ -1291,7 +1309,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_kv_map",
         status: Status::Partial {
-            gap: "Standard HashMap and BTreeMap iter().map() calls with a two-field tuple parameter and one wildcard field. Key-only projections, closure rewrites and non-direct adapters are unchecked",
+            gap: "Written HashMap and BTreeMap iter and into_iter calls followed by Iterator map, flat_map or filter_map with a supported tuple parameter. Named callbacks, generated calls and rewrites are unchecked",
         },
     },
     Lint {
@@ -1567,7 +1585,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
-            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction, or between one standard string conversion and a written string literal. Byte and character forms, other ASCII types, expansion and suggestions are unchecked",
         },
     },
     Lint {
@@ -1681,7 +1699,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_pop_if",
         status: Status::Partial {
-            gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
+            gap: "Written is_some_and, nested if let, let-chain, and map with false fallback on resolved Vec, VecDeque endpoints or feature-enabled BinaryHeap. Generated diagnostics, unresolved receivers, companion spans and fixes are unchecked",
         },
     },
     Lint {
@@ -1849,7 +1867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
+            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
         },
     },
     Lint {
@@ -2039,6 +2057,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::modulo_arithmetic",
+        status: Status::Partial {
+            gap: "Written signed primitive remainder and remainder assignment with integer evidence. Floating-point arithmetic, generated syntax and additional constant forms remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::modulo_one",
         status: Status::Partial {
             gap: "Primitive integer remainder with a literal one, an unsigned constant one or a signed constant negative one. Casts, bitwise complement, unresolved constants, borrowed divisors, overloaded operators, expansions and fixes are unchecked",
@@ -2144,6 +2168,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_character_iteration",
         status: Status::Partial {
             gap: "Direct standard chars().all and chars().any checks of ASCII with simple closure bodies. Binding chains, arbitrary predicates, extra effects, other iterator adapters and generated closures remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_collect",
+        status: Status::Partial {
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Binding rewrites, generic arguments, custom collections, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -2629,7 +2659,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::question_mark",
         status: Status::Partial {
-            gap: "Direct Option is_none early returns of standard None and let-else extraction that returns standard None. Result early returns, direct match simplifications, reference and ownership behavior, try blocks, macros and fixes are unchecked",
+            gap: "Direct Option early returns and let-else or if-let extraction, plus if-let Result branches that return the same error. Match simplifications, other ownership and reference forms, try blocks, macros and fixes are unchecked",
         },
     },
     Lint {
@@ -2768,6 +2798,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
             gap: "Explicit static lifetimes on references to paths, arrays, slices and tuples in free constants and statics, including nested references. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_test_prefix",
+        status: Status::Partial {
+            gap: "Written functions with a direct test attribute in an active test target. Indirect test attributes, expanded functions, and rename suggestions are unchecked",
         },
     },
     Lint {
@@ -3325,7 +3361,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_cast",
         status: Status::Partial {
-            gap: "Direct casts between identical resolved primitives with a canonical target. Simple returned parameters, suffixed locals and closure inputs require unadjusted expression evidence. Other inferred bindings, alias targets, pointer casts, expansions and fixes are unchecked",
+            gap: "Direct casts between identical resolved primitives with a canonical target. Simple returned parameters, suffixed locals and closure inputs require unadjusted expression evidence. Call-initialized locals can use a proven builtin return type, including primitive import renames. Written nonzero decimal integer literals, including direct unary-negative literals, also match when their magnitude fits the pinned f32 or f64 bit threshold. Other inferred bindings, alias targets, pointer casts, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -3379,7 +3415,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_lazy_evaluations",
         status: Status::Partial {
-            gap: "Direct literal fallback closures for standard Option or Result methods. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
+            gap: "Direct safe literals, paths, fields and standard variant values in supported Option and Result fallback methods. Preserves bind_instead_of_map priority. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
         },
     },
     Lint {
@@ -3397,7 +3433,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_map_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback, excluding macro receivers. Other predicates, paths, result variant queries, drop order and fixes are unchecked",
+            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback, excluding macro receivers. Resolved Result map_or and map_or_else queries with opposite Boolean constants and ignored payloads are also covered. Other predicates, paths, generated calls and fixes are unchecked",
         },
     },
     Lint {
@@ -3457,7 +3493,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_to_owned",
         status: Status::Partial {
-            gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type. Generic AsRef arguments, iterator and split cases, UTF-8 optimizations and generated calls are unchecked",
+            gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type, standard str or array copies directly before split, and supported copies passed to independent generic AsRef or Deref function arguments. Custom conversions, shared generic parameters, method consumers, other iterator contexts, UTF-8 optimizations and generated calls are unchecked",
         },
     },
     Lint {

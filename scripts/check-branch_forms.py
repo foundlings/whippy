@@ -49,7 +49,7 @@ fn suppressed(flag: bool) -> Result<(), ()> {
 #[allow(clippy::unused_unit)] fn suppressed_unit() -> () {}
 #[deny(clippy::needless_ifs)] fn escalated() { if (true) {} work(); }
 fn main() {}
-''' 
+'''
 CLEAN = r'''#![allow(dead_code)]
 fn clean(flag: bool) { if flag { work(); } let value = if flag { true } else { false }; let _ = value; }
 fn work() {}

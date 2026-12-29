@@ -127,15 +127,35 @@ pub fn questions() {
 
 /// Count submitted questions at the response-cache boundary. A miss does not
 /// imply that every corresponding rust-analyzer inference ran.
+pub struct SemanticBatch {
+    mode: whippy_evidence::Mode,
+    access: &'static str,
+    packages: usize,
+    queries: usize,
+    questions: usize,
+    reused: usize,
+}
+
+impl SemanticBatch {
+    pub(crate) fn emit(self, write: crate::reuse::WriteOutcome) -> std::io::Result<()> {
+        let data = serde_json::json!({
+            "mode": self.mode, "access": self.access, "packages": self.packages,
+            "queries": self.queries, "questions": self.questions, "reused": self.reused,
+            "write": write.as_str(),
+        });
+        writeln!(std::io::stderr().lock(), "whippy.semantic.v1 {data}")
+    }
+}
+
 pub fn semantic_batch(
     mode: whippy_evidence::Mode,
     lookup: &crate::reply_cache::Lookup,
     packages: &BTreeMap<&str, crate::parallel::Group<'_>>,
     submitted: &[whippy_evidence::Query],
-) -> std::io::Result<()> {
+) -> Option<SemanticBatch> {
     use crate::reply_cache::Lookup;
     if !metrics() {
-        return Ok(());
+        return None;
     }
     let queries = packages.values().map(Vec::len).sum::<usize>();
     let questions = packages
@@ -156,9 +176,12 @@ pub fn semantic_batch(
         Lookup::Miss => ("miss", 0),
         Lookup::ReadError => ("read_error", 0),
     };
-    let data = serde_json::json!({
-        "mode": mode, "access": access, "packages": packages.len(),
-        "queries": queries, "questions": questions, "reused": reused
-    });
-    writeln!(std::io::stderr().lock(), "whippy.semantic.v1 {data}")
+    Some(SemanticBatch {
+        mode,
+        access,
+        packages: packages.len(),
+        queries,
+        questions,
+        reused,
+    })
 }

@@ -39,12 +39,14 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
                 sites.extend(rules::search_is_some::lower_string(&call));
             },
             "filter_map" => {
+                sites.extend(rules::iter_kv_map::lower(&call));
                 sites.extend(rules::lines_filter_map_ok::lower(&call));
                 sites.extend(rules::filter_map_identity::lower(&call));
                 sites.extend(rules::unnecessary_filter_map::lower(&call));
                 sites.extend(rules::filter_map_bool_then::lower(&call));
             },
             "flat_map" => {
+                sites.extend(rules::iter_kv_map::lower(&call));
                 sites.extend(rules::flat_map_identity::lower(&call));
                 sites.extend(rules::lines_filter_map_ok::lower(&call));
             },

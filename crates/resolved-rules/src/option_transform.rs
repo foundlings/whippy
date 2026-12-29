@@ -1,6 +1,6 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Definition, Facts, Origin, Owner, StandardItem, Type, Want};
+use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, Type, Want};
 use whippy_levels::Lint;
 
 use crate::{ask, code_range, extraction::ungroup};
@@ -35,6 +35,8 @@ pub(crate) enum Proof {
     UselessAsRef(Ask),
     OptionAsRefClone(Ask),
     OwnedComparison(Ask),
+    NoDrop(Ask),
+    NumericValue(Ask),
 }
 
 impl Proof {
@@ -104,6 +106,14 @@ impl Proof {
         ))
     }
 
+    pub(crate) fn no_drop(node: &impl AstNode) -> Self {
+        Self::NoDrop(ask(node.syntax().text_range(), Want::NeedsDrop))
+    }
+
+    pub(crate) fn numeric_value(node: &impl AstNode) -> Self {
+        Self::NumericValue(ask(node.syntax().text_range(), Want::Type))
+    }
+
     fn ask(&self) -> Ask {
         match self {
             Self::Holds(ask)
@@ -117,7 +127,9 @@ impl Proof {
             | Self::StringSlice(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask)
-            | Self::OwnedComparison(ask) => *ask,
+            | Self::OwnedComparison(ask)
+            | Self::NoDrop(ask)
+            | Self::NumericValue(ask) => *ask,
         }
     }
 
@@ -148,6 +160,13 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::NumericValue(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Integer(_) | Type::Float(_))
+            ),
+            Self::NoDrop(ask) => {
+                matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(false)))
+            },
             Self::StringValue(ask) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "string::String"
@@ -223,6 +242,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
                 | Want::SameReferent(_)
+                | Want::SameLocal(_)
                 | Want::UselessAsRef
                 | Want::OptionAsRefClone
                 | Want::StringSlice => Answer::Holds(standard),
@@ -238,6 +258,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LocalFloatInfinities
                 | Want::CStringLength
                 | Want::Definition
+                | Want::ManualPopIf
                 | Want::RegexPattern
                 | Want::RegexConstructor
                 | Want::FileIo(_)
@@ -275,6 +296,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
                 | Want::BorrowDerefRef
+                | Want::EagerDeref
                 | Want::ExplicitAutoDeref
                 | Want::UnnecessaryToOwned
                 | Want::ClonedRefToSliceRefs
@@ -286,6 +308,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::AssertionDivisions
                 | Want::AssertionEmptiness
                 | Want::CollectionUse(_)
+                | Want::NeedlessCollect(_)
                 | Want::OrdMinMax
                 | Want::PrimitiveIntegerBound
                 | Want::PartialEqualityMethod
@@ -327,6 +350,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::SamePrimitiveOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
+                | Want::BooleanConstant(_)
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
                 | Want::IrrefutableBindingPattern
@@ -336,7 +360,11 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
-                | Want::ExhaustiveType => Answer::Holds(false),
+                | Want::ExhaustiveType
+                | Want::CompoundResultUnwrap
+                | Want::OptionIfLetExtraction
+                | Want::ResultIfLetPropagation
+                | Want::UnnecessaryCastSource => Answer::Holds(false),
             },
             provenance: Provenance::Source,
         })

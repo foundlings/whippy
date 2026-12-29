@@ -31,6 +31,7 @@ mod unit_calls;
 mod unit_constructors;
 mod trait_impls;
 mod source_emission;
+mod scanner_metrics;
 mod held_types;
 mod trait_methods;
 mod vectors;
@@ -152,6 +153,7 @@ fn scan(
                 impact::consumers(&units, &changes.owners(&manifests))
             }
         });
+    scanner_metrics::start(session);
     let mut visits = if let Some(indices) = owners.as_ref().or(restricted) {
         let subset = roots
             .iter()
@@ -195,6 +197,7 @@ fn scan(
             (selection, Some(report))
         },
     };
+    scanner_metrics::emit(session).map_err(SetupError::ScannerMetricsIo)?;
     let scope = Scope {
         members: workspace.members.len(),
         units: units.len(),

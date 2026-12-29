@@ -1,10 +1,20 @@
-//! Recognize direct Option early returns that can use `?`.
+//! Recognize direct Option and Result control flow that can use `?`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, Type, Want};
+use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, StandardVariant, Type, Want};
 
 pub use crate::manual_let_else::QUESTION_MARK as LINT;
+
+/// The restriction level can suppress advice to introduce the operator.
+pub static QUESTION_MARK_USED: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::question_mark_used",
+    groups: &["clippy::restriction"],
+    default: whippy_levels::Level::Allow,
+};
 
 pub struct Site {
     pub range: TextRange,
@@ -24,41 +34,160 @@ impl Site {
         if let Some(local) = ast::LetStmt::cast(node.clone())
             && let Some(else_branch) = local.let_else()
         {
-            if else_branch
+            let block = else_branch.block_expr()?;
+            if block
                 .syntax()
                 .descendants_with_tokens()
                 .any(|element| element.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+                || block
+                    .syntax()
+                    .descendants()
+                    .any(|node| crate::conditional(&node))
             {
                 return None;
             }
-            let pattern = local.pat()?;
-            let (_, option_pattern) = support::unwrapped_binding(&pattern, "Some")?;
-            let block = else_branch.block_expr()?;
-            let returned = return_value(ast::Expr::BlockExpr(block))?;
+            let (option_pattern, binding_pattern) = some_payload(local.pat()?)?;
+            let list = block.stmt_list()?;
+            let returned = if list.statements().next().is_none() {
+                return_value(list.tail_expr()?)?
+            } else if list.tail_expr().is_none() {
+                return_value(ast::Expr::BlockExpr(block))?
+            } else {
+                return None;
+            };
             let none = support::unit_variant_ask(&returned, "None")?;
             let initializer = local.initializer()?;
             return Some(Self {
                 range: crate::pattern_sites::local_range(&local)?,
-                checks: vec![option_pattern, none],
+                checks: vec![option_pattern, binding_pattern, none],
                 input_type: Some(crate::pattern_sites::ask(&initializer, Want::Type)),
             });
         }
+        if let Some(matching) = ast::MatchExpr::cast(node.clone()) {
+            return Self::direct_match(&matching);
+        }
         let branch = ast::IfExpr::cast(node.clone())?;
+        let condition = support::plain_expr(branch.condition()?)?;
+        if let ast::Expr::LetExpr(condition) = condition {
+            return Self::if_let_option(&branch, &condition)
+                .or_else(|| Self::if_let_result(&branch, &condition));
+        }
         if branch.else_branch().is_some() {
             return None;
         }
-        let condition = support::plain_expr(branch.condition()?)?;
         let ast::Expr::MethodCallExpr(call) = condition else {
             return None;
         };
         if call.name_ref()?.text() != "is_none" || call.arg_list()?.args().next().is_some() {
             return None;
         }
-        let returned = return_value(ast::Expr::BlockExpr(branch.then_branch()?))?;
+        let returned = direct_return(branch.then_branch()?)?;
         let none = support::unit_variant_ask(&returned, "None")?;
         Some(Self {
             range: branch.syntax().text_range(),
             checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
+            input_type: None,
+        })
+    }
+
+    fn direct_match(matching: &ast::MatchExpr) -> Option<Self> {
+        if matching
+            .syntax()
+            .descendants()
+            .any(|node| crate::conditional(&node))
+            || matching
+                .syntax()
+                .ancestors()
+                .filter_map(ast::ClosureExpr::cast)
+                .any(|closure| inferred_closure_output(&closure))
+            || ast::MacroExpr::can_cast(
+                crate::tail_position::unparenthesized(matching.expr()?)?
+                    .syntax()
+                    .kind(),
+            )
+        {
+            return None;
+        }
+        let (first, second) = support::two_arms(matching)?;
+        let first_pattern = crate::pattern_sites::unparenthesized(first.pat()?)?;
+        let (success, failure) = if ["None", "Err"]
+            .into_iter()
+            .any(|variant| support::is_variant_name(&first_pattern, variant))
+        {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        let success_pattern = crate::pattern_sites::unparenthesized(success.pat()?)?;
+        let failure_pattern = crate::pattern_sites::unparenthesized(failure.pat()?)?;
+        let value = crate::pattern_sites::plain_block_value(success.expr()?)?;
+        let failure_value = crate::tail_position::unparenthesized(failure.expr()?)?;
+        let returned = if let ast::Expr::BlockExpr(block) = failure_value {
+            direct_return(block)?
+        } else {
+            return_value(failure_value)?
+        };
+
+        let checks = if support::is_variant_name(&failure_pattern, "None") {
+            vec![
+                support::variant(&success_pattern, StandardVariant::OptionSome),
+                direct_match_binding(&success_pattern, value)?,
+                support::variant(&failure_pattern, StandardVariant::OptionNone),
+                support::unit_variant_ask(&returned, "None")?,
+            ]
+        } else {
+            vec![
+                support::variant(&success_pattern, StandardVariant::ResultOk),
+                direct_match_binding(&success_pattern, value)?,
+                support::variant(&failure_pattern, StandardVariant::ResultErr),
+                direct_match_binding(
+                    &failure_pattern,
+                    support::constructor_argument(&returned, "Err")?,
+                )?,
+                support::constructor_ask(&returned, "Err")?,
+            ]
+        };
+        Some(Self {
+            range: support::match_range(matching)?,
+            checks,
+            input_type: None,
+        })
+    }
+
+    fn if_let_option(branch: &ast::IfExpr, condition: &ast::LetExpr) -> Option<Self> {
+        let pattern = condition.pat()?;
+        if !support::is_variant_name(&pattern, "Some") {
+            return None;
+        }
+        let ast::ElseBranch::Block(failure) = branch.else_branch()? else {
+            return None;
+        };
+        let returned = direct_return(failure)?;
+        Some(Self {
+            range: branch.syntax().text_range(),
+            checks: vec![
+                support::variant(&pattern, StandardVariant::OptionSome),
+                support::unit_variant_ask(&returned, "None")?,
+                crate::pattern_sites::ask(branch, Want::OptionIfLetExtraction),
+            ],
+            input_type: None,
+        })
+    }
+
+    fn if_let_result(branch: &ast::IfExpr, condition: &ast::LetExpr) -> Option<Self> {
+        if branch.else_branch().is_some() {
+            return None;
+        }
+        let pattern =
+            support::single_variant(&condition.pat()?, "Err", StandardVariant::ResultErr)?;
+        let returned = direct_return(branch.then_branch()?)?;
+        Some(Self {
+            range: branch.syntax().text_range(),
+            checks: vec![
+                pattern,
+                support::constructor_ask(&returned, "Err")?,
+                crate::pattern_sites::ask(branch, Want::ResultIfLetPropagation),
+            ],
             input_type: None,
         })
     }
@@ -91,6 +220,64 @@ impl Site {
     }
 }
 
+fn inferred_closure_output(closure: &ast::ClosureExpr) -> bool {
+    // The conversion performed by `?` can leave an inferred error type unconstrained.
+    closure
+        .ret_type()
+        .and_then(|output| output.ty())
+        .is_none_or(|ty| {
+            ty.syntax()
+                .descendants()
+                .any(|node| ast::InferType::can_cast(node.kind()))
+        })
+}
+
+fn direct_match_binding(pattern: &ast::Pat, value: ast::Expr) -> Option<Ask> {
+    let ast::Pat::TupleStructPat(tuple) = pattern else {
+        return None;
+    };
+    let field = crate::pattern_sites::unparenthesized(crate::pattern_sites::tuple_field(tuple)?)?;
+    let ast::Pat::IdentPat(binding) = &field else {
+        return None;
+    };
+    let ast::Expr::PathExpr(value) = crate::tail_position::unparenthesized(value)? else {
+        return None;
+    };
+    if binding.pat().is_some()
+        || value.path()?.as_single_name_ref()?.text() != binding.name()?.text()
+    {
+        return None;
+    }
+    Some(crate::pattern_sites::ask(
+        &field,
+        Want::IrrefutableBindingPattern,
+    ))
+}
+
+fn some_payload(pattern: ast::Pat) -> Option<(Ask, Ask)> {
+    let pattern = crate::pattern_sites::unparenthesized(pattern)?;
+    let ast::Pat::TupleStructPat(tuple) = &pattern else {
+        return None;
+    };
+    let mut fields = tuple.fields();
+    let payload = fields.next()?;
+    if !support::is_variant_name(&pattern, "Some")
+        || fields.next().is_some()
+        || !crate::manual_let_else::irrefutable_syntax(&payload)
+        || payload
+            .syntax()
+            .descendants()
+            .filter_map(ast::IdentPat::cast)
+            .any(|binding| binding.ref_token().is_some())
+    {
+        return None;
+    }
+    Some((
+        support::variant(&pattern, StandardVariant::OptionSome),
+        crate::pattern_sites::ask(&payload, Want::IrrefutableBindingPattern),
+    ))
+}
+
 fn inside_try_block(node: &SyntaxNode) -> bool {
     node.ancestors().any(|ancestor| {
         ancestor
@@ -103,6 +290,24 @@ fn inside_try_block(node: &SyntaxNode) -> bool {
                 .strip_prefix("try")
                 .is_some_and(|rest| rest.trim_start().starts_with('{'))
     })
+}
+
+fn direct_return(block: ast::BlockExpr) -> Option<ast::Expr> {
+    if block
+        .syntax()
+        .descendants()
+        .any(|node| crate::conditional(&node))
+    {
+        return None;
+    }
+    let list = block.stmt_list()?;
+    if list.statements().next().is_none() {
+        return_value(list.tail_expr()?)
+    } else if list.tail_expr().is_none() {
+        return_value(ast::Expr::BlockExpr(block))
+    } else {
+        None
+    }
 }
 
 fn return_value(expression: ast::Expr) -> Option<ast::Expr> {

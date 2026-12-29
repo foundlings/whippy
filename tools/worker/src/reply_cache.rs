@@ -2,8 +2,13 @@
 //! transport ordering, never part of a semantic question's identity.
 use blake3::Hash;
 use rustc_hash::FxHashMap;
+use std::collections::VecDeque;
 use whippy_evidence::{Query, Response};
-use crate::{inputs::Inputs, reuse::Batch, view::View};
+use crate::{
+    inputs::Inputs,
+    reuse::{Batch, WriteOutcome},
+    view::View,
+};
 
 pub struct Plan {
     store: Batch,
@@ -37,17 +42,25 @@ impl Plan {
     }
 
     pub fn read(&self) -> anyhow::Result<Lookup> {
-        let Some(records) = self.store.read()? else {
+        let Some(records) = self.store.read(self.slots.iter().map(|(_, key)| *key))? else {
             return Ok(Lookup::Miss);
         };
-        let mut by_key = FxHashMap::<Hash, Vec<Response>>::default();
-        for (key, answer) in records {
-            by_key.entry(key).or_default().push(answer);
+        let mut counts = FxHashMap::<Hash, usize>::default();
+        for (_, key) in &self.slots {
+            let count = counts.entry(*key).or_default();
+            *count = count.saturating_add(1);
         }
+        let mut by_key = FxHashMap::<Hash, VecDeque<Response>>::default();
+        for (key, answer) in records {
+            by_key.entry(key).or_default().push_back(answer);
+        }
+        // A partial key group carries no occurrence index, so its replies
+        // cannot be assigned safely. Disjoint complete groups still hit.
+        by_key.retain(|key, answers| counts.get(key) == Some(&answers.len()));
         let replies = self
             .slots
             .iter()
-            .filter_map(|(index, key)| Some((*index, by_key.get_mut(key)?.pop()?)))
+            .filter_map(|(index, key)| Some((*index, by_key.get_mut(key)?.pop_front()?)))
             .collect::<Vec<_>>();
         Ok(if replies.is_empty() {
             Lookup::Miss
@@ -58,17 +71,22 @@ impl Plan {
         })
     }
 
-    /// Never replace a complete file with the subset from surviving threads.
-    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<()> {
+    /// Retain successful replies even when a thread could not finish its work.
+    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<WriteOutcome> {
         let records = self
             .slots
             .iter()
-            .map(|(index, key)| Some((*key, replies.get(*index)?.as_ref()?)))
-            .collect::<Option<Vec<_>>>();
-        if let Some(complete) = records {
-            self.store.write(&complete)?;
+            .filter_map(|(index, key)| Some((*key, replies.get(*index)?.as_ref()?)))
+            .collect::<Vec<_>>();
+        if records.is_empty() {
+            return Ok(WriteOutcome::Incomplete);
         }
-        Ok(())
+        let outcome = self.store.write(&records)?;
+        if outcome == WriteOutcome::Written && records.len() < self.slots.len() {
+            Ok(WriteOutcome::Partial)
+        } else {
+            Ok(outcome)
+        }
     }
 }
 
@@ -86,3 +104,7 @@ impl Lookup {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/reply_cache.rs"]
+mod tests;

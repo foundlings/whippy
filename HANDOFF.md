@@ -1,82 +1,32 @@
 # Whippy handoff
 
-## Development checkpoint
+## Current checkpoint
 
-The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
-[PR #304](https://github.com/foundlings/whippy/pull/304).
-The final branch is `whippy-292-regular-expressions`. Each branch keeps
-its original failing and implementation changes. The deliveries stay open in
-[Qew epic C](https://github.com/foundlings/whippy/issues/160).
-
-- Every branch snapshot passed `cargo check --locked --workspace --all-targets`
-  and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
-  with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
-- The latest completed combined release replay matched 6,035 ordinary UI
-  findings, including all 5,544 baseline matches. It recorded zero extras,
-  4,403 misses, zero level differences and zero unobserved expectations.
-  The ergonomic async capture fix recovered two sites in the one previously
-  unreadable source. Both selected profiles and served edit reversals passed.
-  All 82 new rules with indexed expectations have at least one match.
-- Iterator `position` and `rposition` now match eight additional sites in
-  both selected profiles and the ordinary replay. Both profiles passed the
-  original and served edit controls. See Qew `0471wb6d4`.
-- `Iterator::find(...).is_none()` recovered 40 additional ordinary matches.
-  Original driver and served edit controls passed in both profiles.
-  See Qew `0471wpsf4`.
-- String `find` recovered all 26 remaining `search_is_some` sites in the
-  ordinary replay. Both profiles passed typed negatives, messages and served
-  reversal on original controls. See Qew `0471z0cfv`.
-- The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
-  Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
-  on the integrated binaries reproduced all 30 retained batches exactly.
-  Both selected comparisons also passed on those binaries with 5,528 native
-  and 5,537 Clippy-compatible matches and zero extras. The combined gate
-  still needs a complete result for Qew `0471ucg1w` and
-  [issue #326](https://github.com/foundlings/whippy/issues/326).
-  All eight cleanup branches have draft PRs #329 through #336 with lane checklists.
-- The targeted Rust suite had one failure in
-  `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
-  Clippy confirms five expected cases, including the zero-length closure repeat.
-  The focused test passed after the closure fix in jj change `ykkykpku`.
-- The standard-value controls pass in both profiles after the thread-local
-  definition fix. A fresh evidence scan of the parking_lot control produced
-  the three expected discarded-lock warnings at 6:5, 8:5 and 9:5 after
-  qualifying the guard types with their defining crate.
-- Future, synchronization, standard-value and query-reuse controls passed.
-  The thread-local Rust 1.59 boundary passed in both profiles. Eligibility
-  for general const initializers still needs evidence.
-- The recursion regression test passed after separating calls to a shadowing
-  parameter and writes through a reference from direct recursion and local
-  tuple mutation. Verify both affected upstream inputs in the next broad run.
-- Standard-value and text-operation driver controls passed in both profiles
-  after fixing named duration divisors and character range predicates.
-- The standard-value and branch controls also passed with a reused hasher in
-  a return expression and explicit unit output in async signatures. The
-  ordinary replay confirmed the three extra findings were removed.
-- The recursive and future driver controls passed with identifier spans for
-  mutable range borrows and precise capture lists on borrowed receivers.
-  The broader replay confirmed both corrections.
-- The coroutine must-use fix passed standard-value controls in both profiles.
-  The broad replay confirmed the unwanted coroutine warning disappeared.
-- The focused ordinary replay of both thread-local inputs matched all six
-  expected findings and no extras. Const call evidence comes from the
-  standard macro expansion. Full const eligibility remains partial.
-- The selected comparison retains all previous matches and checks for extra
-  primary sites. It matched 5,528 native and 5,537 Clippy-compatible sites
-  with zero extras. The inventory assigns 473 rules to selected fixtures,
-  81 more to indexed ordinary inputs and 39 to original driver controls.
-  See [issue #325](https://github.com/foundlings/whippy/issues/325) and
-  Qew `0471u1n2z`.
-- The public fresh clone of PR #304 at `a5d489af7300` reached the final
-  macro re-export check and exit cleanup in `sh -x scripts/gate.sh --full`.
-- The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
-  with zero extras on the selected replay. Its broader replay measured 5,544
-  matches. The frozen project comparison matched 121 distinct locations and
-  121 of 205 occurrences. It still missed 138 suggested edits.
-
-Continue from the draft PR stack. Regenerate the coverage and reference
-documents after verification. Preserve the jj change IDs when integrating.
-Keep `main` on reviewed, verified changes.
+- [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
+  `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone
+  full gate. Native matched 5,602 and Clippy-compatible matched 5,611, both
+  with zero extras. The rest of the gate is in progress.
+- [Combined draft #369](https://github.com/foundlings/whippy/pull/369) at
+  `4a7cddd570d0` passed 805 Rust tests and a fresh-clone edit gate. Its
+  separate full gate is in progress.
+- [Endian #372](https://github.com/foundlings/whippy/pull/372) and
+  [map iterator #374](https://github.com/foundlings/whippy/pull/374) passed
+  their scoped driver, corpus and fresh-clone edit checks. They recovered
+  114 and 33 ordinary sites respectively. Qew `04729fw0w` and `0472bgz0j`
+  remain open pending combined verification and landing.
+- [Needless collect #375](https://github.com/foundlings/whippy/pull/375)
+  retained all previous sites and gained 15 ordinary diagnostics, with zero
+  extras or severity differences after the dynamic-iterator guard. Both
+  selected profiles and the fresh-clone edit gate passed at `7c32af7ace1d`.
+- [Manual pop #376](https://github.com/foundlings/whippy/pull/376)
+  passed its driver controls and both selected profiles. Its ordinary replay
+  gained 37 diagnostics and lost none, with zero extras or severity
+  differences. The published baseline `68d9c5db8eeb` passed the
+  fresh-clone edit gate.
+- Qew `0472exrf1` tracks the integration of #369 and the four new coverage
+  drafts. The parent receipts contain 6,329 ordinary, 5,767 native selected
+  and 5,776 compatible selected matches. The integrated replay must retain
+  every one of those sites and their multiplicity.
 
 [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249) separates [edit and integration checks](CONTRIBUTING.md#choose-the-check-you-need). Run `sh scripts/gate.sh` for edits. The lead runs focused checks or `--full` against shared builds. The quick path verifies only formatting and saved data.
 

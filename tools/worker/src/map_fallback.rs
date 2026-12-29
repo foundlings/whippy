@@ -112,11 +112,11 @@ fn result_available(node: &SyntaxNode) -> Result<bool, Reason> {
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    let fallback = match call.name_ref().ok_or(Reason::NoNode)?.text() {
-        "unwrap_or" => Fallback::Eager,
-        "unwrap_or_else" => Fallback::Lazy,
-        _ => return Ok(Answer::Holds(false)),
-    };
+    let method = call.name_ref().ok_or(Reason::NoNode)?;
+    let name = method.text();
+    if !matches!(name, "unwrap_or" | "unwrap_or_else" | "unwrap_or_default") {
+        return Ok(Answer::Holds(false));
+    }
     let ast::Expr::MethodCallExpr(map) = bare(call.receiver().ok_or(Reason::NoNode)?)? else {
         return Ok(Answer::Holds(false));
     };
@@ -132,6 +132,29 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if owner == Container::Result && !result_available(call.syntax())? {
         return Ok(Answer::Holds(false));
     }
+    if name == "unwrap_or_default" {
+        let receiver = bare(map.receiver().ok_or(Reason::NoNode)?)?;
+        if matches!(receiver, ast::Expr::MacroExpr(_))
+            || call
+                .arg_list()
+                .ok_or(Reason::NoNode)?
+                .args()
+                .next()
+                .is_some()
+        {
+            return Ok(Answer::Holds(false));
+        }
+        let output = sema
+            .type_of_expr(&ast::Expr::MethodCallExpr(call))
+            .ok_or(Reason::Unresolved)?
+            .original;
+        return Ok(Answer::Holds(!output.is_bool() && !output.is_unknown()));
+    }
+    let fallback = if name == "unwrap_or" {
+        Fallback::Eager
+    } else {
+        Fallback::Lazy
+    };
     let fallback_arg = bare(one_argument(&call)?)?;
     if matches!(fallback_arg, ast::Expr::MacroExpr(_))
         || matches!(bare(one_argument(&map)?)?, ast::Expr::MacroExpr(_))

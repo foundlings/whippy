@@ -23,6 +23,9 @@ a token, query or configuration to a single group.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.
+- [ ] Land Boolean Result variant query diagnostics for Qew `0472837ay`. The original driver controls, served reversal, both selected profiles and ordinary scan passed.
+- [ ] Land [exact decimal integer-to-float cast diagnostics](https://github.com/foundlings/whippy/issues/353). Both selected profiles, the ordinary scan and original served controls passed for Qew `04726ut2q`.
+- [ ] Land [generic ownership argument diagnostics](https://github.com/foundlings/whippy/issues/350). Both selected profiles, the ordinary scan and original served controls passed for Qew `04724bm9u`.
 - [x] Retest inferred arguments and constructor re-exports with `python3 scripts/check-trait-coercion.py` and `python3 scripts/check-constructor-visibility.py`.
 - [x] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
 - [x] Verify checked powers under unwrap and expect in both profiles with `python3 scripts/check-checked-powers.py`.
@@ -36,8 +39,22 @@ a token, query or configuration to a single group.
 - [x] Check both mask rules against generated input and the selected primary spans with `python3 scripts/check-masks.py` and `python3 scripts/compare-ui.py`.
 - [x] Integrate 20 families with 131 additional Clippy names. Preserve prior primary locations and multiplicity in both selected profiles, compare levels on original controls and require edited and reversed reports to match clean scans.
 - [x] Compare statement and item comments, Markdown fences, integer extrema and immediately indexed vectors with `python3 scripts/check-rule-boundaries.py` and the [full replay](clippy-scan.md).
+- [ ] Land standard ownership copies before `split` after joint verification. The driver, served reversal and both [replays](clippy-scan.md) preserve prior matches. The custom `ToString` site remains a known difference. [Qew 04720eobg](https://github.com/foundlings/whippy/issues/346).
+- [ ] Verify the 114 stable written endian conversion sites in [issue #362](https://github.com/foundlings/whippy/issues/362) and Qew `04729fw0w`. Track nightly float and macro-origin cases separately.
+- [ ] Land eager-safe lazy fallback paths and fields with regenerated replay baselines. See Qew `047245c92`.
+- [ ] Land the additional Option and Result fallback methods with their priority controls and replay baselines. See Qew `0472590f3`.
 - [ ] Use the pinned implementations to expand default checks, starting with incorrect diagnostics and misses in the [project comparisons](project-comparison.md). Track per-rule limits separately from implementation counts.
 - [ ] Measure enabled checks and unique findings in large projects. Retire a Clippy job only where its required behavior and cost have been compared. Track unproven cases openly.
+
+- [ ] Land the [breadth checkpoint](https://github.com/foundlings/whippy/pull/345)
+  and [combined coverage draft](https://github.com/foundlings/whippy/pull/369)
+  after full fresh-clone verification. Preserve the cited jj change IDs.
+- [ ] Integrate the reviewed [endian](https://github.com/foundlings/whippy/pull/372),
+  [map iterator](https://github.com/foundlings/whippy/pull/374),
+  [immediate collection](https://github.com/foundlings/whippy/pull/375), and
+  [manual pop](https://github.com/foundlings/whippy/pull/376) deliveries.
+  Replay their union against the ordinary corpus and both selected profiles.
+  Verify zero lost sites, extras, severity differences or failed inputs.
 
 ## Fast feedback for Rust projects
 

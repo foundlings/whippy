@@ -9,6 +9,7 @@ use ra_ap_project_model::ProjectWorkspace;
 use whippy_evidence::{Mode, Response, Targets};
 
 const LIMIT: u64 = 16 * 1024 * 1024;
+const SHARDS: usize = 32;
 
 pub struct Seed {
     directory: PathBuf,
@@ -124,6 +125,33 @@ pub struct Batch {
     key: blake3::Hash,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WriteOutcome {
+    Written,
+    Partial,
+    FullHit,
+    Disabled,
+    Incomplete,
+    Ineligible,
+    Oversized,
+    Error,
+}
+
+impl WriteOutcome {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Written => "written",
+            Self::Partial => "partial",
+            Self::FullHit => "full_hit",
+            Self::Disabled => "disabled",
+            Self::Incomplete => "incomplete",
+            Self::Ineligible => "ineligible",
+            Self::Oversized => "oversized",
+            Self::Error => "error",
+        }
+    }
+}
+
 enum Admission {
     Fits,
     Oversized,
@@ -171,8 +199,82 @@ fn encode(answers: &[Row<'_>], bytes: &mut Vec<u8>, limit: usize) -> anyhow::Res
     }
 }
 
+fn slot(key: blake3::Hash) -> usize {
+    let [first, ..] = key.as_bytes();
+    usize::from(*first) % SHARDS
+}
+
+struct Shard {
+    path: PathBuf,
+    key: blake3::Hash,
+}
+
 impl Batch {
-    pub fn read(&self) -> anyhow::Result<Option<Records>> {
+    fn shard(&self, index: usize) -> Shard {
+        let extension = format!("{index:02}.answers");
+        let mut hash = blake3::Hasher::new_keyed(self.key.as_bytes());
+        part(&mut hash, extension.as_bytes());
+        Shard {
+            path: self.path.with_extension(&extension),
+            key: hash.finalize(),
+        }
+    }
+
+    pub fn read(
+        &self,
+        keys: impl Iterator<Item = blake3::Hash>,
+    ) -> anyhow::Result<Option<Records>> {
+        let mut wanted = [false; SHARDS];
+        for key in keys {
+            if let Some(entry) = wanted.get_mut(slot(key)) {
+                *entry = true;
+            }
+        }
+        let mut all = Vec::new();
+        for (index, selected) in wanted.into_iter().enumerate() {
+            if selected && let Some(records) = self.shard(index).read()? {
+                all.extend(records);
+            }
+        }
+        Ok((!all.is_empty()).then_some(all))
+    }
+
+    pub fn write(&self, answers: &[Row<'_>]) -> anyhow::Result<WriteOutcome> {
+        let mut shards: [Vec<Row<'_>>; SHARDS] = std::array::from_fn(|_| Vec::new());
+        let mut eligible = false;
+        for &(key, reply) in answers {
+            if !matches!(
+                reply,
+                Response::Unavailable {
+                    gap: whippy_evidence::Gap::Failed | whippy_evidence::Gap::Changed
+                }
+            ) && let Some(rows) = shards.get_mut(slot(key))
+            {
+                rows.push((key, reply));
+                eligible = true;
+            }
+        }
+        if !eligible {
+            return Ok(WriteOutcome::Ineligible);
+        }
+        let mut written = 0_usize;
+        for (index, rows) in shards.into_iter().enumerate() {
+            if !rows.is_empty() && self.shard(index).write(&rows)? == WriteOutcome::Written {
+                written = written.saturating_add(rows.len());
+            }
+        }
+        Ok(if written == answers.len() {
+            WriteOutcome::Written
+        } else if written == 0 {
+            WriteOutcome::Oversized
+        } else {
+            WriteOutcome::Partial
+        })
+    }
+}
+
+impl Shard {
+    fn read(&self) -> anyhow::Result<Option<Records>> {
         let file = match fs::File::open(&self.path) {
             Ok(file) => file,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -192,21 +294,11 @@ impl Batch {
         Ok(Some(serde_json::from_slice(body)?))
     }
 
-    pub fn write(&self, answers: &[Row<'_>]) -> anyhow::Result<()> {
-        if answers.iter().any(|(_, reply)| {
-            matches!(
-                reply,
-                Response::Unavailable {
-                    gap: whippy_evidence::Gap::Failed | whippy_evidence::Gap::Changed
-                }
-            )
-        }) {
-            return Ok(());
-        }
+    fn write(&self, answers: &[Row<'_>]) -> anyhow::Result<WriteOutcome> {
         let mut bytes = Vec::new();
         let limit = usize::try_from(LIMIT.saturating_sub(32))?;
         if matches!(encode(answers, &mut bytes, limit)?, Admission::Oversized) {
-            return Ok(());
+            return Ok(WriteOutcome::Oversized);
         }
         let dir = self
             .path
@@ -217,10 +309,18 @@ impl Batch {
         file.write_all(blake3::keyed_hash(self.key.as_bytes(), &bytes).as_bytes())?;
         file.write_all(&bytes)?;
         file.persist(&self.path)?;
-        Ok(())
+        Ok(WriteOutcome::Written)
     }
 }
 
 #[cfg(test)]
 #[path = "tests/reuse.rs"]
 mod tests;
+
+#[cfg(test)]
+pub(crate) fn test_batch(directory: &std::path::Path) -> Batch {
+    Batch {
+        path: directory.join("test.answers"),
+        key: blake3::hash(b"reply plan control"),
+    }
+}

@@ -1,5 +1,6 @@
-use crate::option_transform::{Container, Proof, Site, empty_blocks};
-use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
+use crate::option_transform::{Container, Proof, Site, constructor, empty_blocks, one};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList, ast::HasName};
+use whippy_evidence::{StandardItem, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::unnecessary_lazy_evaluations",
@@ -11,6 +12,9 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let name = call.name_ref()?;
     let method = name.text();
+    if method == "then" {
+        return lower_bool_then(call);
+    }
     let (container, lazy) = match method {
         "unwrap_or_else" => {
             // A preceding map owns this fallback in the method dispatch.
@@ -23,6 +27,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             (Container::OptionOrResult, "unwrap_or_else")
         },
         "ok_or_else" => (Container::Option, "ok_or_else"),
+        "and_then" => (Container::OptionOrResult, "and_then"),
+        "get_or_insert_with" => (Container::Option, "get_or_insert_with"),
         "or_else" => (Container::OptionOrResult, "or_else"),
         _ => return None,
     };
@@ -40,15 +46,180 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let expression = empty_blocks(closure.body()?)?;
-    if !matches!(expression, ast::Expr::Literal(_)) {
+    if !matches!(expression, ast::Expr::Literal(_))
+        && !parameters
+            .iter()
+            .all(|parameter| parameter_is_unused(parameter, &expression))
+    {
         return None;
+    }
+    let mut required = vec![Proof::named_method(call, container, lazy)];
+    if method == "unwrap_or_else" && written_deref(&expression) {
+        required = vec![
+            Proof::named_method(call, Container::Option, lazy),
+            Proof::Holds(crate::ask(
+                expression.syntax().text_range(),
+                Want::EagerDeref,
+            )),
+        ];
+    } else if method == "get_or_insert_with"
+        && closure.ret_type().is_some()
+        && empty_shared_array(expression.clone())
+    {
+        required.push(Proof::option_type(&call.receiver()?));
+    } else if method == "unwrap_or_else"
+        && let Some(variant) = literal_tuple_constructor(&expression)
+    {
+        required = vec![
+            Proof::named_method(call, Container::Option, lazy),
+            Proof::item(&variant, StandardItem::OptionSome),
+        ];
+    } else if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+        && plain_place(&expression)
+    {
+        required.push(Proof::no_drop(&expression));
+    } else if !matches!(expression, ast::Expr::Literal(_)) {
+        let ast::Expr::CallExpr(call_expr) = expression.clone() else {
+            return None;
+        };
+        let argument = one(&call_expr)?;
+        if !simple_value(&argument) {
+            return None;
+        }
+        let variant = constructor(expression.clone())?;
+        let name = variant.path()?.segment()?.name_ref()?;
+        let item = match (method, name.text()) {
+            ("and_then", "Err") => StandardItem::ResultErr,
+            ("or_else", "Ok") => StandardItem::ResultOk,
+            ("or_else", "Some") => StandardItem::OptionSome,
+            _ => return None,
+        };
+        if !matches!(argument, ast::Expr::Literal(_)) {
+            required.push(Proof::no_drop(&argument));
+        }
+        required.push(Proof::item(&variant, item));
+        required.push(Proof::no_drop(&expression));
     }
     Some(Site::new(
         call.syntax(),
         &LINT,
         "unnecessary lazy evaluation",
-        [Proof::named_method(call, container, lazy)],
+        required,
     ))
+}
+
+fn literal_tuple_constructor(expression: &ast::Expr) -> Option<ast::PathExpr> {
+    let ast::Expr::CallExpr(call) = expression else {
+        return None;
+    };
+    let ast::Expr::TupleExpr(tuple) = one(call)? else {
+        return None;
+    };
+    if !tuple
+        .fields()
+        .all(|field| matches!(field, ast::Expr::Literal(_)))
+    {
+        return None;
+    }
+    let variant = constructor(expression.clone())?;
+    (variant.path()?.segment()?.name_ref()?.text() == "Some").then_some(variant)
+}
+
+fn written_deref(expression: &ast::Expr) -> bool {
+    if let ast::Expr::PrefixExpr(prefix) = expression {
+        return prefix.op_kind() == Some(ast::UnaryOp::Deref);
+    }
+    matches!(expression, ast::Expr::RefExpr(reference)
+        if reference.mut_token().is_none() && reference.raw_token().is_none()
+            && matches!(reference.expr(), Some(ast::Expr::PathExpr(_))))
+}
+
+fn lower_bool_then(call: &ast::MethodCallExpr) -> Option<Site> {
+    let ast::Expr::ClosureExpr(closure) = crate::extraction::ungroup(one(call)?)? else {
+        return None;
+    };
+    if closure.async_token().is_some()
+        || closure.gen_token().is_some()
+        || closure.param_list()?.params().next().is_some()
+    {
+        return None;
+    }
+    let body = crate::extraction::ungroup(closure.body()?)?;
+    let mut required = vec![Proof::item(call, StandardItem::BoolThen)];
+    if !matches!(&body, ast::Expr::BlockExpr(block) if block.modifier().is_none()
+        && block.label().is_none() && block.stmt_list().is_some_and(|list|
+            list.statements().next().is_none() && list.tail_expr().is_none()))
+    {
+        let value = empty_blocks(body)?;
+        if matches!(value, ast::Expr::PathExpr(_)) {
+            required.push(Proof::numeric_value(&value));
+        } else if !matches!(value, ast::Expr::Literal(_)) && !empty_shared_array(value) {
+            return None;
+        }
+    }
+    Some(Site::new(
+        call.syntax(),
+        &LINT,
+        "unnecessary closure used with `bool::then`",
+        required,
+    ))
+}
+
+fn empty_shared_array(value: ast::Expr) -> bool {
+    let ast::Expr::RefExpr(reference) = value else {
+        return false;
+    };
+    let Some(ast::Expr::ArrayExpr(array)) = reference.expr() else {
+        return false;
+    };
+    let ast::ArrayExprKind::ElementList(mut elements) = array.kind() else {
+        return false;
+    };
+    reference.mut_token().is_none() && reference.raw_token().is_none() && elements.next().is_none()
+}
+
+fn simple_value(expression: &ast::Expr) -> bool {
+    matches!(expression, ast::Expr::Literal(_))
+        || matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+            && plain_place(expression)
+}
+
+fn plain_place(expression: &ast::Expr) -> bool {
+    let Some(expression) = crate::extraction::ungroup(expression.clone()) else {
+        return false;
+    };
+    matches!(expression, ast::Expr::PathExpr(_))
+        || matches!(expression, ast::Expr::FieldExpr(field)
+            if field.expr().is_some_and(|receiver| plain_place(&receiver)))
+}
+
+fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
+    let Some(pattern) = parameter.pat() else {
+        return false;
+    };
+    if matches!(pattern, ast::Pat::WildcardPat(_)) {
+        return true;
+    }
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return false;
+    };
+    if binding.ref_token().is_some() || binding.pat().is_some() {
+        return false;
+    }
+    let Some(name) = binding.name() else {
+        return false;
+    };
+    let matches_name = |path: &ast::PathExpr| {
+        path.path()
+            .and_then(|path| path.as_single_name_ref())
+            .is_some_and(|used| used.text() == name.text())
+    };
+    !matches!(expression, ast::Expr::PathExpr(path) if matches_name(path))
+        && !expression
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .any(|path| matches_name(&path))
 }
 
 #[cfg(test)]

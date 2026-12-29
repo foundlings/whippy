@@ -22,6 +22,7 @@ pub struct Settings {
     pub allow_unwrap_in_consts: bool,
     pub allow_expect_in_consts: bool,
     pub avoid_breaking_exported_api: bool,
+    pub allow_comparison_to_zero: bool,
     pub disallowed_methods: Vec<Restriction>,
     pub disallowed_macros: Vec<Restriction>,
     pub disallowed_types: Vec<Restriction>,
@@ -55,6 +56,7 @@ impl Default for Settings {
             allow_unwrap_in_consts: true,
             allow_expect_in_consts: true,
             avoid_breaking_exported_api: true,
+            allow_comparison_to_zero: true,
             disallowed_methods: Vec::new(),
             disallowed_macros: Vec::new(),
             disallowed_types: Vec::new(),
@@ -150,7 +152,8 @@ impl Settings {
                 .cloned()
                 .collect(),
             excessive_nesting_threshold: self.excessive_nesting_threshold,
-            policy_changed: self.excessive_nesting_threshold != base.excessive_nesting_threshold
+            policy_changed: self.allow_comparison_to_zero != base.allow_comparison_to_zero
+                || self.excessive_nesting_threshold != base.excessive_nesting_threshold
                 || self.enforced_import_renames != base.enforced_import_renames
                 || !same_paths(&self.disallowed_fields, &base.disallowed_fields)
                 || !same_paths(
