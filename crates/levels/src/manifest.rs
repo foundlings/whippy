@@ -124,7 +124,7 @@ impl Tables {
                     continue;
                 }
                 let (level, priority) = match setting {
-                    Setting::Short(level) => (*level, 0),
+                    Setting::Short(level) => (*level, 0_i32),
                     Setting::Detailed {
                         level, priority, ..
                     } => (*level, *priority),
