@@ -62,8 +62,7 @@ fn contains_parking_guard(ty: &Type) -> bool {
             path,
             arguments,
         } => {
-            (*origin == Origin::Dependency
-                && PARKING_GUARDS.iter().any(|guard| path.ends_with(guard)))
+            (*origin == Origin::Dependency && PARKING_GUARDS.contains(&path.as_str()))
                 || arguments.iter().any(contains_parking_guard)
         },
         Type::Reference(inner) => contains_parking_guard(inner),
