@@ -5,6 +5,7 @@ use rayon::prelude::*;
 use thiserror::Error;
 
 mod async_capture;
+pub mod metrics;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct SyntaxKey {
@@ -43,21 +44,36 @@ pub fn scan<T: Send>(
     inputs: &[Input<'_>],
     inspect: impl Fn(Parsed<'_>) -> T + Sync,
 ) -> Vec<Result<T, SourceError>> {
-    read_batch(inputs, |key, text| parse(key, text, &inspect))
+    read_batch(inputs, None, |key, text| parse(key, text, &inspect))
 }
 
 fn read_batch<T: Send>(
     inputs: &[Input<'_>],
+    metrics: Option<&metrics::Counters>,
     process: impl Fn(SyntaxKey, String) -> Result<T, SourceError> + Sync,
 ) -> Vec<Result<T, SourceError>> {
     inputs
         .par_iter()
         .map(|input| {
-            let text = std::fs::read_to_string(input.path).map_err(SourceError::Read)?;
-            let key = SyntaxKey {
-                content: blake3::hash(text.as_bytes()),
-                edition: input.edition,
+            use std::sync::atomic::Ordering::Relaxed;
+            let read = || -> Result<_, SourceError> {
+                let text = std::fs::read_to_string(input.path).map_err(SourceError::Read)?;
+                let key = SyntaxKey {
+                    content: blake3::hash(text.as_bytes()),
+                    edition: input.edition,
+                };
+                Ok((key, text))
             };
+            let (key, text) = if let Some(metrics) = metrics {
+                metrics.source_visits.fetch_add(1, Relaxed);
+                let result = metrics::measure(&metrics.read_hash_ns, read);
+                if result.is_ok() {
+                    metrics.reads.fetch_add(1, Relaxed);
+                }
+                result
+            } else {
+                read()
+            }?;
             process(key, text)
         })
         .collect()

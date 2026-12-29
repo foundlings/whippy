@@ -1,11 +1,13 @@
 """Check opt-in scanner counters against complete ordinary and served reports."""
+import argparse
 import json
 import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from edit_observations import response
+from benchmark import timed_command
+from edit_observations import response, usage
 from rule_controls import BINARY, package
 
 PREFIX = b"whippy.scanner.v1 "
@@ -65,7 +67,26 @@ def served(root, source, cases, env):
         return stderr.read()
 
 
+def measure(root, clean_env, metric_env, baseline):
+    command = [BINARY, root, "--message-format=json"]
+    disabled = "disabled"
+    enabled = "enabled"
+    samples = []
+    for state in (disabled, enabled, enabled, disabled, disabled, enabled):
+        env = metric_env if state == enabled else clean_env
+        run, wall_seconds = timed_command(command, root, env)
+        if run.returncode not in (0, 1, 3) or run.stdout != baseline:
+            raise ValueError(("timed scan differs from baseline", state, run.returncode))
+        stats = usage(run.stderr.decode())
+        samples.append(dict(metrics=state, wall_seconds=wall_seconds,
+                            peak_rss_bytes=stats["max_rss_bytes"]))
+    print(json.dumps({"scanner_metrics_smoke": samples}, sort_keys=True))
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--measure", action="store_true", help="also record three isolated samples per mode")
+    args = parser.parse_args()
     with TemporaryDirectory() as temporary:
         root = package(Path(temporary))
         (root / "main.rs").write_text("mod first;\nmod second;\nfn main() {}\n")
@@ -93,6 +114,9 @@ def main():
         expected = [(3, 3, 2, 2, 1), (3, 3, 0, 0, 3), (3, 3, 1, 1, 2),
                     (3, 3, 0, 0, 3), (3, 3, 1, 0, 2)]
         counters(served(root, source, cases, metric_env), expected, root)
+        if args.measure:
+            source.write_text(BASELINE)
+            measure(root, clean_env, metric_env, baseline)
         if (root / "target").exists():
             raise ValueError("unexpected build output")
         print("Scanner counters and complete reports matched batch and served controls.")

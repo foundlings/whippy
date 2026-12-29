@@ -114,6 +114,23 @@ The generic by-value comparison checks both mixed bound orders and distinguishes
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
 
+## Scanner traversal metrics
+
+Set `WHIPPY_METRICS=1` to emit a `whippy.scanner.v1` JSON record
+on standard error for an action that traverses sources. `traversal_ns`
+measures elapsed module-walk time, including repeated walks within
+one action. `read_hash_ns`, `parse_ns` and `fact_extraction_ns` sum
+elapsed time across parallel tasks, so they can exceed wall time.
+`source_visits` counts read requests, `reads` counts successful reads,
+and `parse_attempts` includes unsuccessful parses. `fact_extractions`
+counts syntax extraction after a successful parse or recovery.
+`cache_hits` counts requests that reuse a successful extraction from
+the current or preceding traversal. This record carries no file paths.
+Run `python3 scripts/check-scanner-metrics.py` with release binaries to
+check the counters and diagnostic equality. On an idle host, add
+`--measure` to record three alternating samples per mode, with elapsed
+time and peak RSS.
+
 ## Command-line lint levels
 
 Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
