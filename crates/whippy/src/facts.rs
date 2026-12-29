@@ -87,6 +87,7 @@ pub struct File {
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
     pub string_sites: Vec<whippy_resolved_rules::string_sites::Site>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
+    pub macro_map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MacroFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
@@ -232,6 +233,7 @@ impl Extract for File {
         let mut iterator_maps = Vec::new();
         let mut string_sites = Vec::new();
         let mut map_fallbacks = Vec::new();
+        let mut macro_map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
         let mut option_transforms = Vec::new();
         let mut owned_views = Vec::new();
@@ -554,6 +556,9 @@ impl Extract for File {
                     }
                     if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower(node, parsed.key.edition) {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
+                        if invocation.mentions_map_fallback {
+                            macro_map_fallbacks.push(whippy_resolved_rules::map_unwrap_or::MacroFallback::lower(node));
+                        }
                         invocations.push(invocation);
                     }
                     thread_local_initializers.extend(
@@ -1139,6 +1144,7 @@ impl Extract for File {
             iterator_maps,
             string_sites,
             map_fallbacks,
+            macro_map_fallbacks,
             extractions,
             option_transforms,
             owned_views,

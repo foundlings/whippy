@@ -1618,6 +1618,14 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.macro_map_fallbacks
+                    .iter()
+                    .filter_map(|site| item.macro_map_fallback(site))
+                    .flat_map(|question| {
+                        whippy_resolved_rules::map_unwrap_or::macro_candidates(facts, question)
+                    }),
+            )
+            .chain(
                 file.identity_conversions
                     .iter()
                     .filter_map(|site| site.check(facts)),
