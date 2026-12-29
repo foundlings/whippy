@@ -2147,6 +2147,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_collect",
+        status: Status::Partial {
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Binding rewrites, generic arguments, custom collections, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_continue",
         status: Status::Partial {
             gap: "Tail continues and sole-continue if branches within their own written loop. Cross-loop labels, non-tail nested rewrites, expansions and fixes are unchecked",
