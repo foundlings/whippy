@@ -137,6 +137,32 @@ pub struct Diagnostic {
     pub message: String,
     #[serde(flatten)]
     pub site: Option<Site>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "serialize_suggestion"
+    )]
+    #[serde(rename = "suggestions")]
+    pub suggestion: Option<Suggestion>,
+}
+
+#[derive(Serialize)]
+pub struct Suggestion {
+    pub byte_start: u32,
+    pub byte_end: u32,
+    pub replacement: String,
+    pub applicability: Applicability,
+}
+
+#[derive(Serialize)]
+pub enum Applicability {
+    MaybeIncorrect,
+}
+
+fn serialize_suggestion<S: serde::Serializer>(
+    value: &Option<Suggestion>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    value.as_slice().serialize(serializer)
 }
 
 #[derive(Serialize)]
@@ -268,6 +294,7 @@ impl Diagnostic {
         Self {
             code,
             message: error.to_string(),
+            suggestion: None,
             site: None,
         }
     }
@@ -311,6 +338,7 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
         }) => {
             for issue in std::iter::once(first).chain(remaining) {
                 diagnostics.push(Diagnostic {
+                    suggestion: None,
                     code: Code::Parse,
                     message: issue.to_string(),
                     site: Some(site(Some(Position::at(text, issue.range().start().into())))),
@@ -327,6 +355,7 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
         ModuleError::Cycle { .. } => Code::Cycle,
     };
     diagnostics.push(Diagnostic {
+        suggestion: None,
         code,
         message: error.to_string(),
         site: Some(site(None)),

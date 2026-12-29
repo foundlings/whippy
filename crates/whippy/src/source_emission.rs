@@ -46,6 +46,7 @@ pub(crate) fn append<'a>(
                     && missing.insert((path, record.range.start()))
                 {
                     diagnostics.push(Diagnostic {
+                        suggestion: None,
                         code: Code::MissingFields,
                         message: "missing fields in initializer".into(),
                         site: Some(diagnostic::site(
@@ -675,6 +676,19 @@ fn emit<'a>(
         return;
     }
     diagnostics.push(Diagnostic {
+        suggestion: if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
+        {
+            file.test_renames
+                .get(&candidate.range)
+                .map(|replacement| diagnostic::Suggestion {
+                    byte_start: candidate.range.start().into(),
+                    byte_end: candidate.range.end().into(),
+                    replacement: replacement.clone(),
+                    applicability: diagnostic::Applicability::MaybeIncorrect,
+                })
+        } else {
+            None
+        },
         code: Code::Lint(candidate.lint, severity),
         message: match reason {
             Some(reason) => format!("{} ({reason})", candidate.message),

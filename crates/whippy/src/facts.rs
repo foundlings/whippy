@@ -130,6 +130,7 @@ pub struct File {
     pub character_casts: Vec<whippy_syntax_rules::char_lit_as_u8::Cast>,
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub doc_contracts: crate::doc_sections::Contracts,
+    pub test_renames: std::collections::HashMap<TextRange, String>,
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
@@ -279,6 +280,7 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut test_renames = std::collections::HashMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
         let mut flow_checks = crate::flow_checks::Sites::default();
@@ -934,7 +936,13 @@ impl Extract for File {
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);
-                        candidates.extend(whippy_syntax_rules::redundant_test_prefix::check(&function));
+                        use whippy_syntax_rules::redundant_test_prefix;
+                        if let Some(candidate) = redundant_test_prefix::check(&function) {
+                            if let Some(replacement) = redundant_test_prefix::replacement(&function) {
+                                test_renames.insert(candidate.range, replacement);
+                            }
+                            candidates.push(candidate);
+                        }
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
@@ -1158,6 +1166,7 @@ impl Extract for File {
             character_casts,
             raw_hashes,
             doc_contracts,
+            test_renames,
             candidates,
             result_wrappers,
             method_sites,
