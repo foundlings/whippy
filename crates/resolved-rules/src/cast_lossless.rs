@@ -3,6 +3,7 @@ use crate::{
     cast_input::{self, Scopes, Target},
     code_range,
     evaluation::Evaluation,
+    written_msrv,
 };
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange, ast,
@@ -24,6 +25,7 @@ pub struct Cast {
     expression: TextRange,
     operand: TextRange,
     context: Evaluation,
+    msrv: Option<written_msrv::Msrv>,
     has_macro_tokens: bool,
     operand_kind: CastOperand,
     target: Target,
@@ -123,6 +125,7 @@ impl Cast {
             operand_kind,
             target,
             context,
+            msrv: written_msrv::inherited(node),
             has_macro_tokens: node
                 .descendants()
                 .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
@@ -220,16 +223,55 @@ impl Cast {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn boolean_question(
+        &self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Ask> {
+        let supports_boolean = match self.msrv? {
+            written_msrv::Msrv::Explicit(major, minor) => (major, minor) >= (1, 28),
+            written_msrv::Msrv::Unspecified => match configured {
+                Some(text) => written_msrv::parse(text).is_some_and(|v| v >= (1, 28)),
+                None => manifest.is_none_or(|v| v >= (1, 28)),
+            },
+        };
+        (self.is_runtime() && supports_boolean).then(|| ask(self.operand, Want::Boolean))
+    }
+
+    #[must_use]
+    pub fn check(
+        &self,
+        facts: &Facts,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Candidate> {
         if !self.is_runtime() {
             return None;
         }
         let [operand, expression] = self.asks();
-        widening(
-            self.range,
-            facts.type_of(operand.span)?,
-            facts.type_of(expression.span)?,
-        )
+        let target = facts.type_of(expression.span)?;
+        let source = facts.type_of(operand.span);
+        if let Some(candidate) = source.and_then(|source| widening(self.range, source, target)) {
+            return Some(candidate);
+        }
+        let boolean = integer_width(target).is_some()
+            && self
+                .boolean_question(configured, manifest)
+                .is_some_and(|question| facts.holds(question.span, question.want));
+        let float = match (source, target) {
+            (Some(Type::Float(source)), Type::Float(target)) => source == "f32" && target == "f64",
+            (Some(source), Type::Float(target)) => {
+                fixed_integer(source).is_some_and(|(_, width)| {
+                    (target == "f32" && width < 32) || (target == "f64" && width < 64)
+                })
+            },
+            _ => false,
+        };
+        (boolean || float).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "lossless cast can be expressed using From",
+        })
     }
 }
 
