@@ -200,6 +200,7 @@ nice -n 15 python3 scripts/check-wrapping.py
 nice -n 15 python3 scripts/check-widening.py
 nice -n 15 python3 scripts/check-identity.py
 nice -n 15 python3 scripts/check-lossless.py
+nice -n 15 python3 scripts/check-redundant-pointer-casts.py
 nice -n 15 python3 scripts/check-cache-matrix.py
 nice -n 15 python3 scripts/check-indexing.py
 nice -n 15 python3 scripts/check-index-context.py

@@ -32,3 +32,17 @@ fn main() {
     let _: *const u8 = pointer as _;
     let _ = std::ptr::null::<std::ffi::c_char>() as *const std::ffi::c_char;
 }
+
+#[cfg(all())]
+struct Configured;
+
+#[cfg_attr(all(), repr(C))]
+struct ConfiguredRepresentation;
+
+fn configured(
+    first: *const Configured,
+    second: *const ConfiguredRepresentation,
+) {
+    let _ = first as *const Configured;
+    let _ = second as *const ConfiguredRepresentation;
+}
