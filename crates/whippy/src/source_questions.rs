@@ -871,7 +871,7 @@ impl<'a> Active<'a> {
                         .filter(|site| {
                             every || self.enabled(site.range, &whippy_resolved_rules::eq_op::LINT)
                         })
-                        .map(whippy_resolved_rules::eq_op::Operation::ask),
+                        .filter_map(whippy_resolved_rules::eq_op::Operation::ask),
                 )
                 .chain(
                     file.booleans

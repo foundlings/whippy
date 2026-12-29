@@ -910,6 +910,11 @@ fn resolved_candidates(
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     candidates.extend(file.maybe_flow.candidates(item, available));
     candidates.extend(file.flow_checks.candidates(item, available));
+    candidates.extend(
+        file.equal_operands
+            .iter()
+            .filter_map(|site| site.check(available)),
+    );
     if let Some(facts) = available {
         candidates.extend(file.unit_calls.candidates(facts));
     }
@@ -1275,12 +1280,7 @@ fn resolved_candidates(
                         && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
                 }),
                 facts,
-            ))
-            .chain(
-                file.equal_operands
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            ),
+            )),
     );
     candidates.extend(
         macros
