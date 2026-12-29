@@ -55,6 +55,7 @@ mod forgetting_references;
 mod unused_allocation;
 mod written_types;
 mod boxed_defaults;
+mod eager_deref;
 mod vector;
 mod useless_vec;
 mod reach;

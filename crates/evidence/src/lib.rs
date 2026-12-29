@@ -258,6 +258,8 @@ pub enum Want {
     SameReferent(Span),
     /// Whether two written paths resolve to the same local binding.
     SameLocal(Span),
+    /// Whether a direct dereference or shared reborrow uses only built-in dereferences.
+    EagerDeref,
     /// Whether a written expression has a known type and no implicit adjustment.
     UnadjustedExpression,
     /// Whether mapping this call preserves the type of its inferred return value.

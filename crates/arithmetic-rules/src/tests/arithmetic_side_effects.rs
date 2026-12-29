@@ -168,6 +168,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::RegexConstructor
                         | Want::RegexPattern
                         | Want::SameReferent(_)
+                        | Want::EagerDeref
                         | Want::SameLocal(_)
                         | Want::SameType(_)
                         | Want::DropsCopy => Answer::Type(Type::Integer(
