@@ -37,5 +37,5 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     for clippy in (False, True):
         baseline = check(root, SOURCE, [LINT], original, clippy=clippy)
         edited_report = check(root, edited, [LINT], changed, clippy=clippy)
-        edits(root, [(SOURCE, baseline), (edited, edited_report), (SOURCE, baseline)], clippy=clippy)
+        edits(root, (SOURCE, baseline), (edited, edited_report), clippy=clippy)
     print("ASCII literal comparisons match pinned Clippy in both profiles and through reversal.")

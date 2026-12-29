@@ -1585,7 +1585,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
-            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction, or between one standard string conversion and a written string literal. Byte and character forms, other ASCII types, expansion and suggestions are unchecked",
         },
     },
     Lint {
