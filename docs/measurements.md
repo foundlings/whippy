@@ -132,7 +132,7 @@ check the counters and diagnostic equality. On an idle host, add
 time and peak RSS.
 
 On the two-module smoke fixture, `python3 scripts/check-scanner-metrics.py
---measure` on `c71b572fb8bd` produced the following observations.
+--measure` on change `ktzuyoqr` produced the following observations.
 No other Whippy scan or Rust build was active. The host still had
 other applications running. All six reports matched byte for byte.
 
