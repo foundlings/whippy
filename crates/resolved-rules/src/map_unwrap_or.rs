@@ -1,4 +1,7 @@
-use crate::{ask, code_range};
+use crate::{
+    ask, code_range,
+    written_msrv::{self, Msrv},
+};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
@@ -13,6 +16,13 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub struct MapFallback {
     pub range: TextRange,
     expression: TextRange,
+    fallback: Fallback,
+}
+
+#[derive(Clone, Copy)]
+enum Fallback {
+    Explicit,
+    Default(Msrv),
 }
 
 /// The written method on the other side of any grouping parentheses.
@@ -30,16 +40,32 @@ impl MapFallback {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let call = ast::MethodCallExpr::cast(node.clone())?;
-        if !matches!(call.name_ref()?.text(), "unwrap_or" | "unwrap_or_else")
-            || call.arg_list()?.args().count() != 1
-        {
-            return None;
-        }
+        let arguments = call.arg_list()?.args().count();
+        let fallback = match call.name_ref()?.text() {
+            "unwrap_or" | "unwrap_or_else" if arguments == 1 => Fallback::Explicit,
+            "unwrap_or_default" if arguments == 0 => {
+                Fallback::Default(written_msrv::inherited(node)?)
+            },
+            _ => return None,
+        };
         mapped(call.receiver()?)?;
         Some(Self {
             range: code_range(node),
             expression: node.text_range(),
+            fallback,
         })
+    }
+
+    #[must_use]
+    pub fn available(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        match self.fallback {
+            Fallback::Explicit => true,
+            Fallback::Default(Msrv::Explicit(major, minor)) => (major, minor) >= (1, 98),
+            Fallback::Default(Msrv::Unspecified) => match configured {
+                Some(text) => written_msrv::parse(text).is_some_and(|v| v >= (1, 98)),
+                None => manifest.is_none_or(|v| v >= (1, 98)),
+            },
+        }
     }
 
     #[must_use]
@@ -55,7 +81,14 @@ impl MapFallback {
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
-                message: "called map followed by an explicit fallback on an Option or Result",
+                message: match self.fallback {
+                    Fallback::Explicit => {
+                        "called map followed by an explicit fallback on an Option or Result"
+                    },
+                    Fallback::Default(_) => {
+                        "called map followed by a default fallback on an Option or Result"
+                    },
+                },
             })
     }
 }

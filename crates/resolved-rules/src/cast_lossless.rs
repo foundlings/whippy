@@ -3,13 +3,14 @@ use crate::{
     cast_input::{self, Scopes, Target},
     code_range,
     evaluation::Evaluation,
+    written_msrv,
 };
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange, ast,
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Type, Want};
+use whippy_evidence::{Ask, Facts, PointerCheck, Type, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::cast_lossless",
@@ -24,13 +25,30 @@ pub struct Cast {
     expression: TextRange,
     operand: TextRange,
     context: Evaluation,
+    msrv: Option<written_msrv::Msrv>,
     has_macro_tokens: bool,
     operand_kind: CastOperand,
     target: Target,
-    target_primitive: Option<&'static str>,
+    written_target: WrittenTarget,
     direct_decimal_integer_literal: bool,
     abs_method: bool,
     same_type_source: bool,
+}
+
+#[derive(Clone, Copy)]
+enum WrittenTarget {
+    Primitive(&'static str),
+    RawPointer,
+    Other,
+}
+
+impl WrittenTarget {
+    fn primitive(self) -> Option<&'static str> {
+        match self {
+            Self::Primitive(name) => Some(name),
+            Self::RawPointer | Self::Other => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -101,8 +119,14 @@ impl Cast {
         } else {
             CastOperand::PossibleEnum
         };
-        let target_primitive = cast.ty().and_then(cast_input::primitive);
-        let target = scopes.target(&cast, &ungrouped, target_primitive);
+        let written_target = match cast.ty() {
+            Some(ast::Type::PtrType(_)) => WrittenTarget::RawPointer,
+            Some(ty) => {
+                cast_input::primitive(ty).map_or(WrittenTarget::Other, WrittenTarget::Primitive)
+            },
+            None => WrittenTarget::Other,
+        };
+        let target = scopes.target(&cast, &ungrouped, written_target.primitive());
         let direct_decimal_integer_literal = direct_decimal_integer_literal(&operand);
         let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)
             if method.name_ref().is_some_and(|name| name.text() == "abs")
@@ -123,10 +147,11 @@ impl Cast {
             operand_kind,
             target,
             context,
+            msrv: written_msrv::inherited(node),
             has_macro_tokens: node
                 .descendants()
                 .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
-            target_primitive,
+            written_target,
             direct_decimal_integer_literal,
             abs_method,
             same_type_source,
@@ -145,7 +170,7 @@ impl Cast {
 
     #[must_use]
     pub fn target_primitive(&self) -> Option<&'static str> {
-        self.target_primitive
+        self.written_target.primitive()
     }
 
     #[must_use]
@@ -155,7 +180,7 @@ impl Cast {
 
     #[must_use]
     pub fn may_be_same_primitive(&self) -> bool {
-        self.target_primitive.is_some() && !matches!(self.target, Target::DifferentParameter)
+        self.target_primitive().is_some() && !matches!(self.target, Target::DifferentParameter)
     }
 
     #[must_use]
@@ -170,8 +195,20 @@ impl Cast {
     }
 
     #[must_use]
+    pub fn raw_pointer_question(&self) -> Option<Ask> {
+        (matches!(self.written_target, WrittenTarget::RawPointer) && !self.has_macro_tokens).then(
+            || {
+                ask(
+                    self.expression,
+                    Want::PointerCheck(PointerCheck::RedundantCast),
+                )
+            },
+        )
+    }
+
+    #[must_use]
     pub fn unnecessary_cast_source_question(&self) -> Option<Ask> {
-        (self.target_primitive.is_some() && self.has_path_operand() && !self.same_type_source)
+        (self.target_primitive().is_some() && self.has_path_operand() && !self.same_type_source)
             .then(|| ask(self.operand, Want::UnnecessaryCastSource))
     }
 
@@ -179,7 +216,7 @@ impl Cast {
     pub fn integer_to_float_literal_question(&self) -> Option<Ask> {
         (self.direct_decimal_integer_literal
             && !self.has_macro_tokens
-            && matches!(self.target_primitive, Some("f32" | "f64")))
+            && matches!(self.target_primitive(), Some("f32" | "f64")))
         .then(|| ask(self.operand, Want::DirectConstant))
     }
 
@@ -220,16 +257,55 @@ impl Cast {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn boolean_question(
+        &self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Ask> {
+        let supports_boolean = match self.msrv? {
+            written_msrv::Msrv::Explicit(major, minor) => (major, minor) >= (1, 28),
+            written_msrv::Msrv::Unspecified => match configured {
+                Some(text) => written_msrv::parse(text).is_some_and(|v| v >= (1, 28)),
+                None => manifest.is_none_or(|v| v >= (1, 28)),
+            },
+        };
+        (self.is_runtime() && supports_boolean).then(|| ask(self.operand, Want::Boolean))
+    }
+
+    #[must_use]
+    pub fn check(
+        &self,
+        facts: &Facts,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Candidate> {
         if !self.is_runtime() {
             return None;
         }
         let [operand, expression] = self.asks();
-        widening(
-            self.range,
-            facts.type_of(operand.span)?,
-            facts.type_of(expression.span)?,
-        )
+        let target = facts.type_of(expression.span)?;
+        let source = facts.type_of(operand.span);
+        if let Some(candidate) = source.and_then(|source| widening(self.range, source, target)) {
+            return Some(candidate);
+        }
+        let boolean = integer_width(target).is_some()
+            && self
+                .boolean_question(configured, manifest)
+                .is_some_and(|question| facts.holds(question.span, question.want));
+        let float = match (source, target) {
+            (Some(Type::Float(source)), Type::Float(target)) => source == "f32" && target == "f64",
+            (Some(source), Type::Float(target)) => {
+                fixed_integer(source).is_some_and(|(_, width)| {
+                    (target == "f32" && width < 32) || (target == "f64" && width < 64)
+                })
+            },
+            _ => false,
+        };
+        (boolean || float).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "lossless cast can be expressed using From",
+        })
     }
 }
 
