@@ -52,7 +52,7 @@ fn controls(option: Option<u8>, other: Option<u8>, result: Result<u8, u8>, named
     let _ = result.and_then(|_| Ok(2));
     let _ = result.or_else(|_| Err(2));
     let _ = result.and_then(|value| Ok(value));
-    let _ = result.or_else(|error| Ok(error));
+    let _: Result<u8, u8> = result.or_else(|error| Ok(error));
     let _ = Some(1).and_then(|index| Some(index));
     let _ = custom.or_else(|| other);
     let _ = dropped.get_or_insert_with(|| DropValue);
