@@ -137,6 +137,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
                 | Want::ExhaustiveType
+                | Want::CompoundResultUnwrap
+                | Want::OptionIfLetExtraction
                 | Want::UnnecessaryCastSource
                 | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };
