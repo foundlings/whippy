@@ -47,27 +47,34 @@ fn written_default_calls(sema: &Sema<'_>, default: Function, expected: Function)
     Some(!output.contains_unknown() && output == default.ret_type(sema.db))
 }
 
-fn equivalent(sema: &Sema<'_>, call: &ast::CallExpr) -> Option<bool> {
+fn equivalent(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
     let db = sema.db;
-    let function = constructor(sema, call)?;
+    let function = constructor(sema, call).ok_or(Reason::Unresolved)?;
+    let output = sema
+        .type_of_expr(&ast::Expr::CallExpr(call.clone()))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if output.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if output.as_adt().is_none() {
+        return Ok(false);
+    }
     if function.name(db).as_str() == "default" && builtin_trait_method(db, function, DEFAULT_TRAIT)
     {
-        return Some(true);
+        return Ok(true);
     }
-    let AssocItemContainer::Impl(owner) = function.as_assoc_item(db)?.container(db) else {
-        return Some(false);
+    let Some(item) = function.as_assoc_item(db) else {
+        return Ok(false);
+    };
+    let AssocItemContainer::Impl(owner) = item.container(db) else {
+        return Ok(false);
     };
     if owner.trait_(db).is_some()
         || !GenericDef::Function(function).params(db).is_empty()
         || function.ret_type(db) != owner.self_ty(db)
     {
-        return Some(false);
-    }
-    let output = sema
-        .type_of_expr(&ast::Expr::CallExpr(call.clone()))?
-        .original;
-    if output.contains_unknown() || output.as_adt().is_none() {
-        return None;
+        return Ok(false);
     }
     let mut defaults = Impl::all_for_type(db, output.clone())
         .into_iter()
@@ -84,9 +91,11 @@ fn equivalent(sema: &Sema<'_>, call: &ast::CallExpr) -> Option<bool> {
             }
             Some((item, trait_))
         });
-    let (implementation, trait_) = defaults.next()?;
+    let Some((implementation, trait_)) = defaults.next() else {
+        return Ok(false);
+    };
     if defaults.next().is_some() || !output.impls_trait(db, trait_, &[]) {
-        return Some(false);
+        return Ok(false);
     }
     let method = implementation
         .items(db)
@@ -94,13 +103,12 @@ fn equivalent(sema: &Sema<'_>, call: &ast::CallExpr) -> Option<bool> {
         .find_map(|item| match item {
             AssocItem::Function(method) if method.name(db).as_str() == "default" => Some(method),
             AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
-        })?;
-    written_default_calls(sema, method, function)
+        })
+        .ok_or(Reason::Unresolved)?;
+    written_default_calls(sema, method, function).ok_or(Reason::Unresolved)
 }
 
 pub(super) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
-    equivalent(sema, &call)
-        .map(Answer::Holds)
-        .ok_or(Reason::Unresolved)
+    equivalent(sema, &call).map(Answer::Holds)
 }

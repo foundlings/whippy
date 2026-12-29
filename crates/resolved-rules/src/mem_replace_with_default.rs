@@ -53,7 +53,6 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         StandardItem::MemoryReplace,
     );
     site.default_equivalent(default.syntax().text_range());
-    site.non_primitive(default.syntax().text_range());
     Some(site)
 }
 
