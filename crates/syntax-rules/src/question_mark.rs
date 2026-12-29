@@ -1,10 +1,17 @@
-//! Recognize direct Option early returns that can use `?`.
+//! Recognize direct Option and Result control flow that can use `?`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, StandardVariant, Type, Want};
 
 pub use crate::manual_let_else::QUESTION_MARK as LINT;
+
+/// The restriction level can suppress advice to introduce the operator.
+pub static QUESTION_MARK_USED: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::question_mark_used",
+    groups: &["clippy::restriction"],
+    default: whippy_levels::Level::Allow,
+};
 
 pub struct Site {
     pub range: TextRange,
