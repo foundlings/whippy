@@ -1,9 +1,9 @@
 use ra_ap_syntax::{
     AstNode, TextRange,
-    ast::{self, ArithOp, BinaryOp, Expr},
+    ast::{self, ArithOp, BinaryOp, Expr, HasArgList},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Type, Want};
+use whippy_evidence::{Ask, Facts, StandardItem, Type, Want};
 use whippy_levels::{Level, Lint};
 
 use crate::operator_site::location;
@@ -26,6 +26,16 @@ pub struct Site {
 enum Adjustment {
     Literal,
     SameLocal(Ask),
+    StandardMultiple(Ask),
+}
+
+impl Adjustment {
+    fn question(&self) -> Option<Ask> {
+        match *self {
+            Self::Literal => None,
+            Self::SameLocal(ask) | Self::StandardMultiple(ask) => Some(ask),
+        }
+    }
 }
 
 impl Site {
@@ -44,7 +54,18 @@ impl Site {
             return None;
         }
         let numerator = strip(binary.lhs()?)?;
-        let Expr::BinExpr(adjustment) = numerator.clone() else {
+        let integer_roundings_feature =
+            crate::operator_site::crate_has_feature(binary.syntax(), "int_roundings");
+        if let Some(proof) = literal.and_then(|factor| standard_multiple(&numerator, factor)) {
+            return Some(Self {
+                range: location(binary.syntax()),
+                dividend: numerator.syntax().text_range(),
+                divisor: divisor.syntax().text_range(),
+                adjustment: proof,
+                integer_roundings_feature,
+            });
+        }
+        let Expr::BinExpr(adjustment) = numerator else {
             return None;
         };
         let operation = adjustment.op_kind()?;
@@ -97,10 +118,7 @@ impl Site {
             dividend: base.syntax().text_range(),
             divisor: divisor.syntax().text_range(),
             adjustment: proof,
-            integer_roundings_feature: crate::operator_site::crate_has_feature(
-                binary.syntax(),
-                "int_roundings",
-            ),
+            integer_roundings_feature,
         })
     }
 
@@ -110,7 +128,7 @@ impl Site {
             crate::ask(self.dividend, Want::Type),
             crate::ask(self.divisor, Want::Type),
         ];
-        if let Adjustment::SameLocal(ask) = self.adjustment {
+        if let Some(ask) = self.adjustment.question() {
             asks.push(ask);
         }
         asks
@@ -118,7 +136,7 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if let Adjustment::SameLocal(ask) = self.adjustment
+        if let Some(ask) = self.adjustment.question()
             && !facts.holds(ask.span, ask.want)
         {
             return None;
@@ -139,6 +157,47 @@ impl Site {
             message: "manual implementation of `div_ceil`",
         })
     }
+}
+
+fn standard_multiple(numerator: &Expr, expected: (u128, bool)) -> Option<Adjustment> {
+    let mut arguments;
+    let name;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only methods and associated function calls can round to a multiple"
+    )]
+    match numerator {
+        Expr::MethodCallExpr(call) => {
+            name = call.name_ref()?;
+            arguments = call.arg_list()?.args();
+        },
+        Expr::CallExpr(call) => {
+            let Expr::PathExpr(path) = call.expr()? else {
+                return None;
+            };
+            name = path.path()?.segment()?.name_ref()?;
+            arguments = call.arg_list()?.args();
+            arguments.next()?;
+        },
+        _ => return None,
+    }
+    if name.text() != "next_multiple_of" {
+        return None;
+    }
+    let factor = strip(arguments.next()?)?;
+    if arguments.next().is_some()
+        || literal_integer(factor).is_none_or(|(value, _)| value != expected.0)
+        || numerator
+            .syntax()
+            .descendants()
+            .any(|node| ast::MacroExpr::can_cast(node.kind()))
+    {
+        return None;
+    }
+    Some(Adjustment::StandardMultiple(crate::ask(
+        numerator.syntax().text_range(),
+        Want::StandardItem(StandardItem::IntegerNextMultipleOf),
+    )))
 }
 
 fn is_one(expr: &Expr) -> bool {
