@@ -30,3 +30,33 @@ fn skips_parameter_used_outside_recursion() {
         .collect();
     assert!(found.is_empty());
 }
+
+#[test]
+fn separates_shadowing_and_mutation_through_a_reference() {
+    let parsed = SourceFile::parse(
+        "fn relay<T>(value: T, relay: impl Fn(T)) { relay(value); }
+         fn mutate(n: bool, value: &mut Box<(usize,)>) {
+             if n { value.0 += 1; mutate(false, value); }
+         }
+         fn local(n: bool, mut value: (usize,)) {
+             if n { value.0 += 1; local(false, value); }
+         }",
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let source = parsed.tree();
+    let names: Vec<_> = source
+        .syntax()
+        .descendants()
+        .flat_map(|node| super::check(&node))
+        .map(|finding| finding.range.start())
+        .collect();
+    let local = source.syntax().text().to_string().rfind("mut value");
+    assert_eq!(
+        names.iter().map(|p| usize::from(*p)).collect::<Vec<_>>(),
+        local
+            .map(|p| p + "mut ".len())
+            .into_iter()
+            .collect::<Vec<_>>()
+    );
+}
