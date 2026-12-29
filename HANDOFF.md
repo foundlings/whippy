@@ -1,6 +1,6 @@
 # Whippy handoff
 
-## Paused development checkpoint
+## Development checkpoint
 
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
@@ -14,8 +14,8 @@ its original failing and implementation changes. The deliveries stay open in
 - The latest combined release replay matched 5,951 ordinary UI findings,
   including all 5,544 baseline matches. It recorded 12 extras, 4,485 misses,
   zero level differences and two failed inputs. The replay matched 81 of 82 new
-  rules with indexed expectations. The seven `missing_spin_loop` sites still
-  need coverage. Two extra sites belong to the thread-local check.
+  rules with indexed expectations. A later focused replay matched all seven
+  spin-loop sites with zero extras or level differences.
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
@@ -24,10 +24,12 @@ its original failing and implementation changes. The deliveries stay open in
   definition fix. A fresh evidence scan of the parking_lot control produced
   the three expected discarded-lock warnings at 6:5, 8:5 and 9:5 after
   qualifying the guard types with their defining crate.
-- Rebuild the checkpoint release binaries and rerun the future and query-reuse
-  controls. The checkpoint includes fixes for canonical Waker resolution and
-  unnecessary queries when field and await restrictions are empty. Also rerun
-  synchronization, thread-local initialization and the full ordinary UI replay.
+- Future, synchronization, standard-value and query-reuse controls passed.
+  The thread-local Rust 1.59 boundary passed in both profiles. Eligibility
+  for general const initializers still needs evidence.
+- The recursion regression test passed after separating calls to a shadowing
+  parameter and writes through a reference from direct recursion and local
+  tuple mutation. Verify both affected upstream inputs in the next broad run.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
