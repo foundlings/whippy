@@ -17,18 +17,18 @@ struct Droppy;
 impl Drop for Droppy { fn drop(&mut self) {} }
 macro_rules! generated { ($result:expr) => { $result.map_or(false, |_| true) }; }
 fn positive(result: Result<i32, i32>) {
-    let first = result.map_or(false, |_| true);
-    let second = result.map_or(NO, |_: i32| YES);
-    let third = result.map_or_else(|_| false, |_| true);
-    let fourth = result.map_or_else(|_| YES, |_: i32| NO);
+    let first = result.map_or(false, |_| true); // positive
+    let second = result.map_or(NO, |_: i32| YES); // positive
+    let third = result.map_or_else(|_| false, |_| true); // positive
+    let fourth = result.map_or_else(|_| YES, |_: i32| NO); // positive
     let _ = (first, second, third, fourth);
 }
 fn significant_drop(result: Result<Droppy, Droppy>) {
-    let _ = result.map_or(false, |_| true);
+    let _ = result.map_or(false, |_| true); // positive
 }
 fn negative(result: Result<i32, i32>, custom: Custom) {
-    let same = result.map_or(false, |_| false);
-    let payload = result.map_or(false, |value| used(value));
+    let same = result.map_or_else(|_| false, |_| false);
+    let payload = result.map_or_else(|value| used(value), |_| true);
     let custom = custom.map_or(false, |_| true);
     let _ = (same, payload, custom, generated!(result));
 }
@@ -36,7 +36,7 @@ fn main() {}
 """
 EDITED = SOURCE.replace(
     "let first = result.map_or(false, |_| true);",
-    "let first = result.map_or(false, |_| false);",
+    "let first = result.map_or_else(|_| false, |_| false);",
 )
 
 
@@ -44,7 +44,7 @@ def primary_positions(source):
     return Counter(
         (line_number, line.index("map_or") + 1)
         for line_number, line in enumerate(source.splitlines(), 1)
-        if "result.map_or(" in line or "result.map_or_else(" in line
+        if "// positive" in line
     )
 
 
@@ -53,11 +53,16 @@ def main():
         root = package(Path(directory))
         expected = driver(root.parent, SOURCE, NAMES)
         changed_expected = driver(root.parent, EDITED, NAMES)
-        wanted = Counter([(12, 24), (13, 25), (14, 24), (15, 25), (19, 20)])
+        wanted_lines = Counter([12, 13, 14, 15, 19])
+        require(
+            "positive markers",
+            wanted_lines,
+            Counter(line for line, _ in primary_positions(SOURCE)),
+        )
+        wanted = primary_positions(SOURCE)
         require("pinned positive method positions", wanted, Counter(
             (site.line, site.column) for site in locations(expected).elements()
         ))
-        require("control source positive positions", wanted, primary_positions(SOURCE))
         require("edited pinned positive count", 4, locations(changed_expected).total())
         for clippy in (False, True):
             original = check(root, SOURCE, NAMES, expected, clippy=clippy)
