@@ -209,6 +209,7 @@ nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
 nice -n 15 python3 scripts/check-map-default.py
+nice -n 15 python3 scripts/check-macro-map-fallback.py
 nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-mode-cache.py

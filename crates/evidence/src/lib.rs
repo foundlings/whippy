@@ -107,6 +107,13 @@ pub enum FormattingTrait {
     Debug,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapFallbackForm {
+    Explicit,
+    IncludeDefault,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum MacroOperand {
@@ -247,6 +254,7 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    MacroMapFallback(MapFallbackForm),
     IteratorMap(IteratorMap),
     /// A specific standard item used by a written expression.
     StandardItem(StandardItem),

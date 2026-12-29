@@ -26,6 +26,12 @@ fn shadowed(option: Option<u16>) {
     macro_rules! println { ($($tokens:tt)*) => { () }; }
     println!("{}", option.map(|value| value + 4).unwrap_or(3));
 }
+fn conflicting() {
+    let mut counts = std::collections::HashMap::from([(1, 3)]);
+    println!("{:?}", counts.get_mut(&1).map(|value| *value += 1).unwrap_or_else(|| {
+        counts.insert(1, 5);
+    }));
+}
 fn main() {}
 """
 

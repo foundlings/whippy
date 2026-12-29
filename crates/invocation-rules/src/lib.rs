@@ -39,6 +39,8 @@ pub struct Invocation {
     pub constant: bool,
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
+    /// The caller's tokens contain a map and a supported fallback name.
+    pub mentions_map_fallback: bool,
     output: Option<Box<output_format::Output>>,
     written: Option<format_calls::Written>,
 }
@@ -93,6 +95,13 @@ impl Invocation {
             range: node.text_range(),
             constant: constant(node),
             mentions_unwrap,
+            mentions_map_fallback: tokens.iter().any(|token| token.text() == "map")
+                && tokens.iter().any(|token| {
+                    matches!(
+                        token.text(),
+                        "unwrap_or" | "unwrap_or_else" | "unwrap_or_default"
+                    )
+                }),
             output: output_format::Output::lower(&call, parse),
             written: format_calls::Written::lower(&call, edition, parse),
         })
@@ -286,6 +295,7 @@ pub(crate) fn example(constant: bool) -> Invocation {
         range: TextRange::new(1.into(), 9.into()),
         constant,
         mentions_unwrap: false,
+        mentions_map_fallback: false,
         output: None,
         written: None,
     }
