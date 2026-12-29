@@ -1,0 +1,73 @@
+"""Compare same-mutability pointer cast findings with the pinned Clippy driver."""
+from collections import Counter
+from pathlib import Path
+import tempfile
+
+from nagz_differential import Finding
+from rule_controls import check, driver, edits, package, require
+
+LINT = "clippy::ptr_as_ptr"
+MESSAGE = "`as` casting between raw pointers without changing their constness"
+SOURCE = """#![allow(dead_code)]
+#![warn(clippy::ptr_as_ptr)]
+fn convert(p: *const u32, m: *mut u32) {
+    let _ = p as *const i16; // warning
+    let _ = m as *mut i16; // warning
+    let _ = p as *mut i16;
+    let _ = m as *const i16;
+    let _ = p as *const u32; // driver-only
+    let _: *const i16 = p as *const _; // warning
+}
+fn generic<T>(p: *const u32) {
+    let _ = p as *const T; // warning
+}
+fn unsized_target(p: *const [u32; 4], value: &u32) {
+    let _ = p as *const [u32];
+    let _ = p as *const dyn std::fmt::Debug;
+    let _ = value as *const u32;
+}
+#[clippy::msrv = "1.37"]
+fn older(p: *const u32) {
+    let _ = p as *const i16;
+}
+#[clippy::msrv = "1.38"]
+#[deny(clippy::ptr_as_ptr)]
+fn boundary(p: *const u32) {
+    let _ = p as *const i16; // error
+}
+#[allow(clippy::ptr_as_ptr)]
+fn quiet(p: *const u32) {
+    let _ = p as *const i16;
+}
+fn main() {}
+"""
+
+
+def expected(text, *, driver_only=False):
+    result = Counter()
+    for number, line in enumerate(text.splitlines(), 1):
+        level = line.partition("// ")[2]
+        if level == "driver-only" and driver_only:
+            level = "warning"
+        if level in ("warning", "error"):
+            column = line.index(" = ") + len(" = ") + 1
+            result[Finding(LINT, "main.rs", number, column, level), MESSAGE] += 1
+    return result
+
+
+def main():
+    changed = SOURCE.replace("p as *const i16; // warning", "p as *mut i16;", 1)
+    with tempfile.TemporaryDirectory(dir="scratch") as folder:
+        directory = Path(folder).resolve()
+        root = package(directory)
+        for text in (SOURCE, changed):
+            require("pinned pointer casts", expected(text, driver_only=True), driver(directory, text, {LINT}))
+        for clippy in (False, True):
+            original = check(root, SOURCE, {LINT}, expected(SOURCE), messages=True, clippy=clippy)
+            edited = check(root, changed, {LINT}, expected(changed), messages=True, clippy=clippy)
+            edits(root, (SOURCE, original), (changed, edited), clippy=clippy)
+    print("Pointer cast sites, messages, MSRV boundaries and served reversals matched.")
+
+
+if __name__ == "__main__":
+    main()
