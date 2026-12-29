@@ -53,3 +53,41 @@ fn syntax_identity_requires_content_and_edition() -> TestResult {
     );
     Ok(())
 }
+
+
+#[test]
+fn ergonomic_async_closure_preserves_written_tokens_and_offsets() -> TestResult {
+    let dir = fixture()?;
+    let path = dir.path().join("source.rs");
+    let source = "#![feature(ergonomic_clones)]\nfn check() {\n    let text = \"é\";\n    let _ = async /* capture */ use || text.len();\n}\n";
+    fs::write(&path, source)?;
+    let inputs = [Input {
+        path: &path,
+        edition: Edition::Edition2024,
+    }];
+    let results = scan(&inputs, |parsed| {
+        use ra_ap_syntax::{SyntaxKind, ast};
+        let syntax = parsed.file.syntax();
+        let capture = syntax.descendants().find_map(|node| {
+            let closure = ast::ClosureExpr::cast(node)?;
+            closure
+                .syntax()
+                .children_with_tokens()
+                .filter_map(|element| element.into_token())
+                .find(|token| token.kind() == SyntaxKind::USE_KW)
+                .map(|token| {
+                    (
+                        usize::from(token.text_range().start()),
+                        token.text().to_owned(),
+                    )
+                })
+        });
+        (syntax.to_string(), capture)
+    });
+    assert!(
+        matches!(results.as_slice(), [Ok((written, Some((offset, token))))]
+        if written == source && Some(*offset) == source.find("use ||") && token == "use"),
+        "{results:?}"
+    );
+    Ok(())
+}
