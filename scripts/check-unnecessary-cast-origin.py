@@ -28,8 +28,8 @@ def main() -> None:
         require("edited original Clippy cast sites", CHANGED, locations(changed_driver))
         root = package(folder)
         for clippy in (False, True):
-            original = check(root, SOURCE, [LINT], EXPECTED, clippy=clippy)
-            changed = check(root, EDITED, [LINT], CHANGED, clippy=clippy)
+            original = check(root, SOURCE, [LINT], original_driver, clippy=clippy)
+            changed = check(root, EDITED, [LINT], changed_driver, clippy=clippy)
             edits(root, (SOURCE, original), (EDITED, changed), clippy=clippy)
             compare_served(
                 BINARY,
