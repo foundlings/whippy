@@ -3209,6 +3209,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::todo",
+        status: Status::Partial {
+            gap: "Written invocations of the resolved standard todo macro, including qualified paths and resolved aliases. Macro-generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::too_long_first_doc_paragraph",
         status: Status::Partial {
             gap: "Simple first paragraphs across line comments on directly public items. Re-exported visibility, private-item configuration, block comments and complex Markdown are unchecked",

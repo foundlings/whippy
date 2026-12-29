@@ -81,6 +81,10 @@ def check(root, whippy, profile, expected_sites, code, env):
     actual = Counter(Finding(d["code"], d["path"], d["line"], d["column"], d["severity"])
                      for d in report["diagnostics"] if d["code"] == LINT)
     require((profile, "locations"), expected_sites, actual)
+    if result.returncode != int(any(d["severity"] == "error" for d in report["diagnostics"])):
+        raise ValueError((profile, result.returncode))
+    if (root / "target").exists():
+        raise ValueError("unexpected project build output")
     return report
 
 
