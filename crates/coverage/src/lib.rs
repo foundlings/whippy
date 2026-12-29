@@ -2645,6 +2645,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::pub_underscore_fields",
+        status: Status::Partial {
+            gap: "Written underscore-prefixed named struct fields with directly public visibility, including public modules. Hidden and standard marker fields are excluded according to the selected profile. Re-export-only fields, configured visibility policies, generated fields and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::pub_use",
         status: Status::Partial {
             gap: "Written unrestricted public use statements, including groups, globs and aliases. Generated re-exports and fixes are unchecked",

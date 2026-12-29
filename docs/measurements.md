@@ -595,3 +595,14 @@ All 54 requests matched their own clean references. Parsed reports for each phas
 Retaining the process alone did not improve edited scans here. With database retention, the median private edit took 983 ms and the median signature edit took 911 ms. Median user CPU for all six requests fell from 14.49 s to 6.36 s compared with the original worker. Median peak RSS rose from 598 to 818 MiB. The median idle scan took 846 ms, up from 676 ms. Keep the [admission limits](../tools/worker/README.md) in mind when running several sessions. Set `WHIPPY_SESSION_SCANS=1` to discard inference after each batch.
 
 Every warm request still loads current inputs for validation. Idle cost and memory growth across longer edit streams need further measurement. The small workspace and changing host load preclude a throughput or tail-latency claim for large projects.
+
+## Public underscore fields
+
+Run `python3 scripts/check-public-underscore-fields.py PATH_TO_NAGZ` with
+the pinned drivers. Both modes matched the original directly public
+field controls and their scoped levels. Pinned Clippy exempts an alias
+of the standard `PhantomData` marker. Pinned Nagz and Whippy's Nagz mode
+report that alias. In a separate re-export control, pinned Clippy
+reported an indirectly public field that pinned Nagz skipped. Whippy
+currently requires directly established public visibility. Generated
+fields and configured visibility variants remain outside this check.

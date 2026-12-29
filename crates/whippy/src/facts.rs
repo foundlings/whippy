@@ -58,6 +58,7 @@ pub struct File {
     /// Derive and attribute macros, which are never expanded.
     pub opaque: Vec<(TextRange, String)>,
     pub option_option: Vec<whippy_resolved_rules::option_option::Site>,
+    pub public_underscore_fields: Vec<whippy_resolved_rules::pub_underscore_fields::Site>,
     pub ref_option_ref: Vec<whippy_resolved_rules::ref_option_ref::Site>,
     pub borrowed_box: Vec<whippy_resolved_rules::borrowed_box::Site>,
     pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
@@ -208,6 +209,7 @@ impl Extract for File {
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
         let mut option_option = Vec::new();
+        let mut public_underscore_fields = Vec::new();
         let mut ref_option_ref = Vec::new();
         let mut borrowed_box = Vec::new();
         let mut box_collection = Vec::new();
@@ -583,6 +585,9 @@ impl Extract for File {
                     {
                         mutable_key_types.push(site);
                     }
+                    public_underscore_fields.extend(
+                        whippy_resolved_rules::pub_underscore_fields::Site::lower(node),
+                    );
                     crate::vectors::lower(node, &mut vector_sites);
                     crate::memory::lower(node, &mut memory_sites);
                     box_default.extend(whippy_resolved_rules::box_default::Site::lower(node));
@@ -1129,6 +1134,7 @@ impl Extract for File {
             invocations,
             opaque,
             option_option,
+            public_underscore_fields,
             ref_option_ref,
             borrowed_box,
             box_collection,

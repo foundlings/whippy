@@ -54,6 +54,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::Expansion
                 | Want::Listed
                 | Want::BuiltinTypePath
+                | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized

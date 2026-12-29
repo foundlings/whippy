@@ -128,6 +128,10 @@
     "scripts/check-argument_borrows.py"
   ],
   [
+    "clippy::pub_underscore_fields",
+    "scripts/check-public-underscore-fields.py"
+  ],
+  [
     "clippy::redundant_guards",
     "scripts/check-branch_forms.py"
   ],
