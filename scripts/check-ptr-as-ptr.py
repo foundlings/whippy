@@ -52,6 +52,16 @@ fn lookalike() {
     fn null() -> usize { 0 }
     let _ = null() as *const u32;
 }
+fn grouped(p: *const u32) {
+    let _ = (p as *const i16); // warning
+    let _ = ((p as *const i8)); // warning
+    let _ = (p as *const u64).is_null(); // warning
+    let _ = ((p as *const u16)) == std::ptr::null(); // warning
+}
+#[allow(clippy::ptr_as_ptr)]
+fn grouped_quiet(p: *const u32) {
+    let _ = (p as *const i16).is_null();
+}
 fn main() {}
 """
 
