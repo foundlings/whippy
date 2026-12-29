@@ -1331,6 +1331,11 @@ fn resolved_candidates(
                 )
             }))
             .chain(
+                file.public_underscore_fields.iter().filter_map(|site| {
+                    site.check(facts, item.profile.underscore_field_markers())
+                }),
+            )
+            .chain(
                 file.ref_option_ref
                     .iter()
                     .filter_map(|site| site.check(facts)),

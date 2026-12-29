@@ -57,6 +57,13 @@ impl Profile {
         }
     }
 
+    pub fn underscore_field_markers(self) -> whippy_evidence::MarkerPolicy {
+        match self {
+            Self::Native | Self::Clippy => whippy_evidence::MarkerPolicy::Resolved,
+            Self::Nagz => whippy_evidence::MarkerPolicy::Written,
+        }
+    }
+
     pub fn argument_anchor(self) -> Anchor {
         match self {
             Self::Native | Self::Clippy => Anchor::Declaration,

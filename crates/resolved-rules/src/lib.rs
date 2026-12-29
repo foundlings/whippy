@@ -192,6 +192,7 @@ pub mod manual_repeat_n;
 pub mod default_instead_of_iter_empty;
 pub mod chunks_exact_to_as_chunks;
 pub mod range_zip_with_len;
+pub mod pub_underscore_fields;
 pub mod manual_slice_size_calculation;
 pub mod same_item_push;
 pub mod zero_repeat_side_effects;

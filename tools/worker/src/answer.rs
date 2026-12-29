@@ -168,6 +168,9 @@ pub fn answer(
         Want::UselessAsRef => crate::useless_asref::of(sema, source, ask.span),
         Want::OptionAsRefClone => crate::useless_asref::option_as_ref_clone(sema, source, ask.span),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
+        Want::PublicUnderscoreField(policy) => {
+            crate::public_underscore_field::of(sema, source, ask.span, policy)
+        },
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
