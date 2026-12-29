@@ -290,7 +290,8 @@ fn literal_match(
     let Some(ast::Expr::Literal(input)) = expr.expr() else {
         return Err(Reason::UnknownNumericOrigin);
     };
-    if literal_shape(sema, input, spans)? != Shape::Integer {
+    let input_shape = literal_shape(sema, input, spans)?;
+    if !matches!(input_shape, Shape::Integer | Shape::Float) {
         return Err(Reason::UnknownNumericOrigin);
     }
     let mut result = None;
@@ -301,6 +302,9 @@ fn literal_match(
         }
         let pat = arm.pat().ok_or(Reason::NoNode)?;
         if let ast::Pat::LiteralPat(pattern) = pat {
+            if input_shape != Shape::Integer {
+                return Err(Reason::UnknownNumericOrigin);
+            }
             let literal = pattern
                 .syntax()
                 .children()
