@@ -24,7 +24,7 @@ fn check() {
     0 as f32;
     0 as f64;
     16_777_217 as f32;
-    4_503_599_627_370_497 as f64;
+    4_503_599_627_370_497_i64 as f64;
     100 as FloatAlias;
     let _ = primitive() as f32;
 }
