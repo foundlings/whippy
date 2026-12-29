@@ -21,8 +21,8 @@ pub static LITTLE_ENDIAN_BYTES: whippy_levels::Lint<'static> = whippy_levels::Li
 };
 
 const PRIMITIVES: &[&str] = &[
-    "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128",
-    "isize", "f32", "f64",
+    "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32",
+    "f64",
 ];
 const METHODS: &[&str] = &[
     "to_be_bytes",
@@ -50,7 +50,11 @@ pub fn lint(kind: crate::Kind, name: &str) -> Option<&'static whippy_levels::Lin
 pub fn method_paths() -> Vec<String> {
     PRIMITIVES
         .iter()
-        .flat_map(|primitive| METHODS.iter().map(move |method| format!("{primitive}::{method}")))
+        .flat_map(|primitive| {
+            METHODS
+                .iter()
+                .map(move |method| format!("{primitive}::{method}"))
+        })
         .collect()
 }
 
@@ -69,9 +73,15 @@ pub fn check(reference: &crate::Reference, facts: &Facts) -> Option<Candidate> {
     }
     let name_size = TextSize::of(&reference.name);
     let range = if reference.kind == crate::Kind::Method {
-        TextRange::new(reference.range.start(), reference.range.start() + name_size)
+        TextRange::new(
+            reference.range.start(),
+            reference.range.start().checked_add(name_size)?,
+        )
     } else {
-        TextRange::new(reference.range.end() - name_size, reference.range.end())
+        TextRange::new(
+            reference.range.end().checked_sub(name_size)?,
+            reference.range.end(),
+        )
     };
     Some(Candidate {
         lint,

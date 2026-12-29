@@ -1,4 +1,4 @@
-use crate::{Kind, Reference, endian_bytes};
+use crate::{Reference, endian_bytes};
 use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange, TextSize};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
@@ -37,12 +37,17 @@ fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), &'stat
             text.rsplit("::").next().ok_or("missing name")?
         };
         let expression_start = source.find(text).ok_or("missing source expression")?;
-        let name_start = expression_start + text.rfind(name).ok_or("missing source name")?;
+        let name_start = expression_start
+            .checked_add(text.rfind(name).ok_or("missing source name")?)
+            .ok_or("source offset overflow")?;
         let start = u32::try_from(name_start).map_err(|_| "source offset overflow")?;
         let length = u32::try_from(name.len()).map_err(|_| "name length overflow")?;
         assert_eq!(
             candidate.range,
-            TextRange::new(TextSize::from(start), TextSize::from(start + length))
+            TextRange::new(
+                TextSize::from(start),
+                TextSize::from(start.checked_add(length).ok_or("source end overflow")?)
+            )
         );
     }
     let custom = reference(source, "u32::to_be_bytes").ok_or("reference not found")?;

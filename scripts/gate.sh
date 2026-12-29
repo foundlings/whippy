@@ -245,6 +245,7 @@ nice -n 15 python3 scripts/check-profile-forwarding.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py
+nice -n 15 python3 scripts/check-endian-bytes.py
 nice -n 15 python3 scripts/check-resolved.py
 nice -n 15 python3 scripts/check-iterator-arguments.py
 nice -n 15 python3 scripts/check-borrow-receivers.py
