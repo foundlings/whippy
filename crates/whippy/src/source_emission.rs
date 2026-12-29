@@ -910,6 +910,11 @@ fn resolved_candidates(
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     candidates.extend(file.maybe_flow.candidates(item, available));
     candidates.extend(file.flow_checks.candidates(item, available));
+    candidates.extend(
+        file.equal_operands
+            .iter()
+            .filter_map(|site| site.check(available)),
+    );
     if let Some(facts) = available {
         candidates.extend(file.unit_calls.candidates(facts));
     }
@@ -1069,7 +1074,18 @@ fn resolved_candidates(
             )
             .chain(file.lossless_casts.iter().flat_map(|cast| {
                 item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
-                    .then(|| cast.check(facts))
+                    .then(|| {
+                        cast.check(
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            item.visit
+                                .target
+                                .package
+                                .rust_version
+                                .as_ref()
+                                .map(|version| (version.major, version.minor)),
+                        )
+                    })
                     .flatten()
                     .into_iter()
                     .chain(
@@ -1275,12 +1291,7 @@ fn resolved_candidates(
                         && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
                 }),
                 facts,
-            ))
-            .chain(
-                file.equal_operands
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            ),
+            )),
     );
     candidates.extend(
         macros
@@ -1482,6 +1493,7 @@ fn resolved_candidates(
             .chain(
                 file.map_fallbacks
                     .iter()
+                    .filter(|site| item.map_fallback(site))
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
@@ -1490,7 +1502,11 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             ),
     );
-    candidates.extend(file.operators.iter().flat_map(|site| site.check(facts)));
+    candidates.extend(
+        file.operators
+            .iter()
+            .flat_map(|site| site.check(facts, item.profile.clamp_bound_order())),
+    );
     candidates.extend(crate::iterator_steps::candidates(item, facts));
     candidates.extend(
         file.if_let_mutex

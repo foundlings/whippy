@@ -222,6 +222,7 @@ pub fn answer(
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
         Want::SameType(other) => {

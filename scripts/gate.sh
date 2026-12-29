@@ -72,6 +72,8 @@ nice -n 15 python3 scripts/check-statements.py
 nice -n 15 python3 scripts/check-masks.py
 nice -n 15 python3 scripts/check-decision-guards.py
 nice -n 15 python3 scripts/check-arithmetic.py
+nice -n 15 python3 scripts/check-lower-first-clamp.py
+nice -n 15 python3 scripts/check-equal-clamp.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-adapter_flow.py
 nice -n 15 python3 scripts/check-argument_borrows.py
@@ -173,9 +175,12 @@ nice -n 15 python3 scripts/check-ranges.py
 nice -n 15 python3 scripts/check-returns.py
 nice -n 15 python3 scripts/check-signatures.py
 nice -n 15 python3 scripts/check-strings.py
+nice -n 15 python3 scripts/check-ascii-literal.py
 nice -n 15 python3 scripts/check-nfc.py
 nice -n 15 python3 scripts/check-types.py
 nice -n 15 python3 scripts/check-unwraps.py
+nice -n 15 python3 scripts/check-compound-result-unwrap.py
+nice -n 15 python3 scripts/check-question-mark-tail.py
 nice -n 15 python3 scripts/check-question-mark-iflet.py
 nice -n 15 python3 scripts/check-question-mark-result.py
 nice -n 15 python3 scripts/check-visibility.py
@@ -202,6 +207,7 @@ nice -n 15 python3 scripts/check-wrapping.py
 nice -n 15 python3 scripts/check-widening.py
 nice -n 15 python3 scripts/check-identity.py
 nice -n 15 python3 scripts/check-lossless.py
+nice -n 15 python3 scripts/check-redundant-pointer-casts.py
 nice -n 15 python3 scripts/check-cache-matrix.py
 nice -n 15 python3 scripts/check-indexing.py
 nice -n 15 python3 scripts/check-index-context.py
@@ -211,6 +217,8 @@ nice -n 15 python3 scripts/check-unnecessary-cast-float.py
 nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
+nice -n 15 python3 scripts/check-lossless-casts.py
+nice -n 15 python3 scripts/check-map-default.py
 nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-mode-cache.py
@@ -239,6 +247,7 @@ nice -n 15 python3 scripts/check-sign-loss.py
 nice -n 15 python3 scripts/check-bounds.py
 nice -n 15 python3 scripts/check-enum-casts.py
 nice -n 15 python3 scripts/check-equal.py
+nice -n 15 python3 scripts/check-scalar-equal.py
 nice -n 15 python3 scripts/check-qualified-clone.py
 nice -n 15 python3 scripts/check-sign-arithmetic.py
 nice -n 15 python3 scripts/check-wrapping-powers.py

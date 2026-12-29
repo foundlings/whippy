@@ -16,6 +16,12 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[derive(Clone, Copy)]
+pub enum BoundOrder {
+    Strict,
+    AllowEqual,
+}
+
 enum Form {
     Branch,
     Methods { outer: TextRange, inner: TextRange },
@@ -35,54 +41,31 @@ impl Site {
         if !available(branch.syntax()) {
             return None;
         }
-        let (CmpOp::Ord { ordering, .. }, left, right) = comparison(branch.condition()?)? else {
-            return None;
-        };
-        let (input, max) = match ordering {
-            Ordering::Greater => (&left, &right),
-            Ordering::Less => (&right, &left),
-        };
-        let (then_expr, _) = only_expr(&branch.then_branch()?)?;
-        if !same_written_value(&strip(then_expr)?, max) {
-            return None;
-        }
+        let (first_order, input, first_bound) = branch_bound(branch)?;
         let ElseBranch::IfExpr(inner) = branch.else_branch()? else {
             return None;
         };
-        let (
-            CmpOp::Ord {
-                ordering: inner_ordering,
-                ..
-            },
-            inner_left,
-            inner_right,
-        ) = comparison(inner.condition()?)?
-        else {
-            return None;
-        };
-        let (inner_input, min) = match inner_ordering {
-            Ordering::Less => (&inner_left, &inner_right),
-            Ordering::Greater => (&inner_right, &inner_left),
-        };
-        if !same_place(input, inner_input) {
+        let (second_order, inner_input, second_bound) = branch_bound(&inner)?;
+        if !same_place(&input, &inner_input) {
             return None;
         }
-        let (min_expr, _) = only_expr(&inner.then_branch()?)?;
-        if !same_written_value(&strip(min_expr)?, min) {
-            return None;
-        }
+        let (min, max) = match (first_order, second_order) {
+            (Ordering::Less, Ordering::Greater) => (first_bound, second_bound),
+            (Ordering::Greater, Ordering::Less) => (second_bound, first_bound),
+            _ => return None,
+        };
         let ElseBranch::Block(inner_else) = inner.else_branch()? else {
             return None;
         };
-        if !same_place(&peel_tails(Expr::BlockExpr(inner_else))?, input) {
+        if !same_place(&peel_tails(Expr::BlockExpr(inner_else))?, &input) {
             return None;
         }
         Some(Self {
             form: Form::Branch,
             range: location(branch.syntax()),
             input: input.syntax().text_range(),
-            min: Value::with_names(min)?,
-            max: Value::with_names(max)?,
+            min: Value::with_names(&min)?,
+            max: Value::with_names(&max)?,
         })
     }
 
@@ -130,7 +113,7 @@ impl Site {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts, bound_order: BoundOrder) -> Option<Candidate> {
         if let Form::Methods { outer, inner } = self.form
             && ![outer, inner].into_iter().all(|range| {
                 let ask = crate::ask(range, whippy_evidence::Want::OrdMinMax);
@@ -143,11 +126,35 @@ impl Site {
         let integer = crate::operator_value::IntegerType::from_type(ty)?;
         let min = self.min.integer(integer, facts)?;
         let max = self.max.integer(integer, facts)?;
-        min.compare(max)?.is_lt().then_some(Candidate {
+        let ordering = min.compare(max)?;
+        let ordered = match bound_order {
+            BoundOrder::Strict => ordering.is_lt(),
+            BoundOrder::AllowEqual => ordering.is_le(),
+        };
+        ordered.then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "using a clamp pattern instead of the clamp function",
         })
+    }
+}
+
+fn branch_bound(branch: &ast::IfExpr) -> Option<(Ordering, Expr, Expr)> {
+    let (CmpOp::Ord { ordering, .. }, left, right) = comparison(branch.condition()?)? else {
+        return None;
+    };
+    let (result, _) = only_expr(&branch.then_branch()?)?;
+    let result = strip(result)?;
+    if same_written_value(&result, &right) {
+        Some((ordering, left, right))
+    } else if same_written_value(&result, &left) {
+        let reversed = match ordering {
+            Ordering::Less => Ordering::Greater,
+            Ordering::Greater => Ordering::Less,
+        };
+        Some((reversed, right, left))
+    } else {
+        None
     }
 }
 

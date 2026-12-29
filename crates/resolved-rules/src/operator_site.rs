@@ -7,7 +7,7 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_levels::Lint;
 
-use crate::operator_value::strip;
+use crate::{manual_clamp::BoundOrder, operator_value::strip};
 use crate::{
     absurd_extreme_comparisons, implicit_saturating_add, implicit_saturating_sub,
     impossible_comparisons, panicking_overflow_checks, redundant_comparisons,
@@ -201,7 +201,11 @@ impl Site {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> std::vec::IntoIter<Candidate> {
+    pub fn check(
+        &self,
+        facts: &Facts,
+        clamp_bound_order: BoundOrder,
+    ) -> std::vec::IntoIter<Candidate> {
         let mut findings = Vec::new();
         match self {
             Self::Arithmetic(site) => site.check(facts, &mut findings),
@@ -225,7 +229,7 @@ impl Site {
             Self::ManualSaturatingArithmetic(site) => findings.extend(site.check(facts)),
             Self::ManualAbsDiff(site) => findings.extend(site.check(facts)),
             Self::InvertedSaturatingSub(site) => findings.extend(site.check(facts)),
-            Self::ManualClamp(site) => findings.extend(site.check(facts)),
+            Self::ManualClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
         }
         findings.into_iter()
     }
