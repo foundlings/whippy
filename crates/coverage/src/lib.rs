@@ -3325,7 +3325,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_cast",
         status: Status::Partial {
-            gap: "Direct casts between identical resolved primitives with a canonical target. Simple returned parameters, suffixed locals and closure inputs require unadjusted expression evidence. Call-initialized locals can use a proven builtin return type, including primitive import renames. Other inferred bindings, alias targets, pointer casts, expansions and fixes are unchecked",
+            gap: "Direct casts between identical resolved primitives with a canonical target. Simple returned parameters, suffixed locals and closure inputs require unadjusted expression evidence. Call-initialized locals can use a proven builtin return type, including primitive import renames. Written nonzero decimal integer literals, including direct unary-negative literals, also match when their magnitude fits the pinned f32 or f64 bit threshold. Other inferred bindings, alias targets, pointer casts, expansions and fixes are unchecked",
         },
     },
     Lint {

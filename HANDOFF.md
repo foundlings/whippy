@@ -2,6 +2,15 @@
 
 ## Development checkpoint
 
+Exact decimal integer literals cast to a written primitive float now recover
+six pinned warnings, including direct unary literals. The original controls
+in `python3 scripts/check-unnecessary-cast-float.py` passed in both profiles
+and through served edit reversal. The ordinary scan matched 6,051 sites
+with 4,387 misses and zero extras or severity differences. Selected profiles
+matched 5,618 native and 5,627 compatible sites with zero extras. Landing is
+tracked in Qew `04726ut2q`.
+
+
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps

@@ -290,8 +290,10 @@ fn direct_decimal_integer_literal(expression: &ast::Expr) -> bool {
     match expression {
         ast::Expr::Literal(literal) => decimal_integer_literal(&literal),
         ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => {
-            prefix.expr().is_some_and(|inner| matches!(inner, ast::Expr::Literal(literal)
-                if decimal_integer_literal(&literal)))
+            prefix.expr().is_some_and(|inner| {
+                matches!(inner, ast::Expr::Literal(literal)
+                if decimal_integer_literal(&literal))
+            })
         },
         _ => false,
     }

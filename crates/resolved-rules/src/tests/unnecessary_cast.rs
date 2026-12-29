@@ -232,7 +232,12 @@ fn reports_only_nonzero_decimal_integer_literals_within_float_mantissas() {
         None
     );
     assert_eq!(
-        integer_to_float("type F = f32; fn f() { let _ = 100 as F; }", 100, "i32", "f32"),
+        integer_to_float(
+            "type F = f32; fn f() { let _ = 100 as F; }",
+            100,
+            "i32",
+            "f32"
+        ),
         None
     );
     assert_eq!(
@@ -249,11 +254,21 @@ fn reports_only_nonzero_decimal_integer_literals_within_float_mantissas() {
 #[test]
 fn matches_the_f32_mantissa_bit_boundary() {
     assert_eq!(
-        integer_to_float("fn f() { let _ = 8_388_607 as f32; }", 8_388_607, "i32", "f32"),
+        integer_to_float(
+            "fn f() { let _ = 8_388_607 as f32; }",
+            8_388_607,
+            "i32",
+            "f32"
+        ),
         Some(true)
     );
     assert_eq!(
-        integer_to_float("fn f() { let _ = 8_388_608 as f32; }", 8_388_608, "i32", "f32"),
+        integer_to_float(
+            "fn f() { let _ = 8_388_608 as f32; }",
+            8_388_608,
+            "i32",
+            "f32"
+        ),
         Some(false)
     );
 }
