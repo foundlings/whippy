@@ -42,6 +42,12 @@ its original failing and implementation changes. The deliveries stay open in
 - The focused ordinary replay of both thread-local inputs matched all six
   expected findings and no extras. Const call evidence comes from the
   standard macro expansion. Full const eligibility remains partial.
+- The current selected comparison stops before scoring because 120 registered
+  names lack fixtures in its selected population. An independent comparison
+  of the saved native report found 5,528 matches, 1,621 misses, zero extras,
+  and no losses from the retained baseline. The gate failure is tracked in
+  [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew
+  `0471u1n2z`.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and

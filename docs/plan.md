@@ -19,6 +19,7 @@ a token, query or configuration to a single group.
 - [x] Resolve bare pattern names, map components and direct retain assignments in issues #295 through #298. Keep the [measured comparisons](measurements.md#checking-the-expanded-rules) and the original quiet cases.
 - [x] Check direct unit constructors, numeric casts and scoped aliases against the pinned driver in [#300](https://github.com/foundlings/whippy/issues/300), [#301](https://github.com/foundlings/whippy/issues/301) and [#302](https://github.com/foundlings/whippy/issues/302). Preserve edit reversals and the original module and policy checks.
 - [ ] Validate the 121 proposed default Clippy checks in issues #273 through #292 against independent controls and the broad replay.
+- [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [x] Retest inferred arguments and constructor re-exports with `python3 scripts/check-trait-coercion.py` and `python3 scripts/check-constructor-visibility.py`.
 - [x] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
