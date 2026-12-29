@@ -1,4 +1,4 @@
-//! Same-mutability casts between distinct raw pointer types.
+//! Same-mutability casts between raw pointer types.
 use crate::pointer_site::Site;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_evidence::PointerCheck;
@@ -13,7 +13,10 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let cast = ast::CastExpr::cast(node.clone())?;
-    if !matches!(cast.ty(), Some(ast::Type::PtrType(_))) {
+    if !matches!(
+        cast.ty(),
+        Some(ast::Type::PtrType(_) | ast::Type::InferType(_))
+    ) {
         return None;
     }
     Site::new(

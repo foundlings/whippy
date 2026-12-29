@@ -1,5 +1,5 @@
 //! Resolve directly written pointer operations against standard item identities.
-use ra_ap_hir::{Adjust, AutoBorrow, ModuleDef, PathResolution, Semantics, Type};
+use ra_ap_hir::{Adjust, AutoBorrow, ModuleDef, Mutability, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
@@ -276,7 +276,7 @@ fn pointer_swap(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reaso
     }))
 }
 
-fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
+pub(crate) fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
     while let ast::Expr::ParenExpr(group) = expression {
         expression = group.expr()?;
     }
@@ -322,6 +322,32 @@ fn is_null(sema: &Semantic<'_>, expression: ast::Expr) -> bool {
         builtin(sema, &call).as_deref(),
         Some("ptr::null" | "ptr::null_mut")
     )
+}
+
+pub(crate) fn inferred_null_mutability(
+    sema: &Semantic<'_>,
+    operand: ast::Expr,
+) -> Option<Mutability> {
+    let ast::Expr::CallExpr(call) = ungroup(operand)? else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    if let Some(arguments) = path(&call)?.segment()?.generic_arg_list() {
+        let mut args = arguments.generic_args();
+        let ast::GenericArg::TypeArg(argument) = args.next()? else {
+            return None;
+        };
+        if !matches!(argument.ty(), Some(ast::Type::InferType(_))) || args.next().is_some() {
+            return None;
+        }
+    }
+    match builtin(sema, &call)?.as_str() {
+        "ptr::null" => Some(Mutability::Shared),
+        "ptr::null_mut" => Some(Mutability::Mut),
+        _ => None,
+    }
 }
 
 fn integer(ty: &Type<'_>, expected: &str) -> bool {
