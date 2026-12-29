@@ -65,6 +65,13 @@ pub fn of(
         ) && definition::builtin_path(sema.db, item).as_deref() == Some(expected_path)
     };
     let matches = match expected {
+        StandardItem::BoolThen => {
+            let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+            let Some(ModuleDef::Function(method)) = resolved else {
+                return Ok(Answer::Holds(false));
+            };
+            builtin_bool_then(sema, &call, method)?
+        },
         StandardItem::MemoryDrop => free("mem::drop"),
         StandardItem::MemoryForget => free("mem::forget"),
         StandardItem::MemoryReplace => free("mem::replace"),
@@ -186,4 +193,19 @@ pub fn of(
     };
 
     Ok(Answer::Holds(matches))
+}
+
+pub(crate) fn builtin_bool_then(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    method: ra_ap_hir::Function,
+) -> Result<bool, Reason> {
+    Ok(method.name(sema.db).as_str() == "then"
+        && method.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        && sema
+            .type_of_expr(&call.receiver().ok_or(Reason::NoNode)?)
+            .ok_or(Reason::UnknownType)?
+            .adjusted()
+            .strip_references()
+            .is_bool())
 }

@@ -36,6 +36,7 @@ pub(crate) enum Proof {
     OptionAsRefClone(Ask),
     OwnedComparison(Ask),
     NoDrop(Ask),
+    NumericValue(Ask),
 }
 
 impl Proof {
@@ -109,6 +110,10 @@ impl Proof {
         Self::NoDrop(ask(node.syntax().text_range(), Want::NeedsDrop))
     }
 
+    pub(crate) fn numeric_value(node: &impl AstNode) -> Self {
+        Self::NumericValue(ask(node.syntax().text_range(), Want::Type))
+    }
+
     fn ask(&self) -> Ask {
         match self {
             Self::Holds(ask)
@@ -123,7 +128,8 @@ impl Proof {
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask)
             | Self::OwnedComparison(ask)
-            | Self::NoDrop(ask) => *ask,
+            | Self::NoDrop(ask)
+            | Self::NumericValue(ask) => *ask,
         }
     }
 
@@ -154,6 +160,10 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::NumericValue(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Integer(_) | Type::Float(_))
+            ),
             Self::NoDrop(ask) => {
                 matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(false)))
             },
