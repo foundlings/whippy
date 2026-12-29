@@ -18,8 +18,10 @@ its original failing and implementation changes. The deliveries stay open in
 - The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
   Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
   on the integrated binaries reproduced all 30 retained batches exactly.
-  The combined gate and selected comparisons still need complete results
-  for Qew `0471ucg1w` and [issue #326](https://github.com/foundlings/whippy/issues/326).
+  Both selected comparisons also passed on those binaries with 5,528 native
+  and 5,537 Clippy-compatible matches and zero extras. The combined gate
+  still needs a complete result for Qew `0471ucg1w` and
+  [issue #326](https://github.com/foundlings/whippy/issues/326).
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
