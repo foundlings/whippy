@@ -498,20 +498,47 @@ fn key_value_map(
     let Some(iter) = receiver_call(call)? else {
         return Ok(false);
     };
-    if !matches!(
-        iter.name_ref()
-            .as_ref()
-            .map(ra_ap_syntax::ast::NameRef::text),
-        Some("iter")
-    ) {
+    let iter_name = iter.name_ref().ok_or(Reason::NoNode)?;
+    if !matches!(iter_name.text(), "iter" | "into_iter") {
         return Ok(false);
     }
     let source = iter.receiver().ok_or(Reason::NoNode)?;
+    let Some(collection) = collection_path(sema, &source)? else {
+        return Ok(false);
+    };
     if !matches!(
-        collection_path(sema, &source)?.as_deref(),
-        Some("collections::hash::map::HashMap" | "collections::btree::map::BTreeMap")
+        collection.as_str(),
+        "collections::hash::map::HashMap" | "collections::btree::map::BTreeMap"
     ) {
         return Ok(false);
+    }
+    let Some(iter_function) = sema.resolve_method_call(&iter) else {
+        return Err(Reason::Unresolved);
+    };
+    if iter_name.text() == "into_iter" {
+        if !definition::builtin_trait_method(
+            sema.db,
+            iter_function,
+            "iter::traits::collect::IntoIterator",
+        ) || !crate::written_msrv::supports(call.syntax(), (1, 54, 0))?
+        {
+            return Ok(false);
+        }
+    } else {
+        let Some(Definition::Method {
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
+            name,
+        }) = definition::method(sema, &iter)
+        else {
+            return Ok(false);
+        };
+        if name != "iter" || path != collection {
+            return Ok(false);
+        }
     }
     let ast::Expr::ClosureExpr(closure) = argument(call)? else {
         return Ok(false);
@@ -520,7 +547,38 @@ fn key_value_map(
     let Some(param) = params.next() else {
         return Ok(false);
     };
-    Ok(params.next().is_none() && matches!(param.pat(), Some(ast::Pat::TuplePat(_))))
+    let Some(ast::Pat::TuplePat(tuple)) = param.pat() else {
+        return Ok(false);
+    };
+    if params.next().is_some() {
+        return Ok(false);
+    }
+    let mut fields = tuple.syntax().children().filter_map(ast::Pat::cast);
+    let Some(first) = fields.next() else {
+        return Ok(false);
+    };
+    let Some(second) = fields.next() else {
+        return Ok(false);
+    };
+    if fields.next().is_some() {
+        return Ok(false);
+    }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only wildcard spellings used by this projection are relevant"
+    )]
+    let is_wild = |pattern: &ast::Pat| match pattern {
+        ast::Pat::WildPat(_) => true,
+        ast::Pat::IdentPat(binding) => binding
+            .name()
+            .is_some_and(|name| name.text().starts_with('_')),
+        _ => false,
+    };
+    let is_binding = |pattern: &ast::Pat| {
+        matches!(pattern, ast::Pat::IdentPat(binding) if binding.name().is_some())
+    };
+    Ok((is_wild(&first) && is_binding(&second) && !is_wild(&second))
+        || (is_wild(&second) && is_binding(&first) && !is_wild(&first)))
 }
 
 fn option_fold(

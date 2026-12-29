@@ -32,11 +32,16 @@ fn controls(hash: HashMap<u32, Vec<u32>>, tree: BTreeMap<u32, Vec<u32>>) {
     let _ = hash.iter().filter(|(_, value)| !value.is_empty()).map(|(key, _)| key);
     let _ = hash.iter().map(key);
     let _ = Custom.iter().map(|(_, value)| value);
+    let _ = Custom.iter().filter_map(|(_, value)| Some(value));
 }
 #[clippy::msrv = "1.53"]
 fn old_msrv(hash: HashMap<u32, u32>, tree: BTreeMap<u32, u32>) {
     let _ = hash.clone().into_iter().map(|(key, _)| key);
     let _ = tree.clone().into_iter().filter_map(|(_, value)| Some(value));
+}
+#[clippy::msrv = "1.54"]
+fn current_msrv(hash: HashMap<u32, u32>) {
+    let _ = hash.clone().into_iter().filter_map(|(key, _)| Some(key));
 }
 struct Custom;
 struct CustomIter;
@@ -46,7 +51,8 @@ impl Iterator for CustomIter {
     fn next(&mut self) -> Option<Self::Item> { None }
 }
 impl CustomIter {
-    fn map<F>(self, _: F) -> Self where F: FnMut((u32, u32)) -> u32 { self }
+    fn map<F, O>(self, _: F) -> Self where F: FnMut((u32, u32)) -> O { self }
+    fn filter_map<F, O>(self, _: F) -> Self where F: FnMut((u32, u32)) -> Option<O> { self }
 }
 fn main() {}
 '''
@@ -68,6 +74,7 @@ POSITIVE = (
     "hash.iter().flat_map(|(_, value)| value.iter().map(|item| *item))",
     "hash.iter().flat_map(|(_, value)| value)",
     "hash.clone().into_iter().flat_map(|(_, value)| value)",
+    "hash.clone().into_iter().filter_map(|(key, _)| Some(key))",
 )
 REMOVED = POSITIVE[7]
 
