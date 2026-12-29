@@ -573,7 +573,13 @@ fn emit<'a>(
     };
     let binding_spans = match &site {
         Site::BindingPrimarySpans(spans) => Some(*spans),
-        _ => None,
+        Site::Source(_)
+        | Site::SourceAt(_)
+        | Site::Expansion(_)
+        | Site::Condition(_)
+        | Site::Written(_)
+        | Site::Attribute(_)
+        | Site::WithDeclaration(_) => None,
     };
     let (decision, reason, place) = match site {
         Site::SourceAt(_) | Site::BindingPrimarySpans(_) => (record(), None, None),
