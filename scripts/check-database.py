@@ -42,7 +42,7 @@ def stream(root, cache="", *, scans=32, mib=2048):
         offset, previous, sequence = 0, None, 0
 
         def scan(label, clean, state, edits=0, retention="kept", hits=0, site=2,
-                 unresolved=False):
+                 unresolved=False, mode_hits=None):
             nonlocal offset, previous, sequence
             child.stdin.write(b"scan\n")
             child.stdin.flush()
@@ -82,6 +82,10 @@ def stream(root, cache="", *, scans=32, mib=2048):
             reused = sum(m["reused"] for m in metrics.values())
             if reused != hits or row["executed_questions"] != requested - hits:
                 raise ValueError((label, "executions", metrics, row))
+            if mode_hits is not None:
+                actual_hits = {mode: batch["reused"] for mode, batch in metrics.items()}
+                if actual_hits != mode_hits:
+                    raise ValueError((label, "reuse by mode", actual_hits, mode_hits))
             if not cache and any(m["access"] != "disabled" for m in metrics.values()):
                 raise ValueError((label, "unexpected disk use", metrics))
             print(label, state, edits, retention, "executed", requested - hits, flush=True)
@@ -171,15 +175,20 @@ def check(directory):
         provider.write_text(private)
         scan("disk partial after eviction", changed, "cold", hits=independent)
         changed_keys = {mode: shard_keys(cache, mode) for mode in modes}
-        surviving = {
-            mode: {key: count for key, count in initial_keys[mode].items()
-                   if key in changed_keys[mode]}
+        # Only shards written by the changed scan replace earlier entries.
+        # The restored request may reuse any of its original keys still on disk.
+        restorable = {
+            mode: sum(count for key, count in initial_keys[mode].items()
+                      if key in changed_keys[mode])
             for mode in modes
         }
-        for mode, keys in surviving.items():
-            print(mode, "restorable shard keys", sum(keys.values()), flush=True)
         provider.write_text(PUBLIC)
-        scan("disk partial with database", baseline, "reused", 1, hits=independent, retention="scan_limit")
+        scan("disk reversal with database", baseline, "reused", 1,
+             hits=sum(restorable.values()), mode_hits=restorable, retention="scan_limit")
+        for mode, original in initial_keys.items():
+            current = shard_keys(cache, mode)
+            if any(current.get(key) != count for key, count in original.items()):
+                raise ValueError((mode, "restored keys were not all retained"))
     with stream(root, mib=1) as scan:
         scan("memory", baseline, "cold", retention="rss_limit")
         scan("memory evicted", baseline, "cold", retention="rss_limit")
