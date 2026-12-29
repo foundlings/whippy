@@ -12,7 +12,7 @@ its original failing and implementation changes. The deliveries stay open in
   and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
 - The latest completed combined release replay matched 5,959 ordinary UI
-  findings, including all 5,544 baseline matches. It recorded two extras,
+  findings, including all 5,544 baseline matches. It recorded one extra,
   4,477 misses, zero level differences and two failed inputs. All 82 new rules
   with indexed expectations have at least one match.
 - The targeted Rust suite had one failure in
@@ -38,7 +38,7 @@ its original failing and implementation changes. The deliveries stay open in
   mutable range borrows and precise capture lists on borrowed receivers.
   The broader replay confirmed both corrections.
 - The coroutine must-use fix passed standard-value controls in both profiles.
-  The last broad replay predates that fix.
+  The broad replay confirmed the unwanted coroutine warning disappeared.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and

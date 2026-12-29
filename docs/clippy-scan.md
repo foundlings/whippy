@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 5,959 | 0 | 4,477 | 2 | 2 |
+| 5,959 | 0 | 4,477 | 2 | 1 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -66,7 +66,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `unused_must_use` | 438 |
+| `unused_must_use` | 439 |
 | `dead_code` | 395 |
 | `unused_variables` | 282 |
 | `path_statements` | 57 |
@@ -208,7 +208,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::double_must_use` | yes | 6 | 0 | 7 | 0 | 0 |
 | `clippy::double_parens` | yes | 8 | 0 | 5 | 0 | 0 |
 | `clippy::drain_collect` | yes | 11 | 0 | 0 | 0 | 0 |
-| `clippy::drop_non_drop` | yes | 3 | 0 | 0 | 0 | 1 |
+| `clippy::drop_non_drop` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::duplicate_underscore_argument` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::duplicated_attributes` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::duration_suboptimal_units` | no | 0 | 0 | 24 | 0 | 0 |
