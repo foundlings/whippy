@@ -44,7 +44,7 @@ fn macro_candidate_ranges_cover_complete_invocations_for_each_control_shape() {
             .syntax()
             .descendants()
             .find_map(ra_ap_syntax::ast::MacroCall::cast);
-        let site = tree.syntax().descendants().find_map(super::Test::lower);
+        let site = tree.syntax().descendants().find_map(|node| super::Test::lower(&node));
         assert!(call.is_some(), "macro invocation should parse");
         assert!(site.is_some(), "direct matches! should lower");
         let Some(call) = call else { return };
@@ -72,7 +72,7 @@ fn macro_sites_require_typed_builtin_pattern_evidence() {
 
     let source = "fn sample(x: Option<i32>) { let _ = matches!(x, Some(_)); }";
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
-    let site = tree.syntax().descendants().find_map(super::Test::lower);
+    let site = tree.syntax().descendants().find_map(|node| super::Test::lower(&node));
     assert!(site.is_some(), "direct matches! pattern should lower");
     let Some(site) = site else { return };
     let question = site.questions().next();
