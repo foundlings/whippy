@@ -74,6 +74,6 @@ fn main() {}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--nagz", type=Path)
+    parser.add_argument("--nagz", type=Path, default=os.environ.get("WHIPPY_NAGZ") or None)
     args = parser.parse_args()
     run(args.nagz.resolve() if args.nagz else None)
