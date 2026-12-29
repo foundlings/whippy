@@ -99,7 +99,7 @@ impl Site {
                 .syntax()
                 .ancestors()
                 .filter_map(ast::ClosureExpr::cast)
-                .any(inferred_closure_output)
+                .any(|closure| inferred_closure_output(&closure))
             || ast::MacroExpr::can_cast(
                 crate::tail_position::unparenthesized(matching.expr()?)?
                     .syntax()
@@ -220,7 +220,7 @@ impl Site {
     }
 }
 
-fn inferred_closure_output(closure: ast::ClosureExpr) -> bool {
+fn inferred_closure_output(closure: &ast::ClosureExpr) -> bool {
     // The conversion performed by `?` can leave an inferred error type unconstrained.
     closure
         .ret_type()
