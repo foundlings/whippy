@@ -833,6 +833,12 @@ impl<'a> Active<'a> {
                     .flat_map(|site| site.questions(&file.renames)),
             )
             .chain(
+                file.public_underscore_fields
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::pub_underscore_fields::LINT))
+                    .map(|site| site.ask(self.profile.underscore_field_markers())),
+            )
+            .chain(
                 file.ref_option_ref
                     .iter()
                     .filter(|site| {

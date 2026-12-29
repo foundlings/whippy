@@ -276,6 +276,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::Expansion
                 | Want::Listed
                 | Want::BuiltinTypePath
+                | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized

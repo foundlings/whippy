@@ -12,6 +12,12 @@ pub enum Profile {
 }
 
 impl Profile {
+    pub(crate) fn restrict_defaults(self, levels: &mut whippy_levels::Levels) {
+        if self == Self::Nagz {
+            const ELIGIBLE: &[&str] = include!("nagz_default_eligible.rs");
+            levels.restrict_defaults(|name| ELIGIBLE.binary_search(&name).is_ok());
+        }
+    }
     pub fn parse(argument: &std::ffi::OsStr) -> Option<Self> {
         match argument.to_str()? {
             "--compat=clippy" => Some(Self::Clippy),
@@ -54,6 +60,13 @@ impl Profile {
         match self {
             Self::Native | Self::Nagz => BoundOrder::Strict,
             Self::Clippy => BoundOrder::AllowEqual,
+        }
+    }
+
+    pub fn underscore_field_markers(self) -> whippy_evidence::MarkerPolicy {
+        match self {
+            Self::Native | Self::Clippy => whippy_evidence::MarkerPolicy::Resolved,
+            Self::Nagz => whippy_evidence::MarkerPolicy::Written,
         }
     }
 

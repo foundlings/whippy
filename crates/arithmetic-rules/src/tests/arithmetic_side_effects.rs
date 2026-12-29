@@ -94,6 +94,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::CastSignLoss
                         | Want::DirectIntegerCastOperand
                         | Want::BuiltinTypePath
+                        | Want::PublicUnderscoreField(_)
                         | Want::BorrowedBoxTarget
                         | Want::RequiresInitialization(_)
                         | Want::WrittenTypeSized
