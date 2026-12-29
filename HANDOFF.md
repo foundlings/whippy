@@ -39,6 +39,9 @@ its original failing and implementation changes. The deliveries stay open in
   The broader replay confirmed both corrections.
 - The coroutine must-use fix passed standard-value controls in both profiles.
   The broad replay confirmed the unwanted coroutine warning disappeared.
+- The focused ordinary replay of both thread-local inputs matched all six
+  expected findings and no extras. Const call evidence comes from the
+  standard macro expansion. Full const eligibility remains partial.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
