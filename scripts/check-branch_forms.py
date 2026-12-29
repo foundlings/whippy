@@ -24,6 +24,9 @@ fn boolean(flag: bool) -> bool { let mut result = false; if flag { result = true
 fn temp() -> u8 { 1 }
 fn exchange(mut x: u8, mut y: u8) { swap(&mut x, &mut y); swap(&mut temp(), &mut x); }
 fn unit() -> () {}
+async fn async_unit() -> () {}
+struct Async;
+impl Async { async fn unit(&self) -> () {} }
 fn question() -> Result<(), ()> { return Err(())?; Ok(()) }
 fn exchange_assign(mut a: u8, mut b: u8) { let temporary = a; a = b; b = temporary; }
 fn scrutinee(flag: bool) { match { flag } { true => (), false => () } }
