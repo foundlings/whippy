@@ -23,7 +23,14 @@ Set `WHIPPY_METRICS=1` for a line prefixed with `whippy.semantic.v1 ` followed b
 The experimental `--inference` mode accepts one JSON file name per line and uses test configuration. `nice -n 15 python3 scripts/check-inference.py` shows why its candidate offsets cannot serve as diagnostics.
 
 The semantic batch record's `write` field reports whether answers were
-`written`, reused on a `full_hit`, or skipped as `disabled`,
+`written`, saved in part as `partial`, reused on a `full_hit`, or skipped as `disabled`,
 `incomplete`, `ineligible` or `oversized`. An ineligible batch contains
 a failed or changed response. A write `error` retains the separate
 error message on standard error.
+
+
+Each mode keeps at most 32 answer shards with a 16 MiB limit per
+file. Each query always selects the same shard for its current
+fingerprint. Failed or changed responses are never cached, and a
+damaged shard has no effect on other valid files. Old single-file
+entries are treated as misses.

@@ -62,10 +62,8 @@ def run(label, expected, *, cached=True):
 
 
 cold = run("cold", (1, 0, 0, 1))
-entries = {path.name: path for path in cache.glob("*.answers")}
-if set(entries) != {"normal.answers", "test.answers"}:
-    raise ValueError(entries)
-normal, testing = entries["normal.answers"], entries["test.answers"]
+normal, = cache.glob("normal.*.answers")
+testing, = cache.glob("test.*.answers")
 normal_bytes, test_bytes = normal.read_bytes(), testing.read_bytes()
 if normal_bytes == test_bytes or any(not 32 < len(data) <= 16 * 1024**2
                                      for data in (normal_bytes, test_bytes)):
