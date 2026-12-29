@@ -144,6 +144,7 @@ pub struct File {
     pub mut_mutex_lock: Vec<whippy_resolved_rules::mut_mutex_lock::Site>,
     pub iterator_steps: Vec<whippy_resolved_rules::iterator_steps::Site>,
     pub scopes: Vec<(TextRange, Scope)>,
+    pub source_range: TextRange,
     pub written_conditions: Vec<(TextRange, whippy_candidate::Candidate)>,
     pub legacy_rustfmt: Vec<(TextRange, whippy_syntax_rules::deprecated_cfg_attr::Site)>,
     pub item_attributes: Vec<whippy_syntax_rules::attribute_facts::Item>,
@@ -1039,6 +1040,7 @@ impl Extract for File {
         let result_wrappers = naming.finish(&mut candidates);
         mutable_bindings.finish(&mut candidates);
         Self {
+            source_range: parsed.file.syntax().text_range(),
             unit_calls,
             nesting_sites,
             field_sites,

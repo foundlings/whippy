@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
+from edit_observations import compare_served
 from live import reference_levels
 
 source = Path("corpus/macro-reexports/main.rs")
@@ -52,7 +53,7 @@ for flags in (["--evidence"], []):
         raise ValueError({"missed": expected - actual, "extra": actual - expected})
 
 # Clippy applies the crate level to matches! in this control. Whippy respects
-# the user's local attributes on both written macro calls.
+# local attributes on both written macro calls in native mode.
 levels = Path("corpus/macro-levels/main.rs")
 driver = Counter((s.line, s.column, level) for s, level in reference_levels(levels)
                  if s.lint == lint)
@@ -74,13 +75,54 @@ print("local macro levels", observed.total(), "Clippy", driver.total(),
       "driver only", driver - observed, "Whippy only", observed - driver)
 
 
-compatible = subprocess.run(
-    ["target/release/whippy", root, "--compat=clippy", "--message-format=json"],
-    stdout=subprocess.PIPE, check=False, timeout=180,
-)
-compatible_sites = Counter((d["line"], d["column"], d["severity"])
-                           for d in json.loads(compatible.stdout)["diagnostics"]
-                           if d["code"] == lint)
-if compatible_sites != baseline or compatible.returncode != 1:
-    raise ValueError({"compatible missing": baseline - compatible_sites,
-                      "compatible extra": compatible_sites - baseline})
+def check_compatible(flags, expected=baseline):
+    run = subprocess.run(
+        ["target/release/whippy", root, "--compat=clippy", "--message-format=json", *flags],
+        stdout=subprocess.PIPE, check=False, timeout=180,
+    )
+    report = json.loads(run.stdout)
+    actual = Counter((d["line"], d["column"], d["severity"])
+                     for d in report["diagnostics"] if d["code"] == lint)
+    status = int(any(level == "error" for _, _, level in expected))
+    if actual != expected or run.returncode != status:
+        raise ValueError({"flags": flags, "compatible missing": expected - actual,
+                          "compatible extra": actual - expected, "exit": run.returncode})
+    return report
+
+
+# Add the disallowed paths without editing the Rust source. This exercises
+# affected diagnostics on unchanged files as well as full-scan diagnostics.
+config = root / "clippy.toml"
+config.write_text("")
+
+def git(*args):
+    return subprocess.check_output(["git", "-c", "user.name=Whippy Control",
+                                    "-c", "user.email=control@example.invalid", *args],
+                                   cwd=root, text=True).strip()
+
+
+git("init", "-q")
+git("add", "Cargo.toml", "Cargo.lock", "clippy.toml", "src/main.rs")
+base = git("commit-tree", git("write-tree"), "-m", "base")
+git("update-ref", "HEAD", base)
+shutil.copyfile(levels.with_name("clippy.toml"), config)
+check_compatible(["--changed", base])
+main = root / "src/main.rs"
+original = main.read_text()
+clean = check_compatible([])
+edits = []
+for name, pinned_sites in (
+    ("crate_allow.rs", [(4, 35, "error")]),
+    ("crate_deny.rs", [(8, 14, "error")]),
+):
+    path = levels.with_name(name)
+    expected = Counter((site.line, site.column, level)
+                       for site, level in reference_levels(path) if site.lint == lint)
+    if expected != Counter(pinned_sites):
+        raise ValueError(("Clippy crate-level controls changed", name, expected))
+    main.write_text(path.read_text())
+    edits.append((main.read_text(), check_compatible([], expected)))
+
+compare_served("target/release/whippy", root, root / "served-cache", main,
+               [(original, clean), *edits, (original, clean)], clippy=True)
+print("compatible macro levels match Clippy in full, changed and served scans", flush=True)
