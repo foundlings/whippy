@@ -420,6 +420,7 @@
   ["clippy::redundant_closure_for_method_calls","ui/eta.rs",[[104,51,1],[106,51,1],[109,42,1],[114,29,1],[116,27,1],[119,65,1],[136,23,1],[369,19,1],[373,19,1],[377,17,1],[382,17,1],[472,22,1],[477,22,1],[491,18,1],[499,30,1],[648,31,1]]],
   ["clippy::redundant_comparisons","ui/const_comparisons.rs",[[108,5,1],[111,5,1],[115,5,1],[119,5,1],[123,5,1],[127,5,1]]],
   ["clippy::redundant_field_names","ui/redundant_field_names.rs",[[33,9,1],[35,9,1],[56,25,1],[58,23,1],[60,21,1],[60,35,1],[64,32,1],[77,25,1],[106,25,1]]],
+  ["clippy::redundant_iter_cloned","ui/iter_overeager_cloned.rs",[[15,20,1]]],
   ["clippy::redundant_locals","ui/redundant_locals.rs",[[13,5,1],[19,5,1],[50,5,1],[56,5,1],[58,5,1],[60,5,1],[62,5,1],[69,5,1],[71,5,1],[78,9,1],[86,9,1],[90,9,1],[110,9,1]]],
   ["clippy::redundant_pattern","ui/patterns.rs",[[13,9,1],[29,9,1],[38,9,1]]],
   ["clippy::redundant_pattern_matching","ui/crashes/ice-7169.rs",[[8,12,1]]],
