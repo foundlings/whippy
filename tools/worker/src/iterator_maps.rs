@@ -826,7 +826,7 @@ fn search_is_some(
     };
     Ok(find
         .name_ref()
-        .is_some_and(|name| matches!(name.text().as_ref(), "find" | "position" | "rposition"))
+        .is_some_and(|name| matches!(name.text(), "find" | "position" | "rposition"))
         && method_owner(sema, &find)? == Some(Container::Iterator))
 }
 
