@@ -81,6 +81,7 @@ pub mod map_unwrap_or;
 pub mod filter_map_identity;
 pub mod flat_map_identity;
 pub mod map_flatten;
+pub mod needless_collect;
 pub mod lines_filter_map_ok;
 pub mod suspicious_map;
 pub mod manual_try_fold;

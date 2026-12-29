@@ -36,6 +36,7 @@ pub enum Site {
     RangeZip(whippy_resolved_rules::range_zip_with_len::Site),
     ManualSliceSize(whippy_resolved_rules::manual_slice_size_calculation::Site),
     SameItemPush(whippy_resolved_rules::same_item_push::Site),
+    NeedlessCollect(whippy_resolved_rules::needless_collect::Site),
 }
 
 impl Site {
@@ -68,10 +69,16 @@ impl Site {
                 "truncate" => sites.extend(
                     whippy_resolved_rules::manual_clear::Site::lower(&call).map(Self::ManualClear),
                 ),
-                "collect" => sites.extend(
-                    whippy_resolved_rules::iter_cloned_collect::Site::lower(&call)
-                        .map(Self::ClonedCollect),
-                ),
+                "collect" => {
+                    sites.extend(
+                        whippy_resolved_rules::iter_cloned_collect::Site::lower(&call)
+                            .map(Self::ClonedCollect),
+                    );
+                    sites.extend(
+                        whippy_resolved_rules::needless_collect::Site::lower(&call)
+                            .map(Self::NeedlessCollect),
+                    );
+                },
                 "get" => {
                     sites.extend(get_first::Site::lower(&call, node).map(Self::First));
                     sites.extend(get_last_with_len::Site::lower(&call, node).map(Self::Last));
@@ -219,6 +226,7 @@ impl Site {
                 &whippy_resolved_rules::manual_slice_size_calculation::LINT,
             ),
             Self::SameItemPush(site) => (site.range, &whippy_resolved_rules::same_item_push::LINT),
+            Self::NeedlessCollect(site) => (site.range, &whippy_resolved_rules::needless_collect::LINT),
         }
     }
 
@@ -253,6 +261,7 @@ impl Site {
             Self::RangeZip(site) => site.asks(asks),
             Self::ManualSliceSize(site) => asks.push(site.ask()),
             Self::SameItemPush(site) => site.asks(asks),
+            Self::NeedlessCollect(site) => asks.push(site.ask()),
         }
     }
 
@@ -284,6 +293,7 @@ impl Site {
             Self::RangeZip(site) => site.check(facts),
             Self::ManualSliceSize(site) => site.check(facts),
             Self::SameItemPush(site) => site.check(facts),
+            Self::NeedlessCollect(site) => site.check(facts),
         }
     }
 }

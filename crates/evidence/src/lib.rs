@@ -81,6 +81,16 @@ pub enum StringFact {
     Byte,
 }
 
+/// Immediate consumers for which collecting an iterator is unnecessary.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum NeedlessCollect {
+    Length,
+    Empty,
+    Contains,
+    Index,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum FormatCapture {
@@ -225,6 +235,8 @@ pub enum Want {
     AssertionDivisions,
     AssertionEmptiness,
     CollectionUse(CollectionUse),
+    /// Whether an immediate collection consumer preserves iterator semantics.
+    NeedlessCollect(NeedlessCollect),
     OrdMinMax,
     PrimitiveIntegerBound,
     PartialEqualityMethod,
