@@ -76,8 +76,8 @@ class DeveloperGate(unittest.TestCase):
                         "python3 scripts/clippy_catalog.py --check",
                         "python3 scripts/rustc_catalog.py --check",
                         "python3 scripts/compare-nagz.py controlled --check",
-                        "python3 scripts/compare-live.py", "python3 scripts/compare-ui.py",
-                        "python3 scripts/compare-ui.py --compat clippy",
+                        "python3 scripts/compare-live.py",
+                        "python3 scripts/compare-ui.py --both",
                         "python3 scripts/check-replay.py", "python3 scripts/check-database.py",
                         "python3 scripts/check-query-reuse.py"):
             self.assertEqual(full.count(command), 1, command)
