@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 5,959 | 0 | 4,477 | 2 | 0 |
+| 5,961 | 0 | 4,477 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -44,12 +44,6 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `1 findings` | 30 |
 
-## Unobserved expectations by failed source
-
-| Kind | Count |
-| --- | ---: |
-| `ui/redundant_closure_call_early.rs` | 2 |
-
 ## Sources with omitted requirements
 
 | Kind | Count |
@@ -74,8 +68,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unreachable_code` | 20 |
 | `redundant_semicolons` | 17 |
 | `unused_imports` | 17 |
-| `parse` | 12 |
-| `unused_mut` | 12 |
+| `unused_mut` | 13 |
 | `non_snake_case` | 5 |
 | `unused_braces` | 4 |
 | `non_camel_case_types` | 3 |
@@ -88,11 +81,12 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 282 |
-| `unchecked_expectation` | 217 |
+| `untracked` | 284 |
+| `unchecked_expectation` | 219 |
 | `unanswered` | 204 |
 | `unexpanded` | 68 |
 | `declared_features` | 30 |
+| `unavailable` | 1 |
 
 ## Occurrences by lint
 
@@ -612,7 +606,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_at_rest_pattern` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_clone` | no | 0 | 0 | 30 | 0 | 0 |
 | `clippy::redundant_closure` | yes | 31 | 0 | 0 | 0 | 0 |
-| `clippy::redundant_closure_call` | yes | 3 | 0 | 0 | 2 | 0 |
+| `clippy::redundant_closure_call` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_closure_for_method_calls` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_comparisons` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_else` | no | 0 | 0 | 35 | 0 | 0 |

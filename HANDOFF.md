@@ -11,10 +11,12 @@ its original failing and implementation changes. The deliveries stay open in
 - Every branch snapshot passed `cargo check --locked --workspace --all-targets`
   and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
-- The latest completed combined release replay matched 5,959 ordinary UI
+- The latest completed combined release replay matched 5,961 ordinary UI
   findings, including all 5,544 baseline matches. It recorded zero extras,
-  4,477 misses and zero level differences. One source left two expectations
-  unobserved. All 82 new rules with indexed expectations have at least one match.
+  4,477 misses, zero level differences and zero unobserved expectations.
+  The ergonomic async capture fix recovered two sites in the one previously
+  unreadable source. Both selected profiles and served edit reversals passed.
+  All 82 new rules with indexed expectations have at least one match.
 - The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
   Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
   on the integrated binaries reproduced all 30 retained batches exactly.
