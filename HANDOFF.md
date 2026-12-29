@@ -2,7 +2,7 @@
 
 ## Paused development checkpoint
 
-The 20 deliveries for issues #273 through #292 are stacked on
+The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps
 its original failing and implementation changes. The deliveries stay open in
@@ -11,10 +11,11 @@ its original failing and implementation changes. The deliveries stay open in
 - Every branch snapshot passed `cargo check --locked --workspace --all-targets`
   and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
-- The earlier combined release replay matched 5,942 findings on the ordinary
-  UI scan, including all 5,544 baseline matches. It recorded 11 extras,
-  4,494 misses, zero level differences and two failed inputs. Three of the
-  82 new rules with indexed expectations had no match in that run.
+- The latest combined release replay matched 5,951 ordinary UI findings,
+  including all 5,544 baseline matches. It recorded 12 extras, 4,485 misses,
+  zero level differences and two failed inputs. The replay matched 81 of 82 new
+  rules with indexed expectations. The seven `missing_spin_loop` sites still
+  need coverage. Two extra sites belong to the thread-local check.
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
