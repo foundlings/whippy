@@ -3089,6 +3089,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::struct_field_names",
+        status: Status::Partial {
+            gap: "Names and common affixes on private written structs with at least three unconditional named fields. Exported visibility, custom settings, generated items, aliases for the all-Boolean check and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_arithmetic_impl",
         status: Status::Partial {
             gap: "A single written binary operator in a written standard-path or same-file direct-import arithmetic impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked",

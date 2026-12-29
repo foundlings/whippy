@@ -57,7 +57,8 @@ native = Counter([(lint, 3, 30, "warning"), (lint, 4, 21, "warning")])
 constrained_outputs = Counter((lint, line, column, "warning") for line, column in
                               [(5, 30), (7, 20), (9, 72), (9, 84), (10, 31)])
 constrained_outputs.update([(lint, 17, 32, "error")])
-compare_profiles(closures, (lint,), native, native + constrained_outputs)
+compare_profiles(closures, (lint,), native, native + constrained_outputs,
+                 verify_requests=True)
 
 methods = Path("corpus/typed/numeric_methods.rs")
 driver = Counter((site.line, site.column, level)

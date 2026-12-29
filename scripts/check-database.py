@@ -42,7 +42,7 @@ def stream(root, cache="", *, scans=32, mib=2048):
         offset, previous, sequence = 0, None, 0
 
         def scan(label, clean, state, edits=0, retention="kept", hits=0, site=2,
-                 unresolved=False):
+                 unresolved=False, mode_hits=None):
             nonlocal offset, previous, sequence
             child.stdin.write(b"scan\n")
             child.stdin.flush()
@@ -82,6 +82,10 @@ def stream(root, cache="", *, scans=32, mib=2048):
             reused = sum(m["reused"] for m in metrics.values())
             if reused != hits or row["executed_questions"] != requested - hits:
                 raise ValueError((label, "executions", metrics, row))
+            if mode_hits is not None:
+                actual_hits = {mode: batch["reused"] for mode, batch in metrics.items()}
+                if actual_hits != mode_hits:
+                    raise ValueError((label, "reuse by mode", actual_hits, mode_hits))
             if not cache and any(m["access"] != "disabled" for m in metrics.values()):
                 raise ValueError((label, "unexpected disk use", metrics))
             print(label, state, edits, retention, "executed", requested - hits, flush=True)
@@ -95,6 +99,18 @@ def stream(root, cache="", *, scans=32, mib=2048):
             if child.poll() is None:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.wait()
+
+
+def shard_keys(directory, mode):
+    keys = {}
+    for shard in directory.rglob(f"{mode}.*.answers"):
+        # Each shard has a 32-byte tag followed by JSON key/reply pairs.
+        for key, reply in json.loads(shard.read_bytes()[32:]):
+            key = bytes(key)
+            if key in keys or reply["status"] != "facts":
+                raise ValueError((mode, "unexpected fixture cache record", key.hex()))
+            keys[key] = len(reply["facts"])
+    return keys
 
 
 def check(directory):
@@ -148,13 +164,31 @@ def check(directory):
     # provider exports two functions and its consumer contributes one call.
     independent = 2 * len(PUBLIC_CALL)
     full = independent + 2 * len(PUBLIC_RETURN) + len(PUBLIC_CALL)
-    with stream(root, directory / "cache", scans=2) as scan:
+    cache = directory / "cache"
+    modes = ("normal", "test")
+    with stream(root, cache, scans=2) as scan:
         scan("disk cold", baseline, "cold")
+        initial_keys = {mode: shard_keys(cache, mode) for mode in modes}
+        if sum(sum(keys.values()) for keys in initial_keys.values()) != full:
+            raise ValueError(("disk cold", "shard census", initial_keys))
         scan("disk hit", baseline, "reused", hits=full, retention="scan_limit")
         provider.write_text(private)
         scan("disk partial after eviction", changed, "cold", hits=independent)
+        changed_keys = {mode: shard_keys(cache, mode) for mode in modes}
+        # Only shards written by the changed scan replace earlier entries.
+        # The restored request may reuse any of its original keys still on disk.
+        restorable = {
+            mode: sum(count for key, count in initial_keys[mode].items()
+                      if key in changed_keys[mode])
+            for mode in modes
+        }
         provider.write_text(PUBLIC)
-        scan("disk partial with database", baseline, "reused", 1, hits=independent, retention="scan_limit")
+        scan("disk reversal with database", baseline, "reused", 1,
+             hits=sum(restorable.values()), mode_hits=restorable, retention="scan_limit")
+        for mode, original in initial_keys.items():
+            current = shard_keys(cache, mode)
+            if any(current.get(key) != count for key, count in original.items()):
+                raise ValueError((mode, "restored keys were not all retained"))
     with stream(root, mib=1) as scan:
         scan("memory", baseline, "cold", retention="rss_limit")
         scan("memory evicted", baseline, "cold", retention="rss_limit")

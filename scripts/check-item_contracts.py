@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from dependency_controls import metadata_only
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import BINARY, check, driver, edits, locations, package, require
 from nagz_differential import Finding
 
 NAMES = {f"clippy::{name}" for name in (
@@ -114,10 +114,47 @@ def serde_driver(root, source):
         raise ValueError(("offline serde reference oracle failed", unexpected_errors, result.stderr))
     return findings
 
+
+UNIT_DEFAULT = "clippy::default_constructed_unit_structs"
+DEFAULT_DEMAND = r"""#![allow(dead_code)]
+#![warn(clippy::default_constructed_unit_structs)]
+#[derive(Default)]
+struct Unit;
+struct Custom;
+impl Custom { fn default() -> Self { Self } }
+fn ordinary(value: u32) -> u32 { value }
+fn use_unit() { let _ = Unit::default(); }
+fn uses_inherent() { let _ = Custom::default(); }
+fn main() {
+    ORDINARY_CALLS
+}
+""".replace("ORDINARY_CALLS", "let _ = ordinary(1);\n    " * 160)
+
+
+def check_default_demand(root):
+    reference = driver(root.parent, DEFAULT_DEMAND, {UNIT_DEFAULT})
+    line, = (number for number, text in enumerate(DEFAULT_DEMAND.splitlines(), 1)
+             if text.startswith("fn use_unit"))
+    require("only the derived unit default warns", Counter({line: 1}),
+            Counter(site.line for site in locations(reference).elements()))
+    report = check(root, DEFAULT_DEMAND, {UNIT_DEFAULT}, reference, clippy=True)
+    measured = subprocess.run(
+        [BINARY, root, "--compat=clippy", "--message-format=json"],
+        capture_output=True, timeout=180,
+        env=dict(os.environ, WHIPPY_METRICS="1", WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
+    if measured.returncode != 0 or json.loads(measured.stdout) != report:
+        raise ValueError("scanner metrics changed the unit default demand fixture report")
+    prefix = b"whippy.scanner.v1 "
+    record, = [json.loads(line.removeprefix(prefix)) for line in measured.stderr.splitlines()
+               if line.startswith(prefix)]
+    print("Unit-default demand extraction:", record["fact_extraction_ns"], "ns")
+
+
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
         root = package(folder)
+        check_default_demand(root)
         (folder / "oracle").mkdir()
         oracle = package(folder / "oracle")
         manifest = (root / "Cargo.toml").read_text()
