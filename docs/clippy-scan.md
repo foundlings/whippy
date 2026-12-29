@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 555 names are registered in this build
-and 194 are untracked. Untracked names account for 2,349
+749 distinct Clippy names. 556 names are registered in this build
+and 193 are untracked. Untracked names account for 2,314
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,556 | 0 | 3,882 | 0 | 0 |
+| 6,565 | 0 | 3,873 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 269 |
+| `untracked` | 267 |
 | `unchecked_expectation` | 209 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
@@ -581,7 +581,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::print_stdout` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::print_with_newline` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::println_empty_string` | yes | 20 | 0 | 1 | 0 | 0 |
-| `clippy::ptr_as_ptr` | no | 0 | 0 | 35 | 0 | 0 |
+| `clippy::ptr_as_ptr` | yes | 9 | 0 | 26 | 0 | 0 |
 | `clippy::ptr_cast_constness` | no | 0 | 0 | 15 | 0 | 0 |
 | `clippy::ptr_eq` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::ptr_offset_by_literal` | no | 0 | 0 | 12 | 0 | 0 |
