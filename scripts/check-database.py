@@ -97,6 +97,18 @@ def stream(root, cache="", *, scans=32, mib=2048):
                 child.wait()
 
 
+def shard_keys(directory, mode):
+    keys = {}
+    for shard in directory.rglob(f"{mode}.*.answers"):
+        # Each shard has a 32-byte tag followed by JSON key/reply pairs.
+        for key, reply in json.loads(shard.read_bytes()[32:]):
+            key = bytes(key)
+            if key in keys or reply["status"] != "facts":
+                raise ValueError((mode, "unexpected fixture cache record", key.hex()))
+            keys[key] = len(reply["facts"])
+    return keys
+
+
 def check(directory):
     root = directory / "workspace"
     provider = generate(root, 1, 0)
@@ -148,11 +160,24 @@ def check(directory):
     # provider exports two functions and its consumer contributes one call.
     independent = 2 * len(PUBLIC_CALL)
     full = independent + 2 * len(PUBLIC_RETURN) + len(PUBLIC_CALL)
-    with stream(root, directory / "cache", scans=2) as scan:
+    cache = directory / "cache"
+    modes = ("normal", "test")
+    with stream(root, cache, scans=2) as scan:
         scan("disk cold", baseline, "cold")
+        initial_keys = {mode: shard_keys(cache, mode) for mode in modes}
+        if sum(sum(keys.values()) for keys in initial_keys.values()) != full:
+            raise ValueError(("disk cold", "shard census", initial_keys))
         scan("disk hit", baseline, "reused", hits=full, retention="scan_limit")
         provider.write_text(private)
         scan("disk partial after eviction", changed, "cold", hits=independent)
+        changed_keys = {mode: shard_keys(cache, mode) for mode in modes}
+        surviving = {
+            mode: {key: count for key, count in initial_keys[mode].items()
+                   if key in changed_keys[mode]}
+            for mode in modes
+        }
+        for mode, keys in surviving.items():
+            print(mode, "restorable shard keys", sum(keys.values()), flush=True)
         provider.write_text(PUBLIC)
         scan("disk partial with database", baseline, "reused", 1, hits=independent, retention="scan_limit")
     with stream(root, mib=1) as scan:
