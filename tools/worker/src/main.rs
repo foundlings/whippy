@@ -2,6 +2,7 @@ mod string_facts;
 mod regex_pattern;
 mod answer;
 mod pointers;
+mod ptr_as_ptr;
 mod borrow_match;
 mod borrow_receiver;
 mod copy_clone;

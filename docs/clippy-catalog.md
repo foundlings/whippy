@@ -555,7 +555,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::print_with_newline` | warn | clippy::default, clippy::style | partial |
 | `clippy::println_empty_string` | warn | clippy::default, clippy::style | partial |
 | `clippy::ptr_arg` | warn | clippy::default, clippy::style | partial |
-| `clippy::ptr_as_ptr` | allow | clippy::pedantic | untracked |
+| `clippy::ptr_as_ptr` | allow | clippy::pedantic | partial |
 | `clippy::ptr_cast_constness` | allow | clippy::pedantic | untracked |
 | `clippy::ptr_eq` | warn | clippy::default, clippy::style | partial |
 | `clippy::ptr_offset_by_literal` | allow | clippy::pedantic | untracked |
