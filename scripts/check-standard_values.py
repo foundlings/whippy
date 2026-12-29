@@ -29,6 +29,9 @@ fn positive(b: impl BuildHasher, duration: Duration) {
     5u8.hash(&mut hasher);
     let _ = hasher.finish();
     let _ = duration.subsec_nanos() / 1_000;
+    let _ = duration.subsec_nanos() / (10 * 100);
+    const NANOS_PER_MICRO: u32 = 1_000;
+    let _ = duration.subsec_nanos() / NANOS_PER_MICRO;
 }
 thread_local! { static LOCAL: u32 = 1; }
 #[clippy::msrv = "1.58"]
