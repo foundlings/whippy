@@ -70,6 +70,8 @@ def pinned(nagz, directory, root, code, env):
         finding._replace(path=FILE): count
         for finding, count in locations(driver(directory, code, {LINT})).items()
     }))
+    if nagz is None:
+        return
     (root / FILE).write_text(code)
     run = subprocess.run([nagz, "--threads", "1"], cwd=root, env=env, timeout=45,
                          text=True, capture_output=True)
@@ -95,7 +97,8 @@ def clean(binary, root, profile, code, env):
 
 
 def run(nagz, whippy, reference_only):
-    check_binary(nagz)
+    if nagz is not None:
+        check_binary(nagz)
     env = dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR="")
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
@@ -111,7 +114,8 @@ def run(nagz, whippy, reference_only):
         pinned(nagz, directory, root, changed, env)
         if reference_only:
             return
-        for profile in ("clippy", "nagz"):
+        profiles = ("clippy", "nagz") if nagz is not None else ("clippy",)
+        for profile in profiles:
             before = clean(whippy, root, profile, SOURCE, env)
             after = clean(whippy, root, profile, changed, env)
             if profile == "clippy":
@@ -122,8 +126,8 @@ def run(nagz, whippy, reference_only):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("nagz", type=Path)
+    parser.add_argument("nagz", nargs="?", type=Path)
     parser.add_argument("--whippy", type=Path, default=Path("target/release/whippy"))
     parser.add_argument("--reference-only", action="store_true")
     args = parser.parse_args()
-    run(args.nagz.resolve(), args.whippy.resolve(), args.reference_only)
+    run(args.nagz.resolve() if args.nagz else None, args.whippy.resolve(), args.reference_only)
