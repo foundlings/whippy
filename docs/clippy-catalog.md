@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 593 partial, 0 unsupported and 239 untracked.
+Of 832 driver lints, 0 are exact, 597 partial, 0 unsupported and 235 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -33,7 +33,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::await_holding_lock` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::await_holding_refcell_ref` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::bad_bit_mask` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::big_endian_bytes` | allow | clippy::restriction | untracked |
+| `clippy::big_endian_bytes` | allow | clippy::restriction | partial |
 | `clippy::bind_instead_of_map` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::blanket_clippy_restriction_lints` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::block_scrutinee` | warn | clippy::default, clippy::suspicious | partial |
@@ -214,7 +214,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::get_first` | warn | clippy::default, clippy::style | partial |
 | `clippy::get_last_with_len` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::get_unwrap` | allow | clippy::restriction | untracked |
-| `clippy::host_endian_bytes` | allow | clippy::restriction | untracked |
+| `clippy::host_endian_bytes` | allow | clippy::restriction | partial |
 | `clippy::identity_op` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::if_let_mutex` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::if_not_else` | allow | clippy::pedantic | partial |
@@ -313,7 +313,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::linkedlist` | allow | clippy::pedantic | partial |
 | `clippy::lint_groups_priority` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::literal_string_with_formatting_args` | allow | clippy::nursery | untracked |
-| `clippy::little_endian_bytes` | allow | clippy::restriction | untracked |
+| `clippy::little_endian_bytes` | allow | clippy::restriction | partial |
 | `clippy::lossy_float_literal` | allow | clippy::restriction | partial |
 | `clippy::macro_metavars_in_unsafe` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::macro_use_imports` | allow | clippy::pedantic | untracked |
@@ -462,7 +462,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::needless_borrowed_reference` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::needless_borrows_for_generic_args` | warn | clippy::default, clippy::style | partial |
 | `clippy::needless_character_iteration` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::needless_collect` | allow | clippy::nursery | untracked |
+| `clippy::needless_collect` | allow | clippy::nursery | partial |
 | `clippy::needless_continue` | allow | clippy::pedantic | partial |
 | `clippy::needless_doctest_main` | warn | clippy::default, clippy::style | partial |
 | `clippy::needless_else` | warn | clippy::default, clippy::style | partial |
