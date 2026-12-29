@@ -27,7 +27,7 @@ fn reports(expr: &str, other: &Type) -> usize {
                     }),
                 })
                 .collect();
-            site.check(&facts)
+            site.check(&facts, crate::manual_clamp::BoundOrder::Strict, true)
         })
         .filter(|candidate| candidate.lint.name == LINT.name)
         .count()

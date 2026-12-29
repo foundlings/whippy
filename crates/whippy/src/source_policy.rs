@@ -24,6 +24,7 @@ pub(crate) struct Active<'a> {
     pub(crate) package: &'a policy::Package,
     pub(crate) context: Context<'a>,
     pub(crate) written_context: Context<'a>,
+    pub(crate) crate_context: std::rc::Rc<Context<'a>>,
     pub(crate) applied_attributes: HashSet<TextRange>,
     pub(crate) conditions: Vec<Condition>,
     pub(crate) excluded: Vec<TextRange>,
@@ -56,6 +57,28 @@ impl Active<'_> {
                 != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
     }
 
+    pub(crate) fn compatible_matches(
+        &self,
+        invocation: &whippy_invocation_rules::Invocation,
+    ) -> bool {
+        self.profile == crate::profile::Profile::Clippy && invocation.written_matches
+    }
+
+    pub(crate) fn disallowed_macro_enabled(
+        &self,
+        invocation: &whippy_invocation_rules::Invocation,
+    ) -> bool {
+        let lint = &whippy_invocation_rules::disallowed_macros::LINT;
+        let range = invocation.range;
+        self.enabled(range, lint)
+            || (self.compatible_matches(invocation)
+                && self.includes(range)
+                && self
+                    .crate_context
+                    .preview(range, &self.package.levels, lint)
+                    != whippy_scopes::Decision::Set(whippy_levels::Level::Allow))
+    }
+
     pub(crate) fn boolean(&self, site: &whippy_syntax_rules::boolean_expression::Site) -> bool {
         self.enabled(site.range(), site.lint())
             && site.supported(
@@ -66,6 +89,22 @@ impl Active<'_> {
                     .rust_version
                     .as_ref()
                     .map(|v| (v.major, v.minor)),
+            )
+    }
+
+    pub(crate) fn map_fallback(
+        &self,
+        site: &whippy_resolved_rules::map_unwrap_or::MapFallback,
+    ) -> bool {
+        self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT)
+            && site.available(
+                self.package.settings.msrv.as_deref(),
+                self.visit
+                    .target
+                    .package
+                    .rust_version
+                    .as_ref()
+                    .map(|version| (version.major, version.minor)),
             )
     }
 
@@ -255,8 +294,8 @@ pub fn check(
         if !selection.includes(visit.target) {
             continue;
         }
-        let (mut context, mut written_context) = match source.origin {
-            Origin::Root => (Context::default(), Context::default()),
+        let (mut context, mut written_context, inherited_crate) = match source.origin {
+            Origin::Root => (Context::default(), Context::default(), None),
             Origin::External { parent, range, .. } => {
                 let parent = contexts
                     .get_mut(&parent.index())
@@ -268,6 +307,7 @@ pub fn check(
                 (
                     parent.context.child(range),
                     parent.written_context.child(range),
+                    Some(std::rc::Rc::clone(&parent.crate_context)),
                 )
             },
         };
@@ -285,6 +325,8 @@ pub fn check(
             &mut policies.gaps,
             diagnostics,
         );
+        let crate_context = inherited_crate
+            .unwrap_or_else(|| std::rc::Rc::new(context.child(source.facts.source_range)));
         contexts.insert(
             index,
             Active {
@@ -293,6 +335,7 @@ pub fn check(
                 package,
                 context,
                 written_context,
+                crate_context,
                 excluded: configured.excluded,
                 conditions: configured.conditions,
                 applied_attributes: configured.applied_attributes,

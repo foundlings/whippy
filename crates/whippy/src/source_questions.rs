@@ -159,12 +159,7 @@ impl<'a> Active<'a> {
                                 .facts
                                 .invocations
                                 .iter()
-                                .filter(|inv| {
-                                    self.enabled(
-                                        inv.range,
-                                        &whippy_invocation_rules::disallowed_macros::LINT,
-                                    )
-                                })
+                                .filter(|inv| self.disallowed_macro_enabled(inv))
                                 .map(|inv| inv.ask(true)),
                         );
                     }
@@ -204,10 +199,9 @@ impl<'a> Active<'a> {
                         cast.range,
                         &whippy_resolved_rules::cast_precision_loss::LINT,
                     ));
-            let same_type = !cast.has_macro_tokens()
-                && cast.may_be_same_primitive()
-                && (every
-                    || self.enabled(cast.range, &whippy_resolved_rules::unnecessary_cast::LINT));
+            let unnecessary =
+                every || self.enabled(cast.range, &whippy_resolved_rules::unnecessary_cast::LINT);
+            let same_type = unnecessary && !cast.has_macro_tokens() && cast.may_be_same_primitive();
             let unsigned_abs = !cast.has_macro_tokens()
                 && cast.is_abs_method()
                 && (every
@@ -220,11 +214,27 @@ impl<'a> Active<'a> {
                 || same_type
                 || unsigned_abs
                 || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
+            let boolean = self
+                .enabled(cast.range, &cast_lossless::LINT)
+                .then(|| {
+                    cast.boolean_question(
+                        self.package.settings.msrv.as_deref(),
+                        self.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|version| (version.major, version.minor)),
+                    )
+                })
+                .flatten();
             types
                 .then(|| cast.asks())
                 .into_iter()
                 .flatten()
+                .chain(boolean)
                 .chain(same_type.then(|| cast.binding_question()).flatten())
+                .chain(unnecessary.then(|| cast.raw_pointer_question()).flatten())
                 .chain(
                     same_type
                         .then(|| cast.unnecessary_cast_source_question())
@@ -447,7 +457,7 @@ impl<'a> Active<'a> {
                 || self.template_casts(invocation)
                 || self.template_fields(invocation)
                 || (!self.package.settings.disallowed_macros.is_empty()
-                    && enabled(&whippy_invocation_rules::disallowed_macros::LINT))
+                    && self.disallowed_macro_enabled(invocation))
                 || (invocation.mentions_unwrap
                     && (enabled(&whippy_method_rules::unwrap_used::LINT)
                         || enabled(&whippy_method_rules::expect_used::LINT)));
@@ -524,7 +534,7 @@ impl<'a> Active<'a> {
         let map_fallbacks = file
             .map_fallbacks
             .iter()
-            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT))
+            .filter(|site| self.map_fallback(site))
             .map(whippy_resolved_rules::map_unwrap_or::MapFallback::question);
         let identity_conversions = file
             .identity_conversions
@@ -876,7 +886,7 @@ impl<'a> Active<'a> {
                         .filter(|site| {
                             every || self.enabled(site.range, &whippy_resolved_rules::eq_op::LINT)
                         })
-                        .map(whippy_resolved_rules::eq_op::Operation::ask),
+                        .filter_map(whippy_resolved_rules::eq_op::Operation::ask),
                 )
                 .chain(
                     file.booleans
@@ -1215,6 +1225,10 @@ impl<'a> Active<'a> {
             file.matching
                 .questions(|range, lint| every || self.enabled(range, lint)),
         );
+        questions.extend(file.references.iter().filter_map(|reference| {
+            let lint = whippy_resolved_rules::endian_bytes::lint(reference.kind, &reference.name)?;
+            (every || self.enabled(reference.range, lint)).then(|| reference.ask())
+        }));
         questions
     }
 
@@ -1330,6 +1344,20 @@ impl<'a> Active<'a> {
                         .enforced_import_renames
                         .iter()
                         .map(|rename| rename.path.clone()),
+                )
+                .chain(
+                    file.references
+                        .iter()
+                        .any(|reference| {
+                            whippy_resolved_rules::endian_bytes::lint(
+                                reference.kind,
+                                &reference.name,
+                            )
+                            .is_some_and(|lint| self.enabled(reference.range, lint))
+                        })
+                        .then(whippy_resolved_rules::endian_bytes::method_paths)
+                        .into_iter()
+                        .flatten(),
                 )
                 .collect(),
         }

@@ -146,6 +146,7 @@ pub struct File {
     pub mut_mutex_lock: Vec<whippy_resolved_rules::mut_mutex_lock::Site>,
     pub iterator_steps: Vec<whippy_resolved_rules::iterator_steps::Site>,
     pub scopes: Vec<(TextRange, Scope)>,
+    pub source_range: TextRange,
     pub written_conditions: Vec<(TextRange, whippy_candidate::Candidate)>,
     pub legacy_rustfmt: Vec<(TextRange, whippy_syntax_rules::deprecated_cfg_attr::Site)>,
     pub item_attributes: Vec<whippy_syntax_rules::attribute_facts::Item>,
@@ -468,7 +469,6 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
                     }
                     lossless_casts.extend(cast);
-                    candidates.extend(whippy_resolved_rules::manual_pop_if::check(node));
                     candidates.extend(whippy_resolved_rules::manual_memcpy::check(node));
                     candidates.extend(whippy_resolved_rules::needless_range_loop::check(node));
                     candidates.extend(whippy_resolved_rules::explicit_counter_loop::check(node));
@@ -942,6 +942,7 @@ impl Extract for File {
                             binding_primary_spans.insert(candidates.len(), finding.primary_spans);
                             candidates.push(finding.candidate);
                         }
+                        candidates.extend(whippy_syntax_rules::redundant_test_prefix::check(&function));
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
@@ -1049,6 +1050,7 @@ impl Extract for File {
         mutable_bindings.finish(&mut candidates);
         raw_hashes.sort_by_key(|hashes| hashes.range.start());
         Self {
+            source_range: parsed.file.syntax().text_range(),
             unit_calls,
             nesting_sites,
             field_sites,

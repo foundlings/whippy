@@ -36,6 +36,7 @@ pub(crate) enum Proof {
     OptionAsRefClone(Ask),
     OwnedComparison(Ask),
     NoDrop(Ask),
+    NumericValue(Ask),
 }
 
 impl Proof {
@@ -109,6 +110,10 @@ impl Proof {
         Self::NoDrop(ask(node.syntax().text_range(), Want::NeedsDrop))
     }
 
+    pub(crate) fn numeric_value(node: &impl AstNode) -> Self {
+        Self::NumericValue(ask(node.syntax().text_range(), Want::Type))
+    }
+
     fn ask(&self) -> Ask {
         match self {
             Self::Holds(ask)
@@ -123,7 +128,8 @@ impl Proof {
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask)
             | Self::OwnedComparison(ask)
-            | Self::NoDrop(ask) => *ask,
+            | Self::NoDrop(ask)
+            | Self::NumericValue(ask) => *ask,
         }
     }
 
@@ -154,6 +160,10 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::NumericValue(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Integer(_) | Type::Float(_))
+            ),
             Self::NoDrop(ask) => {
                 matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(false)))
             },
@@ -232,6 +242,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
                 | Want::SameReferent(_)
+                | Want::SameLocal(_)
                 | Want::UselessAsRef
                 | Want::OptionAsRefClone
                 | Want::StringSlice => Answer::Holds(standard),
@@ -247,6 +258,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LocalFloatInfinities
                 | Want::CStringLength
                 | Want::Definition
+                | Want::ManualPopIf
                 | Want::RegexPattern
                 | Want::RegexConstructor
                 | Want::FileIo(_)
@@ -284,6 +296,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
                 | Want::BorrowDerefRef
+                | Want::EagerDeref
                 | Want::ExplicitAutoDeref
                 | Want::UnnecessaryToOwned
                 | Want::ClonedRefToSliceRefs
@@ -295,6 +308,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::AssertionDivisions
                 | Want::AssertionEmptiness
                 | Want::CollectionUse(_)
+                | Want::NeedlessCollect(_)
                 | Want::OrdMinMax
                 | Want::PrimitiveIntegerBound
                 | Want::PartialEqualityMethod
@@ -347,6 +361,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
                 | Want::ExhaustiveType
+                | Want::CompoundResultUnwrap
+                | Want::OptionIfLetExtraction
+                | Want::ResultIfLetPropagation
                 | Want::UnnecessaryCastSource => Answer::Holds(false),
             },
             provenance: Provenance::Source,

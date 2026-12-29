@@ -1,4 +1,5 @@
 """Check dependency fan-out against clean Whippy reports and actual source visits."""
+from itertools import combinations
 import json
 import os
 from pathlib import Path
@@ -49,13 +50,15 @@ def verify(directory):
     origin = "provider/src/lib.rs"
     consumers = ("user0/src/lib.rs", "user1/src/lib.rs")
 
-    def check(label, normal, test, *, custom=False, branch_questions=PUBLIC_CALL):
+    def check(label, normal, test, *, custom=False, branch_questions=PUBLIC_CALL,
+              restored_normal=(), restored_test=()):
         key = (provider.read_text(), branch.read_text(), (root / "user1/Cargo.toml").read_text())
         required = {path: PUBLIC_CALL for path in consumers}
         required[origin] = PUBLIC_RETURN * (2 if custom else 1)
         if branch_questions:
             required[standalone] = branch_questions
         hits = {"normal": normal, "test": test}
+        restored = {"normal": restored_normal, "test": restored_test}
         requests = {"normal": required, "test": {harness: PUBLIC_CALL}}
         independent = branch_questions == PUBLIC_CALL
         count = len(required) + 1
@@ -67,17 +70,29 @@ def verify(directory):
         actual, metrics, sources = visit(root, cache, custom, independent)
         same_report(clean[key], actual, label)
         require_questions(json.loads(actual)["evidence"], {**required, harness: PUBLIC_CALL})
+        possible_hits = []
         for mode, files in requests.items():
             size = len(files)
-            reused = sum(len(files[path]) for path in hits[mode])
+            required_hits = sum(len(files[path]) for path in hits[mode])
             total = sum(map(len, files.values()))
-            expected = "miss" if not reused else "hit" if reused == total else "partial"
             row = metrics[mode]
-            observed = (row["access"], row["packages"], row["queries"], row["questions"],
-                        row["reused"])
-            if observed != (expected, size, size, total, reused):
-                raise ValueError((label, mode, expected, size, total, reused, observed))
-        if sources != count - len(normal) - len(test):
+            reused = row["reused"]
+            expected = "miss" if not reused else "hit" if reused == total else "partial"
+            observed = (row["access"], row["packages"], row["queries"], row["questions"])
+            if observed != (expected, size, size, total):
+                raise ValueError((label, mode, expected, size, total, observed))
+            # Restored content may still have a valid shard. Allow only whole
+            # replies for named restored queries, and keep required hits exact.
+            allowed = {
+                len(hits[mode]) + len(paths)
+                for length in range(len(restored[mode]) + 1)
+                for paths in combinations(restored[mode], length)
+                if required_hits + sum(len(files[path]) for path in paths) == reused
+            }
+            if not allowed:
+                raise ValueError((label, mode, "unexpected reused count", reused, restored[mode]))
+            possible_hits.append(allowed)
+        if not any(sources == count - n - t for n in possible_hits[0] for t in possible_hits[1]):
             raise ValueError((label, "source lookups", sources, metrics))
         print(label, "reused", sum(m["reused"] for m in metrics.values()),
               "questions, source lookups", sources, flush=True)
@@ -89,27 +104,28 @@ def verify(directory):
     check("idle", all_normal, test)
     for phase in ("whitespace", "private_body", "public_signature", "revert"):
         provider.write_text(STATES[phase])
-        check(phase, (standalone,), test, custom=phase == "public_signature")
+        check(phase, (standalone,), test, custom=phase == "public_signature",
+              restored_normal=provider_chain if phase == "revert" else ())
 
     branch.write_text(original.replace(INDEPENDENT, ""))
     check("removed earlier query", provider_chain, (), branch_questions=())
     # The reduced request is a full normal hit. It must preserve the earlier reply.
     branch.write_text(original)
-    check("restored byte-identical query", all_normal, ())
+    check("restored byte-identical query", all_normal, (), restored_test=test)
     branch.write_text(original.replace(INDEPENDENT, "pub fn read() -> u8 { 0 }\n"))
     check("only documentation questions", provider_chain, (), branch_questions=PUBLIC_RETURN)
     branch.write_text(original)
-    check("restored call questions", provider_chain, ())
+    check("restored call questions", provider_chain, (), restored_normal=(standalone,), restored_test=test)
     branch.write_text(original.replace("x: Option", "y: Option").replace("x.unwrap", "y.unwrap"))
     check("same-span edited binding", provider_chain, ())
     branch.write_text(original)
-    check("restored earlier query", provider_chain, ())
+    check("restored earlier query", provider_chain, (), restored_normal=(standalone,), restored_test=test)
 
     # Macro reachability reads across source roots, even outside Cargo edges.
     provider.write_text(PROVIDER + "macro_rules! helper { () => { 1 } }\n")
     check("added global macro input", (), ())
     provider.write_text(PROVIDER)
-    check("removed global macro input", (), ())
+    check("removed global macro input", (), (), restored_normal=all_normal, restored_test=test)
 
     add_relay(root)
     check("added renamed edges", (), ())
@@ -117,8 +133,12 @@ def verify(directory):
     provider.write_text(CUSTOM)
     check("direct and transitive signature", (standalone,), test, custom=True)
     provider.write_text(PROVIDER)
-    check("restored both consumers", (standalone,), test)
-    (cache / "normal.answers").write_bytes(b"corrupt")
+    check("restored both consumers", (standalone,), test, restored_normal=provider_chain)
+    entries = list(cache.glob("normal.*.answers"))
+    if not entries:
+        raise ValueError("no normal answer shards to damage")
+    for entry in entries:
+        entry.write_bytes(b"corrupt")
     check("damaged normal", (), test)
     check("repaired normal", all_normal, test)
     if (root / "target").exists():

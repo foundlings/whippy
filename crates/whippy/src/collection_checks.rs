@@ -26,6 +26,7 @@ pub enum Site {
     ForMap(whippy_resolved_rules::for_kv_map::Site),
     ClonedCollect(whippy_resolved_rules::iter_cloned_collect::Site),
     ManualClear(whippy_resolved_rules::manual_clear::Site),
+    ManualPopIf(whippy_resolved_rules::manual_pop_if::Site),
     SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
     RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
     SingleRange(whippy_resolved_rules::single_range_in_vec_init::Site),
@@ -36,6 +37,7 @@ pub enum Site {
     RangeZip(whippy_resolved_rules::range_zip_with_len::Site),
     ManualSliceSize(whippy_resolved_rules::manual_slice_size_calculation::Site),
     SameItemPush(whippy_resolved_rules::same_item_push::Site),
+    NeedlessCollect(whippy_resolved_rules::needless_collect::Site),
 }
 
 impl Site {
@@ -68,10 +70,16 @@ impl Site {
                 "truncate" => sites.extend(
                     whippy_resolved_rules::manual_clear::Site::lower(&call).map(Self::ManualClear),
                 ),
-                "collect" => sites.extend(
-                    whippy_resolved_rules::iter_cloned_collect::Site::lower(&call)
-                        .map(Self::ClonedCollect),
-                ),
+                "collect" => {
+                    sites.extend(
+                        whippy_resolved_rules::iter_cloned_collect::Site::lower(&call)
+                            .map(Self::ClonedCollect),
+                    );
+                    sites.extend(
+                        whippy_resolved_rules::needless_collect::Site::lower(&call)
+                            .map(Self::NeedlessCollect),
+                    );
+                },
                 "get" => {
                     sites.extend(get_first::Site::lower(&call, node).map(Self::First));
                     sites.extend(get_last_with_len::Site::lower(&call, node).map(Self::Last));
@@ -98,6 +106,9 @@ impl Site {
                     .map(Self::DefaultIterEmpty),
             );
         } else if ast::IfExpr::can_cast(node.kind()) {
+            sites.extend(
+                whippy_resolved_rules::manual_pop_if::Site::lower(node).map(Self::ManualPopIf),
+            );
             let branch = ast::IfExpr::cast(node.clone());
             if let Some(branch) = branch {
                 sites.extend(
@@ -190,6 +201,7 @@ impl Site {
                 &whippy_resolved_rules::iter_cloned_collect::LINT,
             ),
             Self::ManualClear(site) => (site.range, &whippy_resolved_rules::manual_clear::LINT),
+            Self::ManualPopIf(site) => (site.range, &whippy_resolved_rules::manual_pop_if::LINT),
             Self::SliceFill(site) => (site.range, &whippy_resolved_rules::manual_slice_fill::LINT),
             Self::RedundantSlice(site) => {
                 (site.range, &whippy_resolved_rules::redundant_slicing::LINT)
@@ -219,6 +231,9 @@ impl Site {
                 &whippy_resolved_rules::manual_slice_size_calculation::LINT,
             ),
             Self::SameItemPush(site) => (site.range, &whippy_resolved_rules::same_item_push::LINT),
+            Self::NeedlessCollect(site) => {
+                (site.range, &whippy_resolved_rules::needless_collect::LINT)
+            },
         }
     }
 
@@ -240,6 +255,7 @@ impl Site {
             Self::ForMap(site) => asks.push(site.ask()),
             Self::ClonedCollect(site) => site.asks(asks),
             Self::ManualClear(site) => asks.push(site.ask()),
+            Self::ManualPopIf(site) => asks.push(site.ask()),
             Self::SliceFill(_) => {},
             Self::RedundantSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
@@ -253,11 +269,13 @@ impl Site {
             Self::RangeZip(site) => site.asks(asks),
             Self::ManualSliceSize(site) => asks.push(site.ask()),
             Self::SameItemPush(site) => site.asks(asks),
+            Self::NeedlessCollect(site) => asks.push(site.ask()),
         }
     }
 
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn check_with_msrv(&self, facts: &Facts, configured: Option<&str>) -> Option<Candidate> {
         match self {
+            Self::ManualPopIf(site) => site.check_with_msrv(facts, configured),
             Self::Assertion(site) => site.check(facts),
             Self::EmptyComparison(site) => site.check(facts),
             Self::First(site) => site.check(facts),
@@ -284,6 +302,7 @@ impl Site {
             Self::RangeZip(site) => site.check(facts),
             Self::ManualSliceSize(site) => site.check(facts),
             Self::SameItemPush(site) => site.check(facts),
+            Self::NeedlessCollect(site) => site.check(facts),
         }
     }
 }
