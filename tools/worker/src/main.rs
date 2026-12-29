@@ -90,6 +90,7 @@ mod error_mapping;
 mod map_fallback;
 mod map_result;
 mod standard_item;
+mod compound_result_unwrap;
 mod owned_comparison;
 mod expression_relation;
 mod useless_asref;
