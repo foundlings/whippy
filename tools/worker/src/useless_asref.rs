@@ -11,7 +11,7 @@ fn reference_depth<'db>(mut ty: ra_ap_hir::Type<'db>) -> (ra_ap_hir::Type<'db>, 
     let mut depth = 0_usize;
     while let Some((inner, _)) = ty.as_reference() {
         ty = inner;
-        depth += 1;
+        depth = depth.saturating_add(1);
     }
     (ty, depth)
 }

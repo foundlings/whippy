@@ -14,13 +14,14 @@ fn facts(site: &Site, standard: bool, needs_drop: Option<bool>) -> Facts {
     site.asks()
         .into_iter()
         .map(|ask| {
-            let answer = match ask.want {
-                Want::StandardItem(_) => Answer::Holds(standard),
-                Want::DropsCopy | Want::DropsReference | Want::MustUse => Answer::Holds(false),
-                Want::NeedsDrop => needs_drop
-                    .map(Answer::Holds)
-                    .unwrap_or(Answer::Unavailable(Reason::UnknownType)),
-                _ => Answer::Unavailable(Reason::UnknownType),
+            let answer = if matches!(ask.want, Want::StandardItem(_)) {
+                Answer::Holds(standard)
+            } else if matches!(ask.want, Want::DropsCopy | Want::DropsReference | Want::MustUse) {
+                Answer::Holds(false)
+            } else if matches!(ask.want, Want::NeedsDrop) {
+                needs_drop.map_or(Answer::Unavailable(Reason::UnknownType), Answer::Holds)
+            } else {
+                Answer::Unavailable(Reason::UnknownType)
             };
             Fact {
                 ask,

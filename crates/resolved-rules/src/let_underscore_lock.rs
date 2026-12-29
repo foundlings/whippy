@@ -26,7 +26,7 @@ impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let local = ast::LetStmt::cast(node.clone())?;
         let pattern = local.pat()?;
-        if pattern.syntax().text().to_string() != "_" {
+        if pattern.syntax().text() != "_" {
             return None;
         }
         let value = local.initializer()?;
