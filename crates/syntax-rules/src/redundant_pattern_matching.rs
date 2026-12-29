@@ -103,7 +103,7 @@ fn matches_macro(call: &ast::MacroCall) -> Option<Test> {
             continue;
         }
         if !saw_comma {
-            first.push_str(&part.text().to_string());
+            first.push_str(&part.to_string());
         } else if !saw_guard
             && part
                 .as_token()
@@ -111,9 +111,9 @@ fn matches_macro(call: &ast::MacroCall) -> Option<Test> {
         {
             saw_guard = true;
         } else if saw_guard {
-            guard.push_str(&part.text().to_string());
+            guard.push_str(&part.to_string());
         } else {
-            pattern.push_str(&part.text().to_string());
+            pattern.push_str(&part.to_string());
         }
     }
     if !saw_comma || first.trim().is_empty() || pattern.trim().is_empty() {
@@ -169,7 +169,7 @@ fn guard_has_let(text: &str) -> bool {
             !binding
                 .syntax()
                 .ancestors()
-                .take_while(|ancestor| *ancestor != root)
+                .take_while(|ancestor| ancestor != root)
                 .any(|ancestor| ast::ClosureExpr::can_cast(ancestor.kind()))
         })
 }

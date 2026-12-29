@@ -44,6 +44,39 @@ fn shadowed(value: Option<i32>) {
 fn custom(value: Custom) { let _ = matches!(value, Custom::Some(_)); }
 fn main() {}
 """
+ORIGINAL_POSITIVES = """#![allow(dead_code)]
+#![warn(clippy::redundant_pattern_matching)]
+use std::net::IpAddr::{self, V4};
+use std::task::Poll::{self, Ready};
+fn boolean(value: bool) {
+    matches!(value, true);
+}
+fn option(value: Option<i32>) {
+    matches!(value, Some(_));
+}
+fn result(value: Result<i32, i32>) {
+    matches!(value, Err(_));
+}
+fn poll(value: Poll<i32>) {
+    matches!(value, Ready(_));
+}
+fn ip(value: IpAddr) {
+    matches!(value, V4(_));
+}
+fn guarded(value: Option<i32>, guard: bool) {
+    matches!(value, None if guard);
+}
+fn raw(pointer: *const Option<i32>) {
+    unsafe {
+        matches!(*pointer, None);
+    }
+}
+fn main() {}
+"""
+ORIGINAL_POSITIVE_SITES = Counter(
+    Finding(LINT, "main.rs", line, column, "warning")
+    for line, column in ((6, 5), (9, 5), (12, 5), (15, 5), (18, 5), (21, 5), (25, 9))
+)
 BATCH = """#![allow(dead_code)]
 #[path = "bool.rs"] mod bool_cases;
 #[path = "ipaddr.rs"] mod ipaddr_cases;
@@ -76,7 +109,7 @@ def filtered_sites(found: Counter, coordinates: Counter) -> Counter:
                     if coordinates[site] > 0})
 
 
-def assert_invocation_ends(directory: Path) -> None:
+def assert_invocation_ends(directory: Path, expected_sites: Counter) -> None:
     source = directory / "main.rs"
     result = subprocess.run(
         ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
@@ -94,8 +127,7 @@ def assert_invocation_ends(directory: Path) -> None:
         primary, = [span for span in message["spans"] if span["is_primary"]]
         path = Path(primary["file_name"]).name
         site = (path, primary["line_start"], primary["column_start"])
-        coordinates = FILES.get(path, ("", set()))[1]
-        if (site[1], site[2]) not in coordinates:
+        if expected_sites[site] == 0:
             continue
         text = (directory / path).read_text().splitlines()[site[1] - 1]
         opening = text.find("(", site[2] - 1)
@@ -116,11 +148,7 @@ def assert_invocation_ends(directory: Path) -> None:
             raise ValueError(("Clippy primary must span the complete invocation", site,
                               primary["line_end"], primary["column_end"], expected_end))
         observed[site] += 1
-    expected = Counter(
-        (module, line, column)
-        for module, (_, coordinates) in FILES.items()
-        for line, column in coordinates
-    )
+    expected = Counter(expected_sites)
     if observed != expected:
         raise ValueError(("pinned invocation span multiplicity", expected - observed,
                           observed - expected))
@@ -135,7 +163,12 @@ def main() -> None:
         expected = target_sites()
         actual = locations(original_driver)
         require("24 pinned direct matches! positives", expected, filtered_sites(actual, expected))
-        assert_invocation_ends(folder)
+        span_sites = Counter(
+            (site.path, site.line, site.column)
+            for site, count in expected.items()
+            for _ in range(count)
+        )
+        assert_invocation_ends(folder, span_sites)
         for module, quiet_sites in QUIET.items():
             if any(
                 actual[Finding(LINT, module, line, column, level)]
@@ -171,7 +204,16 @@ def main() -> None:
             changed_expected,
             filtered_sites(changed_actual, changed_expected),
         )
+        original_control_driver = driver(folder, ORIGINAL_POSITIVES, [LINT])
+        require("seven independent original driver positives", ORIGINAL_POSITIVE_SITES,
+                locations(original_control_driver))
+        assert_invocation_ends(folder, Counter(
+            ("main.rs", site.line, site.column)
+            for site, count in ORIGINAL_POSITIVE_SITES.items()
+            for _ in range(count)
+        ))
         for clippy in (False, True):
+            check(root, ORIGINAL_POSITIVES, [LINT], original_control_driver, clippy=clippy)
             write_modules(root)
             baseline = check(root, BATCH, [LINT], original_driver, clippy=clippy)
             write_modules(root, changed_option)
