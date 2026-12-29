@@ -13,7 +13,10 @@ fn lowers_the_written_candidates() {
         .filter_map(|node| super::lower(&node))
         .map(|site| text.slice(site.range).to_string())
         .collect::<Vec<_>>();
-    assert_eq!(findings, ["&text.to_owned()", "&text.to_string()"]);
+    assert_eq!(
+        findings,
+        ["&text.to_owned()", "text.to_owned()", "&text.to_string()"]
+    );
 }
 
 #[test]
