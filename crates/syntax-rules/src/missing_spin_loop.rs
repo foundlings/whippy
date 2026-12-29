@@ -56,20 +56,22 @@ impl Site {
             return None;
         };
         let name = path.rsplit("::").next()?;
-        if !matches!(
-            name,
-            "AtomicBool"
-                | "AtomicU8"
-                | "AtomicU16"
-                | "AtomicU32"
-                | "AtomicU64"
-                | "AtomicUsize"
-                | "AtomicI8"
-                | "AtomicI16"
-                | "AtomicI32"
-                | "AtomicI64"
-                | "AtomicIsize"
-        ) {
+        if path != "sync::atomic::Atomic"
+            && !matches!(
+                name,
+                "AtomicBool"
+                    | "AtomicU8"
+                    | "AtomicU16"
+                    | "AtomicU32"
+                    | "AtomicU64"
+                    | "AtomicUsize"
+                    | "AtomicI8"
+                    | "AtomicI16"
+                    | "AtomicI32"
+                    | "AtomicI64"
+                    | "AtomicIsize"
+            )
+        {
             return None;
         }
         Some(Candidate {
