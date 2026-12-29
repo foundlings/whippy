@@ -25,6 +25,10 @@ SITES = [
     ("clippy::too_many_arguments", 14, 8, 1),
     ("clippy::disallowed_methods", 17, 25, 25),
     ("unsafe_code", 20, 1, 1),
+    ("clippy::just_underscores_and_digits", 23, 9, 9),
+    ("clippy::double_parens", 24, 13, 13),
+    ("clippy::almost_complete_range", 25, 13, 13),
+    ("clippy::empty_loop", 29, 5, 5),
 ]
 
 
