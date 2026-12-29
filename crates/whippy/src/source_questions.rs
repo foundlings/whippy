@@ -159,12 +159,7 @@ impl<'a> Active<'a> {
                                 .facts
                                 .invocations
                                 .iter()
-                                .filter(|inv| {
-                                    self.enabled(
-                                        inv.range,
-                                        &whippy_invocation_rules::disallowed_macros::LINT,
-                                    )
-                                })
+                                .filter(|inv| self.disallowed_macro_enabled(inv))
                                 .map(|inv| inv.ask(true)),
                         );
                     }
@@ -447,7 +442,7 @@ impl<'a> Active<'a> {
                 || self.template_casts(invocation)
                 || self.template_fields(invocation)
                 || (!self.package.settings.disallowed_macros.is_empty()
-                    && enabled(&whippy_invocation_rules::disallowed_macros::LINT))
+                    && self.disallowed_macro_enabled(invocation))
                 || (invocation.mentions_unwrap
                     && (enabled(&whippy_method_rules::unwrap_used::LINT)
                         || enabled(&whippy_method_rules::expect_used::LINT)));

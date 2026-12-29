@@ -39,6 +39,7 @@ pub struct Invocation {
     pub constant: bool,
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
+    pub written_matches: bool,
     output: Option<Box<output_format::Output>>,
     written: Option<format_calls::Written>,
 }
@@ -93,6 +94,11 @@ impl Invocation {
             range: node.text_range(),
             constant: constant(node),
             mentions_unwrap,
+            written_matches: call
+                .path()
+                .and_then(|path| path.segment())
+                .and_then(|segment| segment.name_ref())
+                .is_some_and(|name| name.text() == "matches"),
             output: output_format::Output::lower(&call, parse),
             written: format_calls::Written::lower(&call, edition, parse),
         })
@@ -129,6 +135,14 @@ impl Invocation {
                 || standard(origin, path, &print_stderr::NAMES)
                 || standard(origin, path, &panic::NAMES)
         })
+    }
+
+    #[must_use]
+    pub fn standard_matches(&self, facts: &Facts) -> bool {
+        self.written_matches
+            && self
+                .named(facts)
+                .is_some_and(|(origin, path)| standard(origin, path, &["matches"]))
     }
 
     /// The macro this invocation itself names.
@@ -286,6 +300,7 @@ pub(crate) fn example(constant: bool) -> Invocation {
         range: TextRange::new(1.into(), 9.into()),
         constant,
         mentions_unwrap: false,
+        written_matches: false,
         output: None,
         written: None,
     }

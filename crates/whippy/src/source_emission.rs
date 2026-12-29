@@ -21,6 +21,20 @@ pub(crate) fn append<'a>(
     let mut missing = BTreeSet::new();
     for item in items.clone() {
         let file = &item.source.facts;
+        let source_site = |candidate: &whippy_candidate::Candidate| {
+            if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
+                && item.profile == crate::profile::Profile::Clippy
+                && let Ok(relative) = item.source.physical.strip_prefix(root)
+                && let Some(facts) = observations.get(relative)
+                && file.invocations.iter().any(|invocation| {
+                    invocation.range == candidate.range && invocation.standard_matches(facts)
+                })
+            {
+                Site::CrateMacro
+            } else {
+                Site::Source(None)
+            }
+        };
         if !file.records.is_empty()
             && let Ok(path) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(path)
@@ -160,7 +174,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::Source(None),
+                        source_site(&candidate),
                         diagnostics,
                         &mut emitted,
                     );
@@ -449,7 +463,7 @@ pub(crate) fn append<'a>(
                     root,
                     item,
                     candidate,
-                    Site::Source(None),
+                    source_site(candidate),
                     diagnostics,
                     &mut emitted,
                 );
@@ -553,6 +567,7 @@ struct FindingKey<'a> {
 enum Site<'a> {
     Source(Option<&'a str>),
     SourceAt(ra_ap_syntax::TextSize),
+    CrateMacro,
     Expansion(Location),
     Condition(TextRange),
     Written(TextRange),
@@ -588,6 +603,7 @@ fn emit<'a>(
     let start = match &site {
         Site::SourceAt(offset) => *offset,
         Site::Source(_)
+        | Site::CrateMacro
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -597,6 +613,12 @@ fn emit<'a>(
     let (decision, reason, place) = match site {
         Site::SourceAt(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
+        Site::CrateMacro => (
+            item.crate_context
+                .record(candidate.range, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
         Site::Expansion(place) => (record(), None, Some(place)),
         Site::Written(scope) => (
             item.written_context
