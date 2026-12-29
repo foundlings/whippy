@@ -2,7 +2,7 @@ use super::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
 #[test]
-fn lowers_all_direct_if_conditions_and_skips_else() {
+fn lowers_candidate_conditions_and_skips_plain_inner_if_and_else() {
     let source = SourceFile::parse(
         "fn f(mut xs: Vec<i32>) { if xs.last().is_some_and(|x| *x > 0) { xs.pop().unwrap(); } if let Some(x) = xs.last() { if *x > 0 { xs.pop().unwrap(); } } if let Some(x) = xs.last() && *x > 0 { xs.pop().unwrap(); } if xs.last().map(|x| *x > 0).unwrap_or(false) { xs.pop().unwrap(); } let _ = if xs.last().is_some_and(|x| *x > 0) { xs.pop().unwrap() } else { 0 }; }",
         Edition::Edition2024,
@@ -13,7 +13,7 @@ fn lowers_all_direct_if_conditions_and_skips_else() {
         .descendants()
         .filter_map(|node| Site::lower(&node))
         .collect();
-    assert_eq!(sites.len(), 5);
+    assert_eq!(sites.len(), 4);
     assert!(
         sites
             .iter()

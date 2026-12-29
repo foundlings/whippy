@@ -16,10 +16,29 @@ pub struct Site {
     local_msrv: Option<Msrv>,
 }
 
+fn candidate_condition(mut condition: ast::Expr) -> Option<()> {
+    while let ast::Expr::ParenExpr(group) = condition {
+        condition = group.expr()?;
+    }
+    let matches = match condition {
+        ast::Expr::LetExpr(_) => true,
+        ast::Expr::BinExpr(binary) => {
+            binary.op_kind() == Some(ast::BinaryOp::LogicOp(ast::LogicOp::And))
+                && matches!(binary.lhs(), Some(ast::Expr::LetExpr(_)))
+        },
+        ast::Expr::MethodCallExpr(call) => call
+            .name_ref()
+            .is_some_and(|name| matches!(name.text(), "is_some_and" | "unwrap_or")),
+        _ => false,
+    };
+    matches.then_some(())
+}
+
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let branch = ast::IfExpr::cast(node.clone())?;
+        candidate_condition(branch.condition()?)?;
         branch.else_branch().is_none().then_some(Self {
             range: code_range(branch.syntax()),
             local_msrv: crate::written_msrv::inherited(branch.syntax()),

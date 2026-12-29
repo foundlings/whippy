@@ -1681,7 +1681,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_pop_if",
         status: Status::Partial {
-            gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
+            gap: "Written is_some_and, nested if let, let-chain, and map with false fallback on resolved Vec, VecDeque endpoints or feature-enabled BinaryHeap. Generated diagnostics, unresolved receivers, companion spans and fixes are unchecked",
         },
     },
     Lint {
