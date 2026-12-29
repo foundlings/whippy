@@ -202,6 +202,10 @@ fn reports_only_nonzero_decimal_integer_literals_within_float_mantissas() {
         Some(true)
     );
     assert_eq!(
+        integer_to_float("fn f() { let _ = -(1) as f32; }", -1, "i32", "f32"),
+        None
+    );
+    assert_eq!(
         integer_to_float(
             "fn f() { let _ = 16_777_217 as f32; }",
             16_777_217,
