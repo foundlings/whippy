@@ -81,6 +81,9 @@ impl Active<'_> {
 
     pub(crate) fn pointer(&self, site: whippy_resolved_rules::pointer_site::Site) -> bool {
         self.enabled(site.range, site.lint)
+            && !site
+                .competing_lint()
+                .is_some_and(|lint| self.enabled(site.range, lint))
             && site.available(
                 self.package.settings.msrv.as_deref(),
                 self.visit
