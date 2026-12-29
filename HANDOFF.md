@@ -27,6 +27,7 @@ its original failing and implementation changes. The deliveries stay open in
   and 5,537 Clippy-compatible matches and zero extras. The combined gate
   still needs a complete result for Qew `0471ucg1w` and
   [issue #326](https://github.com/foundlings/whippy/issues/326).
+  All eight cleanup branches have draft PRs #329 through #336 with lane checklists.
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
@@ -60,6 +61,8 @@ its original failing and implementation changes. The deliveries stay open in
   81 more to indexed ordinary inputs and 39 to original driver controls.
   See [issue #325](https://github.com/foundlings/whippy/issues/325) and
   Qew `0471u1n2z`.
+- The public fresh clone of PR #304 at `a5d489af7300` reached the final
+  macro re-export check and exit cleanup in `sh -x scripts/gate.sh --full`.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
