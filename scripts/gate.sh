@@ -276,6 +276,7 @@ nice -n 15 python3 scripts/check-forwarding.py
 nice -n 15 python3 scripts/check-conditions.py
 nice -n 15 python3 scripts/check-field-names.py
 nice -n 15 python3 scripts/check-public-underscore-fields.py
+nice -n 15 python3 scripts/check-excessive-bool-parameters.py
 nice -n 15 python3 scripts/check-template-fields.py
 nice -n 15 python3 scripts/check-profiles.py
 nice -n 15 python3 scripts/check-levels.py

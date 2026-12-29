@@ -125,6 +125,7 @@ pub struct File {
     pub unreferenced: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
+    pub boolean_parameters: Vec<whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
     pub complexity: crate::complexity::Metrics,
     pub marked_items: Vec<whippy_syntax_rules::four_forward_slashes::MarkedItem>,
@@ -280,6 +281,7 @@ impl Extract for File {
         let mut parameters = Vec::new();
         let mut trait_methods = crate::trait_methods::Checks::default();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
+        let mut boolean_parameters = Vec::new();
         let mut signatures = Vec::new();
         let mut complexity = crate::complexity::Metrics::default();
         let mut marked_items = Vec::new();
@@ -998,6 +1000,7 @@ impl Extract for File {
                         }
                     }
                     signatures.extend(Signature::lower(node));
+                    boolean_parameters.extend(whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters::lower(node));
                     whippy_syntax_rules::unused_variables::Parameter::collect(node, parsed.text, &mut parameters);
                 })
                 .filter_map(ast::AnyAttr::cast)
@@ -1192,6 +1195,7 @@ impl Extract for File {
             declarations,
             callings,
             imports: imports.finish(&words),
+            boolean_parameters,
             signatures,
             complexity,
             parameters,

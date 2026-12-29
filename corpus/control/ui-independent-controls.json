@@ -56,6 +56,10 @@
     "scripts/check-policy_settings.py"
   ],
   [
+    "clippy::fn_params_excessive_bools",
+    "scripts/check-excessive-bool-parameters.py"
+  ],
+  [
     "clippy::if_let_mutex",
     "scripts/check-synchronization.py"
   ],

@@ -436,6 +436,9 @@ pub(crate) fn append<'a>(
                 item.profile.argument_anchor(),
             )
         }));
+        semantic.extend(file.boolean_parameters.iter().filter_map(|function| {
+            function.check(item.package.settings.max_fn_params_bools, &item.excluded)
+        }));
         for marked in &file.marked_items {
             if item.includes(marked.candidate.range) {
                 emit(
@@ -752,6 +755,11 @@ fn emit<'a>(
         && let Some(affix) = file.struct_field_affixes.get(&candidate.range)
     {
         affix.message()
+    } else if candidate.lint.name == whippy_syntax_rules::fn_params_excessive_bools::LINT.name {
+        format!(
+            "more than {} bools in function parameters",
+            item.package.settings.max_fn_params_bools
+        )
     } else {
         candidate.message.to_owned()
     };

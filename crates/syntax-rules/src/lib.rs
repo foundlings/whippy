@@ -59,6 +59,7 @@ pub mod non_camel_case_types;
 pub mod non_upper_case_globals;
 pub mod non_shorthand_field_patterns;
 pub mod too_many_arguments;
+pub mod fn_params_excessive_bools;
 pub mod too_many_lines;
 pub mod cognitive_complexity;
 pub mod excessive_nesting;
