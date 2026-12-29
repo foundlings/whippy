@@ -2,7 +2,7 @@
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardItem};
+use whippy_evidence::{Ask, Facts, StandardItem, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -79,6 +79,67 @@ impl Site {
             return None;
         }
         Some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "called `unwrap` after checking the value's variant",
+        })
+    }
+}
+
+pub struct CompoundSite {
+    pub range: TextRange,
+}
+
+impl CompoundSite {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let call = ast::MethodCallExpr::cast(node.clone())?;
+        if !matches!(call.name_ref()?.text(), "unwrap" | "unwrap_err")
+            || call.arg_list()?.args().next().is_some()
+            || !call.receiver().is_some_and(|receiver| {
+                matches!(support::plain_expr(receiver), Some(ast::Expr::PathExpr(_)))
+            })
+        {
+            return None;
+        }
+        node.ancestors()
+            .skip(1)
+            .take_while(|node| {
+                !ast::Item::can_cast(node.kind()) && !ast::ClosureExpr::can_cast(node.kind())
+            })
+            .filter_map(ast::IfExpr::cast)
+            .filter_map(|branch| branch.condition())
+            .any(|condition| {
+                condition.syntax().descendants().any(|node| {
+                    ast::BinExpr::cast(node).is_some_and(|binary| {
+                        matches!(
+                            binary.op_kind(),
+                            Some(
+                                ast::BinaryOp::LogicOp(_)
+                                    | ast::BinaryOp::ArithOp(
+                                        ast::ArithOp::BitAnd | ast::ArithOp::BitOr
+                                    )
+                            )
+                        )
+                    })
+                })
+            })
+            .then_some(Self {
+                range: node.text_range(),
+            })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: crate::pattern_sites::span(self.range),
+            want: Want::CompoundResultUnwrap,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        holds(facts, self.question()).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "called `unwrap` after checking the value's variant",
