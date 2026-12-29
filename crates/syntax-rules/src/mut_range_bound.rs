@@ -78,14 +78,13 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
         }
         for borrow in body.syntax().descendants().filter_map(ast::RefExpr::cast) {
             if borrow.mut_token().is_some()
-                && borrow
-                    .expr()
-                    .is_some_and(|place| place.syntax().text().to_string() == spelling)
+                && let Some(place) = borrow.expr()
+                && place.syntax().text() == spelling
                 && !immediately_followed_by_break(borrow.syntax())
             {
                 result.push(Candidate {
                     lint: &LINT,
-                    range: borrow.syntax().text_range(),
+                    range: place.syntax().text_range(),
                     message: "attempt to mutate range bound within loop",
                 });
             }
