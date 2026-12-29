@@ -11,19 +11,46 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
+    lower_search(call, IteratorMap::SearchIsSome)
+}
+
+#[must_use]
+pub fn lower_string(call: &ast::MethodCallExpr) -> Option<Site> {
+    lower_search(call, IteratorMap::StringSearch)
+}
+
+fn lower_search(call: &ast::MethodCallExpr, kind: IteratorMap) -> Option<Site> {
     let method = Method::one_of(call, &["is_some", "is_none"])?;
     let ast::Expr::MethodCallExpr(find) = crate::iterator_map_site::bare(call.receiver()?)? else {
         return None;
     };
     let search_name = find.name_ref()?;
     let is_some = call.name_ref()?.text() == "is_some";
-    let message = match (search_name.text(), is_some) {
-        ("find", true) => "called `is_some()` after searching an `Iterator` with `find`",
-        ("find", false) => "called `is_none()` after searching an `Iterator` with `find`",
-        ("position", true) => "called `is_some()` after searching an `Iterator` with `position`",
-        ("position", false) => "called `is_none()` after searching an `Iterator` with `position`",
-        ("rposition", true) => "called `is_some()` after searching an `Iterator` with `rposition`",
-        ("rposition", false) => "called `is_none()` after searching an `Iterator` with `rposition`",
+    let message = match (kind, search_name.text(), is_some) {
+        (IteratorMap::StringSearch, "find", true) => {
+            "called `is_some()` after calling `find()` on a string"
+        },
+        (IteratorMap::StringSearch, "find", false) => {
+            "called `is_none()` after calling `find()` on a string"
+        },
+        (IteratorMap::SearchIsSome, "find", true) => {
+            "called `is_some()` after searching an `Iterator` with `find`"
+        },
+        (IteratorMap::SearchIsSome, "find", false) => {
+            "called `is_none()` after searching an `Iterator` with `find`"
+        },
+        (IteratorMap::SearchIsSome, "position", true) => {
+            "called `is_some()` after searching an `Iterator` with `position`"
+        },
+        (IteratorMap::SearchIsSome, "position", false) => {
+            "called `is_none()` after searching an `Iterator` with `position`"
+        },
+        (IteratorMap::SearchIsSome, "rposition", true) => {
+            "called `is_some()` after searching an `Iterator` with `rposition`"
+        },
+        (IteratorMap::SearchIsSome, "rposition", false) => {
+            "called `is_none()` after searching an `Iterator` with `rposition`"
+        },
         _ => return None,
     };
     let range = if is_some {
@@ -32,13 +59,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     } else {
         call.syntax().text_range()
     };
-    Some(Site::new(
-        method.expression(),
-        range,
-        IteratorMap::SearchIsSome,
-        &LINT,
-        message,
-    ))
+    Some(Site::new(method.expression(), range, kind, &LINT, message))
 }
 
 #[cfg(test)]

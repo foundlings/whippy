@@ -105,6 +105,7 @@ nice -n 15 python3 scripts/check-iter_loops.py
 nice -n 15 python3 scripts/check-iter_streams.py
 nice -n 15 python3 scripts/check-search-position.py
 nice -n 15 python3 scripts/check-search-find-none.py
+nice -n 15 python3 scripts/check-search-string.py
 nice -n 15 python3 scripts/check-maybe_flow.py
 nice -n 15 python3 scripts/check-memory_init.py
 nice -n 15 python3 scripts/check-move_bits.py

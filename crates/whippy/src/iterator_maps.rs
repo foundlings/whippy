@@ -34,7 +34,10 @@ pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             },
             "map_err" => sites.extend(rules::manual_inspect::lower(&call)),
             "for_each" => sites.extend(rules::inspect_for_each::lower(&call)),
-            "is_some" | "is_none" => sites.extend(rules::search_is_some::lower(&call)),
+            "is_some" | "is_none" => {
+                sites.extend(rules::search_is_some::lower(&call));
+                sites.extend(rules::search_is_some::lower_string(&call));
+            },
             "filter_map" => {
                 sites.extend(rules::lines_filter_map_ok::lower(&call));
                 sites.extend(rules::filter_map_identity::lower(&call));

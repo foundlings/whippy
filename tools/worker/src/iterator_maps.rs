@@ -881,6 +881,17 @@ pub fn of(
             sema, &call, owner,
         )?)),
         IteratorMap::SearchIsSome => Ok(Answer::Holds(search_is_some(sema, &call, owner)?)),
+        IteratorMap::StringSearch => {
+            if owner != Some(Container::Option) {
+                return Ok(Answer::Holds(false));
+            }
+            let Some(search) = receiver_call(&call)? else {
+                return Ok(Answer::Holds(false));
+            };
+            Ok(Answer::Holds(
+                crate::string_facts::find_with_string_pattern(sema, &search)?,
+            ))
+        },
         IteratorMap::LinesFilterMapOk => Ok(Answer::Holds(
             crate::adapter_flow::lines_filter_map_ok(sema, &call, owner)?,
         )),

@@ -39,6 +39,25 @@ fn original<'db>(sema: &Sema<'db>, expr: &ast::Expr) -> Result<Type<'db>, Reason
     Ok(ty)
 }
 
+pub(crate) fn find_with_string_pattern(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+) -> Result<bool, Reason> {
+    if !call.name_ref().is_some_and(|name| name.text() == "find") {
+        return Ok(false);
+    }
+    let function = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    if !inherent_type(sema.db, function).is_some_and(|ty| ty.is_str()) {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let pattern = crate::iterator_maps::argument(call)?;
+    let receiver = original(sema, &receiver)?.strip_references();
+    let pattern = original(sema, &pattern)?.strip_references();
+    Ok((receiver.is_str() || string(sema.db, &receiver))
+        && (pattern.is_str() || string(sema.db, &pattern)))
+}
+
 fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Result<bool, Reason> {
     let Some(function) = sema.resolve_method_call(call) else {
         return Err(Reason::Unresolved);

@@ -395,6 +395,7 @@ pub enum IteratorMap {
     ManualFlatten,
     InspectForEach,
     ManualInspect,
+    StringSearch,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
