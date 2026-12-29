@@ -4,7 +4,7 @@ use ra_ap_hir::{Function, Local, ModuleDef, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
-    ast::{HasArgList, HasGenericArgs, RangeItem},
+    ast::{HasArgList, HasGenericArgs, HasName, RangeItem},
 };
 use whippy_evidence::{Answer, Definition, IteratorMap, Origin, Owner, Reason, Span};
 
@@ -568,17 +568,17 @@ fn key_value_map(
         reason = "only wildcard spellings used by this projection are relevant"
     )]
     let is_wild = |pattern: &ast::Pat| match pattern {
-        ast::Pat::WildPat(_) => true,
+        ast::Pat::WildcardPat(_) => true,
         ast::Pat::IdentPat(binding) => binding
             .name()
             .is_some_and(|name| name.text().starts_with('_')),
         _ => false,
     };
-    let is_binding = |pattern: &ast::Pat| {
-        matches!(pattern, ast::Pat::IdentPat(binding) if binding.name().is_some())
-    };
-    Ok((is_wild(&first) && is_binding(&second) && !is_wild(&second))
-        || (is_wild(&second) && is_binding(&first) && !is_wild(&first)))
+    let is_binding = |pattern: &ast::Pat| matches!(pattern, ast::Pat::IdentPat(binding) if binding.name().is_some());
+    Ok(
+        (is_wild(&first) && is_binding(&second) && !is_wild(&second))
+            || (is_wild(&second) && is_binding(&first) && !is_wild(&first)),
+    )
 }
 
 fn option_fold(

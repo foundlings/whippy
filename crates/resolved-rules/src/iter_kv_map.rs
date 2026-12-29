@@ -1,5 +1,5 @@
 use crate::iterator_map_site::{Method, Site};
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasName};
 use whippy_evidence::IteratorMap;
 use whippy_levels::{Level, Lint};
 
@@ -39,15 +39,13 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         reason = "only wildcard spellings used by this projection are relevant"
     )]
     let is_wild = |pattern: &ast::Pat| match pattern {
-        ast::Pat::WildPat(_) => true,
+        ast::Pat::WildcardPat(_) => true,
         ast::Pat::IdentPat(binding) => binding
             .name()
             .is_some_and(|name| name.text().starts_with('_')),
         _ => false,
     };
-    let is_binding = |pattern: &ast::Pat| {
-        matches!(pattern, ast::Pat::IdentPat(binding) if binding.name().is_some())
-    };
+    let is_binding = |pattern: &ast::Pat| matches!(pattern, ast::Pat::IdentPat(binding) if binding.name().is_some());
     if !((is_wild(&first) && is_binding(&second) && !is_wild(&second))
         || (is_wild(&second) && is_binding(&first) && !is_wild(&first)))
     {
