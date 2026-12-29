@@ -75,7 +75,7 @@ impl Site {
         if call.name_ref()?.text() != "is_none" || call.arg_list()?.args().next().is_some() {
             return None;
         }
-        let returned = return_value(ast::Expr::BlockExpr(branch.then_branch()?))?;
+        let returned = direct_return(branch.then_branch()?)?;
         let none = support::unit_variant_ask(&returned, "None")?;
         Some(Self {
             range: branch.syntax().text_range(),
