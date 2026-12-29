@@ -188,7 +188,7 @@ fn inherited_untracked_lints_and_unknown_configuration_are_visible() -> TestResu
     let manifest = dir.path().join("Cargo.toml");
     let mut source = fs::read_to_string(&manifest)?;
     source.push_str(
-        "\n[workspace.lints.clippy]\ntodo='deny'\ndbg_macro='allow'\n[lints]\nworkspace=true\n",
+        "\n[workspace.lints.clippy]\nunimplemented='deny'\ndbg_macro='allow'\n[lints]\nworkspace=true\n",
     );
     fs::write(manifest, source)?;
     fs::write(
@@ -202,7 +202,7 @@ fn inherited_untracked_lints_and_unknown_configuration_are_visible() -> TestResu
         .ok_or("missing configuration gaps")?;
     assert!(
         gaps.iter()
-            .any(|g| g.get("lint").and_then(Value::as_str) == Some("clippy::todo"))
+            .any(|g| g.get("lint").and_then(Value::as_str) == Some("clippy::unimplemented"))
     );
     assert!(
         gaps.iter()
@@ -243,7 +243,7 @@ fn active_directives_report_coverage_and_malformed_reasons() -> TestResult {
     fs::write(
         dir.path().join("src/lib.rs"),
         r#"
-        #[cfg(any())] mod gone { #[deny(clippy::todo)] #[allow(dead_code,reason=7)] fn ignored(){} }
+        #[cfg(any())] mod gone { #[deny(clippy::unimplemented)] #[allow(dead_code,reason=7)] fn ignored(){} }
         #[cfg_attr(test,expect(clippy::dbg_macro,reason="testing"))] fn f(){}
         #[cfg(test)] mod nested { #[allow(unused,reason=7)] fn bad(){} }
     "#,
