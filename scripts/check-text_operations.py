@@ -20,6 +20,7 @@ NAMES = {f"clippy::{name}" for name in SHORT_NAMES}
 SOURCE = r'''#![allow(dead_code)]
 #![warn(clippy::manual_pattern_char_comparison, clippy::manual_strip, clippy::to_digit_is_some, clippy::is_digit_ascii_radix, clippy::bytes_count_to_len, clippy::bytes_nth, clippy::needless_character_iteration, clippy::no_effect_replace, clippy::char_indices_as_byte_indices)]
 fn positives(text: &str, digit: char) {
+    let _ = text.find(|c| matches!(c, '|' | '\n'));
     let _ = text.find(|c| c == '/' || c == '\\');
     if text.starts_with("prefix") { let _ = &text[6..]; }
     let _ = digit.to_digit(10).is_some();
@@ -32,6 +33,7 @@ fn positives(text: &str, digit: char) {
 }
 fn quiet(text: &str, digit: char, n: usize) {
     let _ = text.find('/');
+    let _ = text.find(|c| matches!(c, 'a' | '1'..='4'));
     if text.starts_with("prefix") { let _ = &text[n..]; }
     let _ = digit.to_digit(16).is_none();
     let _ = digit.is_digit(11);
@@ -59,6 +61,7 @@ fn main() {}
 CLEAN = r'''#![allow(dead_code)]
 fn quiet(text: &str, digit: char, n: usize) {
     let _ = text.find('/');
+    let _ = text.find(|c| matches!(c, 'a' | '1'..='4'));
     if text.starts_with("prefix") { let _ = &text[n..]; }
     let _ = digit.to_digit(16).is_none();
     let _ = digit.is_digit(11);
