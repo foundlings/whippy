@@ -10,7 +10,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Type, Want};
+use whippy_evidence::{Ask, Facts, PointerCheck, Type, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::cast_lossless",
@@ -29,10 +29,26 @@ pub struct Cast {
     has_macro_tokens: bool,
     operand_kind: CastOperand,
     target: Target,
-    target_primitive: Option<&'static str>,
+    written_target: WrittenTarget,
     direct_decimal_integer_literal: bool,
     abs_method: bool,
     same_type_source: bool,
+}
+
+#[derive(Clone, Copy)]
+enum WrittenTarget {
+    Primitive(&'static str),
+    RawPointer,
+    Other,
+}
+
+impl WrittenTarget {
+    fn primitive(self) -> Option<&'static str> {
+        match self {
+            Self::Primitive(name) => Some(name),
+            Self::RawPointer | Self::Other => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -103,8 +119,14 @@ impl Cast {
         } else {
             CastOperand::PossibleEnum
         };
-        let target_primitive = cast.ty().and_then(cast_input::primitive);
-        let target = scopes.target(&cast, &ungrouped, target_primitive);
+        let written_target = match cast.ty() {
+            Some(ast::Type::PtrType(_)) => WrittenTarget::RawPointer,
+            Some(ty) => {
+                cast_input::primitive(ty).map_or(WrittenTarget::Other, WrittenTarget::Primitive)
+            },
+            None => WrittenTarget::Other,
+        };
+        let target = scopes.target(&cast, &ungrouped, written_target.primitive());
         let direct_decimal_integer_literal = direct_decimal_integer_literal(&operand);
         let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)
             if method.name_ref().is_some_and(|name| name.text() == "abs")
@@ -129,7 +151,7 @@ impl Cast {
             has_macro_tokens: node
                 .descendants()
                 .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
-            target_primitive,
+            written_target,
             direct_decimal_integer_literal,
             abs_method,
             same_type_source,
@@ -148,7 +170,7 @@ impl Cast {
 
     #[must_use]
     pub fn target_primitive(&self) -> Option<&'static str> {
-        self.target_primitive
+        self.written_target.primitive()
     }
 
     #[must_use]
@@ -158,7 +180,7 @@ impl Cast {
 
     #[must_use]
     pub fn may_be_same_primitive(&self) -> bool {
-        self.target_primitive.is_some() && !matches!(self.target, Target::DifferentParameter)
+        self.target_primitive().is_some() && !matches!(self.target, Target::DifferentParameter)
     }
 
     #[must_use]
@@ -173,8 +195,20 @@ impl Cast {
     }
 
     #[must_use]
+    pub fn raw_pointer_question(&self) -> Option<Ask> {
+        (matches!(self.written_target, WrittenTarget::RawPointer) && !self.has_macro_tokens).then(
+            || {
+                ask(
+                    self.expression,
+                    Want::PointerCheck(PointerCheck::RedundantCast),
+                )
+            },
+        )
+    }
+
+    #[must_use]
     pub fn unnecessary_cast_source_question(&self) -> Option<Ask> {
-        (self.target_primitive.is_some() && self.has_path_operand() && !self.same_type_source)
+        (self.target_primitive().is_some() && self.has_path_operand() && !self.same_type_source)
             .then(|| ask(self.operand, Want::UnnecessaryCastSource))
     }
 
@@ -182,7 +216,7 @@ impl Cast {
     pub fn integer_to_float_literal_question(&self) -> Option<Ask> {
         (self.direct_decimal_integer_literal
             && !self.has_macro_tokens
-            && matches!(self.target_primitive, Some("f32" | "f64")))
+            && matches!(self.target_primitive(), Some("f32" | "f64")))
         .then(|| ask(self.operand, Want::DirectConstant))
     }
 
