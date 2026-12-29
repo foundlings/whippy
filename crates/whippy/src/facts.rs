@@ -914,6 +914,7 @@ impl Extract for File {
                     if let Some(branch) = ast::IfExpr::cast(node.clone()) {
                         candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
                         candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
+                        candidates.extend(whippy_syntax_rules::redundant_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::else_if_without_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::if_not_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::needless_bool::check(&branch));
