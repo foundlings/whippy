@@ -16,6 +16,12 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[derive(Clone, Copy)]
+pub enum BoundOrder {
+    Strict,
+    AllowEqual,
+}
+
 enum Form {
     Branch,
     Methods { outer: TextRange, inner: TextRange },
@@ -107,7 +113,7 @@ impl Site {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts, bound_order: BoundOrder) -> Option<Candidate> {
         if let Form::Methods { outer, inner } = self.form
             && ![outer, inner].into_iter().all(|range| {
                 let ask = crate::ask(range, whippy_evidence::Want::OrdMinMax);
@@ -120,7 +126,12 @@ impl Site {
         let integer = crate::operator_value::IntegerType::from_type(ty)?;
         let min = self.min.integer(integer, facts)?;
         let max = self.max.integer(integer, facts)?;
-        min.compare(max)?.is_lt().then_some(Candidate {
+        let ordering = min.compare(max)?;
+        let ordered = match bound_order {
+            BoundOrder::Strict => ordering.is_lt(),
+            BoundOrder::AllowEqual => ordering.is_le(),
+        };
+        ordered.then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "using a clamp pattern instead of the clamp function",

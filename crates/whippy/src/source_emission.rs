@@ -1490,7 +1490,11 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             ),
     );
-    candidates.extend(file.operators.iter().flat_map(|site| site.check(facts)));
+    candidates.extend(
+        file.operators
+            .iter()
+            .flat_map(|site| site.check(facts, item.profile.clamp_bound_order())),
+    );
     candidates.extend(crate::iterator_steps::candidates(item, facts));
     candidates.extend(
         file.if_let_mutex
