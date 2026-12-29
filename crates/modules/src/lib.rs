@@ -297,11 +297,19 @@ impl<F: Extract> Session<F> {
         self.0.parses()
     }
 
+    pub fn begin_metrics(&mut self) {
+        self.0.begin_metrics();
+    }
+
+    pub fn end_metrics(&mut self) -> Option<whippy_source::metrics::SourceMetrics> {
+        self.0.end_metrics()
+    }
+
     pub fn walk<'a, T>(
         &mut self,
         roots: &[Root<'a, T>],
     ) -> Result<Vec<Visit<'a, T, F>>, SourceError> {
         self.0.advance()?;
-        Ok(traverse(roots, &self.0))
+        Ok(self.0.measure_traversal(|cache| traverse(roots, cache)))
     }
 }

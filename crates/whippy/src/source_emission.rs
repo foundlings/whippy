@@ -21,6 +21,20 @@ pub(crate) fn append<'a>(
     let mut missing = BTreeSet::new();
     for item in items.clone() {
         let file = &item.source.facts;
+        let source_site = |candidate: &whippy_candidate::Candidate| {
+            if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
+                && item.profile == crate::profile::Profile::Clippy
+                && let Ok(relative) = item.source.physical.strip_prefix(root)
+                && let Some(facts) = observations.get(relative)
+                && file.invocations.iter().any(|invocation| {
+                    invocation.range == candidate.range && invocation.standard_matches(facts)
+                })
+            {
+                Site::CrateMacro
+            } else {
+                Site::Source(None)
+            }
+        };
         if !file.records.is_empty()
             && let Ok(path) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(path)
@@ -160,7 +174,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         &candidate,
-                        Site::Source(None),
+                        source_site(&candidate),
                         diagnostics,
                         &mut emitted,
                     );
@@ -430,6 +444,11 @@ pub(crate) fn append<'a>(
                 || !file.in_test_scope(candidate.range)
         });
         for candidate in file.candidates.iter().chain(&semantic).chain(attributes) {
+            if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
+                && item.visit.target.mode != whippy_targets::Mode::Test
+            {
+                continue;
+            }
             if candidate.lint.name == whippy_syntax_rules::struct_excessive_bools::LINT.name
                 && item
                     .package
@@ -444,7 +463,7 @@ pub(crate) fn append<'a>(
                     root,
                     item,
                     candidate,
-                    Site::Source(None),
+                    source_site(candidate),
                     diagnostics,
                     &mut emitted,
                 );
@@ -548,6 +567,7 @@ struct FindingKey<'a> {
 enum Site<'a> {
     Source(Option<&'a str>),
     SourceAt(ra_ap_syntax::TextSize),
+    CrateMacro,
     Expansion(Location),
     Condition(TextRange),
     Written(TextRange),
@@ -583,6 +603,7 @@ fn emit<'a>(
     let start = match &site {
         Site::SourceAt(offset) => *offset,
         Site::Source(_)
+        | Site::CrateMacro
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -592,6 +613,12 @@ fn emit<'a>(
     let (decision, reason, place) = match site {
         Site::SourceAt(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
+        Site::CrateMacro => (
+            item.crate_context
+                .record(candidate.range, &item.package.levels, candidate.lint),
+            None,
+            None,
+        ),
         Site::Expansion(place) => (record(), None, Some(place)),
         Site::Written(scope) => (
             item.written_context
@@ -883,6 +910,11 @@ fn resolved_candidates(
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     candidates.extend(file.maybe_flow.candidates(item, available));
     candidates.extend(file.flow_checks.candidates(item, available));
+    candidates.extend(
+        file.equal_operands
+            .iter()
+            .filter_map(|site| site.check(available)),
+    );
     if let Some(facts) = available {
         candidates.extend(file.unit_calls.candidates(facts));
     }
@@ -1042,7 +1074,18 @@ fn resolved_candidates(
             )
             .chain(file.lossless_casts.iter().flat_map(|cast| {
                 item.enabled(cast.range, &whippy_resolved_rules::cast_lossless::LINT)
-                    .then(|| cast.check(facts))
+                    .then(|| {
+                        cast.check(
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            item.visit
+                                .target
+                                .package
+                                .rust_version
+                                .as_ref()
+                                .map(|version| (version.major, version.minor)),
+                        )
+                    })
                     .flatten()
                     .into_iter()
                     .chain(
@@ -1248,12 +1291,7 @@ fn resolved_candidates(
                         && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
                 }),
                 facts,
-            ))
-            .chain(
-                file.equal_operands
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            ),
+            )),
     );
     candidates.extend(
         macros
@@ -1455,6 +1493,7 @@ fn resolved_candidates(
             .chain(
                 file.map_fallbacks
                     .iter()
+                    .filter(|site| item.map_fallback(site))
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
@@ -1463,7 +1502,13 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             ),
     );
-    candidates.extend(file.operators.iter().flat_map(|site| site.check(facts)));
+    candidates.extend(file.operators.iter().flat_map(|site| {
+        site.check(
+            facts,
+            item.profile.clamp_bound_order(),
+            item.package.settings.allow_comparison_to_zero,
+        )
+    }));
     candidates.extend(crate::iterator_steps::candidates(item, facts));
     candidates.extend(
         file.if_let_mutex

@@ -202,6 +202,7 @@ pub fn answer(
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
         Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
+        Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),
         Want::ExplicitAutoDeref => crate::explicit_auto_deref::of(sema, source, ask.span),
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
         Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
@@ -216,14 +217,20 @@ pub fn answer(
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)
         },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
+        Want::OptionIfLetExtraction => crate::question_mark_if_let::option(sema, source, ask.span),
+        Want::ResultIfLetPropagation => crate::question_mark_if_let::result(sema, source, ask.span),
         Want::NeedlessQuestionMark => crate::needless_question_mark::of(sema, source, ask.span),
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
+        },
+        Want::SameLocal(other) => {
+            crate::expression_relation::same_local(sema, source, ask.span, other)
         },
         Want::SameReferent(other) => {
             crate::expression_relation::same_referent(sema, source, ask.span, other)

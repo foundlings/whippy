@@ -14,6 +14,17 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
     if cast.has_macro_tokens() {
         return None;
     }
+    if let Some(question) = cast.raw_pointer_question() {
+        return matches!(
+            facts.answer(question.span, question.want),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: cast.same_type_range(),
+            message: "casting raw pointers to the same type and constness is unnecessary",
+        });
+    }
     let target = cast.target_primitive()?;
     let [source, expression] = cast.asks();
     let source = facts.type_of(source.span)?;

@@ -38,6 +38,9 @@ pub fn answer(
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
             zero_sized(sema, &call)?
         },
+        (PointerCheck::RedundantCast, ast::Expr::CastExpr(cast)) => {
+            crate::redundant_raw_pointer_cast::check(sema, cast)?
+        },
         (PointerCheck::RawSliceCast, ast::Expr::CastExpr(cast)) => explicit_slice(sema, cast)?,
         (PointerCheck::RawSliceCast, ast::Expr::CallExpr(call)) => implicit_slice(sema, call)?,
         (PointerCheck::ReferenceSize, ast::Expr::CallExpr(call)) => reference_size(sema, &call)?,
@@ -679,6 +682,7 @@ fn transmute(
         | PointerCheck::PointerReferenceTransmute
         | PointerCheck::BytesStringTransmute
         | PointerCheck::PointerCastTransmute
+        | PointerCheck::RedundantCast
         | PointerCheck::PointerDerivedSwap => false,
     };
     Ok(result)

@@ -11,6 +11,7 @@ use whippy_syntax_rules::{
 pub(crate) struct Sites {
     question_marks: Vec<question_mark::Site>,
     unwraps: Vec<unnecessary_unwrap::Site>,
+    compound_unwraps: Vec<unnecessary_unwrap::CompoundSite>,
     maps: Vec<manual_map::Site>,
     filters: Vec<manual_filter::Site>,
     unwrap_or: Vec<manual_unwrap_or::Site>,
@@ -30,6 +31,7 @@ impl Sites {
             self.question_marks.extend(question_mark::Site::lower(node));
         }
         if ast::MatchExpr::can_cast(node.kind()) {
+            self.question_marks.extend(question_mark::Site::lower(node));
             self.maps.extend(manual_map::Site::lower(node));
             self.unwrap_or.extend(manual_unwrap_or::Site::lower(node));
             self.unwrap_or_default
@@ -37,6 +39,8 @@ impl Sites {
             self.ok_err.extend(manual_ok_err::Site::lower(node));
         }
         if ast::MethodCallExpr::can_cast(node.kind()) {
+            self.compound_unwraps
+                .extend(unnecessary_unwrap::CompoundSite::lower(node));
             self.filters.extend(manual_filter::Site::lower(node));
             self.unchecked
                 .extend(unnecessary_unwrap_unchecked::Site::lower(node));
@@ -50,13 +54,20 @@ impl Sites {
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
         for site in &self.question_marks {
-            if enabled(site.range, &question_mark::LINT) {
+            if enabled(site.range, &question_mark::LINT)
+                && !enabled(site.range, &question_mark::QUESTION_MARK_USED)
+            {
                 asks.extend(site.questions());
             }
         }
         for site in &self.unwraps {
             if enabled(site.range, &unnecessary_unwrap::LINT) {
                 asks.extend(site.questions());
+            }
+        }
+        for site in &self.compound_unwraps {
+            if enabled(site.range, &unnecessary_unwrap::LINT) {
+                asks.push(site.question());
             }
         }
         for site in &self.maps {
@@ -107,11 +118,18 @@ impl Sites {
             return candidates;
         };
         for site in &self.question_marks {
-            if active.enabled(site.range, &question_mark::LINT) {
+            if active.enabled(site.range, &question_mark::LINT)
+                && !active.enabled(site.range, &question_mark::QUESTION_MARK_USED)
+            {
                 candidates.extend(site.check(facts));
             }
         }
         for site in &self.unwraps {
+            if active.enabled(site.range, &unnecessary_unwrap::LINT) {
+                candidates.extend(site.check(facts));
+            }
+        }
+        for site in &self.compound_unwraps {
             if active.enabled(site.range, &unnecessary_unwrap::LINT) {
                 candidates.extend(site.check(facts));
             }

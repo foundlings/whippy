@@ -49,6 +49,14 @@ impl Profile {
         }
     }
 
+    pub fn clamp_bound_order(self) -> whippy_resolved_rules::manual_clamp::BoundOrder {
+        use whippy_resolved_rules::manual_clamp::BoundOrder;
+        match self {
+            Self::Native | Self::Nagz => BoundOrder::Strict,
+            Self::Clippy => BoundOrder::AllowEqual,
+        }
+    }
+
     pub fn argument_anchor(self) -> Anchor {
         match self {
             Self::Native | Self::Clippy => Anchor::Declaration,

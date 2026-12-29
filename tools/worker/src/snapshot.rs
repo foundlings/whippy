@@ -258,7 +258,7 @@ impl Snapshot {
                 .as_ref()
                 .map(|fingerprint| fingerprint.batch(self.view(), mode, &packages))
                 .transpose()?;
-            use crate::reply_cache::Lookup;
+            use crate::{reply_cache::Lookup, reuse::WriteOutcome};
             let lookup = match &batch {
                 Some(entry) => match entry.read() {
                     Ok(lookup) => lookup,
@@ -269,11 +269,12 @@ impl Snapshot {
                 },
                 None => Lookup::Disabled,
             };
-            crate::trace::semantic_batch(mode, &lookup, &packages, queries)?;
+            let metric = crate::trace::semantic_batch(mode, &lookup, &packages, queries);
             let complete = matches!(lookup, Lookup::Hit(_));
             lookup.restore(&mut replies);
-            if complete {
+            let write = if complete {
                 crate::trace::phase(start, "semantic cache hit");
+                WriteOutcome::FullHit
             } else {
                 self.enter(mode);
                 let reach = &*reach.get_or_insert_with(|| self.reach(&shared));
@@ -290,11 +291,19 @@ impl Snapshot {
                         *slot = Some(reply);
                     }
                 }
-                if let Some(entry) = batch
-                    && let Err(error) = entry.write(&replies)
-                {
-                    writeln!(std::io::stderr(), "semantic cache write failed {error}")?;
+                match batch {
+                    Some(entry) => match entry.write(&replies) {
+                        Ok(outcome) => outcome,
+                        Err(error) => {
+                            writeln!(std::io::stderr(), "semantic cache write failed {error}")?;
+                            WriteOutcome::Error
+                        },
+                    },
+                    None => WriteOutcome::Disabled,
                 }
+            };
+            if let Some(metric) = metric {
+                metric.emit(write)?;
             }
             crate::trace::phase(start, "queries of one mode answered");
             crate::trace::questions();

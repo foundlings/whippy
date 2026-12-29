@@ -439,7 +439,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_lossless",
         status: Status::Partial {
-            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Same-file declarative macro templates cover integer literals and primitive limits at runtime. Other generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+            gap: "Runtime fixed-width integer widening, lossless conversions into f32 or f64, and Boolean-to-integer casts at Rust 1.28 or later, including resolved aliases. Same-file declarative macro templates cover integer literals and primitive limits. Other generated casts, other float widths, pointer-sized integer sources and suggestions remain unchecked",
         },
     },
     Lint {
@@ -1585,7 +1585,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
-            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+            gap: "Equality or inequality between two standard string ASCII case conversions using the same direction, or between one standard string conversion and a written string literal. Byte and character forms, other ASCII types, expansion and suggestions are unchecked",
         },
     },
     Lint {
@@ -1867,7 +1867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
+            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
         },
     },
     Lint {
@@ -2054,6 +2054,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::module_name_repetitions",
         status: Status::Partial {
             gap: "Written public children and simple reexports of public inline modules. External module files, grouped imports and non-default configuration are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::modulo_arithmetic",
+        status: Status::Partial {
+            gap: "Written signed primitive remainder and remainder assignment with integer evidence. Floating-point arithmetic, generated syntax and additional constant forms remain unchecked",
         },
     },
     Lint {
@@ -2653,7 +2659,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::question_mark",
         status: Status::Partial {
-            gap: "Direct Option is_none early returns of standard None and let-else extraction that returns standard None. Result early returns, direct match simplifications, reference and ownership behavior, try blocks, macros and fixes are unchecked",
+            gap: "Direct Option early returns and let-else or if-let extraction, plus if-let Result branches that return the same error. Match simplifications, other ownership and reference forms, try blocks, macros and fixes are unchecked",
         },
     },
     Lint {
@@ -2792,6 +2798,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
             gap: "Explicit static lifetimes on references to paths, arrays, slices and tuples in free constants and statics, including nested references. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_test_prefix",
+        status: Status::Partial {
+            gap: "Written functions with a direct test attribute in an active test target. Indirect test attributes, expanded functions, and rename suggestions are unchecked",
         },
     },
     Lint {

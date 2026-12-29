@@ -46,6 +46,9 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
         "unwrap_or_else" | "ok_or_else" | "get_or_insert_with" => {
             sites.extend(unnecessary_lazy_evaluations::lower(&call));
         },
+        "then" if whippy_syntax_rules::msrv::supports_at(node, (1, 62)) => {
+            sites.extend(unnecessary_lazy_evaluations::lower(&call));
+        },
         "expect" => sites.extend(expect_fun_call::lower(&call)),
         "unwrap_or" | "unwrap_or_default" => sites.extend(obfuscated_if_else::lower(&call)),
         "map_err" => sites.extend(unnecessary_map_on_constructor::lower(&call)),

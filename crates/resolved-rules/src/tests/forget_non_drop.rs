@@ -95,6 +95,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
                 | Want::SameReferent(_)
+                | Want::EagerDeref
+                | Want::SameLocal(_)
                 | Want::UnadjustedExpression
                 | Want::UnadjustedMapCall
                 | Want::LiteralExtraction
@@ -137,6 +139,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
                 | Want::ExhaustiveType
+                | Want::CompoundResultUnwrap
+                | Want::OptionIfLetExtraction
+                | Want::ResultIfLetPropagation
                 | Want::UnnecessaryCastSource
                 | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };
