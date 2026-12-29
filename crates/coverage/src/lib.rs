@@ -2795,6 +2795,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_test_prefix",
+        status: Status::Partial {
+            gap: "Written functions with a direct test attribute in an active test target. Indirect test attributes, expanded functions, and rename suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::ref_option_ref",
         status: Status::Partial {
             gap: "Direct shared references to Option of a shared reference, with same-file renamed imports. Aliases of the reference shape, generated types and fixes are unchecked",

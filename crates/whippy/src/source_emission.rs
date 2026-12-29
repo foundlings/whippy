@@ -430,6 +430,11 @@ pub(crate) fn append<'a>(
                 || !file.in_test_scope(candidate.range)
         });
         for candidate in file.candidates.iter().chain(&semantic).chain(attributes) {
+            if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
+                && item.visit.target.mode != whippy_targets::Mode::Test
+            {
+                continue;
+            }
             if candidate.lint.name == whippy_syntax_rules::struct_excessive_bools::LINT.name
                 && item
                     .package
