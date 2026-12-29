@@ -56,6 +56,12 @@ fn finish_twice(builder: impl BuildHasher, value: u8) -> u64 {
     state.finish()
 }
 thread_local! { static LOCAL: u32 = 1; }
+fn runtime_value() -> u32 { 1 }
+thread_local! {
+    static CONST_CALL: std::cell::RefCell<String> = std::cell::RefCell::new(String::new());
+    static TRAIT_CALL: std::cell::RefCell<String> = std::cell::RefCell::default();
+    static RUNTIME_CALL: u32 = runtime_value();
+}
 #[clippy::msrv = "1.58"]
 fn legacy_thread_local() {
     thread_local! { static LEGACY: u32 = 2; }
