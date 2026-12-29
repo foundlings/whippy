@@ -41,6 +41,10 @@ pub fn check(sema: &Semantics<'_, RootDatabase>, cast: ast::CastExpr) -> Result<
     let operand = cast.expr().ok_or(Reason::NoNode)?;
     let mut inner = operand.clone();
     loop {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "only parentheses and casts extend the written operand chain"
+        )]
         match inner {
             ast::Expr::ParenExpr(group) => inner = group.expr().ok_or(Reason::NoNode)?,
             ast::Expr::CastExpr(cast) => {
