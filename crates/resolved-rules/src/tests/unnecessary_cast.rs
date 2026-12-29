@@ -1,6 +1,6 @@
 use crate::cast_lossless::Cast;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
-use whippy_evidence::{Answer, Fact, Facts, Provenance, Type};
+use whippy_evidence::{Answer, Constant, Fact, Facts, Provenance, Type};
 
 fn reports(text: &str, source: Type, target: Type) -> Option<bool> {
     let tree = SourceFile::parse(text, Edition::Edition2024).tree();
@@ -159,4 +159,119 @@ fn accepts_only_proven_builtin_primitive_local_call_origins() {
     let input = "fn make() -> u16 { 1 } fn f() { let value = make(); value as u16; }";
     assert_eq!(local_call(input, true), Some(true));
     assert_eq!(local_call(input, false), Some(false));
+}
+
+fn integer_to_float(input: &str, value: i128, source_type: &str, target: &str) -> Option<bool> {
+    let tree = SourceFile::parse(input, Edition::Edition2024).tree();
+    let cast = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| Cast::lower(&node))?;
+    let [source, output] = cast.asks();
+    let literal = cast.integer_to_float_literal_question()?;
+    let facts: Facts = [
+        Fact {
+            ask: source,
+            answer: Answer::Type(Type::Integer(source_type.to_owned())),
+            provenance: Provenance::Source,
+        },
+        Fact {
+            ask: output,
+            answer: Answer::Type(Type::Float(target.to_owned())),
+            provenance: Provenance::Source,
+        },
+        Fact {
+            ask: literal,
+            answer: Answer::Constant(Constant::Integer(value)),
+            provenance: Provenance::Source,
+        },
+    ]
+    .into_iter()
+    .collect();
+    Some(super::check(&cast, &facts).is_some())
+}
+
+#[test]
+fn reports_only_nonzero_decimal_integer_literals_within_float_mantissas() {
+    assert_eq!(
+        integer_to_float("fn f() { let _ = 100 as f32; }", 100, "i32", "f32"),
+        Some(true)
+    );
+    assert_eq!(
+        integer_to_float("fn f() { let _ = -100 as f64; }", -100, "i32", "f64"),
+        Some(true)
+    );
+    assert_eq!(
+        integer_to_float(
+            "fn f() { let _ = 16_777_217 as f32; }",
+            16_777_217,
+            "i32",
+            "f32"
+        ),
+        Some(false)
+    );
+    assert_eq!(
+        integer_to_float(
+            "fn f() { let _ = 4_503_599_627_370_497_i64 as f64; }",
+            4_503_599_627_370_497,
+            "i64",
+            "f64"
+        ),
+        Some(false)
+    );
+    assert_eq!(
+        integer_to_float("fn f() { let _ = 0 as f32; }", 0, "i32", "f32"),
+        Some(false)
+    );
+    assert_eq!(
+        integer_to_float("fn f() { let _ = 0x10 as f32; }", 16, "i32", "f32"),
+        None
+    );
+    assert_eq!(
+        integer_to_float("type F = f32; fn f() { let _ = 100 as F; }", 100, "i32", "f32"),
+        None
+    );
+    assert_eq!(
+        integer_to_float(
+            "fn value() -> i32 { 100 } fn f() { let _ = value() as f32; }",
+            100,
+            "i32",
+            "f32"
+        ),
+        None
+    );
+}
+
+#[test]
+fn matches_the_f32_mantissa_bit_boundary() {
+    assert_eq!(
+        integer_to_float("fn f() { let _ = 8_388_607 as f32; }", 8_388_607, "i32", "f32"),
+        Some(true)
+    );
+    assert_eq!(
+        integer_to_float("fn f() { let _ = 8_388_608 as f32; }", 8_388_608, "i32", "f32"),
+        Some(false)
+    );
+}
+
+#[test]
+fn matches_the_f64_mantissa_bit_boundary() {
+    assert_eq!(
+        integer_to_float(
+            "fn f() { let _ = 4_503_599_627_370_495_i64 as f64; }",
+            4_503_599_627_370_495,
+            "i64",
+            "f64"
+        ),
+        Some(true)
+    );
+    assert_eq!(
+        integer_to_float(
+            "fn f() { let _ = 4_503_599_627_370_496_i64 as f64; }",
+            4_503_599_627_370_496,
+            "i64",
+            "f64"
+        ),
+        Some(false)
+    );
 }

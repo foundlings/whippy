@@ -230,6 +230,11 @@ impl<'a> Active<'a> {
                         .then(|| cast.unnecessary_cast_source_question())
                         .flatten(),
                 )
+                .chain(
+                    same_type
+                        .then(|| cast.integer_to_float_literal_question())
+                        .flatten(),
+                )
                 .chain(truncation.then(|| {
                     cast_possible_truncation::operand_question(cast, self.profile.casts())
                 }))
