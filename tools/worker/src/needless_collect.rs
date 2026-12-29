@@ -1,7 +1,7 @@
 //! Semantic guards for immediate `collect()` consumers.
 use ra_ap_hir::{CaptureKind, ModuleDef, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, NeedlessCollect, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
