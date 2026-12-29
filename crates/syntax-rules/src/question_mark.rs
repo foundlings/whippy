@@ -1,6 +1,9 @@
 //! Recognize direct Option and Result control flow that can use `?`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, StandardVariant, Type, Want};
 
@@ -60,6 +63,9 @@ impl Site {
                 input_type: Some(crate::pattern_sites::ask(&initializer, Want::Type)),
             });
         }
+        if let Some(matching) = ast::MatchExpr::cast(node.clone()) {
+            return Self::option_match(&matching);
+        }
         let branch = ast::IfExpr::cast(node.clone())?;
         let condition = support::plain_expr(branch.condition()?)?;
         if let ast::Expr::LetExpr(condition) = condition {
@@ -80,6 +86,62 @@ impl Site {
         Some(Self {
             range: branch.syntax().text_range(),
             checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
+            input_type: None,
+        })
+    }
+
+    fn option_match(matching: &ast::MatchExpr) -> Option<Self> {
+        if matching
+            .syntax()
+            .descendants()
+            .any(|node| crate::conditional(&node))
+            || ast::MacroExpr::can_cast(matching.expr()?.syntax().kind())
+        {
+            return None;
+        }
+        let (first, second) = support::two_arms(matching)?;
+        let first_pattern = crate::pattern_sites::unparenthesized(first.pat()?)?;
+        let (success, failure) = if support::is_variant_name(&first_pattern, "None") {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        let some_pattern = crate::pattern_sites::unparenthesized(success.pat()?)?;
+        let ast::Pat::TupleStructPat(tuple) = &some_pattern else {
+            return None;
+        };
+        let field =
+            crate::pattern_sites::unparenthesized(crate::pattern_sites::tuple_field(tuple)?)?;
+        let ast::Pat::IdentPat(binding) = &field else {
+            return None;
+        };
+        let ast::Expr::PathExpr(value) = crate::pattern_sites::plain_block_value(success.expr()?)?
+        else {
+            return None;
+        };
+        if binding.pat().is_some()
+            || value.path()?.as_single_name_ref()?.text() != binding.name()?.text()
+        {
+            return None;
+        }
+        let failure_pattern = crate::pattern_sites::unparenthesized(failure.pat()?)?;
+        if !support::is_variant_name(&failure_pattern, "None") {
+            return None;
+        }
+        let failure_value = crate::tail_position::unparenthesized(failure.expr()?)?;
+        let returned = if let ast::Expr::BlockExpr(block) = failure_value {
+            direct_return(block)?
+        } else {
+            return_value(failure_value)?
+        };
+        Some(Self {
+            range: support::match_range(matching)?,
+            checks: vec![
+                support::variant(&some_pattern, StandardVariant::OptionSome),
+                crate::pattern_sites::ask(&field, Want::IrrefutableBindingPattern),
+                support::variant(&failure_pattern, StandardVariant::OptionNone),
+                support::unit_variant_ask(&returned, "None")?,
+            ],
             input_type: None,
         })
     }

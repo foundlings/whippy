@@ -31,6 +31,7 @@ impl Sites {
             self.question_marks.extend(question_mark::Site::lower(node));
         }
         if ast::MatchExpr::can_cast(node.kind()) {
+            self.question_marks.extend(question_mark::Site::lower(node));
             self.maps.extend(manual_map::Site::lower(node));
             self.unwrap_or.extend(manual_unwrap_or::Site::lower(node));
             self.unwrap_or_default
