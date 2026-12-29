@@ -1,6 +1,6 @@
 //! Resolve standard collection peek and pop methods for manual pop-if patterns.
 use crate::{answer::node, definition, iterator_maps::local_of, macro_operand::builtin_macro};
-use ra_ap_hir::{Local, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, Local, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Definition, ManualPopIf, Origin, Owner, Reason, Span};
@@ -56,6 +56,28 @@ fn option_method(
     standard_method(sema, call, "option::Option", name)
 }
 
+fn vec_last(
+    sema: &Semantics<'_, RootDatabase>,
+    call: &ast::MethodCallExpr,
+    receiver: &ast::Expr,
+) -> Result<bool, Reason> {
+    let ty = sema
+        .type_of_expr(receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if !crate::collection_use::standard(sema, &ty.strip_references(), &["vec::Vec"]) {
+        return Ok(false);
+    }
+    let method = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    Ok(method.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        && method.name(sema.db).as_str() == "last"
+        && method.as_assoc_item(sema.db).is_some_and(|item| {
+            matches!(item.container(sema.db), AssocItemContainer::Impl(implementation)
+                if implementation.trait_(sema.db).is_none()
+                    && implementation.self_ty(sema.db).is_slice())
+        }))
+}
+
 fn peek<'db>(
     sema: &Semantics<'db, RootDatabase>,
     expression: ast::Expr,
@@ -83,10 +105,14 @@ fn peek<'db>(
         ),
         _ => return Ok(None),
     };
-    if !no_arguments(&call) || !standard_method(sema, &call, owner, method)? {
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let standard = match kind {
+        ManualPopIf::Vec => vec_last(sema, &call, &receiver)?,
+        _ => standard_method(sema, &call, owner, method)?,
+    };
+    if !no_arguments(&call) || !standard {
         return Ok(None);
     }
-    let receiver = call.receiver().ok_or(Reason::NoNode)?;
     let Some(local) = local_of(sema, &receiver)? else {
         return Ok(None);
     };
@@ -241,12 +267,12 @@ fn condition<'db>(
 fn pop_matches(
     sema: &Semantics<'_, RootDatabase>,
     call: &ast::MethodCallExpr,
-    expected: ManualPopIf,
+    peek: &Peek<'_>,
 ) -> Result<bool, Reason> {
     let Some(name) = call.name_ref() else {
         return Ok(false);
     };
-    let (owner, expected_pop) = match expected {
+    let (owner, expected_pop) = match peek.kind {
         ManualPopIf::Vec => ("vec::Vec", "pop"),
         ManualPopIf::VecDequeBack => ("collections::vec_deque::VecDeque", "pop_back"),
         ManualPopIf::VecDequeFront => ("collections::vec_deque::VecDeque", "pop_front"),
@@ -270,7 +296,8 @@ fn pop_matches(
         .name_ref()
         .is_some_and(|pop_name| pop_name.text() == expected_pop)
         && no_arguments(&pop)
-        && standard_method(sema, &pop, owner, expected_pop)?)
+        && standard_method(sema, &pop, owner, expected_pop)?
+        && same_receiver(sema, peek, &pop)?)
 }
 
 fn same_receiver(
@@ -304,7 +331,7 @@ fn matching_pop(
             outside_closure(call.syntax(), root) && sema.original_range_opt(call.syntax()).is_some()
         })
     {
-        if pop_matches(sema, &call, peek.kind)? && same_receiver(sema, peek, &call)? {
+        if pop_matches(sema, &call, peek)? {
             return Ok(true);
         }
     }
