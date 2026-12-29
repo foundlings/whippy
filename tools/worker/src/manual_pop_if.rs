@@ -108,7 +108,9 @@ fn peek<'db>(
     let receiver = call.receiver().ok_or(Reason::NoNode)?;
     let standard = match kind {
         ManualPopIf::Vec => vec_last(sema, &call, &receiver)?,
-        _ => standard_method(sema, &call, owner, method)?,
+        ManualPopIf::VecDequeBack | ManualPopIf::VecDequeFront | ManualPopIf::BinaryHeap => {
+            standard_method(sema, &call, owner, method)?
+        },
     };
     if !no_arguments(&call) || !standard {
         return Ok(None);
@@ -351,7 +353,7 @@ fn matching_pop(
         let expansion = sema
             .expand_macro_call(&macro_call)
             .ok_or(Reason::Unresolved)?;
-        if matching_pop(sema, &expansion.value, peek, depth + 1)? {
+        if matching_pop(sema, &expansion.value, peek, depth.saturating_add(1))? {
             return Ok(true);
         }
     }

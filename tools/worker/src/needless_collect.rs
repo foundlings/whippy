@@ -155,7 +155,7 @@ pub fn of(
                 .original
                 .is_usize()
         },
-        _ => {
+        NeedlessCollect::Length | NeedlessCollect::Empty | NeedlessCollect::Contains => {
             let Some(call) = ast::MethodCallExpr::cast(parent) else {
                 return Ok(Answer::Holds(false));
             };

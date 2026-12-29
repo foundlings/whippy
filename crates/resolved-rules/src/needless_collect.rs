@@ -39,10 +39,9 @@ impl Site {
                 _ => return None,
             };
             (kind, consumer.syntax().text_range().end())
-        } else if let Some(index) = ast::IndexExpr::cast(parent) {
-            (NeedlessCollect::Index, index.syntax().text_range().end())
         } else {
-            return None;
+            let index = ast::IndexExpr::cast(parent)?;
+            (NeedlessCollect::Index, index.syntax().text_range().end())
         };
         Some(Self {
             range: TextRange::new(call.name_ref()?.syntax().text_range().start(), end),

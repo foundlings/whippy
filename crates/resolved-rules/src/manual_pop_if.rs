@@ -20,18 +20,18 @@ fn candidate_condition(mut condition: ast::Expr) -> Option<()> {
     while let ast::Expr::ParenExpr(group) = condition {
         condition = group.expr()?;
     }
-    let matches = match condition {
-        ast::Expr::LetExpr(_) => true,
-        ast::Expr::BinExpr(binary) => {
-            binary.op_kind() == Some(ast::BinaryOp::LogicOp(ast::LogicOp::And))
-                && matches!(binary.lhs(), Some(ast::Expr::LetExpr(_)))
-        },
-        ast::Expr::MethodCallExpr(call) => call
-            .name_ref()
-            .is_some_and(|name| matches!(name.text(), "is_some_and" | "unwrap_or")),
-        _ => false,
+    if ast::LetExpr::can_cast(condition.syntax().kind()) {
+        return Some(());
+    }
+    if let ast::Expr::BinExpr(binary) = condition {
+        return (binary.op_kind() == Some(ast::BinaryOp::LogicOp(ast::LogicOp::And))
+            && matches!(binary.lhs(), Some(ast::Expr::LetExpr(_))))
+        .then_some(());
+    }
+    let ast::Expr::MethodCallExpr(call) = condition else {
+        return None;
     };
-    matches.then_some(())
+    matches!(call.name_ref()?.text(), "is_some_and" | "unwrap_or").then_some(())
 }
 
 impl Site {

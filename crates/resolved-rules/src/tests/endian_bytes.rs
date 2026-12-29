@@ -6,7 +6,7 @@ fn reference(source: &str, text: &str) -> Option<Reference> {
     let file = SourceFile::parse(source, Edition::CURRENT).tree();
     file.syntax()
         .descendants()
-        .find(|node| node.text().to_string() == text)
+        .find(|node| node.text() == text)
         .and_then(|node| Reference::lower(&node))
 }
 
@@ -21,7 +21,8 @@ fn facts(reference: &Reference, path: Option<&str>) -> Facts {
 }
 
 #[test]
-fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), &'static str> {
+fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), Box<dyn std::error::Error>>
+{
     let source = "fn f(value: u32) { let _ = value.to_be_bytes(); let _ = u32::from_be_bytes([0; 4]); let _ = u32::to_be_bytes; }";
     for (text, path) in [
         ("value.to_be_bytes()", "u32::to_be_bytes"),
@@ -40,8 +41,8 @@ fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), &'stat
         let name_start = expression_start
             .checked_add(text.rfind(name).ok_or("missing source name")?)
             .ok_or("source offset overflow")?;
-        let start = u32::try_from(name_start).map_err(|_| "source offset overflow")?;
-        let length = u32::try_from(name.len()).map_err(|_| "name length overflow")?;
+        let start = u32::try_from(name_start)?;
+        let length = u32::try_from(name.len())?;
         assert_eq!(
             candidate.range,
             TextRange::new(
