@@ -61,6 +61,9 @@ fn marked_function(sema: &Semantics<'_, RootDatabase>, function: ra_ap_hir::Func
 }
 
 fn marked_type(sema: &Semantics<'_, RootDatabase>, ty: &ra_ap_hir::Type<'_>) -> bool {
+    if ty.as_coroutine().is_some() {
+        return true;
+    }
     let Some(adt) = ty.as_adt() else {
         return false;
     };
