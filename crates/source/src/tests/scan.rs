@@ -73,7 +73,7 @@ fn ergonomic_async_closure_preserves_written_tokens_and_offsets() -> TestResult 
             closure
                 .syntax()
                 .children_with_tokens()
-                .filter_map(|element| element.into_token())
+                .filter_map(ra_ap_syntax::NodeOrToken::into_token)
                 .find(|token| token.kind() == SyntaxKind::USE_KW)
                 .map(|token| {
                     (
