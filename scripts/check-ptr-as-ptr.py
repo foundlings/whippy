@@ -77,7 +77,13 @@ def main():
             original = check(root, SOURCE, {LINT}, expected(SOURCE), messages=True, clippy=clippy)
             edited = check(root, changed, {LINT}, expected(changed), messages=True, clippy=clippy)
             edits(root, (SOURCE, original), (changed, edited), clippy=clippy)
-            unresolved = SOURCE + "fn unresolved() { let _ = missing() as *const u32; }\n"
+            unresolved = SOURCE + """fn unresolved() {
+    let _ = missing() as *const u32;
+    let _ = missing_value as *const u32;
+    let _ = 42usize.no_such_method() as *const u32;
+    let _ = std::ptr::null::<Missing>() as *const u32;
+}
+"""
             check(root, unresolved, {LINT}, expected(SOURCE), messages=True, clippy=clippy)
         below = SOURCE.replace(" // warning", "")
         for target in (directory, root):
