@@ -74,8 +74,15 @@ pub fn answer(
     ask: Ask,
 ) -> Fact {
     let skipped = matches!(ask.want, Want::Definition | Want::Expansion)
-        && node::<ast::MacroCall>(source, ask.span)
-            .is_some_and(|call| crate::expansion::irrelevant(context, &call));
+        && node::<ast::MacroCall>(source, ask.span).is_some_and(|call| {
+            let needs_thread_local_identity = ask.want == Want::Definition
+                && call
+                    .path()
+                    .and_then(|path| path.segment())
+                    .and_then(|segment| segment.name_ref())
+                    .is_some_and(|name| name.text() == "thread_local");
+            !needs_thread_local_identity && crate::expansion::irrelevant(context, &call)
+        });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
         Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),
         Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
