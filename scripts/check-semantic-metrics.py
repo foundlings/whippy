@@ -44,10 +44,13 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     for store, state in [(cache, "hit"), ("", "disabled"), ("", None)]:
         same_report(cold, scan(root, store, state), state)
     blocked = root.parent / "unwritable"
-    for name in ("normal.answers", "test.answers"):
+    names = [entry.name for entry in cache.glob("*.answers")]
+    if not names:
+        raise ValueError("no answer shards")
+    for name in names:
         (blocked / name).mkdir(parents=True)
     same_report(cold, scan(root, blocked, "read_error"), "read_error")
-    if not all((blocked / name).is_dir() for name in ("normal.answers", "test.answers")):
+    if not all((blocked / name).is_dir() for name in names):
         raise ValueError("failed write replaced a cache destination")
     if (root / "target").exists():
         raise ValueError("unexpected build artifacts")

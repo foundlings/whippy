@@ -51,7 +51,7 @@ pub fn get() -> Custom { Custom }
 run("edited provider", False, [])
 run("reused edit", True, [])
 entries = list(store.glob("*.answers"))
-if not 1 <= len(entries) <= 2 or any(p.stat().st_size > 16 * 1024**2 for p in entries):
+if not 1 <= len(entries) <= 64 or any(p.stat().st_size > 16 * 1024**2 for p in entries):
     raise ValueError(entries)
 for path in entries:
     path.write_bytes(b"truncated")
