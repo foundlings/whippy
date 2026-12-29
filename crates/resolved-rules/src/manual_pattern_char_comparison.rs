@@ -1,6 +1,6 @@
 use crate::string_sites::{fact, range, Site};
 use ra_ap_syntax::{
-    AstNode,
+    AstNode, AstToken, SyntaxKind,
     ast::{self, HasArgList},
 };
 use whippy_evidence::StringFact;
@@ -30,15 +30,8 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         .syntax()
         .text()
         .to_string();
-    let text = body.syntax().text().to_string().replace(' ', "");
-    if let Some(patterns) = text
-        .strip_prefix(&format!("matches!({parameter},"))
-        .and_then(|patterns| patterns.strip_suffix(')'))
-    {
-        if patterns
-            .split('|')
-            .all(|literal| literal.starts_with('\'') && literal.ends_with('\''))
-        {
+    if let ast::Expr::MacroExpr(invocation) = &body {
+        if matches_literal_alternatives(invocation, &parameter)? {
             return Some(Site::new(
                 &LINT,
                 range(&pattern),
@@ -51,6 +44,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         }
         return None;
     }
+    let text = body.syntax().text().to_string().replace(' ', "");
     let left = format!("{parameter}==");
     let right = format!("=={parameter}");
     if !text.split("||").all(|part| {
@@ -71,6 +65,47 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             fact(&receiver, StringFact::StringLike),
         ],
     ))
+}
+
+fn matches_literal_alternatives(invocation: &ast::MacroExpr, parameter: &str) -> Option<bool> {
+    let call = invocation.macro_call()?;
+    if call.path()?.as_single_name_ref()?.text() != "matches" {
+        return None;
+    }
+    let tree = call.token_tree()?;
+    let mut parts = tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|element| !element.kind().is_trivia());
+    let opening = parts.next()?.kind();
+    let closing = match opening {
+        SyntaxKind::L_PAREN => SyntaxKind::R_PAREN,
+        SyntaxKind::L_BRACK => SyntaxKind::R_BRACK,
+        SyntaxKind::L_CURLY => SyntaxKind::R_CURLY,
+        _ => return None,
+    };
+    if parts.next()?.into_token()?.text() != parameter || parts.next()?.kind() != SyntaxKind::COMMA
+    {
+        return Some(false);
+    }
+    let mut next = parts.next()?;
+    if next.kind() == SyntaxKind::PIPE {
+        next = parts.next()?;
+    }
+    loop {
+        let literal = ast::Char::cast(next.into_token()?)?;
+        if literal.value().is_err() {
+            return Some(false);
+        }
+        match parts.next()?.kind() {
+            kind if kind == closing => return Some(parts.next().is_none()),
+            SyntaxKind::COMMA => {
+                return Some(parts.next()?.kind() == closing && parts.next().is_none());
+            },
+            SyntaxKind::PIPE => next = parts.next()?,
+            _ => return Some(false),
+        }
+    }
 }
 
 #[cfg(test)]
