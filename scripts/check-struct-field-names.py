@@ -54,6 +54,21 @@ def run(nagz):
             require("Whippy nagz profile", recorded,
                     Counter({site: count for site, count in actual.items() if site.lint == LINT}))
         check(root, source, {LINT}, clippy, messages=True, clippy=True)
+        field_policy = """#![allow(dead_code)]
+#![warn(clippy::struct_field_names)]
+struct Scoped {
+    #[allow(clippy::struct_field_names)]
+    scoped_quiet: u32,
+    #[deny(clippy::struct_field_names)]
+    loud_scoped: u32,
+    ordinary: u32,
+}
+fn main() {}
+"""
+        policy = driver(directory, field_policy, {LINT})
+        require("per-field policy and field anchor",
+                Counter({Finding(LINT, "main.rs", 7, 5, "error"): 1}), locations(policy))
+        check(root, field_policy, {LINT}, policy, messages=True, clippy=True)
     print("Struct field names match the pinned primary locations and quiet controls.")
 
 
