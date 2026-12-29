@@ -40,7 +40,11 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let expression = empty_blocks(closure.body()?)?;
-    if !parameters.iter().all(|parameter| parameter_is_unused(parameter, &expression)) {
+    if !matches!(expression, ast::Expr::Literal(_))
+        && !parameters
+            .iter()
+            .all(|parameter| parameter_is_unused(parameter, &expression))
+    {
         return None;
     }
     let mut required = vec![Proof::named_method(call, container, lazy)];
@@ -76,9 +80,7 @@ fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
     };
     match pattern {
         ast::Pat::WildcardPat(_) => true,
-        ast::Pat::IdentPat(binding)
-            if binding.ref_token().is_none() && binding.pat().is_none() =>
-        {
+        ast::Pat::IdentPat(binding) if binding.ref_token().is_none() && binding.pat().is_none() => {
             let Some(name) = binding.name() else {
                 return false;
             };
