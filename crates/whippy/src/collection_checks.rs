@@ -293,8 +293,4 @@ impl Site {
             Self::SameItemPush(site) => site.check(facts),
         }
     }
-
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        self.check_with_msrv(facts, None)
-    }
 }

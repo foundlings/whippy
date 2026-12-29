@@ -411,16 +411,14 @@ pub(crate) fn of(
                 return Ok(Answer::ManualPopIf(None));
             };
             let mut statements = list.statements();
-            let Some(statement) = statements.next() else {
-                return Ok(Answer::ManualPopIf(None));
+            let expression = match (statements.next(), list.tail_expr()) {
+                (None, tail) => tail,
+                (Some(ast::Stmt::ExprStmt(statement)), None) if statements.next().is_none() => {
+                    statement.expr()
+                },
+                _ => None,
             };
-            if statements.next().is_some() || list.tail_expr().is_some() {
-                return Ok(Answer::ManualPopIf(None));
-            }
-            let ast::Stmt::ExprStmt(statement) = statement else {
-                return Ok(Answer::ManualPopIf(None));
-            };
-            let Some(ast::Expr::IfExpr(inner)) = statement.expr() else {
+            let Some(ast::Expr::IfExpr(inner)) = expression else {
                 return Ok(Answer::ManualPopIf(None));
             };
             if inner.else_branch().is_some()
