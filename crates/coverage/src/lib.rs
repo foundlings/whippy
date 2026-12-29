@@ -1291,7 +1291,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_kv_map",
         status: Status::Partial {
-            gap: "Standard HashMap and BTreeMap iter().map() calls with a two-field tuple parameter and one wildcard field. Key-only projections, closure rewrites and non-direct adapters are unchecked",
+            gap: "Written HashMap and BTreeMap iter and into_iter calls followed by Iterator map, flat_map or filter_map with a supported tuple parameter. Named callbacks, generated calls and rewrites are unchecked",
         },
     },
     Lint {
