@@ -105,7 +105,7 @@ def run(binary, whippy, reference_only):
             after = clean(whippy, root, profile, changed, after_expected, env)
             compare_served(whippy, root, directory / f"cache-{profile}", root / "src/lib.rs",
                            [(SOURCE, before), (changed, after), (SOURCE, before)],
-                           clippy=profile == "clippy", nagz=profile == "nagz")
+                           profile=profile)
     print("Pinned dereferenced assignment controls match in both profiles.")
 
 
