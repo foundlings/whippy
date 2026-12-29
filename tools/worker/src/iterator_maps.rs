@@ -285,15 +285,10 @@ fn boolean_then(sema: &Sema<'_>, callback: ast::Expr) -> Result<bool, Reason> {
         return Ok(false);
     };
     let method = sema.resolve_method_call(&then).ok_or(Reason::Unresolved)?;
-    Ok(method.name(sema.db).as_str() == "then"
-        && method.module(sema.db).krate(sema.db).is_builtin(sema.db)
-        && sema
-            .type_of_expr(&then.receiver().ok_or(Reason::NoNode)?)
-            .ok_or(Reason::UnknownType)?
-            .adjusted()
-            .strip_references()
-            .is_bool()
-        && matches!(argument(&then)?, ast::Expr::ClosureExpr(_)))
+    Ok(
+        crate::standard_item::builtin_bool_then(sema, &then, method)?
+            && matches!(argument(&then)?, ast::Expr::ClosureExpr(_)),
+    )
 }
 
 pub(crate) fn receiver_call(

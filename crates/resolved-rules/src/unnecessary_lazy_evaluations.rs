@@ -12,6 +12,9 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let name = call.name_ref()?;
     let method = name.text();
+    if method == "then" {
+        return lower_bool_then(call);
+    }
     let (container, lazy) = match method {
         "unwrap_or_else" => {
             // A preceding map owns this fallback in the method dispatch.
@@ -83,6 +86,50 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         "unnecessary lazy evaluation",
         required,
     ))
+}
+
+fn lower_bool_then(call: &ast::MethodCallExpr) -> Option<Site> {
+    let ast::Expr::ClosureExpr(closure) = crate::extraction::ungroup(one(call)?)? else {
+        return None;
+    };
+    if closure.async_token().is_some()
+        || closure.gen_token().is_some()
+        || closure.param_list()?.params().next().is_some()
+    {
+        return None;
+    }
+    let body = crate::extraction::ungroup(closure.body()?)?;
+    let mut required = vec![Proof::item(call, StandardItem::BoolThen)];
+    if !matches!(&body, ast::Expr::BlockExpr(block) if block.modifier().is_none()
+        && block.label().is_none() && block.stmt_list().is_some_and(|list|
+            list.statements().next().is_none() && list.tail_expr().is_none()))
+    {
+        let value = empty_blocks(body)?;
+        if matches!(value, ast::Expr::PathExpr(_)) {
+            required.push(Proof::numeric_value(&value));
+        } else if !matches!(value, ast::Expr::Literal(_)) && !empty_shared_array(value) {
+            return None;
+        }
+    }
+    Some(Site::new(
+        call.syntax(),
+        &LINT,
+        "unnecessary closure used with `bool::then`",
+        required,
+    ))
+}
+
+fn empty_shared_array(value: ast::Expr) -> bool {
+    let ast::Expr::RefExpr(reference) = value else {
+        return false;
+    };
+    let Some(ast::Expr::ArrayExpr(array)) = reference.expr() else {
+        return false;
+    };
+    let ast::ArrayExprKind::ElementList(mut elements) = array.kind() else {
+        return false;
+    };
+    reference.mut_token().is_none() && reference.raw_token().is_none() && elements.next().is_none()
 }
 
 fn simple_value(expression: &ast::Expr) -> bool {

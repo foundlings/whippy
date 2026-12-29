@@ -186,6 +186,7 @@ nice -n 15 python3 scripts/check-question-mark-result.py
 nice -n 15 python3 scripts/check-question-mark-is-none.py
 nice -n 15 python3 scripts/check-question-mark-option-match.py
 nice -n 15 python3 scripts/check-question-mark-result-match.py
+nice -n 15 python3 scripts/check-lazy-bool-then.py
 nice -n 15 python3 scripts/check-visibility.py
 nice -n 15 python3 scripts/check-cfg-names.py
 nice -n 15 python3 scripts/check-cfg-features.py
