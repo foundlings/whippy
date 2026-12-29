@@ -122,6 +122,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NeedlessCollect(_)
                         | Want::DefaultTraitAccess
                         | Want::DefaultEquivalentConstructor
+                        | Want::DefaultEquivalentBorrow
                         | Want::EmptyVector
                         | Want::ExhaustiveType
                         | Want::ExplicitAutoDeref
