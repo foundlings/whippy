@@ -293,6 +293,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::big_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::host_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::little_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
         name: "clippy::bind_instead_of_map",
         status: Status::Partial {
             gap: "Standard Option and Result bindings with direct constructors and simple closure branches that all construct the same variant. Explicit returns, propagation, macro expansion and fixes are unchecked",
@@ -1291,7 +1309,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_kv_map",
         status: Status::Partial {
-            gap: "Standard HashMap and BTreeMap iter().map() calls with a two-field tuple parameter and one wildcard field. Key-only projections, closure rewrites and non-direct adapters are unchecked",
+            gap: "Written HashMap and BTreeMap iter and into_iter calls followed by Iterator map, flat_map or filter_map with a supported tuple parameter. Named callbacks, generated calls and rewrites are unchecked",
         },
     },
     Lint {
@@ -1681,7 +1699,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_pop_if",
         status: Status::Partial {
-            gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
+            gap: "Written is_some_and, nested if let, let-chain, and map with false fallback on resolved Vec, VecDeque endpoints or feature-enabled BinaryHeap. Generated diagnostics, unresolved receivers, companion spans and fixes are unchecked",
         },
     },
     Lint {
@@ -2144,6 +2162,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_character_iteration",
         status: Status::Partial {
             gap: "Direct standard chars().all and chars().any checks of ASCII with simple closure bodies. Binding chains, arbitrary predicates, extra effects, other iterator adapters and generated closures remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_collect",
+        status: Status::Partial {
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Binding rewrites, generic arguments, custom collections, expansions and fixes are unchecked",
         },
     },
     Lint {

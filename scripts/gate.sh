@@ -102,7 +102,9 @@ nice -n 15 python3 scripts/check-operation-guards.py
 nice -n 15 python3 scripts/check-control_paths.py
 nice -n 15 python3 scripts/check-format-impls.py
 nice -n 15 python3 scripts/check-iter_loops.py
+nice -n 15 python3 scripts/check_manual_pop_if.py
 nice -n 15 python3 scripts/check-iter_streams.py
+nice -n 15 python3 scripts/check-iter-kv-map.py
 nice -n 15 python3 scripts/check-search-position.py
 nice -n 15 python3 scripts/check-search-find-none.py
 nice -n 15 python3 scripts/check-search-string.py
@@ -138,6 +140,7 @@ nice -n 15 python3 scripts/check-file_options.py
 nice -n 15 python3 scripts/check-format_calls.py
 nice -n 15 python3 scripts/check-debug-output.py
 nice -n 15 python3 scripts/check-iterator_maps.py
+nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
 nice -n 15 python3 scripts/check-primitive-sort.py
@@ -248,6 +251,7 @@ nice -n 15 python3 scripts/check-profile-forwarding.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py
+nice -n 15 python3 scripts/check-endian-bytes.py
 nice -n 15 python3 scripts/check-resolved.py
 nice -n 15 python3 scripts/check-iterator-arguments.py
 nice -n 15 python3 scripts/check-borrow-receivers.py

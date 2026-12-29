@@ -1215,6 +1215,10 @@ impl<'a> Active<'a> {
             file.matching
                 .questions(|range, lint| every || self.enabled(range, lint)),
         );
+        questions.extend(file.references.iter().filter_map(|reference| {
+            let lint = whippy_resolved_rules::endian_bytes::lint(reference.kind, &reference.name)?;
+            (every || self.enabled(reference.range, lint)).then(|| reference.ask())
+        }));
         questions
     }
 
@@ -1330,6 +1334,20 @@ impl<'a> Active<'a> {
                         .enforced_import_renames
                         .iter()
                         .map(|rename| rename.path.clone()),
+                )
+                .chain(
+                    file.references
+                        .iter()
+                        .any(|reference| {
+                            whippy_resolved_rules::endian_bytes::lint(
+                                reference.kind,
+                                &reference.name,
+                            )
+                            .is_some_and(|lint| self.enabled(reference.range, lint))
+                        })
+                        .then(whippy_resolved_rules::endian_bytes::method_paths)
+                        .into_iter()
+                        .flatten(),
                 )
                 .collect(),
         }

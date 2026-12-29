@@ -51,6 +51,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         Want::Type
                         | Want::Receiver
                         | Want::Definition
+                        | Want::ManualPopIf
                         | Want::Expansion
                         | Want::Listed
                         | Want::MustUse
@@ -115,6 +116,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::BorrowDerefRef
                         | Want::ClonedRefToSliceRefs
                         | Want::CollectionUse(_)
+                        | Want::NeedlessCollect(_)
                         | Want::DefaultTraitAccess
                         | Want::EmptyVector
                         | Want::ExhaustiveType
