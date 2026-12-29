@@ -1945,7 +1945,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::mem_replace_with_default",
         status: Status::Partial {
-            gap: "Direct standard mem::replace calls with recognized standard default values. Other default-equivalent expressions and macro expansion are unchecked",
+            gap: "Direct standard mem::replace calls with standard Default methods or zero-argument inherent constructors proven by the sole expression of a written Default body. Other default-equivalent expressions, macro expansion and fixes are unchecked",
         },
     },
     Lint {

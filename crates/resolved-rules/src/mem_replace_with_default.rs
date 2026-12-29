@@ -38,28 +38,21 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     let ast::Expr::CallExpr(default) = src else {
         return None;
     };
-    let default_fn = default.expr()?;
-    let name = default_fn
-        .syntax()
-        .descendants()
-        .filter_map(ast::NameRef::cast)
-        .last()?;
-    if name.text() != "default" {
+    if default.arg_list()?.args().next().is_some()
+        || !matches!(default.expr()?, ast::Expr::PathExpr(_))
+    {
         return None;
     }
     let mut site = Site::new(
         &LINT,
         node.text_range(),
-        "replacing a value with its default value",
+        "replacing a value of type `T` with `T::default()`",
     );
     site.standard(
         call.expr()?.syntax().text_range(),
         StandardItem::MemoryReplace,
     );
-    site.standard(
-        default_fn.syntax().text_range(),
-        StandardItem::DefaultMethod,
-    );
+    site.default_equivalent(default.syntax().text_range());
     site.non_primitive(default.syntax().text_range());
     Some(site)
 }

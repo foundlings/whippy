@@ -295,6 +295,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
+                | Want::DefaultEquivalentConstructor
                 | Want::BorrowDerefRef
                 | Want::EagerDeref
                 | Want::ExplicitAutoDeref

@@ -52,6 +52,12 @@ impl Site {
         self.checks
             .push((crate::ask(range, Want::SizedBox), Expected::Holds));
     }
+    pub(crate) fn default_equivalent(&mut self, range: TextRange) {
+        self.checks.push((
+            crate::ask(range, Want::DefaultEquivalentConstructor),
+            Expected::Holds,
+        ));
+    }
     pub(crate) fn non_primitive(&mut self, range: TextRange) {
         self.checks
             .push((crate::ask(range, Want::Type), Expected::NonPrimitive));

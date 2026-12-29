@@ -73,6 +73,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
+                | Want::DefaultEquivalentConstructor
                 | Want::BorrowDerefRef
                 | Want::ExplicitAutoDeref
                 | Want::UnnecessaryToOwned

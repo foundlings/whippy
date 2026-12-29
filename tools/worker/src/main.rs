@@ -81,6 +81,7 @@ mod identity_match;
 mod fallback_borrow;
 mod needless_borrow;
 mod implicit_clone;
+mod default_equivalent_constructor;
 mod default_trait_access;
 mod borrow_deref_ref;
 mod explicit_auto_deref;
