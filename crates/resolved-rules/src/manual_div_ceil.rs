@@ -19,18 +19,28 @@ pub struct Site {
     pub range: TextRange,
     dividend: TextRange,
     divisor: TextRange,
+    adjustment: Adjustment,
     integer_roundings_feature: bool,
+}
+
+enum Adjustment {
+    Literal,
+    SameLocal(Ask),
 }
 
 impl Site {
     #[must_use]
     pub fn lower(binary: &ast::BinExpr) -> Option<Self> {
-        if binary.op_kind()? != BinaryOp::ArithOp(ArithOp::Div) {
+        if binary.op_kind()? != BinaryOp::ArithOp(ArithOp::Div)
+            || !crate::written_msrv::supports_at(binary.syntax(), (1, 73))
+        {
             return None;
         }
         let divisor = strip(binary.rhs()?)?;
-        let (denominator, denominator_suffix) = literal_integer(divisor.clone())?;
-        if denominator == 0 {
+        let literal = literal_integer(divisor.clone());
+        if literal.is_some_and(|(value, _)| value == 0)
+            || (literal.is_none() && !matches!(divisor, Expr::PathExpr(_)))
+        {
             return None;
         }
         let numerator = strip(binary.lhs()?)?;
@@ -42,44 +52,51 @@ impl Site {
             clippy::wildcard_enum_match_arm,
             reason = "Only adjustment by addition or subtraction is supported"
         )]
-        let base = match operation {
+        let (base, proof) = match operation {
             BinaryOp::ArithOp(ArithOp::Add) => {
                 let left = strip(adjustment.lhs()?)?;
                 let right = strip(adjustment.rhs()?)?;
-                if is_one_less(&right, denominator, denominator_suffix) {
-                    left
-                } else if is_one_less(&left, denominator, denominator_suffix) {
-                    right
+                if let Some(proof) = one_less(&right, &divisor, literal) {
+                    (left, proof)
                 } else {
-                    return None;
+                    let proof = one_less(&left, &divisor, literal)?;
+                    (right, proof)
                 }
             },
             BinaryOp::ArithOp(ArithOp::Sub) => {
                 let Expr::BinExpr(add) = strip(adjustment.lhs()?)? else {
                     return None;
                 };
-                if literal_integer(strip(adjustment.rhs()?)?)?.0 != 1 {
+                if !is_one(&strip(adjustment.rhs()?)?)
+                    || add.op_kind()? != BinaryOp::ArithOp(ArithOp::Add)
+                {
                     return None;
                 }
-                if add.op_kind()? != BinaryOp::ArithOp(ArithOp::Add) {
-                    return None;
-                }
-                let add_left = strip(add.lhs()?)?;
-                let add_right = strip(add.rhs()?)?;
-                if same_literal(&add_right, &divisor) {
-                    add_left
-                } else if same_literal(&add_left, &divisor) {
-                    add_right
+                let left = strip(add.lhs()?)?;
+                let right = strip(add.rhs()?)?;
+                if let Some(proof) = same_divisor(&right, &divisor, literal) {
+                    (left, proof)
+                } else if literal.is_some() {
+                    (right, same_divisor(&left, &divisor, literal)?)
                 } else {
                     return None;
                 }
             },
             _ => return None,
         };
+        if matches!(proof, Adjustment::SameLocal(_))
+            && base
+                .syntax()
+                .descendants()
+                .any(|node| ast::MacroExpr::can_cast(node.kind()))
+        {
+            return None;
+        }
         Some(Self {
             range: location(binary.syntax()),
             dividend: base.syntax().text_range(),
             divisor: divisor.syntax().text_range(),
+            adjustment: proof,
             integer_roundings_feature: crate::operator_site::crate_has_feature(
                 binary.syntax(),
                 "int_roundings",
@@ -89,14 +106,23 @@ impl Site {
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        [self.dividend, self.divisor]
-            .into_iter()
-            .map(|range| crate::ask(range, Want::Type))
-            .collect()
+        let mut asks = vec![
+            crate::ask(self.dividend, Want::Type),
+            crate::ask(self.divisor, Want::Type),
+        ];
+        if let Adjustment::SameLocal(ask) = self.adjustment {
+            asks.push(ask);
+        }
+        asks
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        if let Adjustment::SameLocal(ask) = self.adjustment
+            && !facts.holds(ask.span, ask.want)
+        {
+            return None;
+        }
         let dividend = facts.type_of(crate::ask(self.dividend, Want::Type).span)?;
         let divisor = facts.type_of(crate::ask(self.divisor, Want::Type).span)?;
         if dividend != divisor || !matches!(dividend, Type::Integer(_)) {
@@ -115,28 +141,50 @@ impl Site {
     }
 }
 
-fn same_literal(left: &Expr, right: &Expr) -> bool {
-    literal_integer(left.clone()) == literal_integer(right.clone())
+fn is_one(expr: &Expr) -> bool {
+    literal_integer(expr.clone()).is_some_and(|(value, _)| value == 1)
 }
-fn is_one_less(expr: &Expr, denominator: u128, suffix: bool) -> bool {
-    if literal_integer(expr.clone()).is_some_and(|(value, written_suffix)| {
-        value.checked_add(1) == Some(denominator) && written_suffix == suffix
-    }) {
-        return true;
+
+fn same_divisor(
+    adjusted: &Expr,
+    divisor: &Expr,
+    literal: Option<(u128, bool)>,
+) -> Option<Adjustment> {
+    if let Some(expected) = literal {
+        return (literal_integer(adjusted.clone()) == Some(expected))
+            .then_some(Adjustment::Literal);
+    }
+    let (Expr::PathExpr(adjusted), Expr::PathExpr(divisor)) = (adjusted, divisor) else {
+        return None;
+    };
+    if adjusted.path()?.as_single_name_ref()?.text() != divisor.path()?.as_single_name_ref()?.text()
+    {
+        return None;
+    }
+    let divisor = crate::ask(divisor.syntax().text_range(), Want::Type).span;
+    Some(Adjustment::SameLocal(crate::ask(
+        adjusted.syntax().text_range(),
+        Want::SameLocal(divisor),
+    )))
+}
+
+fn one_less(expr: &Expr, divisor: &Expr, literal: Option<(u128, bool)>) -> Option<Adjustment> {
+    if let Some((denominator, suffix)) = literal
+        && literal_integer(expr.clone()).is_some_and(|(value, written_suffix)| {
+            value.checked_add(1) == Some(denominator) && written_suffix == suffix
+        })
+    {
+        return Some(Adjustment::Literal);
     }
     let Expr::BinExpr(subtraction) = expr else {
-        return false;
+        return None;
     };
-    subtraction.op_kind() == Some(BinaryOp::ArithOp(ArithOp::Sub))
-        && subtraction
-            .rhs()
-            .and_then(literal_integer)
-            .is_some_and(|(n, _)| n == 1)
-        && subtraction
-            .lhs()
-            .and_then(strip)
-            .and_then(literal_integer)
-            .is_some_and(|(n, current_suffix)| n == denominator && current_suffix == suffix)
+    if subtraction.op_kind()? != BinaryOp::ArithOp(ArithOp::Sub)
+        || !is_one(&strip(subtraction.rhs()?)?)
+    {
+        return None;
+    }
+    same_divisor(&strip(subtraction.lhs()?)?, divisor, literal)
 }
 
 #[cfg(test)]

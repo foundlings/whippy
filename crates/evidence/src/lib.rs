@@ -256,6 +256,8 @@ pub enum Want {
     SameType(Span),
     /// Whether two expression types have equal referents and the first has no fewer references.
     SameReferent(Span),
+    /// Whether two written paths resolve to the same local binding.
+    SameLocal(Span),
     /// Whether a written expression has a known type and no implicit adjustment.
     UnadjustedExpression,
     /// Whether mapping this call preserves the type of its inferred return value.

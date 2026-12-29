@@ -51,3 +51,16 @@ pub fn same_referent(
         left_depth >= right_depth && left_type == right_type,
     ))
 }
+
+pub fn same_local(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    left: Span,
+    right: Span,
+) -> Result<Answer, Reason> {
+    let left = crate::answer::node::<ast::Expr>(source, left).ok_or(Reason::NoNode)?;
+    let right = crate::answer::node::<ast::Expr>(source, right).ok_or(Reason::NoNode)?;
+    let left = crate::iterator_maps::local_of(sema, &left)?;
+    let right = crate::iterator_maps::local_of(sema, &right)?;
+    Ok(Answer::Holds(left.is_some() && left == right))
+}

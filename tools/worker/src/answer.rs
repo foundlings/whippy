@@ -228,6 +228,9 @@ pub fn answer(
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
         },
+        Want::SameLocal(other) => {
+            crate::expression_relation::same_local(sema, source, ask.span, other)
+        },
         Want::SameReferent(other) => {
             crate::expression_relation::same_referent(sema, source, ask.span, other)
         },
