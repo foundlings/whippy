@@ -44,3 +44,19 @@ pub fn inverted(a: bool) -> u8 {
 pub fn same(a: bool) -> u8 {
     if a { 1 } else { 1 }
 }
+
+pub fn permit(value: u8) -> u8 {
+    match value { 3 | 4 | 5 => 10, _ => 20 }
+}
+
+pub fn count(value: u8) -> u8 {
+    return value + 1;
+}
+
+pub fn check(on: bool) -> bool {
+    if on { true } else { false }
+}
+
+pub fn first((value, _, ..): (u8, bool, u64)) -> u8 {
+    value
+}
