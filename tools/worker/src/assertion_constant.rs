@@ -12,6 +12,12 @@ pub(crate) struct Evaluation<T> {
     pub(crate) named: bool,
 }
 
+impl<T> Evaluation<T> {
+    pub(crate) fn value(&self) -> &T {
+        &self.value
+    }
+}
+
 pub(crate) fn boolean(sema: &Sema<'_>, expr: &ast::Expr) -> Option<Evaluation<bool>> {
     boolean_inner(sema, expr, 12)
 }

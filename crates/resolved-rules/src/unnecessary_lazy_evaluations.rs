@@ -1,5 +1,6 @@
-use crate::option_transform::{Container, Proof, Site, empty_blocks};
-use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
+use crate::option_transform::{Container, Proof, Site, constructor, empty_blocks, one};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList, ast::HasName};
+use whippy_evidence::StandardItem;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::unnecessary_lazy_evaluations",
@@ -23,6 +24,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             (Container::OptionOrResult, "unwrap_or_else")
         },
         "ok_or_else" => (Container::Option, "ok_or_else"),
+        "and_then" => (Container::OptionOrResult, "and_then"),
+        "get_or_insert_with" => (Container::Option, "get_or_insert_with"),
         "or_else" => (Container::OptionOrResult, "or_else"),
         _ => return None,
     };
@@ -40,15 +43,90 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let expression = empty_blocks(closure.body()?)?;
-    if !matches!(expression, ast::Expr::Literal(_)) {
+    if !matches!(expression, ast::Expr::Literal(_))
+        && !parameters
+            .iter()
+            .all(|parameter| parameter_is_unused(parameter, &expression))
+    {
         return None;
+    }
+    let mut required = vec![Proof::named_method(call, container, lazy)];
+    if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+        && plain_place(&expression)
+    {
+        required.push(Proof::no_drop(&expression));
+    } else if !matches!(expression, ast::Expr::Literal(_)) {
+        let ast::Expr::CallExpr(call_expr) = expression.clone() else {
+            return None;
+        };
+        let argument = one(&call_expr)?;
+        if !simple_value(&argument) {
+            return None;
+        }
+        let variant = constructor(expression.clone())?;
+        let name = variant.path()?.segment()?.name_ref()?;
+        let item = match (method, name.text()) {
+            ("and_then", "Err") => StandardItem::ResultErr,
+            ("or_else", "Ok") => StandardItem::ResultOk,
+            ("or_else", "Some") => StandardItem::OptionSome,
+            _ => return None,
+        };
+        if !matches!(argument, ast::Expr::Literal(_)) {
+            required.push(Proof::no_drop(&argument));
+        }
+        required.push(Proof::item(&variant, item));
+        required.push(Proof::no_drop(&expression));
     }
     Some(Site::new(
         call.syntax(),
         &LINT,
         "unnecessary lazy evaluation",
-        [Proof::named_method(call, container, lazy)],
+        required,
     ))
+}
+
+fn simple_value(expression: &ast::Expr) -> bool {
+    matches!(expression, ast::Expr::Literal(_))
+        || matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+            && plain_place(expression)
+}
+
+fn plain_place(expression: &ast::Expr) -> bool {
+    let Some(expression) = crate::extraction::ungroup(expression.clone()) else {
+        return false;
+    };
+    matches!(expression, ast::Expr::PathExpr(_))
+        || matches!(expression, ast::Expr::FieldExpr(field)
+            if field.expr().is_some_and(|receiver| plain_place(&receiver)))
+}
+
+fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
+    let Some(pattern) = parameter.pat() else {
+        return false;
+    };
+    if matches!(pattern, ast::Pat::WildcardPat(_)) {
+        return true;
+    }
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return false;
+    };
+    if binding.ref_token().is_some() || binding.pat().is_some() {
+        return false;
+    }
+    let Some(name) = binding.name() else {
+        return false;
+    };
+    let matches_name = |path: &ast::PathExpr| {
+        path.path()
+            .and_then(|path| path.as_single_name_ref())
+            .is_some_and(|used| used.text() == name.text())
+    };
+    !matches!(expression, ast::Expr::PathExpr(path) if matches_name(path))
+        && !expression
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .any(|path| matches_name(&path))
 }
 
 #[cfg(test)]

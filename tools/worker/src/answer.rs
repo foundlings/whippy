@@ -118,6 +118,7 @@ pub fn answer(
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
+        Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::Unit => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
@@ -141,6 +142,12 @@ pub fn answer(
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
             Ok(Answer::Holds(info.original.is_bool()))
+        },
+        Want::BooleanConstant(expected) => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let value = crate::assertion_constant::boolean(sema, &expr)
+                .map(|evaluation| *evaluation.value());
+            Ok(Answer::Holds(value == Some(expected)))
         },
         Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
         Want::RequiresInitialization(target) => {

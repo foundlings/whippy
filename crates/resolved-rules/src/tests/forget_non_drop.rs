@@ -134,7 +134,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
-                | Want::ExhaustiveType => Answer::Unavailable(Reason::UnknownType),
+                | Want::ExhaustiveType
+                | Want::UnnecessaryCastSource
+                | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };
             Fact {
                 ask,

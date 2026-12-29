@@ -129,6 +129,7 @@ pub mod unnecessary_owned_empty_strings;
 pub mod partialeq_to_none;
 pub mod unnecessary_lazy_evaluations;
 pub mod unnecessary_map_or;
+pub mod unnecessary_map_or_bool;
 pub mod unnecessary_option_map_or_else;
 pub mod unnecessary_result_map_or_else;
 pub mod or_then_unwrap;
