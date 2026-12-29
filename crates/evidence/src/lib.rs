@@ -298,6 +298,8 @@ pub enum Want {
     UnusedAllocation,
     /// The sizes of an enum's variants.
     VariantSizes,
+    /// Whether a written compound guard proves a subsequent Result unwrap succeeds.
+    CompoundResultUnwrap,
     /// Collection type and written bounds of a direct index expression.
     Indexing,
     /// Whether a full-range shared borrow preserves the base slice type.
