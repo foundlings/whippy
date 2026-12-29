@@ -2857,7 +2857,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::search_is_some",
         status: Status::Partial {
-            gap: "Standard Iterator find(...).is_some() and find(...).is_none() calls. position, rposition and string searches are unchecked",
+            gap: "Standard Iterator find followed by is_some, and position or rposition followed by is_some or is_none. Iterator find followed by is_none, string searches and fixes are unchecked",
         },
     },
     Lint {
