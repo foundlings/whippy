@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 263 |
+| `untracked` | 262 |
 | `unchecked_expectation` | 209 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |

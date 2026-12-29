@@ -133,6 +133,13 @@ pub enum InitTarget {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum MarkerPolicy {
+    Resolved,
+    Written,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
@@ -196,6 +203,8 @@ pub enum Want {
     Listed,
     /// Canonical path of an ADT defined by the standard library.
     BuiltinTypePath,
+    /// Whether a directly accessible public underscore field is eligible in the marker policy.
+    PublicUnderscoreField(MarkerPolicy),
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

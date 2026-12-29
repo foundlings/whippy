@@ -7,6 +7,7 @@ use serde::Deserialize;
 pub struct Settings {
     pub msrv: Option<String>,
     pub too_many_arguments_threshold: u64,
+    pub max_fn_params_bools: u64,
     pub too_many_lines_threshold: u64,
     pub type_complexity_threshold: u64,
     pub array_size_threshold: u64,
@@ -41,6 +42,7 @@ impl Default for Settings {
         Self {
             msrv: None,
             too_many_arguments_threshold: 7,
+            max_fn_params_bools: 3,
             too_many_lines_threshold: 100,
             type_complexity_threshold: 250,
             array_size_threshold: 16 * 1024,
@@ -152,7 +154,9 @@ impl Settings {
                 .cloned()
                 .collect(),
             excessive_nesting_threshold: self.excessive_nesting_threshold,
-            policy_changed: self.allow_comparison_to_zero != base.allow_comparison_to_zero
+            max_fn_params_bools: self.max_fn_params_bools,
+            policy_changed: self.max_fn_params_bools != base.max_fn_params_bools
+                || self.allow_comparison_to_zero != base.allow_comparison_to_zero
                 || self.excessive_nesting_threshold != base.excessive_nesting_threshold
                 || self.enforced_import_renames != base.enforced_import_renames
                 || !same_paths(&self.disallowed_fields, &base.disallowed_fields)

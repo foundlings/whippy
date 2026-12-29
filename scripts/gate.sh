@@ -46,6 +46,7 @@ fi
 
 nice -n 15 cargo fmt --all --check
 nice -n 15 python3 scripts/clippy_suite.py --check
+nice -n 15 python3 scripts/check-nagz-default-inventory.py
 nice -n 15 python3 scripts/clippy_index.py --check
 nice -n 15 python3 scripts/scan_ui.py --check
 if [ "$#" = 0 ]; then
@@ -275,6 +276,8 @@ nice -n 15 python3 scripts/check-checked-powers.py
 nice -n 15 python3 scripts/check-forwarding.py
 nice -n 15 python3 scripts/check-conditions.py
 nice -n 15 python3 scripts/check-field-names.py
+nice -n 15 python3 scripts/check-public-underscore-fields.py
+nice -n 15 python3 scripts/check-excessive-bool-parameters.py
 nice -n 15 python3 scripts/check-template-fields.py
 nice -n 15 python3 scripts/check-profiles.py
 nice -n 15 python3 scripts/check-levels.py

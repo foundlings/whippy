@@ -44,6 +44,7 @@ pub struct Workspace(Option<Arc<Directives>>);
 pub struct Levels {
     manifest: Arc<Directives>,
     commands: Overrides,
+    default_eligible: Option<fn(&str) -> bool>,
 }
 
 /// Ordered command-line settings shared by every package in one invocation.
@@ -122,6 +123,7 @@ impl Workspace {
             Levels {
                 manifest,
                 commands: commands.clone(),
+                default_eligible: None,
             },
             conflicts,
         ))
@@ -134,6 +136,10 @@ pub struct Base {
 }
 
 impl Levels {
+    pub fn restrict_defaults(&mut self, eligible: fn(&str) -> bool) {
+        self.default_eligible = Some(eligible);
+    }
+
     pub fn enabled_names(&self) -> impl Iterator<Item = &str> {
         self.manifest
             .ordered
@@ -155,7 +161,14 @@ impl Levels {
     /// Source attributes can override warnings independently of the named lint.
     #[must_use]
     pub fn base(&self, lint: &Lint<'_>) -> Base {
-        let mut level = lint.default;
+        let mut level = if self
+            .default_eligible
+            .is_none_or(|eligible| eligible(lint.name))
+        {
+            lint.default
+        } else {
+            Level::Allow
+        };
         let mut warnings = Level::Warn;
         for directive in self.manifest.ordered.iter().chain(self.commands.0.iter()) {
             if directive.name == "warnings" {
