@@ -18,11 +18,12 @@ its original failing and implementation changes. The deliveries stay open in
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
+  The focused test passed after the closure fix in jj change `ykkykpku`.
 - Rebuild the checkpoint release binaries and rerun the future and query-reuse
   controls. The checkpoint includes fixes for canonical Waker resolution and
   unnecessary queries when field and await restrictions are empty. Also rerun
   synchronization, thread-local initialization and the full ordinary UI replay.
-- The PR #304 baseline has 5,527 native and 5,536 Clippy-compatible matches
+- The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
   121 of 205 occurrences. It still missed 138 suggested edits.
