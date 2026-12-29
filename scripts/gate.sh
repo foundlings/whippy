@@ -227,6 +227,7 @@ nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-div-ceil-paths.py
 nice -n 15 python3 scripts/check-div-ceil-multiple.py
+nice -n 15 python3 scripts/check-div-ceil-negative.py
 nice -n 15 python3 scripts/check-mode-cache.py
 nice -n 15 python3 scripts/check-semantic-metrics.py
 nice -n 15 python3 scripts/check-query-reuse.py

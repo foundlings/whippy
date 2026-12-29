@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, TextRange,
-    ast::{self, ArithOp, BinaryOp, Expr, HasArgList},
+    ast::{self, ArithOp, BinaryOp, Expr, HasArgList, HasAttrs, UnaryOp},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem, Type, Want};
@@ -25,6 +25,7 @@ pub struct Site {
 
 enum Adjustment {
     Literal,
+    NegativeLiteral,
     SameLocal(Ask),
     StandardMultiple(Ask),
 }
@@ -32,7 +33,7 @@ enum Adjustment {
 impl Adjustment {
     fn question(&self) -> Option<Ask> {
         match *self {
-            Self::Literal => None,
+            Self::Literal | Self::NegativeLiteral => None,
             Self::SameLocal(ask) | Self::StandardMultiple(ask) => Some(ask),
         }
     }
@@ -47,6 +48,9 @@ impl Site {
             return None;
         }
         let divisor = strip(binary.rhs()?)?;
+        if let Some(magnitude) = negative_magnitude(&divisor) {
+            return Self::lower_negative(binary, &divisor, magnitude);
+        }
         let literal = literal_integer(divisor.clone());
         if literal.is_some_and(|(value, _)| value == 0)
             || (literal.is_none() && !matches!(divisor, Expr::PathExpr(_)))
@@ -122,6 +126,48 @@ impl Site {
         })
     }
 
+    fn lower_negative(binary: &ast::BinExpr, divisor: &Expr, magnitude: u128) -> Option<Self> {
+        if magnitude == 0 || !written_integer_roundings(binary) {
+            return None;
+        }
+        let expected = magnitude.checked_add(1)?;
+        let Expr::BinExpr(adjustment) = strip(binary.lhs()?)? else {
+            return None;
+        };
+        let left = strip(adjustment.lhs()?)?;
+        let right = strip(adjustment.rhs()?)?;
+        let operation = adjustment.op_kind()?;
+        let base = if operation == BinaryOp::ArithOp(ArithOp::Add)
+            && negative_magnitude(&right) == Some(expected)
+        {
+            left
+        } else if operation == BinaryOp::ArithOp(ArithOp::Add)
+            && negative_magnitude(&left) == Some(expected)
+        {
+            right
+        } else if operation == BinaryOp::ArithOp(ArithOp::Sub)
+            && literal_integer(right).is_some_and(|(value, _)| value == expected)
+        {
+            left
+        } else {
+            return None;
+        };
+        if base
+            .syntax()
+            .descendants()
+            .any(|node| ast::MacroExpr::can_cast(node.kind()))
+        {
+            return None;
+        }
+        Some(Self {
+            range: location(binary.syntax()),
+            dividend: base.syntax().text_range(),
+            divisor: divisor.syntax().text_range(),
+            adjustment: Adjustment::NegativeLiteral,
+            integer_roundings_feature: true,
+        })
+    }
+
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
         let mut asks = vec![
@@ -146,8 +192,9 @@ impl Site {
         if dividend != divisor || !matches!(dividend, Type::Integer(_)) {
             return None;
         }
-        if matches!(dividend, Type::Integer(name) if name.starts_with('i'))
-            && !self.integer_roundings_feature
+        let signed = matches!(dividend, Type::Integer(name) if name.starts_with('i'));
+        if (signed && !self.integer_roundings_feature)
+            || (matches!(self.adjustment, Adjustment::NegativeLiteral) && !signed)
         {
             return None;
         }
@@ -157,6 +204,36 @@ impl Site {
             message: "manual implementation of `div_ceil`",
         })
     }
+}
+
+fn negative_magnitude(expression: &Expr) -> Option<u128> {
+    let Expr::PrefixExpr(prefix) = expression else {
+        return None;
+    };
+    if prefix.op_kind()? != UnaryOp::Neg {
+        return None;
+    }
+    Some(literal_integer(strip(prefix.expr()?)?)?.0)
+}
+
+fn written_integer_roundings(binary: &ast::BinExpr) -> bool {
+    binary
+        .syntax()
+        .ancestors()
+        .find_map(ast::SourceFile::cast)
+        .is_some_and(|source| {
+            source
+                .attrs()
+                .filter_map(|attribute| attribute.as_simple_call())
+                .any(|(name, arguments)| {
+                    name == "feature"
+                        && arguments
+                            .syntax()
+                            .children_with_tokens()
+                            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+                            .any(|token| token.text() == "int_roundings")
+                })
+        })
 }
 
 fn standard_multiple(numerator: &Expr, expected: (u128, bool)) -> Option<Adjustment> {
