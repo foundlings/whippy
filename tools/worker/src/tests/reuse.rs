@@ -110,3 +110,26 @@ fn transient_gaps_never_replace_valid_answers() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn more_than_one_file_of_answers_reuses_each_record() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let entry = batch(&dir);
+    let length = 6 * 1024 * 1024;
+    let template = |fill: &str| answers(fill.repeat(length)).map(|(_, answer)| answer);
+    let [first] = template("a");
+    let [second] = template("b");
+    let [third] = template("c");
+    let repeated = blake3::Hash::from_bytes([0; 32]);
+    let other = blake3::Hash::from_bytes([1; 32]);
+    let full = [(repeated, first), (other, second), (repeated, third)];
+    entry.write(&rows(&full))?;
+    let records = entry
+        .read()?
+        .ok_or_else(|| anyhow::anyhow!("oversized mode discarded every reply"))?;
+    assert_eq!(records.len(), full.len());
+    for row in full {
+        assert!(records.contains(&row));
+    }
+    Ok(())
+}
