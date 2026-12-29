@@ -69,6 +69,7 @@ pub mod cast_lossless;
 pub mod cast_possible_truncation;
 pub mod cast_possible_wrap;
 pub mod cast_precision_loss;
+pub mod endian_bytes;
 pub mod cast_sign_loss;
 pub mod clone_on_copy;
 pub mod redundant_closure;

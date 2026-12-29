@@ -2,6 +2,10 @@
 
 ## Development checkpoint
 
+The endian byte delivery targets 114 stable written sites across three restriction lints.
+Twelve nightly float sites and eighteen macro-origin sites remain separate.
+Lead validation is pending for Qew `04729fw0w`.
+
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps

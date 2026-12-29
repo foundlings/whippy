@@ -101,6 +101,36 @@ pub(crate) fn append<'a>(
             Checked::Affected(_) => item.package.added.as_deref(),
             Checked::Nothing => None,
         };
+        if matches!(&item.checked, Checked::Whole)
+            && let Ok(path) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(path)
+        {
+            let mut seen = std::collections::HashSet::new();
+            for reference in &file.references {
+                let Some(lint) =
+                    whippy_resolved_rules::endian_bytes::lint(reference.kind, &reference.name)
+                else {
+                    continue;
+                };
+                if !item.enabled(reference.range, lint) {
+                    continue;
+                }
+                if let Some(candidate) =
+                    whippy_resolved_rules::endian_bytes::check(reference, facts)
+                    && item.includes(candidate.range)
+                    && seen.insert(candidate.range)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+        }
         if let Some(settings) = restrictions
             && !settings.disallowed_methods.is_empty()
             && let Ok(path) = item.source.physical.strip_prefix(root)

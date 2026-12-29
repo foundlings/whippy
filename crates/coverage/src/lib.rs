@@ -293,6 +293,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::big_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::host_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::little_endian_bytes",
+        status: Status::Partial {
+            gap: "Stable written primitive inherent byte conversion calls and function values, including semantic aliases. Nightly f16/f128 and macro-origin identifier handling are not checked",
+        },
+    },
+    Lint {
         name: "clippy::bind_instead_of_map",
         status: Status::Partial {
             gap: "Standard Option and Result bindings with direct constructors and simple closure branches that all construct the same variant. Explicit returns, propagation, macro expansion and fixes are unchecked",

@@ -1,0 +1,51 @@
+use crate::{Kind, Reference, endian_bytes};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange, TextSize};
+use whippy_evidence::{Answer, Fact, Facts, Provenance};
+
+fn reference(source: &str, text: &str) -> Option<Reference> {
+    let file = SourceFile::parse(source, Edition::CURRENT).tree();
+    file.syntax()
+        .descendants()
+        .find(|node| node.text().to_string() == text)
+        .and_then(|node| Reference::lower(&node))
+}
+
+fn facts(reference: &Reference, path: Option<&str>) -> Facts {
+    [Fact {
+        ask: reference.ask(),
+        provenance: Provenance::Source,
+        answer: Answer::Listed(path.map(str::to_owned)),
+    }]
+    .into_iter()
+    .collect()
+}
+
+#[test]
+fn reports_only_resolved_builtin_byte_methods_at_the_name() -> Result<(), &'static str> {
+    let source = "fn f(value: u32) { let _ = value.to_be_bytes(); let _ = u32::from_be_bytes([0; 4]); let _ = u32::to_be_bytes; }";
+    for (text, path) in [
+        ("value.to_be_bytes()", "u32::to_be_bytes"),
+        ("u32::from_be_bytes", "u32::from_be_bytes"),
+        ("u32::to_be_bytes", "u32::to_be_bytes"),
+    ] {
+        let reference = reference(source, text).ok_or("reference not found")?;
+        let candidate = endian_bytes::check(&reference, &facts(&reference, Some(path)))
+            .ok_or("builtin byte method was not selected")?;
+        let name = if text.starts_with("value.") {
+            "to_be_bytes"
+        } else {
+            text.rsplit("::").next().ok_or("missing name")?
+        };
+        let expression_start = source.find(text).ok_or("missing source expression")?;
+        let name_start = expression_start + text.rfind(name).ok_or("missing source name")?;
+        let start = u32::try_from(name_start).map_err(|_| "source offset overflow")?;
+        let length = u32::try_from(name.len()).map_err(|_| "name length overflow")?;
+        assert_eq!(
+            candidate.range,
+            TextRange::new(TextSize::from(start), TextSize::from(start + length))
+        );
+    }
+    let custom = reference(source, "u32::to_be_bytes").ok_or("reference not found")?;
+    assert!(endian_bytes::check(&custom, &facts(&custom, None)).is_none());
+    Ok(())
+}
