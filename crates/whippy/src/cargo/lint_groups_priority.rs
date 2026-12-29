@@ -25,6 +25,7 @@ pub(super) fn diagnostic(
     let relative = manifest.strip_prefix(root).unwrap_or(manifest).to_owned();
     let position = position(source, conflict.group_range.start)?;
     Some(Diagnostic {
+        suggestions: Vec::new(),
         code: Code::Lint(&LINT, severity),
         message: format!(
             "lint group `{}` has the same priority as lint `{}`; Cargo ignores table order",

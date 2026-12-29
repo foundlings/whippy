@@ -135,6 +135,29 @@ pub struct Diagnostic {
     pub message: String,
     #[serde(flatten)]
     pub site: Option<Site>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub suggestions: Vec<Suggestion>,
+}
+
+#[derive(Serialize)]
+pub struct Suggestion {
+    pub applicability: Applicability,
+    pub edits: Vec<Edit>,
+}
+
+#[derive(Serialize)]
+pub enum Applicability {
+    MachineApplicable,
+}
+
+#[derive(Serialize)]
+pub struct Edit {
+    pub path: PathBuf,
+    #[serde(flatten)]
+    pub start: Position,
+    pub end_line: usize,
+    pub end_column: usize,
+    pub replacement: String,
 }
 
 #[derive(Serialize)]
@@ -264,6 +287,7 @@ impl Diagnostic {
             code,
             message: error.to_string(),
             site: None,
+            suggestions: Vec::new(),
         }
     }
 }
@@ -307,6 +331,7 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
             for issue in std::iter::once(first).chain(remaining) {
                 diagnostics.push(Diagnostic {
                     code: Code::Parse,
+                    suggestions: Vec::new(),
                     message: issue.to_string(),
                     site: Some(site(Some(Position::at(text, issue.range().start().into())))),
                 });
@@ -325,5 +350,6 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
         code,
         message: error.to_string(),
         site: Some(site(None)),
+        suggestions: Vec::new(),
     });
 }

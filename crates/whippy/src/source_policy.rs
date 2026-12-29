@@ -400,6 +400,7 @@ fn configure<'a>(
     let mut configured = Configuration::default();
     for (range, scope) in &file.scopes {
         let report = |error: &whippy_scopes::Error| Diagnostic {
+            suggestions: Vec::new(),
             code: Code::LintAttribute,
             message: error.to_string(),
             site: Some(diagnostic::site(

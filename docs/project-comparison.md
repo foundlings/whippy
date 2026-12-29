@@ -54,9 +54,11 @@ reports private. Check diagnostic names before sharing aggregate results.
   containing parent traversal stay unlocated. No path remapping is inferred.
 - `multiple_primary` counts messages with more than one primary span. Only
   the first is compared. `suggested_edits` counts spans carrying replacements,
-  including deletions and child suggestions. All remain `missing_edits` until
-  Whippy supplies comparable fixes. End columns, message wording and
-  applicability are outside this comparison.
+  including deletions and child suggestions. Edit groups must agree on the
+  diagnostic anchor, full edit ranges, replacements and applicability.
+  `matched_edits`, `missing_edits` and `extra_edits` count the individual
+  parts of matched or unmatched groups. Message wording is outside this
+  comparison.
 
 ## Initial observations
 

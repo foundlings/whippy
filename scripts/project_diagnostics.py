@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from oracle import Site
+from project_edits import cargo_groups, scan_groups
 
 LEVELS = ("warning", "error")
 MODES = ("normal", "test")
@@ -15,6 +16,7 @@ MODES = ("normal", "test")
 class Evidence:
     sites: Counter = field(default_factory=Counter)
     edits: Counter = field(default_factory=Counter)
+    groups: Counter = field(default_factory=Counter)
     multi: Counter = field(default_factory=Counter)
     unlocated: Counter = field(default_factory=Counter)
     issues: Counter = field(default_factory=Counter)
@@ -90,6 +92,8 @@ def compiler_message(record, evidence, root):
     position = anchor(name, path, first["line_start"], first["column_start"],
                       record["target"]["name"], mode, level)
     evidence.sites[position] += 1
+    for group in cargo_groups(message, lambda path: relative(path, root)):
+        evidence.groups[position, group] += 1
 
 
 def cargo_evidence(lines, root):
@@ -144,8 +148,8 @@ def scan_evidence(report, root):
         level = "error" if name == "E0063" else row["severity"]
         position = anchor(name, path, row["line"], row["column"], row["target"], row["mode"], level)
         evidence.sites[position] += 1
-        if row.get("suggestions") or row.get("suggested_replacement") is not None:
-            raise ValueError("review the Whippy edit format before comparing suggestions")
+        for group in scan_groups(row, lambda path: relative(path, root)):
+            evidence.groups[position, group] += 1
     raw_gaps = report.get("configuration_gaps", []) if outcome == "failed" else report["configuration_gaps"]
     if not isinstance(raw_gaps, list):
         raise ValueError("invalid configuration gaps")

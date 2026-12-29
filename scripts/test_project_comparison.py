@@ -157,6 +157,31 @@ class ProjectComparison(unittest.TestCase):
         self.assertEqual(result["gaps"], {"untracked": 1})
         self.assertNotIn("secret patch", json.dumps(result))
 
+    def test_multipart_edits_require_ranges_applicability_and_multiplicity(self):
+        def part(column):
+            return dict(path="src/lib.rs", line=1, column=column, end_line=1,
+                        end_column=column + 1, replacement="")
+
+        def output(parts, applicability="MachineApplicable", mode="normal"):
+            return dict(finding(mode=mode), suggestions=[dict(applicability=applicability, edits=parts)])
+
+        reference = diagnostic(children=[dict(spans=[
+            dict(span(column=column, replacement=""), suggestion_applicability="MachineApplicable")
+            for column in (12, 19)
+        ])])
+        parts = [part(12), part(19)]
+        exact = replay([reference], report(output(parts)))["counts"]
+        self.assertEqual((exact["matched_edits"], exact["missing_edits"], exact["extra_edits"]), (2, 0, 0))
+        for wrong, extra in ((output(parts[:1]), 1),
+                             (output([part(13), part(19)]), 2),
+                             (output(parts, applicability="MaybeIncorrect"), 2),
+                             (output(parts, mode="test"), 2)):
+            counts = replay([reference], report(wrong))["counts"]
+            self.assertEqual((counts["matched_edits"], counts["missing_edits"], counts["extra_edits"]),
+                             (0, 2, extra))
+        repeated = replay([reference, reference], report(output(parts)))["counts"]
+        self.assertEqual((repeated["matched_edits"], repeated["missing_edits"]), (2, 2))
+
     def test_failures_do_not_become_successful_comparisons(self):
         failed = dict(report(), outcome="failed", diagnostics=[{"code": "worker_exit"}])
         result = replay([diagnostic(None, level="error", spans=[])], failed, finished=False)

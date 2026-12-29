@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from edit_observations import compare_served
 from rule_controls import BINARY, package, require
 
 LINT = "clippy::needless_raw_string_hashes"
@@ -50,17 +51,36 @@ def observed_groups(report):
     )
 
 
+def scan(root, cache):
+    process = subprocess.run([BINARY, root, "--compat=clippy", "--message-format=json"],
+                             capture_output=True, timeout=180, check=True,
+                             env=dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR=str(cache)))
+    return json.loads(process.stdout)
+
+
 with tempfile.TemporaryDirectory(dir="scratch") as folder:
     directory = Path(folder).resolve()
     expected = reference_groups(directory)
     require("two-part suggestions per line", Counter({3: 1, 4: 1, 5: 1, 6: 1}),
             Counter(group[0][1] for group in expected.elements() if len(group) == 2))
     root = package(directory)
-    (root / "main.rs").write_text(SOURCE)
-    process = subprocess.run([BINARY, root, "--compat=clippy", "--message-format=json"],
-                             capture_output=True, timeout=180, check=True,
-                             env=dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR=""))
-    report = json.loads(process.stdout)
+    source = root / "main.rs"
+    source.write_text(SOURCE)
+    cache = directory / "cache"
+    report = scan(root, cache)
     require("primary control lines", Counter({3: 1, 4: 1, 5: 1, 6: 1}),
             Counter(row["line"] for row in report["diagnostics"] if row["code"] == LINT))
     require("exact grouped delimiter edits", expected, observed_groups(report))
+    if scan(root, cache) != report:
+        raise ValueError("warm suggestion report differed from cold scan")
+    edited = SOURCE.replace(r'r##"C:\work"##', r'r"C:\work"')
+    source.write_text(edited)
+    clean = scan(root, directory / "clean-cache")
+    require("edited suggestion groups",
+            Counter({group: count for group, count in expected.items() if group[0][1] != 3}),
+            observed_groups(clean))
+    compare_served(BINARY, root, directory / "served-cache", source,
+                   [(SOURCE, report), (edited, clean), (SOURCE, report)], clippy=True)
+    if (root / "target").exists():
+        raise ValueError("unexpected inspected build output")
+    print("Four multipart suggestions match the pinned driver and served edit reversal.")

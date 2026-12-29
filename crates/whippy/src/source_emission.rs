@@ -33,6 +33,7 @@ pub(crate) fn append<'a>(
                 {
                     diagnostics.push(Diagnostic {
                         code: Code::MissingFields,
+                        suggestions: Vec::new(),
                         message: "missing fields in initializer".into(),
                         site: Some(diagnostic::site(
                             root,
@@ -617,20 +618,64 @@ fn emit<'a>(
     if *emitted.entry(key).or_insert(unit.mode) != unit.mode {
         return;
     }
+    let site = match place {
+        None => diagnostic::site(root, visit, file.position(start)),
+        Some(Location { path, line, column }) => diagnostic::Site {
+            path,
+            ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
+        },
+    };
+    let suggestions =
+        if candidate.lint.name == whippy_syntax_rules::needless_raw_string_hashes::LINT.name {
+            raw_hash_suggestion(file, candidate.range, &site.path)
+                .into_iter()
+                .collect()
+        } else {
+            Vec::new()
+        };
     diagnostics.push(Diagnostic {
         code: Code::Lint(candidate.lint, severity),
         message: match reason {
             Some(reason) => format!("{} ({reason})", candidate.message),
             None => candidate.message.to_owned(),
         },
-        site: Some(match place {
-            None => diagnostic::site(root, visit, file.position(start)),
-            Some(Location { path, line, column }) => diagnostic::Site {
-                path,
-                ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
-            },
-        }),
+        site: Some(site),
+        suggestions,
     });
+}
+
+fn raw_hash_suggestion(
+    file: &crate::facts::File,
+    range: TextRange,
+    path: &Path,
+) -> Option<diagnostic::Suggestion> {
+    let index = file
+        .raw_hashes
+        .binary_search_by_key(&range.start(), |hashes| hashes.range.start())
+        .ok()?;
+    let hashes = file
+        .raw_hashes
+        .get(index)
+        .filter(|hashes| hashes.range == range)?;
+    let edits = hashes
+        .deletions
+        .iter()
+        .map(|deletion| {
+            let start = file.position(deletion.start())?;
+            let end = file.position(deletion.end())?;
+            Some(diagnostic::Edit {
+                path: path.to_owned(),
+                start,
+                end_line: end.line,
+                end_column: end.column,
+                replacement: String::new(),
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(diagnostic::Suggestion {
+        applicability: diagnostic::Applicability::MachineApplicable,
+        edits,
+    })
 }
 
 /// Where a macro was left unexpanded, one entry per site across all compilations.

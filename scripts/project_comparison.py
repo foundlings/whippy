@@ -2,10 +2,11 @@
 from collections import Counter, defaultdict
 
 from project_diagnostics import MODES, cargo_evidence, scan_evidence
+from project_edits import edit_totals
 
 SITE_COLUMNS = ("matched", "wrong_level", "missing", "unobserved", "unregistered", "extra",
                 "unspecified_mode")
-COLUMNS = SITE_COLUMNS + ("multiple_primary", "suggested_edits", "missing_edits")
+COLUMNS = SITE_COLUMNS + ("multiple_primary", "suggested_edits", "matched_edits", "missing_edits", "extra_edits")
 
 
 def require_primary_matches(result, expected):
@@ -63,9 +64,8 @@ def occurrences(reference, actual, registry, failed):
     rows = reconcile(reference.sites, actual.sites, registry, failed)
     for lint, count in reference.multi.items():
         rows[lint]["multiple_primary"] += count
-    for lint, count in reference.edits.items():
-        rows[lint]["suggested_edits"] += count
-        rows[lint]["missing_edits"] += count
+    for lint, counts in edit_totals(reference, actual, MODES).items():
+        rows[lint].update(counts)
     return summarize(rows, COLUMNS, reference.sites.total(), actual.sites.total())
 
 

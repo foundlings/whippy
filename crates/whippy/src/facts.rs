@@ -1039,6 +1039,7 @@ impl Extract for File {
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         let result_wrappers = naming.finish(&mut candidates);
         mutable_bindings.finish(&mut candidates);
+        raw_hashes.sort_by_key(|hashes| hashes.range.start());
         Self {
             unit_calls,
             nesting_sites,

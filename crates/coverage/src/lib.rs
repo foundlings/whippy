@@ -2245,7 +2245,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_raw_string_hashes",
         status: Status::Partial {
-            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions, custom hash settings and fixes are unchecked",
+            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Machine-applicable paired deletions for written literals. Other macro inputs, expansions, custom hash settings and macro suggestions are unchecked",
         },
     },
     Lint {
