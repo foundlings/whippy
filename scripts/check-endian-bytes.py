@@ -17,7 +17,8 @@ FIXTURES = {
     "clippy::little_endian_bytes": "ui/little_endian_bytes.rs",
 }
 STABLE_LINES = {
-    *range(12, 25), 27, 28, *range(31, 44), 46, 47, 52, 53,
+    *range(12, 18), *range(19, 25), 27, 28,
+    *range(31, 37), *range(38, 44), 46, 47, 52, 53,
     58, 59, 60, 61, 66, 67, 68, 69,
 }
 SOURCE = r'''#![allow(dead_code)]
@@ -82,23 +83,22 @@ def source_position(text, line, needle):
 def direct_expected(text):
     expected = Counter()
     rows = [
-        (21, "to_be_bytes", "clippy::big_endian_bytes", "warning"),
-        (22, "to_ne_bytes", "clippy::host_endian_bytes", "warning"),
-        (23, "to_le_bytes", "clippy::little_endian_bytes", "warning"),
-        (24, "from_be_bytes", "clippy::big_endian_bytes", "warning"),
-        (25, "from_ne_bytes", "clippy::host_endian_bytes", "warning"),
-        (26, "from_le_bytes", "clippy::little_endian_bytes", "warning"),
-        (27, "to_be_bytes", "clippy::big_endian_bytes", "warning"),
-        (28, "from_be_bytes", "clippy::big_endian_bytes", "warning"),
-        (29, "to_ne_bytes", "clippy::host_endian_bytes", "warning"),
-        (30, "from_ne_bytes", "clippy::host_endian_bytes", "warning"),
-        (31, "to_le_bytes", "clippy::little_endian_bytes", "warning"),
-        (32, "from_le_bytes", "clippy::little_endian_bytes", "warning"),
-        (33, "from_be_bytes", "clippy::big_endian_bytes", "warning"),
-        (34, "from_ne_bytes", "clippy::host_endian_bytes", "warning"),
-        (35, "from_le_bytes", "clippy::little_endian_bytes", "warning"),
-        (45, "to_be_bytes", "clippy::big_endian_bytes", "warning"),
-        (47, "to_le_bytes", "clippy::little_endian_bytes", "error"),
+        (19, "to_be_bytes", "clippy::big_endian_bytes", "warning"),
+        (20, "to_ne_bytes", "clippy::host_endian_bytes", "warning"),
+        (21, "to_le_bytes", "clippy::little_endian_bytes", "warning"),
+        (22, "from_be_bytes", "clippy::big_endian_bytes", "warning"),
+        (23, "from_ne_bytes", "clippy::host_endian_bytes", "warning"),
+        (24, "from_le_bytes", "clippy::little_endian_bytes", "warning"),
+        (25, "to_be_bytes", "clippy::big_endian_bytes", "warning"),
+        (26, "from_be_bytes", "clippy::big_endian_bytes", "warning"),
+        (27, "to_ne_bytes", "clippy::host_endian_bytes", "warning"),
+        (28, "from_ne_bytes", "clippy::host_endian_bytes", "warning"),
+        (29, "to_le_bytes", "clippy::little_endian_bytes", "warning"),
+        (30, "from_le_bytes", "clippy::little_endian_bytes", "warning"),
+        (31, "from_be_bytes", "clippy::big_endian_bytes", "warning"),
+        (32, "from_ne_bytes", "clippy::host_endian_bytes", "warning"),
+        (33, "from_le_bytes", "clippy::little_endian_bytes", "warning"),
+        (45, "to_le_bytes", "clippy::little_endian_bytes", "error"),
     ]
     return Counter(Finding(lint, "main.rs", *source_position(text, line, name), level)
                    for line, name, lint, level in rows)
