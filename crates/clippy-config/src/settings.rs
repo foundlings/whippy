@@ -156,10 +156,7 @@ impl Settings {
                 || !same_paths(
                     &self.await_holding_invalid_types,
                     &base.await_holding_invalid_types,
-                )
-                || !same_paths(&self.disallowed_methods, &base.disallowed_methods)
-                || !same_paths(&self.disallowed_types, &base.disallowed_types)
-                || !same_paths(&self.disallowed_macros, &base.disallowed_macros),
+                ),
             disallowed_macros: added(&self.disallowed_macros, &base.disallowed_macros),
             ..Self::default()
         }
