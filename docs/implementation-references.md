@@ -1,6 +1,6 @@
 # Decisions in the pinned Rust implementations
 
-The links cover 594 Clippy checks and 29 built-in lints. Each row names a
+The links cover 595 Clippy checks and 29 built-in lints. Each row names a
 decision or limitation to check when reading the two implementations.
 See [coverage](lint-status.md) and [measurements](measurements.md) for the
 tested scope. A reference alone establishes no behavior.
@@ -412,6 +412,7 @@ obtain separately. Inspect nearby helpers as well as the linked line.
 | [`clippy::print_with_newline`](../crates/invocation-rules/src/output_format.rs) | [with_newline.rs L32](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/write/with_newline.rs#L32) | Clippy counts line feeds and carriage returns in literal template pieces, while Whippy counts them across the decoded format string. |
 | [`clippy::println_empty_string`](../crates/invocation-rules/src/println_empty_string.rs) | [empty_string.rs L12](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/write/empty_string.rs#L12) | Clippy detects empty formats when the parsed `println!` or `eprintln!` template consists of the implicit line feed. |
 | [`clippy::ptr_arg`](../crates/syntax-rules/src/ptr_arg.rs) | [ptr_arg.rs L50](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/ptr/ptr_arg.rs#L50) | Direct written function parameters spelled &Vec or &String, excluding direct capacity() uses. Type aliases, other body-use analysis, trait and foreign methods, ownership changes and fixes are not checked |
+| [`clippy::ptr_as_ptr`](../crates/resolved-rules/src/ptr_as_ptr.rs) | [ptr_as_ptr.rs L30](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/casts/ptr_as_ptr.rs#L30) | Require the same raw pointer mutability, a sized destination pointee and Rust 1.38. Whippy checks distinct types with a written raw pointer target. |
 | [`clippy::ptr_eq`](../crates/resolved-rules/src/ptr_eq.rs) | [ptr_eq.rs L81](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/ptr/ptr_eq.rs#L81) | A removable cast retains the pointee, or both pointers have been cast to usize. |
 | [`clippy::ptr_offset_with_cast`](../crates/resolved-rules/src/ptr_offset_with_cast.rs) | [ptr_offset_with_cast.rs L38](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/methods/ptr_offset_with_cast.rs#L38) | The resolved receiver is a raw pointer and the cast starts from usize. |
 | [`clippy::pub_use`](../crates/syntax-rules/src/pub_use.rs) | [pub_use.rs L43](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/pub_use.rs#L43) | Whippy and Clippy flag unrestricted public imports and skip visibility-restricted imports such as `pub(crate) use`. |

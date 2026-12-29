@@ -38,6 +38,9 @@ pub fn answer(
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
             zero_sized(sema, &call)?
         },
+        (PointerCheck::SameMutabilityCast, ast::Expr::CastExpr(cast)) => {
+            crate::ptr_as_ptr::check(sema, cast)?
+        },
         (PointerCheck::RedundantCast, ast::Expr::CastExpr(cast)) => {
             crate::redundant_raw_pointer_cast::check(sema, cast)?
         },
@@ -683,6 +686,7 @@ fn transmute(
         | PointerCheck::BytesStringTransmute
         | PointerCheck::PointerCastTransmute
         | PointerCheck::RedundantCast
+        | PointerCheck::SameMutabilityCast
         | PointerCheck::PointerDerivedSwap => false,
     };
     Ok(result)

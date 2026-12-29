@@ -1218,7 +1218,7 @@ impl<'a> Active<'a> {
             file.pointers
                 .iter()
                 .copied()
-                .filter(|site| every || self.enabled(site.range, site.lint))
+                .filter(|site| every || self.pointer(*site))
                 .map(whippy_resolved_rules::pointer_site::Site::question),
         );
         questions.extend(

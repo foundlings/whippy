@@ -79,6 +79,19 @@ impl Active<'_> {
                     != whippy_scopes::Decision::Set(whippy_levels::Level::Allow))
     }
 
+    pub(crate) fn pointer(&self, site: whippy_resolved_rules::pointer_site::Site) -> bool {
+        self.enabled(site.range, site.lint)
+            && site.available(
+                self.package.settings.msrv.as_deref(),
+                self.visit
+                    .target
+                    .package
+                    .rust_version
+                    .as_ref()
+                    .map(|v| (v.major, v.minor)),
+            )
+    }
+
     pub(crate) fn boolean(&self, site: &whippy_syntax_rules::boolean_expression::Site) -> bool {
         self.enabled(site.range(), site.lint())
             && site.supported(

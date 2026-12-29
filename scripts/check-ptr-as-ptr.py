@@ -66,6 +66,13 @@ def main():
             original = check(root, SOURCE, {LINT}, expected(SOURCE), messages=True, clippy=clippy)
             edited = check(root, changed, {LINT}, expected(changed), messages=True, clippy=clippy)
             edits(root, (SOURCE, original), (changed, edited), clippy=clippy)
+        below = SOURCE.replace(" // warning", "").replace(" // driver-only", "")
+        for target in (directory, root):
+            (target / "clippy.toml").write_text('msrv = "1.37"\n')
+        require("configured lower MSRV and written override", expected(below),
+                driver(directory, SOURCE, {LINT}))
+        for clippy in (False, True):
+            check(root, SOURCE, {LINT}, expected(below), messages=True, clippy=clippy)
     print("Pointer cast sites, messages, MSRV boundaries and served reversals matched.")
 
 

@@ -2627,6 +2627,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ptr_as_ptr",
+        status: Status::Partial {
+            gap: "Written same-mutability casts between different raw pointer types with a resolved Sized destination and MSRV 1.38. Same-type casts, bare inferred and aliased target types, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::ptr_eq",
         status: Status::Partial {
             gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",
