@@ -13,8 +13,11 @@ fn checks_renamed_unsafe_names_and_keeps_other_imports_quiet()
         .filter_map(|node| super::check(&node))
         .collect::<Vec<_>>();
     assert_eq!(findings.len(), 1);
+    let finding = findings.first().ok_or_else(|| {
+        std::io::Error::other("expected one finding after checking the finding count")
+    })?;
     assert_eq!(
-        source.get(std::ops::Range::<usize>::from(findings[0].range)),
+        source.get(std::ops::Range::<usize>::from(finding.range)),
         Some("use api::UnsafeCell as Cell;")
     );
     Ok(())

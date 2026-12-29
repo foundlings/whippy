@@ -37,7 +37,7 @@ impl Site {
             return None;
         };
         if range.op_kind()? != ast::RangeOp::Exclusive
-            || range.start()?.syntax().text().to_string() != "0"
+            || range.start()?.syntax().text() != "0"
         {
             return None;
         }

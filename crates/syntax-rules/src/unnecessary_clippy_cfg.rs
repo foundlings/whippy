@@ -22,7 +22,7 @@ pub fn check_all(attr: &ast::Attr) -> Vec<Candidate> {
     let Some(ast::CfgPredicate::CfgAtom(atom)) = cfg_attr.cfg_predicate() else {
         return Vec::new();
     };
-    if atom.syntax().text().to_string() != "clippy" {
+    if atom.syntax().text() != "clippy" {
         return Vec::new();
     }
     let mut candidates = Vec::new();

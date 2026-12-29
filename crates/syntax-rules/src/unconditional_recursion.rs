@@ -37,8 +37,8 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
             let lhs = binary.lhs()?;
             let rhs = binary.rhs()?;
             (binary.op_token()?.text() == expected
-                && lhs.syntax().text().to_string() == "self"
-                && rhs.syntax().text().to_string() == "other")
+                && lhs.syntax().text() == "self"
+                && rhs.syntax().text() == "other")
                 .then_some(Candidate {
                     lint: &LINT,
                     range: function.fn_token()?.text_range(),

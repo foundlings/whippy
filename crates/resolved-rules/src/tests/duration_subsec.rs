@@ -2,7 +2,7 @@ use super::*;
 use ra_ap_syntax::{Edition, SourceFile};
 use whippy_evidence::{Fact, Provenance, Reason};
 
-fn reports(expression: &str, receiver: Type, divisor: Constant) -> bool {
+fn reports(expression: &str, receiver: &Type, divisor: Constant) -> bool {
     let source = format!("fn f() {{ let _ = {expression}; }}");
     let parsed = SourceFile::parse(&source, Edition::Edition2024);
     let Some(site) = parsed
@@ -17,10 +17,12 @@ fn reports(expression: &str, receiver: Type, divisor: Constant) -> bool {
         .asks()
         .into_iter()
         .map(|ask| Fact {
-            answer: match ask.want {
-                Want::Receiver => Answer::Type(receiver.clone()),
-                Want::DirectConstant => Answer::Constant(divisor),
-                _ => Answer::Unavailable(Reason::UnknownType),
+            answer: if matches!(&ask.want, Want::Receiver) {
+                Answer::Type(receiver.clone())
+            } else if matches!(&ask.want, Want::DirectConstant) {
+                Answer::Constant(divisor)
+            } else {
+                Answer::Unavailable(Reason::UnknownType)
             },
             ask,
             provenance: Provenance::Source,
@@ -38,22 +40,22 @@ fn limits_the_check_to_standard_duration_subsecond_divisors() {
     };
     assert!(reports(
         "duration.subsec_nanos() / 1_000",
-        duration.clone(),
+        &duration,
         Constant::Integer(1_000),
     ));
     assert!(reports(
         "duration.subsec_nanos() / 1_000_000",
-        duration.clone(),
+        &duration,
         Constant::Integer(1_000_000),
     ));
     assert!(!reports(
         "duration.subsec_nanos() / 999",
-        duration.clone(),
+        &duration,
         Constant::Integer(999),
     ));
     assert!(!reports(
         "duration.subsec_nanos() / 1_000",
-        Type::Adt {
+        &Type::Adt {
             origin: Origin::Local,
             path: "time::Duration".to_owned(),
             arguments: Vec::new(),
@@ -62,7 +64,7 @@ fn limits_the_check_to_standard_duration_subsecond_divisors() {
     ));
     assert!(!reports(
         "duration.subsec_nanos() / divisor",
-        duration,
+        &duration,
         Constant::Runtime,
     ));
 }
