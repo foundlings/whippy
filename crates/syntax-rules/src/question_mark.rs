@@ -54,10 +54,13 @@ impl Site {
             });
         }
         let branch = ast::IfExpr::cast(node.clone())?;
+        let condition = support::plain_expr(branch.condition()?)?;
+        if let ast::Expr::LetExpr(condition) = condition {
+            return Self::if_let_option(&branch, &condition);
+        }
         if branch.else_branch().is_some() {
             return None;
         }
-        let condition = support::plain_expr(branch.condition()?)?;
         let ast::Expr::MethodCallExpr(call) = condition else {
             return None;
         };
@@ -69,6 +72,41 @@ impl Site {
         Some(Self {
             range: branch.syntax().text_range(),
             checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
+            input_type: None,
+        })
+    }
+
+    fn if_let_option(branch: &ast::IfExpr, condition: &ast::LetExpr) -> Option<Self> {
+        let pattern = condition.pat()?;
+        if !support::is_variant_name(&pattern, "Some") {
+            return None;
+        }
+        let ast::ElseBranch::Block(failure) = branch.else_branch()? else {
+            return None;
+        };
+        if failure
+            .syntax()
+            .descendants()
+            .any(|node| crate::conditional(&node))
+        {
+            return None;
+        }
+        let no_statements = failure.stmt_list()?.statements().next().is_none();
+        let returned = if no_statements {
+            return_value(failure.stmt_list()?.tail_expr()?)?
+        } else {
+            if failure.stmt_list()?.tail_expr().is_some() {
+                return None;
+            }
+            return_value(ast::Expr::BlockExpr(failure))?
+        };
+        Some(Self {
+            range: branch.syntax().text_range(),
+            checks: vec![
+                support::variant(&pattern, StandardVariant::OptionSome),
+                support::unit_variant_ask(&returned, "None")?,
+                crate::pattern_sites::ask(branch, Want::OptionIfLetExtraction),
+            ],
             input_type: None,
         })
     }

@@ -350,6 +350,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::StandardVariant(_)
                 | Want::ExhaustiveType
                 | Want::CompoundResultUnwrap
+                | Want::OptionIfLetExtraction
                 | Want::UnnecessaryCastSource => Answer::Holds(false),
             },
             provenance: Provenance::Source,
