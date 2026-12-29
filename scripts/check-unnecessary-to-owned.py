@@ -44,7 +44,7 @@ fn controls(value: &str, custom: &Custom) {
 fn main() {}
 '''
 DIRECT_EXPECTED = Counter((line, column, "warning") for line, column in [
-    (14, 10), (15, 9), (16, 10), (17, 15), (17, 31),
+    (14, 10), (15, 9), (16, 10), (17, 15), (17, 33),
 ])
 
 
