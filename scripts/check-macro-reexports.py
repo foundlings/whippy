@@ -72,3 +72,15 @@ if observed != local or run.returncode != 1:
     raise ValueError({"local levels missing": local - observed, "extra": observed - local})
 print("local macro levels", observed.total(), "Clippy", driver.total(),
       "driver only", driver - observed, "Whippy only", observed - driver)
+
+
+compatible = subprocess.run(
+    ["target/release/whippy", root, "--compat=clippy", "--message-format=json"],
+    stdout=subprocess.PIPE, check=False, timeout=180,
+)
+compatible_sites = Counter((d["line"], d["column"], d["severity"])
+                           for d in json.loads(compatible.stdout)["diagnostics"]
+                           if d["code"] == lint)
+if compatible_sites != baseline or compatible.returncode != 1:
+    raise ValueError({"compatible missing": baseline - compatible_sites,
+                      "compatible extra": compatible_sites - baseline})
