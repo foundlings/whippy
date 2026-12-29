@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 5,958 | 0 | 4,478 | 2 | 4 |
+| 5,959 | 0 | 4,477 | 2 | 2 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -370,7 +370,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::main_recursion` | yes | 1 | 0 | 1 | 0 | 0 |
 | `clippy::manual_abs_diff` | yes | 6 | 0 | 6 | 0 | 0 |
 | `clippy::manual_assert_eq` | no | 0 | 0 | 9 | 0 | 0 |
-| `clippy::manual_async_fn` | yes | 13 | 0 | 0 | 0 | 1 |
+| `clippy::manual_async_fn` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::manual_bit_width` | no | 0 | 0 | 20 | 0 | 0 |
 | `clippy::manual_bits` | yes | 28 | 0 | 1 | 0 | 0 |
 | `clippy::manual_checked_ops` | yes | 4 | 0 | 0 | 0 | 0 |
@@ -489,7 +489,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::mut_from_ref` | yes | 4 | 0 | 4 | 0 | 0 |
 | `clippy::mut_mut` | no | 0 | 0 | 13 | 0 | 0 |
 | `clippy::mut_mutex_lock` | yes | 1 | 0 | 1 | 0 | 0 |
-| `clippy::mut_range_bound` | yes | 6 | 0 | 1 | 0 | 1 |
+| `clippy::mut_range_bound` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::mutable_key_type` | yes | 11 | 0 | 4 | 0 | 0 |
 | `clippy::mutex_atomic` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::mutex_integer` | no | 0 | 0 | 11 | 0 | 0 |
