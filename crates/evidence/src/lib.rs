@@ -299,6 +299,8 @@ pub enum Want {
     UnusedAllocation,
     /// The sizes of an enum's variants.
     VariantSizes,
+    /// Whether a written compound guard proves a subsequent Result unwrap succeeds.
+    CompoundResultUnwrap,
     /// Collection type and written bounds of a direct index expression.
     Indexing,
     /// Whether a full-range shared borrow preserves the base slice type.
@@ -510,6 +512,8 @@ pub enum PointerCheck {
     BytesStringTransmute,
     PointerCastTransmute,
     PointerDerivedSwap,
+    /// Whether a written raw pointer cast preserves mutability and pointee identity.
+    RedundantCast,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

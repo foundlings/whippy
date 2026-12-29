@@ -174,7 +174,7 @@ fn diverging_tail(expression: ast::Expr) -> Option<ast::Expr> {
     Some(expression)
 }
 
-fn irrefutable_syntax(pattern: &ast::Pat) -> bool {
+pub(crate) fn irrefutable_syntax(pattern: &ast::Pat) -> bool {
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "other patterns are not proven irrefutable"
