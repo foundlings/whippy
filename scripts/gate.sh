@@ -236,6 +236,7 @@ nice -n 15 python3 scripts/check-wrapping-powers.py
 nice -n 15 python3 scripts/check-checked-powers.py
 nice -n 15 python3 scripts/check-forwarding.py
 nice -n 15 python3 scripts/check-conditions.py
+nice -n 15 python3 scripts/check-redundant-matches-macro.py
 nice -n 15 python3 scripts/check-field-names.py
 nice -n 15 python3 scripts/check-template-fields.py
 nice -n 15 python3 scripts/check-profiles.py

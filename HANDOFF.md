@@ -2,6 +2,16 @@
 
 ## Development checkpoint
 
+Standard `matches!` on Boolean and standard variants recovered 24 pinned
+`redundant_pattern_matching` warnings. The original controls and served edit
+reversal passed in both profiles via `python3 scripts/check-redundant-matches-macro.py`.
+Four Rust tests passed, including full invocation spans and rejection of
+invalid let guards. The ordinary replay matched 6,092 with 4,346 misses.
+Selected profiles matched 5,659 native and 5,668 compatible. All three
+replays preserved their baselines with zero extras. Landing is tracked under
+Qew `04728bwgt`.
+
+
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps
