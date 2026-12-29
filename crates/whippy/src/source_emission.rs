@@ -449,6 +449,13 @@ pub(crate) fn append<'a>(
             {
                 continue;
             }
+            if candidate.lint.name == whippy_syntax_rules::struct_field_names::LINT.name
+                && ["struct-field-name-threshold", "avoid-breaking-exported-api"]
+                    .iter()
+                    .any(|key| item.package.settings.unhandled.contains_key(*key))
+            {
+                continue;
+            }
             if candidate.lint.name == whippy_syntax_rules::struct_excessive_bools::LINT.name
                 && item
                     .package
@@ -674,11 +681,18 @@ fn emit<'a>(
     if *emitted.entry(key).or_insert(unit.mode) != unit.mode {
         return;
     }
+    let message = if candidate.lint.name == whippy_syntax_rules::struct_field_names::LINT.name
+        && let Some(affix) = file.struct_field_affixes.get(&candidate.range)
+    {
+        affix.message()
+    } else {
+        candidate.message.to_owned()
+    };
     diagnostics.push(Diagnostic {
         code: Code::Lint(candidate.lint, severity),
         message: match reason {
-            Some(reason) => format!("{} ({reason})", candidate.message),
-            None => candidate.message.to_owned(),
+            Some(reason) => format!("{message} ({reason})"),
+            None => message,
         },
         site: Some(match place {
             None => diagnostic::site(root, visit, file.position(start)),

@@ -87,7 +87,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Verify Clippy cast reduction and sign heuristics with `python3 scripts/check-profile-casts.py`. Check cache isolation on profile switches.
 - [x] Separate human warning severity from the native failure status with `python3 scripts/check-profiles.py`.
 - [x] Verify explicit Clippy and nagz exit and argument-location profiles with `python3 scripts/check-profiles.py`.
-- [x] Compare ten shared names with [original nagz controls](nagz-comparison.md) using `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check`.
+- [x] Compare fourteen shared names with [original nagz controls](nagz-comparison.md) using `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check`.
 - [x] Account for every file in the [pinned Clippy suite](clippy-suite.md) with `python3 scripts/clippy_suite.py --check`. Verify the complete download with `--verify`.
 - [x] Reconcile matches, wrong levels, missed locations, failed inputs and extras on the [ordinary indexed UI set](clippy-scan.md) with `python3 scripts/scan_ui.py --verify`.
 - [x] Classify every pinned stderr file and validate [reference locations](clippy-references.md) against the selected controls with `python3 scripts/clippy_index.py --verify`.
