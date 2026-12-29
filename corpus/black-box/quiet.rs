@@ -39,3 +39,19 @@ pub fn upright(a: bool) -> u8 {
 pub fn distinct(a: bool) -> u8 {
     if a { 1 } else { 2 }
 }
+
+pub fn permit(value: u8) -> u8 {
+    match value { 3..=5 => 10, _ => 20 }
+}
+
+pub fn count(value: u8) -> u8 {
+    value + 1
+}
+
+pub fn check(on: bool) -> bool {
+    on
+}
+
+pub fn first((value, ..): (u8, bool, u64)) -> u8 {
+    value
+}

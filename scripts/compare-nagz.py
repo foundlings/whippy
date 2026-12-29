@@ -33,6 +33,10 @@ SITES = [
     ("clippy::double_comparisons", 37, 5, 5),
     ("clippy::if_not_else", 41, 5, 5),
     ("clippy::if_same_then_else", 45, 10, 10),
+    ("clippy::manual_range_patterns", 49, 19, 19),
+    ("clippy::needless_return", 53, 5, 5),
+    ("clippy::needless_bool", 57, 5, 5),
+    ("clippy::unneeded_wildcard_pattern", 60, 22, 22),
 ]
 
 
