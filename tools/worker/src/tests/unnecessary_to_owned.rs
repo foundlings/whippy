@@ -20,13 +20,26 @@ use std::ops::Deref;
 fn as_ref<T: AsRef<str>>(_: T) {}
 fn deref<T: Deref<Target = str>>(_: T) {}
 fn opaque(_: impl AsRef<str>) {}
+fn as_ref_slice<A, B: AsRef<[A]>>(_: B) {}
+fn deref_slice<A, B: Deref<Target = [A]>>(_: B) {}
+fn opaque_slice<A>(_: impl AsRef<[A]>) {}
 fn pair<T: AsRef<str>>(_: T, _: T) {}
 fn returns<T: AsRef<str>>(value: T) -> T { value }
 fn concrete(_: String) {}
-fn positive_controls(as_value: &str, deref_value: &str, opaque_value: &str) {
+fn positive_controls(
+    as_value: &str,
+    deref_value: &str,
+    opaque_value: &str,
+    as_slice_value: &[u8],
+    deref_slice_value: &[u8],
+    opaque_slice_value: &[u8],
+) {
     as_ref(as_value.to_owned());
     deref(deref_value.to_owned());
     opaque(opaque_value.to_owned());
+    as_ref_slice(as_slice_value.to_owned());
+    deref_slice(deref_slice_value.to_owned());
+    opaque_slice(opaque_slice_value.to_owned());
 }
 fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str) {
     pair(pair_value.to_owned(), String::new());
@@ -53,7 +66,14 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
         span(source, "as_value.to_owned()")?,
         span(source, "deref_value.to_owned()")?,
         span(source, "opaque_value.to_owned()")?,
+        span(source, "as_slice_value.to_owned()")?,
+        span(source, "deref_slice_value.to_owned()")?,
+        span(source, "opaque_slice_value.to_owned()")?,
     ];
+    let positive_first = positive
+        .first()
+        .copied()
+        .ok_or_else(|| anyhow::anyhow!("missing positive control"))?;
     let negative = [
         span(source, "pair_value.to_owned()")?,
         span(source, "returns_value.to_owned()")?,
@@ -68,8 +88,50 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
             want: Want::UnnecessaryToOwned,
         })
         .collect::<Vec<_>>();
-    let snapshot = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
-    let reply = snapshot.observe(&Query {
+    let expected = [
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(false),
+        Answer::Holds(false),
+        Answer::Holds(false),
+    ];
+    let mut snapshot = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
+    for mode in [Mode::Normal, Mode::Test] {
+        let reply = snapshot.observe(&Query {
+            unit: Unit {
+                package: "control".into(),
+                target: "control".into(),
+                mode,
+                cfg: [0; 32],
+            },
+            path: "src/main.rs".into(),
+            digest: blake3::hash(source.as_bytes()),
+            targets: Default::default(),
+            asks: asks
+                .iter()
+                .map(|(span, _)| Ask {
+                    span: *span,
+                    want: Want::UnnecessaryToOwned,
+                })
+                .collect(),
+        });
+        let Response::Facts { facts } = reply else {
+            anyhow::bail!("no unnecessary_to_owned evidence: {reply:?}")
+        };
+        let answers = facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>();
+        assert_eq!(answers, expected);
+    }
+
+    let edited = source.replace("fn as_ref<T: AsRef<str>>", "fn as_ref<T: std::fmt::Display>");
+    fs::write(root.join("src/main.rs"), &edited)?;
+    drop(snapshot);
+    let mut changed = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
+    let changed_span = span(&edited, "as_value.to_owned()")?;
+    let changed_reply = changed.observe(&Query {
         unit: Unit {
             package: "control".into(),
             target: "control".into(),
@@ -77,24 +139,45 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
             cfg: [0; 32],
         },
         path: "src/main.rs".into(),
+        digest: blake3::hash(edited.as_bytes()),
+        targets: Default::default(),
+        asks: vec![Ask {
+            span: changed_span,
+            want: Want::UnnecessaryToOwned,
+        }],
+    });
+    let Response::Facts { facts } = changed_reply else {
+        anyhow::bail!("no edited evidence: {changed_reply:?}")
+    };
+    let [fact] = facts.as_slice() else {
+        anyhow::bail!("expected one edited fact")
+    };
+    assert_eq!(fact.answer, Answer::Holds(false));
+
+    fs::write(root.join("src/main.rs"), source)?;
+    drop(changed);
+    let mut restored = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
+    let restored_reply = restored.observe(&Query {
+        unit: Unit {
+            package: "control".into(),
+            target: "control".into(),
+            mode: Mode::Test,
+            cfg: [0; 32],
+        },
+        path: "src/main.rs".into(),
         digest: blake3::hash(source.as_bytes()),
         targets: Default::default(),
-        asks,
+        asks: vec![Ask {
+            span: positive_first,
+            want: Want::UnnecessaryToOwned,
+        }],
     });
-    let Response::Facts { facts } = reply else {
-        anyhow::bail!("no unnecessary_to_owned evidence: {reply:?}")
+    let Response::Facts { facts } = restored_reply else {
+        anyhow::bail!("no restored evidence: {restored_reply:?}")
     };
-    let answers = facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>();
-    assert_eq!(
-        answers,
-        [
-            Answer::Holds(true),
-            Answer::Holds(true),
-            Answer::Holds(true),
-            Answer::Holds(false),
-            Answer::Holds(false),
-            Answer::Holds(false),
-        ]
-    );
+    let [fact] = facts.as_slice() else {
+        anyhow::bail!("expected one restored fact")
+    };
+    assert_eq!(fact.answer, Answer::Holds(true));
     Ok(())
 }
