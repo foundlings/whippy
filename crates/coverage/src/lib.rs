@@ -1507,7 +1507,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_c_str_literals",
         status: Status::Partial {
-            gap: "Written cooked string and byte-string literals ending in \0 or \x00 when followed by as_ptr in edition 2021 or later and at an MSRV supporting C string literals. CStr constructor forms and macro expansions remain unchecked",
+            gap: "Written cooked string and byte-string literals ending in \\0 or \\x00 when followed by as_ptr in edition 2021 or later and at an MSRV supporting C string literals. CStr constructor forms and macro expansions remain unchecked",
         },
     },
     Lint {
