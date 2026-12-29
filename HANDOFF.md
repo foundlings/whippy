@@ -12,7 +12,7 @@ its original failing and implementation changes. The deliveries stay open in
   and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
 - The latest completed combined release replay matched 5,958 ordinary UI
-  findings, including all 5,544 baseline matches. It recorded nine extras,
+  findings, including all 5,544 baseline matches. It recorded seven extras,
   4,478 misses, zero level differences and two failed inputs. All 82 new rules
   with indexed expectations have at least one match.
 - The targeted Rust suite had one failure in
@@ -31,6 +31,9 @@ its original failing and implementation changes. The deliveries stay open in
   tuple mutation. Verify both affected upstream inputs in the next broad run.
 - Standard-value and text-operation driver controls passed in both profiles
   after fixing named duration divisors and character range predicates.
+- The standard-value and branch controls also passed with a reused hasher in
+  a return expression and explicit unit output in async signatures. The
+  ordinary replay of these fixes is in progress.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
