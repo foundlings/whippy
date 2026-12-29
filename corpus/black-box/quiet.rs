@@ -23,3 +23,19 @@ pub fn written_syntax(value: u8) -> u8 {
 pub fn pending() -> ! {
     loop { std::thread::yield_now(); }
 }
+
+pub fn nested(a: bool, b: bool) -> u8 {
+    if a { 1 } else if b { 2 } else { 3 }
+}
+
+pub fn combined_order(a: u32, b: u32) -> bool {
+    a >= b
+}
+
+pub fn upright(a: bool) -> u8 {
+    if a { 2 } else { 1 }
+}
+
+pub fn distinct(a: bool) -> u8 {
+    if a { 1 } else { 2 }
+}
