@@ -15,6 +15,11 @@ its original failing and implementation changes. The deliveries stay open in
   findings, including all 5,544 baseline matches. It recorded zero extras,
   4,477 misses and zero level differences. One source left two expectations
   unobserved. All 82 new rules with indexed expectations have at least one match.
+- The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
+  Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
+  on the integrated binaries reproduced all 30 retained batches exactly.
+  The combined gate and selected comparisons still need complete results
+  for Qew `0471ucg1w` and [issue #326](https://github.com/foundlings/whippy/issues/326).
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
