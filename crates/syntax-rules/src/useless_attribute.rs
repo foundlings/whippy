@@ -66,9 +66,7 @@ pub fn check(attr: &ast::Attr) -> Option<Candidate> {
             },
             _ => None,
         };
-        let Some((namespace, lint)) = parsed else {
-            return None;
-        };
+        let (namespace, lint) = parsed?;
         if namespace.is_some_and(|name| name != "clippy") {
             return None;
         }

@@ -62,7 +62,7 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
             let Some(operator) = mutation.op_token() else {
                 continue;
             };
-            if lhs.syntax().text().to_string() == spelling
+            if lhs.syntax().text() == spelling
                 && matches!(
                     operator.text(),
                     "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="

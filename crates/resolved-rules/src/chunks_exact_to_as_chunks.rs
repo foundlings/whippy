@@ -49,6 +49,7 @@ impl Site {
         ask(self.argument, Want::DirectConstant)
     }
 
+    #[must_use]
     pub fn definition_ask(&self) -> whippy_evidence::Ask {
         ask(self.call, Want::Definition)
     }

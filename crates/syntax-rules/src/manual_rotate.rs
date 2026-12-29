@@ -27,16 +27,16 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         .text()
         .to_string();
     let width = [
-        ("u8", 8),
-        ("u16", 16),
-        ("u32", 32),
-        ("u64", 64),
-        ("u128", 128),
-        ("i8", 8),
-        ("i16", 16),
-        ("i32", 32),
-        ("i64", 64),
-        ("i128", 128),
+        ("u8", 8_i32),
+        ("u16", 16_i32),
+        ("u32", 32_i32),
+        ("u64", 64_i32),
+        ("u128", 128_i32),
+        ("i8", 8_i32),
+        ("i16", 16_i32),
+        ("i32", 32_i32),
+        ("i64", 64_i32),
+        ("i128", 128_i32),
     ]
     .into_iter()
     .find_map(|(ty, width)| function.contains(&format!(": {ty}")).then_some(width))?;
@@ -53,13 +53,53 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
 fn shift(expression: ast::Expr) -> Option<(&'static str, String, String)> {
     let expression = match expression {
         ast::Expr::ParenExpr(paren) => paren.expr()?,
-        expression => expression,
+        expression @ (
+            ast::Expr::ArrayExpr(_) |
+            ast::Expr::AsmExpr(_) |
+            ast::Expr::AwaitExpr(_) |
+            ast::Expr::BecomeExpr(_) |
+            ast::Expr::BinExpr(_) |
+            ast::Expr::BlockExpr(_) |
+            ast::Expr::BreakExpr(_) |
+            ast::Expr::CallExpr(_) |
+            ast::Expr::CastExpr(_) |
+            ast::Expr::CfgPredExpr(_) |
+            ast::Expr::ClosureExpr(_) |
+            ast::Expr::ContinueExpr(_) |
+            ast::Expr::FieldExpr(_) |
+            ast::Expr::ForExpr(_) |
+            ast::Expr::FormatArgsExpr(_) |
+            ast::Expr::IfExpr(_) |
+            ast::Expr::IncludeBytesExpr(_) |
+            ast::Expr::IndexExpr(_) |
+            ast::Expr::LetExpr(_) |
+            ast::Expr::Literal(_) |
+            ast::Expr::LoopExpr(_) |
+            ast::Expr::MacroExpr(_) |
+            ast::Expr::MatchExpr(_) |
+            ast::Expr::MethodCallExpr(_) |
+            ast::Expr::OffsetOfExpr(_) |
+            ast::Expr::PathExpr(_) |
+            ast::Expr::PrefixExpr(_) |
+            ast::Expr::RangeExpr(_) |
+            ast::Expr::RecordExpr(_) |
+            ast::Expr::RefExpr(_) |
+            ast::Expr::ReturnExpr(_) |
+            ast::Expr::TryExpr(_) |
+            ast::Expr::TupleExpr(_) |
+            ast::Expr::UnderscoreExpr(_) |
+            ast::Expr::WhileExpr(_) |
+            ast::Expr::YeetExpr(_) |
+            ast::Expr::YieldExpr(_)) => expression,
     };
     let shift = ast::BinExpr::cast(expression.syntax().clone())?;
     let direction = match shift.op_kind()? {
         ast::BinaryOp::ArithOp(ast::ArithOp::Shl) => "<<",
         ast::BinaryOp::ArithOp(ast::ArithOp::Shr) => ">>",
-        _ => return None,
+        ast::BinaryOp::LogicOp(_)
+        | ast::BinaryOp::ArithOp(_)
+        | ast::BinaryOp::CmpOp(_)
+        | ast::BinaryOp::Assignment { .. } => return None,
     };
     Some((
         direction,

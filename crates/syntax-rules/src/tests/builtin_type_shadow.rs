@@ -13,7 +13,9 @@ fn matches_primitive_names_only_on_type_parameters() -> Result<(), Box<dyn std::
         .collect::<Vec<_>>();
     assert_eq!(findings.len(), 1);
     assert_eq!(
-        source.get(std::ops::Range::<usize>::from(findings[0].range)),
+        findings
+            .first()
+            .and_then(|finding| source.get(std::ops::Range::<usize>::from(finding.range))),
         Some("f32")
     );
     Ok(())

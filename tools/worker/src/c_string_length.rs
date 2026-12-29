@@ -47,11 +47,11 @@ pub fn of(sema: &Semantic<'_>, source: &SourceFile, span: Span) -> Result<Answer
     let info = sema.type_of_expr(&receiver).ok_or(Reason::UnknownType)?;
     Ok(Answer::Holds(standard_c_string(
         sema,
-        info.original.strip_references(),
+        &info.original.strip_references(),
     )))
 }
 
-fn standard_c_string(sema: &Semantic<'_>, ty: Type<'_>) -> bool {
+fn standard_c_string(sema: &Semantic<'_>, ty: &Type<'_>) -> bool {
     let Some(adt) = ty.as_adt() else {
         return false;
     };
