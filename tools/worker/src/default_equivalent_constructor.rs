@@ -4,7 +4,7 @@ use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{
-    definition::builtin_trait_method,
+    definition::{builtin_path, builtin_trait_method},
     extraction::{Sema, ungroup},
 };
 
@@ -70,8 +70,31 @@ fn equivalent(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
     let AssocItemContainer::Impl(owner) = item.container(db) else {
         return Ok(false);
     };
-    if owner.trait_(db).is_some()
-        || !GenericDef::Function(function).params(db).is_empty()
+    if owner.trait_(db).is_some() {
+        return Ok(false);
+    }
+    if function.name(db).as_str() == "new"
+        && owner.self_ty(db).as_adt().is_some_and(|adt| {
+            output.as_adt() == Some(adt)
+                && matches!(
+                    builtin_path(db, ModuleDef::Adt(adt)).as_deref(),
+                    Some(
+                        "string::String"
+                            | "vec::Vec"
+                            | "collections::vec_deque::VecDeque"
+                            | "collections::linked_list::LinkedList"
+                            | "collections::hash::map::HashMap"
+                            | "collections::btree::map::BTreeMap"
+                            | "collections::hash::set::HashSet"
+                            | "collections::btree::set::BTreeSet"
+                            | "collections::binary_heap::BinaryHeap"
+                    )
+                )
+        })
+    {
+        return Ok(true);
+    }
+    if !GenericDef::Function(function).params(db).is_empty()
         || function.ret_type(db) != owner.self_ty(db)
     {
         return Ok(false);
