@@ -606,3 +606,13 @@ report that alias. In a separate re-export control, pinned Clippy
 reported an indirectly public field that pinned Nagz skipped. Whippy
 currently requires directly established public visibility. Generated
 fields and configured visibility variants remain outside this check.
+
+## Nagz default eligibility
+
+The default eligibility boundary uses the 184 names accepted by the
+pinned binary. Whippy applies its default levels within that boundary
+and honors explicit settings. Run
+`python3 scripts/check-nagz-default-surface.py PATH_TO_NAGZ` for two
+shared default findings, two excluded defaults, explicit overrides and
+served edit reversal. The inventory does not establish every upstream
+default level.

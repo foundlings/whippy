@@ -86,6 +86,7 @@ pub fn load<'a>(
     workspace: &'a Resolution,
     mut base: Option<Search>,
     commands: &whippy_levels::Overrides,
+    profile: crate::profile::Profile,
     diagnostics: &mut Vec<crate::diagnostic::Diagnostic>,
 ) -> Result<Policies<'a>, SetupError> {
     let mut packages = HashMap::new();
@@ -123,13 +124,14 @@ pub fn load<'a>(
             member_source = read(path)?;
             &member_source
         };
-        let (levels, conflicts) =
+        let (mut levels, conflicts) =
             shared
                 .package_with_conflicts(source, commands)
                 .map_err(|source| SetupError::ManifestPolicy {
                     path: path.to_owned(),
                     source: Box::new(source),
                 })?;
+        profile.restrict_defaults(&mut levels);
         crate::cargo::append(
             &workspace.root,
             path,
