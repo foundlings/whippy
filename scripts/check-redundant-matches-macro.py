@@ -54,7 +54,6 @@ def main() -> None:
                 raise ValueError(("pinned quiet controls", name, quiet))
             original = check(root, text, [LINT], original_driver)
             changed = text
-            changed_sites = expected.copy()
             if name == "redundant_pattern_matching_option.rs":
                 changed = changed.replace("matches!(x, Some(_));", "matches!(x, Some(16));", 1)
                 changed = changed.replace(
@@ -64,11 +63,21 @@ def main() -> None:
                 )
                 if changed == text:
                     raise ValueError("missing wildcard and nested-let guard edits")
-                changed_sites -= Counter({
-                    Finding(LINT, "main.rs", 6, 5, "warning"): 1,
-                    Finding(LINT, "main.rs", 204, 13, "warning"): 1,
-                })
             changed_driver = driver(folder, changed, [LINT])
+            changed_expected = expected.copy()
+            if name == "redundant_pattern_matching_option.rs":
+                for line, column in ((6, 5), (204, 13)):
+                    site = Finding(LINT, "main.rs", line, column, "warning")
+                    changed_expected[site] -= 1
+                    if changed_expected[site] == 0:
+                        del changed_expected[site]
+                changed_actual = locations(changed_driver)
+                require(
+                    "edited pinned sites",
+                    changed_expected,
+                    Counter({site: count for site, count in changed_actual.items()
+                             if (site.line, site.column) in coordinates}),
+                )
             fresh = check(root, changed, [LINT], changed_driver)
             edits(root, (text, original), (changed, fresh))
             compare_served(
