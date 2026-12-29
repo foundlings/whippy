@@ -37,7 +37,7 @@ fn reports(expression: &str) -> bool {
                     }
                 })
                 .collect::<Facts>();
-            site.check(&facts).is_some()
+            site.check(&facts, BoundOrder::Strict).is_some()
         })
 }
 

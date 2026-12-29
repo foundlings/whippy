@@ -439,7 +439,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_lossless",
         status: Status::Partial {
-            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Same-file declarative macro templates cover integer literals and primitive limits at runtime. Other generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+            gap: "Runtime fixed-width integer widening, lossless conversions into f32 or f64, and Boolean-to-integer casts at Rust 1.28 or later, including resolved aliases. Same-file declarative macro templates cover integer literals and primitive limits. Other generated casts, other float widths, pointer-sized integer sources and suggestions remain unchecked",
         },
     },
     Lint {
@@ -1867,7 +1867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
+            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
         },
     },
     Lint {
@@ -2792,6 +2792,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_static_lifetimes",
         status: Status::Partial {
             gap: "Explicit static lifetimes on references to paths, arrays, slices and tuples in free constants and statics, including nested references. Callable and generic arguments, associated items, manifest MSRV, and macro output are excluded",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_test_prefix",
+        status: Status::Partial {
+            gap: "Written functions with a direct test attribute in an active test target. Indirect test attributes, expanded functions, and rename suggestions are unchecked",
         },
     },
     Lint {
