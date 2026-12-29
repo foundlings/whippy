@@ -124,6 +124,31 @@ pub struct Batch {
     key: blake3::Hash,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WriteOutcome {
+    Written,
+    FullHit,
+    Disabled,
+    Incomplete,
+    Ineligible,
+    Oversized,
+    Error,
+}
+
+impl WriteOutcome {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Written => "written",
+            Self::FullHit => "full_hit",
+            Self::Disabled => "disabled",
+            Self::Incomplete => "incomplete",
+            Self::Ineligible => "ineligible",
+            Self::Oversized => "oversized",
+            Self::Error => "error",
+        }
+    }
+}
+
 enum Admission {
     Fits,
     Oversized,
@@ -192,7 +217,7 @@ impl Batch {
         Ok(Some(serde_json::from_slice(body)?))
     }
 
-    pub fn write(&self, answers: &[Row<'_>]) -> anyhow::Result<()> {
+    pub fn write(&self, answers: &[Row<'_>]) -> anyhow::Result<WriteOutcome> {
         if answers.iter().any(|(_, reply)| {
             matches!(
                 reply,
@@ -201,12 +226,12 @@ impl Batch {
                 }
             )
         }) {
-            return Ok(());
+            return Ok(WriteOutcome::Ineligible);
         }
         let mut bytes = Vec::new();
         let limit = usize::try_from(LIMIT.saturating_sub(32))?;
         if matches!(encode(answers, &mut bytes, limit)?, Admission::Oversized) {
-            return Ok(());
+            return Ok(WriteOutcome::Oversized);
         }
         let dir = self
             .path
@@ -217,7 +242,7 @@ impl Batch {
         file.write_all(blake3::keyed_hash(self.key.as_bytes(), &bytes).as_bytes())?;
         file.write_all(&bytes)?;
         file.persist(&self.path)?;
-        Ok(())
+        Ok(WriteOutcome::Written)
     }
 }
 

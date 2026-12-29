@@ -131,6 +131,19 @@ check the counters and diagnostic equality. On an idle host, add
 `--measure` to record three alternating samples per mode, with elapsed
 time and peak RSS.
 
+On the two-module smoke fixture, `python3 scripts/check-scanner-metrics.py
+--measure` on `c71b572fb8bd` produced the following observations.
+No other Whippy scan or Rust build was active. The host still had
+other applications running. All six reports matched byte for byte.
+
+| Metrics | Wall time for each sample (ms) | Peak RSS range (bytes) |
+| --- | --- | --- |
+| Disabled | 67.67, 70.42, 69.92 | 37,666,816 |
+| Enabled | 68.19, 66.91, 68.12 | 37,650,432 to 37,699,584 |
+
+The fixture is a smoke check for telemetry overhead and cannot
+establish overhead on a large workspace.
+
 ## Command-line lint levels
 
 Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
