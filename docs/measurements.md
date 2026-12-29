@@ -585,3 +585,13 @@ All 54 requests matched their own clean references. Parsed reports for each phas
 Retaining the process alone did not improve edited scans here. With database retention, the median private edit took 983 ms and the median signature edit took 911 ms. Median user CPU for all six requests fell from 14.49 s to 6.36 s compared with the original worker. Median peak RSS rose from 598 to 818 MiB. The median idle scan took 846 ms, up from 676 ms. Keep the [admission limits](../tools/worker/README.md) in mind when running several sessions. Set `WHIPPY_SESSION_SCANS=1` to discard inference after each batch.
 
 Every warm request still loads current inputs for validation. Idle cost and memory growth across longer edit streams need further measurement. The small workspace and changing host load preclude a throughput or tail-latency claim for large projects.
+
+## Nagz default eligibility
+
+The default eligibility boundary uses the 184 names accepted by the
+pinned binary. Whippy applies its default levels within that boundary
+and honors explicit settings. Run
+`python3 scripts/check-nagz-default-surface.py PATH_TO_NAGZ` for two
+shared default findings, two excluded defaults, explicit overrides and
+served edit reversal. The inventory does not establish every upstream
+default level.

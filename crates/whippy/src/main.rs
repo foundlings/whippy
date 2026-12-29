@@ -230,7 +230,13 @@ fn scan(
             configuration_gaps: gaps,
         });
     };
-    let mut policies = policy::load(&workspace, base_config, commands, &mut diagnostics)?;
+    let mut policies = policy::load(
+        &workspace,
+        base_config,
+        commands,
+        check.profile,
+        &mut diagnostics,
+    )?;
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
         &workspace.root,

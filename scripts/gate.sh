@@ -46,6 +46,7 @@ fi
 
 nice -n 15 cargo fmt --all --check
 nice -n 15 python3 scripts/clippy_suite.py --check
+nice -n 15 python3 scripts/check-nagz-default-inventory.py
 nice -n 15 python3 scripts/clippy_index.py --check
 nice -n 15 python3 scripts/scan_ui.py --check
 if [ "$#" = 0 ]; then
