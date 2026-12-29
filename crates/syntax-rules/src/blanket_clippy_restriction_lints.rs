@@ -8,10 +8,9 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[must_use]
 pub fn check(attr: &ast::Attr) -> Option<Candidate> {
-    let Some((level, tree)) = attr.as_simple_call() else {
-        return None;
-    };
+    let (level, tree) = attr.as_simple_call()?;
     if level == "allow" {
         return None;
     }

@@ -83,9 +83,8 @@ fn concrete(ty: &Type) -> bool {
     match ty {
         Type::Adt { arguments, .. } => arguments.iter().all(concrete),
         Type::Reference(inner) => concrete(inner),
-        Type::Unknown => false,
+        Type::Unknown | Type::Other => false,
         Type::Integer(_) | Type::Float(_) | Type::Never | Type::EmptyEnum => true,
-        Type::Other => false,
     }
 }
 

@@ -142,7 +142,7 @@ fn split_operands(elements: &[Element]) -> Vec<Vec<Element>> {
 }
 
 fn element_text(element: &Element) -> Option<&str> {
-    element.as_token().map(|token| token.text().as_ref())
+    element.as_token().map(|token| token.text())
 }
 
 fn starts_with(elements: &[Element], expected: &str) -> bool {
@@ -174,13 +174,7 @@ fn input_expression_range(elements: &[Element]) -> Option<(TextRange, TextRange)
     if !matches!(mode, "in" | "inout" | "inlateout") {
         return None;
     }
-    if elements
-        .get(direction.saturating_add(1))?
-        .as_node()
-        .is_none()
-    {
-        return None;
-    }
+    elements.get(direction.saturating_add(1))?.as_node()?;
     let expression_start = direction.saturating_add(2);
     let arrow = elements
         .iter()
