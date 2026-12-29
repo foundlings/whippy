@@ -62,3 +62,20 @@ pub fn custom(input: Custom<u8, u8>) -> Result<u8, u8> {
     };
     Ok(item)
 }
+
+pub fn closure_outputs() {
+    let _implicit = |input: Result<u8, ()>| {
+        let value = match input {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        Ok(value)
+    };
+    let _inferred = |input: Result<u8, ()>| -> Result<u8, _> {
+        let value = match input {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        Ok(value)
+    };
+}
