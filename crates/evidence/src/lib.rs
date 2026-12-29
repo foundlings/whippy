@@ -300,6 +300,8 @@ pub enum Want {
     NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
     Boolean,
+    /// Whether a written expression evaluates to the specified constant boolean.
+    BooleanConstant(bool),
     /// Whether the braced pattern names an accessible unit enum variant.
     UnitVariantPattern,
     /// Whether the tuple-style constructor may be used in an irrefutable binding.

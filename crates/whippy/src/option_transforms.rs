@@ -4,6 +4,7 @@ use whippy_resolved_rules::{
     option_transform::Site, option_zip_none, or_then_unwrap, result_map_or_into_option,
     some_filter, unnecessary_map_on_constructor, unnecessary_map_or,
     unnecessary_option_map_or_else, unnecessary_result_map_or_else, unnecessary_lazy_evaluations,
+    unnecessary_map_or_bool,
     option_as_ref_deref, obfuscated_if_else, manual_option_zip, manual_option_as_slice,
     expect_fun_call,
 };
@@ -27,6 +28,7 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             sites.extend(option_map_or_none::lower(&call));
             sites.extend(result_map_or_into_option::lower(&call));
             sites.extend(unnecessary_map_or::lower(&call));
+            sites.extend(unnecessary_map_or_bool::lower(&call));
             if whippy_syntax_rules::msrv::supports_at(call.syntax(), (1, 75)) {
                 sites.extend(manual_option_as_slice::lower(&call));
             }
@@ -35,6 +37,7 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             sites.extend(result_map_or_into_option::lower(&call));
             sites.extend(unnecessary_option_map_or_else::lower(&call));
             sites.extend(unnecessary_result_map_or_else::lower(&call));
+            sites.extend(unnecessary_map_or_bool::lower(&call));
         },
         "map" => {
             sites.extend(option_filter_map::lower(&call));

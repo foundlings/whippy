@@ -336,6 +336,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::SamePrimitiveOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
+                | Want::BooleanConstant(_)
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
                 | Want::IrrefutableBindingPattern

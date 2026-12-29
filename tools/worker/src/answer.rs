@@ -142,6 +142,12 @@ pub fn answer(
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
             Ok(Answer::Holds(info.original.is_bool()))
         },
+        Want::BooleanConstant(expected) => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let value = crate::assertion_constant::boolean(sema, &expr)
+                .map(|evaluation| *evaluation.value());
+            Ok(Answer::Holds(value == Some(expected)))
+        },
         Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
         Want::RequiresInitialization(target) => {
             crate::initialization::answer(sema, source, ask.span, target)
