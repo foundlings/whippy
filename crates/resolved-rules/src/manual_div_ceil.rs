@@ -84,6 +84,14 @@ impl Site {
             },
             _ => return None,
         };
+        if matches!(proof, Adjustment::SameLocal(_))
+            && base
+                .syntax()
+                .descendants()
+                .any(|node| ast::MacroExpr::can_cast(node.kind()))
+        {
+            return None;
+        }
         Some(Self {
             range: location(binary.syntax()),
             dividend: base.syntax().text_range(),
