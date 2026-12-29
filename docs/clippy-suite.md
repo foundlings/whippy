@@ -26,7 +26,7 @@ Rust files include drivers, helper crates, modules and tests with no expected ou
 | other | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Total | 609 | 7 | 591 | 0 | 0 | 0 | 1207 |
 
-The [selected manifest](../corpus/clippy/blobs.json) includes source and configuration dependencies. Its expected diagnostics identify 7208 occurrences of 481 distinct Clippy lint names in 592 source files. One Cargo stderr file can refer to more than one source. Run `python3 scripts/compare-ui.py` and `python3 scripts/compare-ui.py --compat clippy` for the [location comparisons](measurements.md#retained-locations-and-independent-replay).
+The [selected manifest](../corpus/clippy/blobs.json) includes source and configuration dependencies. Its expected diagnostics identify 7208 occurrences of 481 distinct Clippy lint names in 592 source files. One Cargo stderr file can refer to more than one source. Run `python3 scripts/compare-ui.py --both` to share workspace setup while retaining independent native and Clippy profile comparisons. Run `python3 scripts/compare-ui.py` or `python3 scripts/compare-ui.py --compat clippy` for a single profile and its [location comparison](measurements.md#retained-locations-and-independent-replay).
 
 ## Outside the selected inputs
 

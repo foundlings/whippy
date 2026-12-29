@@ -81,4 +81,6 @@ class DeveloperGate(unittest.TestCase):
                         "python3 scripts/check-replay.py", "python3 scripts/check-database.py",
                         "python3 scripts/check-query-reuse.py"):
             self.assertEqual(full.count(command), 1, command)
+        self.assertEqual(full.count("python3 scripts/compare-ui.py"), 0)
+        self.assertEqual(full.count("python3 scripts/compare-ui.py --compat clippy"), 0)
         self.assertFalse(any("nextest" in command for command in full))
