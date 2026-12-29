@@ -35,7 +35,10 @@ pub fn check(reference: &Reference, facts: &Facts, configured: Option<&str>) -> 
     if supported {
         return None;
     }
-    let end = reference.range.end();
+    let end = reference
+        .range
+        .start()
+        .checked_add(ra_ap_syntax::TextSize::of("is_none_or"))?;
     Some(Candidate {
         lint: &LINT,
         range: TextRange::new(reference.range.start(), end),
