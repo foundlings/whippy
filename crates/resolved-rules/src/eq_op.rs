@@ -1,6 +1,6 @@
-use crate::{ask, code_range};
+use crate::{ask, code_range, operator_value::strip};
 use ra_ap_syntax::{
-    AstNode, SyntaxNode, TextRange, ast,
+    AstNode, SyntaxKind, SyntaxNode, SyntaxToken, TextRange, ast,
     ast::{ArithOp, BinaryOp, Expr, HasAttrs},
 };
 use whippy_candidate::Candidate;
@@ -12,16 +12,22 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Deny,
 };
 
+enum Proof {
+    WrittenScalar,
+    PathIdentity(TextRange),
+}
+
 pub struct Operation {
     pub range: TextRange,
-    expression: TextRange,
+    proof: Proof,
 }
 
 impl Operation {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let binary = ast::BinExpr::cast(node.clone())?;
-        match binary.op_kind()? {
+        let operator = binary.op_kind()?;
+        match operator {
             BinaryOp::CmpOp(_)
             | BinaryOp::LogicOp(_)
             | BinaryOp::ArithOp(
@@ -32,26 +38,44 @@ impl Operation {
                 ArithOp::Add | ArithOp::Mul | ArithOp::Rem | ArithOp::Shl | ArithOp::Shr,
             ) => return None,
         }
-        let lhs = path(binary.lhs()?)?;
-        let rhs = path(binary.rhs()?)?;
-        if !same_spelling(&lhs, &rhs) || in_test_function(node) {
+        if in_test_function(node) {
             return None;
         }
+        let lhs = strip(binary.lhs()?)?;
+        let rhs = strip(binary.rhs()?)?;
+        let proof = match (lhs, rhs) {
+            (Expr::PathExpr(lhs), Expr::PathExpr(rhs))
+                if same_spelling(&lhs.path()?, &rhs.path()?) =>
+            {
+                Proof::PathIdentity(node.text_range())
+            },
+            (Expr::Literal(lhs), Expr::Literal(rhs)) if same_scalar(&lhs, &rhs, operator) => {
+                Proof::WrittenScalar
+            },
+            _ => return None,
+        };
         Some(Self {
             range: code_range(node),
-            expression: node.text_range(),
+            proof,
         })
     }
 
     #[must_use]
-    pub fn ask(&self) -> Ask {
-        ask(self.expression, Want::SamePrimitiveOperands)
+    pub fn ask(&self) -> Option<Ask> {
+        match self.proof {
+            Proof::WrittenScalar => None,
+            Proof::PathIdentity(expression) => Some(ask(expression, Want::SamePrimitiveOperands)),
+        }
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let asked = self.ask();
-        facts.holds(asked.span, asked.want).then_some(Candidate {
+    pub fn check(&self, facts: Option<&Facts>) -> Option<Candidate> {
+        if let Some(asked) = self.ask()
+            && !facts?.holds(asked.span, asked.want)
+        {
+            return None;
+        }
+        Some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "this operation has equal operands",
@@ -59,14 +83,40 @@ impl Operation {
     }
 }
 
-fn path(mut expression: Expr) -> Option<ast::Path> {
-    while let Expr::ParenExpr(paren) = expression {
-        expression = paren.expr()?;
-    }
-    let Expr::PathExpr(path) = expression else {
-        return None;
+fn scalar_token(literal: &ast::Literal) -> Option<SyntaxToken> {
+    literal
+        .syntax()
+        .children_with_tokens()
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+        .find(|token| !token.kind().is_trivia())
+}
+
+fn same_scalar(lhs: &ast::Literal, rhs: &ast::Literal, operator: BinaryOp) -> bool {
+    let Some((lhs, rhs)) = scalar_token(lhs).zip(scalar_token(rhs)) else {
+        return false;
     };
-    path.path()
+    if lhs.kind() != rhs.kind() || lhs.text() != rhs.text() {
+        return false;
+    }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only scalar literal tokens can prove equal written operands"
+    )]
+    match lhs.kind() {
+        SyntaxKind::INT_NUMBER => !matches!(operator, BinaryOp::LogicOp(_)),
+        SyntaxKind::FLOAT_NUMBER => matches!(
+            operator,
+            BinaryOp::CmpOp(_) | BinaryOp::ArithOp(ArithOp::Sub | ArithOp::Div)
+        ),
+        SyntaxKind::TRUE_KW | SyntaxKind::FALSE_KW => matches!(
+            operator,
+            BinaryOp::CmpOp(_)
+                | BinaryOp::LogicOp(_)
+                | BinaryOp::ArithOp(ArithOp::BitAnd | ArithOp::BitOr | ArithOp::BitXor)
+        ),
+        SyntaxKind::STRING => matches!(operator, BinaryOp::CmpOp(_)),
+        _ => false,
+    }
 }
 
 fn same_spelling(lhs: &ast::Path, rhs: &ast::Path) -> bool {
