@@ -33,6 +33,17 @@ fn positive(b: impl BuildHasher, duration: Duration) {
     const NANOS_PER_MICRO: u32 = 1_000;
     let _ = duration.subsec_nanos() / NANOS_PER_MICRO;
 }
+fn single_finish(builder: impl BuildHasher, value: u8) -> u64 {
+    let mut state = builder.build_hasher();
+    value.hash(&mut state);
+    state.finish()
+}
+fn finish_twice(builder: impl BuildHasher, value: u8) -> u64 {
+    let mut state = builder.build_hasher();
+    value.hash(&mut state);
+    let _ = state.finish();
+    state.finish()
+}
 thread_local! { static LOCAL: u32 = 1; }
 #[clippy::msrv = "1.58"]
 fn legacy_thread_local() {
