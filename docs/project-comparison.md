@@ -180,3 +180,21 @@ kept two identical messages emitted within normal mode as two occurrences.
 Both saved Whippy reports, cold and warm, produced these counts. The
 original comparison remains available with all modes recorded as unknown.
 All missing primaries in this frozen workspace were from test builds.
+
+## Grouped raw-pointer casts in ArrayVec
+
+Use two copies of the published ArrayVec 0.7.8 crate at
+`0cb664cf505844348538230479b0040b44f3faf1`, keeping its lockfile
+unchanged. The lockfile SHA-256 is
+`836fac8a5903ba3577f902daba4399cedd0ef50dfd62a83dbe0c5abdafceea37`.
+Stage the locked dependencies and run each command in its own copy
+with separate target directories.
+
+```sh
+cargo +1.100 clippy --offline --locked --lib --message-format=json -- -Wclippy::ptr_as_ptr
+CARGO_NET_OFFLINE=true whippy . --compat=clippy --message-format=json -Wclippy::ptr_as_ptr
+```
+
+For normal-mode `ptr_as_ptr` diagnostics, all seven primary locations
+and warning levels matched. The two grouped casts start at the
+opening parenthesis. Whippy's complete cold and warm reports agreed.

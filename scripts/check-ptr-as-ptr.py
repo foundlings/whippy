@@ -78,6 +78,10 @@ def expected(text):
 
 def main():
     changed = SOURCE.replace("p as *const i16; // warning", "p as *mut i16;", 1)
+    changed = changed.replace(
+        "    let _ = ((p as *const i8)); // warning",
+        "    // Edit one grouping and shift later diagnostics.\n    let _ = (p as *const i8); // warning",
+    )
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
