@@ -55,6 +55,8 @@ its original failing and implementation changes. The deliveries stay open in
   81 more to indexed ordinary inputs and 39 to original driver controls.
   See [issue #325](https://github.com/foundlings/whippy/issues/325) and
   Qew `0471u1n2z`.
+- The public fresh clone of PR #304 at `a5d489af7300` reached the final
+  macro re-export check and exit cleanup in `sh -x scripts/gate.sh --full`.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
