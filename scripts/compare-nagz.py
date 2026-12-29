@@ -51,6 +51,13 @@ SITES = [
     ("clippy::modulo_one", 75, 33, 33),
     ("clippy::precedence", 76, 45, 45),
     ("clippy::zero_prefixed_literal", 77, 25, 25),
+    ("clippy::allow_attributes_without_reason", 79, 1, 1),
+    ("clippy::non_minimal_cfg", 80, 7, 7),
+    ("clippy::no_mangle_with_rust_abi", 82, 22, 22),
+    ("clippy::needless_arbitrary_self_type", 84, 30, 30),
+    ("clippy::borrowed_box", 85, 25, 25),
+    ("clippy::struct_excessive_bools", 86, 1, 1),
+    ("clippy::println_empty_string", 88, 23, 23),
 ]
 
 

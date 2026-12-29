@@ -6,9 +6,9 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 
 | Level | Control | nagz | Whippy | Native matches | Profile matches | nagz exit | Native exit | Profile exit |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| warn | shared | 37 | 37 | 36 | 37 | 0 | 1 | 0 |
+| warn | shared | 44 | 44 | 43 | 44 | 0 | 1 | 0 |
 | warn | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| deny | shared | 37 | 37 | 36 | 37 | 1 | 1 | 1 |
+| deny | shared | 44 | 44 | 43 | 44 | 1 | 1 | 1 |
 | deny | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 
 ## Positive locations in src/lib.rs
@@ -52,5 +52,12 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 | `clippy::modulo_one` | 75:33 | 75:33 |
 | `clippy::precedence` | 76:45 | 76:45 |
 | `clippy::zero_prefixed_literal` | 77:25 | 77:25 |
+| `clippy::allow_attributes_without_reason` | 79:1 | 79:1 |
+| `clippy::non_minimal_cfg` | 80:7 | 80:7 |
+| `clippy::no_mangle_with_rust_abi` | 82:22 | 82:22 |
+| `clippy::needless_arbitrary_self_type` | 84:30 | 84:30 |
+| `clippy::borrowed_box` | 85:25 | 85:25 |
+| `clippy::struct_excessive_bools` | 86:1 | 86:1 |
+| `clippy::println_empty_string` | 88:23 | 88:23 |
 
 For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage. The `--compat=nagz` column and exit conventions match the reference in these controls. The profile keeps Whippy coverage and gap reporting.
