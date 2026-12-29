@@ -2,9 +2,12 @@
 
 ## Development checkpoint
 
-The endian byte delivery targets 114 stable written sites across three restriction lints.
-Twelve nightly float sites and eighteen macro-origin sites remain separate.
-Lead validation is pending for Qew `04729fw0w`.
+The three endian restriction lints cover stable primitive methods, associated
+calls and function values. The ordinary replay recovered all 114 written sites
+with 6,182 matches and 4,256 misses overall, without extras or severity changes.
+`python3 scripts/check-endian-bytes.py` compared original driver controls and
+served reversal in both profiles. Twelve nightly float sites and eighteen
+macro-origin sites remain open. Qew `04729fw0w` tracks landing.
 
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
