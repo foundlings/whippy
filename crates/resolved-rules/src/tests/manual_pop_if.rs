@@ -14,7 +14,11 @@ fn lowers_all_direct_if_conditions_and_skips_else() {
         .filter_map(|node| Site::lower(&node))
         .collect();
     assert_eq!(sites.len(), 5);
-    assert!(sites.iter().all(|site| site.ask().span.start < site.ask().span.end));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.ask().span.start < site.ask().span.end)
+    );
 }
 
 #[test]

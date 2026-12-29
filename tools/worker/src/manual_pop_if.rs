@@ -24,7 +24,8 @@ fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
 }
 
 fn no_arguments(call: &ast::MethodCallExpr) -> bool {
-    call.arg_list().is_some_and(|arguments| arguments.args().next().is_none())
+    call.arg_list()
+        .is_some_and(|arguments| arguments.args().next().is_none())
 }
 
 fn standard_method(
@@ -105,11 +106,8 @@ fn binding(
         return Ok(None);
     };
     if variant.name(sema.db).as_str() != "Some"
-        || definition::builtin_path(
-            sema.db,
-            ModuleDef::Adt(variant.parent_enum(sema.db).into()),
-        )
-        .as_deref()
+        || definition::builtin_path(sema.db, ModuleDef::Adt(variant.parent_enum(sema.db).into()))
+            .as_deref()
             != Some("option::Option")
     {
         return Ok(None);
@@ -268,7 +266,9 @@ fn pop_matches(
     let ast::Expr::MethodCallExpr(pop) = receiver else {
         return Ok(false);
     };
-    Ok(pop.name_ref().is_some_and(|pop_name| pop_name.text() == expected_pop)
+    Ok(pop
+        .name_ref()
+        .is_some_and(|pop_name| pop_name.text() == expected_pop)
         && no_arguments(&pop)
         && standard_method(sema, &pop, owner, expected_pop)?)
 }
@@ -300,8 +300,7 @@ fn matching_pop(
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
         .filter(|call| {
-            outside_closure(call.syntax(), root)
-                && sema.original_range_opt(call.syntax()).is_some()
+            outside_closure(call.syntax(), root) && sema.original_range_opt(call.syntax()).is_some()
         })
     {
         if pop_matches(sema, &call, peek.kind)? && same_receiver(sema, peek, &call) {
@@ -321,7 +320,9 @@ fn matching_pop(
         ) {
             continue;
         }
-        let expansion = sema.expand_macro_call(&macro_call).ok_or(Reason::Unresolved)?;
+        let expansion = sema
+            .expand_macro_call(&macro_call)
+            .ok_or(Reason::Unresolved)?;
         if matching_pop(sema, &expansion.value, peek, depth + 1)? {
             return Ok(true);
         }
