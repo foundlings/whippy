@@ -154,10 +154,9 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
-            Self::NoDrop(ask) => matches!(
-                facts.answer(ask.span, ask.want),
-                Some(Answer::Holds(false))
-            ),
+            Self::NoDrop(ask) => {
+                matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(false)))
+            },
             Self::StringValue(ask) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "string::String"

@@ -3379,7 +3379,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_lazy_evaluations",
         status: Status::Partial {
-            gap: "Direct literal fallback closures for standard Option or Result methods. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
+            gap: "Direct safe literals, paths, fields and standard variant values in supported Option and Result fallback methods. Preserves bind_instead_of_map priority. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
         },
     },
     Lint {

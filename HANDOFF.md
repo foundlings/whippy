@@ -30,6 +30,13 @@ its original failing and implementation changes. The deliveries stay open in
   additional sites in the ordinary replay and both selected profiles, which
   matched 5,610 native and 5,619 compatible sites with zero extras. The pinned
   custom `ToString` case remains a known difference. See Qew `04720eobg`.
+- Eager-safe fallback paths and fields added nine pinned matches and retained
+  all previous literal cases. The ordinary replay matched 6,052 sites.
+  Selected replays matched 5,619 native and 5,628 compatible sites, with
+  zero extras. See Qew `047245c92`.
+- Additional Option and Result fallback methods matched all 21 target sites.
+  Ordinary replay reached 6,068 matches. Selected replays reached 5,635
+  native and 5,644 compatible with zero extras. See Qew `0472590f3`.
 - The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
   Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
   on the integrated binaries reproduced all 30 retained batches exactly.
