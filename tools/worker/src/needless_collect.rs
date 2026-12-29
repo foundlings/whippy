@@ -91,6 +91,9 @@ fn same_iterator_item(
     if iterator_type.contains_unknown() || collected_type.contains_unknown() {
         return Err(Reason::UnknownType);
     }
+    if iterator_type.strip_references().as_dyn_trait().is_some() {
+        return Ok(false);
+    }
     let iterator_item = iterator_type
         .iterator_item(sema.db)
         .filter(|item| !item.contains_unknown())

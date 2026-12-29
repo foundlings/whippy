@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 549 names are registered in this build
-and 200 are untracked. Untracked names account for 2,638
+749 distinct Clippy names. 550 names are registered in this build
+and 199 are untracked. Untracked names account for 2,595
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,035 | 0 | 4,403 | 0 | 0 |
+| 6,050 | 0 | 4,388 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 284 |
+| `untracked` | 282 |
 | `unchecked_expectation` | 219 |
 | `unanswered` | 204 |
 | `unexpanded` | 68 |
@@ -496,7 +496,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_borrowed_reference` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::needless_borrows_for_generic_args` | yes | 2 | 0 | 9 | 0 | 0 |
 | `clippy::needless_character_iteration` | yes | 7 | 0 | 2 | 0 | 0 |
-| `clippy::needless_collect` | no | 0 | 0 | 43 | 0 | 0 |
+| `clippy::needless_collect` | yes | 15 | 0 | 28 | 0 | 0 |
 | `clippy::needless_continue` | yes | 15 | 0 | 1 | 0 | 0 |
 | `clippy::needless_doctest_main` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::needless_else` | yes | 1 | 0 | 0 | 0 | 0 |

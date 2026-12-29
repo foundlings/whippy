@@ -60,6 +60,10 @@ fn controls(sample: &[i32], mut ys: HashSet<i32>) {
     let _ = sample.iter().copied().collect::<Vec<i32>>().is_empty();
     let _ = sample.iter().collect::<CustomCollection<'_>>().len();
 }
+trait Deferred<'scope>: Iterator<Item = fn()> {}
+fn consume_dynamic(iterator: &mut dyn for<'scope> Deferred<'scope>) {
+    let _ = iterator.collect::<Vec<_>>().is_empty();
+}
 fn main() {}
 """
 SUPPRESSED = SOURCE.replace(
