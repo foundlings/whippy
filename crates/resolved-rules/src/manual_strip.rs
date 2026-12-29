@@ -58,7 +58,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         .any(|binding| {
             binding
                 .name()
-                .is_some_and(|name| name.text().to_string() == target)
+                .is_some_and(|name| name.text() == target)
         })
     {
         return None;

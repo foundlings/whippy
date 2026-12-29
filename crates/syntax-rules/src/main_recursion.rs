@@ -30,7 +30,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         .filter_map(ast::CallExpr::cast)
         .find_map(|call| {
             let callee = call.expr()?;
-            (callee.syntax().text().to_string() == "main"
+            (callee.syntax().text() == "main"
                 && call
                     .arg_list()
                     .is_some_and(|arguments| arguments.args().next().is_none()))
