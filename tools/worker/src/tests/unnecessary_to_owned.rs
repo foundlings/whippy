@@ -1,0 +1,100 @@
+use std::{fs, path::Path};
+
+use whippy_evidence::{Answer, Ask, Mode, Query, Response, Span, Unit, Want};
+
+fn span(source: &str, text: &str) -> anyhow::Result<Span> {
+    let start = source
+        .find(text)
+        .ok_or_else(|| anyhow::anyhow!("missing control text {text}"))?;
+    let start = u32::try_from(start)?;
+    let end = start
+        .checked_add(u32::try_from(text.len())?)
+        .ok_or_else(|| anyhow::anyhow!("control span overflow"))?;
+    Ok(Span { start, end })
+}
+
+#[test]
+fn generic_borrowed_arguments_are_proven_without_changing_shared_types() -> anyhow::Result<()> {
+    let source = r#"
+use std::ops::Deref;
+fn as_ref<T: AsRef<str>>(_: T) {}
+fn deref<T: Deref<Target = str>>(_: T) {}
+fn opaque(_: impl AsRef<str>) {}
+fn pair<T: AsRef<str>>(_: T, _: T) {}
+fn returns<T: AsRef<str>>(value: T) -> T { value }
+fn concrete(_: String) {}
+fn positive_controls(as_value: &str, deref_value: &str, opaque_value: &str) {
+    as_ref(as_value.to_owned());
+    deref(deref_value.to_owned());
+    opaque(opaque_value.to_owned());
+}
+fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str) {
+    pair(pair_value.to_owned(), String::new());
+    let _ = returns(returns_value.to_owned());
+    concrete(concrete_value.to_owned());
+}
+"#;
+    let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch"))?;
+    let root = dir.path();
+    fs::create_dir(root.join("src"))?;
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\n[package]\nname='control'\nversion='0.1.0'\nedition='2024'",
+    )?;
+    fs::write(root.join("src/main.rs"), source)?;
+    anyhow::ensure!(
+        std::process::Command::new("cargo")
+            .args(["generate-lockfile", "--offline"])
+            .current_dir(root)
+            .status()?
+            .success()
+    );
+    let positive = [
+        span(source, "as_value.to_owned()")?,
+        span(source, "deref_value.to_owned()")?,
+        span(source, "opaque_value.to_owned()")?,
+    ];
+    let negative = [
+        span(source, "pair_value.to_owned()")?,
+        span(source, "returns_value.to_owned()")?,
+        span(source, "concrete_value.to_owned()")?,
+    ];
+    let asks = positive
+        .into_iter()
+        .map(|span| (span, true))
+        .chain(negative.into_iter().map(|span| (span, false)))
+        .map(|(span, _expected)| Ask {
+            span,
+            want: Want::UnnecessaryToOwned,
+        })
+        .collect::<Vec<_>>();
+    let snapshot = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
+    let reply = snapshot.observe(&Query {
+        unit: Unit {
+            package: "control".into(),
+            target: "control".into(),
+            mode: Mode::Normal,
+            cfg: [0; 32],
+        },
+        path: "src/main.rs".into(),
+        digest: blake3::hash(source.as_bytes()),
+        targets: Default::default(),
+        asks,
+    });
+    let Response::Facts { facts } = reply else {
+        anyhow::bail!("no unnecessary_to_owned evidence: {reply:?}")
+    };
+    let answers = facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>();
+    assert_eq!(
+        answers,
+        [
+            Answer::Holds(true),
+            Answer::Holds(true),
+            Answer::Holds(true),
+            Answer::Holds(false),
+            Answer::Holds(false),
+            Answer::Holds(false),
+        ]
+    );
+    Ok(())
+}
