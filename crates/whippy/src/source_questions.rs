@@ -215,10 +215,25 @@ impl<'a> Active<'a> {
                 || same_type
                 || unsigned_abs
                 || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
+            let boolean = self
+                .enabled(cast.range, &cast_lossless::LINT)
+                .then(|| {
+                    cast.boolean_question(
+                        self.package.settings.msrv.as_deref(),
+                        self.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|version| (version.major, version.minor)),
+                    )
+                })
+                .flatten();
             types
                 .then(|| cast.asks())
                 .into_iter()
                 .flatten()
+                .chain(boolean)
                 .chain(same_type.then(|| cast.binding_question()).flatten())
                 .chain(
                     same_type
@@ -519,7 +534,7 @@ impl<'a> Active<'a> {
         let map_fallbacks = file
             .map_fallbacks
             .iter()
-            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT))
+            .filter(|site| self.map_fallback(site))
             .map(whippy_resolved_rules::map_unwrap_or::MapFallback::question);
         let identity_conversions = file
             .identity_conversions
