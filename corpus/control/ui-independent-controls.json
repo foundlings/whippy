@@ -144,6 +144,10 @@
     "scripts/check-macro_boundaries.py"
   ],
   [
+    "clippy::struct_field_names",
+    "scripts/check-struct-field-names.py"
+  ],
+  [
     "clippy::swap_with_temporary",
     "scripts/check-branch_forms.py"
   ],
