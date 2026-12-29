@@ -2809,7 +2809,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ref_as_ptr",
         status: Status::Partial {
-            gap: "Written borrow operands cast to raw pointers with a proven common pointee and an applicable MSRV. Temporary operands are limited to runtime call arguments. Inferred or aliased operands, generated code, competing borrow_as_ptr and fixes remain unchecked",
+            gap: "Written borrow operands cast to raw pointers with a proven common pointee and an applicable MSRV. Temporary operands are limited to runtime call arguments. Inferred or aliased operands, generated code, borrow_as_ptr findings and fixes remain unchecked",
         },
     },
     Lint {

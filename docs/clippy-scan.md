@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 555 names are registered in this build
-and 194 are untracked. Untracked names account for 2,349
+749 distinct Clippy names. 556 names are registered in this build
+and 193 are untracked. Untracked names account for 2,302
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,558 | 0 | 3,880 | 0 | 0 |
+| 6,594 | 0 | 3,844 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 269 |
+| `untracked` | 267 |
 | `unchecked_expectation` | 209 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
@@ -620,7 +620,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_static_lifetimes` | yes | 28 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_test_prefix` | yes | 52 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_type_annotations` | no | 0 | 0 | 17 | 0 | 0 |
-| `clippy::ref_as_ptr` | no | 0 | 0 | 47 | 0 | 0 |
+| `clippy::ref_as_ptr` | yes | 36 | 0 | 11 | 0 | 0 |
 | `clippy::ref_binding_to_reference` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::ref_option_ref` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::ref_patterns` | no | 0 | 0 | 3 | 0 | 0 |

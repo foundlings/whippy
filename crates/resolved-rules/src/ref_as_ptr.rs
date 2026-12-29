@@ -12,12 +12,19 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
+// The pinned driver gives this lint precedence on a written non-temporary borrow.
+static BORROW_AS_PTR: Lint<'static> = Lint {
+    name: "clippy::borrow_as_ptr",
+    groups: &["clippy::pedantic"],
+    default: Level::Allow,
+};
+
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let cast = ast::CastExpr::cast(node.clone())?;
-    if !matches!(cast.ty(), Some(ast::Type::PtrType(_))) {
+    let ast::Type::PtrType(target) = cast.ty()? else {
         return None;
-    }
+    };
     let ast::Expr::RefExpr(reference) = ungroup(cast.expr()?)? else {
         return None;
     };
@@ -41,16 +48,26 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         .skip(1)
         .take_while(|parent| ast::ParenExpr::can_cast(parent.kind()))
         .last();
-    Site::new(
+    let site = Site::new(
         node,
         grouped.as_ref().unwrap_or(node),
         PointerCheck::WrittenReferenceCast,
         &LINT,
         "reference as raw pointer",
     )
-    .with_minimum(node, (1, 76))
+    .with_minimum(node, (1, 76))?;
+    let site = if place && !matches!(target.ty(), Some(ast::Type::DynTraitType(_))) {
+        site.with_competing_lint(&BORROW_AS_PTR)
+    } else {
+        site
+    };
+    Some(site)
 }
 
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "Only known written place expressions qualify"
+)]
 fn is_written_place(operand: ast::Expr) -> bool {
     match operand {
         ast::Expr::PathExpr(_) => true,
