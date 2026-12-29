@@ -64,7 +64,7 @@ impl Site {
             });
         }
         if let Some(matching) = ast::MatchExpr::cast(node.clone()) {
-            return Self::option_match(&matching);
+            return Self::direct_match(&matching);
         }
         let branch = ast::IfExpr::cast(node.clone())?;
         let condition = support::plain_expr(branch.condition()?)?;
@@ -90,58 +90,61 @@ impl Site {
         })
     }
 
-    fn option_match(matching: &ast::MatchExpr) -> Option<Self> {
+    fn direct_match(matching: &ast::MatchExpr) -> Option<Self> {
         if matching
             .syntax()
             .descendants()
             .any(|node| crate::conditional(&node))
-            || ast::MacroExpr::can_cast(matching.expr()?.syntax().kind())
+            || ast::MacroExpr::can_cast(
+                crate::tail_position::unparenthesized(matching.expr()?)?
+                    .syntax()
+                    .kind(),
+            )
         {
             return None;
         }
         let (first, second) = support::two_arms(matching)?;
         let first_pattern = crate::pattern_sites::unparenthesized(first.pat()?)?;
-        let (success, failure) = if support::is_variant_name(&first_pattern, "None") {
+        let (success, failure) = if ["None", "Err"]
+            .into_iter()
+            .any(|variant| support::is_variant_name(&first_pattern, variant))
+        {
             (second, first)
         } else {
             (first, second)
         };
-        let some_pattern = crate::pattern_sites::unparenthesized(success.pat()?)?;
-        let ast::Pat::TupleStructPat(tuple) = &some_pattern else {
-            return None;
-        };
-        let field =
-            crate::pattern_sites::unparenthesized(crate::pattern_sites::tuple_field(tuple)?)?;
-        let ast::Pat::IdentPat(binding) = &field else {
-            return None;
-        };
-        let ast::Expr::PathExpr(value) = crate::pattern_sites::plain_block_value(success.expr()?)?
-        else {
-            return None;
-        };
-        if binding.pat().is_some()
-            || value.path()?.as_single_name_ref()?.text() != binding.name()?.text()
-        {
-            return None;
-        }
+        let success_pattern = crate::pattern_sites::unparenthesized(success.pat()?)?;
         let failure_pattern = crate::pattern_sites::unparenthesized(failure.pat()?)?;
-        if !support::is_variant_name(&failure_pattern, "None") {
-            return None;
-        }
+        let value = crate::pattern_sites::plain_block_value(success.expr()?)?;
         let failure_value = crate::tail_position::unparenthesized(failure.expr()?)?;
         let returned = if let ast::Expr::BlockExpr(block) = failure_value {
             direct_return(block)?
         } else {
             return_value(failure_value)?
         };
-        Some(Self {
-            range: support::match_range(matching)?,
-            checks: vec![
-                support::variant(&some_pattern, StandardVariant::OptionSome),
-                crate::pattern_sites::ask(&field, Want::IrrefutableBindingPattern),
+
+        let checks = if support::is_variant_name(&failure_pattern, "None") {
+            vec![
+                support::variant(&success_pattern, StandardVariant::OptionSome),
+                direct_match_binding(&success_pattern, value)?,
                 support::variant(&failure_pattern, StandardVariant::OptionNone),
                 support::unit_variant_ask(&returned, "None")?,
-            ],
+            ]
+        } else {
+            vec![
+                support::variant(&success_pattern, StandardVariant::ResultOk),
+                direct_match_binding(&success_pattern, value)?,
+                support::variant(&failure_pattern, StandardVariant::ResultErr),
+                direct_match_binding(
+                    &failure_pattern,
+                    support::constructor_argument(&returned, "Err")?,
+                )?,
+                support::constructor_ask(&returned, "Err")?,
+            ]
+        };
+        Some(Self {
+            range: support::match_range(matching)?,
+            checks,
             input_type: None,
         })
     }
@@ -210,6 +213,28 @@ impl Site {
             message: "this can be simplified with the `?` operator",
         })
     }
+}
+
+fn direct_match_binding(pattern: &ast::Pat, value: ast::Expr) -> Option<Ask> {
+    let ast::Pat::TupleStructPat(tuple) = pattern else {
+        return None;
+    };
+    let field = crate::pattern_sites::unparenthesized(crate::pattern_sites::tuple_field(tuple)?)?;
+    let ast::Pat::IdentPat(binding) = &field else {
+        return None;
+    };
+    let ast::Expr::PathExpr(value) = crate::tail_position::unparenthesized(value)? else {
+        return None;
+    };
+    if binding.pat().is_some()
+        || value.path()?.as_single_name_ref()?.text() != binding.name()?.text()
+    {
+        return None;
+    }
+    Some(crate::pattern_sites::ask(
+        &field,
+        Want::IrrefutableBindingPattern,
+    ))
 }
 
 fn some_payload(pattern: ast::Pat) -> Option<(Ask, Ask)> {
