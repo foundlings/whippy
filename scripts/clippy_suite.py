@@ -58,9 +58,11 @@ def report(entries, subset):
     yield (f"The [selected manifest](../{ROOT}/blobs.json) includes source and configuration "
            f"dependencies. Its expected diagnostics identify {len(sites)} occurrences of {names} "
            f"distinct Clippy lint names in {sources} source files. One Cargo stderr file can refer "
-           "to more than one source. Run `python3 scripts/compare-ui.py` and "
-           "`python3 scripts/compare-ui.py --compat clippy` for the "
-           "[location comparisons](measurements.md#retained-locations-and-independent-replay).")
+           "to more than one source. Run `python3 scripts/compare-ui.py --both` to share "
+           "workspace setup while retaining independent native and Clippy profile comparisons. "
+           "Run `python3 scripts/compare-ui.py` or `python3 scripts/compare-ui.py --compat clippy` "
+           "for a single profile and its "
+           "[location comparison](measurements.md#retained-locations-and-independent-replay).")
     yield ""
     yield "## Outside the selected inputs"
     yield ""
