@@ -31,6 +31,16 @@ fn older(value: i32) {
 fn boundary(value: i32) {
     let _ = &value as *const i32; // error
 }
+#[warn(clippy::borrow_as_ptr)]
+fn precedence(mut value: i32) {
+    inspect(&value as *const _);
+    inspect(&mut value as *mut i32);
+    inspect(&String::new() as *const String); // warning
+}
+#[allow(clippy::borrow_as_ptr)]
+fn precedence_disabled(value: i32) {
+    inspect(&value as *const i32); // warning
+}
 fn main() {}
 """
 
