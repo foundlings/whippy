@@ -153,6 +153,7 @@ nice -n 15 python3 scripts/check-trait_impls.py
 nice -n 15 python3 scripts/check-trait_methods.py
 nice -n 15 python3 scripts/check-vectors.py
 nice -n 15 python3 scripts/check-bindings.py
+nice -n 15 python3 scripts/check-binding-primary-spans.py
 nice -n 15 python3 scripts/check-bools.py
 nice -n 15 python3 scripts/check-boolean-predicates.py
 nice -n 15 python3 scripts/check-branches.py

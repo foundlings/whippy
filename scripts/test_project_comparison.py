@@ -157,6 +157,26 @@ class ProjectComparison(unittest.TestCase):
         self.assertEqual(result["gaps"], {"untracked": 1})
         self.assertNotIn("secret patch", json.dumps(result))
 
+    def test_primary_sequences_reject_missing_shifted_and_reordered_companions(self):
+        reference = diagnostic(spans=[span(column=column) for column in (10, 12, 14)])
+
+        def observed(columns):
+            return dict(finding(), primary_spans=[
+                dict(path="src/lib.rs", line=1, column=column, end_line=1, end_column=column + 1)
+                for column in columns
+            ])
+
+        exact = replay([reference], report(observed([10, 12, 14])))["counts"]
+        self.assertEqual(exact["matched_primary_sequences"], 1)
+        self.assertEqual(exact["missing_primary_sequences"], 0)
+        for wrong in ([10, 12], [10, 13, 14], [10, 14, 12], []):
+            with self.subTest(spans=wrong):
+                counts = replay([reference], report(observed(wrong)))["counts"]
+                self.assertEqual(counts["matched"], 1)
+                self.assertEqual(counts["matched_primary_sequences"], 0)
+                self.assertEqual(counts["missing_primary_sequences"], 1)
+                self.assertEqual(counts["extra_primary_sequences"], int(bool(wrong)))
+
     def test_multipart_edits_require_ranges_applicability_and_multiplicity(self):
         def part(column):
             return dict(path="src/lib.rs", line=1, column=column, end_line=1,

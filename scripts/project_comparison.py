@@ -6,7 +6,9 @@ from project_edits import edit_totals
 
 SITE_COLUMNS = ("matched", "wrong_level", "missing", "unobserved", "unregistered", "extra",
                 "unspecified_mode")
-COLUMNS = SITE_COLUMNS + ("multiple_primary", "suggested_edits", "matched_edits", "missing_edits", "extra_edits")
+COLUMNS = SITE_COLUMNS + ("multiple_primary", "matched_primary_sequences",
+                          "missing_primary_sequences", "extra_primary_sequences",
+                          "suggested_edits", "matched_edits", "missing_edits", "extra_edits")
 
 
 def require_primary_matches(result, expected):
@@ -60,10 +62,29 @@ def summarize(rows, columns, reference_size, observed_size):
     return dict(counts=counts, lints=lints)
 
 
+def compare_primary_sequences(rows, reference, actual):
+    remaining = actual.primary_sequences.copy()
+    for lint, count in reference.multi.items():
+        rows[lint]["multiple_primary"] = count
+        rows[lint]["missing_primary_sequences"] = count
+    for known in (True, False):
+        for ((site, target, mode, level), spans), count in reference.primary_sequences.items():
+            if (mode is not None) != known:
+                continue
+            for observed_mode in ((mode,) if known else MODES):
+                key = (site, target, observed_mode, level), spans
+                matched = min(count, remaining[key])
+                count -= matched
+                remaining[key] -= matched
+                rows[site.lint]["matched_primary_sequences"] += matched
+                rows[site.lint]["missing_primary_sequences"] -= matched
+    for ((site, _, _, _), _), count in remaining.items():
+        rows[site.lint]["extra_primary_sequences"] += count
+
+
 def occurrences(reference, actual, registry, failed):
     rows = reconcile(reference.sites, actual.sites, registry, failed)
-    for lint, count in reference.multi.items():
-        rows[lint]["multiple_primary"] += count
+    compare_primary_sequences(rows, reference, actual)
     for lint, counts in edit_totals(reference, actual, MODES).items():
         rows[lint].update(counts)
     return summarize(rows, COLUMNS, reference.sites.total(), actual.sites.total())

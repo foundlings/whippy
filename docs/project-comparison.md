@@ -52,8 +52,10 @@ reports private. Check diagnostic names before sharing aggregate results.
   `cargo_success`, `whippy_outcome`, `whippy_issues`, `unlocated` and `gaps`
   before drawing conclusions. Locations outside the supplied root and paths
   containing parent traversal stay unlocated. No path remapping is inferred.
-- `multiple_primary` counts messages with more than one primary span. Only
-  the first is compared. `suggested_edits` counts spans carrying replacements,
+- `multiple_primary` counts messages with more than one primary span. The
+  primary-start counts use the first span. Separate matched, missing and
+  extra primary-sequence totals compare all reported ranges in order.
+  `suggested_edits` counts spans carrying replacements,
   including deletions and child suggestions. Edit groups must agree on the
   diagnostic anchor, full edit ranges, replacements and applicability.
   `matched_edits`, `missing_edits` and `extra_edits` count the individual

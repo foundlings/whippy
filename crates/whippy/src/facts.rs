@@ -131,6 +131,8 @@ pub struct File {
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub doc_contracts: crate::doc_sections::Contracts,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    /// Primary spans keyed by the index of the corresponding written candidate.
+    pub binding_primary_spans: std::collections::BTreeMap<usize, Vec<TextRange>>,
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
@@ -278,6 +280,8 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut binding_findings = Vec::new();
+        let mut binding_primary_spans = std::collections::BTreeMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
         let mut flow_checks = crate::flow_checks::Sites::default();
@@ -933,7 +937,11 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
-                        whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);
+                        whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
+                        for finding in binding_findings.drain(..) {
+                            binding_primary_spans.insert(candidates.len(), finding.primary_spans);
+                            candidates.push(finding.candidate);
+                        }
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
@@ -1158,6 +1166,7 @@ impl Extract for File {
             raw_hashes,
             doc_contracts,
             candidates,
+            binding_primary_spans,
             result_wrappers,
             method_sites,
             attribute_candidates,

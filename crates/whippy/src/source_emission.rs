@@ -34,6 +34,7 @@ pub(crate) fn append<'a>(
                     diagnostics.push(Diagnostic {
                         code: Code::MissingFields,
                         suggestions: Vec::new(),
+                        primary_spans: Vec::new(),
                         message: "missing fields in initializer".into(),
                         site: Some(diagnostic::site(
                             root,
@@ -400,7 +401,22 @@ pub(crate) fn append<'a>(
             item.visit.target.mode == whippy_targets::Mode::Test
                 || !file.in_test_scope(candidate.range)
         });
-        for candidate in file.candidates.iter().chain(&semantic).chain(attributes) {
+        let written = file
+            .candidates
+            .iter()
+            .enumerate()
+            .map(|(index, candidate)| {
+                let site = file
+                    .binding_primary_spans
+                    .get(&index)
+                    .map_or(Site::Source(None), |spans| Site::BindingPrimarySpans(spans));
+                (candidate, site)
+            });
+        let other = semantic
+            .iter()
+            .chain(attributes)
+            .map(|candidate| (candidate, Site::Source(None)));
+        for (candidate, site) in written.chain(other) {
             if candidate.lint.name == whippy_syntax_rules::struct_excessive_bools::LINT.name
                 && item
                     .package
@@ -411,14 +427,7 @@ pub(crate) fn append<'a>(
                 continue;
             }
             if item.includes(candidate.range) {
-                emit(
-                    root,
-                    item,
-                    candidate,
-                    Site::Source(None),
-                    diagnostics,
-                    &mut emitted,
-                );
+                emit(root, item, candidate, site, diagnostics, &mut emitted);
             }
         }
     }
@@ -519,6 +528,7 @@ struct FindingKey<'a> {
 enum Site<'a> {
     Source(Option<&'a str>),
     SourceAt(ra_ap_syntax::TextSize),
+    BindingPrimarySpans(&'a [TextRange]),
     Expansion(Location),
     Condition(TextRange),
     Written(TextRange),
@@ -554,14 +564,19 @@ fn emit<'a>(
     let start = match &site {
         Site::SourceAt(offset) => *offset,
         Site::Source(_)
+        | Site::BindingPrimarySpans(_)
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => candidate.range.start(),
     };
+    let binding_spans = match &site {
+        Site::BindingPrimarySpans(spans) => Some(*spans),
+        _ => None,
+    };
     let (decision, reason, place) = match site {
-        Site::SourceAt(_) => (record(), None, None),
+        Site::SourceAt(_) | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Expansion(place) => (record(), None, Some(place)),
         Site::Written(scope) => (
@@ -633,6 +648,14 @@ fn emit<'a>(
         } else {
             Vec::new()
         };
+    let primary_spans = binding_spans
+        .and_then(|spans| {
+            spans
+                .iter()
+                .map(|range| source_range(file, *range, &site.path))
+                .collect()
+        })
+        .unwrap_or_default();
     diagnostics.push(Diagnostic {
         code: Code::Lint(candidate.lint, severity),
         message: match reason {
@@ -641,6 +664,7 @@ fn emit<'a>(
         },
         site: Some(site),
         suggestions,
+        primary_spans,
     });
 }
 
@@ -661,13 +685,8 @@ fn raw_hash_suggestion(
         .deletions
         .iter()
         .map(|deletion| {
-            let start = file.position(deletion.start())?;
-            let end = file.position(deletion.end())?;
             Some(diagnostic::Edit {
-                path: path.to_owned(),
-                start,
-                end_line: end.line,
-                end_column: end.column,
+                source: source_range(file, *deletion, path)?,
                 replacement: String::new(),
             })
         })
@@ -675,6 +694,21 @@ fn raw_hash_suggestion(
     Some(diagnostic::Suggestion {
         applicability: diagnostic::Applicability::MachineApplicable,
         edits,
+    })
+}
+
+fn source_range(
+    file: &crate::facts::File,
+    range: TextRange,
+    path: &Path,
+) -> Option<diagnostic::SourceRange> {
+    let start = file.position(range.start())?;
+    let end = file.position(range.end())?;
+    Some(diagnostic::SourceRange {
+        path: path.to_owned(),
+        start,
+        end_line: end.line,
+        end_column: end.column,
     })
 }
 
