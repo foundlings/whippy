@@ -230,6 +230,7 @@ nice -n 15 python3 scripts/check-div-ceil-multiple.py
 nice -n 15 python3 scripts/check-div-ceil-negative.py
 nice -n 15 python3 scripts/check-modulo-integral.py
 nice -n 15 python3 scripts/check-lazy-deref.py
+nice -n 15 python3 scripts/check-lazy-aggregate.py
 nice -n 15 python3 scripts/check-mode-cache.py
 nice -n 15 python3 scripts/check-semantic-metrics.py
 nice -n 15 python3 scripts/check-query-reuse.py
