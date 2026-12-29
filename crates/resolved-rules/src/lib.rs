@@ -163,6 +163,7 @@ pub mod await_holding_invalid_type;
 pub mod missing_enforced_import_renames;
 pub mod option_option;
 pub mod ref_option_ref;
+pub mod ref_as_ptr;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod linkedlist;

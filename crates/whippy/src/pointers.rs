@@ -30,6 +30,7 @@ pub(crate) fn collect(
         sites.extend(ptr_eq::lower(node));
     } else if ast::CastExpr::can_cast(kind) {
         syntax.extend(zero_ptr::check(node));
+        sites.extend(whippy_resolved_rules::ref_as_ptr::lower(node));
         if let Some(site) = cast_slice_from_raw_parts::explicit(node)
             && msrv::supports_at(node, (1, 42))
         {
@@ -92,7 +93,7 @@ fn finding(
     active: &crate::source_policy::Active<'_>,
     facts: &Facts,
 ) -> Option<Candidate> {
-    if !active.enabled(site.range, site.lint) {
+    if !active.pointer(site) {
         return None;
     }
     if site.lint.name == ptr_eq::LINT.name

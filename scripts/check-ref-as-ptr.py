@@ -54,6 +54,12 @@ def main():
         original = check(root, SOURCE, {LINT}, expected(SOURCE), messages=True, clippy=True)
         edited = check(root, changed, {LINT}, expected(changed), messages=True, clippy=True)
         edits(root, (SOURCE, original), (changed, edited), clippy=True)
+        below = SOURCE.replace(" // warning", "")
+        for target in (reference, root):
+            (target / "clippy.toml").write_text('msrv = "1.75"\n')
+        require("configured MSRV and written override", expected(below),
+                driver(reference, SOURCE, {LINT}))
+        check(root, SOURCE, {LINT}, expected(below), messages=True, clippy=True)
     print("Pinned written reference casts, lifetime guards and served reversal matched.")
 
 

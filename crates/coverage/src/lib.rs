@@ -2807,6 +2807,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ref_as_ptr",
+        status: Status::Partial {
+            gap: "Written borrow operands cast to raw pointers with a proven common pointee and an applicable MSRV. Temporary operands are limited to runtime call arguments. Inferred or aliased operands, generated code, competing borrow_as_ptr and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::ref_option_ref",
         status: Status::Partial {
             gap: "Direct shared references to Option of a shared reference, with same-file renamed imports. Aliases of the reference shape, generated types and fixes are unchecked",
