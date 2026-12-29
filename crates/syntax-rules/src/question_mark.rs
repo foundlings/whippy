@@ -36,7 +36,7 @@ impl Site {
             {
                 return None;
             }
-            let option_pattern = some_payload(local.pat()?)?;
+            let (option_pattern, binding_pattern) = some_payload(local.pat()?)?;
             let list = block.stmt_list()?;
             let returned = if list.statements().next().is_none() {
                 return_value(list.tail_expr()?)?
@@ -49,7 +49,7 @@ impl Site {
             let initializer = local.initializer()?;
             return Some(Self {
                 range: crate::pattern_sites::local_range(&local)?,
-                checks: vec![option_pattern, none],
+                checks: vec![option_pattern, binding_pattern, none],
                 input_type: Some(crate::pattern_sites::ask(&initializer, Want::Type)),
             });
         }
@@ -101,7 +101,7 @@ impl Site {
     }
 }
 
-fn some_payload(pattern: ast::Pat) -> Option<Ask> {
+fn some_payload(pattern: ast::Pat) -> Option<(Ask, Ask)> {
     let pattern = crate::pattern_sites::unparenthesized(pattern)?;
     let ast::Pat::TupleStructPat(tuple) = &pattern else {
         return None;
@@ -119,7 +119,10 @@ fn some_payload(pattern: ast::Pat) -> Option<Ask> {
     {
         return None;
     }
-    Some(support::variant(&pattern, StandardVariant::OptionSome))
+    Some((
+        support::variant(&pattern, StandardVariant::OptionSome),
+        crate::pattern_sites::ask(&payload, Want::IrrefutableBindingPattern),
+    ))
 }
 
 fn inside_try_block(node: &SyntaxNode) -> bool {
