@@ -95,6 +95,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
                 | Want::SameReferent(_)
+                | Want::SameLocal(_)
                 | Want::UnadjustedExpression
                 | Want::UnadjustedMapCall
                 | Want::LiteralExtraction

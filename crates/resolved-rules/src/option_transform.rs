@@ -242,6 +242,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
                 | Want::SameReferent(_)
+                | Want::SameLocal(_)
                 | Want::UselessAsRef
                 | Want::OptionAsRefClone
                 | Want::StringSlice => Answer::Holds(standard),
