@@ -14,6 +14,7 @@ fn check() {
     let _ = -100 as f32;
     let _ = -100 as f64;
     let _ = -100_i32 as f64;
+    let _: f32 = -(1) as f32;
 
     0x10 as f32;
     0o10 as f32;
