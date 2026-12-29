@@ -1,5 +1,5 @@
 //! Resolve standard collection peek and pop methods for manual pop-if patterns.
-use crate::{answer::node, definition, iterator_maps::local, macro_operand::builtin_macro};
+use crate::{answer::node, definition, iterator_maps::local_of, macro_operand::builtin_macro};
 use ra_ap_hir::{Local, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast, ast::HasArgList};
@@ -56,15 +56,15 @@ fn option_method(
     standard_method(sema, call, "option::Option", name)
 }
 
-fn peek(
-    sema: &Semantics<'_, RootDatabase>,
+fn peek<'db>(
+    sema: &Semantics<'db, RootDatabase>,
     expression: ast::Expr,
-) -> Result<Option<Peek<'_>>, Reason> {
+) -> Result<Option<Peek<'db>>, Reason> {
     let Some(ast::Expr::MethodCallExpr(call)) = ungroup(expression) else {
         return Ok(None);
     };
-    let name = call.name_ref().ok_or(Reason::NoNode)?.text();
-    let (kind, owner, method) = match name {
+    let name = call.name_ref().ok_or(Reason::NoNode)?;
+    let (kind, owner, method) = match name.text() {
         "last" => (ManualPopIf::Vec, "vec::Vec", "last"),
         "back" => (
             ManualPopIf::VecDequeBack,
@@ -87,20 +87,20 @@ fn peek(
         return Ok(None);
     }
     let receiver = call.receiver().ok_or(Reason::NoNode)?;
-    let Some(local) = local(sema, receiver) else {
+    let Some(local) = local_of(sema, &receiver)? else {
         return Ok(None);
     };
     Ok(Some(Peek { kind, local }))
 }
 
-fn binding(
-    sema: &Semantics<'_, RootDatabase>,
+fn binding<'db>(
+    sema: &Semantics<'db, RootDatabase>,
     pattern: ast::Pat,
-) -> Result<Option<Local<'_>>, Reason> {
-    let ast::Pat::TupleStructPat(variant) = pattern else {
+) -> Result<Option<Local<'db>>, Reason> {
+    let ast::Pat::TupleStructPat(tuple) = pattern else {
         return Ok(None);
     };
-    let path = variant.path().ok_or(Reason::NoNode)?;
+    let path = tuple.path().ok_or(Reason::NoNode)?;
     let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
     let PathResolution::Def(ModuleDef::EnumVariant(variant)) = resolution else {
         return Ok(None);
@@ -112,7 +112,7 @@ fn binding(
     {
         return Ok(None);
     }
-    let mut fields = variant.fields();
+    let mut fields = tuple.fields();
     let Some(ast::Pat::IdentPat(binding)) = fields.next() else {
         return Ok(None);
     };
@@ -142,10 +142,10 @@ fn local_used(
         })
 }
 
-fn condition(
-    sema: &Semantics<'_, RootDatabase>,
+fn condition<'db>(
+    sema: &Semantics<'db, RootDatabase>,
     expression: ast::Expr,
-) -> Result<Option<Condition<'_>>, Reason> {
+) -> Result<Option<Condition<'db>>, Reason> {
     let Some(expression) = ungroup(expression) else {
         return Ok(None);
     };
@@ -243,7 +243,7 @@ fn pop_matches(
     call: &ast::MethodCallExpr,
     expected: ManualPopIf,
 ) -> Result<bool, Reason> {
-    let Some(name) = call.name_ref().map(|name| name.text()) else {
+    let Some(name) = call.name_ref() else {
         return Ok(false);
     };
     let (owner, expected_pop) = match expected {
@@ -252,12 +252,12 @@ fn pop_matches(
         ManualPopIf::VecDequeFront => ("collections::vec_deque::VecDeque", "pop_front"),
         ManualPopIf::BinaryHeap => ("collections::binary_heap::BinaryHeap", "pop"),
     };
-    let expected_wrapper = match name {
+    let expected_wrapper = match name.text() {
         "unwrap" | "unwrap_unchecked" => no_arguments(call),
         "expect" => call.arg_list().is_some_and(|args| args.args().count() == 1),
         _ => false,
     };
-    if !expected_wrapper || !option_method(sema, call, name)? {
+    if !expected_wrapper || !option_method(sema, call, name.text())? {
         return Ok(false);
     }
     let Some(receiver) = call.receiver().and_then(ungroup) else {
@@ -277,10 +277,11 @@ fn same_receiver(
     sema: &Semantics<'_, RootDatabase>,
     peek: &Peek<'_>,
     pop: &ast::MethodCallExpr,
-) -> bool {
-    pop.receiver()
-        .and_then(|receiver| local(sema, receiver))
-        .is_some_and(|local| local == peek.local)
+) -> Result<bool, Reason> {
+    let Some(receiver) = pop.receiver() else {
+        return Ok(false);
+    };
+    Ok(local_of(sema, &receiver)?.is_some_and(|local| local == peek.local))
 }
 
 fn outside_closure(node: &SyntaxNode, root: &SyntaxNode) -> bool {
@@ -303,7 +304,7 @@ fn matching_pop(
             outside_closure(call.syntax(), root) && sema.original_range_opt(call.syntax()).is_some()
         })
     {
-        if pop_matches(sema, &call, peek.kind)? && same_receiver(sema, peek, &call) {
+        if pop_matches(sema, &call, peek.kind)? && same_receiver(sema, peek, &call)? {
             return Ok(true);
         }
     }
@@ -336,8 +337,16 @@ fn heap_feature_enabled(source: &SourceFile) -> bool {
         .children()
         .filter_map(ast::Attr::cast)
         .any(|attribute| {
-            let text = attribute.syntax().text().to_string();
-            text.starts_with("#![feature") && text.contains("binary_heap_pop_if")
+            attribute.excl_token().is_some()
+                && attribute.as_simple_call().is_some_and(|(name, arguments)| {
+                    name.as_str() == "feature"
+                        && arguments.syntax().children_with_tokens().any(|element| {
+                            element.into_token().is_some_and(|token| {
+                                token.kind() == ra_ap_syntax::SyntaxKind::IDENT
+                                    && token.text() == "binary_heap_pop_if"
+                            })
+                        })
+                })
         })
 }
 
@@ -370,10 +379,7 @@ pub(crate) fn of(
             (peek, branch.then_branch().ok_or(Reason::NoNode)?)
         },
         Condition::NestedIf(peek, local) => {
-            let body = branch.then_branch().ok_or(Reason::NoNode)?;
-            let ast::Expr::BlockExpr(block) = body else {
-                return Ok(Answer::ManualPopIf(None));
-            };
+            let block = branch.then_branch().ok_or(Reason::NoNode)?;
             let Some(list) = block.stmt_list() else {
                 return Ok(Answer::ManualPopIf(None));
             };
