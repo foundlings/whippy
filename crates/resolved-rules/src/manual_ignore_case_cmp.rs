@@ -16,28 +16,65 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     if !matches!(binary.op_kind()?, BinaryOp::CmpOp(CmpOp::Eq { .. })) {
         return None;
     }
-    let left = ascii_case(binary.lhs()?)?;
-    let right = ascii_case(binary.rhs()?)?;
-    if left.1 != right.1 {
-        return None;
-    }
+    let left = operand(binary.lhs()?)?;
+    let right = operand(binary.rhs()?)?;
+    let conversion_fact = |call: &ast::MethodCallExpr| fact(call, StringFact::StringOrStrMethod);
+    let requirements = match (left, right) {
+        (
+            Operand::Conversion(left, left_direction),
+            Operand::Conversion(right, right_direction),
+        ) => {
+            if left_direction != right_direction {
+                return None;
+            }
+            vec![conversion_fact(&left), conversion_fact(&right)]
+        },
+        (Operand::Conversion(call, _), Operand::Literal)
+        | (Operand::Literal, Operand::Conversion(call, _)) => {
+            if call
+                .receiver()?
+                .syntax()
+                .descendants()
+                .any(|node| ast::MacroExpr::can_cast(node.kind()))
+            {
+                return None;
+            }
+            vec![conversion_fact(&call)]
+        },
+        (Operand::Literal, Operand::Literal) => return None,
+    };
     Some(Site::new(
         &LINT,
         range(&binary),
         "manual case-insensitive ASCII comparison",
-        [
-            fact(&left.0, StringFact::StringOrStrMethod),
-            fact(&right.0, StringFact::StringOrStrMethod),
-        ],
+        requirements,
     ))
 }
 
-fn ascii_case(expr: ast::Expr) -> Option<(ast::MethodCallExpr, String)> {
-    let ast::Expr::MethodCallExpr(call) = expr else {
+#[derive(PartialEq, Eq)]
+enum Direction {
+    Lower,
+    Upper,
+}
+
+enum Operand {
+    Conversion(ast::MethodCallExpr, Direction),
+    Literal,
+}
+
+fn operand(expr: ast::Expr) -> Option<Operand> {
+    if let ast::Expr::MethodCallExpr(call) = expr {
+        let direction = match call.name_ref()?.text() {
+            "to_ascii_lowercase" => Direction::Lower,
+            "to_ascii_uppercase" => Direction::Upper,
+            _ => return None,
+        };
+        return Some(Operand::Conversion(call, direction));
+    }
+    let ast::Expr::Literal(literal) = expr else {
         return None;
     };
-    let name = call.name_ref()?.text().to_string();
-    matches!(name.as_str(), "to_ascii_lowercase" | "to_ascii_uppercase").then_some((call, name))
+    matches!(literal.kind(), ast::LiteralKind::String(_)).then_some(Operand::Literal)
 }
 
 #[cfg(test)]
