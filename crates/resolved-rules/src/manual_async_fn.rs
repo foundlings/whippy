@@ -84,13 +84,50 @@ fn captures_signature_lifetimes(function: &ast::Fn, return_type: &ast::Type) -> 
             }
         }
     }
-    if required.is_empty() && !needs_inferred {
-        return true;
-    }
-
     let ast::Type::ImplTraitType(opaque) = return_type else {
         return false;
     };
+    if let Some(precise) = opaque.type_bound_list().and_then(|bounds| {
+        bounds
+            .bounds()
+            .find_map(|bound| bound.use_bound_generic_args())
+    }) {
+        let mut captured = BTreeSet::new();
+        for argument in precise.use_bound_generic_args() {
+            if let ast::UseBoundGenericArg::Lifetime(lifetime) = argument {
+                let Some(token) = lifetime.lifetime_ident_token() else {
+                    return false;
+                };
+                captured.insert(token.text().to_owned());
+            }
+        }
+        if let Some(receiver) = function.param_list().and_then(|params| params.self_param()) {
+            let lifetime = if receiver.amp_token().is_some() {
+                Some(receiver.lifetime())
+            } else if let Some(ast::Type::RefType(reference)) = receiver.ty() {
+                Some(reference.lifetime())
+            } else {
+                None
+            };
+            if let Some(lifetime) = lifetime {
+                if let Some(token) = lifetime.and_then(|lt| lt.lifetime_ident_token()) {
+                    match token.text() {
+                        "'static" => {},
+                        "'_" => needs_inferred = true,
+                        name => {
+                            required.insert(name.to_owned());
+                        },
+                    }
+                } else {
+                    needs_inferred = true;
+                }
+            }
+        }
+        return required.is_subset(&captured) && (!needs_inferred || captured.contains("'_"));
+    }
+    if required.is_empty() && !needs_inferred {
+        return true;
+    }
     let mut captured = BTreeSet::new();
     if let Some(bounds) = opaque.type_bound_list() {
         for bound in bounds.bounds() {
