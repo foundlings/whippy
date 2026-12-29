@@ -2057,6 +2057,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::modulo_arithmetic",
+        status: Status::Partial {
+            gap: "Written signed primitive remainder and remainder assignment with integer evidence. Floating-point arithmetic, generated syntax and additional constant forms remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::modulo_one",
         status: Status::Partial {
             gap: "Primitive integer remainder with a literal one, an unsigned constant one or a signed constant negative one. Casts, bitwise complement, unresolved constants, borrowed divisors, overloaded operators, expansions and fixes are unchecked",

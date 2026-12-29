@@ -266,6 +266,7 @@ pub mod forget_non_drop;
 pub mod manual_is_multiple_of;
 pub mod manual_rem_euclid;
 pub mod manual_div_ceil;
+pub mod modulo_arithmetic;
 pub mod manual_saturating_arithmetic;
 pub mod manual_abs_diff;
 pub mod inverted_saturating_sub;

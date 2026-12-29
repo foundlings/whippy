@@ -25,6 +25,7 @@ pub enum Site {
     ManualIsMultipleOf(crate::manual_is_multiple_of::Site),
     ManualRemEuclid(crate::manual_rem_euclid::Site),
     ManualDivCeil(crate::manual_div_ceil::Site),
+    ModuloArithmetic(crate::modulo_arithmetic::Site),
     ManualSaturatingArithmetic(crate::manual_saturating_arithmetic::Site),
     ManualAbsDiff(crate::manual_abs_diff::Site),
     InvertedSaturatingSub(crate::inverted_saturating_sub::Site),
@@ -51,6 +52,9 @@ impl Site {
                             .map(Self::Arithmetic),
                     );
                     if op == ArithOp::Rem {
+                        questions.push(Self::ModuloArithmetic(
+                            crate::modulo_arithmetic::Site::lower(&bin, &lhs, &rhs),
+                        ));
                         questions.extend(
                             crate::manual_rem_euclid::Site::lower(&bin).map(Self::ManualRemEuclid),
                         );
@@ -103,6 +107,13 @@ impl Site {
                 BinaryOp::CmpOp(CmpOp::Eq { .. }) => questions.extend(
                     crate::manual_is_multiple_of::Site::lower(&bin).map(Self::ManualIsMultipleOf),
                 ),
+                BinaryOp::Assignment {
+                    op: Some(ArithOp::Rem),
+                } => {
+                    questions.push(Self::ModuloArithmetic(
+                        crate::modulo_arithmetic::Site::lower(&bin, &lhs, &rhs),
+                    ));
+                },
                 BinaryOp::Assignment { .. } => {},
             }
         } else if let Some(branch) = ast::IfExpr::cast(node.clone()) {
@@ -143,6 +154,7 @@ impl Site {
             Self::ManualIsMultipleOf(site) => site.range,
             Self::ManualRemEuclid(site) => site.range,
             Self::ManualDivCeil(site) => site.range,
+            Self::ModuloArithmetic(site) => site.range,
             Self::ManualSaturatingArithmetic(site) => site.range,
             Self::ManualAbsDiff(site) => site.range,
             Self::InvertedSaturatingSub(site) => site.range,
@@ -172,6 +184,7 @@ impl Site {
                 site.asks()
             },
             Self::ManualRemEuclid(site) if enabled(&crate::manual_rem_euclid::LINT) => site.asks(),
+            Self::ModuloArithmetic(site) if enabled(&crate::modulo_arithmetic::LINT) => site.asks(),
             Self::ManualDivCeil(site) if enabled(&crate::manual_div_ceil::LINT) => site.asks(),
             Self::ManualSaturatingArithmetic(site)
                 if enabled(&crate::manual_saturating_arithmetic::LINT) =>
@@ -193,6 +206,7 @@ impl Site {
             | Self::ManualIsMultipleOf(_)
             | Self::ManualRemEuclid(_)
             | Self::ManualDivCeil(_)
+            | Self::ModuloArithmetic(_)
             | Self::ManualSaturatingArithmetic(_)
             | Self::ManualAbsDiff(_)
             | Self::InvertedSaturatingSub(_)
@@ -205,6 +219,7 @@ impl Site {
         &self,
         facts: &Facts,
         clamp_bound_order: BoundOrder,
+        allow_comparison_to_zero: bool,
     ) -> std::vec::IntoIter<Candidate> {
         let mut findings = Vec::new();
         match self {
@@ -226,6 +241,9 @@ impl Site {
             Self::ManualIsMultipleOf(site) => findings.extend(site.check(facts)),
             Self::ManualRemEuclid(site) => findings.extend(site.check(facts)),
             Self::ManualDivCeil(site) => findings.extend(site.check(facts)),
+            Self::ModuloArithmetic(site) => {
+                findings.extend(site.check(facts, allow_comparison_to_zero))
+            },
             Self::ManualSaturatingArithmetic(site) => findings.extend(site.check(facts)),
             Self::ManualAbsDiff(site) => findings.extend(site.check(facts)),
             Self::InvertedSaturatingSub(site) => findings.extend(site.check(facts)),
