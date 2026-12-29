@@ -2,7 +2,7 @@
 
 Whippy is an independent linter for Rust. It looks for diagnostics you would see from Clippy and rustc **without compiling the project you inspect**. Use it to review a change while another part of the workspace is broken, or to check a project before paying for a full build.
 
-The goal is fast feedback after an edit. We check individual rules against Clippy and use the public nagz release as a reference for design and speed. The [measurement guide](docs/measurements.md) separates the cost of a first scan from the cost of repeating one.
+The goal is fast feedback after an edit. We check individual rules against Clippy. The [measurement guide](docs/measurements.md) separates the cost of a first scan from the cost of repeating one.
 
 The scanner reads Cargo metadata, configuration, attributes and Rust source. A separate worker uses rust-analyzer libraries to answer questions about types, methods, constants and macros. For example, Whippy distinguishes an Option unwrap from a method named unwrap on your own type.
 
@@ -56,13 +56,13 @@ Whippy applies manifest priorities, command-line options in order, then source a
 
 ## Diagnostic profiles
 
-Use `whippy . --compat=clippy` or `whippy . --compat=nagz` for the corresponding exit convention and `too_many_arguments` location. Both profiles return 0 for warnings alone or an incomplete scan with no findings, 1 for error findings and 2 for setup errors. **Exit 0 can still mean incomplete coverage.** Check the JSON outcome, coverage and configuration gaps. For gates that require a complete scan, keep the default exit policy.
+Use `whippy . --compat=clippy` for Clippy’s exit convention and `too_many_arguments` location. This profile returns 0 for warnings alone or an incomplete scan with no findings, 1 for error findings and 2 for setup errors. **Exit 0 can still mean incomplete coverage.** Check the JSON outcome, coverage and configuration gaps. For gates that require a complete scan, keep the default exit policy.
 
 The Clippy profile points to the start of the declaration. It also uses conservative integer width estimates for unsigned reductions and warns about unchecked extraction from signed `checked_abs` and `checked_isqrt` results. It can report unsuffixed closure outputs even if the result type is constrained. See `python3 scripts/check-profile-casts.py` and `python3 scripts/check-numeric-fallback.py` for controls. The Clippy profile also reports some redundant closures that call through `Deref`. Moving a dereference outside a closure can change when code runs, so these warnings have no automatic edit.
 
 For ordered comparisons with a bit mask, the Clippy profile also reproduces [known differences in the reported truth value](docs/measurements.md#diagnostic-profiles). The default mode reports the evaluated value.
 
-The nagz profile points to the function name. Both work with `--serve` and `--message-format=json`. These options cover the measured conventions only. See [the nagz comparison](docs/nagz-comparison.md) and run `python3 scripts/check-profiles.py` for the scope.
+The Clippy profile works with `--serve` and `--message-format=json`. Run `python3 scripts/check-profiles.py` for the covered conventions.
 
 For a breakdown of repeated work, set `WHIPPY_METRICS=1` and read the [semantic cache counters](tools/worker/README.md) on standard error. The [incremental analysis plan](docs/incremental.md) describes which edits invalidate results. Reproduce the [served edit measurements](docs/measurements.md#served-edits) with `python3 scripts/benchmark-edits.py --consumers 2 --samples 3`.
 
