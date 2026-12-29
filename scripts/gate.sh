@@ -82,6 +82,7 @@ nice -n 15 python3 scripts/check-attribute_docs.py
 nice -n 15 python3 scripts/check-branch_forms.py
 nice -n 15 python3 scripts/check-future_calls.py
 nice -n 15 python3 scripts/check-item_contracts.py
+nice -n 15 python3 scripts/check-struct-field-names.py
 nice -n 15 python3 scripts/check-iterator_ends.py
 nice -n 15 python3 scripts/check-macro_boundaries.py
 nice -n 15 python3 scripts/check-numeric_patterns.py

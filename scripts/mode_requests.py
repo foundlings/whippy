@@ -6,10 +6,10 @@ import shutil
 import subprocess
 
 
-def capture(root):
+def capture_protocol(root, *flags):
     # Record the real protocol without adding instrumentation to the scanner.
     directory = root / "capture"
-    directory.mkdir()
+    directory.mkdir(exist_ok=True)
     scanner = directory / "whippy"
     shutil.copy2("target/release/whippy", scanner)
     recorder = directory / "whippy-worker"
@@ -26,12 +26,19 @@ payload = sys.stdin.buffer.read()
 subprocess.run(["target/release/whippy-worker", *sys.argv[1:]], input=payload, check=True)
 """)
     recorder.chmod(0o700)
-    scan = subprocess.run([scanner, root, "--message-format=json"], capture_output=True,
+    (directory / "input").unlink(missing_ok=True)
+    scan = subprocess.run([scanner, root, "--message-format=json", *flags], capture_output=True,
+                          timeout=150,
                           env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
+    return scan, json.loads((directory / "args").read_text()), (directory / "input").read_bytes()
+
+
+def capture(root):
+    scan, args, payload = capture_protocol(root)
     if scan.returncode != 1 or len(json.loads(scan.stdout)["diagnostics"]) != 2:
         raise ValueError((scan.returncode, scan.stderr))
-    graph, normal, test = (directory / "input").read_bytes().splitlines()
-    return json.loads((directory / "args").read_text()), graph, json.loads(normal), json.loads(test)
+    graph, normal, test = payload.splitlines()
+    return args, graph, json.loads(normal), json.loads(test)
 
 
 def check_reply(label, query, reply, *, extended):
