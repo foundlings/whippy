@@ -11,11 +11,10 @@ its original failing and implementation changes. The deliveries stay open in
 - Every branch snapshot passed `cargo check --locked --workspace --all-targets`
   and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
-- The latest combined release replay matched 5,951 ordinary UI findings,
-  including all 5,544 baseline matches. It recorded 12 extras, 4,485 misses,
-  zero level differences and two failed inputs. The replay matched 81 of 82 new
-  rules with indexed expectations. A later focused replay matched all seven
-  spin-loop sites with zero extras or level differences.
+- The latest completed combined release replay matched 5,958 ordinary UI
+  findings, including all 5,544 baseline matches. It recorded nine extras,
+  4,478 misses, zero level differences and two failed inputs. All 82 new rules
+  with indexed expectations have at least one match.
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
@@ -30,6 +29,8 @@ its original failing and implementation changes. The deliveries stay open in
 - The recursion regression test passed after separating calls to a shadowing
   parameter and writes through a reference from direct recursion and local
   tuple mutation. Verify both affected upstream inputs in the next broad run.
+- Standard-value and text-operation driver controls passed in both profiles
+  after fixing named duration divisors and character range predicates.
 - The full local gate for the PR #304 baseline exited successfully. It has 5,527 native and 5,536 Clippy-compatible matches
   with zero extras on the selected replay. Its broader replay measured 5,544
   matches. The frozen project comparison matched 121 distinct locations and
