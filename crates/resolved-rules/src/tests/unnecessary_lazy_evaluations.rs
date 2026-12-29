@@ -83,6 +83,46 @@ fn rejects_field_values_with_call_or_index_receivers() {
     assert_eq!(sites, 0);
 }
 
+#[test]
+fn lowers_the_three_standard_fallback_api_families() {
+    let source = SourceFile::parse(
+        "fn f(option: Option<u8>, other: Option<u8>, result: Result<u8, u8>, value: u8, slot: &mut Option<u8>) { let _ = option.and_then(|_| other); let _ = option.or_else(|| Some(value)); let _: Result<u8, u8> = result.and_then(|_| Err(value)); let _: Result<u8, u8> = result.or_else(|_| Ok(value)); let _ = slot.get_or_insert_with(|| 2); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 5);
+    assert_eq!(
+        sites
+            .iter()
+            .flat_map(super::Site::questions)
+            .filter(|ask| matches!(ask.want, Want::StandardItem(_)))
+            .count(),
+        3
+    );
+}
+
+#[test]
+fn excludes_result_wrappers_owned_by_bind_instead_of_map() {
+    let source = SourceFile::parse(
+        "fn f(result: Result<u8, u8>) { let _: Result<u8, u8> = result.and_then(|_| Ok(2)); let _: Result<u8, u8> = result.or_else(|_| Err(2)); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .count();
+    assert_eq!(sites, 0);
+}
+
 fn facts(site: &super::Site, needs_drop: Option<bool>) -> whippy_evidence::Facts {
     site.questions()
         .map(|ask| {
