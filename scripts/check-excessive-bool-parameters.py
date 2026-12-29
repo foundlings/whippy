@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from edit_observations import compare_served
 from nagz_differential import check_binary, parse_nagz
 
 LINT = "clippy::fn_params_excessive_bools"
@@ -31,12 +32,13 @@ fn suppressed(a: bool, b: bool, c: bool, d: bool, e: bool) {}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("nagz", type=Path)
-    parser.add_argument("--whippy", type=Path, required=True)
+    parser.add_argument("nagz", nargs="?", type=Path)
+    parser.add_argument("--whippy", type=Path, default=Path("target/release/whippy"))
     args = parser.parse_args()
     binary = args.whippy.resolve()
-    nagz = args.nagz.resolve()
-    check_binary(nagz)
+    nagz = args.nagz.resolve() if args.nagz else None
+    if nagz is not None:
+        check_binary(nagz)
     env = dict(os.environ, CARGO_NET_OFFLINE="true")
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         root = Path(directory).resolve()
@@ -46,9 +48,11 @@ def main():
             '[lints.clippy]\nfn_params_excessive_bools="warn"\n')
         (root / "Cargo.lock").write_text(
             'version = 4\n[[package]]\nname="control"\nversion="0.1.0"\n')
+        edits = []
+        changed = SOURCE.replace("d: bool) {}", "d: &bool) {}")
         for setting, source in (
             (None, SOURCE), (4, SOURCE), (0, SOURCE),
-            (None, SOURCE.replace("d: bool) {}", "d: &bool) {}")),
+            (None, changed),
         ):
             (root / "src/lib.rs").write_text(source)
             config = root / "clippy.toml"
@@ -65,25 +69,29 @@ def main():
                 if message and (message["code"] or {}).get("code") == LINT:
                     found.extend((span["line_start"], span["column_start"], message["level"], message["message"])
                                  for span in message["spans"] if span["is_primary"])
-            alternate = subprocess.run([nagz, "--threads", "1"], cwd=root, env=env,
-                                       text=True, capture_output=True, timeout=90)
-            nagz_found = sorted((site.line, site.column, site.level, count)
-                                for site, count in parse_nagz(alternate.returncode, alternate.stdout,
-                                                              alternate.stderr).items()
-                                if site.lint == LINT)
             original = source == SOURCE
             warning_lines = {0: (7, 8, 9, 10, 11), 4: (), None: (8,)}
             wanted = [(line, 1, "warning", 1) for line in warning_lines[setting] if original]
             wanted.append((14, 1, "error", 1))
             cargo_locations = sorted((line, column, level, 1) for line, column, level, _ in found)
-            if cargo.returncode != 101 or alternate.returncode != 1 or sorted(wanted) != cargo_locations or sorted(wanted) != nagz_found:
-                raise ValueError((setting, original, wanted, cargo_locations, nagz_found))
+            if cargo.returncode != 101 or sorted(wanted) != cargo_locations:
+                raise ValueError((setting, original, wanted, cargo_locations))
+            if nagz is not None:
+                alternate = subprocess.run([nagz, "--threads", "1"], cwd=root, env=env,
+                                           text=True, capture_output=True, timeout=90)
+                nagz_found = sorted((site.line, site.column, site.level, count)
+                                    for site, count in parse_nagz(alternate.returncode, alternate.stdout,
+                                                                  alternate.stderr).items()
+                                    if site.lint == LINT)
+                if alternate.returncode != 1 or sorted(wanted) != nagz_found:
+                    raise ValueError((setting, original, wanted, nagz_found))
             threshold = 3 if setting is None else setting
             expected = sorted((line, column, level, f"more than {threshold} bools in function parameters")
                               for line, column, level, _ in wanted)
             if sorted(found) != expected:
                 raise ValueError((setting, expected, found))
-            for profile in ("clippy", "nagz"):
+            profiles = ("clippy", "nagz") if nagz else ("clippy",)
+            for profile in profiles:
                 checked = subprocess.run(
                     [binary, root, f"--compat={profile}", "--message-format=json"], cwd=root,
                     env=dict(env, WHIPPY_CACHE_DIR=""), capture_output=True, timeout=90)
@@ -92,6 +100,11 @@ def main():
                                 for d in report["diagnostics"] if d["code"] == LINT)
                 if actual != expected or checked.returncode != 1:
                     raise ValueError((setting, original, profile, expected, actual, checked.returncode))
+                if setting is None and profile == "clippy":
+                    edits.append((source, report))
+        compare_served(binary, root, root / "served-cache", root / "src/lib.rs",
+                       [*edits, edits[0]], clippy=True)
+    print("Boolean parameter thresholds, lint levels and served reversal matched.")
 
 
 

@@ -1001,6 +1001,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::fn_params_excessive_bools",
+        status: Status::Partial {
+            gap: "Written free Rust functions with bare bool parameters and configured threshold. Associated functions, generated signatures and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::fn_to_numeric_cast",
         status: Status::Partial {
             gap: "Direct paths to same-file free functions cast to i64, u64, i128 or u128 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
