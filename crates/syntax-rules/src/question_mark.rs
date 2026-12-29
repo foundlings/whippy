@@ -2,7 +2,7 @@
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, Type, Want};
+use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, StandardVariant, Type, Want};
 
 pub use crate::manual_let_else::QUESTION_MARK as LINT;
 
@@ -24,17 +24,27 @@ impl Site {
         if let Some(local) = ast::LetStmt::cast(node.clone())
             && let Some(else_branch) = local.let_else()
         {
-            if else_branch
+            let block = else_branch.block_expr()?;
+            if block
                 .syntax()
                 .descendants_with_tokens()
                 .any(|element| element.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+                || block
+                    .syntax()
+                    .descendants()
+                    .any(|node| crate::conditional(&node))
             {
                 return None;
             }
-            let pattern = local.pat()?;
-            let (_, option_pattern) = support::unwrapped_binding(&pattern, "Some")?;
-            let block = else_branch.block_expr()?;
-            let returned = return_value(ast::Expr::BlockExpr(block))?;
+            let option_pattern = some_payload(local.pat()?)?;
+            let list = block.stmt_list()?;
+            let returned = if list.statements().next().is_none() {
+                return_value(list.tail_expr()?)?
+            } else if list.tail_expr().is_none() {
+                return_value(ast::Expr::BlockExpr(block))?
+            } else {
+                return None;
+            };
             let none = support::unit_variant_ask(&returned, "None")?;
             let initializer = local.initializer()?;
             return Some(Self {
@@ -89,6 +99,27 @@ impl Site {
             message: "this can be simplified with the `?` operator",
         })
     }
+}
+
+fn some_payload(pattern: ast::Pat) -> Option<Ask> {
+    let pattern = crate::pattern_sites::unparenthesized(pattern)?;
+    let ast::Pat::TupleStructPat(tuple) = &pattern else {
+        return None;
+    };
+    let mut fields = tuple.fields();
+    let payload = fields.next()?;
+    if !support::is_variant_name(&pattern, "Some")
+        || fields.next().is_some()
+        || !crate::manual_let_else::irrefutable_syntax(&payload)
+        || payload
+            .syntax()
+            .descendants()
+            .filter_map(ast::IdentPat::cast)
+            .any(|binding| binding.ref_token().is_some())
+    {
+        return None;
+    }
+    Some(support::variant(&pattern, StandardVariant::OptionSome))
 }
 
 fn inside_try_block(node: &SyntaxNode) -> bool {
