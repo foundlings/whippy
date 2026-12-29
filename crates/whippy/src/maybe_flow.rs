@@ -53,7 +53,9 @@ impl Sites {
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
         for site in &self.question_marks {
-            if enabled(site.range, &question_mark::LINT) {
+            if enabled(site.range, &question_mark::LINT)
+                && !enabled(site.range, &question_mark::QUESTION_MARK_USED)
+            {
                 asks.extend(site.questions());
             }
         }
@@ -115,7 +117,9 @@ impl Sites {
             return candidates;
         };
         for site in &self.question_marks {
-            if active.enabled(site.range, &question_mark::LINT) {
+            if active.enabled(site.range, &question_mark::LINT)
+                && !active.enabled(site.range, &question_mark::QUESTION_MARK_USED)
+            {
                 candidates.extend(site.check(facts));
             }
         }

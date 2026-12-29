@@ -403,7 +403,7 @@
   ["clippy::pub_with_shorthand","ui/pub_with_shorthand.rs",[[13,1,1],[20,5,1],[22,5,1],[24,5,1]]],
   ["clippy::pub_without_shorthand","ui/pub_without_shorthand.rs",[[14,1,1],[19,5,1],[24,5,1]]],
   ["clippy::question_mark","ui/manual_let_else_question_mark.rs",[[21,5,1],[28,5,1],[32,13,1],[69,5,1]]],
-  ["clippy::question_mark","ui/question_mark.rs",[[13,5,1],[59,9,1],[76,17,1],[94,9,1],[103,9,1],[112,9,1],[120,26,1],[131,17,1],[153,5,1],[462,5,1],[527,5,1],[541,5,1],[633,5,1],[639,5,1],[650,12,1]]],
+  ["clippy::question_mark","ui/question_mark.rs",[[13,5,1],[59,9,1],[76,17,1],[94,9,1],[103,9,1],[112,9,1],[120,26,1],[131,17,1],[153,5,1],[310,5,1],[318,5,1],[462,5,1],[527,5,1],[541,5,1],[616,9,1],[633,5,1],[639,5,1],[650,12,1],[665,9,1],[671,10,1]]],
   ["clippy::range_minus_one","ui/range_plus_minus_one.rs",[[176,6,1]]],
   ["clippy::range_plus_one","ui/range_plus_minus_one.rs",[[29,14,1],[33,14,1],[37,14,1],[44,14,1],[66,6,1],[71,6,1],[76,18,1],[82,16,1],[108,7,1],[188,14,1]]],
   ["clippy::rc_clone_in_vec_init","ui/rc_clone_in_vec_init/arc.rs",[[9,13,1],[18,21,1],[25,13,1],[37,14,1]]],

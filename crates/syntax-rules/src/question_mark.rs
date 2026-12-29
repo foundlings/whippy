@@ -1,10 +1,17 @@
-//! Recognize direct Option early returns that can use `?`.
+//! Recognize direct Option and Result control flow that can use `?`.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Origin, StandardItem, StandardVariant, Type, Want};
 
 pub use crate::manual_let_else::QUESTION_MARK as LINT;
+
+/// The restriction level can suppress advice to introduce the operator.
+pub static QUESTION_MARK_USED: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::question_mark_used",
+    groups: &["clippy::restriction"],
+    default: whippy_levels::Level::Allow,
+};
 
 pub struct Site {
     pub range: TextRange,
@@ -56,7 +63,8 @@ impl Site {
         let branch = ast::IfExpr::cast(node.clone())?;
         let condition = support::plain_expr(branch.condition()?)?;
         if let ast::Expr::LetExpr(condition) = condition {
-            return Self::if_let_option(&branch, &condition);
+            return Self::if_let_option(&branch, &condition)
+                .or_else(|| Self::if_let_result(&branch, &condition));
         }
         if branch.else_branch().is_some() {
             return None;
@@ -84,28 +92,31 @@ impl Site {
         let ast::ElseBranch::Block(failure) = branch.else_branch()? else {
             return None;
         };
-        if failure
-            .syntax()
-            .descendants()
-            .any(|node| crate::conditional(&node))
-        {
-            return None;
-        }
-        let no_statements = failure.stmt_list()?.statements().next().is_none();
-        let returned = if no_statements {
-            return_value(failure.stmt_list()?.tail_expr()?)?
-        } else {
-            if failure.stmt_list()?.tail_expr().is_some() {
-                return None;
-            }
-            return_value(ast::Expr::BlockExpr(failure))?
-        };
+        let returned = direct_return(failure)?;
         Some(Self {
             range: branch.syntax().text_range(),
             checks: vec![
                 support::variant(&pattern, StandardVariant::OptionSome),
                 support::unit_variant_ask(&returned, "None")?,
                 crate::pattern_sites::ask(branch, Want::OptionIfLetExtraction),
+            ],
+            input_type: None,
+        })
+    }
+
+    fn if_let_result(branch: &ast::IfExpr, condition: &ast::LetExpr) -> Option<Self> {
+        if branch.else_branch().is_some() {
+            return None;
+        }
+        let pattern =
+            support::single_variant(&condition.pat()?, "Err", StandardVariant::ResultErr)?;
+        let returned = direct_return(branch.then_branch()?)?;
+        Some(Self {
+            range: branch.syntax().text_range(),
+            checks: vec![
+                pattern,
+                support::constructor_ask(&returned, "Err")?,
+                crate::pattern_sites::ask(branch, Want::ResultIfLetPropagation),
             ],
             input_type: None,
         })
@@ -175,6 +186,24 @@ fn inside_try_block(node: &SyntaxNode) -> bool {
                 .strip_prefix("try")
                 .is_some_and(|rest| rest.trim_start().starts_with('{'))
     })
+}
+
+fn direct_return(block: ast::BlockExpr) -> Option<ast::Expr> {
+    if block
+        .syntax()
+        .descendants()
+        .any(|node| crate::conditional(&node))
+    {
+        return None;
+    }
+    let list = block.stmt_list()?;
+    if list.statements().next().is_none() {
+        return_value(list.tail_expr()?)
+    } else if list.tail_expr().is_none() {
+        return_value(ast::Expr::BlockExpr(block))
+    } else {
+        None
+    }
 }
 
 fn return_value(expression: ast::Expr) -> Option<ast::Expr> {
