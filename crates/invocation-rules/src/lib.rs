@@ -22,6 +22,7 @@ pub mod print_in_format_impl;
 pub mod println_empty_string;
 pub mod recursive_format_impl;
 pub mod to_string_in_format_args;
+pub mod todo;
 pub mod uninlined_format_args;
 pub mod unnecessary_debug_formatting;
 pub mod useless_borrows_in_formatting;
@@ -39,6 +40,8 @@ pub struct Invocation {
     pub constant: bool,
     /// The caller's tokens name a method the unwrap rules look for.
     pub mentions_unwrap: bool,
+    /// The caller's tokens contain a map and a supported fallback name.
+    pub mentions_map_fallback: bool,
     pub written_matches: bool,
     output: Option<Box<output_format::Output>>,
     written: Option<format_calls::Written>,
@@ -94,6 +97,13 @@ impl Invocation {
             range: node.text_range(),
             constant: constant(node),
             mentions_unwrap,
+            mentions_map_fallback: tokens.iter().any(|token| token.text() == "map")
+                && tokens.iter().any(|token| {
+                    matches!(
+                        token.text(),
+                        "unwrap_or" | "unwrap_or_else" | "unwrap_or_default"
+                    )
+                }),
             written_matches: call
                 .path()
                 .and_then(|path| path.segment())
@@ -191,6 +201,7 @@ pub enum Target {
 pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Vec<&'static str> {
     [
         (&panic::LINT, panic::NAMES.as_slice()),
+        (&todo::LINT, todo::NAMES.as_slice()),
         (&print_stdout::LINT, print_stdout::NAMES.as_slice()),
         (&print_stderr::LINT, print_stderr::NAMES.as_slice()),
     ]
@@ -274,6 +285,7 @@ pub fn direct(
     };
     [
         panic::check(invocation, origin, path, settings, target),
+        todo::check(invocation, origin, path),
         print_stdout::check(invocation, origin, path, settings, target),
         print_stderr::check(invocation, origin, path, settings, target),
         println_empty_string::check(invocation, origin, path),
@@ -300,6 +312,7 @@ pub(crate) fn example(constant: bool) -> Invocation {
         range: TextRange::new(1.into(), 9.into()),
         constant,
         mentions_unwrap: false,
+        mentions_map_fallback: false,
         written_matches: false,
         output: None,
         written: None,

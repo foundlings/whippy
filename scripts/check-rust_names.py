@@ -25,6 +25,11 @@ fn fields(point: Point) { let Point { x: x } = point; let Point { x: other } = p
 #[deny(non_upper_case_globals)] const denied: i32 = 3;
 fn main() {}
 trait AssociatedNames { type bad_associated_type; const bad_associated_constant: i32 = 4; }
+fn lifetime<'Bad>(value: &'Bad str) -> &'Bad str { value }
+type Higher = for<'Higher> fn(&'Higher str);
+fn conventional<'good_name>(value: &'good_name str) -> &'good_name str { value }
+#[allow(non_snake_case)] fn allowed_lifetime<'Allowed>(_: &'Allowed str) {}
+#[deny(non_snake_case)] fn denied_lifetime<'bad__name>(_: &'bad__name str) {}
 '''
 
 
@@ -44,9 +49,12 @@ def expected(text):
             13: [("non_upper_case_globals", "denied")],
             15: [("non_camel_case_types", "bad_associated_type"),
                  ("non_upper_case_globals", "bad_associated_constant")],
+            16: [("non_snake_case", "'Bad")],
+            17: [("non_snake_case", "'Higher")],
+            20: [("non_snake_case", "'bad__name")],
         }.get(line_number, [])
         for lint, spelling in specs:
-            level = "error" if line_number == 13 else "warning"
+            level = "error" if line_number in (13, 20) else "warning"
             column = line.index(spelling) + 1
             result[Finding(lint, "main.rs", line_number, column, level)] += 1
     return result
@@ -77,8 +85,10 @@ def main():
         require("original clippy-driver controls", wanted, locations(driver(directory, SOURCE, NAMES)))
         original = check(root, SOURCE, NAMES, wanted_messages)
         changed_text = SOURCE.replace("BadLocal", "bad_local").replace("x: x", "x")
+        changed_text = changed_text.replace("'Bad", "'bad").replace("'Higher", "'higher")
+        changed_text = changed_text.replace("'bad__name", "'bad_name")
         changed_expected = Counter({site: count for site, count in wanted.items()
-                                    if not ((site.line == 7 and site.column == 35) or site.line == 11)})
+                                    if not ((site.line == 7 and site.column == 35) or site.line in (11, 16, 17, 20))})
         for executable in ("rustc", "clippy-driver"):
             source = directory / "main.rs"
             source.write_text(changed_text)

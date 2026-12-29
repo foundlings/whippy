@@ -124,6 +124,24 @@ impl Active<'_> {
             )
     }
 
+    pub(crate) fn macro_map_fallback(
+        &self,
+        site: &whippy_resolved_rules::map_unwrap_or::MacroFallback,
+    ) -> Option<whippy_evidence::Ask> {
+        self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT)
+            .then(|| {
+                site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|version| (version.major, version.minor)),
+                )
+            })
+    }
+
     pub(crate) fn raw_hashes(
         &self,
         hashes: &whippy_syntax_rules::needless_raw_string_hashes::Hashes,
@@ -371,6 +389,7 @@ pub fn check(
         root,
         contexts.values(),
         &observations,
+        check.occurrences,
         &mut policies.gaps,
         diagnostics,
     );
@@ -459,6 +478,8 @@ fn configure<'a>(
     let mut configured = Configuration::default();
     for (range, scope) in &file.scopes {
         let report = |error: &whippy_scopes::Error| Diagnostic {
+            suggestions: Vec::new(),
+            primary_spans: Vec::new(),
             code: Code::LintAttribute,
             message: error.to_string(),
             site: Some(diagnostic::site(

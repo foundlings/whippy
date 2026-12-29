@@ -463,6 +463,7 @@ impl<'a> Active<'a> {
                         || enabled(&whippy_method_rules::expect_used::LINT)));
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
+                || enabled(&whippy_invocation_rules::todo::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT)
                 || whippy_invocation_rules::format_targets(invocation, enabled)
@@ -758,6 +759,12 @@ impl<'a> Active<'a> {
                     .map(whippy_syntax_rules::infallible_destructuring_match::Destructuring::question),
             )
             .chain(
+                file.let_returns
+                    .iter()
+                    .filter(|site| self.enabled(site.range(), &whippy_syntax_rules::let_and_return::LINT))
+                    .filter_map(whippy_syntax_rules::let_and_return::Site::question),
+            )
+            .chain(
                 file.boolean_matches
                     .iter()
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_bool::LINT))
@@ -793,6 +800,7 @@ impl<'a> Active<'a> {
             .chain(borrows)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
+            .chain(file.macro_map_fallbacks.iter().filter_map(|site| self.macro_map_fallback(site)))
             .chain(
                 file.extractions
                     .iter()

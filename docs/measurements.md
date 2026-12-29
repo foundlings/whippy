@@ -342,6 +342,16 @@ python3 scripts/compare-nagz.py "$probe/nagz" --check
 
 The script verifies the executable and documentation hashes before launching any probes. The default test suite checks the parser on original examples without downloading anything. Reproducing the inventory separately exercises the real binary. A rejected name counts as negative evidence only with the specific unknown-selector response. A successful name lookup cannot tell whether a lint emits correct findings. The optional documentation checks require a feature absent from the binary and remain unverified.
 
+Run `python3 scripts/check-standard-todo.py PATH_TO_NAGZ` with the pinned
+executables and release Whippy binaries. The original single-package
+control has six exact `todo` findings on unshadowed standard macros,
+including a qualified path, an alias, a const context and a nested call.
+Both pinned drivers stay quiet when the input contains only a local
+lookalike. When a separate function declares a local `todo` macro in the
+same file, Nagz reports only the qualified and aliased calls. Clippy and
+both Whippy profiles retain all six standard macro findings. Served edit
+and reversal reports match their clean scans in both Whippy profiles.
+
 ## Full scans and a provider edit
 
 Run `nice -n 15 python3 scripts/benchmark.py` after the release build. This sample used change ywzoxrms, rustc 1.100.0 and a 32 GiB M1 Max. Each row is one process. Cold starts with an empty Whippy cache, leaving OS caches alone. CPU columns and wall time are seconds from macOS time -l. RSS is its maximum resident set size in bytes, not a sum across processes. Cache size counts file contents in bytes.

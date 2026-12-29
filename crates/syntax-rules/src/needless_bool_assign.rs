@@ -1,5 +1,8 @@
 //! Opposite boolean assignments in both branches can assign the condition.
-use crate::assignment_syntax::{Assignment, local_name};
+use crate::{
+    assignment_syntax::{Assignment, local_name, same_place},
+    tail_position::unparenthesized,
+};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -10,7 +13,19 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-fn branch(block: &ast::BlockExpr) -> Option<(String, bool)> {
+fn supported_target(target: &ast::Expr) -> bool {
+    if let ast::Expr::PrefixExpr(prefix) = target {
+        prefix.op_kind() == Some(ast::UnaryOp::Deref)
+            && prefix
+                .expr()
+                .and_then(unparenthesized)
+                .is_some_and(|operand| local_name(&operand).is_some())
+    } else {
+        local_name(target).is_some()
+    }
+}
+
+fn branch(block: &ast::BlockExpr) -> Option<(ast::Expr, bool)> {
     let mut statements = block.stmt_list()?.statements();
     let ast::Stmt::ExprStmt(statement) = statements.next()? else {
         return None;
@@ -20,17 +35,16 @@ fn branch(block: &ast::BlockExpr) -> Option<(String, bool)> {
     }
     statement.semicolon_token()?;
     let assignment = Assignment::lower(statement.expr()?.syntax())?;
-    if !assignment.plain() {
+    if !assignment.plain() || !supported_target(&assignment.target) {
         return None;
     }
-    let name = local_name(&assignment.target)?;
     let ast::Expr::Literal(literal) = assignment.value else {
         return None;
     };
     let ast::LiteralKind::Bool(value) = literal.kind() else {
         return None;
     };
-    Some((name, value))
+    Some((assignment.target, value))
 }
 
 #[must_use]
@@ -41,7 +55,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     };
     let left = branch(&if_expr.then_branch()?)?;
     let right = branch(&other)?;
-    (left.0 == right.0 && left.1 != right.1).then_some(Candidate {
+    (same_place(&left.0, &right.0) && left.1 != right.1).then_some(Candidate {
         lint: &LINT,
         range: node.text_range(),
         message: "if branches assign opposite boolean literals",

@@ -133,6 +133,9 @@ pub fn answer(
                 Ok(Answer::Holds(ty.is_unit()))
             }
         },
+        Want::NonBorrowingCallOutputs => {
+            crate::non_borrowing_call_outputs::of(sema, source, ask.span)
+        },
         Want::ResultUnit => crate::unit_result::of(sema, source, ask.span),
         Want::StandardVariant(variant) => {
             crate::pattern_shape::standard_variant(sema, source, ask.span, variant)
@@ -200,6 +203,12 @@ pub fn answer(
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
+        Want::DefaultEquivalentBorrow => {
+            crate::default_equivalent_borrow::of(sema, source, ask.span)
+        },
+        Want::DefaultEquivalentConstructor => {
+            crate::default_equivalent_constructor::of(sema, source, ask.span)
+        },
         Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
         Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),
@@ -223,6 +232,7 @@ pub fn answer(
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::MacroMapFallback(form) => crate::macro_map_fallback::of(sema, source, ask.span, form),
         Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),

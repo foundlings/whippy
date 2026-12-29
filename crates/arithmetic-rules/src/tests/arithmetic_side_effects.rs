@@ -71,6 +71,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NumericFallback
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
+                        | Want::MacroMapFallback(_)
                         | Want::LiteralExtraction
                         | Want::PanickingExtraction
                         | Want::BuiltinOptionEnv
@@ -121,6 +122,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::CollectionUse(_)
                         | Want::NeedlessCollect(_)
                         | Want::DefaultTraitAccess
+                        | Want::DefaultEquivalentConstructor
+                        | Want::DefaultEquivalentBorrow
                         | Want::EmptyVector
                         | Want::ExhaustiveType
                         | Want::ExplicitAutoDeref
@@ -160,6 +163,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ForgetsReference
                         | Want::FormattingBorrow(_)
                         | Want::ResultUnit
+                        | Want::NonBorrowingCallOutputs
                         | Want::UnusedAllocation
                         | Want::CStringLength
                         | Want::FutureCheck(_)

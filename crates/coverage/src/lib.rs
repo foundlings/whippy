@@ -73,7 +73,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "non_snake_case",
         status: Status::Partial {
-            gap: "Written function, method, module, field and resolved identifier binding names. Lifetime parameters, foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
+            gap: "Written function, method, module, field, lifetime parameter and resolved identifier binding names. Foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
         },
     },
     Lint {
@@ -1417,7 +1417,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::let_and_return",
         status: Status::Partial {
-            gap: "Direct untyped local bindings returned immediately from a written block without intervening comments. Direct macro initializers, borrow-sensitive initializers before Rust 2024, destructuring, generated code and fixes are unchecked",
+            gap: "Direct untyped local bindings returned immediately from a written block without intervening comments, including pre-2024 calls with proven region-free outputs. Direct macro initializers, unresolved or region-bearing outputs before Rust 2024, destructuring, generated code and fixes are unchecked",
         },
     },
     Lint {
@@ -1867,7 +1867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
-            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
+            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Caller expressions in standard formatting macros and complete default chains forwarded by local macros use exact source mappings. Other macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
         },
     },
     Lint {
@@ -1945,7 +1945,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::mem_replace_with_default",
         status: Status::Partial {
-            gap: "Direct standard mem::replace calls with recognized standard default values. Other default-equivalent expressions and macro expansion are unchecked",
+            gap: "Direct standard mem::replace calls with standard Default methods, recognized standard empty collection constructors, zero-argument inherent constructors proven by a written Default body, written empty shared strings and slices, or standard empty vectors in direct values and flat default-valued tuples. Other default-equivalent expressions, macro expansion and fixes are unchecked",
         },
     },
     Lint {
@@ -2143,7 +2143,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_bool_assign",
         status: Status::Partial {
-            gap: "Boolean assignments in direct if branches. Binding resolution, extra statements, side effects and expansion are unchecked",
+            gap: "Opposite Boolean assignments to one local or its direct dereference in single-statement if branches. Other projections, equal literals, expansion and fixes are unchecked",
         },
     },
     Lint {
@@ -2275,7 +2275,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_raw_string_hashes",
         status: Status::Partial {
-            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions, custom hash settings and fixes are unchecked",
+            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Machine-applicable paired deletions for written literals. Other macro inputs, expansions, custom hash settings and macro suggestions are unchecked",
         },
     },
     Lint {
@@ -2627,6 +2627,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ptr_as_ptr",
+        status: Status::Partial {
+            gap: "Written same-mutability raw pointer casts with a resolved Sized destination and MSRV 1.38, including same-type casts, inferred targets and resolved standard null constructors. Aliased target syntax, invalid calls, macro expansions and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::ptr_eq",
         status: Status::Partial {
             gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",
@@ -2750,6 +2756,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_comparisons",
         status: Status::Partial {
             gap: "Paired integer comparisons in one written conjunction over a stable place. Other scalar types, custom order, arbitrary expressions, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_else",
+        status: Status::Partial {
+            gap: "Written statement and block-tail if chains whose preceding branches end in direct return, break or continue. If-let, labeled blocks, typed divergence, nested control flow, expansions and suggestions are unchecked",
         },
     },
     Lint {
@@ -3212,6 +3224,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::to_string_trait_impl",
         status: Status::Partial {
             gap: "Written implementations of the resolved standard ToString trait. Generated implementations and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::todo",
+        status: Status::Partial {
+            gap: "Written invocations of the resolved standard todo macro, including qualified paths and resolved aliases. Macro-generated calls are unchecked",
         },
     },
     Lint {

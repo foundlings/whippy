@@ -107,6 +107,13 @@ pub enum FormattingTrait {
     Debug,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapFallbackForm {
+    Explicit,
+    IncludeDefault,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum MacroOperand {
@@ -225,6 +232,10 @@ pub enum Want {
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     DefaultTraitAccess,
+    /// Whether the written zero-argument call is equivalent to the type's Default method.
+    DefaultEquivalentConstructor,
+    /// Whether a written empty string or slice has a shared borrowed type with an empty default.
+    DefaultEquivalentBorrow,
     BorrowDerefRef,
     ExplicitAutoDeref,
     UnnecessaryToOwned,
@@ -247,6 +258,7 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    MacroMapFallback(MapFallbackForm),
     IteratorMap(IteratorMap),
     /// A specific standard item used by a written expression.
     StandardItem(StandardItem),
@@ -336,6 +348,8 @@ pub enum Want {
     Unit,
     /// Whether a standard Result expression has unit as its success type.
     ResultUnit,
+    /// Whether the written initializer has no calls with a borrowing output.
+    NonBorrowingCallOutputs,
     /// Whether replacing a written match with its scrutinee preserves the type.
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.
@@ -524,6 +538,8 @@ pub enum PointerCheck {
     /// Whether a written raw pointer cast preserves mutability and pointee identity.
     RedundantCast,
     WrittenReferenceCast,
+    /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.
+    SameMutabilityCast,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
