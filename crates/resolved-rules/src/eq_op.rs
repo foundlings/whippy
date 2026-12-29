@@ -98,6 +98,10 @@ fn same_scalar(lhs: &ast::Literal, rhs: &ast::Literal, operator: BinaryOp) -> bo
     if lhs.kind() != rhs.kind() || lhs.text() != rhs.text() {
         return false;
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only scalar literal tokens can prove equal written operands"
+    )]
     match lhs.kind() {
         SyntaxKind::INT_NUMBER => !matches!(operator, BinaryOp::LogicOp(_)),
         SyntaxKind::FLOAT_NUMBER => matches!(
