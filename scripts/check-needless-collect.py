@@ -10,7 +10,7 @@ NAMES = {"clippy::needless_collect"}
 SITES = (
     ("Vec length", "let vec_len = sample.iter().collect::<Vec<_>>().len();"),
     ("Vec empty", "let vec_empty = sample.iter().collect::<Vec<_>>().is_empty();"),
-    ("Vec contains", "let vec_contains = sample.iter().collect::<Vec<_>>().contains(&1);"),
+    ("Vec contains", "let vec_contains = sample.iter().collect::<Vec<_>>().contains(&&1);"),
     ("Vec index", "let vec_index = sample.iter().collect::<Vec<_>>()[1];"),
     ("HashMap empty", "let hash_map_empty = sample.iter().map(|x| (x, x)).collect::<HashMap<_, _>>().is_empty();"),
     ("BTreeMap empty", "let btree_map_empty = sample.iter().map(|x| (x, x)).collect::<BTreeMap<_, _>>().is_empty();"),
@@ -30,7 +30,7 @@ use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet, LinkedL
 fn controls(sample: &[i32], mut ys: HashSet<i32>) {
     let vec_len = sample.iter().collect::<Vec<_>>().len();
     let vec_empty = sample.iter().collect::<Vec<_>>().is_empty();
-    let vec_contains = sample.iter().collect::<Vec<_>>().contains(&1);
+    let vec_contains = sample.iter().collect::<Vec<_>>().contains(&&1);
     let vec_index = sample.iter().collect::<Vec<_>>()[1];
     let hash_map_empty = sample.iter().map(|x| (x, x)).collect::<HashMap<_, _>>().is_empty();
     let btree_map_empty = sample.iter().map(|x| (x, x)).collect::<BTreeMap<_, _>>().is_empty();
@@ -45,12 +45,12 @@ fn controls(sample: &[i32], mut ys: HashSet<i32>) {
 
     let _ = sample.iter().map(|x| ys.remove(x)).collect::<Vec<_>>().contains(&true);
     let _ = ["", ""].into_iter().collect::<String>().is_empty();
-    let _ = sample.iter().collect::<HashMap<_, _>>().len();
-    let _ = sample.iter().collect::<BTreeMap<_, _>>().len();
+    let _ = sample.iter().map(|x| (x, x)).collect::<HashMap<_, _>>().len();
+    let _ = sample.iter().map(|x| (x, x)).collect::<BTreeMap<_, _>>().len();
     let _ = sample.iter().collect::<HashSet<_>>().len();
     let _ = sample.iter().collect::<BTreeSet<_>>().len();
     let _ = (1..3).collect::<Vec<i32>>()[..];
-    let _ = sample.iter().collect::<Vec<i32>>().is_empty();
+    let _ = sample.iter().copied().collect::<Vec<i32>>().is_empty();
 }
 fn main() {}
 """
