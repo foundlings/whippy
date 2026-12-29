@@ -60,4 +60,10 @@ fn multiple(value: Option<u32>) -> Option<u32> {
     Some(inner)
 }
 
+fn constant_payload(value: Option<(u32, u32)>) -> Option<u32> {
+    const LIMIT: u32 = 12;
+    let Some((first, LIMIT)) = value else { return None; };
+    Some(first)
+}
+
 fn main() {}
