@@ -73,7 +73,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "non_snake_case",
         status: Status::Partial {
-            gap: "Written function, method, module, field and resolved identifier binding names. Lifetime parameters, foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
+            gap: "Written function, method, module, field, lifetime parameter and resolved identifier binding names. Foreign ABI exceptions, executable crate exemption, fn pointer names, macro expansion and compiler name-resolution details remain unchecked",
         },
     },
     Lint {
