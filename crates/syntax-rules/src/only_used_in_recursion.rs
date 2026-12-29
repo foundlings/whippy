@@ -20,6 +20,12 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let Some(parameters) = function.param_list() else {
         return Vec::new();
     };
+    if parameters.params().any(|parameter| {
+        matches!(parameter.pat(), Some(ast::Pat::IdentPat(binding))
+            if binding.name().is_some_and(|binding| binding.text() == name.text()))
+    }) {
+        return Vec::new();
+    }
     let Some(body) = function.body() else {
         return Vec::new();
     };
@@ -44,6 +50,7 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
             if spelling.starts_with('_') {
                 return None;
             }
+            let may_write_through = matches!(parameter.ty(), Some(ast::Type::RefType(_)));
             let mut recursive_argument = false;
             let valid_uses = body
                 .syntax()
@@ -67,7 +74,7 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
                         recursive_argument = true;
                         true
                     } else {
-                        assignment_target_use(&reference)
+                        assignment_target_use(&reference, may_write_through)
                     }
                 });
             (recursive_argument && valid_uses).then_some(Candidate {
@@ -91,7 +98,7 @@ fn nested_function_use(reference: &ast::NameRef, function: &ast::Fn) -> bool {
         .is_some_and(|nested| nested.syntax() != function.syntax())
 }
 
-fn assignment_target_use(reference: &ast::NameRef) -> bool {
+fn assignment_target_use(reference: &ast::NameRef, may_write_through: bool) -> bool {
     reference
         .syntax()
         .ancestors()
@@ -101,7 +108,8 @@ fn assignment_target_use(reference: &ast::NameRef) -> bool {
                 .op_kind()
                 .is_some_and(|operator| matches!(operator, ast::BinaryOp::Assignment { .. }))
                 && assignment.lhs().is_some_and(|left| {
-                    contains(left.syntax().text_range(), reference.syntax().text_range())
+                    (!may_write_through || matches!(&left, ast::Expr::PathExpr(_)))
+                        && contains(left.syntax().text_range(), reference.syntax().text_range())
                 })
         })
 }
