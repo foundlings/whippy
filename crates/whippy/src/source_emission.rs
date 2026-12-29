@@ -1455,6 +1455,7 @@ fn resolved_candidates(
             .chain(
                 file.map_fallbacks
                     .iter()
+                    .filter(|site| item.map_fallback(site))
                     .filter_map(|site| site.check(facts)),
             )
             .chain(

@@ -1867,7 +1867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map calls followed by unwrap_or or unwrap_or_else, with function-level MSRV and local borrow checks. Generated chains, unwrap_or_default, project-wide MSRV and suggestions are unchecked",
+            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
         },
     },
     Lint {

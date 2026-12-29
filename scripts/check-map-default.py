@@ -1,6 +1,8 @@
 """Compare written standard map/default chains at the pinned MSRV boundary."""
+import os
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 from rule_controls import check, driver, locations, package, require
 
@@ -35,5 +37,17 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
             config.write_text(f'msrv = "{version}"\n')
         expected = driver(folder, SOURCE, [LINT])
         require(f"driver sites at MSRV {version}", expected_lines,
+                sorted(site.line for site in locations(expected).elements()))
+        check(root, SOURCE, [LINT], expected, clippy=True)
+
+    (folder / "clippy.toml").unlink()
+    (root / "clippy.toml").unlink()
+    manifest = root / "Cargo.toml"
+    base_manifest = manifest.read_text()
+    for version, expected_lines in [("1.97.0", [17]), ("1.98.0", [10, 11, 17])]:
+        manifest.write_text(base_manifest.replace('edition="2024"', f'edition="2024"\nrust-version="{version}"'))
+        with patch.dict(os.environ, {"CARGO_PKG_RUST_VERSION": version}):
+            expected = driver(folder, SOURCE, [LINT])
+        require(f"driver sites at manifest MSRV {version}", expected_lines,
                 sorted(site.line for site in locations(expected).elements()))
         check(root, SOURCE, [LINT], expected, clippy=True)

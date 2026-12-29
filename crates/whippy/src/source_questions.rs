@@ -524,7 +524,7 @@ impl<'a> Active<'a> {
         let map_fallbacks = file
             .map_fallbacks
             .iter()
-            .filter(|site| self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT))
+            .filter(|site| self.map_fallback(site))
             .map(whippy_resolved_rules::map_unwrap_or::MapFallback::question);
         let identity_conversions = file
             .identity_conversions
