@@ -43,8 +43,9 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             sites.extend(unnecessary_map_on_constructor::lower(&call));
             sites.extend(option_as_ref_deref::lower(&call));
         },
-        "unwrap_or_else" | "ok_or_else" => sites.extend(unnecessary_lazy_evaluations::lower(&call)),
-        "get_or_insert_with" => sites.extend(unnecessary_lazy_evaluations::lower(&call)),
+        "unwrap_or_else" | "ok_or_else" | "get_or_insert_with" => {
+            sites.extend(unnecessary_lazy_evaluations::lower(&call));
+        },
         "expect" => sites.extend(expect_fun_call::lower(&call)),
         "unwrap_or" | "unwrap_or_default" => sites.extend(obfuscated_if_else::lower(&call)),
         "map_err" => sites.extend(unnecessary_map_on_constructor::lower(&call)),

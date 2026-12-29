@@ -95,41 +95,38 @@ fn plain_place(expression: &ast::Expr) -> bool {
     let Some(expression) = crate::extraction::ungroup(expression.clone()) else {
         return false;
     };
-    match expression {
-        ast::Expr::PathExpr(_) => true,
-        ast::Expr::FieldExpr(field) => field.expr().is_some_and(|receiver| plain_place(&receiver)),
-        _ => false,
-    }
+    matches!(expression, ast::Expr::PathExpr(_))
+        || matches!(expression, ast::Expr::FieldExpr(field)
+            if field.expr().is_some_and(|receiver| plain_place(&receiver)))
 }
 
 fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
     let Some(pattern) = parameter.pat() else {
         return false;
     };
-    match pattern {
-        ast::Pat::WildcardPat(_) => true,
-        ast::Pat::IdentPat(binding) if binding.ref_token().is_none() && binding.pat().is_none() => {
-            let Some(name) = binding.name() else {
-                return false;
-            };
-            let matches_name = |path: &ast::PathExpr| {
-                path.path()
-                    .and_then(|path| path.as_single_name_ref())
-                    .is_some_and(|used| used.text() == name.text())
-            };
-            let directly_used = match expression {
-                ast::Expr::PathExpr(path) => matches_name(path),
-                _ => false,
-            };
-            !directly_used
-                && !expression
-                    .syntax()
-                    .descendants()
-                    .filter_map(ast::PathExpr::cast)
-                    .any(|path| matches_name(&path))
-        },
-        _ => false,
+    if matches!(pattern, ast::Pat::WildcardPat(_)) {
+        return true;
     }
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return false;
+    };
+    if binding.ref_token().is_some() || binding.pat().is_some() {
+        return false;
+    }
+    let Some(name) = binding.name() else {
+        return false;
+    };
+    let matches_name = |path: &ast::PathExpr| {
+        path.path()
+            .and_then(|path| path.as_single_name_ref())
+            .is_some_and(|used| used.text() == name.text())
+    };
+    !matches!(expression, ast::Expr::PathExpr(path) if matches_name(path))
+        && !expression
+            .syntax()
+            .descendants()
+            .filter_map(ast::PathExpr::cast)
+            .any(|path| matches_name(&path))
 }
 
 #[cfg(test)]

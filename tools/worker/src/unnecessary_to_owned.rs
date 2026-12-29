@@ -147,7 +147,20 @@ fn generic_argument(
     };
     let Some(trait_type) = bound.ty().and_then(|ty| match ty {
         ast::Type::PathType(path) => path.path(),
-        _ => None,
+        ast::Type::ArrayType(_)
+        | ast::Type::DynTraitType(_)
+        | ast::Type::FnPtrType(_)
+        | ast::Type::ForType(_)
+        | ast::Type::ImplTraitType(_)
+        | ast::Type::InferType(_)
+        | ast::Type::MacroType(_)
+        | ast::Type::NeverType(_)
+        | ast::Type::ParenType(_)
+        | ast::Type::PatternType(_)
+        | ast::Type::PtrType(_)
+        | ast::Type::RefType(_)
+        | ast::Type::SliceType(_)
+        | ast::Type::TupleType(_) => None,
     }) else {
         return Ok(false);
     };
@@ -212,7 +225,7 @@ fn generic_argument(
         let Some(target_type) = target_type.try_rebase_into(sema.db, &receiver_type) else {
             return Ok(false);
         };
-        return Ok(deref_targets.iter().any(|ty| *ty == target_type));
+        return Ok(deref_targets.contains(&target_type));
     }
     Ok(ast::SliceType::can_cast(target.syntax().kind())
         && deref_targets.iter().any(|ty| ty.as_slice().is_some()))
@@ -267,7 +280,9 @@ fn independent_target_parameter(written: &ast::Fn, index: usize, target: &ast::T
                 {
                     Some(parameter)
                 },
-                _ => None,
+                ast::GenericParam::ConstParam(_)
+                | ast::GenericParam::LifetimeParam(_)
+                | ast::GenericParam::TypeParam(_) => None,
             })
         else {
             continue;
@@ -332,7 +347,9 @@ fn independent_borrow_bound(
                 {
                     Some(parameter)
                 },
-                _ => None,
+                ast::GenericParam::ConstParam(_)
+                | ast::GenericParam::LifetimeParam(_)
+                | ast::GenericParam::TypeParam(_) => None,
             })?;
         let mut bounds = generic.type_bound_list()?.bounds();
         let bound = bounds.next()?;
@@ -393,7 +410,10 @@ fn bound_target(bound: &ast::TypeBound, kind: BorrowTrait) -> Option<ast::Type> 
             {
                 return argument.ty();
             },
-            _ => {},
+            ast::GenericArg::AssocTypeArg(_)
+            | ast::GenericArg::ConstArg(_)
+            | ast::GenericArg::LifetimeArg(_)
+            | ast::GenericArg::TypeArg(_) => {},
         }
     }
     None

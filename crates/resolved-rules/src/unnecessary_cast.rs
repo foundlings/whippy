@@ -28,7 +28,7 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
         else {
             return None;
         };
-        let bits = u128::BITS - value.unsigned_abs().leading_zeros();
+        let bits = u128::BITS.checked_sub(value.unsigned_abs().leading_zeros())?;
         let mantissa = match float.as_str() {
             "f32" => 23,
             "f64" => 52,

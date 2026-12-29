@@ -10,6 +10,7 @@ use crate::{
     unnecessary_map_or::LINT,
 };
 
+#[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Vec<Site> {
     let Some(name_ref) = call.name_ref() else {
         return Vec::new();
@@ -85,15 +86,11 @@ pub fn lower(call: &ast::MethodCallExpr) -> Vec<Site> {
 
 fn ignored_closure(expression: ast::Expr) -> Option<(ast::Pat, ast::Expr)> {
     let (pattern, body) = crate::option_transform::closure(expression)?;
-    let ignored = match &pattern {
-        ast::Pat::WildcardPat(_) => true,
-        ast::Pat::IdentPat(binding) => {
-            binding.name().is_some_and(|name| name.text() == "_")
+    let ignored = matches!(&pattern, ast::Pat::WildcardPat(_))
+        || matches!(&pattern, ast::Pat::IdentPat(binding)
+            if binding.name().is_some_and(|name| name.text() == "_")
                 && binding.ref_token().is_none()
-                && binding.pat().is_none()
-        },
-        _ => false,
-    };
+                && binding.pat().is_none());
     ignored.then_some((pattern, body))
 }
 

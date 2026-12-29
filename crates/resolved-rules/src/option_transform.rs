@@ -346,7 +346,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
-                | Want::ExhaustiveType => Answer::Holds(false),
+                | Want::ExhaustiveType
+                | Want::UnnecessaryCastSource => Answer::Holds(false),
             },
             provenance: Provenance::Source,
         })

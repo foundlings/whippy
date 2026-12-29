@@ -40,13 +40,13 @@ fn lowers_non_dropping_paths_and_fields_with_typed_evidence() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
     for site in sites {
         assert!(site.questions().any(|ask| ask.want == Want::NeedsDrop));
-        assert!(site.check(&facts(&site, false)).is_some());
-        assert!(site.check(&facts(&site, true)).is_none());
+        assert!(site.check(&facts(&site, Some(false))).is_some());
+        assert!(site.check(&facts(&site, Some(true))).is_none());
         assert!(site.check(&facts(&site, None)).is_none());
     }
 }
@@ -62,7 +62,7 @@ fn rejects_a_closure_parameter_used_as_its_result() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .count();
     assert_eq!(sites, 0);
 }
@@ -78,7 +78,7 @@ fn rejects_field_values_with_call_or_index_receivers() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .count();
     assert_eq!(sites, 0);
 }
@@ -94,7 +94,7 @@ fn lowers_the_three_standard_fallback_api_families() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 5);
     assert_eq!(
@@ -118,7 +118,7 @@ fn excludes_result_wrappers_owned_by_bind_instead_of_map() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .count();
     assert_eq!(sites, 0);
 }
@@ -126,19 +126,21 @@ fn excludes_result_wrappers_owned_by_bind_instead_of_map() {
 fn facts(site: &super::Site, needs_drop: Option<bool>) -> whippy_evidence::Facts {
     site.questions()
         .map(|ask| {
-            let answer = match ask.want {
-                Want::Definition => Answer::Definition(Definition::Method {
+            let answer = if ask.want == Want::Definition {
+                Answer::Definition(Definition::Method {
                     owner: Owner::Inherent {
                         origin: Origin::Builtin,
                         path: "option::Option".to_owned(),
                     },
                     name: "unwrap_or_else".to_owned(),
-                }),
-                Want::NeedsDrop => needs_drop.map_or(
+                })
+            } else if ask.want == Want::NeedsDrop {
+                needs_drop.map_or(
                     Answer::Unavailable(whippy_evidence::Reason::UnknownType),
                     Answer::Holds,
-                ),
-                _ => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+                )
+            } else {
+                Answer::Unavailable(whippy_evidence::Reason::UnknownType)
             };
             Fact {
                 ask,

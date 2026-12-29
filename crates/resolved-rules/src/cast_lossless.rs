@@ -287,16 +287,17 @@ fn direct_decimal_integer_literal(expression: &ast::Expr) -> bool {
     let Some(expression) = ungroup(expression.clone()) else {
         return false;
     };
-    match expression {
-        ast::Expr::Literal(literal) => decimal_integer_literal(&literal),
-        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => {
-            prefix.expr().is_some_and(|inner| {
-                matches!(inner, ast::Expr::Literal(literal)
-                if decimal_integer_literal(&literal))
-            })
-        },
-        _ => false,
+    if let ast::Expr::Literal(literal) = expression {
+        return decimal_integer_literal(&literal);
     }
+    let ast::Expr::PrefixExpr(prefix) = expression else {
+        return false;
+    };
+    prefix.op_kind() == Some(ast::UnaryOp::Neg)
+        && prefix.expr().is_some_and(|inner| {
+            matches!(inner, ast::Expr::Literal(literal)
+                if decimal_integer_literal(&literal))
+        })
 }
 
 #[must_use]

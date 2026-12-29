@@ -135,7 +135,7 @@ fn local_call(input: &str, primitive_origin: bool) -> Option<bool> {
     let facts: Facts = [
         Fact {
             ask: source,
-            answer: primitive.clone(),
+            answer: Answer::Type(Type::Integer("u16".to_owned())),
             provenance: Provenance::Source,
         },
         Fact {
