@@ -10,7 +10,11 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 #[must_use]
-pub fn explicit(node: &SyntaxNode) -> Option<Site> {
+pub fn explicit(node: &SyntaxNode) -> [Option<Site>; 2] {
+    explicit_sites(node).unwrap_or([None, None])
+}
+
+fn explicit_sites(node: &SyntaxNode) -> Option<[Option<Site>; 2]> {
     let cast = ast::CastExpr::cast(node.clone())?;
     let ast::Type::PtrType(target) = cast.ty()? else {
         return None;
@@ -24,14 +28,32 @@ pub fn explicit(node: &SyntaxNode) -> Option<Site> {
     if !borrowed_place(&reference) {
         return None;
     }
-    Site::new(
-        node,
-        node,
-        PointerCheck::WrittenReferenceCast,
-        &LINT,
-        "borrow as raw pointer",
-    )
-    .with_minimum(node, (1, 51))
+    let site = |report: &SyntaxNode| {
+        Site::new(
+            node,
+            report,
+            PointerCheck::WrittenReferenceCast,
+            &LINT,
+            "borrow as raw pointer",
+        )
+    };
+    let mut outer = node.clone();
+    let mut inside = None;
+    for group in node
+        .ancestors()
+        .skip(1)
+        .take_while(|parent| ast::ParenExpr::can_cast(parent.kind()))
+    {
+        inside = Some(outer);
+        outer = group;
+    }
+    Some(match inside {
+        Some(inner) => [
+            site(&inner).with_minimum(node, (1, 82)),
+            site(&outer).with_versions(node, (1, 51), (1, 82)),
+        ],
+        None => [site(node).with_minimum(node, (1, 51)), None],
+    })
 }
 
 #[must_use]

@@ -20,6 +20,7 @@ pub struct Site {
 #[derive(Clone, Copy)]
 struct Minimum {
     required: (u32, u32),
+    before: Option<(u32, u32)>,
     written: Msrv,
 }
 
@@ -91,26 +92,56 @@ impl Site {
 
     pub(crate) fn with_minimum(mut self, node: &SyntaxNode, required: (u32, u32)) -> Option<Self> {
         let written = written_msrv::inherited(node)?;
-        self.minimum = Some(Minimum { required, written });
+        self.minimum = Some(Minimum {
+            required,
+            before: None,
+            written,
+        });
+        Some(self)
+    }
+
+    pub(crate) fn with_versions(
+        mut self,
+        node: &SyntaxNode,
+        required: (u32, u32),
+        before: (u32, u32),
+    ) -> Option<Self> {
+        let written = written_msrv::inherited(node)?;
+        self.minimum = Some(Minimum {
+            required,
+            before: Some(before),
+            written,
+        });
         Some(self)
     }
 
     #[must_use]
     pub fn available(self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
-        let Some(Minimum { required, written }) = self.minimum else {
+        let Some(Minimum {
+            required,
+            before,
+            written,
+        }) = self.minimum
+        else {
             return true;
         };
-        match written {
-            Msrv::Explicit(major, minor) => (major, minor) >= required,
+        let version = match written {
+            Msrv::Explicit(major, minor) => Some((u64::from(major), u64::from(minor))),
             Msrv::Unspecified => match configured {
-                Some(version) => {
-                    written_msrv::parse(version).is_some_and(|version| version >= required)
+                Some(value) => {
+                    let Some((major, minor)) = written_msrv::parse(value) else {
+                        return false;
+                    };
+                    Some((u64::from(major), u64::from(minor)))
                 },
-                None => {
-                    manifest.is_none_or(|version| version >= (required.0.into(), required.1.into()))
-                },
+                None => manifest,
             },
-        }
+        };
+        version.map_or(before.is_none(), |version| {
+            version >= (u64::from(required.0), u64::from(required.1))
+                && before
+                    .is_none_or(|(major, minor)| version < (u64::from(major), u64::from(minor)))
+        })
     }
 
     #[must_use]

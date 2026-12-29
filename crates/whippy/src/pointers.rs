@@ -31,7 +31,11 @@ pub(crate) fn collect(
     } else if ast::CastExpr::can_cast(kind) {
         syntax.extend(zero_ptr::check(node));
         sites.extend(whippy_resolved_rules::ref_as_ptr::lower(node));
-        sites.extend(whippy_resolved_rules::borrow_as_ptr::explicit(node));
+        sites.extend(
+            whippy_resolved_rules::borrow_as_ptr::explicit(node)
+                .into_iter()
+                .flatten(),
+        );
         if let Some(site) = cast_slice_from_raw_parts::explicit(node)
             && msrv::supports_at(node, (1, 42))
         {

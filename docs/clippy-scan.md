@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 556 names are registered in this build
-and 193 are untracked. Untracked names account for 2,302
+749 distinct Clippy names. 557 names are registered in this build
+and 192 are untracked. Untracked names account for 2,289
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,594 | 0 | 3,844 | 0 | 0 |
+| 6,607 | 0 | 3,831 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,8 +81,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 267 |
-| `unchecked_expectation` | 209 |
+| `untracked` | 264 |
+| `unchecked_expectation` | 207 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
 | `declared_features` | 30 |
@@ -116,7 +116,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::bool_assert_comparison` | yes | 38 | 0 | 1 | 0 | 0 |
 | `clippy::bool_comparison` | yes | 23 | 0 | 9 | 0 | 0 |
 | `clippy::bool_to_int_with_if` | yes | 10 | 0 | 1 | 0 | 0 |
-| `clippy::borrow_as_ptr` | no | 0 | 0 | 13 | 0 | 0 |
+| `clippy::borrow_as_ptr` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::borrow_deref_ref` | yes | 8 | 0 | 2 | 0 | 0 |
 | `clippy::borrow_interior_mutable_const` | yes | 1 | 0 | 28 | 0 | 0 |
 | `clippy::borrowed_box` | yes | 10 | 0 | 0 | 0 | 0 |
