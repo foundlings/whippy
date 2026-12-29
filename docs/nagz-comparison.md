@@ -6,9 +6,9 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 
 | Level | Control | nagz | Whippy | Native matches | Profile matches | nagz exit | Native exit | Profile exit |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| warn | shared | 11 | 11 | 10 | 11 | 0 | 1 | 0 |
+| warn | shared | 15 | 15 | 14 | 15 | 0 | 1 | 0 |
 | warn | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| deny | shared | 11 | 11 | 10 | 11 | 1 | 1 | 1 |
+| deny | shared | 15 | 15 | 14 | 15 | 1 | 1 | 1 |
 | deny | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 
 ## Positive locations in src/lib.rs
@@ -26,5 +26,9 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 | `clippy::too_many_arguments` | 14:8 | 14:1 |
 | `clippy::disallowed_methods` | 17:25 | 17:25 |
 | `unsafe_code` | 20:1 | 20:1 |
+| `clippy::just_underscores_and_digits` | 23:9 | 23:9 |
+| `clippy::double_parens` | 24:13 | 24:13 |
+| `clippy::almost_complete_range` | 25:13 | 25:13 |
+| `clippy::empty_loop` | 29:5 | 29:5 |
 
 For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage. The `--compat=nagz` column and exit conventions match the reference in these controls. The profile keeps Whippy coverage and gap reporting.

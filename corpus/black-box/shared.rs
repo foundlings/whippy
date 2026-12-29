@@ -18,3 +18,13 @@ pub fn name() { let _ = std::env::var("WHIPPY_TEST"); }
 /// # Safety
 /// This control has no caller obligations.
 pub unsafe fn unchecked() {}
+
+pub fn written_syntax(value: u8) -> u8 {
+    let _89 = value;
+    let n = ((value));
+    let _ = 'A'..'Z';
+    n
+}
+pub fn pending() -> ! {
+    loop {}
+}
