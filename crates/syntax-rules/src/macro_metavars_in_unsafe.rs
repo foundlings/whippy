@@ -121,14 +121,14 @@ pub fn check(node: &SyntaxNode, root: &SyntaxNode) -> Vec<Candidate> {
                         })
                 })
             });
-        if has_unshared_variable {
-            if let (Some(first), Some(last)) = (tokens.get(start), tokens.get(end)) {
-                candidates.push(Candidate {
-                    lint: &LINT,
-                    range: TextRange::new(first.text_range().start(), last.text_range().end()),
-                    message: "macro metavariable expands inside an unsafe block",
-                });
-            }
+        if has_unshared_variable
+            && let (Some(first), Some(last)) = (tokens.get(start), tokens.get(end))
+        {
+            candidates.push(Candidate {
+                lint: &LINT,
+                range: TextRange::new(first.text_range().start(), last.text_range().end()),
+                message: "macro metavariable expands inside an unsafe block",
+            });
         }
     }
     candidates
@@ -150,7 +150,7 @@ fn metavariable(tokens: &[ra_ap_syntax::SyntaxToken], index: usize) -> Option<&s
     if tokens.get(index)?.text() != "$" {
         return None;
     }
-    let name = tokens.get(index + 1)?.text();
+    let name = tokens.iter().skip(index).nth(1)?.text();
     (name != "crate"
         && name
             .chars()
@@ -162,13 +162,19 @@ fn metavariable(tokens: &[ra_ap_syntax::SyntaxToken], index: usize) -> Option<&s
 fn unsafe_blocks(tokens: &[ra_ap_syntax::SyntaxToken]) -> Vec<(usize, usize)> {
     let mut blocks = Vec::new();
     for (index, token) in tokens.iter().enumerate() {
-        if token.text() != "unsafe" || tokens.get(index + 1).is_none_or(|next| next.text() != "{") {
+        if token.text() != "unsafe"
+            || tokens
+                .iter()
+                .skip(index)
+                .nth(1)
+                .is_none_or(|next| next.text() != "{")
+        {
             continue;
         }
         let mut depth = 0_u32;
-        for (end, current) in tokens.iter().enumerate().skip(index + 1) {
+        for (end, current) in tokens.iter().enumerate().skip(index).skip(1) {
             match current.text() {
-                "{" => depth += 1,
+                "{" => depth = depth.saturating_add(1),
                 "}" => {
                     depth = depth.saturating_sub(1);
                     if depth == 0 {

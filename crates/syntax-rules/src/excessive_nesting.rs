@@ -18,12 +18,18 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        ast::BlockExpr::can_cast(node.kind()).then(|| Self {
-            range: node.text_range(),
-            depth: node
-                .ancestors()
+        if !ast::BlockExpr::can_cast(node.kind()) {
+            return None;
+        }
+        let depth = u64::try_from(
+            node.ancestors()
                 .filter(|ancestor| ast::BlockExpr::can_cast(ancestor.kind()))
-                .count() as u64,
+                .count(),
+        )
+        .ok()?;
+        Some(Self {
+            range: node.text_range(),
+            depth,
         })
     }
 

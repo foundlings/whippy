@@ -30,15 +30,12 @@ pub fn check(reference: &Reference, facts: &Facts, configured: Option<&str>) -> 
     }
     let supported = match reference.local_msrv? {
         Msrv::Explicit(major, minor) => (major, minor) >= IS_NONE_OR,
-        Msrv::Unspecified => match configured {
-            Some(value) => crate::written_msrv::parse(value)? >= IS_NONE_OR,
-            None => return None,
-        },
+        Msrv::Unspecified => crate::written_msrv::parse(configured?)? >= IS_NONE_OR,
     };
     if supported {
         return None;
     }
-    let end = reference.range.start() + ra_ap_syntax::TextSize::of("is_none_or");
+    let end = reference.range.end();
     Some(Candidate {
         lint: &LINT,
         range: TextRange::new(reference.range.start(), end),

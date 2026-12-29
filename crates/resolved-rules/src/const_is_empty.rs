@@ -73,6 +73,10 @@ impl Site {
 }
 
 fn empty_literal(kind: SyntaxKind, source: &str) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "all non-string syntax kinds share the non-raw-literal path"
+    )]
     let raw = match kind {
         SyntaxKind::STRING => source.strip_prefix('r'),
         SyntaxKind::BYTE_STRING => source.strip_prefix("br"),

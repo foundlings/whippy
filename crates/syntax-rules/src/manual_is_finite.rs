@@ -18,6 +18,7 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let pair = question(node, Classification::Finite)?;
         Some(Self {
@@ -26,10 +27,12 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn asks(self) -> [Ask; 1] {
         [self.pair]
     }
 
+    #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         facts
             .holds(self.pair.span, self.pair.want)
