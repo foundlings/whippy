@@ -11,17 +11,17 @@ from nagz_differential import Finding, parse_whippy, require
 BINARY = Path("target/release/whippy").resolve()
 
 
-def package(directory):
+def package(directory, *, edition=2024):
     root = directory / "sample"
     root.mkdir()
     (root / "Cargo.toml").write_text(
-        '[workspace]\n[package]\nname="control"\nversion="0.1.0"\nedition="2024"\n'
+        f'[workspace]\n[package]\nname="control"\nversion="0.1.0"\nedition="{edition}"\n'
         '[[bin]]\nname="control"\npath="main.rs"\ntest=false\n')
     (root / "Cargo.lock").write_text('version = 4\n[[package]]\nname="control"\nversion="0.1.0"\n')
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=()):
+def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
@@ -29,7 +29,7 @@ def driver(directory, text, names, *, paired_primary=None, companion_count=1, te
     for module in modules:
         inputs[directory / module] = module
     process = subprocess.run(
-        ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
+        ["clippy-driver", f"--edition={edition}", "--emit=metadata", "--error-format=json",
          "--out-dir", directory, *(["--test"] if test_target else []), source],
         timeout=180, capture_output=True, cwd=directory if test_target else None,
         env=dict(os.environ, CLIPPY_CONF_DIR=str(directory)))

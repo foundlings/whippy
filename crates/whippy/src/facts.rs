@@ -104,6 +104,7 @@ pub struct File {
     pub single_bindings: Vec<whippy_syntax_rules::match_single_binding::SingleBinding>,
     pub destructuring_matches:
         Vec<whippy_syntax_rules::infallible_destructuring_match::Destructuring>,
+    pub let_returns: Vec<whippy_syntax_rules::let_and_return::Site>,
     pub boolean_matches: Vec<whippy_syntax_rules::match_bool::BooleanMatch>,
     pub reversed_ranges: Vec<whippy_syntax_rules::reversed_empty_ranges::Range>,
     pub range_offsets: Vec<whippy_syntax_rules::range_offset::RangeOffset>,
@@ -250,6 +251,7 @@ impl Extract for File {
         let mut snake_bindings = Vec::new();
         let mut single_bindings = Vec::new();
         let mut destructuring_matches = Vec::new();
+        let mut let_returns = Vec::new();
         let mut boolean_matches = Vec::new();
         let mut reversed_ranges = Vec::new();
         let mut range_offsets = Vec::new();
@@ -901,7 +903,16 @@ impl Extract for File {
                     control_flow.observe(node, &mut candidates);
                     flow_checks.observe(node, &mut candidates);
                     mutable_bindings.observe(node);
-                    candidates.extend(whippy_syntax_rules::let_and_return::check(node, chains));
+                    if let Some(site) = whippy_syntax_rules::let_and_return::lower(node, chains) {
+                        match site {
+                            whippy_syntax_rules::let_and_return::Site::Immediate(range) => {
+                                candidates.push(whippy_syntax_rules::let_and_return::candidate(range));
+                            },
+                            deferred @ whippy_syntax_rules::let_and_return::Site::RequiresOutputEvidence { .. } => {
+                                let_returns.push(deferred);
+                            },
+                        }
+                    }
                     if let Some(binary) = ast::BinExpr::cast(node.clone())
                         && matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
                     {
@@ -1162,6 +1173,7 @@ impl Extract for File {
             snake_bindings,
             single_bindings,
             destructuring_matches,
+            let_returns,
             boolean_matches,
             reversed_ranges,
             range_offsets,
