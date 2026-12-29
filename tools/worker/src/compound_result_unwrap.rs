@@ -63,6 +63,10 @@ fn prove<'db>(
     truth: bool,
 ) -> Result<Proof, Reason> {
     use ast::{ArithOp, BinaryOp, LogicOp};
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only supported Boolean expressions can prove Result state"
+    )]
     match plain(expression)? {
         ast::Expr::BinExpr(binary)
             if matches!(
