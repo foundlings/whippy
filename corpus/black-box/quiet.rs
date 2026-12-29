@@ -70,3 +70,14 @@ pub const GROUPS: u32 = 1_234_567;
 pub fn residue(n: u16) -> u16 { n % 3 }
 pub fn bits(left: u16, right: u16) -> u16 { left | (right * 2) }
 pub const PADDED: u16 = 21;
+
+#[allow(dead_code, reason = "kept for the comparison")] fn noted() {}
+#[cfg(unix)] pub fn unix_only() {}
+#[allow(unsafe_code, reason = "isolate the ABI diagnostic")]
+#[unsafe(no_mangle)] pub extern "C" fn exposed() {}
+pub struct Hidden;
+impl Hidden { pub fn observe(&self) -> u8 { 1 } }
+pub fn boxed_ref(value: &u8) -> u8 { *value }
+pub struct Gates { pub a: bool, pub b: bool, pub c: bool }
+#[allow(clippy::print_stdout, reason = "isolate the empty format")]
+pub fn print_line() { println!(); }
