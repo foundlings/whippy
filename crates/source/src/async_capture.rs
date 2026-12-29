@@ -1,4 +1,6 @@
-use ra_ap_syntax::{Edition, NodeOrToken, Parse, SourceFile, SyntaxKind, SyntaxTreeBuilder, TextRange, WalkEvent};
+use ra_ap_syntax::{
+    Edition, NodeOrToken, Parse, SourceFile, SyntaxKind, SyntaxTreeBuilder, TextRange, WalkEvent,
+};
 use std::collections::BTreeMap;
 
 pub(super) fn recover(
@@ -17,7 +19,7 @@ pub(super) fn recover(
         if token.kind().is_trivia() {
             continue;
         }
-        if token.kind() == SyntaxKind::PIPE
+        if matches!(token.kind(), SyntaxKind::PIPE | SyntaxKind::PIPE2)
             && let (Some(SyntaxKind::ASYNC_KW), Some((SyntaxKind::USE_KW, range))) =
                 (before_previous, previous)
             && !token
