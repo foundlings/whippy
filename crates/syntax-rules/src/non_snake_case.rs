@@ -54,6 +54,18 @@ fn needs_snake_case(name: &ast::Name) -> bool {
 
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    if let Some(parameter) = ast::LifetimeParam::cast(node.clone()) {
+        let lifetime = parameter.lifetime()?;
+        let spelling = lifetime.text().trim_start_matches('\'').trim_matches('_');
+        return (spelling.contains("__") || spelling.chars().any(|c| !c.to_lowercase().eq([c])))
+            .then(|| {
+                Site::Item(Candidate {
+                    lint: &LINT,
+                    range: lifetime.syntax().text_range(),
+                    message: "lifetime should have a snake case name",
+                })
+            });
+    }
     let (name, message) = if let Some(item) = ast::Fn::cast(node.clone()) {
         if item.abi().is_some()
             && item

@@ -54,6 +54,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::Expansion
                 | Want::Listed
                 | Want::BuiltinTypePath
+                | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
@@ -73,6 +74,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
+                | Want::DefaultEquivalentConstructor
+                | Want::DefaultEquivalentBorrow
                 | Want::BorrowDerefRef
                 | Want::ExplicitAutoDeref
                 | Want::UnnecessaryToOwned
@@ -91,6 +94,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PartialEqualityMethod
                 | Want::IgnoredErrors
                 | Want::MapFallback
+                | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
@@ -134,6 +138,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::IrrefutableBindingPattern
                 | Want::Unit
                 | Want::ResultUnit
+                | Want::NonBorrowingCallOutputs
                 | Want::IdentityMatch
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)

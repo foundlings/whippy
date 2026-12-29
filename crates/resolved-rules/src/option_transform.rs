@@ -276,6 +276,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::Expansion
                 | Want::Listed
                 | Want::BuiltinTypePath
+                | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
@@ -295,6 +296,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
+                | Want::DefaultEquivalentConstructor
+                | Want::DefaultEquivalentBorrow
                 | Want::BorrowDerefRef
                 | Want::EagerDeref
                 | Want::ExplicitAutoDeref
@@ -314,6 +317,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PartialEqualityMethod
                 | Want::IgnoredErrors
                 | Want::MapFallback
+                | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
                 | Want::UnadjustedExpression
                 | Want::UnadjustedMapCall
@@ -356,6 +360,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::IrrefutableBindingPattern
                 | Want::Unit
                 | Want::ResultUnit
+                | Want::NonBorrowingCallOutputs
                 | Want::IdentityMatch
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
