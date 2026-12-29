@@ -20,6 +20,17 @@ SOURCE = r'''#![allow(dead_code)]
 use std::hash::{BuildHasher, Hash, Hasher};
 use std::time::Duration;
 struct NoDrop;
+#[must_use]
+struct Marked;
+#[must_use]
+fn marked_call() -> NoDrop { NoDrop }
+fn quiet_drops() {
+    std::mem::drop(Marked);
+    std::mem::drop(marked_call());
+    std::mem::drop(async {});
+    let deferred = async {};
+    std::mem::drop(deferred);
+}
 fn positive(b: impl BuildHasher, duration: Duration) {
     std::mem::drop(NoDrop);
     std::mem::forget(NoDrop);
