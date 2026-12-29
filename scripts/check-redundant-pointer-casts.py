@@ -1,6 +1,7 @@
 """Compare same-type raw-pointer casts and exclusion controls with pinned Clippy."""
 from collections import Counter
 from pathlib import Path
+import tempfile
 
 from live import reference_levels, scan
 
@@ -20,3 +21,15 @@ actual = Counter((d["line"], d["column"], d["severity"])
 if actual != expected:
     raise ValueError({"missing": expected - actual, "extra": actual - expected})
 print("raw-pointer cast controls matched", actual.total(), flush=True)
+
+# Inference can assign the outer target type to a cast whose pointee is missing.
+with tempfile.TemporaryDirectory(dir="scratch", prefix="incomplete-pointer.") as directory:
+    unresolved = Path(directory) / "main.rs"
+    unresolved.write_text("""fn main() {
+    let ptr = std::ptr::null::<u32>();
+    let _ = (ptr as *const missing::Opaque) as *const u32;
+}
+""")
+    _, report, _ = scan(unresolved, deny_warnings=False)
+    if any(d["code"] == lint for d in report["diagnostics"]):
+        raise ValueError("an unresolved inner pointer type cannot prove a redundant cast")
