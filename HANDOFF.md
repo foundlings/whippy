@@ -19,6 +19,10 @@ its original failing and implementation changes. The deliveries stay open in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
   The focused test passed after the closure fix in jj change `ykkykpku`.
+- The standard-value controls pass in both profiles after the thread-local
+  definition fix. A fresh evidence scan of the parking_lot control produced
+  the three expected discarded-lock warnings at 6:5, 8:5 and 9:5 after
+  qualifying the guard types with their defining crate.
 - Rebuild the checkpoint release binaries and rerun the future and query-reuse
   controls. The checkpoint includes fixes for canonical Waker resolution and
   unnecessary queries when field and await restrictions are empty. Also rerun
