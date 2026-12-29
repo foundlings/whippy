@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange, TextSize};
 
 #[test]
 fn grouped_primary_span_keeps_the_narrow_semantic_query() -> Result<(), &'static str> {
@@ -14,8 +14,9 @@ fn grouped_primary_span_keeps_the_narrow_semantic_query() -> Result<(), &'static
     let report: std::ops::Range<usize> = site.range.into();
     let query = site.question().span;
     assert_eq!(text.get(report), Some("((p as *const i16))"));
+    let query_range = TextRange::new(TextSize::new(query.start), TextSize::new(query.end));
     assert_eq!(
-        text.get(query.start as usize..query.end as usize),
+        text.get(std::ops::Range::<usize>::from(query_range)),
         Some("p as *const i16")
     );
     Ok(())
