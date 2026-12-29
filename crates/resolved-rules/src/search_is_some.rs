@@ -19,6 +19,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let is_some = call.name_ref()?.text() == "is_some";
     let message = match (search_name.text().as_ref(), is_some) {
         ("find", true) => "called `is_some()` after searching an `Iterator` with `find`",
+        ("find", false) => "called `is_none()` after searching an `Iterator` with `find`",
         ("position", true) => "called `is_some()` after searching an `Iterator` with `position`",
         ("position", false) => "called `is_none()` after searching an `Iterator` with `position`",
         ("rposition", true) => "called `is_some()` after searching an `Iterator` with `rposition`",
