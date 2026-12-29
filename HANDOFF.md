@@ -2,6 +2,14 @@
 
 ## Development checkpoint
 
+Standard Result Boolean queries now recover ten pinned Clippy warnings.
+`python3 scripts/check-result-map-or-bool.py` matched the original driver controls
+and passed served edit reversal in both profiles. The ordinary replay matched
+6,078 sites with 4,360 misses, zero extras and no severity differences. Both
+selected profiles preserved their baseline with 5,645 native and 5,654
+compatible matches. Landing remains open under Qew `0472837ay`.
+
+
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps

@@ -4,9 +4,8 @@ use whippy_resolved_rules::{
     option_transform::Site, option_zip_none, or_then_unwrap, result_map_or_into_option,
     some_filter, unnecessary_map_on_constructor, unnecessary_map_or,
     unnecessary_option_map_or_else, unnecessary_result_map_or_else, unnecessary_lazy_evaluations,
-    unnecessary_map_or_bool,
-    option_as_ref_deref, obfuscated_if_else, manual_option_zip, manual_option_as_slice,
-    expect_fun_call,
+    unnecessary_map_or_bool, option_as_ref_deref, obfuscated_if_else, manual_option_zip,
+    manual_option_as_slice, expect_fun_call,
 };
 
 pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {

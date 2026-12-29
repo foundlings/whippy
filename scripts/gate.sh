@@ -212,6 +212,7 @@ nice -n 15 python3 scripts/check-query-reuse.py
 nice -n 15 python3 scripts/check-worker-session.py
 nice -n 15 python3 scripts/check-database.py
 nice -n 15 python3 scripts/check-map-fallback.py
+nice -n 15 python3 scripts/check-result-map-or-bool.py
 nice -n 15 python3 scripts/check-string-slice.py
 nice -n 15 python3 scripts/check-inference.py
 nice -n 15 python3 scripts/check-debug-borrows.py
