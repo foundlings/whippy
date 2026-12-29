@@ -933,6 +933,7 @@ impl Extract for File {
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);
+                        candidates.extend(whippy_syntax_rules::redundant_test_prefix::check(&function));
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);

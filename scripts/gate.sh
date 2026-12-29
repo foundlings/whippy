@@ -164,6 +164,7 @@ nice -n 15 python3 scripts/check-docs.py
 nice -n 15 python3 scripts/check-floating.py
 nice -n 15 python3 scripts/check-floating-msrv.py
 nice -n 15 python3 scripts/check-items.py
+nice -n 15 python3 scripts/check-test-prefix.py
 nice -n 15 python3 scripts/check-layout.py
 nice -n 15 python3 scripts/check-numbers.py
 nice -n 15 python3 scripts/check-patterns.py
