@@ -59,7 +59,7 @@ fn syntax_identity_requires_content_and_edition() -> TestResult {
 fn ergonomic_async_closure_preserves_written_tokens_and_offsets() -> TestResult {
     let dir = fixture()?;
     let path = dir.path().join("source.rs");
-    let source = "#![feature(ergonomic_clones)]\nfn check() {\n    let text = \"é\";\n    let _ = async /* capture */ use || text.len();\n}\n";
+    let source = "#![feature(ergonomic_clones)]\nfn check() {\n    let text = \"é\";\n    macro_call!(async use || 0);\n    let _ = async /* capture */ use || text.len();\n}\n";
     fs::write(&path, source)?;
     let inputs = [Input {
         path: &path,
@@ -86,8 +86,26 @@ fn ergonomic_async_closure_preserves_written_tokens_and_offsets() -> TestResult 
     });
     assert!(
         matches!(results.as_slice(), [Ok((written, Some((offset, token))))]
-        if written == source && Some(*offset) == source.find("use ||") && token == "use"),
+        if written == source && Some(*offset) == source.rfind("use ||") && token == "use"),
         "{results:?}"
     );
+    Ok(())
+}
+
+#[test]
+fn ergonomic_async_closure_does_not_hide_invalid_syntax() -> TestResult {
+    let dir = fixture()?;
+    let path = dir.path().join("source.rs");
+    let inputs = [Input { path: &path, edition: Edition::Edition2024 }];
+    for source in [
+        "fn invalid() { let _ = async use |; }",
+        "fn invalid() { let _ = async use || ; }",
+        "fn invalid() { let _ = async use move || 0; }",
+        "fn invalid() { let _ = async use || 0; let closing = ; }",
+    ] {
+        fs::write(&path, source)?;
+        let results = scan(&inputs, |_| ());
+        assert!(matches!(results.as_slice(), [Err(SourceError::Parse { text, .. })] if text == source));
+    }
     Ok(())
 }
