@@ -167,12 +167,24 @@ impl Cast {
     }
 
     #[must_use]
+    pub fn unnecessary_cast_source_question(&self) -> Option<Ask> {
+        (self.target_primitive.is_some() && self.has_path_operand() && !self.same_type_source)
+            .then(|| ask(self.operand, Want::UnnecessaryCastSource))
+    }
+
+    #[must_use]
     pub fn is_same_type_source_safe(&self, facts: &Facts) -> bool {
         self.same_type_source
             || self.binding_question().is_some_and(|question| {
                 facts.answer(question.span, question.want)
                     == Some(&whippy_evidence::Answer::Holds(true))
             })
+            || self
+                .unnecessary_cast_source_question()
+                .is_some_and(|question| {
+                    facts.answer(question.span, question.want)
+                        == Some(&whippy_evidence::Answer::Holds(true))
+                })
     }
 
     #[must_use]

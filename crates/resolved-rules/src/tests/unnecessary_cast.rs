@@ -122,3 +122,41 @@ fn named_primitive_casts_require_unadjusted_locals() {
         Some(false)
     );
 }
+
+fn local_call(input: &str, primitive_origin: bool) -> Option<bool> {
+    let tree = SourceFile::parse(input, Edition::Edition2024).tree();
+    let cast = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| Cast::lower(&node))?;
+    let [source, target] = cast.asks();
+    let origin = cast.unnecessary_cast_source_question()?;
+    let primitive = Answer::Type(Type::Integer("u16".to_owned()));
+    let facts: Facts = [
+        Fact {
+            ask: source,
+            answer: primitive.clone(),
+            provenance: Provenance::Source,
+        },
+        Fact {
+            ask: target,
+            answer: primitive,
+            provenance: Provenance::Source,
+        },
+        Fact {
+            ask: origin,
+            answer: Answer::Holds(primitive_origin),
+            provenance: Provenance::Source,
+        },
+    ]
+    .into_iter()
+    .collect();
+    Some(super::check(&cast, &facts).is_some())
+}
+
+#[test]
+fn accepts_only_proven_builtin_primitive_local_call_origins() {
+    let input = "fn make() -> u16 { 1 } fn f() { let value = make(); value as u16; }";
+    assert_eq!(local_call(input, true), Some(true));
+    assert_eq!(local_call(input, false), Some(false));
+}

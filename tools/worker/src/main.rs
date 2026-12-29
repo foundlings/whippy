@@ -27,6 +27,7 @@ mod initialization;
 mod documentation;
 mod cast_limits;
 mod cast_operand;
+mod unnecessary_cast;
 mod c_string_length;
 mod cast_sign;
 mod same_arms;

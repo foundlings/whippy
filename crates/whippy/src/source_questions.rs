@@ -225,6 +225,7 @@ impl<'a> Active<'a> {
                 .into_iter()
                 .flatten()
                 .chain(same_type.then(|| cast.binding_question()).flatten())
+                .chain(same_type.then(|| cast.unnecessary_cast_source_question()).flatten())
                 .chain(truncation.then(|| {
                     cast_possible_truncation::operand_question(cast, self.profile.casts())
                 }))
