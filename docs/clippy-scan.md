@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 554 names are registered in this build
-and 195 are untracked. Untracked names account for 2,399
+749 distinct Clippy names. 555 names are registered in this build
+and 194 are untracked. Untracked names account for 2,349
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,508 | 0 | 3,930 | 0 | 0 |
+| 6,542 | 0 | 3,896 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 272 |
+| `untracked` | 271 |
 | `unchecked_expectation` | 211 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
@@ -472,7 +472,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::mixed_read_write_in_expression` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::module_inception` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::module_name_repetitions` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::modulo_arithmetic` | no | 0 | 0 | 50 | 0 | 0 |
+| `clippy::modulo_arithmetic` | yes | 34 | 0 | 16 | 0 | 0 |
 | `clippy::modulo_one` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multi_assignments` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multiple_bound_locations` | yes | 6 | 0 | 0 | 0 | 0 |

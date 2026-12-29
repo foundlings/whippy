@@ -75,6 +75,10 @@ name = "fixture-manual_memcpy"
 version = "0.1.0"
 
 [[package]]
+name = "fixture-modulo_arithmetic"
+version = "0.1.0"
+
+[[package]]
 name = "fixture-needless_bool"
 version = "0.1.0"
 
