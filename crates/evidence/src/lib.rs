@@ -270,6 +270,7 @@ pub enum Want {
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
     /// Whether a core constructor wraps a question-mark operand of exactly the same type.
     OptionIfLetExtraction,
+    ResultIfLetPropagation,
     NeedlessQuestionMark,
     IteratorIdentity,
     /// Whether a directly written iterator site meets a rule's semantic guards.
