@@ -13,8 +13,8 @@ its original failing and implementation changes. The deliveries stay open in
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
 - The latest completed combined release replay matched 5,959 ordinary UI
   findings, including all 5,544 baseline matches. It recorded zero extras,
-  4,477 misses, zero level differences and two failed inputs. All 82 new rules
-  with indexed expectations have at least one match.
+  4,477 misses and zero level differences. One source left two expectations
+  unobserved. All 82 new rules with indexed expectations have at least one match.
 - The targeted Rust suite had one failure in
   `zero_repeat_side_effects::tests::reports_zero_repeat_calls_and_keeps_quiet_expressions`.
   Clippy confirms five expected cases, including the zero-length closure repeat.
