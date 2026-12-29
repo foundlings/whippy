@@ -28,6 +28,13 @@ fn descend(depth: usize, carried: usize) -> usize {
 fn grow(mut end: usize) {
     for _ in 0..end { end += 1; }
 }
+fn borrow_limit(mut limit: usize, mut other: usize) {
+    for _ in 0..limit {
+        let _read = &limit;
+        let _other = &mut other;
+        let _write = &mut limit;
+    }
+}
 fn spin() {
     let flag = std::sync::atomic::AtomicBool::new(true);
     while !flag.load(std::sync::atomic::Ordering::Relaxed) {}
@@ -72,12 +79,15 @@ def expected(source, level="warning"):
         ("clippy::unconditional_recursion", "fn eq", level),
         ("clippy::only_used_in_recursion", "carried: usize", level),
         ("clippy::mut_range_bound", "end += 1", level),
+        ("clippy::mut_range_bound", "&mut limit", level),
         ("clippy::missing_spin_loop", "while !flag.load", level),
         ("clippy::manual_while_let_some", "let item = values.pop().unwrap();", level),
     )
     result = Counter()
     for lint, anchor, level in cases:
         offset = source.index(anchor)
+        if anchor == "&mut limit":
+            offset += len("&mut ")
         if lint == "clippy::missing_spin_loop":
             offset = source.index("{}", offset)
         if lint == "clippy::manual_while_let_some":
