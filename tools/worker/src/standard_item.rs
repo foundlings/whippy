@@ -84,6 +84,8 @@ pub fn of(
                 && method.name(sema.db).as_str() == "next_multiple_of"
                 && method.module(sema.db).krate(sema.db).is_builtin(sema.db)
         },
+        StandardItem::ComparisonMin => free("cmp::min"),
+        StandardItem::ComparisonMax => free("cmp::max"),
         StandardItem::MemoryDrop => free("mem::drop"),
         StandardItem::MemoryForget => free("mem::forget"),
         StandardItem::MemoryReplace => free("mem::replace"),
