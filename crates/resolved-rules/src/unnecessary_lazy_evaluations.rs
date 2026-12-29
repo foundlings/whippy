@@ -1,5 +1,5 @@
 use crate::option_transform::{Container, Proof, Site, empty_blocks};
-use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList, ast::HasName};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::unnecessary_lazy_evaluations",
@@ -75,7 +75,7 @@ fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
         return false;
     };
     match pattern {
-        ast::Pat::WildPat(_) => true,
+        ast::Pat::WildcardPat(_) => true,
         ast::Pat::IdentPat(binding)
             if binding.ref_token().is_none() && binding.pat().is_none() =>
         {
