@@ -19,7 +19,7 @@ EXPECTED = Counter((line, column, "warning") for line, column in [
     (170, 30), (170, 44), (173, 30), (173, 44),
     (176, 30), (176, 44), (179, 30), (179, 48),
     (182, 30), (182, 52), (185, 30), (185, 48),
-))
+])
 DIRECT_SOURCE = r'''#![allow(dead_code)]
 #![warn(clippy::unnecessary_to_owned)]
 use std::ops::Deref;
