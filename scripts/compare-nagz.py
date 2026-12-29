@@ -37,6 +37,20 @@ SITES = [
     ("clippy::needless_return", 53, 5, 5),
     ("clippy::needless_bool", 57, 5, 5),
     ("clippy::unneeded_wildcard_pattern", 60, 22, 22),
+    ("clippy::approx_constant", 64, 25, 25),
+    ("clippy::int_plus_one", 65, 35, 35),
+    ("clippy::legacy_numeric_constants", 66, 25, 25),
+    ("clippy::mixed_case_hex_literals", 67, 22, 22),
+    ("clippy::mistyped_literal_suffixes", 68, 26, 26),
+    ("clippy::non_ascii_literal", 69, 24, 24),
+    ("clippy::needless_raw_string_hashes", 70, 25, 25),
+    ("clippy::needless_raw_strings", 71, 25, 25),
+    ("clippy::octal_escapes", 72, 27, 27),
+    ("clippy::unreadable_literal", 73, 23, 23),
+    ("clippy::large_digit_groups", 74, 25, 25),
+    ("clippy::modulo_one", 75, 33, 33),
+    ("clippy::precedence", 76, 45, 45),
+    ("clippy::zero_prefixed_literal", 77, 25, 25),
 ]
 
 

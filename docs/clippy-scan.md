@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 555 names are registered in this build
-and 194 are untracked. Untracked names account for 2,349
+749 distinct Clippy names. 556 names are registered in this build
+and 193 are untracked. Untracked names account for 2,345
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,558 | 0 | 3,880 | 0 | 0 |
+| 6,562 | 0 | 3,876 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 269 |
+| `untracked` | 268 |
 | `unchecked_expectation` | 209 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
@@ -710,7 +710,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::to_digit_is_some` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::to_string_in_format_args` | yes | 26 | 0 | 0 | 0 | 0 |
 | `clippy::to_string_trait_impl` | yes | 1 | 0 | 0 | 0 | 0 |
-| `clippy::todo` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::todo` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::too_long_first_doc_paragraph` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::too_many_arguments` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::too_many_lines` | yes | 2 | 0 | 0 | 0 | 0 |
