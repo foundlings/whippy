@@ -2755,7 +2755,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_pattern_matching",
         status: Status::Partial {
-            gap: "Direct standard variants and bool conditions. Macro expansions, let chains and complex guards are unchecked",
+            gap: "Direct standard variants in if/while let and two-arm matches, bool tests in if/while let, and built-in matches! over bool, Option, Result, Poll and IpAddr with one ordinary guard. Let chains, non-wildcard payload tests, custom variants, other macros and fixes are unchecked",
         },
     },
     Lint {

@@ -32,5 +32,33 @@ fn macro_marker_covers_the_complete_invocation() {
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     let call = tree.syntax().descendants().find_map(ra_ap_syntax::ast::MacroCall::cast);
     let site = tree.syntax().descendants().find_map(super::Test::lower);
+    assert!(call.is_some(), "macro invocation should parse");
+    assert!(site.is_some(), "direct matches! should lower");
     assert_eq!(call.map(|call| call.syntax().text_range()), site.map(|site| site.range));
+}
+
+#[test]
+fn macro_sites_require_typed_builtin_pattern_evidence() {
+    use whippy_evidence::{Answer, Fact, Facts, Provenance};
+
+    let source = "fn sample(x: Option<i32>) { let _ = matches!(x, Some(_)); }";
+    let tree = SourceFile::parse(source, Edition::Edition2024).tree();
+    let site = tree.syntax().descendants().find_map(super::Test::lower);
+    assert!(site.is_some(), "direct matches! pattern should lower");
+    let Some(site) = site else { return };
+    let question = site.questions().next();
+    assert!(
+        question.is_some(),
+        "direct matches! pattern should request typed evidence"
+    );
+    let Some(question) = question else { return };
+    let facts: Facts = [Fact {
+        ask: question,
+        answer: Answer::Holds(true),
+        provenance: Provenance::Source,
+    }]
+    .into_iter()
+    .collect();
+    assert!(site.check(&facts).is_some());
+    assert!(site.check(&Facts::default()).is_none());
 }

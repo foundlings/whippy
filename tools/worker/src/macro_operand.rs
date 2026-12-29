@@ -2,7 +2,7 @@
 use ra_ap_hir::{AssocItem, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, AstToken, Edition, SourceFile, TextRange, ast};
-use whippy_evidence::{Answer, FormatCapture, MacroOperand, Reason, Span};
+use whippy_evidence::{Answer, FormatCapture, MacroOperand, MatchesPattern, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -69,6 +69,46 @@ pub(crate) fn written_operand<T>(
     }
     let range = TextRange::new(span.start.into(), span.end.into());
     find(sema, &enclosing(source, range)?, range, 5, &read)
+}
+
+pub(crate) fn standard_matches(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    expected: MatchesPattern,
+) -> Result<Answer, Reason> {
+    let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
+    let Some(item) = builtin_macro(sema, &call) else {
+        return Ok(Answer::Holds(false));
+    };
+    if item.name(sema.db).as_str() != "matches" {
+        return Ok(Answer::Holds(false));
+    }
+    let Some(expansion) = sema.expand_macro_call(&call) else {
+        return Err(Reason::Unresolved);
+    };
+    let Some(pattern) = expansion
+        .value
+        .descendants()
+        .filter_map(ast::MatchExpr::cast)
+        .find_map(|matching| matching.match_arm_list()?.arms().next()?.pat())
+    else {
+        return Err(Reason::NoNode);
+    };
+    let holds = match expected {
+        MatchesPattern::Boolean => {
+            matches!(
+                pattern,
+                ast::Pat::LiteralPat(literal)
+                    if literal.literal().is_some_and(|literal|
+                        matches!(literal.kind(), ast::LiteralKind::Bool(_)))
+            )
+        },
+        MatchesPattern::Standard(variant) => {
+            crate::pattern_shape::standard_variant_pattern(sema, &pattern, variant)?
+        },
+    };
+    Ok(Answer::Holds(holds))
 }
 
 fn has_type(

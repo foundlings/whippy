@@ -3,9 +3,9 @@ use crate::pattern_sites::{
     ask, bool_literal, complete_arms, conditional, holds, match_range, tuple_field,
     unparenthesized, variant_pattern_name,
 };
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, Edition, SyntaxKind, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant, Want};
+use whippy_evidence::{Ask, Facts, MatchesPattern, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -23,11 +23,16 @@ enum TestKind {
     Boolean,
     Variant(Ask),
     Opposites(Ask, Ask),
+    MacroBoolean(Ask),
+    MacroVariant(Ask),
 }
 
 impl Test {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(call) = ast::MacroCall::cast(node.clone()) {
+            return matches_macro(&call);
+        }
         if let Some(binding) = ast::LetExpr::cast(node.clone()) {
             return condition(node, &binding);
         }
@@ -39,6 +44,7 @@ impl Test {
             TestKind::Boolean => [None, None],
             TestKind::Variant(ask) => [Some(ask), None],
             TestKind::Opposites(left, right) => [Some(left), Some(right)],
+            TestKind::MacroBoolean(ask) | TestKind::MacroVariant(ask) => [Some(ask), None],
         }
         .into_iter()
         .flatten()
@@ -54,10 +60,118 @@ impl Test {
             range: self.range,
             message: match self.kind {
                 TestKind::Boolean => "using `if let` to pattern match a bool",
-                TestKind::Variant(_) | TestKind::Opposites(..) => "redundant pattern matching",
+                TestKind::Variant(_) | TestKind::Opposites(..) | TestKind::MacroVariant(_) => {
+                    "redundant pattern matching"
+                },
+                TestKind::MacroBoolean(_) => "using `matches!` to pattern match a bool",
             },
         })
     }
+}
+
+fn matches_macro(call: &ast::MacroCall) -> Option<Test> {
+    if call
+        .syntax()
+        .ancestors()
+        .any(|ancestor| ast::MacroRules::can_cast(ancestor.kind()))
+    {
+        return None;
+    }
+    let name = call.path()?.as_single_name_ref()?;
+    if name.text() != "matches" {
+        return None;
+    }
+    let tree = call.token_tree()?;
+    let mut first = String::new();
+    let mut pattern = String::new();
+    let mut guard = String::new();
+    let mut saw_comma = false;
+    let mut saw_guard = false;
+    for part in tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|part| !part.kind().is_trivia())
+        .skip(1)
+    {
+        if part.as_token().is_some_and(|token| {
+            matches!(token.kind(), SyntaxKind::R_PAREN | SyntaxKind::R_BRACK | SyntaxKind::R_CURLY)
+        }) {
+            break;
+        }
+        if !saw_comma && part.as_token().is_some_and(|token| token.kind() == SyntaxKind::COMMA) {
+            saw_comma = true;
+            continue;
+        }
+        if !saw_comma {
+            first.push_str(&part.text().to_string());
+        } else if !saw_guard
+            && part
+                .as_token()
+                .is_some_and(|token| token.kind() == SyntaxKind::IF_KW)
+        {
+            saw_guard = true;
+        } else if saw_guard {
+            guard.push_str(&part.text().to_string());
+        } else {
+            pattern.push_str(&part.text().to_string());
+        }
+    }
+    if !saw_comma || first.trim().is_empty() || pattern.trim().is_empty() {
+        return None;
+    }
+    if saw_guard && (guard.trim().is_empty() || guard_has_let(&guard)) {
+        return None;
+    }
+    let expected = pattern_expected(&pattern)?;
+    let question = ask(call, Want::StandardMatches(expected));
+    let kind = match expected {
+        MatchesPattern::Boolean => TestKind::MacroBoolean(question),
+        MatchesPattern::Standard(_) => TestKind::MacroVariant(question),
+    };
+    Some(Test {
+        range: call.syntax().text_range(),
+        kind,
+    })
+}
+
+fn pattern_expected(text: &str) -> Option<MatchesPattern> {
+    let source = format!("fn __pattern() {{ match () {{ {text} => true, _ => false }} }}");
+    let parsed = ra_ap_syntax::SourceFile::parse(&source, Edition::Edition2024);
+    if !parsed.errors().is_empty() {
+        return None;
+    }
+    let tree = parsed.tree();
+    let matching = tree.syntax().descendants().find_map(ast::MatchExpr::cast)?;
+    let pattern = matching.match_arm_list()?.arms().next()?.pat()?;
+    if let ast::Pat::LiteralPat(literal) = &pattern
+        && let Some(literal) = literal.literal()
+        && matches!(literal.kind(), ast::LiteralKind::Bool(_))
+    {
+        return Some(MatchesPattern::Boolean);
+    }
+    discarded_variant(&pattern, false).map(MatchesPattern::Standard)
+}
+
+fn guard_has_let(text: &str) -> bool {
+    let source = format!("fn __guard() {{ if {text} {{}} }}");
+    let parsed = ra_ap_syntax::SourceFile::parse(&source, Edition::Edition2024);
+    if !parsed.errors().is_empty() {
+        return true;
+    }
+    let tree = parsed.tree();
+    let Some(expression) = tree.syntax().descendants().find_map(ast::IfExpr::cast) else {
+        return true;
+    };
+    let root = expression.syntax();
+    root.descendants()
+        .filter_map(ast::LetExpr::cast)
+        .any(|binding| {
+            !binding
+                .syntax()
+                .ancestors()
+                .take_while(|ancestor| *ancestor != root)
+                .any(|ancestor| ast::ClosureExpr::can_cast(ancestor.kind()))
+        })
 }
 
 fn condition(node: &SyntaxNode, binding: &ast::LetExpr) -> Option<Test> {

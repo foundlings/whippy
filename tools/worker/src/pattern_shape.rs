@@ -233,35 +233,57 @@ pub fn standard_variant(
     span: Span,
     expected: whippy_evidence::StandardVariant,
 ) -> Result<Answer, Reason> {
-    use whippy_evidence::StandardVariant;
-    let definition = if let Some(pattern) = crate::answer::node::<ast::Pat>(source, span) {
-        #[expect(
-            clippy::wildcard_enum_match_arm,
-            reason = "other written forms do not identify a standard variant"
-        )]
-        match pattern {
-            ast::Pat::TupleStructPat(pattern) => constructor(sema, pattern.path())?,
-            ast::Pat::PathPat(pattern) => constructor(sema, pattern.path())?,
-            ast::Pat::IdentPat(pattern) => {
-                let Some(definition) = sema.resolve_bind_pat_to_const(&pattern) else {
-                    return Ok(Answer::Holds(false));
-                };
-                definition
-            },
-            _ => return Ok(Answer::Holds(false)),
-        }
+    let pattern = if let Some(pattern) = crate::answer::node::<ast::Pat>(source, span) {
+        pattern
     } else if let Some(path) = crate::answer::node::<ast::PathExpr>(source, span) {
-        constructor(sema, path.path())?
+        let definition = constructor(sema, path.path())?;
+        return Ok(Answer::Holds(standard_variant_definition(
+            sema, definition, expected,
+        )?));
     } else {
         return Err(Reason::NoNode);
     };
+    Ok(Answer::Holds(standard_variant_pattern(
+        sema, &pattern, expected,
+    )?))
+}
+
+pub(crate) fn standard_variant_pattern(
+    sema: &Sema<'_>,
+    pattern: &ast::Pat,
+    expected: whippy_evidence::StandardVariant,
+) -> Result<bool, Reason> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "other written patterns do not name a standard variant"
+    )]
+    let definition = match pattern {
+        ast::Pat::TupleStructPat(pattern) => constructor(sema, pattern.path())?,
+        ast::Pat::PathPat(pattern) => constructor(sema, pattern.path())?,
+        ast::Pat::IdentPat(pattern) => {
+            let Some(definition) = sema.resolve_bind_pat_to_const(pattern) else {
+                return Ok(false);
+            };
+            definition
+        },
+        _ => return Ok(false),
+    };
+    standard_variant_definition(sema, definition, expected)
+}
+
+pub(crate) fn standard_variant_definition(
+    sema: &Sema<'_>,
+    definition: ModuleDef,
+    expected: whippy_evidence::StandardVariant,
+) -> Result<bool, Reason> {
+    use whippy_evidence::StandardVariant;
     let ModuleDef::EnumVariant(variant) = definition else {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     };
     let enumeration = variant.parent_enum(sema.db);
     let owner = enumeration.module(sema.db).krate(sema.db);
     if !owner.is_builtin(sema.db) {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     }
     let path = ModuleDef::Adt(enumeration.into())
         .canonical_path(sema.db, owner.edition(sema.db))
@@ -276,9 +298,7 @@ pub fn standard_variant(
         StandardVariant::IpV4 => ("net::ip_addr::IpAddr", "V4"),
         StandardVariant::IpV6 => ("net::ip_addr::IpAddr", "V6"),
     };
-    Ok(Answer::Holds(
-        path == enum_path && variant.name(sema.db).as_str() == name,
-    ))
+    Ok(path == enum_path && variant.name(sema.db).as_str() == name)
 }
 
 pub fn exhaustive_type(
