@@ -160,6 +160,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ForgetsReference
                         | Want::FormattingBorrow(_)
                         | Want::ResultUnit
+                        | Want::NonBorrowingCallOutputs
                         | Want::UnusedAllocation
                         | Want::CStringLength
                         | Want::FutureCheck(_)

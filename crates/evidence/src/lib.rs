@@ -336,6 +336,8 @@ pub enum Want {
     Unit,
     /// Whether a standard Result expression has unit as its success type.
     ResultUnit,
+    /// Whether the written initializer has no calls with a borrowing output.
+    NonBorrowingCallOutputs,
     /// Whether replacing a written match with its scrutinee preserves the type.
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.

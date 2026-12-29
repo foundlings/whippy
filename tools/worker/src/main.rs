@@ -66,6 +66,7 @@ mod trace;
 mod thread_local_const;
 mod types;
 mod unit_result;
+mod non_borrowing_call_outputs;
 mod template;
 mod template_cast;
 mod trait_impls;

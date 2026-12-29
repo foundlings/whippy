@@ -356,6 +356,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::IrrefutableBindingPattern
                 | Want::Unit
                 | Want::ResultUnit
+                | Want::NonBorrowingCallOutputs
                 | Want::IdentityMatch
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)

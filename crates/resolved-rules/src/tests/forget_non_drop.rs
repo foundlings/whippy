@@ -134,6 +134,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::IrrefutableBindingPattern
                 | Want::Unit
                 | Want::ResultUnit
+                | Want::NonBorrowingCallOutputs
                 | Want::IdentityMatch
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)

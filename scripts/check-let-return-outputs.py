@@ -3,7 +3,8 @@ import argparse
 from pathlib import Path
 import tempfile
 
-from rule_controls import check, driver, edits, locations, package
+from edit_observations import compare_served
+from rule_controls import BINARY, check, driver, locations, package
 
 LINT = {"clippy::let_and_return"}
 SOURCE = """#![allow(dead_code)]
@@ -54,10 +55,25 @@ def run(reference_only):
                 raise ValueError((edition, required, expected))
             if reference_only:
                 continue
+            unresolved = SOURCE + """
+fn unresolved() -> usize {
+    let result = unavailable();
+    result
+}
+"""
+            changed = SOURCE.replace("    result\n", "    return result;\n")
+            changed_expected = driver(directory, changed, LINT, edition=edition)
+            if changed_expected:
+                raise ValueError((edition, changed_expected))
             for compat in (False, True):
-                check(root, SOURCE, LINT, expected, messages=True, clippy=compat)
-                edits(root, SOURCE, SOURCE.replace("    result\n", "    return result;\n"),
-                      clippy=compat)
+                before = check(root, SOURCE, LINT, expected, messages=True, clippy=compat)
+                after = check(root, changed, LINT, changed_expected, messages=True,
+                              clippy=compat)
+                compare_served(BINARY, root, directory / "cache", root / "main.rs",
+                               [(SOURCE, before), (changed, after), (SOURCE, before)],
+                               clippy=compat)
+                if edition == 2018:
+                    check(root, unresolved, LINT, expected, clippy=compat)
     print("Pinned temporary-borrow controls passed in editions 2018 and 2024.")
 
 

@@ -758,6 +758,12 @@ impl<'a> Active<'a> {
                     .map(whippy_syntax_rules::infallible_destructuring_match::Destructuring::question),
             )
             .chain(
+                file.let_returns
+                    .iter()
+                    .filter(|site| self.enabled(site.range(), &whippy_syntax_rules::let_and_return::LINT))
+                    .filter_map(whippy_syntax_rules::let_and_return::Site::question),
+            )
+            .chain(
                 file.boolean_matches
                     .iter()
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_bool::LINT))
