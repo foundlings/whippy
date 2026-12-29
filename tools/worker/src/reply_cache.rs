@@ -95,3 +95,7 @@ impl Lookup {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/reply_cache.rs"]
+mod tests;

@@ -316,3 +316,11 @@ impl Shard {
 #[cfg(test)]
 #[path = "tests/reuse.rs"]
 mod tests;
+
+#[cfg(test)]
+pub(crate) fn test_batch(directory: &std::path::Path) -> Batch {
+    Batch {
+        path: directory.join("test.answers"),
+        key: blake3::hash(b"reply plan control"),
+    }
+}
