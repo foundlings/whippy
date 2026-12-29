@@ -39,6 +39,28 @@ pub fn check(sema: &Semantics<'_, RootDatabase>, cast: ast::CastExpr) -> Result<
     }
 
     let operand = cast.expr().ok_or(Reason::NoNode)?;
+    let mut inner = operand.clone();
+    loop {
+        match inner {
+            ast::Expr::ParenExpr(group) => inner = group.expr().ok_or(Reason::NoNode)?,
+            ast::Expr::CastExpr(cast) => {
+                let written = cast.ty().ok_or(Reason::NoNode)?;
+                // Inference can give an unresolved cast the outer cast's target type.
+                for path in written
+                    .syntax()
+                    .descendants()
+                    .filter_map(ast::PathType::cast)
+                {
+                    let path = path.path().ok_or(Reason::NoNode)?;
+                    if sema.resolve_path(&path).is_none() {
+                        return Err(Reason::Unresolved);
+                    }
+                }
+                inner = cast.expr().ok_or(Reason::NoNode)?;
+            },
+            _ => break,
+        }
+    }
     let input = sema
         .type_of_expr(&operand)
         .ok_or(Reason::UnknownType)?
