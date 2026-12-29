@@ -23,13 +23,9 @@ impl Site {
             return None;
         }
         if call.generic_arg_list().is_some_and(|arguments| {
-            !arguments
-                .syntax()
-                .descendants()
-                .any(|node| {
-                    ast::Type::cast(node)
-                        .is_some_and(|ty| matches!(ty, ast::Type::InferType(_)))
-                })
+            !arguments.syntax().descendants().any(|node| {
+                ast::Type::cast(node).is_some_and(|ty| matches!(ty, ast::Type::InferType(_)))
+            })
         }) {
             return None;
         }

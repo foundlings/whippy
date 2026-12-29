@@ -18,10 +18,22 @@ fn immediate_standard_consumer_shapes_are_selected() {
         "fn f(values: &[i32]) { let _ = values.iter().collect::<Vec<_>>().len(); let _ = values.iter().collect::<Vec<_>>().is_empty(); let _ = values.iter().collect::<Vec<_>>().contains(&1); let _ = values.iter().collect::<Vec<_>>()[0]; }",
     );
     assert_eq!(found.len(), 4);
-    assert_eq!(found[0].ask().want, Want::NeedlessCollect(NeedlessCollect::Length));
-    assert_eq!(found[1].ask().want, Want::NeedlessCollect(NeedlessCollect::Empty));
-    assert_eq!(found[2].ask().want, Want::NeedlessCollect(NeedlessCollect::Contains));
-    assert_eq!(found[3].ask().want, Want::NeedlessCollect(NeedlessCollect::Index));
+    assert_eq!(
+        found[0].ask().want,
+        Want::NeedlessCollect(NeedlessCollect::Length)
+    );
+    assert_eq!(
+        found[1].ask().want,
+        Want::NeedlessCollect(NeedlessCollect::Empty)
+    );
+    assert_eq!(
+        found[2].ask().want,
+        Want::NeedlessCollect(NeedlessCollect::Contains)
+    );
+    assert_eq!(
+        found[3].ask().want,
+        Want::NeedlessCollect(NeedlessCollect::Index)
+    );
 }
 
 #[test]

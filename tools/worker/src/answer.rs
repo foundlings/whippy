@@ -200,9 +200,7 @@ pub fn answer(
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
         Want::AssertionEmptiness => crate::assertion_emptiness::of(sema, source, ask.span),
         Want::CollectionUse(kind) => crate::collection_use::of(sema, source, ask.span, kind),
-        Want::NeedlessCollect(kind) => {
-            crate::needless_collect::of(sema, source, ask.span, kind)
-        },
+        Want::NeedlessCollect(kind) => crate::needless_collect::of(sema, source, ask.span, kind),
         Want::OrdMinMax => crate::collection_use::ord(sema, source, ask.span),
         Want::PrimitiveIntegerBound => crate::integer_bound::of(sema, source, ask.span),
         Want::PartialEqualityMethod => crate::collection_use::partial_eq(sema, source, ask.span),

@@ -63,14 +63,10 @@ fn has_effectful_closure(sema: &Sema<'_>, iterator: &ast::Expr) -> Result<bool, 
         if body.syntax().descendants().any(|node| {
             ast::MethodCallExpr::can_cast(node.kind())
                 || ast::CallExpr::can_cast(node.kind())
-                || ast::RefExpr::cast(node.clone()).is_some_and(|reference| {
-                    reference.mut_token().is_some()
-                })
+                || ast::RefExpr::cast(node.clone())
+                    .is_some_and(|reference| reference.mut_token().is_some())
                 || ast::BinExpr::cast(node).is_some_and(|binary| {
-                    matches!(
-                        binary.op_kind(),
-                        Some(ast::BinaryOp::Assignment { .. })
-                    )
+                    matches!(binary.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
                 })
         }) {
             return Ok(true);
@@ -111,9 +107,8 @@ fn same_iterator_item(
 }
 
 fn standard_consumer(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> bool {
-    sema.resolve_method_call(call).is_some_and(|method| {
-        method.module(sema.db).krate(sema.db).is_builtin(sema.db)
-    })
+    sema.resolve_method_call(call)
+        .is_some_and(|method| method.module(sema.db).krate(sema.db).is_builtin(sema.db))
 }
 
 pub fn of(
@@ -122,9 +117,11 @@ pub fn of(
     span: Span,
     kind: NeedlessCollect,
 ) -> Result<Answer, Reason> {
-    let collect = crate::answer::node::<ast::MethodCallExpr>(source, span)
-        .ok_or(Reason::NoNode)?;
-    if !collect.name_ref().is_some_and(|name| name.text() == "collect") {
+    let collect = crate::answer::node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    if !collect
+        .name_ref()
+        .is_some_and(|name| name.text() == "collect")
+    {
         return Ok(Answer::Holds(false));
     }
     if crate::iterator_maps::method_owner(sema, &collect)?
@@ -133,9 +130,7 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     let iterator = collect.receiver().ok_or(Reason::NoNode)?;
-    if !same_iterator_item(sema, &iterator, &collect)?
-        || has_effectful_closure(sema, &iterator)?
-    {
+    if !same_iterator_item(sema, &iterator, &collect)? || has_effectful_closure(sema, &iterator)? {
         return Ok(Answer::Holds(false));
     }
     let collected_type = sema
@@ -191,14 +186,11 @@ pub fn of(
                     .type_of_expr(&argument)
                     .ok_or(Reason::UnknownType)?
                     .original;
-                if !argument_type
-                    .as_reference()
-                    .is_some_and(|(referent, _)| {
-                        sema.type_of_expr(&iterator)
-                            .and_then(|info| info.original.iterator_item(sema.db))
-                            .is_some_and(|item| referent == item)
-                    })
-                {
+                if !argument_type.as_reference().is_some_and(|(referent, _)| {
+                    sema.type_of_expr(&iterator)
+                        .and_then(|info| info.original.iterator_item(sema.db))
+                        .is_some_and(|item| referent == item)
+                }) {
                     return Ok(Answer::Holds(false));
                 }
             }

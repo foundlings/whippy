@@ -226,7 +226,9 @@ impl Site {
                 &whippy_resolved_rules::manual_slice_size_calculation::LINT,
             ),
             Self::SameItemPush(site) => (site.range, &whippy_resolved_rules::same_item_push::LINT),
-            Self::NeedlessCollect(site) => (site.range, &whippy_resolved_rules::needless_collect::LINT),
+            Self::NeedlessCollect(site) => {
+                (site.range, &whippy_resolved_rules::needless_collect::LINT)
+            },
         }
     }
 
