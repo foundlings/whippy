@@ -2753,6 +2753,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_else",
+        status: Status::Partial {
+            gap: "Written statement and block-tail if chains whose preceding branches end in direct return, break or continue. If-let, labeled blocks, typed divergence, nested control flow, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_field_names",
         status: Status::Partial {
             gap: "Written record expressions with bare identifiers, including raw names and function-local MSRV. Invoked same-file macro_rules arms cover literal field and binding names with invocation levels. Substituted names, generated lint scopes, other macro output, inherited MSRV and fixes are unchecked",
