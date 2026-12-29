@@ -2,6 +2,21 @@
 
 ## Development checkpoint
 
+The combined review preserves [checkpoint #345](https://github.com/foundlings/whippy/pull/345)
+and the original changes from [generic ownership #360](https://github.com/foundlings/whippy/pull/360),
+[decimal casts #361](https://github.com/foundlings/whippy/pull/361), and
+[Boolean Result queries #363](https://github.com/foundlings/whippy/pull/363).
+Their individual replay results are recorded in the linked reviews.
+The combined replay and landing are tracked in Qew `04729tfdm`.
+
+Standard Result Boolean queries now recover ten pinned Clippy warnings.
+`python3 scripts/check-result-map-or-bool.py` matched the original driver controls
+and passed served edit reversal in both profiles. The ordinary replay matched
+6,078 sites with 4,360 misses, zero extras and no severity differences. Both
+selected profiles preserved their baseline with 5,645 native and 5,654
+compatible matches. Landing remains open under Qew `0472837ay`.
+
+
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps
@@ -11,9 +26,9 @@ its original failing and implementation changes. The deliveries stay open in
 - Every branch snapshot passed `cargo check --locked --workspace --all-targets`
   and `sh scripts/gate.sh`. The edit gate is build-free. Run focused Rust tests
   with `sh scripts/gate.sh --test PACKAGE`. Use Clippy on demand.
-- The latest completed combined release replay matched 6,035 ordinary UI
+- The latest completed combined release replay matched 6,043 ordinary UI
   findings, including all 5,544 baseline matches. It recorded zero extras,
-  4,403 misses, zero level differences and zero unobserved expectations.
+  4,395 misses, zero level differences and zero unobserved expectations.
   The ergonomic async capture fix recovered two sites in the one previously
   unreadable source. Both selected profiles and served edit reversals passed.
   All 82 new rules with indexed expectations have at least one match.
@@ -26,6 +41,17 @@ its original failing and implementation changes. The deliveries stay open in
 - String `find` recovered all 26 remaining `search_is_some` sites in the
   ordinary replay. Both profiles passed typed negatives, messages and served
   reversal on original controls. See Qew `0471z0cfv`.
+- Standard string and array copies immediately before `split` recovered eight
+  additional sites in the ordinary replay and both selected profiles, which
+  matched 5,610 native and 5,619 compatible sites with zero extras. The pinned
+  custom `ToString` case remains a known difference. See Qew `04720eobg`.
+- Eager-safe fallback paths and fields added nine pinned matches and retained
+  all previous literal cases. The ordinary replay matched 6,052 sites.
+  Selected replays matched 5,619 native and 5,628 compatible sites, with
+  zero extras. See Qew `047245c92`.
+- Additional Option and Result fallback methods matched all 21 target sites.
+  Ordinary replay reached 6,068 matches. Selected replays reached 5,635
+  native and 5,644 compatible with zero extras. See Qew `0472590f3`.
 - The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
   Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
   on the integrated binaries reproduced all 30 retained batches exactly.

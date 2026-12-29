@@ -127,6 +127,9 @@ nice -n 15 python3 scripts/check-complexity.py
 nice -n 15 python3 scripts/check-control_flow.py
 nice -n 15 python3 scripts/check-rule-boundaries.py
 nice -n 15 python3 scripts/check-cow-owned.py
+nice -n 15 python3 scripts/check-owned-split.py
+nice -n 15 python3 scripts/check_lazy_value_waveh.py
+nice -n 15 python3 scripts/check_lazy_apis_waveh.py
 nice -n 15 python3 scripts/check-trait-coercion.py
 nice -n 15 python3 scripts/check-constructor-visibility.py
 nice -n 15 python3 scripts/check-doc_sections.py
@@ -198,6 +201,7 @@ nice -n 15 python3 scripts/check-indexing.py
 nice -n 15 python3 scripts/check-index-context.py
 nice -n 15 python3 scripts/check-iterator.py
 nice -n 15 python3 scripts/check-float-casts.py
+nice -n 15 python3 scripts/check-unnecessary-cast-float.py
 nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
@@ -209,10 +213,12 @@ nice -n 15 python3 scripts/check-query-reuse.py
 nice -n 15 python3 scripts/check-worker-session.py
 nice -n 15 python3 scripts/check-database.py
 nice -n 15 python3 scripts/check-map-fallback.py
+nice -n 15 python3 scripts/check-result-map-or-bool.py
 nice -n 15 python3 scripts/check-string-slice.py
 nice -n 15 python3 scripts/check-inference.py
 nice -n 15 python3 scripts/check-debug-borrows.py
 nice -n 15 python3 scripts/check-generic-by-value.py
+nice -n 15 python3 scripts/check-unnecessary-to-owned.py
 nice -n 15 python3 scripts/check-numeric-fallback.py
 nice -n 15 python3 scripts/check-module-files.py
 nice -n 15 python3 scripts/check-variant-tuples.py

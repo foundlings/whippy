@@ -156,6 +156,36 @@ There is no evidence that the 84 repeated occurrences are redundant.
 This is one workspace at one revision. Use the existing project job and a
 matching Whippy scan to repeat the comparison before changing a merge gate.
 
+## Attributing the repeated diagnostics
+
+A separate Clippy 1.100 run used an archive of Whippy
+`68cd2da90b0e87d8b0655a5e898dbf4ed1f8f93c` and a fresh reference target
+directory. The reference command was:
+
+```sh
+cargo +1.100 clippy --offline --locked --message-format=json --workspace --all-targets -- -Wclippy::pedantic
+```
+
+A reference-only compiler wrapper captured the arguments, exit status and
+diagnostic JSON for each Clippy invocation. It read the mode from the
+presence of `--test` and associated messages by crate name, crate root and
+diagnostic payload. Matching normalized checkout paths and removed rendered
+text. The original diagnostic multiset reconciled with the fresh capture
+without any unpaired messages. All 84 repeated payloads occurred once in
+each mode. A control with both artifacts and a normal-only warning checked
+the danger of inferring mode from artifact presence. A separate control
+kept two identical messages emitted within normal mode as two occurrences.
+
+| Mode | Reference occurrences | Matched | Missing | Extra | Wrong level | Missing edits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 84 | 84 | 0 | 0 | 0 | 45 |
+| Test | 121 | 37 | 84 | 0 | 0 | 93 |
+| Total | 205 | 121 | 84 | 0 | 0 | 138 |
+
+Both saved Whippy reports, cold and warm, produced these counts. The
+original comparison remains available with all modes recorded as unknown.
+All missing primaries in this frozen workspace were from test builds.
+
 ## Comparing target occurrences
 
 On the frozen workspace above, the target-occurrence report from

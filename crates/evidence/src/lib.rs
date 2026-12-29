@@ -133,6 +133,8 @@ pub enum Want {
     TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
     Type,
+    /// Whether a local primitive value comes from a written builtin primitive return type.
+    UnnecessaryCastSource,
     /// The type of an expression after autoref, autoderef and coercions.
     Receiver,
     /// The same local float compared with both inherent infinities.
@@ -300,6 +302,8 @@ pub enum Want {
     NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
     Boolean,
+    /// Whether a written expression evaluates to the specified constant boolean.
+    BooleanConstant(bool),
     /// Whether the braced pattern names an accessible unit enum variant.
     UnitVariantPattern,
     /// Whether the tuple-style constructor may be used in an irrefutable binding.
