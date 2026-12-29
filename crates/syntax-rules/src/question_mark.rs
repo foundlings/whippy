@@ -95,6 +95,11 @@ impl Site {
             .syntax()
             .descendants()
             .any(|node| crate::conditional(&node))
+            || matching
+                .syntax()
+                .ancestors()
+                .filter_map(ast::ClosureExpr::cast)
+                .any(inferred_closure_output)
             || ast::MacroExpr::can_cast(
                 crate::tail_position::unparenthesized(matching.expr()?)?
                     .syntax()
@@ -213,6 +218,18 @@ impl Site {
             message: "this can be simplified with the `?` operator",
         })
     }
+}
+
+fn inferred_closure_output(closure: ast::ClosureExpr) -> bool {
+    // The conversion performed by `?` can leave an inferred error type unconstrained.
+    closure
+        .ret_type()
+        .and_then(|output| output.ty())
+        .is_none_or(|ty| {
+            ty.syntax()
+                .descendants()
+                .any(|node| ast::InferType::can_cast(node.kind()))
+        })
 }
 
 fn direct_match_binding(pattern: &ast::Pat, value: ast::Expr) -> Option<Ask> {
