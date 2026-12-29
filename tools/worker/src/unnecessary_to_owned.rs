@@ -1,4 +1,4 @@
-use ra_ap_hir::{Adjust, AsAssocItem, AutoBorrow, ModuleDef, PathResolution};
+use ra_ap_hir::{Adjust, AsAssocItem, AutoBorrow, ModuleDef, PathResolution, Type};
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
     ast::{HasGenericArgs, HasGenericParams, HasName, HasTypeBounds},
@@ -168,6 +168,9 @@ fn generic_argument(
     let Some(target) = bound_target(&bound, kind) else {
         return Ok(false);
     };
+    if !independent_target_parameter(&written, index, &target) {
+        return Ok(false);
+    }
     let trait_target = sema.resolve_type(&target);
     if kind == BorrowTrait::AsRef {
         let target_type = if let Some(target_type) =
@@ -178,11 +181,7 @@ fn generic_argument(
             };
             target_type
         } else if ast::SliceType::can_cast(target.syntax().kind()) {
-            let Some(target_type) = receiver_type
-                .autoderef(sema.db)
-                .skip(1)
-                .find(|ty| ty.as_slice().is_some())
-            else {
+            let Some(target_type) = slice_target(sema, &receiver_type) else {
                 return Ok(false);
             };
             target_type
@@ -203,6 +202,79 @@ fn generic_argument(
     }
     Ok(ast::SliceType::can_cast(target.syntax().kind())
         && deref_targets.iter().any(|ty| ty.as_slice().is_some()))
+}
+
+fn slice_target<'db>(sema: &Sema<'db>, receiver_type: &Type<'db>) -> Option<Type<'db>> {
+    receiver_type
+        .autoderef(sema.db)
+        .skip(1)
+        .find(|ty| ty.as_slice().is_some())
+        .or_else(|| {
+            receiver_type
+                .strip_references()
+                .as_array(sema.db)
+                .map(|(element, _)| Type::new_slice(sema.db, element))
+        })
+}
+
+fn independent_target_parameter(
+    written: &ast::Fn,
+    index: usize,
+    target: &ast::Type,
+) -> bool {
+    let Some(generics) = written.generic_param_list() else {
+        return true;
+    };
+    for name in target
+        .syntax()
+        .descendants()
+        .filter_map(ast::NameRef::cast)
+    {
+        let Some(generic) = generics.generic_params().find_map(|parameter| match parameter {
+            ast::GenericParam::TypeParam(parameter)
+                if parameter
+                    .name()
+                    .is_some_and(|candidate| candidate.text() == name.text()) =>
+            {
+                Some(parameter)
+            },
+            _ => None,
+        }) else {
+            continue;
+        };
+        let name = name.text();
+        if generic.type_bound_list().is_some()
+            || written.param_list().is_some_and(|params| {
+                params.params().enumerate().any(|(other_index, parameter)| {
+                    other_index != index
+                        && parameter.ty().is_some_and(|ty| {
+                            ty.syntax()
+                                .descendants()
+                                .filter_map(ast::NameRef::cast)
+                                .any(|other| other.text() == name)
+                        })
+                })
+            })
+            || written.ret_type().is_some_and(|return_type| {
+                return_type.ty().is_some_and(|ty| {
+                    ty.syntax()
+                        .descendants()
+                        .filter_map(ast::NameRef::cast)
+                        .any(|other| other.text() == name)
+                })
+            })
+            || written.where_clause().is_some_and(|clause| {
+                clause
+                    .syntax()
+                    .descendants()
+                    .filter_map(ast::NameRef::cast)
+                    .any(|other| other.text() == name)
+            })
+        {
+            return false;
+        }
+    }
+    true
 }
 
 fn independent_borrow_bound(

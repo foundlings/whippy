@@ -23,6 +23,8 @@ fn opaque(_: impl AsRef<str>) {}
 fn as_ref_slice<A, B: AsRef<[A]>>(_: B) {}
 fn deref_slice<A, B: Deref<Target = [A]>>(_: B) {}
 fn opaque_slice<A>(_: impl AsRef<[A]>) {}
+fn paired<T: AsRef<str>, A, B: AsRef<[A]>>(_: T, _: B) {}
+fn paired_reversed<A, B: AsRef<[A]>, T: AsRef<str>>(_: B, _: T) {}
 fn pair<T: AsRef<str>>(_: T, _: T) {}
 fn returns<T: AsRef<str>>(value: T) -> T { value }
 fn concrete(_: String) {}
@@ -33,6 +35,12 @@ fn positive_controls(
     as_slice_value: &[u8],
     deref_slice_value: &[u8],
     opaque_slice_value: &[u8],
+    as_array_value: [&str; 1],
+    as_array_ref_value: &[&str; 1],
+    paired_value: &str,
+    paired_array: [&str; 1],
+    reversed_array: [u8; 1],
+    reversed_value: &str,
 ) {
     as_ref(as_value.to_owned());
     deref(deref_value.to_owned());
@@ -40,6 +48,10 @@ fn positive_controls(
     as_ref_slice(as_slice_value.to_owned());
     deref_slice(deref_slice_value.to_owned());
     opaque_slice(opaque_slice_value.to_owned());
+    as_ref_slice(as_array_value.to_owned());
+    opaque_slice(as_array_ref_value.to_owned());
+    paired(paired_value.to_owned(), paired_array.to_owned());
+    paired_reversed(reversed_array.to_owned(), reversed_value.to_owned());
 }
 fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str) {
     pair(pair_value.to_owned(), String::new());
@@ -69,6 +81,12 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
         span(source, "as_slice_value.to_owned()")?,
         span(source, "deref_slice_value.to_owned()")?,
         span(source, "opaque_slice_value.to_owned()")?,
+        span(source, "as_array_value.to_owned()")?,
+        span(source, "as_array_ref_value.to_owned()")?,
+        span(source, "paired_value.to_owned()")?,
+        span(source, "paired_array.to_owned()")?,
+        span(source, "reversed_array.to_owned()")?,
+        span(source, "reversed_value.to_owned()")?,
     ];
     // These bounds come from helper items while each conversion receiver is
     // typed in `positive_controls`; their HIR type owners differ.
@@ -91,6 +109,12 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
         })
         .collect::<Vec<_>>();
     let expected = [
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
+        Answer::Holds(true),
         Answer::Holds(true),
         Answer::Holds(true),
         Answer::Holds(true),
