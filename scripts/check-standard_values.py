@@ -31,6 +31,14 @@ fn positive(b: impl BuildHasher, duration: Duration) {
     let _ = duration.subsec_nanos() / 1_000;
 }
 thread_local! { static LOCAL: u32 = 1; }
+#[clippy::msrv = "1.58"]
+fn legacy_thread_local() {
+    thread_local! { static LEGACY: u32 = 2; }
+}
+#[clippy::msrv = "1.59"]
+fn supported_thread_local() {
+    thread_local! { static SUPPORTED: u32 = 3; }
+}
 mod custom {
     pub struct Value;
     pub fn drop(_: Value) {}
