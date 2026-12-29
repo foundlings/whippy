@@ -524,6 +524,7 @@ pub enum PointerCheck {
     /// Whether a written raw pointer cast preserves mutability and pointee identity.
     RedundantCast,
     WrittenReferenceCast,
+    ImplicitRawBorrow,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -168,3 +168,23 @@ pub(crate) fn slice_constructor(call: &ast::CallExpr) -> bool {
     call_name(call)
         .is_some_and(|name| matches!(name.text(), "from_raw_parts" | "from_raw_parts_mut"))
 }
+
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "Only known written place expressions qualify"
+)]
+pub(crate) fn is_written_place(operand: ast::Expr) -> bool {
+    match operand {
+        ast::Expr::PathExpr(_) => true,
+        ast::Expr::FieldExpr(field) => field.expr().and_then(ungroup).is_some_and(is_written_place),
+        ast::Expr::IndexExpr(index) => index.base().and_then(ungroup).is_some_and(is_written_place),
+        ast::Expr::PrefixExpr(prefix) => {
+            prefix.op_kind() == Some(ast::UnaryOp::Deref)
+                && prefix
+                    .expr()
+                    .and_then(ungroup)
+                    .is_some_and(is_written_place)
+        },
+        _ => false,
+    }
+}
