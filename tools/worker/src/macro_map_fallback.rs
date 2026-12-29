@@ -2,7 +2,7 @@
 use crate::{answer::node, macro_operand::builtin_macro, macro_scope, map_fallback};
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast};
+use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
 use whippy_evidence::{Answer, MapFallbackForm, Reason, Span};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
@@ -44,7 +44,7 @@ pub(crate) fn of(
         let mut tokens = tree
             .syntax()
             .descendants_with_tokens()
-            .filter_map(|element| element.into_token())
+            .filter_map(NodeOrToken::into_token)
             .filter(|token| !token.kind().is_trivia());
         tokens.next().ok_or(Reason::NoNode)?;
         let mut contents = tokens.collect::<Vec<_>>();
@@ -93,7 +93,7 @@ pub(crate) fn of(
                 && let Some(nested) = ast::MacroCall::cast(node)
                 && builtin_macro(sema, &nested).is_some()
             {
-                calls.push((nested, depth + 1));
+                calls.push((nested, depth.saturating_add(1)));
             }
         }
     }
