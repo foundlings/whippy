@@ -58,6 +58,13 @@ impl Site {
         }
         let hash_range = hash_call.syntax().text_range();
         let finish_statement = statements.find(|statement| refers_to(statement.syntax(), &hasher));
+        if finish_statement.is_some()
+            && list
+                .tail_expr()
+                .is_some_and(|tail| refers_to(tail.syntax(), &hasher))
+        {
+            return None;
+        }
         let finish = match finish_statement {
             Some(ast::Stmt::LetStmt(statement))
                 if statements.all(|statement| !refers_to(statement.syntax(), &hasher)) =>
