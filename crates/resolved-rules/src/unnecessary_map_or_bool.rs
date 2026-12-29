@@ -11,9 +11,10 @@ use crate::{
 };
 
 pub fn lower(call: &ast::MethodCallExpr) -> Vec<Site> {
-    let Some(method) = call.name_ref().map(|name| name.text().to_string()) else {
+    let Some(name_ref) = call.name_ref() else {
         return Vec::new();
     };
+    let method = name_ref.text().to_string();
     if method != "map_or" && method != "map_or_else" {
         return Vec::new();
     }
@@ -77,6 +78,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Vec<Site> {
                     )),
                 ],
             )
+            .starting_at(&name_ref)
         })
         .collect()
 }
