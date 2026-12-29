@@ -43,6 +43,7 @@ mod forwarding_regions;
 mod static_fallback;
 mod method_forwarding;
 mod enum_cast;
+mod redundant_raw_pointer_cast;
 mod derives;
 mod expansion;
 mod listed;

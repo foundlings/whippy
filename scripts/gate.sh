@@ -201,6 +201,7 @@ nice -n 15 python3 scripts/check-wrapping.py
 nice -n 15 python3 scripts/check-widening.py
 nice -n 15 python3 scripts/check-identity.py
 nice -n 15 python3 scripts/check-lossless.py
+nice -n 15 python3 scripts/check-redundant-pointer-casts.py
 nice -n 15 python3 scripts/check-cache-matrix.py
 nice -n 15 python3 scripts/check-indexing.py
 nice -n 15 python3 scripts/check-index-context.py
@@ -210,6 +211,8 @@ nice -n 15 python3 scripts/check-unnecessary-cast-float.py
 nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py
 nice -n 15 python3 scripts/check-integer-casts.py
+nice -n 15 python3 scripts/check-lossless-casts.py
+nice -n 15 python3 scripts/check-map-default.py
 nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-mode-cache.py
