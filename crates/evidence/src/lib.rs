@@ -201,6 +201,8 @@ pub enum Want {
     MustUse,
     /// The statement value's type independently requires use.
     MustUseType,
+    /// Whether the written calls in a standard thread-local initializer are const.
+    ThreadLocalConstCalls(Span),
     /// The called function independently requires use of its result.
     MustUseFunction,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.

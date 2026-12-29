@@ -60,6 +60,7 @@ mod record_update;
 mod view;
 mod parallel;
 mod trace;
+mod thread_local_const;
 mod types;
 mod unit_result;
 mod template;

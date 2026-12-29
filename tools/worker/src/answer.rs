@@ -84,6 +84,9 @@ pub fn answer(
             !needs_thread_local_identity && crate::expansion::irrelevant(context, &call)
         });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
+        Want::ThreadLocalConstCalls(initializer) => {
+            crate::thread_local_const::calls(sema, context.listed, source, ask.span, initializer)
+        },
         Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),
         Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
             pruned: true,

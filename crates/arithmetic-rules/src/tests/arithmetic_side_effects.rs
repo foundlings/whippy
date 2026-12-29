@@ -51,6 +51,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::Expansion
                         | Want::Listed
                         | Want::MustUse
+                        | Want::ThreadLocalConstCalls(_)
                         | Want::MustUseType
                         | Want::MustUseFunction
                         | Want::CopyClone

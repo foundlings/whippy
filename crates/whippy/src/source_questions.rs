@@ -392,7 +392,7 @@ impl<'a> Active<'a> {
                         &whippy_resolved_rules::missing_const_for_thread_local::LINT,
                     )
             })
-            .map(whippy_resolved_rules::missing_const_for_thread_local::Site::question);
+            .flat_map(whippy_resolved_rules::missing_const_for_thread_local::Site::questions);
         let drop_non_drops = file
             .drop_non_drops
             .iter()

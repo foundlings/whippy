@@ -12,6 +12,7 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     macro_range: TextRange,
+    requires_call_proof: bool,
 }
 
 impl Site {
@@ -82,6 +83,11 @@ impl Site {
             sites.push(Self {
                 range: TextRange::new(first.text_range().start(), last.text_range().end()),
                 macro_range: node.text_range(),
+                requires_call_proof: tokens
+                    .iter()
+                    .skip(initializer_start)
+                    .take(end.saturating_sub(initializer_start))
+                    .any(|t| t.text() == "("),
             });
         }
         sites
@@ -98,6 +104,17 @@ impl Site {
         }
     }
 
+    fn call_question(&self) -> Option<Ask> {
+        self.requires_call_proof.then(|| Ask {
+            span: self.question().span,
+            want: Want::ThreadLocalConstCalls(crate::span(self.range)),
+        })
+    }
+
+    pub fn questions(&self) -> impl Iterator<Item = Ask> {
+        std::iter::once(self.question()).chain(self.call_question())
+    }
+
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = self.question();
@@ -106,7 +123,12 @@ impl Site {
         else {
             return None;
         };
-        (*origin == Origin::Builtin && path.ends_with("::thread_local")).then_some(Candidate {
+        (*origin == Origin::Builtin
+            && path.ends_with("::thread_local")
+            && self
+                .call_question()
+                .is_none_or(|proof| facts.holds(proof.span, proof.want)))
+        .then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "initializer for `thread_local` value can be made `const`",
