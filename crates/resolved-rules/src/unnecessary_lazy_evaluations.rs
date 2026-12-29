@@ -62,6 +62,18 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
                 Want::EagerDeref,
             )),
         ];
+    } else if method == "get_or_insert_with"
+        && closure.ret_type().is_some()
+        && empty_shared_array(expression.clone())
+    {
+        required.push(Proof::option_type(&call.receiver()?));
+    } else if method == "unwrap_or_else"
+        && let Some(variant) = literal_tuple_constructor(&expression)
+    {
+        required = vec![
+            Proof::named_method(call, Container::Option, lazy),
+            Proof::item(&variant, StandardItem::OptionSome),
+        ];
     } else if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
         && plain_place(&expression)
     {
@@ -94,6 +106,23 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         "unnecessary lazy evaluation",
         required,
     ))
+}
+
+fn literal_tuple_constructor(expression: &ast::Expr) -> Option<ast::PathExpr> {
+    let ast::Expr::CallExpr(call) = expression else {
+        return None;
+    };
+    let ast::Expr::TupleExpr(tuple) = one(call)? else {
+        return None;
+    };
+    if !tuple
+        .fields()
+        .all(|field| matches!(field, ast::Expr::Literal(_)))
+    {
+        return None;
+    }
+    let variant = constructor(expression.clone())?;
+    (variant.path()?.segment()?.name_ref()?.text() == "Some").then_some(variant)
 }
 
 fn written_deref(expression: &ast::Expr) -> bool {
