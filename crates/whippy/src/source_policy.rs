@@ -312,6 +312,7 @@ pub fn check(
         root,
         contexts.values(),
         &observations,
+        check.occurrences,
         &mut policies.gaps,
         diagnostics,
     );

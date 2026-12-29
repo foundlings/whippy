@@ -1,5 +1,8 @@
 //! Findings and coverage gaps produced from each active source occurrence.
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::Path,
+};
 use ra_ap_syntax::TextRange;
 use whippy_evidence::{Answer, Location, Skipped, Want};
 use crate::{
@@ -9,14 +12,29 @@ use crate::{
     source_policy::{Active, Checked},
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Occurrences {
+    Compact,
+    Target,
+}
+
+enum Emitted<'a> {
+    Compact(HashMap<FindingKey<'a>, whippy_targets::Mode>),
+    Target,
+}
+
 pub(crate) fn append<'a>(
     root: &Path,
     items: impl Iterator<Item = &'a Active<'a>> + Clone,
     observations: &Observations,
+    occurrences: Occurrences,
     gaps: &mut BTreeSet<Gap>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let mut emitted = std::collections::HashMap::new();
+    let mut emitted = match occurrences {
+        Occurrences::Compact => Emitted::Compact(HashMap::new()),
+        Occurrences::Target => Emitted::Target,
+    };
     let mut skipped = BTreeSet::new();
     let mut missing = BTreeSet::new();
     for item in items.clone() {
@@ -29,7 +47,8 @@ pub(crate) fn append<'a>(
                 let ask = record.ask();
                 if item.includes(record.range)
                     && matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true)))
-                    && missing.insert((path, record.range.start()))
+                    && (occurrences == Occurrences::Target
+                        || missing.insert((path, record.range.start())))
                 {
                     diagnostics.push(Diagnostic {
                         code: Code::MissingFields,
@@ -542,7 +561,7 @@ fn emit<'a>(
     candidate: &whippy_candidate::Candidate,
     site: Site<'_>,
     diagnostics: &mut Vec<Diagnostic>,
-    emitted: &mut std::collections::HashMap<FindingKey<'a>, whippy_targets::Mode>,
+    emitted: &mut Emitted<'a>,
 ) {
     // Clippy gives non_ascii_literal precedence for both written and formatted literals.
     if candidate.lint.name == whippy_syntax_rules::unicode_not_nfc::LINT.name
@@ -625,19 +644,21 @@ fn emit<'a>(
         Decision::Set(Level::Deny | Level::Forbid) => diagnostic::Severity::Error,
     };
     let unit = visit.target;
-    let key = FindingKey {
-        manifest: unit.package.manifest_path.as_std_path(),
-        target: &unit.target.name,
-        entry: unit.target.src_path.as_std_path(),
-        file: &visit.path,
-        module: visit.logical.iter().map(|name| name.0.as_str()).collect(),
-        lint: candidate.lint.name,
-        range: candidate.range,
-        message: candidate.message,
-        place: place.clone(),
-    };
-    if *emitted.entry(key).or_insert(unit.mode) != unit.mode {
-        return;
+    if let Emitted::Compact(previous) = emitted {
+        let key = FindingKey {
+            manifest: unit.package.manifest_path.as_std_path(),
+            target: &unit.target.name,
+            entry: unit.target.src_path.as_std_path(),
+            file: &visit.path,
+            module: visit.logical.iter().map(|name| name.0.as_str()).collect(),
+            lint: candidate.lint.name,
+            range: candidate.range,
+            message: candidate.message,
+            place: place.clone(),
+        };
+        if *previous.entry(key).or_insert(unit.mode) != unit.mode {
+            return;
+        }
     }
     let site = match place {
         None => diagnostic::site(root, visit, file.position(start)),
