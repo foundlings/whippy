@@ -14,6 +14,7 @@ pub struct Site {
     group: Option<TextRange>,
     message: &'static str,
     minimum: Option<Minimum>,
+    competing_lint: Option<&'static Lint<'static>>,
 }
 
 #[derive(Clone, Copy)]
@@ -54,6 +55,7 @@ impl Site {
             group: None,
             message,
             minimum: None,
+            competing_lint: None,
         }
     }
 
@@ -73,7 +75,18 @@ impl Site {
             group: Some(group),
             message,
             minimum: None,
+            competing_lint: None,
         }
+    }
+
+    pub(crate) fn with_competing_lint(mut self, lint: &'static Lint<'static>) -> Self {
+        self.competing_lint = Some(lint);
+        self
+    }
+
+    #[must_use]
+    pub fn competing_lint(self) -> Option<&'static Lint<'static>> {
+        self.competing_lint
     }
 
     pub(crate) fn with_minimum(mut self, node: &SyntaxNode, required: (u32, u32)) -> Option<Self> {

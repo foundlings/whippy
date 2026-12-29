@@ -38,6 +38,14 @@ pub fn answer(
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
             zero_sized(sema, &call)?
         },
+        (PointerCheck::WrittenReferenceCast, ast::Expr::CastExpr(cast)) => {
+            let input = ty(sema, &cast.expr().ok_or(Reason::NoNode)?)?;
+            let output = ty(sema, &ast::Expr::CastExpr(cast))?;
+            match (input.as_reference(), output.remove_raw_ptr()) {
+                (Some((referent, _)), Some(pointee)) => referent == pointee,
+                _ => false,
+            }
+        },
         (PointerCheck::SameMutabilityCast, ast::Expr::CastExpr(cast)) => {
             crate::ptr_as_ptr::check(sema, cast)?
         },
@@ -712,6 +720,7 @@ fn transmute(
         | PointerCheck::BytesStringTransmute
         | PointerCheck::PointerCastTransmute
         | PointerCheck::RedundantCast
+        | PointerCheck::WrittenReferenceCast
         | PointerCheck::SameMutabilityCast
         | PointerCheck::PointerDerivedSwap => false,
     };

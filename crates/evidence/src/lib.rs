@@ -546,6 +546,7 @@ pub enum PointerCheck {
     PointerDerivedSwap,
     /// Whether a written raw pointer cast preserves mutability and pointee identity.
     RedundantCast,
+    WrittenReferenceCast,
     /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.
     SameMutabilityCast,
 }
