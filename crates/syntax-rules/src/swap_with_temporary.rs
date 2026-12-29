@@ -65,6 +65,7 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn question(&self) -> Ask {
         self.ask
     }

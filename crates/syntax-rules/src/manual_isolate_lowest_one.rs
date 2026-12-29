@@ -59,6 +59,7 @@ struct Operand {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let expression = ast::BinExpr::cast(node.clone())?;
         if expression.op_kind()? != ast::BinaryOp::ArithOp(ast::ArithOp::BitAnd) {
@@ -72,8 +73,8 @@ impl Site {
         {
             return None;
         }
-        let left = operand(expression.lhs()?)?;
-        let right = operand(expression.rhs()?)?;
+        let left = operand(&expression.lhs()?)?;
+        let right = operand(&expression.rhs()?)?;
         let (base, negated) = if right.negated {
             (&left, &right)
         } else if left.negated {
@@ -95,6 +96,7 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn asks(self) -> Vec<Ask> {
         let mut asks = vec![self.value_type];
         if let Some(definition) = self.nonzero_definition {
@@ -103,6 +105,7 @@ impl Site {
         asks
     }
 
+    #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         let Type::Integer(integer) = facts.type_of(self.value_type.span)? else {
             return None;
@@ -126,7 +129,7 @@ impl Site {
     }
 }
 
-fn operand(expression: ast::Expr) -> Option<Operand> {
+fn operand(expression: &ast::Expr) -> Option<Operand> {
     if let Some(path) = ast::PathExpr::cast(expression.syntax().clone()) {
         let written_path = path.path()?;
         if written_path.qualifier().is_some() {
@@ -145,7 +148,7 @@ fn operand(expression: ast::Expr) -> Option<Operand> {
         && prefix.op_kind()? == ast::UnaryOp::Neg
     {
         let inner = prefix.expr()?;
-        let mut base = operand(inner)?;
+        let mut base = operand(&inner)?;
         base.negated = true;
         base.signed_negation = true;
         return Some(base);
@@ -156,7 +159,7 @@ fn operand(expression: ast::Expr) -> Option<Operand> {
     }
     let name_ref = method.name_ref()?;
     if name_ref.text() == "wrapping_neg" {
-        let mut receiver = operand(method.receiver()?)?;
+        let mut receiver = operand(&method.receiver()?)?;
         receiver.negated = true;
         return Some(receiver);
     }

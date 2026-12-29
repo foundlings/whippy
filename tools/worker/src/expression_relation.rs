@@ -41,11 +41,11 @@ pub fn same_referent(
     let (mut right_type, mut right_depth) = (original(sema, source, right)?, 0_usize);
     while let Some((inner, _)) = left_type.as_reference() {
         left_type = inner;
-        left_depth += 1;
+        left_depth = left_depth.checked_add(1).ok_or(Reason::UnknownType)?;
     }
     while let Some((inner, _)) = right_type.as_reference() {
         right_type = inner;
-        right_depth += 1;
+        right_depth = right_depth.checked_add(1).ok_or(Reason::UnknownType)?;
     }
     Ok(Answer::Holds(
         left_depth >= right_depth && left_type == right_type,

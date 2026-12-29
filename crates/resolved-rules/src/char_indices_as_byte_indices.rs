@@ -63,7 +63,7 @@ pub(crate) fn lower(node: &ra_ap_syntax::SyntaxNode) -> Vec<Site> {
             .any(|binding| {
                 binding
                     .name()
-                    .is_some_and(|name| name.text().to_string() == receiver_name)
+                    .is_some_and(|name| name.text() == receiver_name)
             })
     {
         return Vec::new();
