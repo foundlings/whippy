@@ -21,7 +21,7 @@ fn string(db: &RootDatabase, ty: &Type<'_>) -> bool {
     builtin_type(db, ty, "string::String")
 }
 
-fn inherent_type<'db>(db: &'db RootDatabase, function: Function) -> Option<Type<'db>> {
+pub(crate) fn inherent_type<'db>(db: &'db RootDatabase, function: Function) -> Option<Type<'db>> {
     if !function.module(db).krate(db).is_builtin(db) {
         return None;
     }

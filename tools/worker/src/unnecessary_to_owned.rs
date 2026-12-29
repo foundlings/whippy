@@ -13,13 +13,20 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let Some(conversion) = conversion(sema, function) else {
         return Ok(Answer::Holds(false));
     };
-    let Some(borrow) = call
+    let Some(parent) = call
         .syntax()
         .ancestors()
         .skip(1)
         .find(|node| !ast::ParenExpr::can_cast(node.kind()))
-        .and_then(ast::RefExpr::cast)
     else {
+        return Ok(Answer::Holds(false));
+    };
+    if let Some(split) = ast::MethodCallExpr::cast(parent.clone()) {
+        return Ok(Answer::Holds(before_split(
+            sema, &call, &split, conversion,
+        )?));
+    }
+    let Some(borrow) = ast::RefExpr::cast(parent) else {
         return Ok(Answer::Holds(false));
     };
     if borrow.raw_token().is_some() || borrow.mut_token().is_some() {
@@ -80,4 +87,37 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         }]));
     }
     Ok(Answer::Holds(false))
+}
+
+fn before_split(
+    sema: &Sema<'_>,
+    conversion_call: &ast::MethodCallExpr,
+    split: &ast::MethodCallExpr,
+    conversion: Conversion,
+) -> Result<bool, Reason> {
+    if !split.name_ref().is_some_and(|name| name.text() == "split") {
+        return Ok(false);
+    }
+    let receiver = split.receiver().ok_or(Reason::NoNode)?;
+    let receiver = crate::iterator_maps::bare(receiver)?;
+    if receiver.syntax() != conversion_call.syntax() {
+        return Ok(false);
+    }
+
+    let original = conversion_call.receiver().ok_or(Reason::NoNode)?;
+    let original = sema
+        .type_of_expr(&original)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let original = original.strip_references();
+    let function = sema.resolve_method_call(split).ok_or(Reason::Unresolved)?;
+    let Some(owner) = crate::string_facts::inherent_type(sema.db, function) else {
+        return Ok(false);
+    };
+    Ok((original.is_str()
+        && owner.is_str()
+        && matches!(conversion, Conversion::Owned | Conversion::String))
+        || (original.is_array()
+            && owner.is_slice()
+            && matches!(conversion, Conversion::Owned | Conversion::Vector)))
 }

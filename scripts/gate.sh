@@ -127,6 +127,7 @@ nice -n 15 python3 scripts/check-complexity.py
 nice -n 15 python3 scripts/check-control_flow.py
 nice -n 15 python3 scripts/check-rule-boundaries.py
 nice -n 15 python3 scripts/check-cow-owned.py
+nice -n 15 python3 scripts/check-owned-split.py
 nice -n 15 python3 scripts/check-trait-coercion.py
 nice -n 15 python3 scripts/check-constructor-visibility.py
 nice -n 15 python3 scripts/check-doc_sections.py

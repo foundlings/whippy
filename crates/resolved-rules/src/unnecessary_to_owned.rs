@@ -29,12 +29,21 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     }
     let target = outside_group(node)?;
-    if !ast::RefExpr::can_cast(target.kind()) {
-        return None;
-    }
+    let range = if ast::RefExpr::can_cast(target.kind()) {
+        grouped(&target)
+    } else {
+        let split = ast::MethodCallExpr::cast(target)?;
+        if !matches!(name.text(), "to_owned" | "to_string" | "to_vec")
+            || split.name_ref()?.text() != "split"
+            || split.receiver()?.syntax() != &grouped(node)
+        {
+            return None;
+        }
+        split.syntax().clone()
+    };
     Some(Site::new(
         node,
-        &grouped(&target),
+        &range,
         &LINT,
         Want::UnnecessaryToOwned,
         message,
