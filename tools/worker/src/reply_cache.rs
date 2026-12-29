@@ -2,6 +2,7 @@
 //! transport ordering, never part of a semantic question's identity.
 use blake3::Hash;
 use rustc_hash::FxHashMap;
+use std::collections::VecDeque;
 use whippy_evidence::{Query, Response};
 use crate::{
     inputs::Inputs,
@@ -44,14 +45,22 @@ impl Plan {
         let Some(records) = self.store.read(self.slots.iter().map(|(_, key)| *key))? else {
             return Ok(Lookup::Miss);
         };
-        let mut by_key = FxHashMap::<Hash, Vec<Response>>::default();
-        for (key, answer) in records {
-            by_key.entry(key).or_default().push(answer);
+        let mut counts = FxHashMap::<Hash, usize>::default();
+        for (_, key) in &self.slots {
+            let count = counts.entry(*key).or_default();
+            *count = count.saturating_add(1);
         }
+        let mut by_key = FxHashMap::<Hash, VecDeque<Response>>::default();
+        for (key, answer) in records {
+            by_key.entry(key).or_default().push_back(answer);
+        }
+        // A partial key group carries no occurrence index, so its replies
+        // cannot be assigned safely. Disjoint complete groups still hit.
+        by_key.retain(|key, answers| counts.get(key) == Some(&answers.len()));
         let replies = self
             .slots
             .iter()
-            .filter_map(|(index, key)| Some((*index, by_key.get_mut(key)?.pop()?)))
+            .filter_map(|(index, key)| Some((*index, by_key.get_mut(key)?.pop_front()?)))
             .collect::<Vec<_>>();
         Ok(if replies.is_empty() {
             Lookup::Miss
