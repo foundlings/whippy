@@ -20,6 +20,21 @@ fn quiet(mut heap: std::collections::BinaryHeap<i32>) {
 }
 fn main() {}
 '''
+CONFIGURED_MSRV = r'''#![allow(dead_code, unused_must_use)]
+#![warn(clippy::manual_pop_if)]
+fn quiet(mut deque: std::collections::VecDeque<i32>) {
+    if deque.back().is_some_and(|value| *value > 0) { deque.pop_back().unwrap(); }
+}
+fn main() {}
+'''
+MSRV_OVERRIDE = r'''#![allow(dead_code, unused_must_use)]
+#![warn(clippy::manual_pop_if)]
+#[clippy::msrv = "1.93"]
+fn allowed(mut deque: std::collections::VecDeque<i32>) {
+    if deque.back().is_some_and(|value| *value > 0) { deque.pop_back().unwrap(); }
+}
+fn main() {}
+'''
 AUTHORED = r'''#![allow(dead_code, unused_must_use)]
 #![warn(clippy::manual_pop_if)]
 fn authored(mut values: Vec<i32>, mut deque: std::collections::VecDeque<i32>) {
@@ -35,7 +50,9 @@ fn quiet(mut values: Vec<i32>, mut other: Vec<i32>) {
     let _ = if values.last().is_some_and(|value| *value > 0) { values.pop().unwrap() } else { 0 };
 }
 #[clippy::msrv = "1.85"]
-fn old(mut values: Vec<i32>) { if values.last().is_some_and(|value| *value > 0) { values.pop().unwrap(); } }
+fn old(mut values: Vec<i32>) {
+    if values.last().is_some_and(|value| *value > 0) { values.pop().unwrap(); }
+}
 fn main() {}
 '''
 
@@ -46,7 +63,7 @@ def pinned_driver(folder, source, *, double_companion_lines=()):
     process = subprocess.run(
         ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
          "--out-dir", folder, path], capture_output=True, timeout=180,
-        env=os.environ, cwd=folder)
+        env=dict(os.environ, CLIPPY_CONF_DIR=str(folder)), cwd=folder)
     findings = Counter()
     for message in map(json.loads, process.stderr.splitlines()):
         code = message["code"]
@@ -119,3 +136,21 @@ with TemporaryDirectory(dir="scratch") as directory:
     for clippy in (False, True):
         check(root, HEAP_QUIET, [NAME], heap_expected, messages=True, clippy=clippy)
     print("BinaryHeap remains quiet without the feature opt-in")
+
+    configured = 'msrv = "1.92"\n'
+    (base / "clippy.toml").write_text(configured)
+    (root / "clippy.toml").write_text(configured)
+    configured_expected = pinned_driver(base, CONFIGURED_MSRV)
+    require("configured 1.92 suppresses VecDeque pop-if", 0,
+            locations(configured_expected).total())
+    for clippy in (False, True):
+        check(root, CONFIGURED_MSRV, [NAME], configured_expected,
+              messages=True, clippy=clippy)
+
+    override_expected = pinned_driver(base, MSRV_OVERRIDE)
+    require("local 1.93 overrides configured 1.92", 1,
+            locations(override_expected).total())
+    for clippy in (False, True):
+        check(root, MSRV_OVERRIDE, [NAME], override_expected,
+              messages=True, clippy=clippy)
+    print("configured and local MSRV precedence matched in both profiles")

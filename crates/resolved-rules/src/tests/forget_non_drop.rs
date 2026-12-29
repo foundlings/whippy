@@ -36,6 +36,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OptionAsRefClone
                 | Want::CStringLength
                 | Want::Definition
+                | Want::ManualPopIf
                 | Want::RegexPattern
                 | Want::RegexConstructor
                 | Want::FileIo(_)

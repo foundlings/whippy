@@ -129,6 +129,7 @@ pub fn option_as_ref_clone(
         Answer::Spans(spans) => !spans.is_empty(),
         Answer::Type(_)
         | Answer::Definition(_)
+        | Answer::ManualPopIf(_)
         | Answer::Constant(_)
         | Answer::UnsignedOperands(_)
         | Answer::Indexing(_)

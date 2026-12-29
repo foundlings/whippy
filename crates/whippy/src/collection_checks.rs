@@ -26,6 +26,7 @@ pub enum Site {
     ForMap(whippy_resolved_rules::for_kv_map::Site),
     ClonedCollect(whippy_resolved_rules::iter_cloned_collect::Site),
     ManualClear(whippy_resolved_rules::manual_clear::Site),
+    ManualPopIf(whippy_resolved_rules::manual_pop_if::Site),
     SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
     RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
     SingleRange(whippy_resolved_rules::single_range_in_vec_init::Site),
@@ -98,6 +99,9 @@ impl Site {
                     .map(Self::DefaultIterEmpty),
             );
         } else if ast::IfExpr::can_cast(node.kind()) {
+            sites.extend(
+                whippy_resolved_rules::manual_pop_if::Site::lower(node).map(Self::ManualPopIf),
+            );
             let branch = ast::IfExpr::cast(node.clone());
             if let Some(branch) = branch {
                 sites.extend(
@@ -190,6 +194,7 @@ impl Site {
                 &whippy_resolved_rules::iter_cloned_collect::LINT,
             ),
             Self::ManualClear(site) => (site.range, &whippy_resolved_rules::manual_clear::LINT),
+            Self::ManualPopIf(site) => (site.range, &whippy_resolved_rules::manual_pop_if::LINT),
             Self::SliceFill(site) => (site.range, &whippy_resolved_rules::manual_slice_fill::LINT),
             Self::RedundantSlice(site) => {
                 (site.range, &whippy_resolved_rules::redundant_slicing::LINT)
@@ -240,6 +245,7 @@ impl Site {
             Self::ForMap(site) => asks.push(site.ask()),
             Self::ClonedCollect(site) => site.asks(asks),
             Self::ManualClear(site) => asks.push(site.ask()),
+            Self::ManualPopIf(site) => asks.push(site.ask()),
             Self::SliceFill(_) => {},
             Self::RedundantSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
@@ -256,8 +262,9 @@ impl Site {
         }
     }
 
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn check_with_msrv(&self, facts: &Facts, configured: Option<&str>) -> Option<Candidate> {
         match self {
+            Self::ManualPopIf(site) => site.check_with_msrv(facts, configured),
             Self::Assertion(site) => site.check(facts),
             Self::EmptyComparison(site) => site.check(facts),
             Self::First(site) => site.check(facts),
@@ -285,5 +292,9 @@ impl Site {
             Self::ManualSliceSize(site) => site.check(facts),
             Self::SameItemPush(site) => site.check(facts),
         }
+    }
+
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        self.check_with_msrv(facts, None)
     }
 }

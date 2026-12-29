@@ -147,6 +147,8 @@ pub enum Want {
     CStringLength,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether a written if expression is a standard collection pop-if pattern.
+    ManualPopIf,
     /// Whether a directly written regex pattern is accepted by regex-syntax.
     RegexPattern,
     /// Whether a call resolves to regex::Regex::new from the regex dependency.
@@ -619,11 +621,21 @@ pub enum Wildcard {
     MultipleOrOpen { start: u32 },
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ManualPopIf {
+    Vec,
+    VecDequeBack,
+    VecDequeFront,
+    BinaryHeap,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
     Type(Type),
     Definition(Definition),
+    ManualPopIf(Option<ManualPopIf>),
     Constant(Constant),
     UnsignedOperands(Option<UnsignedOperands>),
     Indexing(Option<Indexing>),
@@ -885,6 +897,7 @@ impl Facts {
         match self.answer(span, Want::Type)? {
             Answer::Type(value) => Some(value),
             Answer::Definition(_)
+            | Answer::ManualPopIf(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -907,7 +920,8 @@ impl Facts {
     pub fn definition(&self, span: Span) -> Option<&Definition> {
         match self.answer(span, Want::Definition)? {
             Answer::Definition(value) => Some(value),
-            Answer::Type(_)
+            Answer::ManualPopIf(_)
+            | Answer::Type(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -932,6 +946,7 @@ impl Facts {
             Answer::Expansion(value) => Some(value),
             Answer::Type(_)
             | Answer::Definition(_)
+            | Answer::ManualPopIf(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -959,6 +974,7 @@ impl Facts {
                 | Answer::CloneEffect(_)
                 | Answer::Type(_)
                 | Answer::Definition(_)
+                | Answer::ManualPopIf(_)
                 | Answer::Constant(_)
                 | Answer::UnsignedOperands(_)
                 | Answer::Indexing(_)
@@ -984,6 +1000,7 @@ impl Facts {
             | Answer::EnumCast(_)
             | Answer::Type(_)
             | Answer::Definition(_)
+            | Answer::ManualPopIf(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -1018,6 +1035,7 @@ impl Facts {
             Answer::Listed(path) => path.as_deref(),
             Answer::Type(_)
             | Answer::Definition(_)
+            | Answer::ManualPopIf(_)
             | Answer::Constant(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
@@ -1041,6 +1059,7 @@ impl Facts {
             Answer::Constant(value) => Some(*value),
             Answer::Type(_)
             | Answer::Definition(_)
+            | Answer::ManualPopIf(_)
             | Answer::Expansion(_)
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)

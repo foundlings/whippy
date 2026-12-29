@@ -297,7 +297,7 @@ pub(crate) fn append<'a>(
             semantic.extend(file.collection_checks.iter().filter_map(|site| {
                 let (range, lint) = site.target();
                 item.enabled(range, lint)
-                    .then(|| site.check(facts))
+                    .then(|| site.check_with_msrv(facts, item.package.settings.msrv.as_deref()))
                     .flatten()
             }));
             for format in file

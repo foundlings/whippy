@@ -247,6 +247,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LocalFloatInfinities
                 | Want::CStringLength
                 | Want::Definition
+                | Want::ManualPopIf
                 | Want::RegexPattern
                 | Want::RegexConstructor
                 | Want::FileIo(_)

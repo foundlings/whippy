@@ -100,6 +100,7 @@ mod builtin_option_env;
 mod debug_discarded_variant;
 mod default_fallback;
 mod written_msrv;
+mod manual_pop_if;
 mod indexing;
 mod iterator_argument;
 mod iterator_obligation;
