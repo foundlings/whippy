@@ -23,6 +23,14 @@ use std::{future::Future, sync::Arc, task::{Context, Wake}};
 
 fn manual() -> impl Future<Output = u8> { async { 1 } }
 
+struct Receiver;
+impl Receiver {
+    fn captures_self(&self) -> impl Future<Output = ()> + '_ { async {} }
+    fn infers_self(&self) -> impl Future<Output = ()> { async {} }
+    fn excludes_self(&self) -> impl Future<Output = ()> + use<> { async {} }
+}
+fn excludes_input(_: &u32) -> impl Future<Output = ()> + use<> { async {} }
+
 fn nested_future() {
     let _nested = async { std::future::ready(1) };
 }
@@ -95,6 +103,8 @@ fn main() {}
 '''
 SITES = (
     ("manual_async_fn", "fn manual()", "warning"),
+    ("manual_async_fn", "fn captures_self(", "warning"),
+    ("manual_async_fn", "fn infers_self(", "warning"),
     ("async_yields_async", "std::future::ready(1)", "warning"),
     ("redundant_async_block", "async move { future.await }", "warning"),
     ("let_underscore_future", "let _ = std::future::ready(1);", "warning"),
