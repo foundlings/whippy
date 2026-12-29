@@ -17,6 +17,9 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Vec<Self> {
+        if !crate::written_msrv::supports_at(node, (1, 59)) {
+            return Vec::new();
+        }
         let Some(call) = ast::MacroCall::cast(node.clone()) else {
             return Vec::new();
         };
