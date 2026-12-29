@@ -73,6 +73,7 @@ nice -n 15 python3 scripts/check-masks.py
 nice -n 15 python3 scripts/check-decision-guards.py
 nice -n 15 python3 scripts/check-arithmetic.py
 nice -n 15 python3 scripts/check-lower-first-clamp.py
+nice -n 15 python3 scripts/check-equal-clamp.py
 nice -n 15 python3 scripts/check-attrs.py
 nice -n 15 python3 scripts/check-adapter_flow.py
 nice -n 15 python3 scripts/check-argument_borrows.py
