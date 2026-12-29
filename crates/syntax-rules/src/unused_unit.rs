@@ -12,6 +12,10 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let function = node.ancestors().find_map(ast::Fn::cast)?;
+    // Async signatures describe the output of the generated future.
+    if function.async_token().is_some() {
+        return None;
+    }
     let output = function.ret_type()?;
     let ty = output.ty()?;
     if ty.syntax() != node {
