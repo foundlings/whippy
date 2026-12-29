@@ -124,11 +124,6 @@ fn has_inherent_default(root: &SyntaxNode, type_name: &str) -> bool {
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let call = ast::CallExpr::cast(node.clone())?;
-    let root = node.ancestors().last()?;
-    let units = unit_names(&root);
-    if units.is_empty() {
-        return None;
-    }
     let callee = call.expr()?;
     let names = match &callee {
         ast::Expr::PathExpr(path_expression) => path_names(&path_expression.path()?)?,
@@ -178,6 +173,11 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     }
     let target = names.get(names.len().checked_sub(2)?)?.as_str();
+    let root = node.ancestors().last()?;
+    let units = unit_names(&root);
+    if units.is_empty() {
+        return None;
+    }
     if is_standard_phantom_data_path(&names)
         || names.len() == 2 && imported_phantom_data(node, target)
     {

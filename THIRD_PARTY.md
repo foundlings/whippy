@@ -4,6 +4,8 @@ Whippy uses the [Rust compiler and Clippy implementations](docs/implementation-r
 
 The default identifier spellings for `doc_markdown` come from [Clippy’s configuration](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_config/src/conf.rs#L20-L45). The MIT notice below covers that list.
 
+The written struct field-name check adapts Clippy's [underscore-delimited affix checks](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/item_name_repetitions.rs#L293) and its [case conversion](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_utils/src/str_utils.rs#L247) under the MIT notice below.
+
 ## Clippy UI cases
 
 The files enumerated by `corpus/clippy/blobs.json` are unmodified Clippy UI tests, configurations and compiler output from [rust-lang/rust](https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/tests), licensed under the MIT option. Check content against the pinned Git blob identifiers with `python3 scripts/clippy-corpus.py`. The same notice covers the full [test inventory](docs/clippy-suite.md) and optional test data retrieved by `python3 scripts/clippy_suite.py --fetch`.

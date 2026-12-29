@@ -131,6 +131,8 @@ pub struct File {
     pub character_casts: Vec<whippy_syntax_rules::char_lit_as_u8::Cast>,
     pub raw_hashes: Vec<whippy_syntax_rules::needless_raw_string_hashes::Hashes>,
     pub doc_contracts: crate::doc_sections::Contracts,
+    pub struct_field_affixes:
+        std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
@@ -281,6 +283,7 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut struct_field_affixes = std::collections::HashMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
         let mut flow_checks = crate::flow_checks::Sites::default();
@@ -949,6 +952,12 @@ impl Extract for File {
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
                         crate::trait_impls::collect(&implementation, &mut trait_impls);
                     }
+                    if let Some(structure) = ast::Struct::cast(node.clone())
+                        && let Some((range, affix)) =
+                            whippy_syntax_rules::struct_field_names::check(&structure, &mut candidates)
+                    {
+                        struct_field_affixes.insert(range, affix);
+                    }
                     candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
                     candidates.extend(whippy_syntax_rules::default_constructed_unit_structs::check(node));
                     candidates.extend(whippy_syntax_rules::derivable_impls::check(node));
@@ -1164,6 +1173,7 @@ impl Extract for File {
             character_casts,
             raw_hashes,
             doc_contracts,
+            struct_field_affixes,
             candidates,
             result_wrappers,
             method_sites,
