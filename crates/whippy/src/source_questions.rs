@@ -175,10 +175,6 @@ impl<'a> Active<'a> {
         }
         let file = &self.source.facts;
         let every = matches!(mode, crate::methods::Mode::Observe);
-        asks.extend(file.references.iter().filter_map(|reference| {
-            let lint = whippy_resolved_rules::endian_bytes::lint(reference.kind, &reference.name)?;
-            (every || self.enabled(reference.range, lint)).then(|| reference.ask())
-        }));
         let calls = file
             .requests
             .iter()
@@ -1209,6 +1205,10 @@ impl<'a> Active<'a> {
             file.matching
                 .questions(|range, lint| every || self.enabled(range, lint)),
         );
+        questions.extend(file.references.iter().filter_map(|reference| {
+            let lint = whippy_resolved_rules::endian_bytes::lint(reference.kind, &reference.name)?;
+            (every || self.enabled(reference.range, lint)).then(|| reference.ask())
+        }));
         questions
     }
 

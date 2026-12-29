@@ -1,6 +1,6 @@
 use ra_ap_syntax::{TextRange, TextSize};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Facts, Want};
+use whippy_evidence::{Answer, Facts};
 
 pub static BIG_ENDIAN_BYTES: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::big_endian_bytes",
