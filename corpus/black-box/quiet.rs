@@ -55,3 +55,18 @@ pub fn check(on: bool) -> bool {
 pub fn first((value, ..): (u8, bool, u64)) -> u8 {
     value
 }
+
+pub const CIRCLE: f64 = 3.25;
+pub fn threshold(n: u8) -> bool { n > 5 }
+pub const LEGACY: u16 = u16::MAX;
+pub const HEX: u16 = 0xabcd;
+pub const STRANGE: i32 = 1_i32;
+pub const WORD: &str = "cafe";
+pub const QUOTE: &str = r#"a "quote""#;
+pub const PLAIN: &str = "letters";
+pub const ESCAPE: &str = "\x01";
+pub const LONG: u64 = 123_456_789;
+pub const GROUPS: u32 = 1_234_567;
+pub fn residue(n: u16) -> u16 { n % 3 }
+pub fn bits(left: u16, right: u16) -> u16 { left | (right * 2) }
+pub const PADDED: u16 = 21;

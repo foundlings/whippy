@@ -6,9 +6,9 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 
 | Level | Control | nagz | Whippy | Native matches | Profile matches | nagz exit | Native exit | Profile exit |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| warn | shared | 23 | 23 | 22 | 23 | 0 | 1 | 0 |
+| warn | shared | 37 | 37 | 36 | 37 | 0 | 1 | 0 |
 | warn | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| deny | shared | 23 | 23 | 22 | 23 | 1 | 1 | 1 |
+| deny | shared | 37 | 37 | 36 | 37 | 1 | 1 | 1 |
 | deny | quiet | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 
 ## Positive locations in src/lib.rs
@@ -38,5 +38,19 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 | `clippy::needless_return` | 53:5 | 53:5 |
 | `clippy::needless_bool` | 57:5 | 57:5 |
 | `clippy::unneeded_wildcard_pattern` | 60:22 | 60:22 |
+| `clippy::approx_constant` | 64:25 | 64:25 |
+| `clippy::int_plus_one` | 65:35 | 65:35 |
+| `clippy::legacy_numeric_constants` | 66:25 | 66:25 |
+| `clippy::mixed_case_hex_literals` | 67:22 | 67:22 |
+| `clippy::mistyped_literal_suffixes` | 68:26 | 68:26 |
+| `clippy::non_ascii_literal` | 69:24 | 69:24 |
+| `clippy::needless_raw_string_hashes` | 70:25 | 70:25 |
+| `clippy::needless_raw_strings` | 71:25 | 71:25 |
+| `clippy::octal_escapes` | 72:27 | 72:27 |
+| `clippy::unreadable_literal` | 73:23 | 73:23 |
+| `clippy::large_digit_groups` | 74:25 | 74:25 |
+| `clippy::modulo_one` | 75:33 | 75:33 |
+| `clippy::precedence` | 76:45 | 76:45 |
+| `clippy::zero_prefixed_literal` | 77:25 | 77:25 |
 
 For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage. The `--compat=nagz` column and exit conventions match the reference in these controls. The profile keeps Whippy coverage and gap reporting.
