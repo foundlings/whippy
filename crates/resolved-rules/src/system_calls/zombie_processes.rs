@@ -83,7 +83,23 @@ fn unwaited(expression: &ra_ap_syntax::SyntaxNode) -> bool {
             Some(name) => name.text().to_string(),
             None => return false,
         },
-        _ => return false,
+        ast::Pat::BoxPat(_)
+        | ast::Pat::CfgPredPat(_)
+        | ast::Pat::ConstBlockPat(_)
+        | ast::Pat::DerefPat(_)
+        | ast::Pat::LiteralPat(_)
+        | ast::Pat::MacroPat(_)
+        | ast::Pat::NotNull(_)
+        | ast::Pat::OrPat(_)
+        | ast::Pat::ParenPat(_)
+        | ast::Pat::PathPat(_)
+        | ast::Pat::RangePat(_)
+        | ast::Pat::RecordPat(_)
+        | ast::Pat::RefPat(_)
+        | ast::Pat::RestPat(_)
+        | ast::Pat::SlicePat(_)
+        | ast::Pat::TuplePat(_)
+        | ast::Pat::TupleStructPat(_) => return false,
     };
     let Some(block) = statement
         .syntax()

@@ -21,7 +21,9 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let mut args = call.arg_list()?.args();
     let first = args.next()?;
     let second = args.next()?;
-    if args.count() + 2 != expected_arity || first.syntax().text() != second.syntax().text() {
+    if args.count().checked_add(2)? != expected_arity
+        || first.syntax().text() != second.syntax().text()
+    {
         return None;
     }
     Some(Site::new(

@@ -31,7 +31,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     };
     let text = call.syntax().text().to_string();
     let bang = text.find('!')?;
-    let opening = text.get(bang + 1..)?.trim_start().chars().next()?;
+    let opening = text.get(bang.checked_add(1)?..)?.trim_start().chars().next()?;
     (opening != expected).then_some(Candidate {
         lint: &LINT,
         range: call.syntax().text_range(),

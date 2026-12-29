@@ -29,9 +29,7 @@ impl Site {
         let name = binding.name()?.syntax().text_range();
         let initializer = statement.initializer()?;
         let function = node.ancestors().find_map(ast::Fn::cast)?;
-        if function.async_token().is_none() {
-            return None;
-        }
+        function.async_token()?;
         let body = function.body()?;
         let await_node = body
             .syntax()
@@ -50,7 +48,7 @@ impl Site {
                 path.syntax().text_range().start() > await_node.syntax().text_range().end()
                     && path
                         .path()
-                        .is_some_and(|path| path.syntax().text().to_string() == name_text)
+                        .is_some_and(|path| path.syntax().text() == name_text)
             });
         let shadowed = body
             .syntax()
@@ -85,6 +83,7 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn questions(&self) -> [whippy_evidence::Ask; 2] {
         [
             crate::ask(self.initializer, Want::Type),

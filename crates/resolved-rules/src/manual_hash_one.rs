@@ -27,9 +27,7 @@ impl Site {
         let ast::Pat::IdentPat(binding) = local.pat()? else {
             return None;
         };
-        if binding.mut_token().is_none() {
-            return None;
-        }
+        binding.mut_token()?;
         let hasher = binding.name()?.text().to_string();
         let initializer = ast::MethodCallExpr::cast(local.initializer()?.syntax().clone())?;
         if initializer.name_ref()?.text() != "build_hasher"
@@ -45,9 +43,7 @@ impl Site {
         let ast::Stmt::ExprStmt(hash_statement) = statements.next()? else {
             return None;
         };
-        if hash_statement.semicolon_token().is_none() {
-            return None;
-        }
+        hash_statement.semicolon_token()?;
         let hash_call = ast::MethodCallExpr::cast(hash_statement.expr()?.syntax().clone())?;
         if hash_call.name_ref()?.text() != "hash" {
             return None;

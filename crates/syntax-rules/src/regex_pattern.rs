@@ -12,10 +12,12 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn is_in_loop(&self) -> bool {
         self.in_loop
     }
 
+    #[must_use]
     pub fn range(&self) -> TextRange {
         TextRange::new(
             self.constructor.span.start.into(),
@@ -80,10 +82,12 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn asks(&self) -> [Ask; 2] {
         [self.constructor, self.parse]
     }
 
+    #[must_use]
     pub fn invalid(&self, facts: &Facts) -> Option<Candidate> {
         if !matches!(
             facts.answer(self.constructor.span, self.constructor.want),
@@ -102,6 +106,7 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn in_loop(&self, facts: &Facts) -> Option<Candidate> {
         if !self.in_loop
             || !matches!(
