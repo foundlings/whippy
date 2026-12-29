@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from rule_controls import Finding, check, driver, edits, package, require
+from rule_controls import check, driver, edits, package, require
 
 LINT = "clippy::unnecessary_to_owned"
 NAMES = {LINT}
@@ -58,14 +58,6 @@ def selected(report):
 
 def scan(root, text, *, clippy=False):
     return check(root, text, set(), Counter(), clippy=clippy)
-
-
-def direct_findings(expected):
-    return Counter(
-        Finding(LINT, "main.rs", line, column, level)
-        for (line, column, level), amount in expected.items()
-        for _ in range(amount)
-    )
 
 
 def driver_locations(messages):
@@ -125,9 +117,9 @@ def main():
                 clippy=clippy,
             )
             direct_report = check(
-                root, DIRECT_SOURCE, NAMES, direct_findings(DIRECT_EXPECTED), clippy=clippy)
+                root, DIRECT_SOURCE, NAMES, original_direct, clippy=clippy)
             edited_report = check(
-                root, edited_direct, NAMES, direct_findings(edited_expected), clippy=clippy)
+                root, edited_direct, NAMES, edited_driver, clippy=clippy)
             edits(
                 root,
                 (DIRECT_SOURCE, direct_report),
