@@ -62,7 +62,9 @@ def compare_profiles(source, lints, native, known, *, verify_requests=False):
         reference, _ = scan(root, "clippy", "", driver, lints)
         for profile, expected, baseline, warm in [
             (None, native, default, False), ("clippy", driver, reference, False),
-            ("clippy", driver, reference, True), ("nagz", native, default, False),
+            ("clippy", driver, reference, True),
+            # The shard store retains the byte-identical native request.
+            ("nagz", native, default, True),
             (None, native, default, True),
         ]:
             report, hits = scan(root, profile, cache, expected, lints)
