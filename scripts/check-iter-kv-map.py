@@ -11,7 +11,7 @@ NAMES = {NAME}
 SOURCE = r'''#![allow(dead_code, unused_must_use, clippy::redundant_closure)]
 #![warn(clippy::iter_kv_map)]
 use std::collections::{BTreeMap, HashMap};
-fn key((key, _): (&u32, &Vec<u32>)) -> &u32 { key }
+fn key<'a>((key, _): (&'a u32, &'a Vec<u32>)) -> &'a u32 { key }
 fn controls(hash: HashMap<u32, Vec<u32>>, tree: BTreeMap<u32, Vec<u32>>) {
     let _ = hash.iter().map(|(key, _)| key);
     let _ = hash.iter().map(|(_, value)| value);
@@ -25,7 +25,7 @@ fn controls(hash: HashMap<u32, Vec<u32>>, tree: BTreeMap<u32, Vec<u32>>) {
     let _ = hash.iter().flat_map(|(key, _)| Some(*key));
     let _ = tree.iter().filter_map(|(_, value)| value.first());
     let _ = hash.clone().into_iter().flat_map(|(key, _)| Some(key));
-    let _ = tree.clone().into_iter().filter_map(|(_, value)| value.first());
+    let _ = tree.clone().into_iter().filter_map(|(_, value)| value.first().copied());
     let _ = hash.iter().flat_map(|(_, value)| value.iter().map(|item| *item));
     let _ = hash.iter().flat_map(|(_, value)| value);
     let _ = hash.clone().into_iter().flat_map(|(_, value)| value);
@@ -44,7 +44,9 @@ impl Custom { fn iter(self) -> CustomIter { CustomIter } }
 impl Iterator for CustomIter {
     type Item = (u32, u32);
     fn next(&mut self) -> Option<Self::Item> { None }
-    fn map<F>(self, _: F) -> Self where F: FnMut(Self::Item) -> Self::Item { self }
+}
+impl CustomIter {
+    fn map<F>(self, _: F) -> Self where F: FnMut((u32, u32)) -> u32 { self }
 }
 fn main() {}
 '''
@@ -62,7 +64,7 @@ POSITIVE = (
     "hash.iter().flat_map(|(key, _)| Some(*key))",
     "tree.iter().filter_map(|(_, value)| value.first())",
     "hash.clone().into_iter().flat_map(|(key, _)| Some(key))",
-    "tree.clone().into_iter().filter_map(|(_, value)| value.first())",
+    "tree.clone().into_iter().filter_map(|(_, value)| value.first().copied())",
     "hash.iter().flat_map(|(_, value)| value.iter().map(|item| *item))",
     "hash.iter().flat_map(|(_, value)| value)",
     "hash.clone().into_iter().flat_map(|(_, value)| value)",
