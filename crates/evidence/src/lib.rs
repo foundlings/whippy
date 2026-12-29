@@ -133,6 +133,8 @@ pub enum Want {
     TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
     Type,
+    /// Whether a local primitive value comes from a written builtin primitive return type.
+    UnnecessaryCastSource,
     /// The type of an expression after autoref, autoderef and coercions.
     Receiver,
     /// The same local float compared with both inherent infinities.

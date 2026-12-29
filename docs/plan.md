@@ -23,6 +23,8 @@ a token, query or configuration to a single group.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.
 - [ ] Land Boolean Result variant query diagnostics for Qew `0472837ay`. The original driver controls, served reversal, both selected profiles and ordinary scan passed.
+- [ ] Land [exact decimal integer-to-float cast diagnostics](https://github.com/foundlings/whippy/issues/353). Both selected profiles, the ordinary scan and original served controls passed for Qew `04726ut2q`.
+- [ ] Land [generic ownership argument diagnostics](https://github.com/foundlings/whippy/issues/350). Both selected profiles, the ordinary scan and original served controls passed for Qew `04724bm9u`.
 - [x] Retest inferred arguments and constructor re-exports with `python3 scripts/check-trait-coercion.py` and `python3 scripts/check-constructor-visibility.py`.
 - [x] Verify 159 additional Clippy checks and their 20 families against original controls and 224 more UI inputs. Preserve both earlier profiles and check the [whole ordinary suite](clippy-scan.md).
 - [x] Verify checked powers under unwrap and expect in both profiles with `python3 scripts/check-checked-powers.py`.

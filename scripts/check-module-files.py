@@ -249,8 +249,10 @@ _, original, self_all_sites, self_all_levels = whippy(control, SELF_LINT)
 standalone = scratch / WHIPPY.name
 shutil.copy2(WHIPPY, standalone)
 _, isolated, _, _ = whippy(control, SELF_LINT, binary=standalone)
-if isolated != original:
-    raise ValueError("module layout report changed without the worker")
+worker_gap = {"kind": "worker_missing"}
+expected_gaps = original["configuration_gaps"] + [worker_gap]
+if isolated != dict(original, configuration_gaps=expected_gaps):
+    raise ValueError("standalone module layout report must differ only by the worker_missing gap")
 test_site = Site(SELF_LINT, "tests/target/inner.rs", 1, 1)
 test_actual = Counter({key: count for key, count in self_all_sites.items()
                        if key[1] == "module_target"})

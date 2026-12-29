@@ -2,6 +2,13 @@
 
 ## Development checkpoint
 
+The combined review preserves [checkpoint #345](https://github.com/foundlings/whippy/pull/345)
+and the original changes from [generic ownership #360](https://github.com/foundlings/whippy/pull/360),
+[decimal casts #361](https://github.com/foundlings/whippy/pull/361), and
+[Boolean Result queries #363](https://github.com/foundlings/whippy/pull/363).
+Their individual replay results are recorded in the linked reviews.
+The combined replay and landing are tracked in Qew `04729tfdm`.
+
 Standard Result Boolean queries now recover ten pinned Clippy warnings.
 `python3 scripts/check-result-map-or-bool.py` matched the original driver controls
 and passed served edit reversal in both profiles. The ordinary replay matched

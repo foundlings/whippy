@@ -89,7 +89,9 @@ affected = Counter([
     site("E0063", "consumer.rs", 13, 5, "consumer"),
     site(large, "consumer.rs", 4, 1, "consumer"),
 ])
-lib_unit = affected + Counter([
+duplicate_module = "clippy::duplicate_mod"
+duplicate_sites = Counter(site(duplicate_module, "lib.rs", line, 1) for line in (1, 4, 7))
+lib_unit = affected + duplicate_sites + Counter([
     site(casts, "shared.rs", 1, 33, "first"),
     site(casts, "shared.rs", 1, 33, "second"),
     site(large, "consumer.rs", 8, 1, "consumer"),
@@ -123,6 +125,8 @@ for name, args, sites, gaps, comparison in controls:
         if diagnostic["code"] == "E0063":
             if "severity" in diagnostic:
                 raise ValueError(("unexpected lint severity", diagnostic))
+        elif diagnostic["code"] == duplicate_module and diagnostic.get("severity") != "warning":
+            raise ValueError(("duplicate module severity differs from Clippy", diagnostic))
         elif diagnostic.get("severity") not in ("warning", "error"):
             raise ValueError(("missing lint severity", diagnostic))
     actual = Counter(tuple(d[field] for field in fields) for d in report["diagnostics"])

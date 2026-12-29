@@ -28,6 +28,7 @@ pub struct Cast {
     operand_kind: CastOperand,
     target: Target,
     target_primitive: Option<&'static str>,
+    direct_decimal_integer_literal: bool,
     abs_method: bool,
     same_type_source: bool,
 }
@@ -102,6 +103,7 @@ impl Cast {
         };
         let target_primitive = cast.ty().and_then(cast_input::primitive);
         let target = scopes.target(&cast, &ungrouped, target_primitive);
+        let direct_decimal_integer_literal = direct_decimal_integer_literal(&operand);
         let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)
             if method.name_ref().is_some_and(|name| name.text() == "abs")
                 && method.arg_list().is_some_and(|args| args.args().next().is_none()));
@@ -125,6 +127,7 @@ impl Cast {
                 .descendants()
                 .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
             target_primitive,
+            direct_decimal_integer_literal,
             abs_method,
             same_type_source,
         })
@@ -167,12 +170,32 @@ impl Cast {
     }
 
     #[must_use]
+    pub fn unnecessary_cast_source_question(&self) -> Option<Ask> {
+        (self.target_primitive.is_some() && self.has_path_operand() && !self.same_type_source)
+            .then(|| ask(self.operand, Want::UnnecessaryCastSource))
+    }
+
+    #[must_use]
+    pub fn integer_to_float_literal_question(&self) -> Option<Ask> {
+        (self.direct_decimal_integer_literal
+            && !self.has_macro_tokens
+            && matches!(self.target_primitive, Some("f32" | "f64")))
+        .then(|| ask(self.operand, Want::DirectConstant))
+    }
+
+    #[must_use]
     pub fn is_same_type_source_safe(&self, facts: &Facts) -> bool {
         self.same_type_source
             || self.binding_question().is_some_and(|question| {
                 facts.answer(question.span, question.want)
                     == Some(&whippy_evidence::Answer::Holds(true))
             })
+            || self
+                .unnecessary_cast_source_question()
+                .is_some_and(|question| {
+                    facts.answer(question.span, question.want)
+                        == Some(&whippy_evidence::Answer::Holds(true))
+                })
     }
 
     #[must_use]
@@ -245,6 +268,34 @@ fn direct_same_type_source(expression: &ast::Expr) -> bool {
             },
             _ => return false,
         }
+    }
+}
+
+fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
+    while let ast::Expr::ParenExpr(paren) = expression {
+        expression = paren.expr()?;
+    }
+    Some(expression)
+}
+
+fn decimal_integer_literal(literal: &ast::Literal) -> bool {
+    matches!(literal.kind(), ast::LiteralKind::IntNumber(number)
+        if number.radix() == ast::Radix::Decimal)
+}
+
+fn direct_decimal_integer_literal(expression: &ast::Expr) -> bool {
+    let Some(expression) = ungroup(expression.clone()) else {
+        return false;
+    };
+    match expression {
+        ast::Expr::Literal(literal) => decimal_integer_literal(&literal),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => {
+            prefix.expr().is_some_and(|inner| {
+                matches!(inner, ast::Expr::Literal(literal)
+                if decimal_integer_literal(&literal))
+            })
+        },
+        _ => false,
     }
 }
 

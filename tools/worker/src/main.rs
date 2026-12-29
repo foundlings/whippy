@@ -27,6 +27,7 @@ mod initialization;
 mod documentation;
 mod cast_limits;
 mod cast_operand;
+mod unnecessary_cast;
 mod c_string_length;
 mod cast_sign;
 mod same_arms;
@@ -275,3 +276,6 @@ mod variants_tests;
 #[cfg(test)]
 #[path = "tests/formatting_borrow.rs"]
 mod formatting_borrow_tests;
+#[cfg(test)]
+#[path = "tests/unnecessary_to_owned.rs"]
+mod unnecessary_to_owned_tests;
