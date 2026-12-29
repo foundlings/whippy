@@ -63,6 +63,12 @@ fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Resu
         StringFact::ToString => builtin_trait_method(db, function, "string::ToString"),
         StringFact::IteratorMethod => {
             builtin_trait_method(db, function, "iter::traits::iterator::Iterator")
+                || (function.name(db).as_str() == "next_back"
+                    && builtin_trait_method(
+                        db,
+                        function,
+                        "iter::traits::double_ended::DoubleEndedIterator",
+                    ))
         },
         StringFact::RepeatMethod => {
             let receiver = call.receiver().ok_or(Reason::NoNode)?;
@@ -72,11 +78,14 @@ fn method(sema: &Sema<'_>, call: &ast::MethodCallExpr, fact: StringFact) -> Resu
                     || (owner.is_slice() && (ty.is_slice() || ty.is_array()))
             })
         },
-        StringFact::FromUtf8
+        StringFact::SplitMethod => inherent.is_some_and(|ty| ty.is_str() || ty.is_slice()),
+        StringFact::DisplayToString
+        | StringFact::FromUtf8
         | StringFact::RepeatFunction
         | StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
+        | StringFact::Byte
         | StringFact::Character => {
             return Err(Reason::NoNode);
         },
@@ -108,11 +117,14 @@ fn function(sema: &Sema<'_>, call: &ast::CallExpr, fact: StringFact) -> Result<b
         | StringFact::ByteLength
         | StringFact::Extend
         | StringFact::ToString
+        | StringFact::DisplayToString
         | StringFact::IteratorMethod
         | StringFact::RepeatMethod
+        | StringFact::SplitMethod
         | StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
+        | StringFact::Byte
         | StringFact::Character => return Err(Reason::NoNode),
     })
 }
@@ -131,8 +143,21 @@ pub fn answer(
         | StringFact::Extend
         | StringFact::ToString
         | StringFact::IteratorMethod
-        | StringFact::RepeatMethod => {
+        | StringFact::RepeatMethod
+        | StringFact::SplitMethod => {
             method(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
+        },
+        StringFact::DisplayToString => {
+            let call = crate::macro_operand::written_operand(sema, source, span, |expression| {
+                if let ast::Expr::MethodCallExpr(call) = expression {
+                    Some(call)
+                } else {
+                    None
+                }
+            })
+            .ok_or(Reason::NoNode)?;
+            return crate::formatting_borrow::display_receiver(sema, &call)
+                .map(Answer::DisplayReceiver);
         },
         StringFact::FromUtf8 | StringFact::RepeatFunction => {
             function(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
@@ -140,6 +165,7 @@ pub fn answer(
         StringFact::OwnedString
         | StringFact::StringLike
         | StringFact::RepeatElement
+        | StringFact::Byte
         | StringFact::Character => {
             let ty = original(sema, &node(source, span).ok_or(Reason::NoNode)?)?;
             let db = sema.db;
@@ -147,6 +173,9 @@ pub fn answer(
             match fact {
                 StringFact::OwnedString => string(db, &ty),
                 StringFact::StringLike => base.is_str() || string(db, &base),
+                StringFact::Byte => base
+                    .as_builtin()
+                    .is_some_and(|ty| ty.name().as_str() == "u8"),
                 StringFact::Character => {
                     ty.is_char() || ty.as_reference().is_some_and(|(inner, _)| inner.is_char())
                 },
@@ -166,10 +195,12 @@ pub fn answer(
                 | StringFact::ByteLength
                 | StringFact::Extend
                 | StringFact::ToString
+                | StringFact::DisplayToString
                 | StringFact::IteratorMethod
                 | StringFact::RepeatMethod
                 | StringFact::FromUtf8
-                | StringFact::RepeatFunction => return Err(Reason::NoNode),
+                | StringFact::RepeatFunction
+                | StringFact::SplitMethod => return Err(Reason::NoNode),
             }
         },
     };

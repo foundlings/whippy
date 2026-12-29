@@ -2,9 +2,10 @@ use crate::boolean_expression::{
     Proof, Site, comparison, grouped, is_nested_formula, literal, logical, negated, operand_key,
 };
 use ra_ap_syntax::{
-    AstNode, SyntaxNode,
-    ast::{CmpOp, Expr, LogicOp},
+    AstNode, SyntaxNode, TextRange,
+    ast::{self, CmpOp, Expr, LogicOp},
 };
+use whippy_evidence::Want;
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -15,7 +16,18 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    if let Some(call) = ast::MacroCall::cast(node.clone()) {
+        return assertion(&call);
+    }
     let expression = Expr::cast(node.clone())?;
+    if let Some(Expr::MethodCallExpr(call)) = negated(&expression) {
+        return predicate(node, &call);
+    }
+    if matches!(expression, Expr::BinExpr(_))
+        && let Some(site) = de_morgan(&expression)
+    {
+        return Some(site);
+    }
     if !matches!(expression, Expr::BinExpr(_) | Expr::PrefixExpr(_))
         || is_nested_formula(node)
         || !simplifiable(&expression)
@@ -25,11 +37,96 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     }
     let mut proof = Proof::default();
     proof.boolean(expression)?;
-    proof.finish(
-        &grouped(node),
-        &LINT,
-        "this boolean expression can be simplified",
-    )
+    proof.finish(&grouped(node), &LINT, MESSAGE)
+}
+
+const MESSAGE: &str = "this boolean expression can be simplified";
+
+fn simple(name: &str) -> bool {
+    matches!(name, "is_ok" | "is_err" | "is_some" | "is_none")
+}
+
+fn predicate(node: &SyntaxNode, call: &ast::MethodCallExpr) -> Option<Site> {
+    let name = call.name_ref()?;
+    let closure = matches!(name.text(), "is_some_and" | "is_none_or");
+    if !closure && !simple(name.text()) {
+        return None;
+    }
+    let mut proof = Proof::default();
+    proof.require(call.syntax().text_range(), Want::NegatablePredicate);
+    let site = proof.finish(&grouped(node), &LINT, MESSAGE)?;
+    if closure {
+        site.since(node, (1, 82))
+    } else {
+        Some(site)
+    }
+}
+
+fn assertion(call: &ast::MacroCall) -> Option<Site> {
+    let name = call.path()?.segment()?.name_ref()?;
+    if !matches!(name.text(), "assert" | "debug_assert") {
+        return None;
+    }
+    let tree = call.token_tree()?;
+    let mut tokens = tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|part| !part.kind().is_trivia())
+        .skip(1);
+    let bang = tokens.next()?.into_token()?;
+    if bang.text() != "!" {
+        return None;
+    }
+    // Only top-level tokens participate. The worker checks the parsed
+    // condition and the actual macro and method identities.
+    let mut last = None;
+    let mut found = false;
+    for part in tokens {
+        if let Some(token) = part.as_token() {
+            if matches!(token.text(), "," | ")" | "]" | "}") {
+                break;
+            }
+            found |= simple(token.text());
+        }
+        last = Some(part.text_range().end());
+    }
+    if !found {
+        return None;
+    }
+    let mut proof = Proof::default();
+    proof.require(call.syntax().text_range(), Want::NegatablePredicate);
+    let range = TextRange::new(bang.text_range().start(), last?);
+    Some(proof.finish(call.syntax(), &LINT, MESSAGE)?.at(range))
+}
+
+// Moving the common negation out retains operand order and short-circuiting.
+// A compound final term also removes a pair of grouping operations.
+fn de_morgan(expression: &Expr) -> Option<Site> {
+    let (join, mut left, right) = logical(expression)?;
+    let (inner, first, second) = logical(&negated(&right)?)?;
+    if join != inner || logical(&first).is_some() || logical(&second).is_some() {
+        return None;
+    }
+    let mut proof = Proof::default();
+    for _ in 0..5usize {
+        let term = if let Some((op, head, tail)) = logical(&left) {
+            if op != join {
+                return None;
+            }
+            left = head;
+            tail
+        } else {
+            let operand = negated(&left)?;
+            proof.require(operand.syntax().text_range(), Want::Boolean);
+            if crate::overly_complex_bool_expr::discards_operand(expression) {
+                return None;
+            }
+            return proof.finish(&grouped(expression.syntax()), &LINT, MESSAGE);
+        };
+        let operand = negated(&term)?;
+        proof.require(operand.syntax().text_range(), Want::Boolean);
+    }
+    None
 }
 
 fn simplifiable(expression: &Expr) -> bool {

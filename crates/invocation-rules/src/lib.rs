@@ -18,7 +18,13 @@ pub mod print_literal;
 pub mod print_stderr;
 pub mod print_stdout;
 pub mod print_with_newline;
+pub mod print_in_format_impl;
 pub mod println_empty_string;
+pub mod recursive_format_impl;
+pub mod to_string_in_format_args;
+pub mod uninlined_format_args;
+pub mod unnecessary_debug_formatting;
+pub mod useless_borrows_in_formatting;
 pub mod unused_format_specs;
 pub mod useless_concat;
 pub mod useless_format;
@@ -90,6 +96,15 @@ impl Invocation {
             output: output_format::Output::lower(&call, parse),
             written: format_calls::Written::lower(&call, edition, parse),
         })
+    }
+
+    /// Check the enclosing Rust version only for version-sensitive candidates.
+    pub fn apply_msrv(&mut self, supports: impl Fn((u32, u32)) -> bool) {
+        if let Some(written) = &mut self.written {
+            written.checks.retain(|check| {
+                check.lint.name != uninlined_format_args::LINT.name || supports((1, 58))
+            });
+        }
     }
 
     /// Resolving the name is enough unless a rule looks inside the expansion.
@@ -279,6 +294,18 @@ pub(crate) fn example(constant: bool) -> Invocation {
 #[cfg(test)]
 pub(crate) fn written(text: &str) -> Option<Invocation> {
     written_in_edition(text, Edition::CURRENT)
+}
+
+#[cfg(test)]
+pub(crate) fn written_source(text: &str) -> Vec<Invocation> {
+    let parsed = ast::SourceFile::parse(text, Edition::CURRENT);
+    assert!(parsed.errors().is_empty());
+    parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Invocation::lower(&node, Edition::CURRENT))
+        .collect()
 }
 
 #[cfg(test)]

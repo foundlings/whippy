@@ -1,9 +1,9 @@
 use ra_ap_syntax::{
     AstNode, Edition, SyntaxKind, TextRange, TextSize,
-    ast::{self, HasName},
+    ast::{self, HasGenericArgs, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, FormatCapture, MacroOperand, Origin, Want};
+use whippy_evidence::{Answer, Ask, DisplayReceiver, Facts, FormatCapture, MacroOperand, Origin, Want};
 use whippy_levels::Lint;
 
 use crate::{
@@ -41,13 +41,29 @@ pub(crate) struct Check {
 
 impl Check {
     pub(crate) fn finding(&self, facts: &Facts) -> Option<Candidate> {
-        self.evidence
-            .is_none_or(|ask| facts.holds(ask.span, ask.want))
-            .then_some(Candidate {
-                lint: self.lint,
-                range: self.range,
-                message: self.message,
-            })
+        let range = if let Some(ask) = self.evidence {
+            let answer = facts.answer(ask.span, ask.want)?;
+            if let Answer::DisplayReceiver(receiver) = answer {
+                match receiver {
+                    DisplayReceiver::Adjusted => {
+                        TextRange::new(ask.span.start.into(), ask.span.end.into())
+                    },
+                    DisplayReceiver::Direct => self.range,
+                    DisplayReceiver::Unsupported => return None,
+                }
+            } else if answer == &Answer::Holds(true) {
+                self.range
+            } else {
+                return None;
+            }
+        } else {
+            self.range
+        };
+        Some(Candidate {
+            lint: self.lint,
+            range,
+            message: self.message,
+        })
     }
 }
 
@@ -68,11 +84,12 @@ impl Written {
         let name = FORMAT_MACROS
             .iter()
             .copied()
-            .chain(["concat"])
+            .chain(["concat", "anyhow"])
             .find(|name| *name == spelling.text())?;
         let range = call.syntax().text_range();
         let tree = call.token_tree()?;
         let mut checks = Vec::new();
+        checks.extend(crate::print_in_format_impl::check(call, name));
         if matches!(name, "write" | "writeln") {
             checks.extend(crate::explicit_write::macro_check(call));
         }
@@ -140,8 +157,16 @@ impl Written {
                         prefix: *prefix,
                         start: *start,
                     };
+                    crate::unnecessary_debug_formatting::collect(call, name, &model, &mut checks);
+                    if name == "anyhow" {
+                        return (!checks.is_empty()).then_some(Self { name, checks });
+                    }
                     checks.extend(crate::format_in_format_args::checks(&model));
                     checks.extend(crate::unused_format_specs::checks(&model));
+                    checks.extend(crate::recursive_format_impl::checks(call, &model));
+                    checks.extend(crate::to_string_in_format_args::checks(&model));
+                    checks.extend(crate::uninlined_format_args::check(&model));
+                    checks.extend(crate::useless_borrows_in_formatting::checks(&model));
                     if name == "format" {
                         checks.extend(crate::useless_format::check(&model, borrowed));
                     }
@@ -173,9 +198,16 @@ impl Written {
                 && path.split_once("::").is_some_and(|(library, path)| {
                     library == "alloc" && path.rsplit("::").next() == Some("format")
                 }));
+        let forwarded = origin == Origin::Dependency
+            && matches!(path, "anyhow::anyhow" | "anyhow::macros::anyhow")
+            && self.name == "anyhow";
         self.checks
             .iter()
-            .filter(move |_| standard)
+            .filter(move |check| {
+                standard
+                    || (forwarded
+                        && check.lint.name == crate::unnecessary_debug_formatting::LINT.name)
+            })
             .filter_map(|check| check.finding(facts))
     }
 }
@@ -237,6 +269,44 @@ impl Format<'_> {
             .enumerate()
             .filter(|(_, usage)| **usage == Use::Plain)
             .filter_map(|(index, _)| self.expression(index))
+    }
+
+    pub(crate) fn has_inlineable_argument(&self) -> bool {
+        let mut found = false;
+        for (index, usage) in self.template.usage.iter().enumerate() {
+            if *usage == Use::Unused {
+                continue;
+            }
+            let Some(ast::Expr::PathExpr(path)) = self.expression(index) else {
+                return false;
+            };
+            let Some(path) = path.path() else {
+                return false;
+            };
+            if path.qualifier().is_some() {
+                return false;
+            }
+            let Some(segment) = path.segment() else {
+                return false;
+            };
+            if path.as_single_name_ref().is_none() || segment.generic_arg_list().is_some() {
+                return false;
+            }
+            found = true;
+        }
+        found
+    }
+
+    pub(crate) fn formatting_arguments(
+        &self,
+    ) -> impl Iterator<Item = (whippy_evidence::FormattingTrait, ast::Expr)> + '_ {
+        self.template.placeholders.iter().filter_map(|placeholder| {
+            let formatting = placeholder.formatting?;
+            let crate::format_template::Value::Argument(index) = &placeholder.value else {
+                return None;
+            };
+            Some((formatting, self.expression(*index)?))
+        })
     }
 }
 

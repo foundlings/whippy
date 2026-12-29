@@ -7,6 +7,7 @@ fn identifies_the_inclusive_side_when_bounds_are_equal() {
         lhs: Ordering::Greater,
         rhs: Ordering::Greater,
         left_strict: false,
+        right_strict: true,
         constants: std::cmp::Ordering::Equal,
     };
     assert_eq!(
@@ -16,6 +17,7 @@ fn identifies_the_inclusive_side_when_bounds_are_equal() {
     assert_eq!(
         check(Comparison {
             left_strict: true,
+            right_strict: false,
             ..pair
         })
         .map(|candidate| candidate.message),

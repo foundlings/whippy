@@ -21,7 +21,7 @@ def package(directory):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, test_target=None, modules=()):
+def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=()):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
@@ -39,10 +39,12 @@ def driver(directory, text, names, *, paired_primary=None, test_target=None, mod
         if code and code["code"] in names:
             primary_spans = [s for s in message["spans"] if s["is_primary"]]
             if paired_primary is not None and code["code"] == paired_primary[0]:
-                primary, companion = primary_spans
-                if Path(companion["file_name"]) != source:
-                    raise ValueError(companion)
-                paired_primary[1][(companion["line_start"], companion["column_start"])] += 1
+                primary, *companions = primary_spans
+                require("paired primary count", companion_count, len(companions))
+                for companion in companions:
+                    if Path(companion["file_name"]) != source:
+                        raise ValueError(companion)
+                    paired_primary[1][(companion["line_start"], companion["column_start"])] += 1
             else:
                 primary, = primary_spans
             filename = inputs.get(Path(primary["file_name"]))

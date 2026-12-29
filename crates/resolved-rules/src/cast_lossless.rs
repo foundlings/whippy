@@ -1,5 +1,13 @@
-use crate::{ask, code_range, evaluation::Evaluation};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
+use crate::{
+    ask,
+    cast_input::{self, Scopes, Target},
+    code_range,
+    evaluation::Evaluation,
+};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Type, Want};
 
@@ -12,11 +20,16 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 #[derive(Clone, Copy)]
 pub struct Cast {
     pub range: TextRange,
+    same_type_range: TextRange,
     expression: TextRange,
     operand: TextRange,
     context: Evaluation,
     has_macro_tokens: bool,
     operand_kind: CastOperand,
+    target: Target,
+    target_primitive: Option<&'static str>,
+    abs_method: bool,
+    same_type_source: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -65,6 +78,11 @@ fn parameter(path: &ast::PathExpr) -> bool {
 impl Cast {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        Self::lower_in(node, &mut Scopes::default())
+    }
+
+    #[must_use]
+    pub fn lower_in(node: &SyntaxNode, scopes: &mut Scopes) -> Option<Self> {
         let cast = ast::CastExpr::cast(node.clone())?;
         let operand = cast.expr()?;
         let mut ungrouped = operand.clone();
@@ -82,16 +100,33 @@ impl Cast {
         } else {
             CastOperand::PossibleEnum
         };
+        let target_primitive = cast.ty().and_then(cast_input::primitive);
+        let target = scopes.target(&cast, &ungrouped, target_primitive);
+        let abs_method = matches!(&operand, ast::Expr::MethodCallExpr(method)
+            if method.name_ref().is_some_and(|name| name.text() == "abs")
+                && method.arg_list().is_some_and(|args| args.args().next().is_none()));
+        let same_type_source = direct_same_type_source(&operand);
+        let mut same_type_range = node.text_range();
+        let mut parent = cast.syntax().parent();
+        while let Some(paren) = parent.and_then(ast::ParenExpr::cast) {
+            same_type_range = code_range(paren.syntax());
+            parent = paren.syntax().parent();
+        }
         let context = Evaluation::of(node);
         Some(Self {
             range: code_range(node),
+            same_type_range,
             expression: node.text_range(),
             operand: operand.syntax().text_range(),
             operand_kind,
+            target,
             context,
             has_macro_tokens: node
                 .descendants()
                 .any(|descendant| ast::MacroCall::can_cast(descendant.kind())),
+            target_primitive,
+            abs_method,
+            same_type_source,
         })
     }
 
@@ -103,6 +138,46 @@ impl Cast {
     #[must_use]
     pub fn has_macro_tokens(&self) -> bool {
         self.has_macro_tokens
+    }
+
+    #[must_use]
+    pub fn target_primitive(&self) -> Option<&'static str> {
+        self.target_primitive
+    }
+
+    #[must_use]
+    pub fn may_be_slice(&self) -> bool {
+        matches!(self.target, Target::Uncertain)
+    }
+
+    #[must_use]
+    pub fn may_be_same_primitive(&self) -> bool {
+        self.target_primitive.is_some() && !matches!(self.target, Target::DifferentParameter)
+    }
+
+    #[must_use]
+    pub fn is_abs_method(&self) -> bool {
+        self.abs_method
+    }
+
+    #[must_use]
+    pub fn binding_question(&self) -> Option<Ask> {
+        matches!(self.target, Target::NamedReturn)
+            .then(|| ask(self.operand, Want::UnadjustedExpression))
+    }
+
+    #[must_use]
+    pub fn is_same_type_source_safe(&self, facts: &Facts) -> bool {
+        self.same_type_source
+            || self.binding_question().is_some_and(|question| {
+                facts.answer(question.span, question.want)
+                    == Some(&whippy_evidence::Answer::Holds(true))
+            })
+    }
+
+    #[must_use]
+    pub fn same_type_range(&self) -> TextRange {
+        self.same_type_range
     }
 
     pub(crate) fn has_path_operand(&self) -> bool {
@@ -132,6 +207,44 @@ impl Cast {
             facts.type_of(operand.span)?,
             facts.type_of(expression.span)?,
         )
+    }
+}
+
+fn direct_same_type_source(expression: &ast::Expr) -> bool {
+    let mut source = expression.clone();
+    loop {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Unsupported written cast sources cannot prove an equivalent conversion"
+        )]
+        match source {
+            ast::Expr::ParenExpr(paren) => {
+                let Some(inner) = paren.expr() else {
+                    return false;
+                };
+                source = inner;
+            },
+            ast::Expr::Literal(_) | ast::Expr::CastExpr(_) => return true,
+            ast::Expr::PrefixExpr(prefix) => {
+                let Some(inner) = prefix.expr() else {
+                    return false;
+                };
+                if matches!(inner, ast::Expr::Literal(_) | ast::Expr::CastExpr(_)) {
+                    source = inner;
+                } else {
+                    return false;
+                }
+            },
+            ast::Expr::CallExpr(call) => {
+                let Some(ast::Expr::PathExpr(function)) = call.expr() else {
+                    return false;
+                };
+                return function
+                    .path()
+                    .is_some_and(|path| path.qualifier().is_none());
+            },
+            _ => return false,
+        }
     }
 }
 

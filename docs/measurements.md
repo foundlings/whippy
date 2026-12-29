@@ -4,8 +4,8 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 
 | Command | Matched | Missed | Extra |
 |---|---:|---:|---:|
-| `python3 scripts/compare-ui.py` | 4054 | 499 | 0 |
-| `python3 scripts/compare-ui.py --compat clippy` | 4063 | 490 | 0 |
+| `python3 scripts/compare-ui.py` | 5527 | 1615 | 0 |
+| `python3 scripts/compare-ui.py --compat clippy` | 5536 | 1606 | 0 |
 | `python3 scripts/check-decision-guards.py` (original) | 15 | 0 | 0 |
 | `python3 scripts/check-decision-guards.py` (edited) | 18 | 0 | 0 |
 | `python3 scripts/check-index-context.py` (two targets, four settings combinations) | 53 | 0 | 0 |
@@ -79,7 +79,7 @@ Build both release binaries as in the README and create scratch with `mkdir -p s
 | `python3 scripts/check-wrapping.py` | 20 | 0 | 0 |
 | `python3 scripts/check-widening.py` | 13 | 0 | 0 |
 | `python3 scripts/check-nested-arithmetic.py` | 9 | 0 | 0 |
-| `python3 scripts/compare-live.py` | 11 | 6 | 0 |
+| `python3 scripts/compare-live.py` (Clippy driver, all names) | 41 | 1 | 0 |
 | `python3 scripts/check-integer-operator-methods.py` (direct core integer calls only) | 12 | 0 | 0 |
 | `python3 scripts/check-integer-methods.py` | 16 | 0 | 0 |
 | `python3 scripts/check-macros.py` | 23 | 0 | 0 |
@@ -118,9 +118,38 @@ For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record too
 
 Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
 
-`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 3,860 warnings and 203 errors for 336 selected names. With warnings denied, all 4,063 matched Clippy occurrences were errors at the same locations. The 490 missing occurrences, suggestions and untested configurations remain open.
+`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 5,289 warnings and 247 errors for 472 selected names. With warnings denied, all 5,536 matched Clippy occurrences were errors at the same locations. The 1,606 missing occurrences, suggestions and untested configurations remain open.
+
+## Boolean predicates
+
+Run `python3 scripts/check-boolean-predicates.py`. The pinned driver and Whippy are compared on 18 original and 14 edited sites, including the lint level and primary start after leading whitespace or comments. The control checks direct assertions, receiver identity, an ordered comparison, minimum versions, quiet overloads and served reversal.
 
 ## Checking the expanded rules
+
+The first expansion below added 133 Clippy and 19 built-in checks. The two selected
+profiles retained the previous 4,054 and 4,063 matches respectively. Each gained
+1,415 sites, including five for earlier rules on newly selected inputs. The
+broader replay retained all 4,076 earlier matches. The new checks added 1,410.
+
+Of those additions, the last 28 include three map iterations and 25 retain assignments.
+`python3 scripts/check-container_idioms.py` exercises map keys and values
+consumed by macros. `python3 scripts/check-iter_loops.py` checks borrowed
+sequences and strings and rejects nested filters and lookalike methods.
+`python3 scripts/check-rust_names.py` distinguishes new bindings from
+constants and unit variants against both rustc and Clippy.
+
+The [frozen project](project-comparison.md#rechecking-the-frozen-workspace)
+then identified five gaps. Both selected profiles and the broader replay
+retained every previous match and gained 58 sites. These include 34 negated
+predicates, 16 debug format arguments, seven primitive sorts and one Unicode
+literal. The success-wrapper change kept its three existing UI matches.
+
+Run `python3 scripts/clippy_suite.py --check` to verify the selected manifest.
+Together the changes add 171 source and output pairs plus three verified
+auxiliary sources. The [workspace test](../scripts/test_ui_workspace.py)
+checks their paths, bytes and lockfile. The one ordinary file that fails to
+parse stays in the broader replay. Selecting it for the aggregate Cargo
+workspace would prevent the location comparison from finishing.
 
 The [decision map](implementation-references.md) links each rule to the relevant
 pinned Rust implementation. The individual scripts in `sh scripts/gate.sh --full` compare
@@ -135,10 +164,11 @@ check levels, edits and reversal independently of the UI baseline.
 | `python3 scripts/check-constructor-visibility.py` | Two reachable constructors before and after the public alias changes |
 
 `python3 scripts/scan_ui.py --verify` includes 943 ordinary sources, even for names
-outside the registry. The [broader replay](clippy-scan.md) found 4,076 of 10,438
+outside the registry. The [broader replay](clippy-scan.md) found 5,544 of 10,438
 indexed primary sites with matching levels and no extra Clippy sites. It missed
-6,360 sites, including 5,755 for unregistered names. Two further sites were
-unobserved because a source failed to parse. The samples overlap with the
+4,892 sites, including 3,171 for unregistered names. Two further sites were
+unobserved because the parser rejected experimental `async use` closures in
+`ui/redundant_closure_call_early.rs` ([#251](https://github.com/foundlings/whippy/issues/251)). The samples overlap with the
 selected comparison. Do not add their counts.
 
 ## Live compiler controls
@@ -156,11 +186,11 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| rustc alone, built-ins | 10 | 12 | 12 | 0 | 1 |
-| Clippy driver, built-ins | 10 | 13 | 13 | 0 | 0 |
-| Clippy driver, tool lints | 7 | 7 | 7 | 0 | 0 |
+| rustc alone, built-ins | 29 | 31 | 31 | 0 | 1 |
+| Clippy driver, built-ins | 29 | 32 | 32 | 0 | 0 |
+| Clippy driver, tool lints | 10 | 10 | 9 | 1 | 0 |
 
-The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.
+The missed tool lint is `clippy::blocks_in_conditions` at line 75. The same condition triggered `unused_braces`, which matched. The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.
 
 Run `python3 scripts/check-overlap.py` on the [integer patterns](../corpus/overlap/main.rs). The driver reported 148 findings across 325 generated combinations. The script checks exact sites, levels and multiplicity, six named endpoint or catch-all examples, and a constant edit and reversal. The pinned UI pair adds eight overlap locations. Secondary spans and non-integer patterns remain open.
 
@@ -170,7 +200,7 @@ Run `python3 scripts/check-cfg-names.py` on the [conditional control](../corpus/
 
 Run `python3 scripts/check-parameters.py` on the [parameter control](../corpus/parameters/main.rs). Both drivers and Whippy reported seven unused parameters and one unfulfilled expectation at the same positions and levels. The gate compares four served reports to clean scans, including an equal-length edit and its reversal. Removing the worker or encountering an unresolved macro must leave a gap. This covers simple function parameters, with local bindings, methods and fixes still open.
 
-Run `python3 scripts/rustc_catalog.py --check` and `python3 scripts/clippy_catalog.py --check` for the pinned [compiler catalog](rustc-catalog.md) and [Clippy catalog](clippy-catalog.md). A catalog row records an upstream check and its Whippy support status. Test counts report individual test functions. One integration script can check hundreds of occurrences. The gate runs the test suites and the separate live and UI comparisons.
+Run `python3 scripts/rustc_catalog.py --check` and `python3 scripts/clippy_catalog.py --check` for the pinned [compiler catalog](rustc-catalog.md) and [Clippy catalog](clippy-catalog.md). A catalog row records an upstream check and its Whippy support status. Test counts report individual test functions. One integration script can check hundreds of occurrences. Run `sh scripts/gate.sh --full` for the test suites and the live and UI comparisons. The default gate checks formatting and saved data.
 
 ## Broad comparison
 
@@ -210,7 +240,7 @@ The redundant field name fixture contributes eight direct matches and one templa
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The pinned auxiliary `proc_macros.rs` and locked Serde dependency let the worker resolve both disallowed derives. Run `python3 scripts/check-derives.py` to compare direct and aliased locations and verify that only the Clippy reference executes the control macro.
 
-`python3 scripts/compare-ui.py` scores 4,553 occurrences across 336 registered Clippy names. Each name has at least one matched site. Whippy found every selected occurrence for 254 names. Another 113 locations for 15 unregistered checks appear in `unscored_reference` in comparison.json. This sample covers a subset of the [driver catalog](clippy-catalog.md). Run `python3 scripts/clippy_suite.py --check` for the [release-wide file counts](clippy-suite.md), including expectations and fixes outside the selection. The [reference index](clippy-references.md) identifies additional expected locations for independent scans. The [baseline](../corpus/control/ui-matches.json) protects 4,054 occurrences at 4,049 distinct lint and location pairs. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+`python3 scripts/compare-ui.py` scores 7,142 occurrences across 472 registered Clippy names. Each name has at least one matched site. Whippy found every selected occurrence for 299 names. Another 66 locations for 9 unregistered checks appear in `unscored_reference` in comparison.json. This sample covers a subset of the [driver catalog](clippy-catalog.md). Run `python3 scripts/clippy_suite.py --check` for the [release-wide file counts](clippy-suite.md), including expectations and fixes outside the selection. The [reference index](clippy-references.md) identifies additional expected locations for independent scans. The [baseline](../corpus/control/ui-matches.json) protects 5,527 occurrences at 5,522 distinct lint and location pairs. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. The comparison also requires all five primary sites on itoa and all 17 on arrayvec without a missing, extra or changed-level finding. The [project comparison](project-comparison.md) reports missing edits separately. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 

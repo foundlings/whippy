@@ -13,6 +13,9 @@ from ui_targets import compiler_flags, test_target
 
 DEPENDENCIES = {
     "ui": [
+        'extern_fake_libc = { path = "auxiliary/extern_fake_libc" }',
+        'interior_mutable_const = { path = "auxiliary/interior_mutable_const" }',
+        'unnecessary_unwrap_unchecked_helper = { path = "auxiliary/unnecessary_unwrap_unchecked_helper" }',
         'external_consts = { path = "auxiliary/external_consts" }',
         'macro_rules = { path = "auxiliary/macro_rules" }',
         'non_exhaustive_enum = { path = "auxiliary/non_exhaustive_enum" }',

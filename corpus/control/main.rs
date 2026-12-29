@@ -65,3 +65,43 @@ pub fn loop_until(mut stop: impl FnMut() -> bool) {
     }
     let _ = 1;;
 }
+
+pub struct bad_name { pub field: i32 }
+pub const small_const: u8 = 1;
+
+pub fn BadName(input: bad_name, active: bool) -> i32 {
+    let bad_name { field: field } = input;
+    if (active) { return field; }
+    if { active } { return 0; }
+    'unneeded: loop { break; }
+    /// An ordinary statement cannot carry API documentation.
+    let extra = 2;
+    BadName;
+    field + extra
+}
+
+#[must_use]
+pub fn ticket() -> u8 { 1 }
+
+pub fn ignored(text: &String) {
+    drop(text);
+    std::mem::forget(2_i32);
+    std::mem::forget(text);
+    ticket();
+}
+
+pub fn allocated() -> usize {
+    Box::new([1_u8, 2, 3]).len()
+}
+
+pub fn unreachable_tail() {
+    return;
+    let _after = ();
+}
+
+pub fn warnings(n: u8, maybe: Option<u8>) {
+    let mut value = 1;
+    if let bound = value { let _ = bound; }
+    let _ = n >= 0;
+    for item in maybe { let _ = item; }
+}

@@ -3,8 +3,9 @@ from collections import Counter, defaultdict
 
 from project_diagnostics import MODES, cargo_evidence, scan_evidence
 
-COLUMNS = ("matched", "wrong_level", "missing", "unobserved", "unregistered", "extra",
-           "multiple_primary", "suggested_edits", "missing_edits", "unspecified_mode")
+SITE_COLUMNS = ("matched", "wrong_level", "missing", "unobserved", "unregistered", "extra",
+                "unspecified_mode")
+COLUMNS = SITE_COLUMNS + ("multiple_primary", "suggested_edits", "missing_edits")
 
 
 def require_primary_matches(result, expected):
@@ -18,8 +19,8 @@ def require_primary_matches(result, expected):
 
 
 def reconcile(reference, actual, registry, failed):
-    left = reference.sites.copy()
-    right = actual.sites.copy()
+    left = reference.copy()
+    right = actual.copy()
     rows = defaultdict(Counter)
     # Cargo compiler-message often omits profile.test. Document this separately
     # and consume each such occurrence at most once, after known modes.
@@ -36,7 +37,7 @@ def reconcile(reference, actual, registry, failed):
                     right[found] -= used
                     left[key] -= used
                     rows[site.lint]["matched" if same_level else "wrong_level"] += used
-    for (site, _, mode, _), count in reference.sites.items():
+    for (site, _, mode, _), count in reference.items():
         if mode is None:
             rows[site.lint]["unspecified_mode"] += count
         if site.lint not in registry and site.lint != "E0063":
@@ -45,12 +46,36 @@ def reconcile(reference, actual, registry, failed):
         rows[site.lint]["unobserved" if failed else "missing"] += count
     for (site, _, _, _), count in right.items():
         rows[site.lint]["extra"] += count
+    return rows
+
+
+def summarize(rows, columns, reference_size, observed_size):
+    lints = {lint: {key: row[key] for key in columns} for lint, row in sorted(rows.items())}
+    counts = {key: sum(row[key] for row in lints.values()) for key in columns}
+    common = counts["matched"] + counts["wrong_level"]
+    if (reference_size != common + counts["missing"] + counts["unobserved"]
+            or observed_size != common + counts["extra"]):
+        raise ValueError("inconsistent comparison totals")
+    return dict(counts=counts, lints=lints)
+
+
+def occurrences(reference, actual, registry, failed):
+    rows = reconcile(reference.sites, actual.sites, registry, failed)
     for lint, count in reference.multi.items():
         rows[lint]["multiple_primary"] += count
     for lint, count in reference.edits.items():
         rows[lint]["suggested_edits"] += count
         rows[lint]["missing_edits"] += count
-    return {name: {key: counts[key] for key in COLUMNS} for name, counts in sorted(rows.items())}
+    return summarize(rows, COLUMNS, reference.sites.total(), actual.sites.total())
+
+
+def distinct(reference, actual, registry, failed):
+    """Keep the recorded mode in each key. Missing modes remain unresolved."""
+    left = Counter(reference.sites.keys())
+    right = Counter(actual.sites.keys())
+    rows = reconcile(left, right, registry, failed)
+    return dict(reference=len(left), observed=len(right),
+                **summarize(rows, SITE_COLUMNS, len(left), len(right)))
 
 
 def compare_project(lines, report, root):
@@ -59,14 +84,10 @@ def compare_project(lines, report, root):
         registry, gaps, actual = scan_evidence(report, root)
     except (KeyError, AttributeError, TypeError, ValueError) as error:
         raise ValueError("invalid Whippy diagnostic data") from error
-    rows = reconcile(reference, actual, registry, report["outcome"] == "failed")
-    counts = {key: sum(row[key] for row in rows.values()) for key in COLUMNS}
-    common = counts["matched"] + counts["wrong_level"]
-    if (reference.sites.total() != common + counts["missing"] + counts["unobserved"]
-            or actual.sites.total() != common + counts["extra"]):
-        raise ValueError("inconsistent comparison totals")
+    failed = report["outcome"] == "failed"
     return dict(cargo_success=success, whippy_outcome=report["outcome"],
-                counts=counts, gaps=dict(sorted(gaps.items())),
+                distinct=distinct(reference, actual, registry, failed), gaps=dict(sorted(gaps.items())),
                 coverage=dict(sorted(Counter(registry.values()).items())),
                 unlocated=dict(sorted(reference.unlocated.items())),
-                whippy_issues=dict(sorted(actual.issues.items())), lints=rows)
+                whippy_issues=dict(sorted(actual.issues.items())),
+                **occurrences(reference, actual, registry, failed))

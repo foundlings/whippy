@@ -5,18 +5,30 @@ use whippy_evidence::{Ask, Facts};
 use whippy_levels::Lint;
 use whippy_resolved_rules::{
     assert_is_empty, comparison_to_empty, get_first, get_last_with_len, len_zero,
-    unnecessary_first_then_check, unnecessary_get_then_check, unnecessary_min_or_max,
+    stable_sort_primitive, unnecessary_first_then_check, unnecessary_get_then_check,
+    unnecessary_min_or_max,
 };
 
 pub enum Site {
     Assertion(assert_is_empty::Site),
     EmptyComparison(comparison_to_empty::Site),
     First(get_first::Site),
+    Sort(stable_sort_primitive::Site),
     Last(get_last_with_len::Site),
     Length(len_zero::Site),
     FirstThenCheck(unnecessary_first_then_check::Site),
     GetThenCheck(unnecessary_get_then_check::Site),
     MinMax(unnecessary_min_or_max::Site),
+    SortBy(whippy_resolved_rules::unnecessary_sort_by::Site),
+    MapEntry(whippy_resolved_rules::map_entry::Site),
+    FieldDefault(whippy_resolved_rules::field_reassign_with_default::Site),
+    Retain(whippy_resolved_rules::manual_retain::Site),
+    ForMap(whippy_resolved_rules::for_kv_map::Site),
+    ClonedCollect(whippy_resolved_rules::iter_cloned_collect::Site),
+    ManualClear(whippy_resolved_rules::manual_clear::Site),
+    SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
+    RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
+    SingleRange(whippy_resolved_rules::single_range_in_vec_init::Site),
 }
 
 impl Site {
@@ -29,6 +41,18 @@ impl Site {
                 return;
             };
             match name.text() {
+                "sort" => sites.extend(stable_sort_primitive::Site::lower(&call).map(Self::Sort)),
+                "sort_by" => sites.extend(
+                    whippy_resolved_rules::unnecessary_sort_by::Site::lower(&call)
+                        .map(Self::SortBy),
+                ),
+                "truncate" => sites.extend(
+                    whippy_resolved_rules::manual_clear::Site::lower(&call).map(Self::ManualClear),
+                ),
+                "collect" => sites.extend(
+                    whippy_resolved_rules::iter_cloned_collect::Site::lower(&call)
+                        .map(Self::ClonedCollect),
+                ),
                 "get" => {
                     sites.extend(get_first::Site::lower(&call, node).map(Self::First));
                     sites.extend(get_last_with_len::Site::lower(&call, node).map(Self::Last));
@@ -49,13 +73,57 @@ impl Site {
                 },
                 _ => {},
             }
+        } else if ast::IfExpr::can_cast(node.kind()) {
+            let branch = ast::IfExpr::cast(node.clone());
+            if let Some(branch) = branch {
+                sites.extend(
+                    whippy_resolved_rules::map_entry::Site::lower(&branch).map(Self::MapEntry),
+                );
+            }
+        } else if ast::ForExpr::can_cast(node.kind()) {
+            if let Some(loop_) = ast::ForExpr::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::for_kv_map::Site::lower(&loop_).map(Self::ForMap),
+                );
+                sites.extend(
+                    whippy_resolved_rules::manual_slice_fill::Site::lower(&loop_)
+                        .map(Self::SliceFill),
+                );
+            }
+        } else if ast::StmtList::can_cast(node.kind()) {
+            if let Some(list) = ast::StmtList::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::field_reassign_with_default::Site::lower(&list)
+                        .map(Self::FieldDefault),
+                );
+            }
+        } else if ast::RefExpr::can_cast(node.kind()) {
+            sites.extend(
+                whippy_resolved_rules::redundant_slicing::Site::lower(node)
+                    .map(Self::RedundantSlice),
+            );
+        } else if ast::ArrayExpr::can_cast(node.kind()) {
+            sites.extend(
+                whippy_resolved_rules::single_range_in_vec_init::Site::lower(node)
+                    .map(Self::SingleRange),
+            );
+        } else if ast::MacroCall::can_cast(node.kind()) {
+            sites.extend(assert_is_empty::Site::lower(node).map(Self::Assertion));
+            sites.extend(
+                whippy_resolved_rules::single_range_in_vec_init::Site::lower(node)
+                    .map(Self::SingleRange),
+            );
         } else if ast::BinExpr::can_cast(node.kind()) {
+            if let Some(assignment) = ast::BinExpr::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::manual_retain::Site::lower(&assignment)
+                        .map(Self::Retain),
+                );
+            }
             sites.extend(len_zero::Site::lower(node).map(Self::Length));
             sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison));
         } else if ast::LetExpr::can_cast(node.kind()) {
             sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison));
-        } else if ast::MacroCall::can_cast(node.kind()) {
-            sites.extend(assert_is_empty::Site::lower(node).map(Self::Assertion));
         }
     }
 
@@ -64,11 +132,36 @@ impl Site {
             Self::Assertion(site) => (site.range, &assert_is_empty::LINT),
             Self::EmptyComparison(site) => (site.range, &comparison_to_empty::LINT),
             Self::First(site) => (site.range, &get_first::LINT),
+            Self::Sort(site) => (site.range, &stable_sort_primitive::LINT),
             Self::Last(site) => (site.range, &get_last_with_len::LINT),
             Self::Length(site) => (site.range, &len_zero::LINT),
             Self::FirstThenCheck(site) => (site.range, &unnecessary_first_then_check::LINT),
             Self::GetThenCheck(site) => (site.range, &unnecessary_get_then_check::LINT),
             Self::MinMax(site) => (site.range, &unnecessary_min_or_max::LINT),
+            Self::SortBy(site) => (
+                site.range,
+                &whippy_resolved_rules::unnecessary_sort_by::LINT,
+            ),
+            Self::MapEntry(site) => (site.range, &whippy_resolved_rules::map_entry::LINT),
+            Self::FieldDefault(site) => (
+                site.range,
+                &whippy_resolved_rules::field_reassign_with_default::LINT,
+            ),
+            Self::Retain(site) => (site.range, &whippy_resolved_rules::manual_retain::LINT),
+            Self::ForMap(site) => (site.range, &whippy_resolved_rules::for_kv_map::LINT),
+            Self::ClonedCollect(site) => (
+                site.range,
+                &whippy_resolved_rules::iter_cloned_collect::LINT,
+            ),
+            Self::ManualClear(site) => (site.range, &whippy_resolved_rules::manual_clear::LINT),
+            Self::SliceFill(site) => (site.range, &whippy_resolved_rules::manual_slice_fill::LINT),
+            Self::RedundantSlice(site) => {
+                (site.range, &whippy_resolved_rules::redundant_slicing::LINT)
+            },
+            Self::SingleRange(site) => (
+                site.range,
+                &whippy_resolved_rules::single_range_in_vec_init::LINT,
+            ),
         }
     }
 
@@ -77,11 +170,22 @@ impl Site {
             Self::Assertion(site) => asks.push(site.ask()),
             Self::EmptyComparison(site) => asks.extend(site.asks()),
             Self::First(site) => asks.push(site.ask()),
+            Self::Sort(site) => asks.push(site.ask()),
             Self::Last(site) => asks.extend(site.asks()),
             Self::Length(site) => asks.push(site.ask()),
             Self::FirstThenCheck(site) => asks.extend(site.asks()),
             Self::GetThenCheck(site) => asks.extend(site.asks()),
             Self::MinMax(site) => asks.extend(site.asks()),
+            Self::SortBy(site) => asks.push(site.ask()),
+            Self::MapEntry(site) => asks.push(site.ask()),
+            Self::FieldDefault(site) => asks.push(site.ask()),
+            Self::Retain(site) => asks.push(site.ask()),
+            Self::ForMap(site) => asks.push(site.ask()),
+            Self::ClonedCollect(site) => site.asks(asks),
+            Self::ManualClear(site) => asks.push(site.ask()),
+            Self::SliceFill(_) => {},
+            Self::RedundantSlice(site) => site.asks(asks),
+            Self::SingleRange(site) => site.ask(asks),
         }
     }
 
@@ -90,11 +194,22 @@ impl Site {
             Self::Assertion(site) => site.check(facts),
             Self::EmptyComparison(site) => site.check(facts),
             Self::First(site) => site.check(facts),
+            Self::Sort(site) => site.check(facts),
             Self::Last(site) => site.check(facts),
             Self::Length(site) => site.check(facts),
             Self::FirstThenCheck(site) => site.check(facts),
             Self::GetThenCheck(site) => site.check(facts),
             Self::MinMax(site) => site.check(facts),
+            Self::SortBy(site) => site.check(facts),
+            Self::MapEntry(site) => site.check(facts),
+            Self::FieldDefault(site) => site.check(facts),
+            Self::Retain(site) => site.check(facts),
+            Self::ForMap(site) => site.check(facts),
+            Self::ClonedCollect(site) => site.check(facts),
+            Self::ManualClear(site) => site.check(facts),
+            Self::SliceFill(site) => Some(site.candidate()),
+            Self::RedundantSlice(site) => site.check(facts),
+            Self::SingleRange(site) => site.check(facts),
         }
     }
 }

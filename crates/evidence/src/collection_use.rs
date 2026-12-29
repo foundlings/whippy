@@ -9,5 +9,6 @@ pub enum CollectionUse {
     EmptyStringComparison,
     SliceOrDequeGet,
     SliceFirst,
+    PrimitiveSliceSort,
     MapOrSetGet,
 }

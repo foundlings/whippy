@@ -45,6 +45,65 @@ def replay(messages, scan, *, finished=True):
 
 
 class ProjectComparison(unittest.TestCase):
+    def test_distinct_sites_leave_the_strict_multiset_and_edits_intact(self):
+        message = diagnostic(children=[dict(spans=[span(replacement="x")])])
+        result = replay([message, message], report(finding()))
+        view = result["distinct"]
+        self.assertEqual((view["reference"], view["observed"]), (1, 1))
+        self.assertEqual(view["counts"]["matched"], 1)
+        self.assertEqual(view["counts"]["missing"], 0)
+        self.assertEqual(view["lints"][LINT]["matched"], 1)
+        self.assertNotIn("suggested_edits", view["counts"])
+        self.assertEqual(result["counts"]["missing_edits"], 2)
+        self.assertEqual(result["counts"]["missing"], 1)
+        with self.assertRaises(ValueError):
+            require_primary_matches(result, 1)
+        extra = replay([message], report(finding(), finding()))
+        self.assertEqual(extra["distinct"], view)
+        self.assertEqual(extra["counts"]["extra"], 1)
+
+    def test_distinct_key_retains_target_mode_level_and_primary_start(self):
+        sources = [diagnostic(), diagnostic(level="error"), diagnostic(test=True),
+                   diagnostic(target="bin"), diagnostic(CODE), diagnostic(spans=[span(column=12)])]
+        found = [finding(), finding(mode="test"), finding(level="error"), finding(CODE),
+                 finding(target="bin"), finding(column=11)]
+        view = replay(sources * 2, report(*found, *found))["distinct"]
+        self.assertEqual((view["reference"], view["observed"]), (6, 6))
+        self.assertEqual(view["counts"]["matched"], 5)
+        self.assertEqual(view["counts"]["wrong_level"], 0)
+        self.assertEqual(view["counts"]["missing"], 1)
+        self.assertEqual(view["counts"]["extra"], 1)
+        for mismatch in (finding(mode="test"), finding(target="bin")):
+            gap = replay([diagnostic()] * 2, report(mismatch))["distinct"]["counts"]
+            self.assertEqual((gap["matched"], gap["missing"], gap["extra"]), (0, 1, 1))
+        levels = replay([diagnostic()] * 2, report(finding(level="error")))["distinct"]
+        self.assertEqual(levels["counts"]["wrong_level"], 1)
+
+    def test_distinct_missing_mode_claims_one_remaining_match(self):
+        unknown = diagnostic()
+        unknown.pop("profile")
+        scan = report(finding(mode="test"), finding())
+        result = replay([unknown] * 2, scan)
+        self.assertEqual(result["counts"]["matched"], 2)
+        counts = result["distinct"]["counts"]
+        self.assertEqual((counts["matched"], counts["extra"], counts["unspecified_mode"]), (1, 1, 1))
+        both = replay([unknown, diagnostic(), unknown], scan)["distinct"]
+        self.assertEqual(both["counts"]["matched"], 2)
+        self.assertEqual(both["counts"]["extra"], 0)
+
+    def test_distinct_unavailable_evidence_stays_unobserved(self):
+        scan = dict(report(dict(code="read")), outcome="failed")
+        result = replay([diagnostic(), diagnostic(), diagnostic(MISSING), diagnostic(spans=[])],
+                        scan, finished=False)
+        view = result["distinct"]
+        self.assertEqual((view["reference"], view["observed"]), (2, 0))
+        self.assertEqual(view["counts"]["unobserved"], 2)
+        self.assertEqual(view["counts"]["missing"], 0)
+        self.assertEqual(view["lints"][MISSING]["unregistered"], 1)
+        self.assertEqual(result["counts"]["unobserved"], 3)
+        self.assertEqual(result["unlocated"], {LINT: 1})
+        self.assertEqual(result["whippy_issues"], {"read": 1})
+
     def test_holdout_requires_the_complete_primary_multiset_independent_of_edits(self):
         source = diagnostic(children=[dict(spans=[span(replacement="new text")])])
         exact = replay([source], report(finding()))
@@ -185,6 +244,12 @@ class ProjectComparison(unittest.TestCase):
             saved.write_text(json.dumps(complete))
             clean = subprocess.run(command, capture_output=True, text=True, timeout=20)
             self.assertEqual(clean.returncode, 0, clean.stderr)
+            saved.write_text(json.dumps(dict(complete, outcome="findings", diagnostics=[finding()])))
+            reference.write_text("".join(json.dumps(record) + "\n" for record in
+                                         (diagnostic(), diagnostic(), dict(reason="build-finished", success=True))))
+            repeated = subprocess.run(command, capture_output=True, text=True, timeout=20)
+            self.assertEqual(repeated.returncode, 1)
+            self.assertEqual(json.loads(repeated.stdout)["distinct"]["counts"]["missing"], 0)
             saved.write_text("private company text")
             invalid = subprocess.run(command, capture_output=True, text=True, timeout=20)
             self.assertEqual(invalid.returncode, 2)

@@ -19,6 +19,20 @@ pub mod seek_from_current;
 pub mod seek_to_start_instead_of_rewind;
 pub mod unbuffered_bytes;
 pub mod crosspointer_transmute;
+pub mod unsound_collection_transmute;
+pub mod eager_transmute;
+pub mod wrong_transmute;
+pub mod useless_transmute;
+pub mod missing_transmute_annotations;
+pub mod transmute_int_to_non_zero;
+pub mod transmute_int_to_bool;
+pub mod cast_slice_different_sizes;
+pub mod transmuting_null;
+pub mod transmute_null_to_fn;
+pub mod transmute_ptr_to_ref;
+pub mod transmute_bytes_to_str;
+pub mod transmutes_expressible_as_ptr_casts;
+pub mod swap_ptr_to_ref;
 pub mod size_of_in_element_count;
 pub mod size_of_ref;
 pub mod cast_slice_from_raw_parts;
@@ -28,11 +42,17 @@ pub mod ptr_eq;
 pub mod pointer_site;
 pub mod cmp_null;
 pub mod cast_enum_truncation;
+pub mod cast_abs_to_unsigned;
+pub mod unnecessary_cast;
+pub mod mismatched_bit_width_type;
+pub mod unnecessary_fallible_conversions;
+pub mod needless_nonzero_get;
 pub mod approx_constant;
 pub mod excessive_precision;
 pub mod float_equality_without_abs;
 pub mod float_literal;
 pub mod lossy_float_literal;
+pub mod cast_input;
 pub mod cast_lossless;
 pub mod cast_possible_truncation;
 pub mod cast_possible_wrap;
@@ -54,6 +74,15 @@ pub mod unnecessary_find_map;
 pub mod filter_map_bool_then;
 pub mod map_all_any_identity;
 pub mod map_clone;
+pub mod infinite_iter;
+pub mod iter_kv_map;
+pub mod unnecessary_fold;
+pub mod iter_count;
+pub mod iter_overeager_cloned;
+pub mod manual_find_map;
+pub mod iter_out_of_bounds;
+pub mod search_is_some;
+pub mod map_identity;
 pub mod unused_enumerate_index;
 pub mod iterator_map_site;
 pub mod bind_instead_of_map;
@@ -62,6 +91,15 @@ pub mod option_filter_map;
 pub mod option_map_or_none;
 pub mod option_transform;
 pub mod option_zip_none;
+pub mod expect_fun_call;
+pub mod manual_option_zip;
+pub mod manual_option_as_slice;
+pub mod obfuscated_if_else;
+pub mod option_as_ref_deref;
+pub mod unnecessary_lazy_evaluations;
+pub mod unnecessary_map_or;
+pub mod unnecessary_option_map_or_else;
+pub mod unnecessary_result_map_or_else;
 pub mod or_then_unwrap;
 pub mod result_map_or_into_option;
 pub mod some_filter;
@@ -85,13 +123,41 @@ pub mod borrowed_box;
 pub mod box_collection;
 pub mod linkedlist;
 pub mod vec_box;
+pub mod redundant_allocation;
+pub mod borrow_interior_mutable_const;
+pub mod declare_interior_mutable_const;
+pub mod implied_bounds_in_impls;
+pub mod result_large_err;
+pub mod mutable_key_type;
+pub mod result_unit_err;
+pub mod extra_unused_type_parameters;
 pub mod large_const_arrays;
 pub mod box_default;
 pub mod vector;
+mod container_type;
+pub mod unnecessary_sort_by;
+pub mod map_entry;
+pub mod field_reassign_with_default;
+pub mod for_kv_map;
+pub mod iter_cloned_collect;
+pub mod manual_clear;
+pub mod manual_slice_fill;
+pub mod redundant_slicing;
+pub mod single_range_in_vec_init;
 pub mod vec_init_then_push;
 pub mod reserve_after_initialization;
 pub mod vec_resize_to_zero;
 pub mod slow_vector_initialization;
+pub mod memory_init;
+mod written_msrv;
+pub mod uninit_vec;
+pub mod mem_replace_with_uninit;
+pub mod uninit_assumed_init;
+pub mod mem_replace_with_default;
+pub mod mem_replace_option_with_none;
+pub mod mem_replace_option_with_some;
+pub mod replace_box;
+pub mod manual_take;
 pub mod repeat_vec_with_capacity;
 pub mod rc_clone_in_vec_init;
 pub mod useless_vec;
@@ -99,6 +165,11 @@ pub mod extend_with_drain;
 pub mod drain_collect;
 pub mod written_types;
 pub mod dropping_copy_types;
+pub mod dropping_references;
+pub mod forgetting_copy_types;
+pub mod forgetting_references;
+pub mod unused_allocation;
+pub mod unused_must_use;
 pub mod eq_op;
 pub mod extraction;
 pub mod unnecessary_literal_unwrap;
@@ -119,6 +190,7 @@ pub mod assert_is_empty;
 mod collection_expression;
 pub mod comparison_to_empty;
 pub mod get_first;
+pub mod stable_sort_primitive;
 pub mod get_last_with_len;
 pub mod len_zero;
 pub mod unnecessary_first_then_check;
@@ -133,6 +205,15 @@ pub mod implicit_saturating_add;
 pub mod implicit_saturating_sub;
 pub mod redundant_comparisons;
 pub mod impossible_comparisons;
+pub mod manual_range_contains;
+pub mod manual_is_multiple_of;
+pub mod manual_rem_euclid;
+pub mod manual_div_ceil;
+pub mod manual_saturating_arithmetic;
+pub mod manual_abs_diff;
+pub mod inverted_saturating_sub;
+pub mod manual_clamp;
+pub mod min_max;
 pub mod operator_site;
 mod arithmetic_identity;
 mod operator_value;
@@ -163,6 +244,16 @@ pub mod string_extend_chars;
 pub mod string_from_utf8_as_bytes;
 pub mod sliced_string_as_bytes;
 pub mod trim_split_whitespace;
+pub mod suspicious_splitn;
+pub mod needless_splitn;
+pub mod manual_split_once;
+pub mod manual_ignore_case_cmp;
+pub mod manual_is_ascii_check;
+pub mod match_str_case_mismatch;
+pub mod collapsible_str_replace;
+mod chars_cmp;
+pub mod chars_last_cmp;
+pub mod chars_next_cmp;
 pub mod repeat_once;
 pub mod manual_str_repeat;
 pub mod string_sites;
@@ -174,6 +265,26 @@ pub mod derived_hash_with_manual_eq;
 pub mod to_string_trait_impl;
 pub mod from_over_into;
 pub mod infallible_try_from;
+mod inherent_to_string_common;
+pub mod inherent_to_string;
+pub mod inherent_to_string_shadow_display;
+pub mod manual_pop_if;
+pub mod manual_retain;
+pub mod manual_memcpy;
+pub mod needless_range_loop;
+pub mod into_iter_on_ref;
+pub mod explicit_counter_loop;
+pub mod manual_filter_map;
+pub mod manual_find;
+pub mod manual_contains;
+pub mod unit_cmp;
+pub mod unit_hash;
+pub mod unit_return_expecting_ord;
+pub mod unit_arg;
+pub mod let_unit_value;
+pub mod option_map_unit_fn;
+pub mod result_map_unit_fn;
+pub mod map_collect_result_unit;
 
 /// How a name is referred to, which decides where Clippy points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -539,6 +650,7 @@ impl Enumeration {
 #[derive(Clone, Copy)]
 pub struct Calling {
     pub range: TextRange,
+    pub drop_exempt_match_arm: bool,
 }
 
 impl Calling {
@@ -551,10 +663,30 @@ impl Calling {
         };
         let name = callee.path()?.segment()?.name_ref()?.text().to_string();
         (call.arg_list()?.args().count() == 1).then(|| {
+            let side_effecting_argument = call.arg_list().is_some_and(|arguments| {
+                arguments.args().any(|argument| {
+                    argument.syntax().descendants().any(|descendant| {
+                        ast::CallExpr::can_cast(descendant.kind())
+                            || ast::MethodCallExpr::can_cast(descendant.kind())
+                            || ast::MacroExpr::can_cast(descendant.kind())
+                            || ast::BinExpr::can_cast(descendant.kind())
+                            || ast::IndexExpr::can_cast(descendant.kind())
+                            || ast::AwaitExpr::can_cast(descendant.kind())
+                            || ast::TryExpr::can_cast(descendant.kind())
+                            || ast::BlockExpr::can_cast(descendant.kind())
+                            || ast::IfExpr::can_cast(descendant.kind())
+                            || ast::MatchExpr::can_cast(descendant.kind())
+                    })
+                })
+            });
             (
                 name,
                 Self {
                     range: node.text_range(),
+                    drop_exempt_match_arm: side_effecting_argument
+                        && node
+                            .parent()
+                            .is_some_and(|parent| ast::MatchArm::can_cast(parent.kind())),
                 },
             )
         })

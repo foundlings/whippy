@@ -16,6 +16,9 @@ pub fn question(site: Calling) -> Ask {
 
 #[must_use]
 pub fn check(site: Calling, facts: &Facts) -> Option<Candidate> {
+    if site.drop_exempt_match_arm {
+        return None;
+    }
     let asked = question(site);
     facts.holds(asked.span, asked.want).then_some(Candidate {
         lint: &LINT,

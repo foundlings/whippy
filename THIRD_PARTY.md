@@ -43,3 +43,7 @@ Whippy links [rust-analyzer](https://github.com/rust-lang/rust-analyzer) librari
 # Independent replay inputs
 
 The [itoa source file](corpus/holdout/NOTICE.txt) and [arrayvec source tree](corpus/holdout/arrayvec/NOTICE.txt) are copied from their published crate archives under MIT OR Apache-2.0. The linked notices record versions, paths, hashes and adjacent license texts. Run `python3 scripts/check-replay.py` to verify the inputs and compare integer division diagnostics.
+
+## Unicode normalization
+
+The literal checker uses `unicode-normalization` 0.1.26 (MIT OR Apache-2.0). Its Unicode data carries the [Unicode License v3](LICENSE-UNICODE).

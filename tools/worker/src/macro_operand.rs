@@ -71,12 +71,20 @@ pub(crate) fn written_operand<T>(
     find(sema, &enclosing(source, range)?, range, 5, &read)
 }
 
-fn has_type(sema: &Sema<'_>, ty: &Type<'_>, kind: FormatCapture) -> bool {
+fn has_type(
+    sema: &Sema<'_>,
+    ty: &Type<'_>,
+    kind: FormatCapture,
+    display: Option<&crate::debug_display::Display>,
+) -> bool {
     let ty = ty.strip_references();
     let path = match kind {
         FormatCapture::Str => return ty.is_str(),
         FormatCapture::String => "string::String",
         FormatCapture::Arguments => "fmt::Arguments",
+        FormatCapture::DebugDisplay => {
+            return display.is_some_and(|scope| scope.available(sema, &ty));
+        },
     };
     let Some(adt) = ty.as_adt() else {
         return false;
@@ -109,6 +117,13 @@ pub(crate) fn of(
     } else {
         false
     };
+    let display = if operand == MacroOperand::Type(FormatCapture::DebugDisplay) {
+        let range = TextRange::new(span.start.into(), span.end.into());
+        let call = enclosing(source, range).ok_or(Reason::NoNode)?;
+        Some(crate::debug_display::Display::at(sema, &call)?)
+    } else {
+        None
+    };
     let answer = written_operand(sema, source, span, |expr| match operand {
         MacroOperand::StandardFormat | MacroOperand::StandardConcat => {
             let ast::Expr::MacroExpr(expression) = expr else {
@@ -124,7 +139,7 @@ pub(crate) fn of(
         },
         MacroOperand::Type(kind) => {
             let ty = sema.type_of_expr(&expr)?.original;
-            (!ty.is_unknown()).then(|| has_type(sema, &ty, kind))
+            (!ty.is_unknown()).then(|| has_type(sema, &ty, kind, display.as_ref()))
         },
         MacroOperand::BooleanComparison => comparison(sema, &expr),
         MacroOperand::ConstantAssertion => {
@@ -171,13 +186,18 @@ pub(crate) fn capture(
 ) -> Result<Answer, Reason> {
     let range = TextRange::new(span.start.into(), span.end.into());
     let call = enclosing(source, range).ok_or(Reason::NoNode)?;
-    builtin_macro(sema, &call).ok_or(Reason::Unresolved)?;
     let token = source
         .syntax()
         .covering_element(range)
         .into_token()
         .and_then(ast::String::cast)
         .ok_or(Reason::NoNode)?;
+    if builtin_macro(sema, &call).is_none()
+        && !(kind == FormatCapture::DebugDisplay
+            && crate::debug_display::forwarded_literal(sema, &call, &token))
+    {
+        return Err(Reason::Unresolved);
+    }
     let offset = range
         .checked_sub(token.syntax().text_range().start())
         .ok_or(Reason::NoNode)?;
@@ -202,5 +222,10 @@ pub(crate) fn capture(
     } else {
         return Ok(Answer::Holds(false));
     };
-    Ok(Answer::Holds(has_type(sema, &ty, kind)))
+    let display = if kind == FormatCapture::DebugDisplay {
+        Some(crate::debug_display::Display::at(sema, &call)?)
+    } else {
+        None
+    };
+    Ok(Answer::Holds(has_type(sema, &ty, kind, display.as_ref())))
 }

@@ -2,13 +2,39 @@
 
 [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249) separates [edit and integration checks](CONTRIBUTING.md#choose-the-check-you-need). Run `sh scripts/gate.sh` for edits. The lead runs focused checks or `--full` against shared builds. The quick path verifies only formatting and saved data.
 
-[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. Qew 0470uhies checks issue links and progress. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
+[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) verified the first 78 child links and their reviewed terms. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
 
-Qew epic C prioritizes default-on breadth. Issues 0470trp17 through 0470trr37
-cover the next 133 Clippy and 19 built-in checks. Keep independent upstream
-decision links and original positive and negative driver controls for every
-name. Verify all prior [selected sites](docs/measurements.md) before expanding
-the baseline.
+The 20 deliveries for issues #220 through #239 add 133 Clippy and 19
+built-in checks. The project comparison adds three more Clippy checks.
+Keep all 501 registered checks partial. Run
+`python3 scripts/compare-ui.py` with and without `--compat clippy` to check
+the 5,527 native and 5,536 compatible matches. The [ordinary scan](docs/clippy-scan.md)
+matched 5,544 of 10,438 indexed sites with no extras or level differences.
+[Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251) covers
+the two unobserved expectations in one experimental syntax input.
+
+The [query controls](https://github.com/foundlings/whippy/issues/293) and
+[unit argument controls](https://github.com/foundlings/whippy/issues/294)
+limit unnecessary worker requests. Run `python3 scripts/check-key-demand.py`
+and `python3 scripts/check-unit-demand.py` before adjusting those filters.
+[Qew 0471cb79d](https://github.com/foundlings/whippy/issues/300) checks direct
+unit constructors with `python3 scripts/check-constructor-demand.py`.
+[Qew 0471cb7ca](https://github.com/foundlings/whippy/issues/301) and
+[0471ciy29](https://github.com/foundlings/whippy/issues/302) use
+`python3 scripts/check-cast-demand.py` to check worker questions and
+same-type casts against the driver. Keep `check-module-files.py` and
+`check-policy.py` unchanged when testing these filters.
+
+Issues #295 through #298 cover retain chains, map iteration and bare
+pattern names. The [measurements](docs/measurements.md#checking-the-expanded-rules)
+include the added UI locations. Issues #273 through #292 are a separate
+batch in review. Keep them out of the verified totals until checked.
+
+[Qew 04715cpfj](https://github.com/foundlings/whippy/issues/250) checks
+all 29 built-in names in `python3 scripts/compare-live.py`. Keep the
+one Clippy-only expectation and the `blocks_in_conditions` miss visible.
+Run `PYTHONPATH=scripts python3 -m unittest test_rule_counts test_live test_ui_workspace`
+for multiplicity controls, helper dependencies and the selected lockfile.
 
 Qew 0470qi1b7 integrates 159 Clippy checks. Qew 0470sdt2r and 0470se0h4
 address the extra UI findings and the separate Cow diagnostic.
@@ -17,7 +43,11 @@ Run `python3 scripts/compare-ui.py` in both profiles and
 
 Qew 0470sjg4h and 0470t1ygj check trait coercions and exported constructors.
 Use `python3 scripts/check-replay.py` and the [project comparison](docs/project-comparison.md)
-before changing CI. The frozen workspace still misses 99 of 205 primary sites.
+before changing CI. Run `python3 scripts/compare-project.py` as described there.
+Qew 0470vi73v separates strict occurrence counts from distinct keys.
+Issues #243 and #245 through #248 close the previous 15 distinct misses.
+Cold and warm scans match all 121 distinct keys. Keep the strict comparison
+open for 84 repeated occurrences, 138 edits and missing mode information.
 Qew 0470t55a3 protects exact worker demand in observation mode with
 `python3 scripts/check-query-reuse.py` and `python3 scripts/check-database.py`.
 
@@ -108,7 +138,7 @@ Add semantic requests in `source_questions.rs` and consume their typed answers i
 
 Run `python3 scripts/check-mode-cache.py` for separate normal and test answers with one fingerprint per request. See [paired measurements](docs/measurements.md#one-fingerprint-per-request). Transport order can change. The worker reuses matching questions in the same mode and rechecks affected source roots. Global macro inputs still invalidate both modes. Run `python3 scripts/check-map-fallback.py` and `python3 scripts/check-string-slice.py` for direct chains and UTF-8 ranges. Both rules remain partial and have no fixes.
 
-The [Clippy catalog](docs/clippy-catalog.md) tracks the full pinned driver independently of the scored UI subset. Run `python3 scripts/clippy_catalog.py --check`. The driver lists 832 lints, including 789 absent from the current registry. Regenerate both tables after coverage changes as described in docs/measurements.md. The [nagz inventory](docs/nagz-inventory.md) records 184 recognized lint names, including one absent from its main README table. See docs/measurements.md for the pinned binary replay. Only the original unwrap example has positive severity and location evidence in that inventory. Keep the remaining behavior open in qew 046y82vyf.
+The [Clippy catalog](docs/clippy-catalog.md) tracks the full pinned driver independently of the scored UI subset. Run `python3 scripts/clippy_catalog.py --check`. The driver lists 832 lints, including 360 absent from the current registry. Regenerate both tables after coverage changes as described in docs/measurements.md. The [nagz inventory](docs/nagz-inventory.md) records 184 recognized lint names, including one absent from its main README table. See docs/measurements.md for the pinned binary replay. Only the original unwrap example has positive severity and location evidence in that inventory. Keep the remaining behavior open in qew 046y82vyf.
 
 Run `python3 scripts/check-qualified-clone.py`, `python3 scripts/check-sign-arithmetic.py` and `python3 scripts/check-forwarding.py` for live primary locations, multiplicities and severity. The pinned UI gains are 29 clone calls, 28 signed casts and five forwarding closures. Keep generated calls, bitwise expressions at runtime and lifetime-sensitive forwarding outside these claims. Even exponents follow the reference lint's heuristic and do not prove the absence of integer overflow.
 

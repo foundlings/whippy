@@ -12,6 +12,11 @@ pub enum Standard {
     Vec,
     LinkedList,
     Collection,
+    PointerWrapper,
+    Result,
+    KeyCollection,
+    InteriorMutable,
+    MaybeUninit,
 }
 
 impl Standard {
@@ -32,10 +37,35 @@ impl Standard {
                 "HashMap",
                 "HashSet",
             ],
+            Self::PointerWrapper => &["Box", "Rc", "Arc"],
+            Self::Result => &["Result"],
+            Self::KeyCollection => &["HashMap", "BTreeMap", "HashSet", "BTreeSet"],
+            Self::InteriorMutable => &[
+                "Cell",
+                "RefCell",
+                "UnsafeCell",
+                "AtomicBool",
+                "AtomicU8",
+                "AtomicU16",
+                "AtomicU32",
+                "AtomicU64",
+                "AtomicUsize",
+                "AtomicI8",
+                "AtomicI16",
+                "AtomicI32",
+                "AtomicI64",
+                "AtomicIsize",
+            ],
+            Self::MaybeUninit => &["MaybeUninit"],
         }
     }
 
     fn matches(self, path: &str) -> bool {
+        let path = path
+            .strip_prefix("std::")
+            .or_else(|| path.strip_prefix("core::"))
+            .or_else(|| path.strip_prefix("alloc::"))
+            .unwrap_or(path);
         match self {
             Self::Option => path == "option::Option",
             Self::Box => path == "boxed::Box",
@@ -48,6 +78,25 @@ impl Standard {
                             name != "Vec" && name != "String" && self.names().contains(&name)
                         })
                     })
+            },
+            Self::PointerWrapper => {
+                matches!(path, "boxed::Box" | "rc::Rc" | "sync::Arc")
+            },
+            Self::Result => path == "result::Result",
+            Self::KeyCollection => {
+                path.starts_with("collections::")
+                    && self.names().iter().any(|name| path.ends_with(name))
+            },
+            Self::InteriorMutable => {
+                let name = path.rsplit("::").next();
+                let cell = path.starts_with("cell::")
+                    && name.is_some_and(|name| matches!(name, "Cell" | "RefCell" | "UnsafeCell"));
+                let atomic = path.contains("atomic::")
+                    && name.is_some_and(|name| self.names().contains(&name));
+                cell || atomic
+            },
+            Self::MaybeUninit => {
+                matches!(path, "mem::maybe_uninit::MaybeUninit" | "mem::MaybeUninit")
             },
         }
     }
@@ -65,7 +114,11 @@ impl Path {
         let ast::Type::PathType(ty) = unparen(ty.clone())? else {
             return None;
         };
-        let path = ty.path()?;
+        Self::lower_path(&ty.path()?, standard)
+    }
+
+    #[must_use]
+    pub fn lower_path(path: &ast::Path, standard: Standard) -> Option<Self> {
         Some(Self {
             range: path.syntax().text_range(),
             name: path.segment()?.name_ref()?.text().to_string(),

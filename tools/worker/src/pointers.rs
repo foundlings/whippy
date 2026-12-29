@@ -32,10 +32,207 @@ pub fn answer(
         (PointerCheck::RawSliceCast, ast::Expr::CallExpr(call)) => implicit_slice(sema, call)?,
         (PointerCheck::ReferenceSize, ast::Expr::CallExpr(call)) => reference_size(sema, &call)?,
         (PointerCheck::ByteCount, expression) => byte_count(sema, expression)?,
-        (PointerCheck::PointeeTransmute, ast::Expr::CallExpr(call)) => transmute(sema, call)?,
+        (PointerCheck::PointeeTransmute, ast::Expr::CallExpr(call))
+        | (PointerCheck::UnsoundCollectionTransmute, ast::Expr::CallExpr(call))
+        | (PointerCheck::EagerTransmute, ast::Expr::CallExpr(call))
+        | (PointerCheck::WrongTransmute, ast::Expr::CallExpr(call))
+        | (PointerCheck::UselessTransmute, ast::Expr::CallExpr(call))
+        | (PointerCheck::MissingTransmuteAnnotations, ast::Expr::CallExpr(call))
+        | (PointerCheck::TransmuteIntToNonZero, ast::Expr::CallExpr(call))
+        | (PointerCheck::TransmuteIntToBool, ast::Expr::CallExpr(call)) => {
+            transmute(sema, call, check)?
+        },
+        (PointerCheck::SliceElementSizeTransmute, ast::Expr::CastExpr(cast)) => {
+            slice_element_size(sema, cast)?
+        },
+        (PointerCheck::NullReferenceTransmute, ast::Expr::CallExpr(call)) => {
+            null_transmute(sema, &call, false)?
+        },
+        (PointerCheck::NullFunctionTransmute, ast::Expr::CallExpr(call)) => {
+            null_transmute(sema, &call, true)?
+        },
+        (PointerCheck::PointerReferenceTransmute, ast::Expr::CallExpr(call)) => {
+            transmute_types(sema, &call, |input, output| {
+                input.is_raw_ptr() && output.as_reference().is_some()
+            })?
+        },
+        (PointerCheck::BytesStringTransmute, ast::Expr::CallExpr(call)) => {
+            bytes_string(sema, &call)?
+        },
+        (PointerCheck::PointerCastTransmute, ast::Expr::CallExpr(call)) => {
+            transmute_types(sema, &call, |input, output| {
+                input.is_fn() && (output.is_raw_ptr() || output.is_int_or_uint())
+                    || input.is_raw_ptr() && output.is_int_or_uint()
+            })?
+        },
+        (PointerCheck::PointerDerivedSwap, ast::Expr::CallExpr(call)) => pointer_swap(sema, &call)?,
         _ => return Err(Reason::NoNode),
     };
     Ok(Answer::Holds(holds))
+}
+
+fn standard_transmute<'db>(
+    sema: &Semantic<'db>,
+    call: &ast::CallExpr,
+) -> Result<Option<(ast::Expr, Type<'db>)>, Reason> {
+    if builtin(sema, call).as_deref() != Some("intrinsics::transmute") {
+        return Ok(None);
+    }
+    let argument = sole_argument(call.arg_list())?;
+    let output = ty(sema, &ast::Expr::CallExpr(call.clone()))?;
+    Ok(Some((argument, output)))
+}
+
+fn transmute_types(
+    sema: &Semantic<'_>,
+    call: &ast::CallExpr,
+    predicate: impl FnOnce(&Type<'_>, &Type<'_>) -> bool,
+) -> Result<bool, Reason> {
+    let Some((argument, output)) = standard_transmute(sema, call)? else {
+        return Ok(false);
+    };
+    let input = sema
+        .type_of_expr(&argument)
+        .ok_or(Reason::UnknownType)?
+        .adjusted();
+    Ok(!input.contains_unknown() && predicate(&input, &output))
+}
+
+fn null_expression(sema: &Semantic<'_>, expression: &ast::Expr) -> bool {
+    match ungroup(expression.clone()) {
+        Some(ast::Expr::Literal(literal)) => {
+            let value = literal.token().text().replace('_', "");
+            [
+                "0", "0u8", "0u16", "0u32", "0u64", "0u128", "0usize", "0i8", "0i16", "0i32",
+                "0i64", "0i128", "0isize", "0x0", "0b0", "0o0",
+            ]
+            .contains(&value.as_str())
+        },
+        Some(ast::Expr::CastExpr(cast)) => cast
+            .expr()
+            .is_some_and(|inner| null_expression(sema, &inner)),
+        Some(ast::Expr::CallExpr(call)) => match builtin(sema, &call).as_deref() {
+            Some("ptr::null" | "ptr::null_mut") => true,
+            Some("ptr::without_provenance" | "ptr::without_provenance_mut") => call
+                .arg_list()
+                .and_then(|list| list.args().next())
+                .is_some_and(|value| null_expression(sema, &value)),
+            _ => false,
+        },
+        Some(ast::Expr::BlockExpr(block)) => block
+            .tail_expr()
+            .is_some_and(|inner| null_expression(sema, &inner)),
+        _ => false,
+    }
+}
+
+fn null_transmute(
+    sema: &Semantic<'_>,
+    call: &ast::CallExpr,
+    function: bool,
+) -> Result<bool, Reason> {
+    let Some((argument, output)) = standard_transmute(sema, call)? else {
+        return Ok(false);
+    };
+    Ok(null_expression(sema, &argument)
+        && if function {
+            output.is_fn()
+        } else {
+            output.as_reference().is_some()
+        })
+}
+
+fn slice_element_size(sema: &Semantic<'_>, cast: ast::CastExpr) -> Result<bool, Reason> {
+    let mut source = cast.expr().ok_or(Reason::NoNode)?;
+    let output = ty(sema, &ast::Expr::CastExpr(cast))?;
+    let input = loop {
+        let value = ungroup(source).ok_or(Reason::NoNode)?;
+        if let ast::Expr::BlockExpr(block) = &value
+            && let Some(tail) = block.tail_expr()
+        {
+            source = tail;
+            continue;
+        }
+        let current = ty(sema, &value)?;
+        if let ast::Expr::CastExpr(inner) = &value
+            && let Some(previous) = inner.expr()
+            && raw_slice(&ty(sema, &previous)?)
+        {
+            source = previous;
+            continue;
+        }
+        break current;
+    };
+    let Some(from_element) = input.remove_raw_ptr().and_then(|ty| ty.as_slice()) else {
+        return Ok(false);
+    };
+    let Some(to_element) = output.remove_raw_ptr().and_then(|ty| ty.as_slice()) else {
+        return Ok(false);
+    };
+    #[expect(
+        clippy::map_err_ignore,
+        reason = "layout failures share one fail-closed evidence reason"
+    )]
+    let from_size = from_element
+        .layout(sema.db)
+        .map_err(|_| Reason::UnknownLayout)?
+        .size();
+    #[expect(
+        clippy::map_err_ignore,
+        reason = "layout failures share one fail-closed evidence reason"
+    )]
+    let to_size = to_element
+        .layout(sema.db)
+        .map_err(|_| Reason::UnknownLayout)?
+        .size();
+    Ok(from_size != 0 && to_size != 0 && from_size != to_size)
+}
+
+fn bytes_string(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
+    let Some((argument, output)) = standard_transmute(sema, call)? else {
+        return Ok(false);
+    };
+    let input = sema
+        .type_of_expr(&argument)
+        .ok_or(Reason::UnknownType)?
+        .adjusted();
+    let Some((element, from_mutability)) = input.as_reference() else {
+        return Ok(false);
+    };
+    let Some((target, to_mutability)) = output.as_reference() else {
+        return Ok(false);
+    };
+    Ok(element.as_slice().is_some_and(|item| {
+        item.as_builtin()
+            .is_some_and(|builtin| builtin.name().as_str() == "u8")
+    }) && target.is_str()
+        && from_mutability == to_mutability)
+}
+
+fn pointer_swap(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
+    if !builtin(sema, call).is_some_and(|path| path.ends_with("mem::swap")) {
+        return Ok(false);
+    }
+    let arguments: Vec<_> = call.arg_list().ok_or(Reason::NoNode)?.args().collect();
+    if arguments.len() != 2 {
+        return Ok(false);
+    }
+    Ok(arguments.iter().any(|argument| {
+        let Some(ast::Expr::RefExpr(borrow)) = ungroup(argument.clone()) else {
+            return false;
+        };
+        if borrow.mut_token().is_none() || borrow.raw_token().is_some() {
+            return false;
+        }
+        let Some(ast::Expr::PrefixExpr(deref)) = borrow.expr().and_then(ungroup) else {
+            return false;
+        };
+        deref.op_kind() == Some(ast::UnaryOp::Deref)
+            && deref
+                .expr()
+                .and_then(|value| sema.type_of_expr(&value))
+                .is_some_and(|info| info.original.is_raw_ptr())
+    }))
 }
 
 fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
@@ -264,11 +461,79 @@ fn reference_size(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Rea
         .is_some_and(|(inner, _)| inner.is_reference()))
 }
 
-fn transmute(sema: &Semantic<'_>, call: ast::CallExpr) -> Result<bool, Reason> {
+/// The worker's type equality erases regions. Decline equality when a
+/// reference or lifetime parameter could hide an actual conversion.
+fn has_lifetime(db: &RootDatabase, ty: &Type<'_>, fuel: &mut u8) -> Result<bool, Reason> {
+    *fuel = fuel.checked_sub(1).ok_or(Reason::UnknownType)?;
+    if ty.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if ty.is_reference()
+        || ty.as_adt().is_some_and(|adt| {
+            !ra_ap_hir::GenericDef::Adt(adt)
+                .lifetime_params(db)
+                .is_empty()
+        })
+    {
+        return Ok(true);
+    }
+    if let Some(inner) = ty.remove_raw_ptr().or_else(|| ty.as_slice()) {
+        return has_lifetime(db, &inner, fuel);
+    }
+    if ty.is_array() {
+        let (inner, _) = ty.as_array(db).ok_or(Reason::UnknownType)?;
+        return has_lifetime(db, &inner, fuel);
+    }
+    if ty.is_tuple() {
+        for element in ty.tuple_fields(db) {
+            if has_lifetime(db, &element, fuel)? {
+                return Ok(true);
+            }
+        }
+    } else {
+        for parameter in ty.type_arguments() {
+            if has_lifetime(db, &parameter, fuel)? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn transmute(
+    sema: &Semantic<'_>,
+    call: ast::CallExpr,
+    check: PointerCheck,
+) -> Result<bool, Reason> {
     if builtin(sema, &call).as_deref() != Some("intrinsics::transmute") {
         return Ok(false);
     }
     let argument = sole_argument(call.arg_list())?;
+    let generic_arguments = path(&call).and_then(|path| {
+        path.segment()
+            .and_then(|segment| segment.generic_arg_list())
+    });
+    let eager_parent = call
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .find_map(ast::MethodCallExpr::cast)
+        .filter(|parent| {
+            builtin_method(sema, parent)
+                && parent
+                    .name_ref()
+                    .is_some_and(|name| name.text() == "then_some")
+        })
+        .is_some_and(|parent| {
+            let argument_text = argument.syntax().text().to_string();
+            parent.receiver().is_some_and(|condition| {
+                condition
+                    .syntax()
+                    .text()
+                    .to_string()
+                    .contains(&argument_text)
+            })
+        });
     let input = sema
         .type_of_expr(&argument)
         .ok_or(Reason::UnknownType)?
@@ -277,9 +542,109 @@ fn transmute(sema: &Semantic<'_>, call: ast::CallExpr) -> Result<bool, Reason> {
     if input.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    // Clippy leaves primitive integer-to-pointer conversions to the compiler lint.
-    Ok(input.remove_raw_ptr().is_some_and(|inner| inner == output)
-        || (!input.is_int_or_uint() && output.remove_raw_ptr().is_some_and(|inner| inner == input)))
+    let pointee = input.remove_raw_ptr().is_some_and(|inner| inner == output)
+        || (!input.is_int_or_uint() && output.remove_raw_ptr().is_some_and(|inner| inner == input));
+    let integer = input.is_int_or_uint();
+    let output_bool = output
+        .as_builtin()
+        .is_some_and(|builtin| builtin.name().as_str() == "bool");
+    let non_zero = output.as_adt().is_some_and(|adt| {
+        crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+            == Some("num::nonzero::NonZero")
+            && output.type_arguments().next().as_ref() == Some(&input)
+    });
+    let same = input == output && !input.is_unknown();
+    let standard_collection = |ty: &Type<'_>| {
+        ty.as_adt().is_some_and(|adt| {
+            matches!(
+                crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref(),
+                Some(
+                    "vec::Vec"
+                        | "collections::vec_deque::VecDeque"
+                        | "collections::binary_heap::BinaryHeap"
+                        | "collections::hash::map::HashMap"
+                        | "collections::hash::set::HashSet"
+                        | "collections::btree::map::BTreeMap"
+                        | "collections::btree::set::BTreeSet"
+                )
+            )
+        })
+    };
+    let collection_layout_differs = if standard_collection(&input)
+        && standard_collection(&output)
+        && input.as_adt() == output.as_adt()
+    {
+        let mut differs = false;
+        for (from, to) in input.type_arguments().zip(output.type_arguments()) {
+            let from_layout = from
+                .layout(sema.db)
+                .map_err(|_layout| Reason::UnknownLayout)?;
+            let to_layout = to
+                .layout(sema.db)
+                .map_err(|_layout| Reason::UnknownLayout)?;
+            differs |=
+                from_layout.size() != to_layout.size() || from_layout.align() != to_layout.align();
+        }
+        differs
+    } else {
+        false
+    };
+    let annotated = generic_arguments.is_some_and(|args| {
+        args.generic_args().count() >= 2
+            && !args.generic_args().any(|argument| {
+                matches!(
+                    argument,
+                    ast::GenericArg::TypeArg(argument)
+                        if argument.ty().is_some_and(|ty| matches!(ty, ast::Type::InferType(_)))
+                )
+            })
+    });
+    let result = match check {
+        PointerCheck::PointeeTransmute => pointee,
+        PointerCheck::WrongTransmute => {
+            input
+                .as_builtin()
+                .is_some_and(|builtin| matches!(builtin.name().as_str(), "char" | "f32" | "f64"))
+                && (output.is_raw_ptr() || output.as_reference().is_some())
+        },
+        PointerCheck::UselessTransmute => {
+            if same {
+                !has_lifetime(sema.db, &input, &mut 64)?
+            } else if let Some((referent, _)) = input.as_reference()
+                && output.is_raw_ptr()
+            {
+                !has_lifetime(sema.db, &referent, &mut 64)?
+            } else {
+                false
+            }
+        },
+        PointerCheck::MissingTransmuteAnnotations => !annotated,
+        PointerCheck::TransmuteIntToNonZero => integer && non_zero,
+        PointerCheck::TransmuteIntToBool => {
+            integer
+                && output_bool
+                && input
+                    .as_builtin()
+                    .is_some_and(|builtin| matches!(builtin.name().as_str(), "i8" | "u8"))
+        },
+        PointerCheck::UnsoundCollectionTransmute => collection_layout_differs,
+        PointerCheck::EagerTransmute => eager_parent && integer && non_zero,
+        PointerCheck::NullComparison
+        | PointerCheck::PointerEquality
+        | PointerCheck::OffsetCast
+        | PointerCheck::ZeroSizedOffset
+        | PointerCheck::RawSliceCast
+        | PointerCheck::ReferenceSize
+        | PointerCheck::ByteCount
+        | PointerCheck::SliceElementSizeTransmute
+        | PointerCheck::NullReferenceTransmute
+        | PointerCheck::NullFunctionTransmute
+        | PointerCheck::PointerReferenceTransmute
+        | PointerCheck::BytesStringTransmute
+        | PointerCheck::PointerCastTransmute
+        | PointerCheck::PointerDerivedSwap => false,
+    };
+    Ok(result)
 }
 
 #[derive(Clone, Copy)]

@@ -29,6 +29,7 @@ pub(crate) struct Active<'a> {
     pub(crate) excluded: Vec<TextRange>,
     pub(crate) checked: Checked,
     pub(crate) has_child_modules: bool,
+    pub(crate) child_units: crate::unit_constructors::Children<'a>,
     pub(crate) profile: crate::profile::Profile,
 }
 
@@ -53,6 +54,19 @@ impl Active<'_> {
         self.includes(range)
             && self.context.preview(range, &self.package.levels, lint)
                 != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
+    }
+
+    pub(crate) fn boolean(&self, site: &whippy_syntax_rules::boolean_expression::Site) -> bool {
+        self.enabled(site.range(), site.lint())
+            && site.supported(
+                self.package.settings.msrv.as_deref(),
+                self.visit
+                    .target
+                    .package
+                    .rust_version
+                    .as_ref()
+                    .map(|v| (v.major, v.minor)),
+            )
     }
 
     pub(crate) fn raw_hashes(
@@ -248,6 +262,9 @@ pub fn check(
                     .get_mut(&parent.index())
                     .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?;
                 parent.has_child_modules = true;
+                parent
+                    .child_units
+                    .attach(range, &source.facts.unit_calls.exports);
                 (
                     parent.context.child(range),
                     parent.written_context.child(range),
@@ -281,6 +298,7 @@ pub fn check(
                 applied_attributes: configured.applied_attributes,
                 checked: checked(source, selection, &grown, package),
                 has_child_modules: false,
+                child_units: crate::unit_constructors::Children::default(),
                 profile: check.profile,
             },
         );

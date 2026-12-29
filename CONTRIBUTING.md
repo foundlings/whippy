@@ -38,6 +38,14 @@ Unless you explicitly state otherwise, contributions you intentionally submit fo
 
 ## Planning with Qew
 
+For parallel work, keep one reviewed branch and PR per contributor. Use
+`qew pr open ID --head BRANCH --remains ID --body-file FILE` when the
+acceptance checks include combined verification. Link the Qew item and
+GitHub issue, name the separate failing and implementation changes, and
+list individual checks under `## Progress`. Use `qew pr check NUMBER ID`
+for verified results. Preserve the change IDs in merge commits. Leave
+the issue open until public verification passes.
+
 - Use `qew plan review --from-file plan.jsonl` to review a proposed batch. State the expected result for each check.
 - Declare every epic, issue and task. Directions use `--scope goal --goal TEXT --review-point TEXT`. Split into deliveries with `--scope finishable --problem TEXT --where BOUNDS --done-when CHECK`.
 - Before filing run `qew plan review` on the proposal. Require a fixed-price boundary, exclusions and independent checks that catch plausible wrong results. Never invent or weaken checks after implementation.

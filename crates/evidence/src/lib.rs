@@ -68,6 +68,7 @@ pub enum StringFact {
     ByteLength,
     Extend,
     ToString,
+    DisplayToString,
     FromUtf8,
     RepeatFunction,
     IteratorMethod,
@@ -76,6 +77,8 @@ pub enum StringFact {
     StringLike,
     RepeatElement,
     Character,
+    SplitMethod,
+    Byte,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -84,6 +87,14 @@ pub enum FormatCapture {
     String,
     Str,
     Arguments,
+    DebugDisplay,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FormattingTrait {
+    Display,
+    Debug,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -98,11 +109,22 @@ pub enum MacroOperand {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum InitTarget {
+    Value,
+    VectorElement,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether the value or element must be initialized before it can be used.
+    RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
     MacroOperand(MacroOperand),
     /// Type of a name captured by a written format template.
     FormatCapture(FormatCapture),
+    /// Whether a borrowed formatting argument is Sized and implements Display or Debug.
+    FormattingBorrow(FormattingTrait),
     /// Whether an unwrap writes formatting arguments directly to standard I/O.
     ExplicitWrite,
     /// Resolve a directly written trait implementation in its own generic environment.
@@ -141,8 +163,12 @@ pub enum Want {
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
     WrittenTypeSmallerThan(u64),
+    /// Whether the written type implements Sized in scope, including generic bounds.
+    WrittenTypeSized,
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
+    /// Whether this assignment destination is a standard Box with a sized payload.
+    SizedBox,
     /// A directly written standard empty vector macro or default call.
     EmptyVector,
     /// The standard iterator repeat function.
@@ -157,6 +183,10 @@ pub enum Want {
     SameDrainCollection,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
+    /// The statement value's type independently requires use.
+    MustUseType,
+    /// The called function independently requires use of its result.
+    MustUseFunction,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
@@ -188,6 +218,8 @@ pub enum Want {
     StandardItem(StandardItem),
     /// Whether a written expression has a known type and no implicit adjustment.
     UnadjustedExpression,
+    /// Whether mapping this call preserves the type of its inferred return value.
+    UnadjustedMapCall,
     LiteralExtraction,
     PanickingExtraction,
     BuiltinOptionEnv,
@@ -211,13 +243,23 @@ pub enum Want {
     ExportedFunction,
     /// Whether this written return type resolves to the standard Result.
     ResultReturn,
-    /// Whether a call is the standard `drop` of a `Copy` value.
     PanicAny,
+    /// Whether a call is the standard `drop` of a `Copy` value.
     DropsCopy,
+    /// Whether standard drop or drop_in_place receives a reference.
+    DropsReference,
+    /// Whether standard forget receives a non-reference Copy value.
+    ForgetsCopy,
+    /// Whether standard forget receives a reference.
+    ForgetsReference,
+    /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
+    UnusedAllocation,
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Collection type and written bounds of a direct index expression.
     Indexing,
+    /// Whether a full-range shared borrow preserves the base slice type.
+    SharedSlice,
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
     Wildcard,
@@ -228,6 +270,8 @@ pub enum Want {
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
     SamePrimitiveOperands,
+    /// Whether the resolved standard predicate and its arguments admit a direct inverse.
+    NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
     Boolean,
     /// Whether the braced pattern names an accessible unit enum variant.
@@ -238,6 +282,8 @@ pub enum Want {
     IrrefutableBindingPattern,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
+    /// Whether a standard Result expression has unit as its success type.
+    ResultUnit,
     /// Whether replacing a written match with its scrutinee preserves the type.
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.
@@ -259,6 +305,9 @@ pub enum ImplementationCheck {
     ManualOrd,
     DerivedHash,
     DirectToString,
+    InherentToString,
+    InherentToStringShadowDisplay,
+    FormattingTrait(FormattingTrait),
     DirectInto,
     InfallibleTryFrom,
 }
@@ -288,6 +337,16 @@ pub enum IteratorMap {
     MapAllAnyIdentity,
     MapClone,
     UnusedEnumerateIndex,
+    InfiniteConsumer,
+    KeyValueMap,
+    UnnecessaryFold,
+    CollectionCount,
+    EagerClone,
+    PredicateMap,
+    BorrowedIntoIter,
+    OutOfBoundsSkip,
+    SearchIsSome,
+    MapIdentity,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -298,9 +357,33 @@ pub enum StandardItem {
     ResultOk,
     ResultErr,
     OptionIsSome,
+    OptionIsNone,
+    OptionMap,
+    OptionMapOr,
+    OptionAndThen,
     OptionUnwrap,
+    OptionUnwrapUnchecked,
+    ResultIsOk,
+    ResultIsErr,
+    ResultUnwrap,
+    ResultUnwrapErr,
+    ResultUnwrapUnchecked,
     IteratorMethod,
     Identity,
+    MemoryReplace,
+    MemoryUninitialized,
+    MemoryZeroed,
+    MaybeUninitUninit,
+    AssumeInit,
+    VecSetLen,
+    VecNew,
+    VecCapacity,
+    VecReserve,
+    BoxNew,
+    DefaultMethod,
+    TryFrom,
+    TryInto,
+    SizeOf,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.
@@ -326,6 +409,20 @@ pub enum PointerCheck {
     ReferenceSize,
     ByteCount,
     PointeeTransmute,
+    UnsoundCollectionTransmute,
+    EagerTransmute,
+    WrongTransmute,
+    UselessTransmute,
+    MissingTransmuteAnnotations,
+    TransmuteIntToNonZero,
+    TransmuteIntToBool,
+    SliceElementSizeTransmute,
+    NullReferenceTransmute,
+    NullFunctionTransmute,
+    PointerReferenceTransmute,
+    BytesStringTransmute,
+    PointerCastTransmute,
+    PointerDerivedSwap,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -476,9 +573,19 @@ pub enum Answer {
     /// Bytes, largest first.
     Sizes(Vec<u64>),
     EnumCast(EnumCastEvidence),
+    DisplayReceiver(DisplayReceiver),
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+/// Whether formatting can use the original receiver or needs a borrow or dereference.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DisplayReceiver {
+    Direct,
+    Adjusted,
+    Unsupported,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -721,6 +828,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -743,6 +851,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -765,6 +874,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -788,6 +898,7 @@ impl Facts {
                 | Answer::Listed(_)
                 | Answer::Holds(_)
                 | Answer::IteratorArgument
+                | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
                 | Answer::Sizes(_)
                 | Answer::Unavailable(_),
@@ -801,6 +912,7 @@ impl Facts {
         match self.answer(span, Want::VariantSizes)? {
             Answer::Sizes(found) => Some(found),
             Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Type(_)
             | Answer::Definition(_)
@@ -848,6 +960,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
@@ -870,6 +983,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::IteratorArgument
+            | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
