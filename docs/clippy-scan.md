@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 555 names are registered in this build
-and 194 are untracked. Untracked names account for 2,349
+749 distinct Clippy names. 556 names are registered in this build
+and 193 are untracked. Untracked names account for 2,314
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,556 | 0 | 3,882 | 0 | 0 |
+| 6,573 | 0 | 3,865 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 269 |
+| `untracked` | 268 |
 | `unchecked_expectation` | 209 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
@@ -609,7 +609,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_closure_call` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_closure_for_method_calls` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_comparisons` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::redundant_else` | no | 0 | 0 | 35 | 0 | 0 |
+| `clippy::redundant_else` | yes | 17 | 0 | 18 | 0 | 0 |
 | `clippy::redundant_field_names` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_iter_cloned` | yes | 1 | 0 | 6 | 0 | 0 |
 | `clippy::redundant_locals` | yes | 13 | 0 | 1 | 0 | 0 |
