@@ -6,8 +6,8 @@ fn reference(source: &str, text: &str) -> Option<Reference> {
     let file = SourceFile::parse(source, Edition::CURRENT).tree();
     file.syntax()
         .descendants()
-        .find(|node| node.text() == text)
-        .and_then(|node| Reference::lower(&node))
+        .filter(|node| node.text() == text)
+        .find_map(|node| Reference::lower(&node))
 }
 
 fn facts(reference: &Reference, path: Option<&str>) -> Facts {
