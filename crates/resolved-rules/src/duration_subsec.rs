@@ -30,6 +30,12 @@ impl Site {
         }
         let name = left.name_ref()?;
         let divisor = binary.rhs()?;
+        // The driver only uses constants computed without reading another item.
+        if divisor.syntax().descendants().any(|node| {
+            ast::PathExpr::can_cast(node.kind()) || ast::MacroExpr::can_cast(node.kind())
+        }) {
+            return None;
+        }
         let method = match name.text() {
             "subsec_micros" => "subsec_micros",
             "subsec_nanos" => "subsec_nanos",
