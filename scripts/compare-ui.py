@@ -21,6 +21,8 @@ import time
 from oracle import Site, compare, observations, require_ui_score, write_ui_baseline
 from rule_counts import counts as rule_counts, describe
 from ui_cases import read_cases
+from ui_coverage_routes import load_routes
+from scan_ui import references as ordinary_references
 from ui_workspace import check_output, prepare
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -72,9 +74,9 @@ if run.returncode != status:
     raise ValueError("exit mismatch")
 registry = {row["name"]: row for row in report["coverage"]}
 names = {name for name in registry if name.startswith("clippy::")}
-missing = names - {site.lint for site in cases}
-if missing:
-    raise ValueError(f"missing control cases: {missing}")
+routes = load_routes(names, cases, ordinary_references())
+print("verification routes:", len(routes.selected), "selected,",
+      len(routes.ordinary), "ordinary only,", len(routes.independent), "independent driver only")
 # Only score the selected Clippy names. Rustc lints require independent controls.
 left = Counter(site for site in cases if site.lint in names)
 right = Counter(site for site in actual if site.lint in names)

@@ -500,9 +500,25 @@ fn inherited_levels_cfg_and_expectations_apply_before_emission() -> TestResult {
         .get("diagnostics")
         .and_then(Value::as_array)
         .ok_or("diagnostics")?;
-    let [finding] = diagnostics.as_slice() else {
-        return Err("only the active unallowed alias".into());
+    let [first, second, finding] = diagnostics.as_slice() else {
+        return Err("two repeated module paths and one active unallowed alias".into());
     };
+    for (duplicate, line) in [(first, 3_u64), (second, 4_u64)] {
+        assert_eq!(
+            duplicate.get("code").and_then(Value::as_str),
+            Some("clippy::duplicate_mod")
+        );
+        assert_eq!(
+            duplicate.get("path").and_then(Value::as_str),
+            Some("src/lib.rs")
+        );
+        assert_eq!(
+            duplicate.get("severity").and_then(Value::as_str),
+            Some("warning")
+        );
+        assert_eq!(duplicate.get("line").and_then(Value::as_u64), Some(line));
+        assert_eq!(duplicate.get("column").and_then(Value::as_u64), Some(9));
+    }
     assert_eq!(
         finding.get("code").and_then(Value::as_str),
         Some("unsafe_code")

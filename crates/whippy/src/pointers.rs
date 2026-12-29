@@ -20,6 +20,11 @@ pub(crate) fn collect(
     syntax: &mut Vec<Candidate>,
 ) {
     let kind = node.kind();
+    if ast::AsmExpr::can_cast(kind) || ast::MacroCall::can_cast(kind) {
+        sites.extend(whippy_resolved_rules::pointers_in_nomem_asm_block::lower(
+            node,
+        ));
+    }
     if ast::BinExpr::can_cast(kind) {
         sites.extend(cmp_null::lower(node));
         sites.extend(ptr_eq::lower(node));
@@ -64,7 +69,25 @@ pub(crate) fn collect(
     }
 }
 
-pub(crate) fn finding(
+pub(crate) fn findings<'a>(
+    sites: &'a [Site],
+    active: &'a crate::source_policy::Active<'_>,
+    facts: &'a Facts,
+) -> impl Iterator<Item = Candidate> + 'a {
+    // Clippy gives all pointer inputs in one asm block a single primary diagnostic.
+    let mut emitted = std::collections::BTreeSet::new();
+    sites.iter().copied().filter_map(move |site| {
+        let candidate = finding(site, active, facts)?;
+        if let Some(group) = site.group()
+            && !emitted.insert(group.start())
+        {
+            return None;
+        }
+        Some(candidate)
+    })
+}
+
+fn finding(
     site: Site,
     active: &crate::source_policy::Active<'_>,
     facts: &Facts,

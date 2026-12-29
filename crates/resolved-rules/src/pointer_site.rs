@@ -10,6 +10,7 @@ pub struct Site {
     pub lint: &'static Lint<'static>,
     check: PointerCheck,
     question: TextRange,
+    group: Option<TextRange>,
     message: &'static str,
 }
 
@@ -21,11 +22,46 @@ impl Site {
         lint: &'static Lint<'static>,
         message: &'static str,
     ) -> Self {
+        Self::from_ranges(
+            node.text_range(),
+            crate::code_range(report),
+            check,
+            lint,
+            message,
+        )
+    }
+
+    pub(crate) fn from_ranges(
+        question: TextRange,
+        range: TextRange,
+        check: PointerCheck,
+        lint: &'static Lint<'static>,
+        message: &'static str,
+    ) -> Self {
         Self {
-            range: crate::code_range(report),
+            range,
             lint,
             check,
-            question: node.text_range(),
+            question,
+            group: None,
+            message,
+        }
+    }
+
+    pub(crate) fn from_group_ranges(
+        question: TextRange,
+        range: TextRange,
+        group: TextRange,
+        check: PointerCheck,
+        lint: &'static Lint<'static>,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            range,
+            lint,
+            check,
+            question,
+            group: Some(group),
             message,
         }
     }
@@ -33,6 +69,11 @@ impl Site {
     #[must_use]
     pub fn question(self) -> Ask {
         crate::ask(self.question, Want::PointerCheck(self.check))
+    }
+
+    #[must_use]
+    pub fn group(self) -> Option<TextRange> {
+        self.group
     }
 
     #[must_use]

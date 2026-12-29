@@ -85,3 +85,55 @@ fn broken_nearest_config_never_falls_through_to_ancestor() -> TestResult {
     assert!(matches!(Search::default().load(&child),Err(Error::Read{path:bad,..}) if bad==path));
     Ok(())
 }
+
+#[test]
+fn configured_policy_edits_and_invalid_forms_are_explicit() -> TestResult {
+    use super::settings::Settings;
+    let before: Settings =
+        toml::from_str("excessive-nesting-threshold = 3\ndisallowed-fields = ['a::S::x']")?;
+    let after: Settings =
+        toml::from_str("excessive-nesting-threshold = 0\ndisallowed-fields = ['a::S::y']")?;
+    assert!(after.additions(&before).policy_changed);
+    assert!(
+        toml::from_str::<Settings>("enforced-import-renames = [{ path = 'a::Value' }]").is_err()
+    );
+    assert!(
+        toml::from_str::<Settings>(
+            "await-holding-invalid-types = [{ path = 'a::Guard', unknown = true }]"
+        )
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn restriction_additions_keep_changed_mode_scoped() -> TestResult {
+    use super::settings::{Restriction, Settings};
+
+    let before: Settings = toml::from_str(
+        "disallowed-methods = ['a::old_method']\n\
+         disallowed-types = ['a::OldType']\n\
+         disallowed-macros = ['a::old_macro']\n\
+         excessive-nesting-threshold = 3",
+    )?;
+    let after: Settings = toml::from_str(
+        "disallowed-methods = ['a::old_method', 'a::new_method']\n\
+         disallowed-types = ['a::OldType', 'a::NewType']\n\
+         disallowed-macros = ['a::old_macro', 'a::new_macro']\n\
+         excessive-nesting-threshold = 3",
+    )?;
+    let delta = after.additions(&before);
+    for (entries, expected) in [
+        (delta.disallowed_methods, "a::new_method"),
+        (delta.disallowed_types, "a::NewType"),
+        (delta.disallowed_macros, "a::new_macro"),
+    ] {
+        assert!(matches!(entries.as_slice(), [Restriction { path, .. }] if path == expected));
+    }
+    assert!(!delta.policy_changed);
+
+    let mut changed_threshold = after;
+    changed_threshold.excessive_nesting_threshold = 2;
+    assert!(changed_threshold.additions(&before).policy_changed);
+    Ok(())
+}

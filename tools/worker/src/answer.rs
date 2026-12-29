@@ -46,6 +46,7 @@ fn expression(
     source: &SourceFile,
     span: Span,
     adjusted: bool,
+    listed: &crate::listed::Listed,
 ) -> Result<Answer, Reason> {
     let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
@@ -54,7 +55,7 @@ fn expression(
     } else {
         info.original
     };
-    match crate::types::convert(sema.db, &ty, 4) {
+    match crate::types::convert_with_listed(sema.db, &ty, 4, Some(listed)) {
         Type::Unknown => Err(Reason::UnknownType),
         known @ (Type::Integer(_)
         | Type::Float(_)
@@ -73,19 +74,33 @@ pub fn answer(
     ask: Ask,
 ) -> Fact {
     let skipped = matches!(ask.want, Want::Definition | Want::Expansion)
-        && node::<ast::MacroCall>(source, ask.span)
-            .is_some_and(|call| crate::expansion::irrelevant(context, &call));
+        && node::<ast::MacroCall>(source, ask.span).is_some_and(|call| {
+            let needs_thread_local_identity = ask.want == Want::Definition
+                && call
+                    .path()
+                    .and_then(|path| path.segment())
+                    .and_then(|segment| segment.name_ref())
+                    .is_some_and(|name| name.text() == "thread_local");
+            !needs_thread_local_identity && crate::expansion::irrelevant(context, &call)
+        });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
+        Want::ThreadLocalConstCalls(initializer) => {
+            crate::thread_local_const::calls(sema, context.listed, source, ask.span, initializer)
+        },
+        Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),
         Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
             pruned: true,
             ..Expansion::default()
         })),
+        Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
                 .map(Answer::Definition)
                 .ok_or(Reason::Unresolved),
             None => definition(sema, source, ask.span),
         },
+        Want::RegexPattern => crate::regex_pattern::of(source, ask.span),
+        Want::RegexConstructor => crate::regex_pattern::constructor(sema, source, ask.span),
         Want::Expansion => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => Ok(Answer::Expansion(crate::expansion::of(
                 sema, context, &call,
@@ -102,7 +117,7 @@ pub fn answer(
         },
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
-        Want::Type => expression(sema, source, ask.span, false),
+        Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::Unit => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
@@ -131,7 +146,19 @@ pub fn answer(
         Want::RequiresInitialization(target) => {
             crate::initialization::answer(sema, source, ask.span, target)
         },
-        Want::Receiver => expression(sema, source, ask.span, true),
+        Want::Receiver => expression(sema, source, ask.span, true, context.listed),
+        Want::StringSlice => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let ty = sema
+                .type_of_expr(&expr)
+                .ok_or(Reason::UnknownType)?
+                .adjusted();
+            Ok(Answer::Holds(
+                ty.as_reference().is_some_and(|(inner, _)| inner.is_str()),
+            ))
+        },
+        Want::UselessAsRef => crate::useless_asref::of(sema, source, ask.span),
+        Want::OptionAsRefClone => crate::useless_asref::option_as_ref_clone(sema, source, ask.span),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
@@ -185,6 +212,13 @@ pub fn answer(
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
+        Want::SameType(other) => {
+            crate::expression_relation::same_type(sema, source, ask.span, other)
+        },
+        Want::SameReferent(other) => {
+            crate::expression_relation::same_referent(sema, source, ask.span, other)
+        },
         Want::UnadjustedMapCall => crate::map_result::of(sema, source, ask.span),
         Want::UnadjustedExpression => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
@@ -220,6 +254,8 @@ pub fn answer(
         Want::DropsReference => crate::dropping_references::of(sema, source, ask.span),
         Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
         Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
+        Want::LocalFloatInfinities => crate::float_infinities::of(sema, source, ask.span),
+        Want::NeedsDrop => crate::needs_drop::of(sema, source, ask.span),
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {

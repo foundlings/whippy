@@ -117,6 +117,8 @@ pub enum InitTarget {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether a written expression implements the standard Future trait.
+    FutureCheck(FutureCheck),
     /// Whether the value or element must be initialized before it can be used.
     RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
@@ -133,8 +135,22 @@ pub enum Want {
     Type,
     /// The type of an expression after autoref, autoderef and coercions.
     Receiver,
+    /// The same local float compared with both inherent infinities.
+    LocalFloatInfinities,
+    /// Whether an adjusted expression is a reference to the string slice type.
+    StringSlice,
+    /// Whether a standard AsRef or AsMut call preserves its referent and reference depth.
+    UselessAsRef,
+    /// Whether an Option or Result as_ref call feeds a Clone callback to map.
+    OptionAsRefClone,
+    /// Whether a call is the standard libc strlen operation on a C string.
+    CStringLength,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether a directly written regex pattern is accepted by regex-syntax.
+    RegexPattern,
+    /// Whether a call resolves to regex::Regex::new from the regex dependency.
+    RegexConstructor,
     FileIo(FileIo),
     /// Whether an expression is a compile-time integer.
     Constant,
@@ -185,6 +201,8 @@ pub enum Want {
     MustUse,
     /// The statement value's type independently requires use.
     MustUseType,
+    /// Whether the written calls in a standard thread-local initializer are const.
+    ThreadLocalConstCalls(Span),
     /// The called function independently requires use of its result.
     MustUseFunction,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
@@ -216,6 +234,12 @@ pub enum Want {
     IteratorMap(IteratorMap),
     /// A specific standard item used by a written expression.
     StandardItem(StandardItem),
+    /// Whether a written conversion receiver and comparison operand support PartialEq.
+    OwnedComparison(Span),
+    /// Whether two expression types are identical after inference.
+    SameType(Span),
+    /// Whether two expression types have equal referents and the first has no fewer references.
+    SameReferent(Span),
     /// Whether a written expression has a known type and no implicit adjustment.
     UnadjustedExpression,
     /// Whether mapping this call preserves the type of its inferred return value.
@@ -252,6 +276,8 @@ pub enum Want {
     ForgetsCopy,
     /// Whether standard forget receives a reference.
     ForgetsReference,
+    /// Whether a resolved expression has drop glue, when its written type is supported.
+    NeedsDrop,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
     /// The sizes of an enum's variants.
@@ -295,6 +321,15 @@ pub enum Want {
     ExhaustiveType,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FutureCheck {
+    Expression,
+    FunctionReturn,
+    WakeImplementation,
+    WakerClone,
+}
+
 /// Semantic conditions on a written trait implementation.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
@@ -324,6 +359,12 @@ pub enum IteratorCheck {
     FilterNext,
     WhileLet,
     UnboundedRange,
+    RedundantClonedItems,
+    SliceIteratorNext,
+    ReverseNext,
+    DoubleEndedLast,
+    ByRefPeekablePeek,
+    SkipWhileNext,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -347,6 +388,14 @@ pub enum IteratorMap {
     OutOfBoundsSkip,
     SearchIsSome,
     MapIdentity,
+    LinesFilterMapOk,
+    SuspiciousMap,
+    ManualTryFold,
+    ResultFilterMap,
+    ManualFlatten,
+    InspectForEach,
+    ManualInspect,
+    StringSearch,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -371,6 +420,7 @@ pub enum StandardItem {
     IteratorMethod,
     Identity,
     MemoryReplace,
+    MemorySwap,
     MemoryUninitialized,
     MemoryZeroed,
     MaybeUninitUninit,
@@ -384,6 +434,20 @@ pub enum StandardItem {
     TryFrom,
     TryInto,
     SizeOf,
+    OptionAsDeref,
+    OptionAsDerefMut,
+    OptionTake,
+    AsRef,
+    AsMut,
+    StringNew,
+    StringFrom,
+    ToOwned,
+    ToString,
+    MemoryDrop,
+    MemoryForget,
+    BuildHasherMethod,
+    HashMethod,
+    HasherFinish,
 }
 
 /// Type and definition evidence for written standard file and I/O calls.
@@ -395,6 +459,8 @@ pub enum FileIo {
     SeekToStart,
     UnbufferedBytes,
     Amount,
+    MainSeparator,
+    ReadLineParse,
 }
 
 /// A narrow semantic decision about a directly written pointer or size operation.
@@ -403,6 +469,8 @@ pub enum FileIo {
 pub enum PointerCheck {
     NullComparison,
     PointerEquality,
+    AnyPointerOperand,
+    AsmMacroInput,
     OffsetCast,
     ZeroSizedOffset,
     RawSliceCast,

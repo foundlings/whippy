@@ -51,6 +51,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::Expansion
                         | Want::Listed
                         | Want::MustUse
+                        | Want::ThreadLocalConstCalls(_)
                         | Want::MustUseType
                         | Want::MustUseFunction
                         | Want::CopyClone
@@ -138,6 +139,10 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StandardVariant(_)
                         | Want::StringFact(_)
                         | Want::TraitImplementation(_)
+                        | Want::StringSlice
+                        | Want::LocalFloatInfinities
+                        | Want::UselessAsRef
+                        | Want::OptionAsRefClone
                         | Want::UnadjustedExpression
                         | Want::UnadjustedMapCall
                         | Want::Unit
@@ -148,6 +153,14 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FormattingBorrow(_)
                         | Want::ResultUnit
                         | Want::UnusedAllocation
+                        | Want::CStringLength
+                        | Want::FutureCheck(_)
+                        | Want::NeedsDrop
+                        | Want::OwnedComparison(_)
+                        | Want::RegexConstructor
+                        | Want::RegexPattern
+                        | Want::SameReferent(_)
+                        | Want::SameType(_)
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
                         )),

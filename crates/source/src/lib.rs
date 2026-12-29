@@ -4,6 +4,8 @@ use ra_ap_syntax::{Edition, SourceFile, SyntaxError};
 use rayon::prelude::*;
 use thiserror::Error;
 
+mod async_capture;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct SyntaxKey {
     pub content: blake3::Hash,
@@ -67,7 +69,17 @@ fn parse<T>(
     inspect: impl FnOnce(Parsed<'_>) -> T,
 ) -> Result<T, SourceError> {
     let parsed = SourceFile::parse(&text, key.edition);
-    let mut errors = parsed.errors().into_iter();
+    let errors = parsed.errors();
+    if !errors.is_empty()
+        && let Some(recovered) = async_capture::recover(&text, key.edition, &parsed)
+    {
+        return Ok(inspect(Parsed {
+            key,
+            text: &text,
+            file: recovered.tree(),
+        }));
+    }
+    let mut errors = errors.into_iter();
     if let Some(first) = errors.next() {
         return Err(SourceError::Parse {
             first,

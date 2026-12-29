@@ -7,8 +7,16 @@ use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
 mod evaluation;
+mod synchronization_types;
 
 pub mod file_options;
+pub mod if_let_mutex;
+pub mod let_underscore_lock;
+pub mod await_holding_lock;
+pub mod await_holding_refcell_ref;
+pub mod arc_with_non_send_sync;
+pub mod readonly_write_lock;
+pub mod mut_mutex_lock;
 pub mod nonsensical_open_options;
 pub mod ineffective_open_options;
 pub mod suspicious_open_options;
@@ -18,6 +26,7 @@ pub mod unused_io_amount;
 pub mod seek_from_current;
 pub mod seek_to_start_instead_of_rewind;
 pub mod unbuffered_bytes;
+pub mod system_calls;
 pub mod crosspointer_transmute;
 pub mod unsound_collection_transmute;
 pub mod eager_transmute;
@@ -40,12 +49,15 @@ pub mod zst_offset;
 pub mod ptr_offset_with_cast;
 pub mod ptr_eq;
 pub mod pointer_site;
+pub mod pointers_in_nomem_asm_block;
+pub mod strlen_on_c_strings;
 pub mod cmp_null;
 pub mod cast_enum_truncation;
 pub mod cast_abs_to_unsigned;
 pub mod unnecessary_cast;
 pub mod mismatched_bit_width_type;
 pub mod unnecessary_fallible_conversions;
+pub mod incompatible_msrv;
 pub mod needless_nonzero_get;
 pub mod approx_constant;
 pub mod excessive_precision;
@@ -69,6 +81,13 @@ pub mod map_unwrap_or;
 pub mod filter_map_identity;
 pub mod flat_map_identity;
 pub mod map_flatten;
+pub mod lines_filter_map_ok;
+pub mod suspicious_map;
+pub mod manual_try_fold;
+pub mod result_filter_map;
+pub mod manual_flatten;
+pub mod inspect_for_each;
+pub mod manual_inspect;
 pub mod unnecessary_filter_map;
 pub mod unnecessary_find_map;
 pub mod filter_map_bool_then;
@@ -79,6 +98,12 @@ pub mod iter_kv_map;
 pub mod unnecessary_fold;
 pub mod iter_count;
 pub mod iter_overeager_cloned;
+pub mod redundant_iter_cloned;
+pub mod iter_next_slice;
+pub mod manual_next_back;
+pub mod double_ended_iterator_last;
+pub mod by_ref_peekable_peek;
+pub mod skip_while_next;
 pub mod manual_find_map;
 pub mod iter_out_of_bounds;
 pub mod search_is_some;
@@ -96,6 +121,12 @@ pub mod manual_option_zip;
 pub mod manual_option_as_slice;
 pub mod obfuscated_if_else;
 pub mod option_as_ref_deref;
+pub mod cmp_owned;
+pub mod useless_asref;
+pub mod needless_option_as_deref;
+pub mod needless_option_take;
+pub mod unnecessary_owned_empty_strings;
+pub mod partialeq_to_none;
 pub mod unnecessary_lazy_evaluations;
 pub mod unnecessary_map_or;
 pub mod unnecessary_option_map_or_else;
@@ -106,6 +137,13 @@ pub mod some_filter;
 pub mod unnecessary_map_on_constructor;
 pub mod useless_conversion;
 pub mod iterator_steps;
+pub mod future_site;
+pub mod manual_async_fn;
+pub mod async_yields_async;
+pub mod redundant_async_block;
+pub mod let_underscore_future;
+pub mod manual_noop_waker;
+pub mod waker_clone_wake;
 pub mod iter_next_loop;
 pub mod iter_skip_zero;
 pub mod iterator_step_by_zero;
@@ -117,6 +155,9 @@ pub mod while_let_on_iterator;
 pub mod for_unbounded_range;
 pub mod disallowed_methods;
 pub mod disallowed_types;
+pub mod disallowed_fields;
+pub mod await_holding_invalid_type;
+pub mod missing_enforced_import_renames;
 pub mod option_option;
 pub mod ref_option_ref;
 pub mod borrowed_box;
@@ -144,6 +185,13 @@ pub mod manual_clear;
 pub mod manual_slice_fill;
 pub mod redundant_slicing;
 pub mod single_range_in_vec_init;
+pub mod manual_repeat_n;
+pub mod default_instead_of_iter_empty;
+pub mod chunks_exact_to_as_chunks;
+pub mod range_zip_with_len;
+pub mod manual_slice_size_calculation;
+pub mod same_item_push;
+pub mod zero_repeat_side_effects;
 pub mod vec_init_then_push;
 pub mod reserve_after_initialization;
 pub mod vec_resize_to_zero;
@@ -206,6 +254,12 @@ pub mod implicit_saturating_sub;
 pub mod redundant_comparisons;
 pub mod impossible_comparisons;
 pub mod manual_range_contains;
+pub mod duration_subsec;
+pub mod const_is_empty;
+pub mod manual_hash_one;
+pub mod missing_const_for_thread_local;
+pub mod drop_non_drop;
+pub mod forget_non_drop;
 pub mod manual_is_multiple_of;
 pub mod manual_rem_euclid;
 pub mod manual_div_ceil;
@@ -257,6 +311,15 @@ pub mod chars_next_cmp;
 pub mod repeat_once;
 pub mod manual_str_repeat;
 pub mod string_sites;
+pub mod to_digit_is_some;
+pub mod is_digit_ascii_radix;
+pub mod bytes_count_to_len;
+pub mod bytes_nth;
+pub mod needless_character_iteration;
+pub mod no_effect_replace;
+pub mod manual_pattern_char_comparison;
+pub mod manual_strip;
+pub mod char_indices_as_byte_indices;
 pub mod trait_impl;
 pub mod non_canonical_clone_impl;
 pub mod non_canonical_partial_ord_impl;
@@ -307,6 +370,8 @@ pub struct Reference {
     pub asked: TextRange,
     /// What a report underlines.
     pub range: TextRange,
+    pub(crate) import_as: Option<String>,
+    pub(crate) local_msrv: Option<crate::written_msrv::Msrv>,
 }
 
 /// A node's range as the compiler sees it: without the comments and attributes
@@ -325,12 +390,16 @@ fn code_range(node: &SyntaxNode) -> TextRange {
     TextRange::new(start, node.text_range().end())
 }
 
+pub(crate) fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    }
+}
+
 pub(crate) fn ask(range: TextRange, want: Want) -> Ask {
     Ask {
-        span: Span {
-            start: range.start().into(),
-            end: range.end().into(),
-        },
+        span: span(range),
         want,
     }
 }
@@ -339,6 +408,19 @@ impl Reference {
     #[must_use]
     pub fn ask(&self) -> Ask {
         ask(self.asked, Want::Listed)
+    }
+
+    #[must_use]
+    pub fn definition_ask(&self) -> Ask {
+        ask(self.asked, Want::Definition)
+    }
+
+    #[must_use]
+    pub fn has_local_msrv(&self) -> bool {
+        matches!(
+            self.local_msrv,
+            Some(crate::written_msrv::Msrv::Explicit(..))
+        )
     }
 
     /// Method calls and paths, each path once for every prefix that names something.
@@ -352,20 +434,31 @@ impl Reference {
                 qualifier: None,
                 asked: node.text_range(),
                 range: TextRange::new(name.syntax().text_range().start(), node.text_range().end()),
+                import_as: None,
+                local_msrv: (name.text() == "is_none_or")
+                    .then(|| crate::written_msrv::inherited(node))
+                    .flatten(),
             });
         }
         let path = ast::Path::cast(node.clone())?;
         let name = path.segment()?.name_ref()?.text().to_string();
         let import = node.ancestors().find_map(ast::Use::cast);
-        let (kind, range) = match import {
-            None => (Kind::Path, node.text_range()),
+        let (kind, range, import_as) = match import {
+            None => (Kind::Path, node.text_range(), None),
             Some(import) => {
                 // Only the path a leaf imports, not its prefixes.
                 let tree = ast::UseTree::cast(node.parent()?)?;
                 if tree.use_tree_list().is_some() || tree.star_token().is_some() {
                     return None;
                 }
-                (Kind::Import, code_range(import.syntax()))
+                let alias = tree.rename().and_then(|rename| {
+                    if rename.underscore_token().is_some() {
+                        Some(String::from("_"))
+                    } else {
+                        rename.name().map(|name| name.text().to_string())
+                    }
+                });
+                (Kind::Import, code_range(import.syntax()), alias)
             },
         };
         let qualifier = path
@@ -379,6 +472,8 @@ impl Reference {
             qualifier,
             asked: node.text_range(),
             range,
+            import_as,
+            local_msrv: None,
         })
     }
 }

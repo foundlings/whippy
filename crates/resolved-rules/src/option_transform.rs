@@ -27,6 +27,14 @@ pub(crate) enum Proof {
     Method(Ask, Container),
     NamedMethod(Ask, Container, &'static str),
     Unadjusted(Ask, Container),
+    Standard(Ask, StandardItem),
+    OptionType(Ask),
+    SameOptionTypes(Ask),
+    StringValue(Ask),
+    StringSlice(Ask),
+    UselessAsRef(Ask),
+    OptionAsRefClone(Ask),
+    OwnedComparison(Ask),
 }
 
 impl Proof {
@@ -54,18 +62,67 @@ impl Proof {
         Self::Unadjusted(ask(node.syntax().text_range(), Want::Type), container)
     }
 
+    pub(crate) fn standard(node: &impl AstNode, item: StandardItem) -> Self {
+        Self::Standard(
+            ask(node.syntax().text_range(), Want::StandardItem(item)),
+            item,
+        )
+    }
+
+    pub(crate) fn option_type(node: &impl AstNode) -> Self {
+        Self::OptionType(ask(node.syntax().text_range(), Want::Type))
+    }
+
+    pub(crate) fn same_option_types(left: &impl AstNode, right: &impl AstNode) -> Self {
+        Self::SameOptionTypes(ask(
+            right.syntax().text_range(),
+            Want::SameType(crate::ask(left.syntax().text_range(), Want::Type).span),
+        ))
+    }
+
+    pub(crate) fn string_value(node: &impl AstNode) -> Self {
+        Self::StringValue(ask(node.syntax().text_range(), Want::Type))
+    }
+
+    pub(crate) fn string_slice(node: &impl AstNode) -> Self {
+        Self::StringSlice(ask(node.syntax().text_range(), Want::StringSlice))
+    }
+
+    pub(crate) fn useless_as_ref(node: &impl AstNode) -> Self {
+        Self::UselessAsRef(ask(node.syntax().text_range(), Want::UselessAsRef))
+    }
+
+    pub(crate) fn option_as_ref_clone(node: &impl AstNode) -> Self {
+        Self::OptionAsRefClone(ask(node.syntax().text_range(), Want::OptionAsRefClone))
+    }
+
+    pub(crate) fn owned_comparison(call: &impl AstNode, other: &impl AstNode) -> Self {
+        let other_span = ask(other.syntax().text_range(), Want::Type).span;
+        Self::OwnedComparison(ask(
+            call.syntax().text_range(),
+            Want::OwnedComparison(other_span),
+        ))
+    }
+
     fn ask(&self) -> Ask {
         match self {
             Self::Holds(ask)
             | Self::Method(ask, _)
             | Self::NamedMethod(ask, _, _)
-            | Self::Unadjusted(ask, _) => *ask,
+            | Self::Unadjusted(ask, _)
+            | Self::Standard(ask, _)
+            | Self::OptionType(ask)
+            | Self::SameOptionTypes(ask)
+            | Self::StringValue(ask)
+            | Self::StringSlice(ask)
+            | Self::UselessAsRef(ask)
+            | Self::OptionAsRefClone(ask)
+            | Self::OwnedComparison(ask) => *ask,
         }
     }
 
     fn holds(&self, facts: &Facts) -> bool {
         match *self {
-            Self::Holds(ask) => facts.holds(ask.span, ask.want),
             Self::Method(ask, container) => matches!(
                 facts.definition(ask.span),
                 Some(Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, .. })
@@ -79,6 +136,21 @@ impl Proof {
             Self::Unadjusted(ask, container) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if container.includes(path)
+            ),
+            Self::Standard(ask, item) => facts.holds(ask.span, Want::StandardItem(item)),
+            Self::OptionType(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "option::Option"
+            ),
+            Self::Holds(ask)
+            | Self::SameOptionTypes(ask)
+            | Self::StringSlice(ask)
+            | Self::OwnedComparison(ask)
+            | Self::UselessAsRef(ask)
+            | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::StringValue(ask) => matches!(
+                facts.type_of(ask.span),
+                Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "string::String"
             ),
         }
     }
@@ -136,6 +208,139 @@ impl Site {
             message: self.message,
         })
     }
+}
+
+#[cfg(test)]
+pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
+    use whippy_evidence::{Answer, Fact, Provenance};
+
+    let ty = std::sync::Arc::new(ty);
+    site.questions()
+        .map(|ask| Fact {
+            ask,
+            answer: match ask.want {
+                Want::StandardItem(_)
+                | Want::OwnedComparison(_)
+                | Want::SameType(_)
+                | Want::SameReferent(_)
+                | Want::UselessAsRef
+                | Want::OptionAsRefClone
+                | Want::StringSlice => Answer::Holds(standard),
+                Want::Type => Answer::Type((*ty).clone()),
+                Want::Receiver => Answer::Type(Type::Reference(Box::new(Type::Other))),
+                Want::FutureCheck(_)
+                | Want::RequiresInitialization(_)
+                | Want::MacroOperand(_)
+                | Want::FormatCapture(_)
+                | Want::FormattingBorrow(_)
+                | Want::ExplicitWrite
+                | Want::TraitImplementation(_)
+                | Want::LocalFloatInfinities
+                | Want::CStringLength
+                | Want::Definition
+                | Want::RegexPattern
+                | Want::RegexConstructor
+                | Want::FileIo(_)
+                | Want::Constant
+                | Want::DirectConstant
+                | Want::IntegerBoundary
+                | Want::PatternInteger
+                | Want::UnsignedOperands
+                | Want::DirectIntegerCastOperand
+                | Want::CastSignLoss
+                | Want::ClippyIntegerCastOperand
+                | Want::ClippyCastSignLoss
+                | Want::EnumVariantCast
+                | Want::EnumValueCast
+                | Want::Expansion
+                | Want::Listed
+                | Want::BuiltinTypePath
+                | Want::BorrowedBoxTarget
+                | Want::WrittenTypeSmallerThan(_)
+                | Want::WrittenTypeSized
+                | Want::BoxDefault
+                | Want::SizedBox
+                | Want::EmptyVector
+                | Want::StandardRepeat
+                | Want::RepeatVectorCapacity
+                | Want::RepeatedReferenceCounted
+                | Want::ArrayInsteadOfVector
+                | Want::SameDrainCollection
+                | Want::MustUse
+                | Want::MustUseType
+                | Want::ThreadLocalConstCalls(_)
+                | Want::MustUseFunction
+                | Want::CopyClone
+                | Want::NeedlessBorrow
+                | Want::CloneConversion
+                | Want::DefaultTraitAccess
+                | Want::BorrowDerefRef
+                | Want::ExplicitAutoDeref
+                | Want::UnnecessaryToOwned
+                | Want::ClonedRefToSliceRefs
+                | Want::ForwardingClosure
+                | Want::ClippyForwardingClosure
+                | Want::MethodForwardingClosure
+                | Want::NumericFallback
+                | Want::ClippyClosureOutputs
+                | Want::AssertionDivisions
+                | Want::AssertionEmptiness
+                | Want::CollectionUse(_)
+                | Want::OrdMinMax
+                | Want::PrimitiveIntegerBound
+                | Want::PartialEqualityMethod
+                | Want::IgnoredErrors
+                | Want::MapFallback
+                | Want::IteratorMap(_)
+                | Want::UnadjustedExpression
+                | Want::UnadjustedMapCall
+                | Want::LiteralExtraction
+                | Want::PanickingExtraction
+                | Want::BuiltinOptionEnv
+                | Want::DebugDiscardedVariant
+                | Want::StandardDefaultFallback
+                | Want::IdentityConversion
+                | Want::NeedlessQuestionMark
+                | Want::IteratorIdentity
+                | Want::IteratorCheck(_)
+                | Want::Parameter
+                | Want::ByValue
+                | Want::MustUseCandidate
+                | Want::ExportedFunction
+                | Want::ResultReturn
+                | Want::PanicAny
+                | Want::DropsCopy
+                | Want::DropsReference
+                | Want::ForgetsCopy
+                | Want::ForgetsReference
+                | Want::NeedsDrop
+                | Want::UnusedAllocation
+                | Want::VariantSizes
+                | Want::Indexing
+                | Want::SharedSlice
+                | Want::SameArms
+                | Want::Wildcard
+                | Want::MissingFields
+                | Want::LifetimeFreeTrait
+                | Want::CompleteUpdate
+                | Want::Operator
+                | Want::SamePrimitiveOperands
+                | Want::NegatablePredicate
+                | Want::Boolean
+                | Want::UnitVariantPattern
+                | Want::InfallibleTuplePattern
+                | Want::IrrefutableBindingPattern
+                | Want::Unit
+                | Want::ResultUnit
+                | Want::IdentityMatch
+                | Want::StringFact(_)
+                | Want::PointerCheck(_)
+                | Want::StandardVariant(_)
+                | Want::ExhaustiveType => Answer::Holds(false),
+            },
+            provenance: Provenance::Source,
+        })
+        .collect()
 }
 
 pub(crate) fn one(call: &impl HasArgList) -> Option<ast::Expr> {

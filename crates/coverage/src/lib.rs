@@ -227,6 +227,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::arc_with_non_send_sync",
+        status: Status::Partial {
+            gap: "Direct standard Arc::new calls with resolved concrete RefCell, MutexGuard or RwLock guard argument types. Trait solving is not reproduced; raw pointers, generic values, aliases and custom !Send or !Sync types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
             gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
@@ -257,6 +263,30 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::async_yields_async",
+        status: Status::Partial {
+            gap: "Direct async block tails whose expression is proven to implement the standard Future trait. Control-flow returns, async functions, closure bodies and expansions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_invalid_type",
+        status: Status::Partial {
+            gap: "A directly bound configured ADT type in an async function is checked only when a named post-await use proves liveness. Destructor-only liveness, coroutine layout, multi-await paths and macros remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_lock",
+        status: Status::Partial {
+            gap: "A directly initialized local whose standard MutexGuard or RwLock guard type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes, parking_lot and complex control flow remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::await_holding_refcell_ref",
+        status: Status::Partial {
+            gap: "A directly initialized local whose standard Ref or RefMut type is proven and whose containing statement list has a later written await. Coroutine liveness, aliases, explicit drop behavior, nested scopes and complex control flow remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::bad_bit_mask",
         status: Status::Partial {
             gap: "Impossible comparisons with fixed-width unsigned masks and nonnegative signed equality. Shifts use the fixed width of the left operand. Pointer widths, signed ordering, values beyond i128, expanded code and suggestions remain unchecked",
@@ -266,6 +296,24 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::bind_instead_of_map",
         status: Status::Partial {
             gap: "Standard Option and Result bindings with direct constructors and simple closure branches that all construct the same variant. Explicit returns, propagation, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::blanket_clippy_restriction_lints",
+        status: Status::Partial {
+            gap: "Written warn, deny and forbid attributes containing the direct clippy::restriction group. Command-line settings and attributes with unusual nested syntax are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::block_scrutinee",
+        status: Status::Partial {
+            gap: "Empty ordinary blocks around direct match and if-let or while-let scrutinees in pre-2024 editions. Temporary lifetime distinctions and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::blocks_in_conditions",
+        status: Status::Partial {
+            gap: "Ordinary block expressions directly used as if, while or match conditions, including simple match scrutinees. Closures with blocks, temporary drop analysis, returns and expansion context remain unchecked",
         },
     },
     Lint {
@@ -317,9 +365,39 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::boxed_local",
+        status: Status::Partial {
+            gap: "Direct written function parameters spelled Box with small primitive payloads, used only through a direct dereference or unused. Layout thresholds, trait objects, trait methods, closures, nested and indirect escapes, moves and full ownership analysis are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::builtin_type_shadow",
+        status: Status::Partial {
+            gap: "Direct generic type parameters matching primitive spellings. Const parameters, raw identifiers, resolved aliases and generated declarations are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::by_ref_peekable_peek",
+        status: Status::Partial {
+            gap: "Direct standard Iterator by_ref, peekable and peek chains. Macro-origin exclusions, cloneability suggestions and subsequent iterator-use analysis are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::byte_char_slices",
         status: Status::Partial {
             gap: "Written arrays of byte characters and direct shared borrows. Repeats, arrays containing comments or attributes, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::bytes_count_to_len",
+        status: Status::Partial {
+            gap: "Written str and String bytes().count() chains with standard method evidence. Other byte iterators, aliases, macro expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::bytes_nth",
+        status: Status::Partial {
+            gap: "Written str and String bytes().nth() chains with standard iterator evidence. Unwrap-specific suggestions, indirect chains, aliases and macro expansions remain unchecked",
         },
     },
     Lint {
@@ -344,6 +422,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::cast_lossless",
         status: Status::Partial {
             gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Same-file declarative macro templates cover integer literals and primitive limits at runtime. Other generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+        },
+    },
+    Lint {
+        name: "clippy::cast_nan_to_int",
+        status: Status::Partial {
+            gap: "Direct f32::NAN and f64::NAN casts to written primitive integer types. Other constant expressions, aliases and generated casts are unchecked",
         },
     },
     Lint {
@@ -383,6 +467,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::char_indices_as_byte_indices",
+        status: Status::Partial {
+            gap: "Direct indexes from chars().enumerate() into the same written str or String in a for-loop. Tuple field access, byte-index methods, aliases, changed receivers, other loop shapes and macros remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::char_lit_as_u8",
         status: Status::Partial {
             gap: "Written character literal casts with resolved u8 results. Generated casts, unresolved types and fixes are unchecked",
@@ -401,6 +491,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::chunks_exact_to_as_chunks",
+        status: Status::Partial {
+            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",
@@ -416,6 +512,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::cmp_null",
         status: Status::Partial {
             gap: "Written equality with one resolved standard null constructor. Expanded comparisons and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::cmp_owned",
+        status: Status::Partial {
+            gap: "Direct standard ToOwned or ToString calls with an ADT result on either comparison side, checked against both PartialEq directions for written receiver and operand types. Non-ADT results, unresolved generic obligations, other owned conversions, macro expansions, operator edits and suggestions are unchecked",
         },
     },
     Lint {
@@ -455,6 +557,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::confusing_method_to_numeric_cast",
+        status: Status::Partial {
+            gap: "Primitive min/max method paths cast directly to written integer types. Resolved method identity, aliases and non-path expressions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::const_is_empty",
+        status: Status::Partial {
+            gap: "Direct string, raw string and byte string literal receivers calling the standard string or slice is_empty method. Propagated const and local values, arrays, slices and macro-produced expressions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::crate_in_macro_def",
+        status: Status::Partial {
+            gap: "Written exported macro_rules definitions with a common crate:: token spelling. Full token-tree hygiene, alternate macro forms and exact token spans remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::crosspointer_transmute",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",
@@ -470,6 +590,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::declare_interior_mutable_const",
         status: Status::Partial {
             gap: "Written constants with a resolved standard cell or atomic type. Empty Option and MaybeUninit initializers and direct Self projections are skipped. Full constant evaluation, nested projections and aliases are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::default_constructed_unit_structs",
+        status: Status::Partial {
+            gap: "Direct default calls on locally declared unit structs with a direct derive(Default), or the corresponding Self type, when no inherent default method is written. Standard identity, aliases, non-exhaustive types, PhantomData and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::default_instead_of_iter_empty",
+        status: Status::Partial {
+            gap: "Written std::iter::Empty::default() or core::iter::Empty::default() calls with no arguments. Worker type evidence confirms the builtin Empty iterator. Generic aliases, imported or unqualified calls and fixes are unchecked",
         },
     },
     Lint {
@@ -509,6 +641,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::derivable_impls",
+        status: Status::Partial {
+            gap: "Direct standard Default implementations with one method returning a Self record literal containing false, zero or None. Generic bounds, enum defaults, field-specific derive semantics, other default values and generated implementations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::derive_ord_xor_partial_ord",
         status: Status::Partial {
             gap: "Written same-type PartialOrd or Ord implementations paired with a resolved built-in derive in the same file. Conditional derives, const and lifetime parameters, multi-file pairs and fixes are unchecked",
@@ -518,6 +656,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::derived_hash_with_manual_eq",
         status: Status::Partial {
             gap: "Written same-type PartialEq implementations paired with a resolved built-in Hash derive in the same file. Conditional derives, const and lifetime parameters, multi-file pairs and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::disallowed_fields",
+        status: Status::Partial {
+            gap: "Direct field accesses whose worker-proven ADT path and written field name match an exact configured path. Record patterns, aliases, generated expressions and unresolved types are unchecked",
         },
     },
     Lint {
@@ -563,6 +707,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_lazy_continuation",
+        status: Status::Partial {
+            gap: "Direct list continuation lines with visible indentation in written line and block documentation. Nested lists, blockquotes, blank-line container state and full Markdown parsing are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_link_with_quotes",
         status: Status::Partial {
             gap: "Quoted bracket labels in simple written Markdown. Nested, multiline and sophisticated reference links are unchecked",
@@ -572,6 +722,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::doc_markdown",
         status: Status::Partial {
             gap: "Written Markdown prose with common code, list fences, headings and links. Conditional documentation, full Markdown structure, configured identifiers, included text and generated docs are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_nested_refdefs",
+        status: Status::Partial {
+            gap: "Reference definition lines directly inside a written list item or blockquote. Complex Markdown containers and included or generated documentation are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::doc_overindented_list_items",
+        status: Status::Partial {
+            gap: "Visible continuation indentation after a direct written list item. Nested containers, blockquotes and full Markdown structure are unchecked",
         },
     },
     Lint {
@@ -593,6 +755,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::double_ended_iterator_last",
+        status: Status::Partial {
+            gap: "Standard last calls on bounded direct ranges and array, slice or Vec iter and iter_mut receivers. Other DoubleEndedIterator sources, mutable-use analysis, drop-order notes and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::double_must_use",
         status: Status::Partial {
             gap: "Written reasonless attributes with directly recognized must-use return types, tuples and nonempty literal arrays. Resolved aliases, external declarations and expanded attributes remain unchecked",
@@ -611,6 +779,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::drop_non_drop",
+        status: Status::Partial {
+            gap: "Direct standard mem::drop calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other struct and enum layouts, nested drop fields, uninhabited Result payloads and the full side-effecting match-arm conditions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duplicate_mod",
+        status: Status::Partial {
+            gap: "Repeated normalized direct #[path] string values among sibling external module declarations in one source file. Canonical filesystem identity, macro-generated declarations and conditional scopes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::duplicate_underscore_argument",
         status: Status::Partial {
             gap: "Ordered pairs of simple written parameters in functions, closures and declarations. Conditional parameters, nested patterns, generated signatures and fixes are unchecked",
@@ -620,6 +800,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::duplicated_attributes",
         status: Status::Partial {
             gap: "Repeated active written attribute paths and flat arguments on an owner, including selected cfg_attr payloads. Documentation, derives, nested arguments, attributes split across files, generated items and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::duration_subsec",
+        status: Status::Partial {
+            gap: "Written division by an accepted subsecond accessor on a resolved standard Duration with the corresponding constant divisor. Other Duration calculations, aliases without resolved type evidence and expansions remain unchecked",
         },
     },
     Lint {
@@ -698,6 +884,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::err_expect",
         status: Status::Partial {
             gap: "Written Result::err().expect() chains when the success type implements Debug, respecting function-level MSRV. Generated and qualified calls, workspace MSRV and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::excessive_nesting",
+        status: Status::Partial {
+            gap: "Written block expressions whose block-ancestor depth exceeds the configured nonzero literal threshold. Inline item nesting, non-inline module resets and macro provenance are unchecked",
         },
     },
     Lint {
@@ -815,6 +1007,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::forget_non_drop",
+        status: Status::Partial {
+            gap: "Direct standard mem::forget calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other layouts and nested drop fields remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::format_in_format_args",
         status: Status::Partial {
             gap: "Written standard formatting calls with directly nested standard format calls in plain, unaliased placeholders. Custom formatting macros, generated formats and fixes are unchecked",
@@ -863,6 +1061,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::if_let_mutex",
+        status: Status::Partial {
+            gap: "Direct if-let conditions and branch calls using the same written receiver when worker evidence proves both receivers are the standard Mutex. Edition 2024 is excluded. Equivalent aliases, nested closure flow, and other control-flow shapes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::if_not_else",
         status: Status::Partial {
             gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
@@ -884,6 +1088,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ignore_without_reason",
         status: Status::Partial {
             gap: "Bare written ignore annotations in active source. Generated attributes and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::impl_hash_borrow_with_str_and_bytes",
+        status: Status::Partial {
+            gap: "Direct same-spelled self types with written Hash, Borrow<str> and Borrow<[u8]> paths. Type aliases, imported trait aliases, generic normalization and resolved trait identity are unchecked",
         },
     },
     Lint {
@@ -914,6 +1124,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::impossible_comparisons",
         status: Status::Partial {
             gap: "Paired strict or inclusive integer comparisons in written conjunctions. Other scalar types, custom order, arbitrary expressions, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::incompatible_msrv",
+        status: Status::Partial {
+            gap: "Typed calls to standard Option::is_none_or are compared with written clippy::msrv attributes and explicit clippy.toml msrv settings. Other standard items, const stability, package rust-version, conditional settings, tests, expansions, external items and compiler stability metadata are unchecked",
         },
     },
     Lint {
@@ -995,6 +1211,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::inspect_for_each",
+        status: Status::Partial {
+            gap: "Direct standard Iterator inspect followed by for_each. Callback rewriting, method aliases, custom iterator methods and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::int_plus_one",
         status: Status::Partial {
             gap: "Written non-strict comparisons with a literal unit step on primitive integers. Overloaded operators, grouped steps, constant expressions and fixes are unchecked",
@@ -1013,6 +1235,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::invalid_regex",
+        status: Status::Partial {
+            gap: "Direct literal strings passed to a dependency-resolved regex::Regex::new. Escaped cooked strings, Unicode character classes, constants, RegexBuilder, RegexSet, bytes regex constructors, translation errors and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::inverted_saturating_sub",
         status: Status::Partial {
             gap: "Written unsigned conditional subtraction with reversed operands and a zero alternative. Computed comparisons, side effects, constants, macro expansion and fixes are unchecked",
@@ -1022,6 +1250,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::invisible_characters",
         status: Status::Partial {
             gap: "Written string and character expressions with soft hyphen, zero-width space or word joiner, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::io_other_error",
+        status: Status::Partial {
+            gap: "Direct standard Error::new(ErrorKind::Other, value) calls are checked. Aliased constructors, non-direct ErrorKind expressions, MSRV variation and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::is_digit_ascii_radix",
+        status: Status::Partial {
+            gap: "Written resolved char::is_digit calls with literal radix ten or sixteen and primitive-character evidence. Named constants, other radix expressions, macro expansions, MSRV and fixes remain unchecked",
         },
     },
     Lint {
@@ -1058,6 +1298,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iter_next_loop",
         status: Status::Partial {
             gap: "Check that a written next call in the iterable position resolves to the standard Iterator trait. Qualified calls and generated loops are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_next_slice",
+        status: Status::Partial {
+            gap: "Direct iter or iter_mut followed by next on arrays, slices and Vec values. Indexed slice starts, mutable return types, loop exclusions and source spellings outside these receivers are unchecked",
         },
     },
     Lint {
@@ -1100,6 +1346,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iterator_step_by_zero",
         status: Status::Partial {
             gap: "Resolve step_by to Iterator and check whether its count evaluates to zero. Some const blocks, macro values and more involved constant expressions are unchecked. General macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::join_absolute_paths",
+        status: Status::Partial {
+            gap: "Standard Path and PathBuf joins with a directly written slash or backslash prefix are checked. Computed paths, target-specific normalization and expanded calls are unchecked",
         },
     },
     Lint {
@@ -1151,6 +1403,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::let_underscore_future",
+        status: Status::Partial {
+            gap: "Direct untyped wildcard let statements with an initializer proven to implement Future. Typed discards, nested patterns, macros and unavailable type answers remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::let_underscore_lock",
+        status: Status::Partial {
+            gap: "Direct wildcard let initializers whose worker-proven type contains an exact parking_lot lock_api guard path. Standard locks are handled by rustc's separate lint; unrecognized aliases and custom guard types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::let_underscore_must_use",
         status: Status::Partial {
             gap: "Statements in the source. Macro arguments and definitions are missed",
@@ -1169,9 +1433,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::lines_filter_map_ok",
+        status: Status::Partial {
+            gap: "Direct standard io::Lines flatten, filter_map(Result::ok) and flat_map(Result::ok), including a one-parameter closure calling standard Result::ok. Aliases, generated calls and MSRV are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::linkedlist",
         status: Status::Partial {
             gap: "Direct standard LinkedList in non-exported declarations. Export reachability through re-exports, explicit allocators, local annotations, generated types and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::lint_groups_priority",
+        status: Status::Partial {
+            gap: "Direct lint and known Rust or Clippy group entries in package and workspace lint tables are checked for differing levels at equal priorities. Unknown compiler groups, duplicate conflict detail, unusual quoted or inline table forms and compiler parsing diagnostics are unchecked",
         },
     },
     Lint {
@@ -1181,15 +1457,45 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::macro_metavars_in_unsafe",
+        status: Status::Partial {
+            gap: "Written exported macro_rules definitions with a direct written invocation of a single-arm macro and metavariable tokens inside a written unsafe block. Multi-arm dispatch, expansion provenance, some cross-invocation reuse and compiler hygiene remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::main_recursion",
+        status: Status::Partial {
+            gap: "Direct zero-argument main calls in a directly written main body when the source does not declare no_std. Resolution of a shadowing main, macro-generated calls, alternate entry-point attributes and other executable entry shapes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
             gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
         },
     },
     Lint {
+        name: "clippy::manual_async_fn",
+        status: Status::Partial {
+            gap: "One async block tail with an opaque standard Future return and directly written lifetime bounds. Complex captures, aliases and generated signatures remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_bits",
         status: Status::Partial {
             gap: "A standard size_of call with a written integer type multiplied by the literal eight. Aliases, associated types, constant expressions, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_c_str_literals",
+        status: Status::Partial {
+            gap: "Written cooked string and byte-string literals ending in \0 or \x00 when followed by as_ptr in edition 2021 or later and at an MSRV supporting C string literals. CStr constructor forms and macro expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_checked_ops",
+        status: Status::Partial {
+            gap: "Direct nonzero guards on explicitly typed unsigned parameters followed by division in the then block. Else guards, assignments, aliases, nested control flow and side effects are unchecked",
         },
     },
     Lint {
@@ -1247,9 +1553,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_flatten",
+        status: Status::Partial {
+            gap: "For loops over standard Option or Result items whose body contains one direct if let Some or Ok branch with one identifier binding. Wildcard and nested patterns, else branches, mutation, macros and general control flow are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_hash_one",
+        status: Status::Partial {
+            gap: "Adjacent written build_hasher, one hash with a mutable hasher borrow, and one finishing call when all three resolve to their standard traits. Reused hashers, nonadjacent statements, macro expansions and MSRV settings remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_ignore_case_cmp",
         status: Status::Partial {
             gap: "Equality or inequality between two standard string ASCII case conversions using the same direction. Literal comparisons, mixed directions, byte and character forms, other ASCII types and expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_inspect",
+        status: Status::Partial {
+            gap: "Standard Iterator, Option and Result map closures, plus Result map_err closures, with a side-effecting block and direct return of the closure parameter. Captured-variable use analysis, callback aliases, macros and other identity forms are unchecked",
         },
     },
     Lint {
@@ -1259,15 +1583,39 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_is_finite",
+        status: Status::Partial {
+            gap: "Compare one resolved float local with both inherent infinities, in either operand order. Constant aliases, computed infinities and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_is_infinite",
+        status: Status::Partial {
+            gap: "Match equality with both inherent infinities on the same resolved float local. Constant aliases, computed infinities and expansions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_is_multiple_of",
         status: Status::Partial {
             gap: "Written remainder expressions compared with zero on unsigned primitive integers. Signed operands, nonzero comparison forms, custom operators, macro expansion and fixes are unchecked",
         },
     },
     Lint {
+        name: "clippy::manual_isolate_lowest_one",
+        status: Status::Partial {
+            gap: "Direct primitive integer parameter AND its wrapping_neg call. Unary negation, NonZero values, aliases and resolved method identity are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_let_else",
         status: Status::Partial {
             gap: "Direct identity branches and common diverging fallbacks. Complex control flow and pattern resolution are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::manual_main_separator_str",
+        status: Status::Partial {
+            gap: "Directly written MAIN_SEPARATOR.to_string() references are checked. Aliases, non-reference contexts, MSRV and expanded expressions are unchecked",
         },
     },
     Lint {
@@ -1283,9 +1631,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_next_back",
+        status: Status::Partial {
+            gap: "Adjacent standard Iterator rev and next calls. Other DoubleEndedIterator-producing expressions and custom adapters are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_non_exhaustive",
         status: Status::Partial {
             gap: "Written public structs with one nonpublic unit field and public enums with one unused hidden unit variant. Reexports, cross-file visibility and uses, generated declarations, aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_noop_waker",
+        status: Status::Partial {
+            gap: "Direct standard Wake implementations with empty methods and local MSRV at least 1.85 when specified. Generated methods and inherited package versions remain unchecked",
         },
     },
     Lint {
@@ -1313,6 +1673,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_pattern_char_comparison",
+        status: Status::Partial {
+            gap: "Direct standard string pattern methods with written closures containing a character equality. Pattern arrays, matches patterns, predicate side effects, MSRV and generated closures are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_pop_if",
         status: Status::Partial {
             gap: "Direct `if` expressions with `last().is_some_and(...)` and a same-name `pop().unwrap()` statement. VecDeque front and back, BinaryHeap, let-chain and map/unwrap conditions, aliases, assignment results, unsupported MSRV and fixes are unchecked",
@@ -1337,9 +1703,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_repeat_n",
+        status: Status::Partial {
+            gap: "Written standard repeat().take() with a direct std::iter::repeat or core::iter::repeat path, or an unaliased imported function. Worker evidence confirms standard repeat and Iterator::take. If or match contexts are skipped; aliases, package MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_retain",
         status: Status::Partial {
             gap: "Direct filter and collect self-assignments on resolved standard collections, including copied or cloned borrowed iterators and owned character filters. Checks written MSRV. Other adapters, complex places, method identity, configured MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_rotate",
+        status: Status::Partial {
+            gap: "Direct complementary constant shifts of one explicitly typed fixed-width integer parameter joined by bitwise OR. Reversed direction, XOR, aliases, pointer widths and expansion are unchecked",
         },
     },
     Lint {
@@ -1355,6 +1733,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_slice_size_calculation",
+        status: Status::Partial {
+            gap: "A direct multiplication pairing a slice parameter len() with resolved standard size_of::<T>() when the written element type matches. Local aliases, references through bindings, chained products, package MSRV, and const contexts before a written MSRV of 1.85 are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_split_once",
         status: Status::Partial {
             gap: "Standard str splitn or rsplitn with limit two and nth(1) or skip(1).next(). Indirect bindings, tuple extraction, project MSRV and expansion remain unchecked",
@@ -1364,6 +1748,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_str_repeat",
         status: Status::Partial {
             gap: "Written standard repeat, take and collect chains with a String result and supported string operands or character literals. Generated chains, config and manifest MSRV, and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_strip",
+        status: Status::Partial {
+            gap: "Direct starts_with checks followed by same-receiver ASCII literal prefix slices of the matching byte length. Suffixes, escaped and non-ASCII patterns, aliases, mutation, multiple uses and generated code are unchecked",
         },
     },
     Lint {
@@ -1379,6 +1769,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_try_fold",
+        status: Status::Partial {
+            gap: "Direct standard Iterator fold with an initial standard Result, Option or ControlFlow value. General Try implementations, callback adjustment, MSRV and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_unwrap_or",
         status: Status::Partial {
             gap: "Two unguarded match arms on standard Option Some and None where Some returns its direct binding and None returns a nonzero literal. Result matches, nonliteral constants, ownership analysis, macros and fixes are unchecked",
@@ -1388,6 +1784,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_unwrap_or_default",
         status: Status::Partial {
             gap: "Two unguarded match arms on standard Option Some and None where Some returns its direct binding and None is the literal zero. Other Default-equivalent values, Result matches, type-sensitive defaults, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_while_let_some",
+        status: Status::Partial {
+            gap: "A direct Vec-typed binding in a while !name.is_empty() loop whose first statement binds name.pop().unwrap() or expect(). Vec identity, VecDeque, arbitrary pop expressions, argument use, equivalent conditions, shadowing, macro expansion and suggestions remain unchecked",
         },
     },
     Lint {
@@ -1559,6 +1961,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_const_for_thread_local",
+        status: Status::Partial {
+            gap: "Direct literal initializers in a standard thread_local macro call. Const blocks, nonliteral constant expressions, function calls, attributes, conditional initialization and macro expansion parity remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_enforced_import_renames",
+        status: Status::Partial {
+            gap: "Direct resolved single imports configured with an exact path and required alias. Nested import shapes, glob imports, macro expansions and changed configuration replay remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::missing_errors_doc",
         status: Status::Partial {
             gap: "Exported written functions with a resolved standard Result return type, including async signatures and aliases. Opaque future outputs, complex Markdown and generated or conditional documentation are unchecked",
@@ -1574,6 +1988,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::missing_safety_doc",
         status: Status::Partial {
             gap: "Written unsafe traits and fields, plus exported unsafe functions and trait or inherent methods. Nondefault private-item settings, generated items and complex Markdown or conditional docs are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::missing_spin_loop",
+        status: Status::Partial {
+            gap: "Empty while bodies around load or compare-exchange calls when a fully qualified standard AtomicBool or AtomicUsize type is written in the function. Type aliases, other atomics, imported paths, expression normalization, custom shadowing and no_std core selection remain unchecked",
         },
     },
     Lint {
@@ -1655,6 +2075,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::mut_mutex_lock",
+        status: Status::Partial {
+            gap: "Direct standard Mutex::lock calls on an explicit mutable reference with worker-proven Mutex receiver type. Reborrow adjustments, custom Deref, aliases and macro-generated calls remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mut_range_bound",
+        status: Status::Partial {
+            gap: "Direct assignment operators to a written mutable name used as a for-range endpoint in the same function. Binding identity, nested scope shadowing, mutable borrows, method mutation, destructuring, macro expansion and alternate range forms remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mutable_key_type",
         status: Status::Partial {
             gap: "Top-level standard map or set types in signatures, annotations and inferred constructor calls whose written key contains a resolved standard Cell, RefCell or atomic type. References are included and pointer keys are skipped. Custom type fields, aliases and macro expansion are unchecked",
@@ -1685,6 +2117,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_bool_assign",
+        status: Status::Partial {
+            gap: "Boolean assignments in direct if branches. Binding resolution, extra statements, side effects and expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_borrow",
         status: Status::Partial {
             gap: "Written call arguments, reference-typed let initializers, direct match arms in those contexts, shared tuple fields in typed lets, declared tuple parameters and Option::unwrap_or, shared borrows in inferred matches with an independent reference arm (including block tails and single unlabelled loop exits), field and callable-field access, and method receivers with proven built-in reference adjustments. Mutable field reborrows on Copy union members distinguish block copies from direct ManuallyDrop places. Generated expressions, pattern bindings, other union projections, other overloaded deref and suggestions are unchecked",
@@ -1694,6 +2132,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_borrowed_reference",
         status: Status::Partial {
             gap: "Written shared patterns with explicit shared bindings and optional wildcards. Or patterns and expanded patterns are skipped",
+        },
+    },
+    Lint {
+        name: "clippy::needless_borrows_for_generic_args",
+        status: Status::Partial {
+            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows. General trait solving, one-use reference analysis, arbitrary methods and macro expansion are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_character_iteration",
+        status: Status::Partial {
+            gap: "Direct standard chars().all and chars().any checks of ASCII with simple closure bodies. Binding chains, arbitrary predicates, extra effects, other iterator adapters and generated closures remain unchecked",
         },
     },
     Lint {
@@ -1712,6 +2162,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_else",
         status: Status::Partial {
             gap: "Direct empty else blocks without comments. Macro expansion, configuration-dependent emptiness and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_ifs",
+        status: Status::Partial {
+            gap: "Direct empty if bodies without else, excluding let conditions and blocks with comments. Expansion context and exact compiler side-effect classification remain unchecked",
         },
     },
     Lint {
@@ -1742,6 +2198,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_nonzero_get",
         status: Status::Partial {
             gap: "Direct standard NonZero get calls immediately used by same-result integer methods. Operators, type aliases, trait collisions, const stability, comments, generated code and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_option_as_deref",
+        status: Status::Partial {
+            gap: "Resolved builtin Option as_deref and as_deref_mut calls whose written receiver and result both resolve to Option. Receiver lifetime uses, aliases, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::needless_option_take",
+        status: Status::Partial {
+            gap: "Resolved builtin Option::take calls whose receiver is a direct call or method-call temporary. Other temporary expression forms, aliases, macro expansions and suggestions are unchecked",
         },
     },
     Lint {
@@ -1793,6 +2261,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_return_with_question_mark",
+        status: Status::Partial {
+            gap: "Non-final direct return statements whose question-mark operand calls the standard Result::Err constructor. Never-type coercions, nested control flow and expansion remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_splitn",
         status: Status::Partial {
             gap: "Literal standard str splitn or rsplitn limits followed directly by next or nth with a literal index. Other iterator consumption, indirect bindings, constant expressions, MSRV and expansion are unchecked",
@@ -1802,6 +2276,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::needless_update",
         status: Status::Partial {
             gap: "Written exhaustive struct updates with all fields resolved, including aliases and shorthand. Generated declarations, conditional fields, changed-only propagation from other files and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::neg_cmp_op_on_partial_ord",
+        status: Status::Partial {
+            gap: "Negated written ordering comparison on an explicitly typed f32 or f64 parameter. Custom PartialOrd implementations, aliases, expanded comparisons and other partial-order types are unchecked",
         },
     },
     Lint {
@@ -1832,6 +2312,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::no_effect",
         status: Status::Partial {
             gap: "Written scalar and aggregate expressions with literal operands. Constructors, paths, drop behavior, overloaded operators, macros and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::no_effect_replace",
+        status: Status::Partial {
+            gap: "Direct standard str and String replace calls with identical written replacement arguments. Spanless equivalent expressions, character and string literal equivalence, macros and fixes remain unchecked",
         },
     },
     Lint {
@@ -1889,6 +2375,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::nonstandard_macro_braces",
+        status: Status::Partial {
+            gap: "Written calls to selected standard macros using a nonconventional delimiter. Custom configured macro names and calls written inside macro definitions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::not_unsafe_ptr_arg_deref",
         status: Status::Partial {
             gap: "Direct unary dereferences, as_ref or as_mut methods, and fully qualified ptr::read or read_unaligned calls on named raw pointer parameters in public safe functions. Complex type aliases, other unsafe operations, effective export reachability, generated bodies and other targets are unchecked",
@@ -1910,6 +2402,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::ok_expect",
         status: Status::Partial {
             gap: "Written Result::ok().expect() chains when the error type implements Debug. Generated and qualified calls and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::only_used_in_recursion",
+        status: Status::Partial {
+            gap: "Simple named parameters appearing once as unchanged arguments to direct same-name calls. Function identity, parameter-to-argument dependency propagation, shadowing, method recursion, side effects, closures, macros and generated code remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::op_ref",
+        status: Status::Partial {
+            gap: "Both operands of a written binary operation are references to integer literals. Named values, overloaded operators, type-specific Copy evidence and other operand shapes are not checked",
         },
     },
     Lint {
@@ -1973,6 +2477,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::owned_cow",
+        status: Status::Partial {
+            gap: "Function parameter types using an imported standard Cow with owned String. Cow identity through aliases, Vec, PathBuf, OsString, other type positions and macro expansion are not checked",
+        },
+    },
+    Lint {
         name: "clippy::panic",
         status: Status::Partial {
             gap: "Direct panic macros and standard panic_any path calls including same-file import aliases. Test builds distinguish ordinary root code from test functions and inline cfg(test) scopes. External modules retain a broad exemption. Compound cfg, indirect calls, cross-file aliases and generated calls are unchecked",
@@ -1997,9 +2507,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::partialeq_to_none",
+        status: Status::Partial {
+            gap: "Direct written equality or inequality with one unqualified None operand and a resolved builtin Option expression. Qualified or referenced None forms, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::path_ends_with_ext",
+        status: Status::Partial {
+            gap: "Standard Path::ends_with with a short alphanumeric dot suffix is checked. Dotfile allowlist, computed arguments, configuration and expanded calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::permissions_set_readonly_false",
         status: Status::Partial {
             gap: "The argument must be literal false and the original receiver must be standard Permissions. Macro-generated calls are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pointers_in_nomem_asm_block",
+        status: Status::Partial {
+            gap: "Written asm register inputs with nomem are checked using worker-resolved pointer, reference or function-pointer types. Macro-expanded and non-register operand forms remain unchecked",
         },
     },
     Lint {
@@ -2063,6 +2591,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ptr_arg",
+        status: Status::Partial {
+            gap: "Direct written function parameters spelled &Vec or &String, excluding direct capacity() uses. Type aliases, other body-use analysis, trait and foreign methods, ownership changes and fixes are not checked",
+        },
+    },
+    Lint {
         name: "clippy::ptr_eq",
         status: Status::Partial {
             gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",
@@ -2111,9 +2645,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::range_zip_with_len",
+        status: Status::Partial {
+            gap: "Direct standard Vec iter().zip(0..same.len()) with worker evidence for the slice iterator, zip, len and collection. VecDeque, other iterator sources, aliases, expanded forms, binding suggestions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::read_line_without_trim",
+        status: Status::Partial {
+            gap: "Direct Stdin::read_line into a local followed by its first direct parse of standard bool, integer or float is checked. String comparisons, complex control flow and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::readonly_write_lock",
+        status: Status::Partial {
+            gap: "Direct standard RwLock::write calls bound to a non-underscore local with no written mutable borrow or direct assignment use. MIR consume and mutation analysis, aliases, nested scopes and other indirect mutations remain unchecked",
         },
     },
     Lint {
@@ -2132,6 +2684,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_as_str",
         status: Status::Partial {
             gap: "Written String as_str followed by as_bytes or is_empty. Generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_async_block",
+        status: Status::Partial {
+            gap: "Direct async move blocks with one awaited expression whose receiver implements Future. Borrowed captures, side effects, macros and other block forms are unchecked",
         },
     },
     Lint {
@@ -2171,6 +2729,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_guards",
+        status: Status::Partial {
+            gap: "Direct literal and binding match guards only when written syntax proves an equivalent pattern. Standard methods, references, custom equality and expansion remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_iter_cloned",
+        status: Status::Partial {
+            gap: "Direct standard Iterator cloned followed by count. Other consumers, item-usage analysis and cloned calls separated by adapters are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_locals",
         status: Status::Partial {
             gap: "Unambiguous written rebindings of primitive locals and parameters. Destructuring, captures, nonprimitive drop behavior and expansions are unchecked",
@@ -2207,6 +2777,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::regex_creation_in_loops",
+        status: Status::Partial {
+            gap: "Direct literal strings passed to dependency-resolved regex::Regex::new inside written loops without break expressions. Loop reachability and cycles, constants, RegexBuilder, RegexSet, bytes regex constructors and macro expansion are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::repeat_once",
         status: Status::Partial {
             gap: "Written repeat on str, String, arrays and slices with a count proved to be one by local integer evaluation. Generated calls, arbitrary compile-time expressions and fixes are unchecked",
@@ -2234,6 +2810,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::reserve_after_initialization",
         status: Status::Partial {
             gap: "Direct empty standard vector creation followed by reserve in the same block. Generated mutations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::result_filter_map",
+        status: Status::Partial {
+            gap: "Direct standard Iterator filter on Result::is_ok followed by map of Result::unwrap, using standard associated paths or one-parameter closures. Mixed adapters, aliases, callback side effects and generated calls are unchecked",
         },
     },
     Lint {
@@ -2267,9 +2849,15 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::same_item_push",
+        status: Status::Partial {
+            gap: "A written for loop with one literal Vec::push; worker evidence confirms standard Vec and its push method. Named constant values, immutable variables, multiple pushes with identical values, loop mutation and generated control flow are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::search_is_some",
         status: Status::Partial {
-            gap: "Standard Iterator find(...).is_some() and find(...).is_none() calls. position, rposition and string searches are unchecked",
+            gap: "Standard Iterator find, position and rposition plus standard str or String find with a string pattern, followed by is_some or is_none. Macro expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -2327,9 +2915,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::serde_api_misuse",
+        status: Status::Partial {
+            gap: "Direct serde::de::Visitor implementations missing visit_str beside visit_string when no local serde module is declared. External identity, aliases and generated implementations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::short_circuit_statement",
         status: Status::Partial {
             gap: "Written logical expressions directly used as statements. Macro expansion and type-dependent operator distinctions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::should_implement_trait",
+        status: Status::Partial {
+            gap: "Inherent next methods with a written mutable receiver and Option return. Exported visibility, resolved output identity, other standard method signatures and macro-generated methods are unchecked",
         },
     },
     Lint {
@@ -2393,6 +2993,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::skip_while_next",
+        status: Status::Partial {
+            gap: "Adjacent standard Iterator skip_while and next calls. Other adapters, custom skip_while methods returning standard iterators and generated chains are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::sliced_string_as_bytes",
         status: Status::Partial {
             gap: "Written str as_bytes on a bounded range of str or String. Full ranges are quiet. Named ranges, generated bounds and fixes are unchecked",
@@ -2435,15 +3041,33 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::strlen_on_c_strings",
+        status: Status::Partial {
+            gap: "Written direct strlen calls with one as_ptr argument are reported only when the worker resolves the actual libc function and standard CStr or CString receiver type. Macro expansions and other argument forms remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::struct_excessive_bools",
         status: Status::Partial {
             gap: "Written named and tuple fields of primitive bool with the default threshold and default representation. Type aliases, conditional fields and configured thresholds are unchecked",
         },
     },
     Lint {
+        name: "clippy::suspicious_arithmetic_impl",
+        status: Status::Partial {
+            gap: "A single written binary operator in a written standard-path or same-file direct-import arithmetic impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_assignment_formatting",
         status: Status::Partial {
             gap: "Direct assignments with negation, dereference or logical negation. Expanded assignments and edits are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_command_arg_space",
+        status: Status::Partial {
+            gap: "Direct Command::arg calls with a literal flag-like prefix and ASCII space are checked. Other whitespace, computed strings and expanded calls are unchecked",
         },
     },
     Lint {
@@ -2456,6 +3080,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::suspicious_else_formatting",
         status: Status::Partial {
             gap: "Written else branches separated by whitespace, including the conventional Allman layout exception. Generated branches and comments within the branch separator are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_map",
+        status: Status::Partial {
+            gap: "Standard Iterator map followed by count with a direct closure returning a non-unit value and no syntactically visible mutation. Capture mutation, non-closure callbacks, complex control flow and generated calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suspicious_op_assign_impl",
+        status: Status::Partial {
+            gap: "A single written assignment operator in a written standard-path or same-file direct-import assignment impl that differs from its trait operator. Operator aliases, nested closure boundaries and multiple-operation semantic cases are unchecked",
         },
     },
     Lint {
@@ -2489,6 +3125,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::swap_with_temporary",
+        status: Status::Partial {
+            gap: "Direct standard swap imports or qualified std::mem::swap calls where one mutable reference wraps a direct temporary call and the other is a simple local place. Alias resolution, arbitrary dereference chains and macro expansions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::tabs_in_doc_comments",
         status: Status::Partial {
             gap: "Runs of literal tabs in written line and block documentation comments. Macro-generated comments and fixes are unchecked",
@@ -2504,6 +3146,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::test_attr_in_doctest",
         status: Status::Partial {
             gap: "First test attribute in an executable top-level written Rust fence. Nested or indented code blocks, generated documentation and additional primary spans are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::to_digit_is_some",
+        status: Status::Partial {
+            gap: "Written char to_digit calls followed by standard Option is_some, with primitive character and method evidence. Const MSRV gating, qualified aliases and macro expansion remain unchecked",
         },
     },
     Lint {
@@ -2603,6 +3251,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::type_id_on_box",
+        status: Status::Partial {
+            gap: "Direct type_id calls on locals with a written Box<dyn Trait> binding. Type aliases, adjusted receiver types, source signatures and custom method identity are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::type_repetition_in_bounds",
         status: Status::Partial {
             gap: "Textually equal type predicates in a single where clause or paired with inline bounds, with the default bound threshold. Higher-ranked predicates, alternate spellings, configured thresholds and fixes are excluded",
@@ -2612,6 +3266,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unbuffered_bytes",
         status: Status::Partial {
             gap: "The adjusted Read receiver must lack a BufRead implementation. Unknown or incompletely modeled receiver types can be missed. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unconditional_recursion",
+        status: Status::Partial {
+            gap: "Direct self-comparison expressions in written eq and ne methods inside PartialEq impl blocks. Trait identity, resolved operand types, default/from/to_string recursion, conditional-return analysis, macros and generated impls remain unchecked",
         },
     },
     Lint {
@@ -2666,6 +3326,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_cast",
         status: Status::Partial {
             gap: "Direct casts between identical resolved primitives with a canonical target. Simple returned parameters, suffixed locals and closure inputs require unadjusted expression evidence. Other inferred bindings, alias targets, pointer casts, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_clippy_cfg",
+        status: Status::Partial {
+            gap: "Direct cfg_attr(clippy, level(clippy::lint)) written syntax. Mixed lists, unusual whitespace and non-direct attribute forms are unchecked",
         },
     },
     Lint {
@@ -2741,6 +3407,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_mut_passed",
+        status: Status::Partial {
+            gap: "Direct calls to a unique same-scope written function with a immutable-reference parameters and explicit mutable-reference arguments. Resolved methods, function pointers, later arguments, aliases and macro expansion are not checked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_operation",
         status: Status::Partial {
             gap: "Written statement expressions containing a call beneath a syntactic wrapper. Drop behavior, const contexts, overloaded operators, expansion and fixes are unchecked",
@@ -2750,6 +3422,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_option_map_or_else",
         status: Status::Partial {
             gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_owned_empty_strings",
+        status: Status::Partial {
+            gap: "Resolved String::new and String::from with a direct empty string literal, passed by shared reference where the adjusted argument type is str. Other empty constructors, macro expansions and suggestions are unchecked",
         },
     },
     Lint {
@@ -2831,6 +3509,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unsafe_removed_from_name",
+        status: Status::Partial {
+            gap: "Direct renamed imports whose final source segment contains Unsafe or unsafe and alias omits it. Nested import trees and generated imports are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unseparated_literal_suffix",
         status: Status::Partial {
             gap: "Written integer and float suffixes without a preceding underscore. Expanded tokens and fixes are unchecked",
@@ -2861,6 +3545,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_unit",
+        status: Status::Partial {
+            gap: "Direct function return types explicitly written as empty tuples. Callable outputs, unit expressions, never-type fallback and macro expansion remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unusual_byte_groupings",
         status: Status::Partial {
             gap: "Written binary, octal and hexadecimal groups with a UUID layout exemption. Expanded tokens and fixes are unchecked",
@@ -2885,6 +3575,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::useless_asref",
+        status: Status::Partial {
+            gap: "Resolved standard AsRef and AsMut calls whose receiver and result have the same referent type and the receiver has at least as many references. Option and Result map-clone cases, generic and closure exceptions, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_attribute",
+        status: Status::Partial {
+            gap: "Direct written lint-level attributes on use items, with Clippy's listed import exemptions. Extern crate cases and compiler-resolved lint identities are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::useless_borrows_in_formatting",
         status: Status::Partial {
             gap: "Written explicit borrows passed to Display or Debug placeholders, when the worker proves the peeled type is Sized and implements that trait. Width and precision arguments, other format traits, generated arguments and fixes are unchecked",
@@ -2906,6 +3608,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::useless_format",
         status: Status::Partial {
             gap: "Written standard format calls without placeholders or with one plain string argument or capture. Generated calls, computed format strings and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::useless_nonzero_new_unchecked",
+        status: Status::Partial {
+            gap: "Direct standard NonZero constructor calls with a literal nonzero argument in written const contexts at supported scoped MSRV. Constant aliases and expressions, multiple statements, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -2936,6 +3644,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::vec_resize_to_zero",
         status: Status::Partial {
             gap: "Resolved standard vector resize with two integer literals and a zero count. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::waker_clone_wake",
+        status: Status::Partial {
+            gap: "Direct clone().wake() method chains whose clone result has the standard Waker type. Other call shapes, macro expansion and unavailable type answers remain unchecked",
         },
     },
     Lint {
@@ -3014,6 +3728,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::zero_ptr",
         status: Status::Partial {
             gap: "Integer zero literals cast to a written raw pointer, with direct local MSRV overrides. Package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zero_repeat_side_effects",
+        status: Status::Partial {
+            gap: "Written array repeats with a literal zero and a nested call, method call, macro, try or closure expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::zombie_processes",
+        status: Status::Partial {
+            gap: "Direct Command::spawn results assigned to one local or discarded in a statement are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
         },
     },
     Lint {

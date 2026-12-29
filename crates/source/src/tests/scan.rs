@@ -53,3 +53,63 @@ fn syntax_identity_requires_content_and_edition() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn ergonomic_async_closure_preserves_written_tokens_and_offsets() -> TestResult {
+    let dir = fixture()?;
+    let path = dir.path().join("source.rs");
+    let source = "#![feature(ergonomic_clones)]\nfn check() {\n    let text = \"é\";\n    macro_call!(async use || 0);\n    let _ = (async /* capture */ use || text.len())();\n}\n";
+    fs::write(&path, source)?;
+    let inputs = [Input {
+        path: &path,
+        edition: Edition::Edition2024,
+    }];
+    let results = scan(&inputs, |parsed| {
+        use ra_ap_syntax::{SyntaxKind, ast};
+        let syntax = parsed.file.syntax();
+        let capture = syntax.descendants().find_map(|node| {
+            let closure = ast::ClosureExpr::cast(node)?;
+            closure
+                .syntax()
+                .children_with_tokens()
+                .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+                .find(|token| token.kind() == SyntaxKind::USE_KW)
+                .map(|token| {
+                    (
+                        usize::from(token.text_range().start()),
+                        token.text().to_owned(),
+                    )
+                })
+        });
+        (syntax.to_string(), capture)
+    });
+    assert!(
+        matches!(results.as_slice(), [Ok((written, Some((offset, token))))]
+        if written == source && Some(*offset) == source.rfind("use ||") && token == "use"),
+        "{results:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn ergonomic_async_closure_does_not_hide_invalid_syntax() -> TestResult {
+    let dir = fixture()?;
+    let path = dir.path().join("source.rs");
+    let inputs = [Input {
+        path: &path,
+        edition: Edition::Edition2024,
+    }];
+    for source in [
+        "fn invalid() { let _ = async use |; }",
+        "fn invalid() { let _ = async use || ; }",
+        "fn invalid() { let _ = async use move || 0; }",
+        "fn invalid() { let _ = async use || 0; let closing = ; }",
+    ] {
+        fs::write(&path, source)?;
+        let results = scan(&inputs, |_| ());
+        assert!(
+            matches!(results.as_slice(), [Err(SourceError::Parse { text, .. })] if text == source)
+        );
+    }
+    Ok(())
+}

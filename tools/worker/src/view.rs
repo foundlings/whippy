@@ -157,7 +157,9 @@ impl View<'_> {
                 let needs_paths = query.asks.iter().any(|ask| {
                     matches!(
                         ask.want,
-                        whippy_evidence::Want::Listed | whippy_evidence::Want::Expansion
+                        whippy_evidence::Want::Listed
+                            | whippy_evidence::Want::Expansion
+                            | whippy_evidence::Want::Type
                     )
                 });
                 cache.both(

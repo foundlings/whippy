@@ -28,6 +28,18 @@ pub enum PolicyError {
     Mixed,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PriorityConflict {
+    pub group: String,
+    pub group_range: std::ops::Range<usize>,
+    pub lint: String,
+    pub lint_range: std::ops::Range<usize>,
+}
+
+pub fn priority_conflicts(source: &str) -> Result<Vec<PriorityConflict>, PolicyError> {
+    manifest::priority_conflicts(source)
+}
+
 pub struct Workspace(Option<Arc<Directives>>);
 pub struct Levels {
     manifest: Arc<Directives>,
@@ -69,7 +81,14 @@ struct Directive {
 
 impl Workspace {
     pub fn parse(manifest: &str) -> Result<Self, PolicyError> {
-        Ok(Self(manifest::workspace(manifest)?.map(Arc::new)))
+        Self::parse_with_conflicts(manifest).map(|(shared, _)| shared)
+    }
+
+    pub fn parse_with_conflicts(
+        manifest: &str,
+    ) -> Result<(Self, Vec<PriorityConflict>), PolicyError> {
+        let (workspace, conflicts) = manifest::workspace(manifest)?;
+        Ok((Self(workspace.map(Arc::new)), conflicts))
     }
 
     pub fn package(&self, manifest: &str) -> Result<Levels, PolicyError> {
@@ -81,7 +100,17 @@ impl Workspace {
         manifest: &str,
         commands: &Overrides,
     ) -> Result<Levels, PolicyError> {
-        let manifest = match manifest::package(manifest)? {
+        self.package_with_conflicts(manifest, commands)
+            .map(|(levels, _)| levels)
+    }
+
+    pub fn package_with_conflicts(
+        &self,
+        manifest: &str,
+        commands: &Overrides,
+    ) -> Result<(Levels, Vec<PriorityConflict>), PolicyError> {
+        let (selection, conflicts) = manifest::package(manifest)?;
+        let manifest = match selection {
             manifest::Selection::Local(local) => Arc::new(local),
             manifest::Selection::Inherited => self
                 .0
@@ -89,10 +118,13 @@ impl Workspace {
                 .map(Arc::clone)
                 .ok_or(PolicyError::MissingWorkspace)?,
         };
-        Ok(Levels {
-            manifest,
-            commands: commands.clone(),
-        })
+        Ok((
+            Levels {
+                manifest,
+                commands: commands.clone(),
+            },
+            conflicts,
+        ))
     }
 }
 

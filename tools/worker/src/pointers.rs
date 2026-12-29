@@ -15,6 +15,9 @@ pub fn answer(
     span: Span,
     check: PointerCheck,
 ) -> Result<Answer, Reason> {
+    if check == PointerCheck::AsmMacroInput {
+        return asm_macro_input(sema, source, span).map(Answer::Holds);
+    }
     let expression = crate::answer::node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let holds = match (check, expression) {
         (PointerCheck::NullComparison, ast::Expr::BinExpr(binary)) => {
@@ -23,6 +26,13 @@ pub fn answer(
         },
         (PointerCheck::PointerEquality, ast::Expr::BinExpr(binary)) => {
             pointer_equality(sema, &binary)?
+        },
+        (PointerCheck::AnyPointerOperand, expression) => {
+            let ty = sema
+                .type_of_expr(&expression)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            ty.is_raw_ptr() || ty.is_reference() || ty.is_fn()
         },
         (PointerCheck::OffsetCast, ast::Expr::MethodCallExpr(call)) => offset_cast(sema, &call)?,
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
@@ -69,6 +79,31 @@ pub fn answer(
         _ => return Err(Reason::NoNode),
     };
     Ok(Answer::Holds(holds))
+}
+
+fn asm_macro_input(sema: &Semantic<'_>, source: &SourceFile, span: Span) -> Result<bool, Reason> {
+    let range = ra_ap_syntax::TextRange::new(span.start.into(), span.end.into());
+    let call = source
+        .syntax()
+        .covering_element(range)
+        .ancestors()
+        .find_map(ast::MacroCall::cast);
+    let Some(call) = call else {
+        return Ok(false);
+    };
+    let Some(macro_) = sema.resolve_macro_call(&call) else {
+        return Ok(false);
+    };
+    let db = sema.db;
+    let krate = macro_.module(db).krate(db);
+    if !krate.is_builtin(db) || macro_.name(db).as_str() != "asm" {
+        return Ok(false);
+    }
+    let pointer = crate::macro_operand::written_operand(sema, source, span, |expression| {
+        let ty = sema.type_of_expr(&expression)?.original;
+        Some(ty.is_raw_ptr() || ty.is_reference() || ty.is_fn())
+    });
+    Ok(pointer == Some(true))
 }
 
 fn standard_transmute<'db>(
@@ -631,6 +666,8 @@ fn transmute(
         PointerCheck::EagerTransmute => eager_parent && integer && non_zero,
         PointerCheck::NullComparison
         | PointerCheck::PointerEquality
+        | PointerCheck::AnyPointerOperand
+        | PointerCheck::AsmMacroInput
         | PointerCheck::OffsetCast
         | PointerCheck::ZeroSizedOffset
         | PointerCheck::RawSliceCast

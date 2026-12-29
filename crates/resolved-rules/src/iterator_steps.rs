@@ -90,6 +90,37 @@ pub(crate) fn inner(call: &ast::MethodCallExpr) -> Option<ast::MethodCallExpr> {
 }
 
 #[cfg(test)]
+pub(crate) fn rejected_method(
+    lower: impl Fn(&SyntaxNode) -> Option<Site>,
+    snippet: &str,
+    expression: &str,
+) {
+    use ra_ap_syntax::{Edition, SourceFile};
+    use whippy_evidence::{Answer, Fact, Provenance};
+    let tree = SourceFile::parse(snippet, Edition::Edition2024).tree();
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| lower(&node))
+        .collect();
+    assert_eq!(sites.len(), 1);
+    for site in sites {
+        assert_eq!(
+            Some(usize::from(site.range.start())),
+            snippet.rfind(expression)
+        );
+        let facts = std::iter::once(Fact {
+            ask: site.question(),
+            provenance: Provenance::Source,
+            answer: Answer::Holds(false),
+        })
+        .collect();
+        assert!(site.check(&facts).is_none());
+        assert!(site.check(&Facts::default()).is_none());
+    }
+}
+
+#[cfg(test)]
 pub(crate) fn control(
     lower: impl Fn(&SyntaxNode) -> Option<Site>,
     snippet: &str,

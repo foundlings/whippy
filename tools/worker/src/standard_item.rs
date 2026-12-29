@@ -13,6 +13,23 @@ pub fn of(
         Some(ModuleDef::Function(
             sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?,
         ))
+    } else if let Some(call) = node::<ast::CallExpr>(source, span) {
+        let ast::Expr::PathExpr(callee) = call.expr().ok_or(Reason::NoNode)? else {
+            return Ok(Answer::Holds(false));
+        };
+        match sema
+            .resolve_path(&callee.path().ok_or(Reason::NoNode)?)
+            .ok_or(Reason::Unresolved)?
+        {
+            PathResolution::Def(definition) => Some(definition),
+            PathResolution::Local(_)
+            | PathResolution::TypeParam(_)
+            | PathResolution::ConstParam(_)
+            | PathResolution::SelfType(_)
+            | PathResolution::BuiltinAttr(_)
+            | PathResolution::ToolModule(_)
+            | PathResolution::DeriveHelper(_) => None,
+        }
     } else {
         let path = node::<ast::PathExpr>(source, span).ok_or(Reason::NoNode)?;
         let resolution = sema
@@ -48,7 +65,10 @@ pub fn of(
         ) && definition::builtin_path(sema.db, item).as_deref() == Some(expected_path)
     };
     let matches = match expected {
+        StandardItem::MemoryDrop => free("mem::drop"),
+        StandardItem::MemoryForget => free("mem::forget"),
         StandardItem::MemoryReplace => free("mem::replace"),
+        StandardItem::MemorySwap => free("mem::swap"),
         StandardItem::MemoryUninitialized => free("mem::uninitialized"),
         StandardItem::MemoryZeroed => free("mem::zeroed"),
         StandardItem::MaybeUninitUninit => standard("mem::maybe_uninit::MaybeUninit", "uninit"),
@@ -79,6 +99,21 @@ pub fn of(
             Some(definition @ ModuleDef::Function(_))
                 if definition::builtin_path(sema.db, definition).as_deref() == Some("mem::size_of")
         ),
+        StandardItem::BuildHasherMethod => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "hash::BuildHasher")
+        ),
+        StandardItem::HashMethod => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "hash::Hash")
+        ),
+        StandardItem::HasherFinish => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "hash::Hasher")
+        ),
         StandardItem::TryFrom | StandardItem::TryInto => {
             let Some(ModuleDef::Function(function)) = resolved else {
                 return Ok(Answer::Holds(false));
@@ -97,6 +132,35 @@ pub fn of(
         StandardItem::OptionAndThen => standard("option::Option", "and_then"),
         StandardItem::OptionUnwrap => standard("option::Option", "unwrap"),
         StandardItem::OptionUnwrapUnchecked => standard("option::Option", "unwrap_unchecked"),
+        StandardItem::OptionAsDeref => standard("option::Option", "as_deref"),
+        StandardItem::OptionAsDerefMut => standard("option::Option", "as_deref_mut"),
+        StandardItem::OptionTake => standard("option::Option", "take"),
+        StandardItem::AsRef => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "convert::AsRef")
+        ),
+        StandardItem::AsMut => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "convert::AsMut")
+        ),
+        StandardItem::StringNew => standard("string::String", "new"),
+        StandardItem::StringFrom => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "convert::From")
+        ),
+        StandardItem::ToOwned => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "borrow::ToOwned")
+        ),
+        StandardItem::ToString => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if definition::builtin_trait_method(sema.db, function, "string::ToString")
+        ),
         StandardItem::ResultIsOk => standard("result::Result", "is_ok"),
         StandardItem::ResultIsErr => standard("result::Result", "is_err"),
         StandardItem::ResultUnwrap => standard("result::Result", "unwrap"),
