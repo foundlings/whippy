@@ -13,7 +13,10 @@ fn written_builtin_type(sema: &Sema<'_>, ty: ast::Type) -> Result<bool, Reason> 
     };
     let path = ty.path().ok_or(Reason::NoNode)?;
     let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
-    Ok(matches!(resolution, PathResolution::Def(ModuleDef::BuiltinType(_))))
+    Ok(matches!(
+        resolution,
+        PathResolution::Def(ModuleDef::BuiltinType(_))
+    ))
 }
 
 fn written_primitive_return(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
@@ -25,10 +28,7 @@ fn written_primitive_return(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<boo
     let PathResolution::Def(ModuleDef::Function(function)) = resolution else {
         return Ok(false);
     };
-    let current = sema
-        .scope(call.syntax())
-        .ok_or(Reason::Unresolved)?
-        .krate();
+    let current = sema.scope(call.syntax()).ok_or(Reason::Unresolved)?.krate();
     if function.module(sema.db).krate(sema.db) != current {
         return Ok(false);
     }
@@ -41,14 +41,13 @@ fn written_primitive_return(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<boo
     };
     let path = ret.path().ok_or(Reason::NoNode)?;
     let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
-    Ok(matches!(resolution, PathResolution::Def(ModuleDef::BuiltinType(_))))
+    Ok(matches!(
+        resolution,
+        PathResolution::Def(ModuleDef::BuiltinType(_))
+    ))
 }
 
-pub(crate) fn source(
-    sema: &Sema<'_>,
-    source: &SourceFile,
-    span: Span,
-) -> Result<Answer, Reason> {
+pub(crate) fn source(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let Some(ast::Expr::PathExpr(path)) = node::<ast::Expr>(source, span) else {
         return Ok(Answer::Holds(false));
     };
@@ -62,11 +61,7 @@ pub(crate) fn source(
     let Some(binding) = binding.as_ident_pat() else {
         return Ok(Answer::Holds(false));
     };
-    let Some(statement) = binding
-        .syntax()
-        .parent()
-        .and_then(ast::LetStmt::cast)
-    else {
+    let Some(statement) = binding.syntax().parent().and_then(ast::LetStmt::cast) else {
         return Ok(Answer::Holds(false));
     };
     if let Some(ty) = statement.ty() {

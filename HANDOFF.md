@@ -30,6 +30,10 @@ its original failing and implementation changes. The deliveries stay open in
   additional sites in the ordinary replay and both selected profiles, which
   matched 5,610 native and 5,619 compatible sites with zero extras. The pinned
   custom `ToString` case remains a known difference. See Qew `04720eobg`.
+- The primitive-cast lane recovered two additional pinned sites and kept
+  alias, type inference, and served edit controls green in both profiles.
+  The ordinary replay matched 6,045 sites. Selected replays matched 5,612
+  native and 5,621 compatible, with zero extras. See Qew `047247i77`.
 - The eight Clippy cleanup lanes are integrated in jj change `nlztlowy`.
   Strict workspace Clippy and the edit gate passed. A fresh ordinary replay
   on the integrated binaries reproduced all 30 retained batches exactly.
