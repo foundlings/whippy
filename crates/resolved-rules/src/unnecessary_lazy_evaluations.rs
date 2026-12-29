@@ -1,6 +1,6 @@
 use crate::option_transform::{Container, Proof, Site, constructor, empty_blocks, one};
 use ra_ap_syntax::{AstNode, ast, ast::HasArgList, ast::HasName};
-use whippy_evidence::StandardItem;
+use whippy_evidence::{StandardItem, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::unnecessary_lazy_evaluations",
@@ -54,7 +54,15 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let mut required = vec![Proof::named_method(call, container, lazy)];
-    if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+    if method == "unwrap_or_else" && written_deref(&expression) {
+        required = vec![
+            Proof::named_method(call, Container::Option, lazy),
+            Proof::Holds(crate::ask(
+                expression.syntax().text_range(),
+                Want::EagerDeref,
+            )),
+        ];
+    } else if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
         && plain_place(&expression)
     {
         required.push(Proof::no_drop(&expression));
@@ -86,6 +94,15 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         "unnecessary lazy evaluation",
         required,
     ))
+}
+
+fn written_deref(expression: &ast::Expr) -> bool {
+    if let ast::Expr::PrefixExpr(prefix) = expression {
+        return prefix.op_kind() == Some(ast::UnaryOp::Deref);
+    }
+    matches!(expression, ast::Expr::RefExpr(reference)
+        if reference.mut_token().is_none() && reference.raw_token().is_none()
+            && matches!(reference.expr(), Some(ast::Expr::PathExpr(_))))
 }
 
 fn lower_bool_then(call: &ast::MethodCallExpr) -> Option<Site> {
