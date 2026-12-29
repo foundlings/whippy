@@ -471,6 +471,8 @@ pub enum StandardItem {
     StringFrom,
     ToOwned,
     ToString,
+    ComparisonMin,
+    ComparisonMax,
     MemoryDrop,
     MemoryForget,
     BuildHasherMethod,
