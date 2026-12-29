@@ -2143,7 +2143,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_bool_assign",
         status: Status::Partial {
-            gap: "Boolean assignments in direct if branches. Binding resolution, extra statements, side effects and expansion are unchecked",
+            gap: "Opposite Boolean assignments to one local or its direct dereference in single-statement if branches. Other projections, equal literals, expansion and fixes are unchecked",
         },
     },
     Lint {
