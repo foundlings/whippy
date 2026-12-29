@@ -14,7 +14,7 @@ fn span(source: &str, text: &str) -> anyhow::Result<Span> {
 }
 
 #[test]
-fn generic_borrowed_arguments_are_proven_without_changing_shared_types() -> anyhow::Result<()> {
+fn rebase_callee_bound_types_before_proving_borrowed_arguments() -> anyhow::Result<()> {
     let source = r#"
 use std::ops::Deref;
 fn as_ref<T: AsRef<str>>(_: T) {}
@@ -70,6 +70,8 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
         span(source, "deref_slice_value.to_owned()")?,
         span(source, "opaque_slice_value.to_owned()")?,
     ];
+    // These bounds come from helper items while each conversion receiver is
+    // typed in `positive_controls`; their HIR type owners differ.
     let positive_first = positive
         .first()
         .copied()

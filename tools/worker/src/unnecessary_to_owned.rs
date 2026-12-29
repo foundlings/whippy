@@ -173,6 +173,9 @@ fn generic_argument(
         let target_type = if let Some(target_type) =
             trait_target.filter(|ty| ty.generic_params(sema.db).is_empty())
         {
+            let Some(target_type) = target_type.try_rebase_into(sema.db, &receiver_type) else {
+                return Ok(false);
+            };
             target_type
         } else if ast::SliceType::can_cast(target.syntax().kind()) {
             let Some(target_type) = receiver_type
@@ -193,6 +196,9 @@ fn generic_argument(
         return Ok(false);
     }
     if let Some(target_type) = trait_target.filter(|ty| ty.generic_params(sema.db).is_empty()) {
+        let Some(target_type) = target_type.try_rebase_into(sema.db, &receiver_type) else {
+            return Ok(false);
+        };
         return Ok(deref_targets.iter().any(|ty| *ty == target_type));
     }
     Ok(ast::SliceType::can_cast(target.syntax().kind())
