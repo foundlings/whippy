@@ -111,13 +111,7 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
             path: "src/main.rs".into(),
             digest: blake3::hash(source.as_bytes()),
             targets: Default::default(),
-            asks: asks
-                .iter()
-                .map(|(span, _)| Ask {
-                    span: *span,
-                    want: Want::UnnecessaryToOwned,
-                })
-                .collect(),
+            asks: asks.clone(),
         });
         let Response::Facts { facts } = reply else {
             anyhow::bail!("no unnecessary_to_owned evidence: {reply:?}")
