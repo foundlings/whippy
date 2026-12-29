@@ -154,7 +154,11 @@ fn generic_argument(
     let Some(trait_item) = sema.resolve_trait(&trait_type) else {
         return Ok(false);
     };
-    if !trait_item.module(sema.db).krate(sema.db).is_builtin(sema.db) {
+    if !trait_item
+        .module(sema.db)
+        .krate(sema.db)
+        .is_builtin(sema.db)
+    {
         return Ok(false);
     }
     let kind = match trait_item.name(sema.db).as_str() {
@@ -169,9 +173,7 @@ fn generic_argument(
         .type_of_expr(&receiver)
         .ok_or(Reason::UnknownType)?
         .original;
-    if conversion == Conversion::String
-        && !string_like(sema, &receiver_type, trait_item, kind)
-    {
+    if conversion == Conversion::String && !string_like(sema, &receiver_type, trait_item, kind) {
         return Ok(false);
     }
     if kind == BorrowTrait::Deref && !receiver_type.is_copy(sema.db) {
@@ -250,29 +252,24 @@ fn slice_target<'db>(sema: &Sema<'db>, receiver_type: &Type<'db>) -> Option<Type
         })
 }
 
-fn independent_target_parameter(
-    written: &ast::Fn,
-    index: usize,
-    target: &ast::Type,
-) -> bool {
+fn independent_target_parameter(written: &ast::Fn, index: usize, target: &ast::Type) -> bool {
     let Some(generics) = written.generic_param_list() else {
         return true;
     };
-    for name in target
-        .syntax()
-        .descendants()
-        .filter_map(ast::NameRef::cast)
-    {
-        let Some(generic) = generics.generic_params().find_map(|parameter| match parameter {
-            ast::GenericParam::TypeParam(parameter)
-                if parameter
-                    .name()
-                    .is_some_and(|candidate| candidate.text() == name.text()) =>
-            {
-                Some(parameter)
-            },
-            _ => None,
-        }) else {
+    for name in target.syntax().descendants().filter_map(ast::NameRef::cast) {
+        let Some(generic) = generics
+            .generic_params()
+            .find_map(|parameter| match parameter {
+                ast::GenericParam::TypeParam(parameter)
+                    if parameter
+                        .name()
+                        .is_some_and(|candidate| candidate.text() == name.text()) =>
+                {
+                    Some(parameter)
+                },
+                _ => None,
+            })
+        else {
             continue;
         };
         let name = name.text();

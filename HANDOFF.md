@@ -2,6 +2,15 @@
 
 ## Development checkpoint
 
+Generic ownership copies passed directly to independent `AsRef` or `Deref`
+function arguments now surface in both profiles. The focused command
+`python3 scripts/check-unnecessary-to-owned.py` matched all 42 contracted
+pinned sites and original controls, including served reversals. The ordinary
+scan found 6,087 exact matches, 4,351 misses and zero extras or level differences.
+The selected profiles matched 5,654 native and 5,663 compatible sites
+with zero extras. Landing remains open under Qew `04724bm9u`.
+
+
 The 20 deliveries for issues #273 through #292 are stacked above public main, which contains
 [PR #304](https://github.com/foundlings/whippy/pull/304).
 The final branch is `whippy-292-regular-expressions`. Each branch keeps

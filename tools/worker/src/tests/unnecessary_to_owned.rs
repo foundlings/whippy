@@ -168,11 +168,17 @@ async fn async_chain_control() {
         let Response::Facts { facts } = reply else {
             anyhow::bail!("no unnecessary_to_owned evidence: {reply:?}")
         };
-        let answers = facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>();
+        let answers = facts
+            .into_iter()
+            .map(|fact| fact.answer)
+            .collect::<Vec<_>>();
         assert_eq!(answers, expected);
     }
 
-    let edited = source.replace("fn as_ref<T: AsRef<str>>", "fn as_ref<T: std::fmt::Display>");
+    let edited = source.replace(
+        "fn as_ref<T: AsRef<str>>",
+        "fn as_ref<T: std::fmt::Display>",
+    );
     fs::write(root.join("src/main.rs"), &edited)?;
     drop(snapshot);
     let mut changed = crate::snapshot::Snapshot::load(root, &["control".to_owned()])?;
