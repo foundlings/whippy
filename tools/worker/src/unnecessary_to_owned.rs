@@ -1,7 +1,7 @@
 use ra_ap_hir::{Adjust, AsAssocItem, AutoBorrow, ModuleDef, PathResolution};
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
-    ast::{HasArgList, HasGenericParams, HasName, HasTypeBounds},
+    ast::{HasGenericArgs, HasGenericParams, HasName, HasTypeBounds},
 };
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -150,12 +150,14 @@ fn generic_argument(
     let Some(trait_item) = sema.resolve_trait(&trait_type) else {
         return Ok(false);
     };
-    let name = trait_item.name(sema.db).to_string();
-    if !trait_item.module(sema.db).krate(sema.db).is_builtin(sema.db)
-        || !matches!(name.as_str(), "AsRef" | "Deref")
-    {
+    if !trait_item.module(sema.db).krate(sema.db).is_builtin(sema.db) {
         return Ok(false);
     }
+    let kind = match trait_item.name(sema.db).as_str() {
+        "AsRef" => BorrowTrait::AsRef,
+        "Deref" => BorrowTrait::Deref,
+        _ => return Ok(false),
+    };
     let Some(receiver) = conversion_call.receiver() else {
         return Err(Reason::NoNode);
     };
@@ -163,11 +165,11 @@ fn generic_argument(
         .type_of_expr(&receiver)
         .ok_or(Reason::UnknownType)?
         .original;
-    let Some(target) = bound_target(&bound, &name) else {
+    let Some(target) = bound_target(&bound, kind) else {
         return Ok(false);
     };
     let trait_target = sema.resolve_type(&target);
-    if name == "AsRef" {
+    if kind == BorrowTrait::AsRef {
         let target_type = if let Some(target_type) =
             trait_target.filter(|ty| ty.generic_params(sema.db).is_empty())
         {
@@ -259,16 +261,24 @@ fn independent_borrow_bound(
     Some(bound)
 }
 
-fn bound_target(bound: &ast::TypeBound, name: &str) -> Option<ast::Type> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BorrowTrait {
+    AsRef,
+    Deref,
+}
+
+fn bound_target(bound: &ast::TypeBound, kind: BorrowTrait) -> Option<ast::Type> {
     let ast::Type::PathType(path) = bound.ty()? else {
         return None;
     };
     let args = path.path()?.segment()?.generic_arg_list()?;
     for argument in args.generic_args() {
         match argument {
-            ast::GenericArg::TypeArg(argument) if name == "AsRef" => return argument.ty(),
+            ast::GenericArg::TypeArg(argument) if kind == BorrowTrait::AsRef => {
+                return argument.ty();
+            },
             ast::GenericArg::AssocTypeArg(argument)
-                if name == "Deref"
+                if kind == BorrowTrait::Deref
                     && argument
                         .name_ref()
                         .is_some_and(|name| name.text() == "Target") =>
