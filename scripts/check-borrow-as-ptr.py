@@ -38,8 +38,13 @@ fn address_macro(value: i32) {
     let _: *const i32 = &value;
 }
 #[clippy::msrv = "1.82"]
-fn raw_borrow(value: i32) {
+fn raw_borrow(mut value: i32) {
     let _: *const i32 = &value; // implicit
+    let _ = (&mut value as *mut i32).is_null(); // explicit
+}
+#[clippy::msrv = "1.81"]
+fn wrapped_macro(mut value: i32) {
+    let _ = (&mut value as *mut i32).is_null(); // parenthesized
 }
 #[allow(clippy::borrow_as_ptr)]
 fn lower_priority(value: i32) {
@@ -49,6 +54,7 @@ fn main() {}
 """
 MESSAGES = {
     "explicit": (BORROW, "warning", "borrow as raw pointer"),
+    "parenthesized": (BORROW, "warning", "borrow as raw pointer"),
     "implicit": (BORROW, "warning", "implicit borrow as raw pointer"),
     "reference": (REFERENCE, "error", "reference as raw pointer"),
 }
@@ -56,7 +62,7 @@ MESSAGES = {
 
 def expected(text):
     return Counter(
-        (Finding(lint, "main.rs", number, line.index("&") + 1, level), message)
+        (Finding(lint, "main.rs", number, line.index("(&") + 1 if "// parenthesized" in line else line.index("&") + 1, level), message)
         for number, line in enumerate(text.splitlines(), 1)
         if (observation := MESSAGES.get(line.partition("// ")[2])) is not None
         for lint, level, message in [observation]
