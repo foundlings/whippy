@@ -67,6 +67,22 @@ fn rejects_a_closure_parameter_used_as_its_result() {
     assert_eq!(sites, 0);
 }
 
+#[test]
+fn rejects_field_values_with_call_or_index_receivers() {
+    let source = SourceFile::parse(
+        "fn f(value: Option<u8>, items: [Holder; 1]) { value.unwrap_or_else(|| build_holder().field); value.unwrap_or_else(|| items[0].field); }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .count();
+    assert_eq!(sites, 0);
+}
+
 fn facts(site: &super::Site, needs_drop: Option<bool>) -> whippy_evidence::Facts {
     site.questions()
         .map(|ask| {

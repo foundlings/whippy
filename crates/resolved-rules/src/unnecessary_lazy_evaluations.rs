@@ -44,7 +44,9 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let mut required = vec![Proof::named_method(call, container, lazy)];
-    if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) {
+    if matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+        && plain_place(&expression)
+    {
         required.push(Proof::no_drop(&expression));
     } else if !matches!(expression, ast::Expr::Literal(_)) {
         return None;
@@ -55,6 +57,17 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         "unnecessary lazy evaluation",
         required,
     ))
+}
+
+fn plain_place(expression: &ast::Expr) -> bool {
+    let Some(expression) = crate::extraction::ungroup(expression.clone()) else {
+        return false;
+    };
+    match expression {
+        ast::Expr::PathExpr(_) => true,
+        ast::Expr::FieldExpr(field) => field.expr().is_some_and(|receiver| plain_place(&receiver)),
+        _ => false,
+    }
 }
 
 fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
@@ -69,15 +82,21 @@ fn parameter_is_unused(parameter: &ast::Param, expression: &ast::Expr) -> bool {
             let Some(name) = binding.name() else {
                 return false;
             };
-            !expression
-                .syntax()
-                .descendants()
-                .filter_map(ast::PathExpr::cast)
-                .any(|path| {
-                    path.path()
-                        .and_then(|path| path.as_single_name_ref())
-                        .is_some_and(|used| used.text() == name.text())
-                })
+            let matches_name = |path: &ast::PathExpr| {
+                path.path()
+                    .and_then(|path| path.as_single_name_ref())
+                    .is_some_and(|used| used.text() == name.text())
+            };
+            let directly_used = match expression {
+                ast::Expr::PathExpr(path) => matches_name(path),
+                _ => false,
+            };
+            !directly_used
+                && !expression
+                    .syntax()
+                    .descendants()
+                    .filter_map(ast::PathExpr::cast)
+                    .any(|path| matches_name(&path))
         },
         _ => false,
     }

@@ -15,9 +15,10 @@ struct Custom;
 impl Custom {
     fn unwrap_or_else(&self, fallback: impl FnOnce() -> u8) -> u8 { fallback() }
 }
+fn build_holder() -> Holder { Holder { field: 1 } }
 fn build() -> u8 { 1 }
 fn controls(value: Option<u8>, result: Result<u8, u8>, named: u8,
-    holder: Holder, dropped: Option<DropValue>, custom: Custom) {
+    holder: Holder, items: [Holder; 1], dropped: Option<DropValue>, custom: Custom) {
     let _ = value.unwrap_or_else(|| named);
     let _ = value.unwrap_or_else(|| holder.field);
     let _: Result<u8, u8> = value.ok_or_else(|| named);
@@ -28,11 +29,13 @@ fn controls(value: Option<u8>, result: Result<u8, u8>, named: u8,
     let _ = dropped.unwrap_or_else(|| DropValue);
     let _ = result.unwrap_or_else(|error| error);
     let _ = custom.unwrap_or_else(|| named);
+    let _ = value.unwrap_or_else(|| build_holder().field);
+    let _ = value.unwrap_or_else(|| items[0].field);
 }
 fn main() {}
 '''
 
-PATH_AND_FIELD_LINES = [13, 14, 15, 16, 17, 18]
+PATH_AND_FIELD_LINES = [14, 15, 16, 17, 18, 19]
 
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
@@ -52,4 +55,4 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     edits(root, (SOURCE, check(root, SOURCE, [LINT], expected, clippy=True)),
           (changed, check(root, changed, [LINT], driver(folder, changed, [LINT]), clippy=True)),
           clippy=True)
-    print("six path and field sites matched pinned Clippy; call, Drop, and used-parameter controls stayed clean")
+    print("six plain-place sites matched pinned Clippy; call, indexed, Drop, custom-method, and used-parameter controls stayed clean")
