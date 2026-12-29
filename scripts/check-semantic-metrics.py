@@ -21,6 +21,10 @@ def scan(root, cache, access):
         metrics = batches(result.stderr.decode())
         if any(row["access"] != access for row in metrics.values()):
             raise ValueError((access, metrics))
+        expected_write = {"miss": "written", "hit": "full_hit", "disabled": "disabled"}[access]
+        writes = {mode: row.get("write") for mode, row in metrics.items()}
+        if any(outcome != expected_write for outcome in writes.values()):
+            raise ValueError(("semantic cache write outcomes", expected_write, writes))
     elif METRIC.encode() in result.stderr:
         raise ValueError("unexpected metrics by default")
     return report
