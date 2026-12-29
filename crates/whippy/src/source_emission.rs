@@ -1565,6 +1565,7 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
+            .chain(file.let_returns.iter().filter_map(|site| site.check(facts)))
             .chain(
                 file.boolean_matches
                     .iter()

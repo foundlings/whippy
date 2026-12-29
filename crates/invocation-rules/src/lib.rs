@@ -22,6 +22,7 @@ pub mod print_in_format_impl;
 pub mod println_empty_string;
 pub mod recursive_format_impl;
 pub mod to_string_in_format_args;
+pub mod todo;
 pub mod uninlined_format_args;
 pub mod unnecessary_debug_formatting;
 pub mod useless_borrows_in_formatting;
@@ -200,6 +201,7 @@ pub enum Target {
 pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Vec<&'static str> {
     [
         (&panic::LINT, panic::NAMES.as_slice()),
+        (&todo::LINT, todo::NAMES.as_slice()),
         (&print_stdout::LINT, print_stdout::NAMES.as_slice()),
         (&print_stderr::LINT, print_stderr::NAMES.as_slice()),
     ]
@@ -283,6 +285,7 @@ pub fn direct(
     };
     [
         panic::check(invocation, origin, path, settings, target),
+        todo::check(invocation, origin, path),
         print_stdout::check(invocation, origin, path, settings, target),
         print_stderr::check(invocation, origin, path, settings, target),
         println_empty_string::check(invocation, origin, path),

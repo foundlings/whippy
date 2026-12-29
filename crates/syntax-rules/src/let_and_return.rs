@@ -2,6 +2,7 @@
 use crate::tail_position::unparenthesized;
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::HasAttrs, ast::HasName};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -10,8 +11,46 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+pub enum Site {
+    Immediate(ra_ap_syntax::TextRange),
+    RequiresOutputEvidence {
+        range: ra_ap_syntax::TextRange,
+        initializer: Span,
+    },
+}
+
+impl Site {
+    #[must_use]
+    pub fn question(&self) -> Option<Ask> {
+        match self {
+            Self::Immediate(_) => None,
+            Self::RequiresOutputEvidence { initializer, .. } => Some(Ask {
+                span: *initializer,
+                want: Want::NonBorrowingCallOutputs,
+            }),
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        if let Some(Ask { span, want }) = self.question()
+            && !matches!(facts.answer(span, want), Some(Answer::Holds(true)))
+        {
+            return None;
+        }
+        Some(candidate(self.range()))
+    }
+
+    #[must_use]
+    pub fn range(&self) -> ra_ap_syntax::TextRange {
+        match self {
+            Self::Immediate(range) | Self::RequiresOutputEvidence { range, .. } => *range,
+        }
+    }
+}
+
 #[must_use]
-pub fn check(node: &SyntaxNode, edition_2024: bool) -> Option<Candidate> {
+pub fn lower(node: &SyntaxNode, edition_2024: bool) -> Option<Site> {
     let list = ast::StmtList::cast(node.clone())?;
     let tail = list.tail_expr()?;
     let ast::Expr::PathExpr(local) = unparenthesized(tail.clone())? else {
@@ -56,20 +95,42 @@ pub fn check(node: &SyntaxNode, edition_2024: bool) -> Option<Candidate> {
         return None;
     }
     if !edition_2024
-        && input.syntax().descendants().any(|child| {
-            matches!(
-                child.kind(),
-                SyntaxKind::METHOD_CALL_EXPR | SyntaxKind::REF_EXPR | SyntaxKind::INDEX_EXPR
-            )
-        })
+        && input
+            .syntax()
+            .descendants()
+            .any(|child| matches!(child.kind(), SyntaxKind::REF_EXPR | SyntaxKind::INDEX_EXPR))
     {
         return None;
     }
-    Some(Candidate {
+    let range = tail.syntax().text_range();
+    if !edition_2024
+        && input.syntax().descendants().any(|child| {
+            matches!(
+                child.kind(),
+                SyntaxKind::CALL_EXPR | SyntaxKind::METHOD_CALL_EXPR
+            )
+        })
+    {
+        let initializer = input.syntax().text_range();
+        Some(Site::RequiresOutputEvidence {
+            range,
+            initializer: Span {
+                start: initializer.start().into(),
+                end: initializer.end().into(),
+            },
+        })
+    } else {
+        Some(Site::Immediate(range))
+    }
+}
+
+#[must_use]
+pub fn candidate(range: ra_ap_syntax::TextRange) -> Candidate {
+    Candidate {
         lint: &LINT,
-        range: tail.syntax().text_range(),
+        range,
         message: "returning the result of a `let` binding from a block",
-    })
+    }
 }
 
 #[cfg(test)]

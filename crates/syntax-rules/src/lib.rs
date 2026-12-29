@@ -53,6 +53,7 @@ pub mod mut_range_bound;
 pub mod missing_spin_loop;
 pub mod manual_while_let_some;
 pub mod redundant_closure_call;
+pub mod redundant_else;
 pub mod non_snake_case;
 pub mod non_camel_case_types;
 pub mod non_upper_case_globals;

@@ -463,6 +463,7 @@ impl<'a> Active<'a> {
                         || enabled(&whippy_method_rules::expect_used::LINT)));
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
+                || enabled(&whippy_invocation_rules::todo::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT)
                 || whippy_invocation_rules::format_targets(invocation, enabled)
@@ -756,6 +757,12 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::infallible_destructuring_match::LINT))
                     .map(whippy_syntax_rules::infallible_destructuring_match::Destructuring::question),
+            )
+            .chain(
+                file.let_returns
+                    .iter()
+                    .filter(|site| self.enabled(site.range(), &whippy_syntax_rules::let_and_return::LINT))
+                    .filter_map(whippy_syntax_rules::let_and_return::Site::question),
             )
             .chain(
                 file.boolean_matches
@@ -1219,7 +1226,7 @@ impl<'a> Active<'a> {
             file.pointers
                 .iter()
                 .copied()
-                .filter(|site| every || self.enabled(site.range, site.lint))
+                .filter(|site| every || self.pointer(*site))
                 .map(whippy_resolved_rules::pointer_site::Site::question),
         );
         questions.extend(

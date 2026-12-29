@@ -1,4 +1,5 @@
 //! Evidence requests and source spans shared by the pointer checks.
+use crate::written_msrv::{self, Msrv};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, PointerCheck, Want};
@@ -12,6 +13,13 @@ pub struct Site {
     question: TextRange,
     group: Option<TextRange>,
     message: &'static str,
+    minimum: Option<Minimum>,
+}
+
+#[derive(Clone, Copy)]
+struct Minimum {
+    required: (u32, u32),
+    written: Msrv,
 }
 
 impl Site {
@@ -45,6 +53,7 @@ impl Site {
             question,
             group: None,
             message,
+            minimum: None,
         }
     }
 
@@ -63,6 +72,31 @@ impl Site {
             question,
             group: Some(group),
             message,
+            minimum: None,
+        }
+    }
+
+    pub(crate) fn with_minimum(mut self, node: &SyntaxNode, required: (u32, u32)) -> Option<Self> {
+        let written = written_msrv::inherited(node)?;
+        self.minimum = Some(Minimum { required, written });
+        Some(self)
+    }
+
+    #[must_use]
+    pub fn available(self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        let Some(Minimum { required, written }) = self.minimum else {
+            return true;
+        };
+        match written {
+            Msrv::Explicit(major, minor) => (major, minor) >= required,
+            Msrv::Unspecified => match configured {
+                Some(version) => {
+                    written_msrv::parse(version).is_some_and(|version| version >= required)
+                },
+                None => {
+                    manifest.is_none_or(|version| version >= (required.0.into(), required.1.into()))
+                },
+            },
         }
     }
 

@@ -105,6 +105,7 @@ nice -n 15 python3 scripts/check-async-capture.py
 nice -n 15 python3 scripts/check-container_idioms.py
 nice -n 15 python3 scripts/check-operation-guards.py
 nice -n 15 python3 scripts/check-control_paths.py
+nice -n 15 python3 scripts/check-redundant-else.py
 nice -n 15 python3 scripts/check-format-impls.py
 nice -n 15 python3 scripts/check-iter_loops.py
 nice -n 15 python3 scripts/check_manual_pop_if.py
@@ -119,6 +120,7 @@ nice -n 15 python3 scripts/check-move_bits.py
 nice -n 15 python3 scripts/check-number_types.py
 nice -n 15 python3 scripts/check-range_math.py
 nice -n 15 python3 scripts/check-raw_api.py
+nice -n 15 python3 scripts/check-ptr-as-ptr.py
 nice -n 15 python3 scripts/check-rust_flow.py
 nice -n 15 python3 scripts/check-rust_names.py
 nice -n 15 python3 scripts/check-rust_unused.py
