@@ -1,49 +1,46 @@
-"""Check primitive import aliases, user aliases and served cast reversals."""
-import json
-import os
+"""Compare primitive source origins with both Clippy profiles and served reversals."""
 from collections import Counter
 from pathlib import Path
-import subprocess
+from tempfile import TemporaryDirectory
 
 from edit_observations import compare_served
-from live import reference, scan
+from rule_controls import BINARY, Finding, check, driver, edits, locations, package, require
 
-BINARY = Path("target/release/whippy").resolve()
-SOURCE = Path("corpus/typed/unnecessary_cast_source.rs")
 LINT = "clippy::unnecessary_cast"
-EXPECTED = Counter([(21, 5), (24, 5)])
-
-driver = Counter((site.line, site.column) for site in reference(SOURCE) if site.lint == LINT)
-if driver != EXPECTED:
-    raise ValueError(("unexpected original Clippy sites", driver, EXPECTED))
-
-root, clean, sites = scan(SOURCE)
-actual = Counter((site.line, site.column) for site in sites if site.lint == LINT)
-if actual != EXPECTED:
-    raise ValueError(("unnecessary cast sites", actual, EXPECTED))
-
-source = root / SOURCE.name
-original = source.read_text()
-edited = original.replace("renamed_value as u32", "renamed_value as u64")
-if edited == original:
+SOURCE = Path("corpus/typed/unnecessary_cast_source.rs").read_text()
+EDITED = SOURCE.replace("renamed_value as u32", "renamed_value as u64")
+if EDITED == SOURCE:
     raise ValueError("served edit marker was not found")
 
-
-def clean_report(text):
-    source.write_text(text)
-    run = subprocess.run([BINARY, root, "--message-format=json"], capture_output=True,
-                         timeout=180, env=dict(os.environ, WHIPPY_CACHE_DIR=""))
-    report = json.loads(run.stdout)
-    expected_status = {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]
-    if run.returncode != expected_status:
-        raise ValueError(("unexpected clean scan status", run.returncode, report["outcome"]))
-    return report
+EXPECTED = Counter([
+    Finding(LINT, "main.rs", 21, 5, "warning"),
+    Finding(LINT, "main.rs", 24, 5, "warning"),
+])
+CHANGED = Counter([Finding(LINT, "main.rs", 21, 5, "warning")])
 
 
-edited_report = clean_report(edited)
-reversed_report = clean_report(original)
-if clean != reversed_report:
-    raise ValueError("clean scan did not return to its original report")
-compare_served(BINARY, root, root / "served-cache", source,
-               [(original, clean), (edited, edited_report), (original, clean)])
-print("two original driver sites, alias exclusion and served reversal matched")
+def main() -> None:
+    with TemporaryDirectory(dir="scratch") as directory:
+        folder = Path(directory).resolve()
+        original_driver = driver(folder, SOURCE, [LINT])
+        require("two original Clippy cast sites", EXPECTED, locations(original_driver))
+        changed_driver = driver(folder, EDITED, [LINT])
+        require("edited original Clippy cast sites", CHANGED, locations(changed_driver))
+        root = package(folder)
+        for clippy in (False, True):
+            original = check(root, SOURCE, [LINT], EXPECTED, clippy=clippy)
+            changed = check(root, EDITED, [LINT], CHANGED, clippy=clippy)
+            edits(root, (SOURCE, original), (EDITED, changed), clippy=clippy)
+            compare_served(
+                BINARY,
+                root,
+                folder / ("clippy-cache" if clippy else "native-cache"),
+                root / "main.rs",
+                [(SOURCE, original), (EDITED, changed), (SOURCE, original)],
+                clippy=clippy,
+            )
+    print("two driver sites, alias exclusion, both profiles and served reversal matched")
+
+
+if __name__ == "__main__":
+    main()

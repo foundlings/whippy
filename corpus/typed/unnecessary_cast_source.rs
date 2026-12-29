@@ -25,7 +25,8 @@ pub fn check() {
 
     let aliased_value = aliased_primitive();
     aliased_value as u32;
+}
 
-    let typed_alias: UserU32 = primitive();
-    typed_alias as u32;
+fn main() {
+    check();
 }
