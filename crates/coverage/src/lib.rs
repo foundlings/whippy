@@ -439,7 +439,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_lossless",
         status: Status::Partial {
-            gap: "Direct fixed-width integer widening, including inferred targets, aliases and macro operands or target types. Same-file declarative macro templates cover integer literals and primitive limits at runtime. Other generated casts, pointer-sized types, floats, suggestions and MSRV configuration are missing",
+            gap: "Runtime fixed-width integer widening, lossless conversions into f32 or f64, and Boolean-to-integer casts at Rust 1.28 or later, including resolved aliases. Same-file declarative macro templates cover integer literals and primitive limits. Other generated casts, other float widths, pointer-sized integer sources and suggestions remain unchecked",
         },
     },
     Lint {
