@@ -118,11 +118,12 @@ class SelectedProfiles(unittest.TestCase):
             self.assertFalse(check)
             return SimpleNamespace(returncode=0, stdout=b"{}")
 
-        with tempfile.TemporaryDirectory(dir="scratch") as directory:
-            with patch("ui_profiles.subprocess.run", side_effect=invoke):
-                scan_workspace(Path(directory), Profile.NATIVE, False)
-                scan_workspace(Path(directory), Profile.CLIPPY, False)
-                scan_workspace(Path(directory), Profile.CLIPPY, True)
+        with tempfile.TemporaryDirectory() as directory:
+            with tempfile.TemporaryDirectory() as output_parent:
+                with patch("ui_profiles.subprocess.run", side_effect=invoke):
+                    scan_workspace(Path(directory), Profile.NATIVE, False, Path(output_parent))
+                    scan_workspace(Path(directory), Profile.CLIPPY, False, Path(output_parent))
+                    scan_workspace(Path(directory), Profile.CLIPPY, True, Path(output_parent))
 
         self.assertEqual(len(directories), 3)
         self.assertEqual(len(set(directories)), 3)

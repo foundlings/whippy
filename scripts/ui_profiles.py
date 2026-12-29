@@ -51,8 +51,13 @@ def run_profiles(
         yield profile, ProfileRun(normal, denied)
 
 
-def scan_workspace(workspace: Path, profile: Profile, denied: bool) -> Scan:
-    with tempfile.TemporaryDirectory(dir="scratch") as output:
+def scan_workspace(
+    workspace: Path,
+    profile: Profile,
+    denied: bool,
+    output_parent: Path | None = Path("scratch"),
+) -> Scan:
+    with tempfile.TemporaryDirectory(dir=output_parent) as output:
         start = time.time_ns()
         flags = ["--compat=clippy"] if profile is Profile.CLIPPY else []
         if denied:
