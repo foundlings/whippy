@@ -8,6 +8,11 @@ in test selection and unsupported settings. The comparison reads saved data
 offline. It never runs a compiler, reads project source, applies fixes or
 contacts a service.
 
+Use `--diagnostic-occurrences=target` when the reference includes each
+target compilation. The option preserves findings from normal and test
+units independently, including in `--serve`. The default compact report
+shows a shared source finding once across those modes.
+
 Use the existing job's `--message-format=json` output, including the final
 `build-finished` record. Capture a Whippy report with
 `whippy . --compat=clippy --message-format=json > whippy.json` and retain it
@@ -52,11 +57,15 @@ reports private. Check diagnostic names before sharing aggregate results.
   `cargo_success`, `whippy_outcome`, `whippy_issues`, `unlocated` and `gaps`
   before drawing conclusions. Locations outside the supplied root and paths
   containing parent traversal stay unlocated. No path remapping is inferred.
-- `multiple_primary` counts messages with more than one primary span. Only
-  the first is compared. `suggested_edits` counts spans carrying replacements,
-  including deletions and child suggestions. All remain `missing_edits` until
-  Whippy supplies comparable fixes. End columns, message wording and
-  applicability are outside this comparison.
+- `multiple_primary` counts messages with more than one primary span. The
+  primary-start counts use the first span. Separate matched, missing and
+  extra primary-sequence totals compare all reported ranges in order.
+  `suggested_edits` counts spans carrying replacements,
+  including deletions and child suggestions. Edit groups must agree on the
+  diagnostic anchor, full edit ranges, replacements and applicability.
+  `matched_edits`, `missing_edits` and `extra_edits` count the individual
+  parts of matched or unmatched groups. Message wording is outside this
+  comparison.
 
 ## Initial observations
 
@@ -180,3 +189,12 @@ kept two identical messages emitted within normal mode as two occurrences.
 Both saved Whippy reports, cold and warm, produced these counts. The
 original comparison remains available with all modes recorded as unknown.
 All missing primaries in this frozen workspace were from test builds.
+
+## Comparing target occurrences
+
+On the frozen workspace above, the target-occurrence report from
+`whippy . --compat=clippy --message-format=json -Wclippy::pedantic --diagnostic-occurrences=target`
+matched the mode-attributed reference at all 84 normal and 121 test
+primary starts. There were zero extras, misses or severity differences.
+The comparison still reports 138 missing edits and one message with a
+second primary span. Compact output matched 121 occurrences.

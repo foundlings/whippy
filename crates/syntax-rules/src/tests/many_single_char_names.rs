@@ -28,7 +28,12 @@ fn combines_visible_names_per_scope_without_leaking_into_functions() {
     }
     let anchors: Vec<_> = candidates
         .iter()
-        .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
+        .map(|candidate| {
+            tree.syntax()
+                .text()
+                .slice(candidate.candidate.range)
+                .to_string()
+        })
         .collect();
     assert_eq!(anchors, ["a", "a", "a", "h"]);
 }

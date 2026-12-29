@@ -793,6 +793,7 @@ impl<'a> Active<'a> {
             .chain(borrows)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
+            .chain(file.macro_map_fallbacks.iter().filter_map(|site| self.macro_map_fallback(site)))
             .chain(
                 file.extractions
                     .iter()

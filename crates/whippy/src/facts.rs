@@ -87,6 +87,7 @@ pub struct File {
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
     pub string_sites: Vec<whippy_resolved_rules::string_sites::Site>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
+    pub macro_map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MacroFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
@@ -133,6 +134,8 @@ pub struct File {
     pub struct_field_affixes:
         std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    /// Primary spans keyed by the index of the corresponding written candidate.
+    pub binding_primary_spans: std::collections::BTreeMap<usize, Vec<TextRange>>,
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
@@ -230,6 +233,7 @@ impl Extract for File {
         let mut iterator_maps = Vec::new();
         let mut string_sites = Vec::new();
         let mut map_fallbacks = Vec::new();
+        let mut macro_map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
         let mut option_transforms = Vec::new();
         let mut owned_views = Vec::new();
@@ -281,6 +285,8 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut binding_findings = Vec::new();
+        let mut binding_primary_spans = std::collections::BTreeMap::new();
         let mut struct_field_affixes = std::collections::HashMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
@@ -550,6 +556,9 @@ impl Extract for File {
                     }
                     if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower(node, parsed.key.edition) {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
+                        if invocation.mentions_map_fallback {
+                            macro_map_fallbacks.push(whippy_resolved_rules::map_unwrap_or::MacroFallback::lower(node));
+                        }
                         invocations.push(invocation);
                     }
                     thread_local_initializers.extend(
@@ -936,7 +945,11 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
-                        whippy_syntax_rules::many_single_char_names::check(&function, &mut candidates);
+                        whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
+                        for finding in binding_findings.drain(..) {
+                            binding_primary_spans.insert(candidates.len(), finding.primary_spans);
+                            candidates.push(finding.candidate);
+                        }
                         candidates.extend(whippy_syntax_rules::redundant_test_prefix::check(&function));
                     }
                     placeholder_names.observe(node);
@@ -1049,6 +1062,7 @@ impl Extract for File {
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         let result_wrappers = naming.finish(&mut candidates);
         mutable_bindings.finish(&mut candidates);
+        raw_hashes.sort_by_key(|hashes| hashes.range.start());
         Self {
             source_range: parsed.file.syntax().text_range(),
             unit_calls,
@@ -1130,6 +1144,7 @@ impl Extract for File {
             iterator_maps,
             string_sites,
             map_fallbacks,
+            macro_map_fallbacks,
             extractions,
             option_transforms,
             owned_views,
@@ -1169,6 +1184,7 @@ impl Extract for File {
             doc_contracts,
             struct_field_affixes,
             candidates,
+            binding_primary_spans,
             result_wrappers,
             method_sites,
             attribute_candidates,

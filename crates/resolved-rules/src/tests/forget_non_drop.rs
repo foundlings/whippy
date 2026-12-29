@@ -91,6 +91,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PartialEqualityMethod
                 | Want::IgnoredErrors
                 | Want::MapFallback
+                | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)

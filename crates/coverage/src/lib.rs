@@ -1867,7 +1867,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
-            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
+            gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Caller expressions in standard formatting macros and complete default chains forwarded by local macros use exact source mappings. Other macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
         },
     },
     Lint {
@@ -2275,7 +2275,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_raw_string_hashes",
         status: Status::Partial {
-            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Other macro inputs, expansions, custom hash settings and fixes are unchecked",
+            gap: "Written raw strings, byte strings and C strings with excess delimiter hashes at default settings, including simple arguments to resolved standard formatting macros. Machine-applicable paired deletions for written literals. Other macro inputs, expansions, custom hash settings and macro suggestions are unchecked",
         },
     },
     Lint {

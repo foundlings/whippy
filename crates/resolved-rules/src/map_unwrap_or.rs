@@ -4,7 +4,7 @@ use crate::{
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Want};
+use whippy_evidence::{Answer, Ask, Facts, MapFallbackForm, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::map_unwrap_or",
@@ -60,11 +60,7 @@ impl MapFallback {
     pub fn available(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
         match self.fallback {
             Fallback::Explicit => true,
-            Fallback::Default(Msrv::Explicit(major, minor)) => (major, minor) >= (1, 98),
-            Fallback::Default(Msrv::Unspecified) => match configured {
-                Some(text) => written_msrv::parse(text).is_some_and(|v| v >= (1, 98)),
-                None => manifest.is_none_or(|v| v >= (1, 98)),
-            },
+            Fallback::Default(msrv) => supports_default(msrv, configured, manifest),
         }
     }
 
@@ -91,4 +87,54 @@ impl MapFallback {
                 },
             })
     }
+}
+
+fn supports_default(msrv: Msrv, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+    match msrv {
+        Msrv::Explicit(major, minor) => (major, minor) >= (1, 98),
+        Msrv::Unspecified => match configured {
+            Some(text) => written_msrv::parse(text).is_some_and(|v| v >= (1, 98)),
+            None => manifest.is_none_or(|v| v >= (1, 98)),
+        },
+    }
+}
+
+pub struct MacroFallback {
+    pub range: TextRange,
+    msrv: Option<Msrv>,
+}
+
+impl MacroFallback {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Self {
+        Self {
+            range: node.text_range(),
+            msrv: written_msrv::inherited(node),
+        }
+    }
+
+    #[must_use]
+    pub fn question(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> Ask {
+        let form = if self
+            .msrv
+            .is_some_and(|version| supports_default(version, configured, manifest))
+        {
+            MapFallbackForm::IncludeDefault
+        } else {
+            MapFallbackForm::Explicit
+        };
+        ask(self.range, Want::MacroMapFallback(form))
+    }
+}
+
+pub fn macro_candidates(facts: &Facts, question: Ask) -> impl Iterator<Item = Candidate> + '_ {
+    let spans = match facts.answer(question.span, question.want) {
+        Some(Answer::Spans(spans)) => spans.as_slice(),
+        _ => &[],
+    };
+    spans.iter().map(|span| Candidate {
+        lint: &LINT,
+        range: TextRange::new(span.start.into(), span.end.into()),
+        message: "called map followed by a fallback on an Option or Result",
+    })
 }

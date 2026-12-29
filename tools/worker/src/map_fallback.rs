@@ -112,25 +112,29 @@ fn result_available(node: &SyntaxNode) -> Result<bool, Reason> {
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    check(sema, call).map(Answer::Holds)
+}
+
+pub(crate) fn check(sema: &Sema<'_>, call: ast::MethodCallExpr) -> Result<bool, Reason> {
     let method = call.name_ref().ok_or(Reason::NoNode)?;
     let name = method.text();
     if !matches!(name, "unwrap_or" | "unwrap_or_else" | "unwrap_or_default") {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     }
     let ast::Expr::MethodCallExpr(map) = bare(call.receiver().ok_or(Reason::NoNode)?)? else {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     };
     if map.name_ref().ok_or(Reason::NoNode)?.text() != "map" {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     }
     let Some(owner) = container(sema, &map)? else {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     };
     if container(sema, &call)? != Some(owner) {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     }
     if owner == Container::Result && !result_available(call.syntax())? {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     }
     if name == "unwrap_or_default" {
         let receiver = bare(map.receiver().ok_or(Reason::NoNode)?)?;
@@ -142,13 +146,13 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 .next()
                 .is_some()
         {
-            return Ok(Answer::Holds(false));
+            return Ok(false);
         }
         let output = sema
             .type_of_expr(&ast::Expr::MethodCallExpr(call))
             .ok_or(Reason::Unresolved)?
             .original;
-        return Ok(Answer::Holds(!output.is_bool() && !output.is_unknown()));
+        return Ok(!output.is_bool() && !output.is_unknown());
     }
     let fallback = if name == "unwrap_or" {
         Fallback::Eager
@@ -159,7 +163,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if matches!(fallback_arg, ast::Expr::MacroExpr(_))
         || matches!(bare(one_argument(&map)?)?, ast::Expr::MacroExpr(_))
     {
-        return Ok(Answer::Holds(false));
+        return Ok(false);
     }
     let conflict = match fallback {
         Fallback::Eager => fallback_borrow::eager(sema, call.syntax(), &fallback_arg)?,
@@ -167,5 +171,5 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             fallback_borrow::lazy(sema, &map.receiver().ok_or(Reason::NoNode)?, &fallback_arg)?
         },
     };
-    Ok(Answer::Holds(!conflict))
+    Ok(!conflict)
 }
