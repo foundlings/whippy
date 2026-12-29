@@ -95,11 +95,13 @@ fn repeated_array(array: &ast::ArrayExpr) -> Option<(ast::Expr, bool)> {
 }
 
 fn has_effectful_shape(node: &SyntaxNode) -> bool {
-    node.descendants().any(|child| {
-        ast::MethodCallExpr::can_cast(child.kind())
-            || ast::MacroExpr::can_cast(child.kind())
-            || ast::CallExpr::cast(child.clone()).is_some_and(|call| !is_some_constructor(&call))
-    })
+    ast::ClosureExpr::can_cast(node.kind())
+        || node.descendants().any(|child| {
+            ast::MethodCallExpr::can_cast(child.kind())
+                || ast::MacroExpr::can_cast(child.kind())
+                || ast::CallExpr::cast(child.clone())
+                    .is_some_and(|call| !is_some_constructor(&call))
+        })
 }
 
 fn is_some_constructor(call: &ast::CallExpr) -> bool {
