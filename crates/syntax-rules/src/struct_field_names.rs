@@ -185,6 +185,13 @@ fn written_non_boolean(ty: &ast::Type) -> bool {
         | ast::Type::ArrayType(_)
         | ast::Type::SliceType(_)
         | ast::Type::FnPtrType(_) => true,
-        _ => false,
+        ast::Type::DynTraitType(_)
+        | ast::Type::ForType(_)
+        | ast::Type::ImplTraitType(_)
+        | ast::Type::InferType(_)
+        | ast::Type::MacroType(_)
+        | ast::Type::NeverType(_)
+        | ast::Type::ParenType(_)
+        | ast::Type::PatternType(_) => false,
     }
 }
