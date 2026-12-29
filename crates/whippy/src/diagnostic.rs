@@ -14,6 +14,7 @@ pub enum Code {
     MissingParent,
     SourceChanged,
     WorkerIo,
+    ScannerMetricsIo,
     WorkerJson,
     WorkerMissing,
     WorkerPipes,
@@ -58,6 +59,7 @@ impl From<Code> for &'static str {
             Code::MissingParent => "missing_parent",
             Code::SourceChanged => "source_changed",
             Code::WorkerIo => "worker_io",
+            Code::ScannerMetricsIo => "scanner_metrics_io",
             Code::WorkerJson => "worker_json",
             Code::WorkerMissing => "worker_missing_reply",
             Code::WorkerPipes => "worker_pipes",
@@ -179,6 +181,8 @@ pub enum SetupError {
     SourceChanged(PathBuf),
     #[error("cannot locate worker executable: {0}")]
     Executable(#[source] std::io::Error),
+    #[error("cannot write scanner metrics: {0}")]
+    ScannerMetricsIo(#[source] std::io::Error),
     #[error(transparent)]
     Worker(#[from] whippy_evidence_client::Error),
     #[error(transparent)]
@@ -214,6 +218,7 @@ impl Diagnostic {
             SetupError::MissingParent(_) => Code::MissingParent,
             SetupError::SourceChanged(_) => Code::SourceChanged,
             SetupError::Executable(_) => Code::WorkerIo,
+            SetupError::ScannerMetricsIo(_) => Code::ScannerMetricsIo,
             SetupError::Worker(source) => match source {
                 whippy_evidence_client::Error::Io(_) => Code::WorkerIo,
                 whippy_evidence_client::Error::Json(_) => Code::WorkerJson,

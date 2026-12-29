@@ -44,6 +44,9 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     ask,
                     provenance: Provenance::Source,
                     answer: match ask.want {
+                        Want::CompoundResultUnwrap
+                        | Want::OptionIfLetExtraction
+                        | Want::ResultIfLetPropagation => Answer::Holds(false),
                         Want::UnnecessaryCastSource | Want::BooleanConstant(_) => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
@@ -166,6 +169,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::RegexConstructor
                         | Want::RegexPattern
                         | Want::SameReferent(_)
+                        | Want::EagerDeref
+                        | Want::SameLocal(_)
                         | Want::SameType(_)
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),

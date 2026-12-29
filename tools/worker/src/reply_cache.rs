@@ -3,7 +3,11 @@
 use blake3::Hash;
 use rustc_hash::FxHashMap;
 use whippy_evidence::{Query, Response};
-use crate::{inputs::Inputs, reuse::Batch, view::View};
+use crate::{
+    inputs::Inputs,
+    reuse::{Batch, WriteOutcome},
+    view::View,
+};
 
 pub struct Plan {
     store: Batch,
@@ -37,7 +41,7 @@ impl Plan {
     }
 
     pub fn read(&self) -> anyhow::Result<Lookup> {
-        let Some(records) = self.store.read()? else {
+        let Some(records) = self.store.read(self.slots.iter().map(|(_, key)| *key))? else {
             return Ok(Lookup::Miss);
         };
         let mut by_key = FxHashMap::<Hash, Vec<Response>>::default();
@@ -58,17 +62,22 @@ impl Plan {
         })
     }
 
-    /// Never replace a complete file with the subset from surviving threads.
-    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<()> {
+    /// Retain successful replies even when a thread could not finish its work.
+    pub fn write(&self, replies: &[Option<Response>]) -> anyhow::Result<WriteOutcome> {
         let records = self
             .slots
             .iter()
-            .map(|(index, key)| Some((*key, replies.get(*index)?.as_ref()?)))
-            .collect::<Option<Vec<_>>>();
-        if let Some(complete) = records {
-            self.store.write(&complete)?;
+            .filter_map(|(index, key)| Some((*key, replies.get(*index)?.as_ref()?)))
+            .collect::<Vec<_>>();
+        if records.is_empty() {
+            return Ok(WriteOutcome::Incomplete);
         }
-        Ok(())
+        let outcome = self.store.write(&records)?;
+        if outcome == WriteOutcome::Written && records.len() < self.slots.len() {
+            Ok(WriteOutcome::Partial)
+        } else {
+            Ok(outcome)
+        }
     }
 }
 

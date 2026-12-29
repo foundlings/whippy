@@ -64,7 +64,9 @@ def check_requests(root):
     extended = set()
 
     def batches():
-        return {path.stem: path.read_bytes() for path in cache.glob("*.answers")}
+        return {mode: tuple((path.name, path.read_bytes())
+                            for path in sorted(cache.glob(f"{mode}.*.answers")))
+                for mode in ("normal", "test") if any(cache.glob(f"{mode}.*.answers"))}
 
     def replay(label, hits, *queries, changed=None):
         before = batches()

@@ -264,6 +264,10 @@ pub enum Want {
     SameType(Span),
     /// Whether two expression types have equal referents and the first has no fewer references.
     SameReferent(Span),
+    /// Whether two written paths resolve to the same local binding.
+    SameLocal(Span),
+    /// Whether a direct dereference or shared reborrow uses only built-in dereferences.
+    EagerDeref,
     /// Whether a written expression has a known type and no implicit adjustment.
     UnadjustedExpression,
     /// Whether mapping this call preserves the type of its inferred return value.
@@ -277,6 +281,8 @@ pub enum Want {
     IdentityConversion,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
     /// Whether a core constructor wraps a question-mark operand of exactly the same type.
+    OptionIfLetExtraction,
+    ResultIfLetPropagation,
     NeedlessQuestionMark,
     IteratorIdentity,
     /// Whether a directly written iterator site meets a rule's semantic guards.
@@ -306,6 +312,8 @@ pub enum Want {
     UnusedAllocation,
     /// The sizes of an enum's variants.
     VariantSizes,
+    /// Whether a written compound guard proves a subsequent Result unwrap succeeds.
+    CompoundResultUnwrap,
     /// Collection type and written bounds of a direct index expression.
     Indexing,
     /// Whether a full-range shared borrow preserves the base slice type.
@@ -427,6 +435,8 @@ pub enum IteratorMap {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum StandardItem {
+    BoolThen,
+    IntegerNextMultipleOf,
     OptionSome,
     OptionNone,
     ResultOk,
@@ -469,6 +479,8 @@ pub enum StandardItem {
     StringFrom,
     ToOwned,
     ToString,
+    ComparisonMin,
+    ComparisonMax,
     MemoryDrop,
     MemoryForget,
     BuildHasherMethod,
@@ -517,6 +529,8 @@ pub enum PointerCheck {
     BytesStringTransmute,
     PointerCastTransmute,
     PointerDerivedSwap,
+    /// Whether a written raw pointer cast preserves mutability and pointee identity.
+    RedundantCast,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
