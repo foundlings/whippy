@@ -8,6 +8,7 @@ from rule_controls import check, driver, edits, package, require
 LINT = "clippy::unnecessary_to_owned"
 NAMES = {LINT}
 SOURCE = Path("corpus/clippy/ui/unnecessary_to_owned.rs")
+QUIET_SITES = {(212, 25), (437, 17), (505, 13)}
 EXPECTED = Counter((line, column, "warning") for line, column in [
     (107, 25), (109, 26), (111, 24), (113, 23), (115, 25),
     (118, 30), (120, 31), (122, 29), (124, 28), (126, 30),
@@ -56,6 +57,15 @@ def selected(report):
     )
 
 
+def selected_quiet(report):
+    return Counter(
+        (item["line"], item["column"], item["severity"])
+        for item in report["diagnostics"]
+        if item["code"] == LINT
+        and (item["line"], item["column"]) in QUIET_SITES
+    )
+
+
 def scan(root, text, *, clippy=False):
     return check(root, text, set(), Counter(), clippy=clippy)
 
@@ -80,6 +90,13 @@ def main():
             for _ in range(amount)
         )
         require("42 pinned primary sites, levels and multiplicities", EXPECTED, pinned)
+        quiet = Counter(
+            (site.line, site.column, site.level)
+            for (site, _message), amount in original_driver.items()
+            if (site.line, site.column) in QUIET_SITES
+            for _ in range(amount)
+        )
+        require("pinned custom, string-like and async-chain quiet controls", Counter(), quiet)
 
         suppressed = text.replace(
             "#![warn(clippy::redundant_clone, clippy::unnecessary_to_owned)]",
@@ -108,8 +125,11 @@ def main():
         for clippy in (False, True):
             original_report = scan(root, text, clippy=clippy)
             require("Whippy generic sites", EXPECTED, selected(original_report))
+            require("Whippy custom and async-chain quiet controls", Counter(),
+                    selected_quiet(original_report))
             suppressed_report = scan(root, suppressed, clippy=clippy)
             require("suppressed generic sites", Counter(), selected(suppressed_report))
+            require("suppressed quiet controls", Counter(), selected_quiet(suppressed_report))
             edits(
                 root,
                 (text, original_report),

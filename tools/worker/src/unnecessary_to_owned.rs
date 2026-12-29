@@ -1,4 +1,4 @@
-use ra_ap_hir::{Adjust, AsAssocItem, AutoBorrow, ModuleDef, PathResolution, Type};
+use ra_ap_hir::{Adjust, AsAssocItem, AutoBorrow, BuiltinType, ModuleDef, PathResolution, Type};
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
     ast::{HasGenericArgs, HasGenericParams, HasName, HasTypeBounds},
@@ -29,7 +29,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             sema, &call, &split, conversion,
         )?));
     }
-    if generic_argument(sema, &call)? {
+    if generic_argument(sema, &call, conversion)? {
         return Ok(Answer::Holds(true));
     }
     let Some(borrow) = ast::RefExpr::cast(parent) else {
@@ -98,6 +98,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
 fn generic_argument(
     sema: &Sema<'_>,
     conversion_call: &ast::MethodCallExpr,
+    conversion: Conversion,
 ) -> Result<bool, Reason> {
     let mut argument = conversion_call.syntax().clone();
     while let Some(parent) = argument
@@ -126,6 +127,9 @@ fn generic_argument(
         return Ok(false);
     };
     if function.as_assoc_item(sema.db).is_some() {
+        return Ok(false);
+    }
+    if function.is_async(sema.db) {
         return Ok(false);
     }
     let Some(written) = sema.source(function).map(|source| source.value) else {
@@ -165,6 +169,14 @@ fn generic_argument(
         .type_of_expr(&receiver)
         .ok_or(Reason::UnknownType)?
         .original;
+    if conversion == Conversion::String
+        && !string_like(sema, &receiver_type, trait_item, kind)
+    {
+        return Ok(false);
+    }
+    if kind == BorrowTrait::Deref && !receiver_type.is_copy(sema.db) {
+        return Ok(false);
+    }
     let Some(target) = bound_target(&bound, kind) else {
         return Ok(false);
     };
@@ -202,6 +214,27 @@ fn generic_argument(
     }
     Ok(ast::SliceType::can_cast(target.syntax().kind())
         && deref_targets.iter().any(|ty| ty.as_slice().is_some()))
+}
+
+fn string_like(
+    sema: &Sema<'_>,
+    receiver_type: &Type<'_>,
+    trait_item: ra_ap_hir::Trait,
+    kind: BorrowTrait,
+) -> bool {
+    if receiver_type.autoderef(sema.db).any(|ty| ty.is_str()) {
+        return true;
+    }
+    if kind != BorrowTrait::AsRef {
+        return false;
+    }
+    let Some(string_type) = BuiltinType::str()
+        .ty(sema.db)
+        .try_rebase_into(sema.db, receiver_type)
+    else {
+        return false;
+    };
+    receiver_type.impls_trait(sema.db, trait_item, &[string_type])
 }
 
 fn slice_target<'db>(sema: &Sema<'db>, receiver_type: &Type<'db>) -> Option<Type<'db>> {

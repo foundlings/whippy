@@ -17,6 +17,7 @@ fn span(source: &str, text: &str) -> anyhow::Result<Span> {
 fn rebase_callee_bound_types_before_proving_borrowed_arguments() -> anyhow::Result<()> {
     let source = r#"
 use std::ops::Deref;
+use std::path::PathBuf;
 fn as_ref<T: AsRef<str>>(_: T) {}
 fn deref<T: Deref<Target = str>>(_: T) {}
 fn opaque(_: impl AsRef<str>) {}
@@ -28,6 +29,18 @@ fn paired_reversed<A, B: AsRef<[A]>, T: AsRef<str>>(_: B, _: T) {}
 fn pair<T: AsRef<str>>(_: T, _: T) {}
 fn returns<T: AsRef<str>>(value: T) -> T { value }
 fn concrete(_: String) {}
+#[derive(Clone)]
+struct OwnedBytes(Vec<u8>);
+impl Deref for OwnedBytes {
+    type Target = [u8];
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+fn deref_bytes<T: Deref<Target = [u8]>>(_: T) {}
+struct Bytes(Vec<u8>);
+impl ToString for Bytes { fn to_string(&self) -> String { String::from("bytes") } }
+impl AsRef<[u8]> for Bytes { fn as_ref(&self) -> &[u8] { &self.0 } }
+fn consume_bytes<T: AsRef<[u8]>>(_: T) {}
+async fn consume_async<T: AsRef<str>>(_: T) {}
 fn positive_controls(
     as_value: &str,
     deref_value: &str,
@@ -57,6 +70,13 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
     pair(pair_value.to_owned(), String::new());
     let _ = returns(returns_value.to_owned());
     concrete(concrete_value.to_owned());
+}
+fn custom_conversion_controls(owned: OwnedBytes, bytes: &Bytes) {
+    deref_bytes(owned.to_owned());
+    consume_bytes(bytes.to_string());
+}
+async fn async_chain_control() {
+    consume_async(PathBuf::new().to_string_lossy().to_string()).await;
 }
 "#;
     let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch"))?;
@@ -98,6 +118,9 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
         span(source, "pair_value.to_owned()")?,
         span(source, "returns_value.to_owned()")?,
         span(source, "concrete_value.to_owned()")?,
+        span(source, "owned.to_owned()")?,
+        span(source, "bytes.to_string()")?,
+        span(source, "PathBuf::new().to_string_lossy().to_string()")?,
     ];
     let asks = positive
         .into_iter()
@@ -121,6 +144,9 @@ fn negative_controls(pair_value: &str, returns_value: &str, concrete_value: &str
         Answer::Holds(true),
         Answer::Holds(true),
         Answer::Holds(true),
+        Answer::Holds(false),
+        Answer::Holds(false),
+        Answer::Holds(false),
         Answer::Holds(false),
         Answer::Holds(false),
         Answer::Holds(false),
