@@ -76,17 +76,18 @@ pub(crate) fn of(source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     };
     let relative = match &parsed {
         regex_syntax::Error::Parse(error) => error.span(),
-        _ => return Err(Reason::UnknownType),
+        regex_syntax::Error::Translate(_) | _ => return Err(Reason::UnknownType),
     };
     let quote_offset = token_text
         .len()
         .checked_sub(pattern.len())
         .and_then(|length| length.checked_sub(1))
         .ok_or(Reason::InvalidLiteral)?;
-    let quote_offset = u32::try_from(quote_offset).map_err(|_| Reason::InvalidLiteral)?;
+    let quote_offset = u32::try_from(quote_offset).map_err(|_error| Reason::InvalidLiteral)?;
     let relative_start =
-        u32::try_from(relative.start.offset).map_err(|_| Reason::InvalidLiteral)?;
-    let relative_end = u32::try_from(relative.end.offset).map_err(|_| Reason::InvalidLiteral)?;
+        u32::try_from(relative.start.offset).map_err(|_error| Reason::InvalidLiteral)?;
+    let relative_end =
+        u32::try_from(relative.end.offset).map_err(|_error| Reason::InvalidLiteral)?;
     let start = span
         .start
         .checked_add(quote_offset)

@@ -956,7 +956,9 @@ impl<'a> Active<'a> {
                                     &whippy_syntax_rules::needless_return_with_question_mark::LINT,
                                 )
                         })
-                        .map(|site| site.question()),
+                        .map(
+                            whippy_syntax_rules::needless_return_with_question_mark::Site::question,
+                        ),
                 )
                 .chain(
                     file.temporary_swaps
@@ -968,7 +970,7 @@ impl<'a> Active<'a> {
                                     &whippy_syntax_rules::swap_with_temporary::LINT,
                                 )
                         })
-                        .map(|site| site.question()),
+                        .map(whippy_syntax_rules::swap_with_temporary::Site::question),
                 )
                 .chain(file.calls.iter().copied().filter(|_| every)),
         );

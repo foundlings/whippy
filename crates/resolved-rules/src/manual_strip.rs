@@ -55,11 +55,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         .syntax()
         .descendants()
         .filter_map(ast::IdentPat::cast)
-        .any(|binding| {
-            binding
-                .name()
-                .is_some_and(|name| name.text().to_string() == target)
-        })
+        .any(|binding| binding.name().is_some_and(|name| name.text() == target))
     {
         return None;
     }

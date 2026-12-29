@@ -20,39 +20,39 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     if call.arg_list()?.args().next().is_some() {
         return None;
     }
-    match call.receiver()? {
-        ast::Expr::MethodCallExpr(digit)
-            if digit.name_ref()?.text() == "to_digit" && digit.arg_list()?.args().count() == 1 =>
-        {
-            let receiver = digit.receiver()?;
-            return Some(Site::new(
-                &LINT,
-                range(call),
-                "use of `.to_digit(..).is_some()`",
-                [
-                    fact(&receiver, StringFact::Character),
-                    primitive_method(&digit, "to_digit"),
-                    item(call, StandardItem::OptionIsSome),
-                ],
-            ));
-        },
-        ast::Expr::CallExpr(digit)
-            if digit.expr()?.syntax().text() == "char::to_digit"
-                && digit.arg_list()?.args().count() == 2 =>
-        {
-            let receiver = digit.arg_list()?.args().next()?;
-            return Some(Site::new(
-                &LINT,
-                range(call),
-                "use of `.to_digit(..).is_some()`",
-                [
-                    fact(&receiver, StringFact::Character),
-                    primitive_method(&digit, "to_digit"),
-                    item(call, StandardItem::OptionIsSome),
-                ],
-            ));
-        },
-        _ => None,
+    let receiver_expr = call.receiver()?;
+    if let ast::Expr::MethodCallExpr(digit) = &receiver_expr
+        && digit.name_ref()?.text() == "to_digit"
+        && digit.arg_list()?.args().count() == 1
+    {
+        let receiver = digit.receiver()?;
+        Some(Site::new(
+            &LINT,
+            range(call),
+            "use of `.to_digit(..).is_some()`",
+            [
+                fact(&receiver, StringFact::Character),
+                primitive_method(digit, "to_digit"),
+                item(call, StandardItem::OptionIsSome),
+            ],
+        ))
+    } else if let ast::Expr::CallExpr(digit) = &receiver_expr
+        && digit.expr()?.syntax().text() == "char::to_digit"
+        && digit.arg_list()?.args().count() == 2
+    {
+        let receiver = digit.arg_list()?.args().next()?;
+        Some(Site::new(
+            &LINT,
+            range(call),
+            "use of `.to_digit(..).is_some()`",
+            [
+                fact(&receiver, StringFact::Character),
+                primitive_method(digit, "to_digit"),
+                item(call, StandardItem::OptionIsSome),
+            ],
+        ))
+    } else {
+        None
     }
 }
 

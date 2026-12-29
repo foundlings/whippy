@@ -91,7 +91,7 @@ fn repeated_array(array: &ast::ArrayExpr) -> Option<(ast::Expr, bool)> {
     else {
         return None;
     };
-    Some((initializer, count.syntax().text().to_string() == "0"))
+    Some((initializer, count.syntax().text() == "0"))
 }
 
 fn has_effectful_shape(node: &SyntaxNode) -> bool {

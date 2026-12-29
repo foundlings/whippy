@@ -4,6 +4,7 @@ use whippy_evidence::{Ask, Want};
 
 use crate::range_context::ask;
 
+#[derive(Clone, Copy)]
 pub(crate) enum Classification {
     Finite,
     Infinite,

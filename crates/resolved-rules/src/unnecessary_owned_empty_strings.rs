@@ -28,7 +28,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         "String::from"
             if args
                 .next()
-                .is_some_and(|argument| argument.syntax().text().to_string() == "\"\"")
+                .is_some_and(|argument| argument.syntax().text() == "\"\"")
                 && args.next().is_none() =>
         {
             StandardItem::StringFrom

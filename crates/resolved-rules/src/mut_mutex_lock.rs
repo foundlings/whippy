@@ -44,7 +44,6 @@ impl Site {
         }
     }
 
-    #[must_use]
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
         std::iter::once(self.question()).chain(self.arc_get_mut.map(|range| Ask {
             span: span(range),
@@ -102,7 +101,10 @@ fn mutable_receiver(node: &SyntaxNode, receiver: &ast::Expr) -> bool {
                 .any(|parameter| {
                     matches!(parameter.pat(), Some(ast::Pat::IdentPat(binding))
                         if binding.name().is_some_and(|binding_name| binding_name.text() == name.text()))
-                        && parameter.ty().and_then(final_type_reference_mutability) == Some(true)
+                        && parameter
+                            .ty()
+                            .and_then(|ty| final_type_reference_mutability(&ty))
+                            == Some(true)
                 })
         })
 }
@@ -148,12 +150,12 @@ fn local_binding(node: &SyntaxNode, name: &str) -> Option<ast::LetStmt> {
         .max_by_key(|local| local.syntax().text_range().start())
 }
 
-fn final_type_reference_mutability(ty: ast::Type) -> Option<bool> {
+fn final_type_reference_mutability(ty: &ast::Type) -> Option<bool> {
     let reference = ast::RefType::cast(ty.syntax().clone())?;
-    if let Some(inner) = reference.ty() {
-        if let Some(mutable) = final_type_reference_mutability(inner) {
-            return Some(mutable);
-        }
+    if let Some(inner) = reference.ty()
+        && let Some(mutable) = final_type_reference_mutability(&inner)
+    {
+        return Some(mutable);
     }
     Some(reference.mut_token().is_some())
 }
@@ -163,10 +165,10 @@ fn final_reference_mutability(expression: &ast::Expr) -> Option<bool> {
         return final_reference_mutability(&paren.expr()?);
     }
     if let ast::Expr::RefExpr(reference) = expression {
-        if let Some(inner) = reference.expr() {
-            if let Some(mutable) = final_reference_mutability(&inner) {
-                return Some(mutable);
-            }
+        if let Some(inner) = reference.expr()
+            && let Some(mutable) = final_reference_mutability(&inner)
+        {
+            return Some(mutable);
         }
         return Some(reference.mut_token().is_some());
     }

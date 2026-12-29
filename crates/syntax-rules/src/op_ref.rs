@@ -7,6 +7,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
+#[must_use]
 pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let Some(binary) = ast::BinExpr::cast(node.clone()) else {
         return Vec::new();

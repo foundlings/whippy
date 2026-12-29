@@ -47,27 +47,27 @@ pub(crate) fn lines_filter_map_ok(
             let ast::Expr::ClosureExpr(closure) = callback else {
                 return Ok(false);
             };
-            let param = one_parameter(closure)?;
+            let param = one_parameter(&closure)?;
             let Some(binding) = param.pat().and_then(|pattern| match pattern {
                 ast::Pat::IdentPat(binding) => Some(binding),
-                ast::Pat::BoxPat(_) |
-                ast::Pat::CfgPredPat(_) |
-                ast::Pat::ConstBlockPat(_) |
-                ast::Pat::DerefPat(_) |
-                ast::Pat::LiteralPat(_) |
-                ast::Pat::MacroPat(_) |
-                ast::Pat::NotNull(_) |
-                ast::Pat::OrPat(_) |
-                ast::Pat::ParenPat(_) |
-                ast::Pat::PathPat(_) |
-                ast::Pat::RangePat(_) |
-                ast::Pat::RecordPat(_) |
-                ast::Pat::RefPat(_) |
-                ast::Pat::RestPat(_) |
-                ast::Pat::SlicePat(_) |
-                ast::Pat::TuplePat(_) |
-                ast::Pat::TupleStructPat(_) |
-                ast::Pat::WildcardPat(_) => None,
+                ast::Pat::BoxPat(_)
+                | ast::Pat::CfgPredPat(_)
+                | ast::Pat::ConstBlockPat(_)
+                | ast::Pat::DerefPat(_)
+                | ast::Pat::LiteralPat(_)
+                | ast::Pat::MacroPat(_)
+                | ast::Pat::NotNull(_)
+                | ast::Pat::OrPat(_)
+                | ast::Pat::ParenPat(_)
+                | ast::Pat::PathPat(_)
+                | ast::Pat::RangePat(_)
+                | ast::Pat::RecordPat(_)
+                | ast::Pat::RefPat(_)
+                | ast::Pat::RestPat(_)
+                | ast::Pat::SlicePat(_)
+                | ast::Pat::TuplePat(_)
+                | ast::Pat::TupleStructPat(_)
+                | ast::Pat::WildcardPat(_) => None,
             }) else {
                 return Ok(false);
             };

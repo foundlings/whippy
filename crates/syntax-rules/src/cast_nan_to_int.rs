@@ -8,6 +8,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let cast = ast::CastExpr::cast(node.clone())?;
     let operand = cast.expr()?;

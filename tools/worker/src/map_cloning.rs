@@ -10,6 +10,7 @@ use ra_ap_hir::{Adjust, Function, Mutability};
 use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
+#[derive(Clone, Copy)]
 pub(crate) enum AsRefMap {
     Ordinary,
     UselessAsRef,

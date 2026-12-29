@@ -192,7 +192,7 @@ fn slice_iterator_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bo
         return Ok(false);
     }
     let receiver = iter.receiver().ok_or(Reason::NoNode)?;
-    Ok(slice_like(sema, &receiver)?)
+    slice_like(sema, &receiver)
 }
 
 fn reverse_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {

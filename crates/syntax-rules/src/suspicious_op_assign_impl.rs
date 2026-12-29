@@ -92,7 +92,9 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
                 .is_some_and(|token| matches!(token.text(), "!" | "-"))
         })
         .count();
-    if actual == expected || binary_count + unary_count != 1 {
+    if actual == expected
+        || !((binary_count == 1 && unary_count == 0) || (binary_count == 0 && unary_count == 1))
+    {
         return None;
     }
     Some(Candidate {

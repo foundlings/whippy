@@ -33,8 +33,9 @@ impl Site {
             slice_len(&right),
             size_of(&right),
         ) {
-            (Some(receiver), None, None, Some(size)) => (receiver, size),
-            (None, Some(size), Some(receiver), None) => (receiver, size),
+            (Some(receiver), None, None, Some(size)) | (None, Some(size), Some(receiver), None) => {
+                (receiver, size)
+            },
             _ => return None,
         };
         if (in_const_context(node) && !crate::written_msrv::supports_at(node, (1, 85)))
@@ -48,6 +49,7 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn ask(&self) -> whippy_evidence::Ask {
         ask(self.size_of, Want::StandardItem(StandardItem::SizeOf))
     }
@@ -131,9 +133,7 @@ fn direct_slice_parameter(node: &SyntaxNode, receiver: &ast::Expr) -> Option<Str
     let ast::Expr::PathExpr(path) = receiver else {
         return None;
     };
-    let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
-        return None;
-    };
+    let name = path.path().and_then(|path| path.as_single_name_ref())?;
     node.ancestors().find_map(ast::Fn::cast).and_then(|function| {
         function
             .param_list()

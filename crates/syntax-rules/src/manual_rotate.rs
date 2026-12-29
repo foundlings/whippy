@@ -53,44 +53,43 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
 fn shift(expression: ast::Expr) -> Option<(&'static str, String, String)> {
     let expression = match expression {
         ast::Expr::ParenExpr(paren) => paren.expr()?,
-        expression @ (
-            ast::Expr::ArrayExpr(_) |
-            ast::Expr::AsmExpr(_) |
-            ast::Expr::AwaitExpr(_) |
-            ast::Expr::BecomeExpr(_) |
-            ast::Expr::BinExpr(_) |
-            ast::Expr::BlockExpr(_) |
-            ast::Expr::BreakExpr(_) |
-            ast::Expr::CallExpr(_) |
-            ast::Expr::CastExpr(_) |
-            ast::Expr::CfgPredExpr(_) |
-            ast::Expr::ClosureExpr(_) |
-            ast::Expr::ContinueExpr(_) |
-            ast::Expr::FieldExpr(_) |
-            ast::Expr::ForExpr(_) |
-            ast::Expr::FormatArgsExpr(_) |
-            ast::Expr::IfExpr(_) |
-            ast::Expr::IncludeBytesExpr(_) |
-            ast::Expr::IndexExpr(_) |
-            ast::Expr::LetExpr(_) |
-            ast::Expr::Literal(_) |
-            ast::Expr::LoopExpr(_) |
-            ast::Expr::MacroExpr(_) |
-            ast::Expr::MatchExpr(_) |
-            ast::Expr::MethodCallExpr(_) |
-            ast::Expr::OffsetOfExpr(_) |
-            ast::Expr::PathExpr(_) |
-            ast::Expr::PrefixExpr(_) |
-            ast::Expr::RangeExpr(_) |
-            ast::Expr::RecordExpr(_) |
-            ast::Expr::RefExpr(_) |
-            ast::Expr::ReturnExpr(_) |
-            ast::Expr::TryExpr(_) |
-            ast::Expr::TupleExpr(_) |
-            ast::Expr::UnderscoreExpr(_) |
-            ast::Expr::WhileExpr(_) |
-            ast::Expr::YeetExpr(_) |
-            ast::Expr::YieldExpr(_)) => expression,
+        expression @ (ast::Expr::ArrayExpr(_)
+        | ast::Expr::AsmExpr(_)
+        | ast::Expr::AwaitExpr(_)
+        | ast::Expr::BecomeExpr(_)
+        | ast::Expr::BinExpr(_)
+        | ast::Expr::BlockExpr(_)
+        | ast::Expr::BreakExpr(_)
+        | ast::Expr::CallExpr(_)
+        | ast::Expr::CastExpr(_)
+        | ast::Expr::CfgPredExpr(_)
+        | ast::Expr::ClosureExpr(_)
+        | ast::Expr::ContinueExpr(_)
+        | ast::Expr::FieldExpr(_)
+        | ast::Expr::ForExpr(_)
+        | ast::Expr::FormatArgsExpr(_)
+        | ast::Expr::IfExpr(_)
+        | ast::Expr::IncludeBytesExpr(_)
+        | ast::Expr::IndexExpr(_)
+        | ast::Expr::LetExpr(_)
+        | ast::Expr::Literal(_)
+        | ast::Expr::LoopExpr(_)
+        | ast::Expr::MacroExpr(_)
+        | ast::Expr::MatchExpr(_)
+        | ast::Expr::MethodCallExpr(_)
+        | ast::Expr::OffsetOfExpr(_)
+        | ast::Expr::PathExpr(_)
+        | ast::Expr::PrefixExpr(_)
+        | ast::Expr::RangeExpr(_)
+        | ast::Expr::RecordExpr(_)
+        | ast::Expr::RefExpr(_)
+        | ast::Expr::ReturnExpr(_)
+        | ast::Expr::TryExpr(_)
+        | ast::Expr::TupleExpr(_)
+        | ast::Expr::UnderscoreExpr(_)
+        | ast::Expr::WhileExpr(_)
+        | ast::Expr::YeetExpr(_)
+        | ast::Expr::YieldExpr(_)) => expression,
     };
     let shift = ast::BinExpr::cast(expression.syntax().clone())?;
     let direction = match shift.op_kind()? {

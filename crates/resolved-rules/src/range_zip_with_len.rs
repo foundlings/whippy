@@ -36,9 +36,7 @@ impl Site {
         let ast::Expr::RangeExpr(range) = zip.arg_list()?.args().next()? else {
             return None;
         };
-        if range.op_kind()? != ast::RangeOp::Exclusive
-            || range.start()?.syntax().text().to_string() != "0"
-        {
+        if range.op_kind()? != ast::RangeOp::Exclusive || range.start()?.syntax().text() != "0" {
             return None;
         }
         let ast::Expr::MethodCallExpr(length) = range.end()? else {

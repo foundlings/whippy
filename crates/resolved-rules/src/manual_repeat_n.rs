@@ -58,7 +58,6 @@ impl Site {
         })
     }
 
-    #[must_use]
     pub fn asks(&self, questions: &mut Vec<whippy_evidence::Ask>) {
         questions.extend([
             ask(self.repeat, Want::StandardRepeat),

@@ -604,15 +604,14 @@ impl Extract for File {
                             whippy_syntax_rules::msrv::supports_at(node, minimum)
                         });
                     }
-                    if ast::MethodCallExpr::can_cast(kind)
+                    if (ast::MethodCallExpr::can_cast(kind)
                         || ast::CallExpr::can_cast(kind)
-                        || ast::TryExpr::can_cast(kind)
-                    {
-                        if let Some(site) = whippy_resolved_rules::system_calls::lower(node, |minimum| {
+                        || ast::TryExpr::can_cast(kind))
+                        && let Some(site) = whippy_resolved_rules::system_calls::lower(node, |minimum| {
                             whippy_syntax_rules::msrv::supports_at(node, minimum)
-                        }) {
-                            system_calls.push(site);
-                        }
+                        })
+                    {
+                        system_calls.push(site);
                     }
                     if let Some(site) = whippy_resolved_rules::declare_interior_mutable_const::Site::lower(node) {
                         interior_const_declarations.push(site);

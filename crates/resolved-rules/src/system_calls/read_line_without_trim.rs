@@ -64,21 +64,19 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
             })
     }) {
         (ends_with.syntax().text_range(), None)
-    } else if let Some(binary) = first_use
-        .syntax()
-        .ancestors()
-        .find_map(ast::BinExpr::cast)
-        .filter(|binary| {
-            matches!(binary.op_kind(), Some(BinaryOp::CmpOp(CmpOp::Eq { .. })))
-                && ((binary.lhs().is_some_and(|left| is_local(&left, &local))
-                    && binary.rhs().is_some_and(string_literal_without_newline))
-                    || (binary.rhs().is_some_and(|right| is_local(&right, &local))
-                        && binary.lhs().is_some_and(string_literal_without_newline)))
-        })
-    {
-        (binary.syntax().text_range(), None)
     } else {
-        return None;
+        let binary = first_use
+            .syntax()
+            .ancestors()
+            .find_map(ast::BinExpr::cast)
+            .filter(|binary| {
+                matches!(binary.op_kind(), Some(BinaryOp::CmpOp(CmpOp::Eq { .. })))
+                    && ((binary.lhs().is_some_and(|left| is_local(&left, &local))
+                        && binary.rhs().is_some_and(string_literal_without_newline))
+                        || (binary.rhs().is_some_and(|right| is_local(&right, &local))
+                            && binary.lhs().is_some_and(string_literal_without_newline)))
+            })?;
+        (binary.syntax().text_range(), None)
     };
     Some(Site::new(
         &LINT,

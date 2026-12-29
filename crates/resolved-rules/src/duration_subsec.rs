@@ -72,10 +72,10 @@ impl Site {
         else {
             return None;
         };
-        let expected = match (self.method, *value) {
-            ("subsec_micros", 1_000) | ("subsec_nanos", 1_000 | 1_000_000) => true,
-            _ => false,
-        };
+        let expected = matches!(
+            (self.method, *value),
+            ("subsec_micros", 1_000) | ("subsec_nanos", 1_000 | 1_000_000)
+        );
         expected.then_some(Candidate {
             lint: &LINT,
             range: self.range,

@@ -8,6 +8,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[must_use]
 pub fn check(site: &super::regex_pattern::Site, facts: &Facts) -> Option<Candidate> {
     site.in_loop(facts)
 }

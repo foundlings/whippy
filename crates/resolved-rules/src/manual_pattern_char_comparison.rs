@@ -78,11 +78,14 @@ fn matches_literal_alternatives(invocation: &ast::MacroExpr, parameter: &str) ->
         .children_with_tokens()
         .filter(|element| !element.kind().is_trivia());
     let opening = parts.next()?.kind();
-    let closing = match opening {
-        SyntaxKind::L_PAREN => SyntaxKind::R_PAREN,
-        SyntaxKind::L_BRACK => SyntaxKind::R_BRACK,
-        SyntaxKind::L_CURLY => SyntaxKind::R_CURLY,
-        _ => return None,
+    let closing = if opening == SyntaxKind::L_PAREN {
+        SyntaxKind::R_PAREN
+    } else if opening == SyntaxKind::L_BRACK {
+        SyntaxKind::R_BRACK
+    } else if opening == SyntaxKind::L_CURLY {
+        SyntaxKind::R_CURLY
+    } else {
+        return None;
     };
     if parts.next()?.into_token()?.text() != parameter || parts.next()?.kind() != SyntaxKind::COMMA
     {
@@ -97,13 +100,17 @@ fn matches_literal_alternatives(invocation: &ast::MacroExpr, parameter: &str) ->
         if literal.value().is_err() {
             return Some(false);
         }
-        match parts.next()?.kind() {
-            kind if kind == closing => return Some(parts.next().is_none()),
-            SyntaxKind::COMMA => {
-                return Some(parts.next()?.kind() == closing && parts.next().is_none());
-            },
-            SyntaxKind::PIPE => next = parts.next()?,
-            _ => return Some(false),
+        let separator = parts.next()?.kind();
+        if separator == closing {
+            return Some(parts.next().is_none());
+        }
+        if separator == SyntaxKind::COMMA {
+            return Some(parts.next()?.kind() == closing && parts.next().is_none());
+        }
+        if separator == SyntaxKind::PIPE {
+            next = parts.next()?;
+        } else {
+            return Some(false);
         }
     }
 }

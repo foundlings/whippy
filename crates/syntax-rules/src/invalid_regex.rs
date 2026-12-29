@@ -8,6 +8,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Deny,
 };
 
+#[must_use]
 pub fn check(site: &super::regex_pattern::Site, facts: &Facts) -> Option<Candidate> {
     site.invalid(facts)
 }

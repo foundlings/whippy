@@ -16,12 +16,11 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
         return None;
     }
     let value = call.arg_list()?.args().next()?;
-    let text = match &value {
-        ast::Expr::Literal(literal) => match literal.kind() {
-            ast::LiteralKind::String(text) => text,
-            _ => return None,
-        },
-        _ => return None,
+    let ast::Expr::Literal(literal) = &value else {
+        return None;
+    };
+    let ast::LiteralKind::String(text) = literal.kind() else {
+        return None;
     };
     let Ok(text) = text.value() else {
         return None;

@@ -30,9 +30,7 @@ fn path_names(path: &ast::Path) -> Option<Vec<String>> {
         let name = segment
             .name_ref()
             .map(|name| name.text().to_string())
-            .or_else(|| {
-                (segment.syntax().text().to_string() == "Self").then(|| "Self".to_owned())
-            })?;
+            .or_else(|| (segment.syntax().text() == "Self").then(|| "Self".to_owned()))?;
         names.push(name);
         current = path.qualifier();
     }
@@ -270,7 +268,12 @@ fn default_value(node: &SyntaxNode, root: &SyntaxNode, expression: &ast::Expr) -
             ast::LiteralKind::Bool(false) => true,
             ast::LiteralKind::IntNumber(number) => number.value().is_ok_and(|value| value == 0),
             ast::LiteralKind::String(_) => literal.syntax().text() == "\"\"",
-            _ => false,
+            ast::LiteralKind::ByteString(_)
+            | ast::LiteralKind::CString(_)
+            | ast::LiteralKind::FloatNumber(_)
+            | ast::LiteralKind::Char(_)
+            | ast::LiteralKind::Byte(_)
+            | ast::LiteralKind::Bool(_) => false,
         },
         ast::Expr::PathExpr(path_expression) => path_expression
             .path()
@@ -345,10 +348,37 @@ fn default_value(node: &SyntaxNode, root: &SyntaxNode, expression: &ast::Expr) -
             };
             (names.as_slice() == ["vec"]
                 && !vec_macro_is_shadowed(node, root)
-                && tree.syntax().text().to_string() == "[]")
+                && tree.syntax().text() == "[]")
                 || macro_expands_to_zero(node, root, name, &tree)
         },
-        _ => false,
+        ast::Expr::AsmExpr(_)
+        | ast::Expr::AwaitExpr(_)
+        | ast::Expr::BecomeExpr(_)
+        | ast::Expr::BinExpr(_)
+        | ast::Expr::BreakExpr(_)
+        | ast::Expr::CastExpr(_)
+        | ast::Expr::CfgPredExpr(_)
+        | ast::Expr::ClosureExpr(_)
+        | ast::Expr::ContinueExpr(_)
+        | ast::Expr::FieldExpr(_)
+        | ast::Expr::ForExpr(_)
+        | ast::Expr::FormatArgsExpr(_)
+        | ast::Expr::IfExpr(_)
+        | ast::Expr::IncludeBytesExpr(_)
+        | ast::Expr::IndexExpr(_)
+        | ast::Expr::LetExpr(_)
+        | ast::Expr::LoopExpr(_)
+        | ast::Expr::MatchExpr(_)
+        | ast::Expr::MethodCallExpr(_)
+        | ast::Expr::OffsetOfExpr(_)
+        | ast::Expr::PrefixExpr(_)
+        | ast::Expr::RangeExpr(_)
+        | ast::Expr::ReturnExpr(_)
+        | ast::Expr::TryExpr(_)
+        | ast::Expr::UnderscoreExpr(_)
+        | ast::Expr::WhileExpr(_)
+        | ast::Expr::YeetExpr(_)
+        | ast::Expr::YieldExpr(_) => false,
     }
 }
 
@@ -364,7 +394,7 @@ fn macro_expands_to_zero(
             .is_none_or(|token| token.kind().is_trivia())
             || element.as_token().is_some_and(|token| token.text() == "(")
             || element.as_token().is_some_and(|token| token.text() == ")")
-    }) || call_tree.syntax().text().to_string() != "()"
+    }) || call_tree.syntax().text() != "()"
     {
         return false;
     }
@@ -535,7 +565,42 @@ fn default_constructor(
             }
             return default_constructor(node, root, &list.tail_expr()?);
         },
-        expression => expression,
+        expression @ (ast::Expr::ArrayExpr(_)
+        | ast::Expr::AsmExpr(_)
+        | ast::Expr::AwaitExpr(_)
+        | ast::Expr::BecomeExpr(_)
+        | ast::Expr::BinExpr(_)
+        | ast::Expr::BreakExpr(_)
+        | ast::Expr::CallExpr(_)
+        | ast::Expr::CastExpr(_)
+        | ast::Expr::CfgPredExpr(_)
+        | ast::Expr::ClosureExpr(_)
+        | ast::Expr::ContinueExpr(_)
+        | ast::Expr::FieldExpr(_)
+        | ast::Expr::ForExpr(_)
+        | ast::Expr::FormatArgsExpr(_)
+        | ast::Expr::IfExpr(_)
+        | ast::Expr::IncludeBytesExpr(_)
+        | ast::Expr::IndexExpr(_)
+        | ast::Expr::LetExpr(_)
+        | ast::Expr::Literal(_)
+        | ast::Expr::LoopExpr(_)
+        | ast::Expr::MacroExpr(_)
+        | ast::Expr::MatchExpr(_)
+        | ast::Expr::MethodCallExpr(_)
+        | ast::Expr::OffsetOfExpr(_)
+        | ast::Expr::PathExpr(_)
+        | ast::Expr::PrefixExpr(_)
+        | ast::Expr::RangeExpr(_)
+        | ast::Expr::RecordExpr(_)
+        | ast::Expr::RefExpr(_)
+        | ast::Expr::ReturnExpr(_)
+        | ast::Expr::TryExpr(_)
+        | ast::Expr::TupleExpr(_)
+        | ast::Expr::UnderscoreExpr(_)
+        | ast::Expr::WhileExpr(_)
+        | ast::Expr::YeetExpr(_)
+        | ast::Expr::YieldExpr(_)) => expression,
     };
     let implementation = node.ancestors().find_map(ast::Impl::cast)?;
     if implementation
@@ -595,7 +660,41 @@ fn default_constructor(
                 None
             }
         },
-        _ => None,
+        ast::Expr::ArrayExpr(_)
+        | ast::Expr::AsmExpr(_)
+        | ast::Expr::AwaitExpr(_)
+        | ast::Expr::BecomeExpr(_)
+        | ast::Expr::BinExpr(_)
+        | ast::Expr::BlockExpr(_)
+        | ast::Expr::BreakExpr(_)
+        | ast::Expr::CastExpr(_)
+        | ast::Expr::CfgPredExpr(_)
+        | ast::Expr::ClosureExpr(_)
+        | ast::Expr::ContinueExpr(_)
+        | ast::Expr::FieldExpr(_)
+        | ast::Expr::ForExpr(_)
+        | ast::Expr::FormatArgsExpr(_)
+        | ast::Expr::IfExpr(_)
+        | ast::Expr::IncludeBytesExpr(_)
+        | ast::Expr::IndexExpr(_)
+        | ast::Expr::LetExpr(_)
+        | ast::Expr::Literal(_)
+        | ast::Expr::LoopExpr(_)
+        | ast::Expr::MacroExpr(_)
+        | ast::Expr::MatchExpr(_)
+        | ast::Expr::MethodCallExpr(_)
+        | ast::Expr::OffsetOfExpr(_)
+        | ast::Expr::ParenExpr(_)
+        | ast::Expr::PrefixExpr(_)
+        | ast::Expr::RangeExpr(_)
+        | ast::Expr::RefExpr(_)
+        | ast::Expr::ReturnExpr(_)
+        | ast::Expr::TryExpr(_)
+        | ast::Expr::TupleExpr(_)
+        | ast::Expr::UnderscoreExpr(_)
+        | ast::Expr::WhileExpr(_)
+        | ast::Expr::YeetExpr(_)
+        | ast::Expr::YieldExpr(_) => None,
     }
 }
 
@@ -659,8 +758,7 @@ fn local_default_shadows(node: &SyntaxNode) -> bool {
                 }
                 let path = tree
                     .path()
-                    .map(|path| path.syntax().text().to_string())
-                    .unwrap_or_default();
+                    .map_or_default(|path| path.syntax().text().to_string());
                 !matches!(
                     path.as_str(),
                     "std::default::Default" | "core::default::Default"
@@ -696,9 +794,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     }
     let root = node.ancestors().last()?;
-    if body_value(&method, node, &root).is_none() {
-        return None;
-    }
+    body_value(&method, node, &root)?;
     Some(Candidate {
         lint: &LINT,
         range: crate::item_span(node)?,

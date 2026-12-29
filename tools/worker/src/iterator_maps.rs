@@ -918,8 +918,7 @@ pub fn of(
             argument(&call)?,
         )?)),
         IteratorMap::FilterMapBoolThen => Ok(Answer::Holds(boolean_then(sema, argument(&call)?)?)),
-        IteratorMap::UnusedEnumerateIndex => Err(Reason::NoNode),
-        IteratorMap::ManualFlatten => Err(Reason::NoNode),
+        IteratorMap::UnusedEnumerateIndex | IteratorMap::ManualFlatten => Err(Reason::NoNode),
         IteratorMap::CollectionCount => Ok(Answer::Holds(collection_count(sema, &call, owner)?)),
         IteratorMap::InfiniteConsumer => Ok(Answer::Holds(infinite_consumer(
             sema, source, &call, owner,

@@ -14,7 +14,7 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let item = ast::MacroRules::cast(node.clone())?;
-    if !item.attrs().any(is_macro_export) {
+    if !item.attrs().any(|attribute| is_macro_export(&attribute)) {
         return None;
     }
     let tree = item.token_tree()?;
@@ -25,15 +25,21 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         .filter(|token| !token.kind().is_trivia())
         .collect::<Vec<_>>();
     for (index, token) in tokens.iter().enumerate() {
-        let previous_is_dollar = index > 0
-            && tokens
-                .get(index - 1)
-                .is_some_and(|before| before.text() == "$");
-        let followed_by_path_separator = tokens.get(index + 1).is_some_and(|after| {
-            after.text() == "::"
-                || after.text() == ":"
-                    && tokens.get(index + 2).is_some_and(|next| next.text() == ":")
-        });
+        let nearby = tokens.get(index..);
+        let previous_is_dollar = index
+            .checked_sub(1)
+            .and_then(|previous| tokens.get(previous))
+            .is_some_and(|before| before.text() == "$");
+        let followed_by_path_separator =
+            nearby
+                .and_then(|remaining| remaining.get(1))
+                .is_some_and(|after| {
+                    after.text() == "::"
+                        || after.text() == ":"
+                            && nearby
+                                .and_then(|remaining| remaining.get(2))
+                                .is_some_and(|next| next.text() == ":")
+                });
         if token.text() == "crate" && !previous_is_dollar && followed_by_path_separator {
             return Some(Candidate {
                 lint: &LINT,
@@ -45,7 +51,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     None
 }
 
-fn is_macro_export(attr: ast::Attr) -> bool {
+fn is_macro_export(attr: &ast::Attr) -> bool {
     attr.simple_name().as_deref() == Some("macro_export")
         || attr
             .syntax()

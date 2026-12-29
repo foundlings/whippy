@@ -55,10 +55,9 @@ impl Site {
             let expression = statement.expr()?;
             let arguments = if let Some(call) = ast::CallExpr::cast(expression.syntax().clone()) {
                 call.arg_list()?.args().collect::<Vec<_>>()
-            } else if let Some(call) = ast::MethodCallExpr::cast(expression.syntax().clone()) {
-                call.arg_list()?.args().collect::<Vec<_>>()
             } else {
-                return None;
+                let call = ast::MethodCallExpr::cast(expression.syntax().clone())?;
+                call.arg_list()?.args().collect::<Vec<_>>()
             };
             let argument = arguments
                 .iter()
@@ -143,20 +142,18 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let site = Site::lower(node)?;
     let function = node.ancestors().find_map(ast::Fn::cast)?;
     let source = function.syntax().text().to_string();
-    let receiver = match node
+    let ast::Expr::PrefixExpr(prefix) = node
         .ancestors()
         .find_map(ast::WhileExpr::cast)?
         .condition()?
-    {
-        ast::Expr::PrefixExpr(prefix) => {
-            ast::MethodCallExpr::cast(prefix.expr()?.syntax().clone())?
-                .receiver()?
-                .syntax()
-                .text()
-                .to_string()
-        },
-        _ => return None,
+    else {
+        return None;
     };
+    let receiver = ast::MethodCallExpr::cast(prefix.expr()?.syntax().clone())?
+        .receiver()?
+        .syntax()
+        .text()
+        .to_string();
     if !source.contains(&format!("{receiver}: Vec<")) {
         return None;
     }

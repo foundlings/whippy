@@ -16,7 +16,7 @@ fn compares_same_standard_mutex_receiver_and_honors_edition_scope() {
     assert_eq!(sites.len(), 1);
     let facts: Facts = sites
         .iter()
-        .flat_map(|site| site.questions())
+        .flat_map(super::Site::questions)
         .map(|ask| Fact {
             ask,
             answer: Answer::Type(Type::Adt {

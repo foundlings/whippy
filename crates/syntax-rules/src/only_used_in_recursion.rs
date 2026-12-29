@@ -35,7 +35,7 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
         .filter_map(ast::CallExpr::cast)
         .filter(|call| {
             call.expr()
-                .is_some_and(|callee| callee.syntax().text().to_string() == name.text())
+                .is_some_and(|callee| callee.syntax().text() == name.text())
         })
         .collect();
     if calls.is_empty() {

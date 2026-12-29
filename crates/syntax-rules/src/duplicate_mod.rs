@@ -21,7 +21,7 @@ pub fn check(list: &SyntaxNode, candidates: &mut Vec<Candidate>) {
             .syntax()
             .children()
             .filter_map(ast::Attr::cast)
-            .find_map(module_path)
+            .find_map(|attr| module_path(&attr))
         else {
             continue;
         };
@@ -52,7 +52,7 @@ fn has_conditional_attribute(module: &ast::Module) -> bool {
         })
 }
 
-fn module_path(attr: ast::Attr) -> Option<String> {
+fn module_path(attr: &ast::Attr) -> Option<String> {
     let source = attr.syntax().text().to_string();
     if !source.starts_with("#[path") {
         return None;

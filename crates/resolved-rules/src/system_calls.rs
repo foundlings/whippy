@@ -54,6 +54,7 @@ impl Site {
         }
     }
 
+    #[must_use]
     pub fn target(&self) -> (TextRange, &'static Lint<'static>) {
         (self.candidate.range, self.candidate.lint)
     }
@@ -68,6 +69,7 @@ impl Site {
         .flatten()
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         ((self.prove)(facts, self.asks)).then_some(Candidate {
             lint: self.candidate.lint,
@@ -77,6 +79,7 @@ impl Site {
     }
 }
 
+#[must_use]
 pub fn asked(range: TextRange, want: Want) -> Ask {
     crate::ask(range, want)
 }
@@ -85,10 +88,12 @@ pub fn supported(supports: &impl Fn((u32, u32)) -> bool, minimum: (u32, u32)) ->
     supports(minimum)
 }
 
+#[must_use]
 pub fn inherent(definition: Option<&Definition>, expected_path: &str, expected_name: &str) -> bool {
     matches!(definition, Some(Definition::Method { owner: Owner::Inherent { origin: Origin::Builtin, path }, name }) if path == expected_path && name == expected_name)
 }
 
+#[must_use]
 pub fn builtin_type(value: Option<&Type>, expected: &str) -> bool {
     match value {
         Some(Type::Reference(inner)) => builtin_type(Some(inner), expected),
@@ -101,6 +106,7 @@ pub fn builtin_type(value: Option<&Type>, expected: &str) -> bool {
     }
 }
 
+#[must_use]
 pub fn builtin_path_type(value: Option<&Type>, expected: &[&str]) -> bool {
     match value {
         Some(Type::Reference(inner)) => builtin_path_type(Some(inner), expected),

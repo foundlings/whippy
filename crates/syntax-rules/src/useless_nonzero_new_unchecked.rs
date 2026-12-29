@@ -66,14 +66,17 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn ask(self) -> Ask {
         self.definition
     }
 
+    #[must_use]
     pub fn asks(self) -> [Ask; 2] {
         [self.definition, self.argument]
     }
 
+    #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         let standard = matches!(facts.definition(self.definition.span), Some(Definition::Method {
         owner: Owner::Inherent { origin: Origin::Builtin, path }, name

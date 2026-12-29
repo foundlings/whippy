@@ -10,6 +10,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
+#[must_use]
 pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     if let Some(call) = ast::CallExpr::cast(node.clone()) {
         return check_function_call(&call, node);
@@ -101,9 +102,8 @@ fn candidates(parameters: Vec<ParamType>, arguments: Vec<ast::Expr>) -> Vec<Cand
                 ParamType::Explicit(ast::Type::PtrType(pointer)) => {
                     pointer.const_token().is_some() && pointer.mut_token().is_none()
                 },
-                ParamType::Explicit(_) => false,
+                ParamType::Explicit(_) | ParamType::Unknown => false,
                 ParamType::ReceiverShared(shared) => shared,
-                ParamType::Unknown => false,
             };
             let reference = peel_parens(argument.clone());
             let ast::Expr::RefExpr(reference) = reference else {
@@ -120,11 +120,8 @@ fn candidates(parameters: Vec<ParamType>, arguments: Vec<ast::Expr>) -> Vec<Cand
 }
 
 fn peel_parens(mut expression: ast::Expr) -> ast::Expr {
-    loop {
-        let Some(inner) = (match &expression {
-            ast::Expr::ParenExpr(parenthesized) => parenthesized.expr(),
-            _ => None,
-        }) else {
+    while let ast::Expr::ParenExpr(parenthesized) = &expression {
+        let Some(inner) = parenthesized.expr() else {
             break;
         };
         expression = inner;
@@ -232,9 +229,80 @@ fn matching_method(
                     .path()?
                     .as_single_name_ref()
                     .map(|name| name.text().to_owned()),
-                _ => None,
+                ast::Expr::ArrayExpr(_)
+                | ast::Expr::AsmExpr(_)
+                | ast::Expr::AwaitExpr(_)
+                | ast::Expr::BecomeExpr(_)
+                | ast::Expr::BinExpr(_)
+                | ast::Expr::BlockExpr(_)
+                | ast::Expr::BreakExpr(_)
+                | ast::Expr::CallExpr(_)
+                | ast::Expr::CastExpr(_)
+                | ast::Expr::CfgPredExpr(_)
+                | ast::Expr::ClosureExpr(_)
+                | ast::Expr::ContinueExpr(_)
+                | ast::Expr::FieldExpr(_)
+                | ast::Expr::ForExpr(_)
+                | ast::Expr::FormatArgsExpr(_)
+                | ast::Expr::IfExpr(_)
+                | ast::Expr::IncludeBytesExpr(_)
+                | ast::Expr::IndexExpr(_)
+                | ast::Expr::LetExpr(_)
+                | ast::Expr::Literal(_)
+                | ast::Expr::LoopExpr(_)
+                | ast::Expr::MacroExpr(_)
+                | ast::Expr::MatchExpr(_)
+                | ast::Expr::MethodCallExpr(_)
+                | ast::Expr::OffsetOfExpr(_)
+                | ast::Expr::ParenExpr(_)
+                | ast::Expr::PrefixExpr(_)
+                | ast::Expr::RangeExpr(_)
+                | ast::Expr::RecordExpr(_)
+                | ast::Expr::RefExpr(_)
+                | ast::Expr::ReturnExpr(_)
+                | ast::Expr::TryExpr(_)
+                | ast::Expr::TupleExpr(_)
+                | ast::Expr::UnderscoreExpr(_)
+                | ast::Expr::WhileExpr(_)
+                | ast::Expr::YeetExpr(_)
+                | ast::Expr::YieldExpr(_) => None,
             },
-            _ => None,
+            ast::Expr::ArrayExpr(_)
+            | ast::Expr::AsmExpr(_)
+            | ast::Expr::AwaitExpr(_)
+            | ast::Expr::BecomeExpr(_)
+            | ast::Expr::BinExpr(_)
+            | ast::Expr::BlockExpr(_)
+            | ast::Expr::BreakExpr(_)
+            | ast::Expr::CallExpr(_)
+            | ast::Expr::CastExpr(_)
+            | ast::Expr::CfgPredExpr(_)
+            | ast::Expr::ClosureExpr(_)
+            | ast::Expr::ContinueExpr(_)
+            | ast::Expr::FieldExpr(_)
+            | ast::Expr::ForExpr(_)
+            | ast::Expr::FormatArgsExpr(_)
+            | ast::Expr::IfExpr(_)
+            | ast::Expr::IncludeBytesExpr(_)
+            | ast::Expr::IndexExpr(_)
+            | ast::Expr::LetExpr(_)
+            | ast::Expr::Literal(_)
+            | ast::Expr::LoopExpr(_)
+            | ast::Expr::MacroExpr(_)
+            | ast::Expr::MatchExpr(_)
+            | ast::Expr::MethodCallExpr(_)
+            | ast::Expr::OffsetOfExpr(_)
+            | ast::Expr::ParenExpr(_)
+            | ast::Expr::PrefixExpr(_)
+            | ast::Expr::RangeExpr(_)
+            | ast::Expr::RecordExpr(_)
+            | ast::Expr::ReturnExpr(_)
+            | ast::Expr::TryExpr(_)
+            | ast::Expr::TupleExpr(_)
+            | ast::Expr::UnderscoreExpr(_)
+            | ast::Expr::WhileExpr(_)
+            | ast::Expr::YeetExpr(_)
+            | ast::Expr::YieldExpr(_) => None,
         }
     })?;
     let caller = call.ancestors().find_map(ast::Fn::cast)?;

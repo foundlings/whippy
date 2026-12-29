@@ -47,21 +47,23 @@ pub fn convert_with_listed(
     };
     let path = listed
         .and_then(|paths| paths.path_of(db, ModuleDef::Adt(adt)))
-        .map(str::to_owned)
-        .unwrap_or_else(|| {
-            // These guards have crate-relative names shared by unrelated dependencies.
-            if matches!(
-                canonical.as_str(),
-                "mutex::MutexGuard" | "rwlock::RwLockReadGuard" | "rwlock::RwLockWriteGuard"
-            ) && krate
-                .display_name(db)
-                .is_some_and(|name| name.canonical_name().as_str() == "lock_api")
-            {
-                format!("lock_api::{canonical}")
-            } else {
-                canonical
-            }
-        });
+        .map_or_else(
+            || {
+                // These guards have crate-relative names shared by unrelated dependencies.
+                if matches!(
+                    canonical.as_str(),
+                    "mutex::MutexGuard" | "rwlock::RwLockReadGuard" | "rwlock::RwLockWriteGuard"
+                ) && krate
+                    .display_name(db)
+                    .is_some_and(|name| name.canonical_name().as_str() == "lock_api")
+                {
+                    format!("lock_api::{canonical}")
+                } else {
+                    canonical
+                }
+            },
+            str::to_owned,
+        );
     Type::Adt {
         origin: crate::definition::origin(db, krate),
         path,

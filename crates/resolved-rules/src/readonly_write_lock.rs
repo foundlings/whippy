@@ -36,9 +36,7 @@ impl Site {
         let local = unwrap.syntax().ancestors().find_map(ast::LetStmt::cast)?;
         let pattern = local.pat()?;
         let name = pattern.syntax().text().to_string();
-        let Some(name) = name.split_whitespace().last() else {
-            return None;
-        };
+        let name = name.split_whitespace().last()?;
         if name.starts_with('_') {
             return None;
         }
@@ -58,10 +56,7 @@ impl Site {
         }
         let mut read_only = true;
         for path in list.syntax().descendants().filter_map(ast::PathExpr::cast) {
-            if path
-                .path()
-                .is_none_or(|path| path.syntax().text().to_string() != name)
-            {
+            if path.path().is_none_or(|path| path.syntax().text() != name) {
                 continue;
             }
             let mut read_expression = false;
@@ -69,11 +64,10 @@ impl Site {
             if let Some(prefix) = parent
                 .as_ref()
                 .and_then(|node| ast::PrefixExpr::cast(node.clone()))
+                && prefix.op_kind() == Some(ast::UnaryOp::Deref)
             {
-                if prefix.op_kind() == Some(ast::UnaryOp::Deref) {
-                    read_expression = true;
-                    parent = prefix.syntax().parent();
-                }
+                read_expression = true;
+                parent = prefix.syntax().parent();
             }
             if let Some(borrow) = parent
                 .as_ref()

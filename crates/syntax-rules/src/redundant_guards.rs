@@ -33,8 +33,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let left = binary.lhs()?;
     let right = binary.rhs()?;
     let binding = match (local(&left), local(&right)) {
-        (Some(name), None) => name.text().to_owned(),
-        (None, Some(name)) => name.text().to_owned(),
+        (Some(name), None) | (None, Some(name)) => name.text().to_owned(),
         _ => return None,
     };
     let pattern = arm.pat()?;
