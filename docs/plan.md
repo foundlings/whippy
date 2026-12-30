@@ -68,7 +68,8 @@
 - [x] Resolve legacy numeric constants and verify all pinned fixes. Qew `0475e7r9j`.
 - [x] Resolve len_zero on custom receivers and verified macro constants. Qew `0475etofn`.
 - [x] Resolve eager expect messages and preserve lazy panic edits. Qew `0475f9uaf`.
-- [ ] Resolve manual Option filters and preserve predicate edits. Qew `0475fpj2h`.
+- [x] Resolve manual Option filters and preserve predicate edits. Qew `0475fpj2h`.
+- [ ] Resolve manual ASCII comparisons and preserve receiver borrowing. Qew `0475g4m3t`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

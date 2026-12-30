@@ -462,6 +462,19 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.maybe_flow.filters {
+                use whippy_syntax_rules::manual_filter::{Edit, LINT};
+                if item.includes(site.range)
+                    && item.enabled(site.range, &LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    let change = match &edit {
+                        Edit::Machine(text) => Site::SourceEdit(candidate.message, text),
+                        Edit::Review(text) => Site::ReviewEdit(text),
+                    };
+                    emit(root, item, &candidate, change, diagnostics, &mut emitted);
+                }
+            }
             for (candidate, replacement) in file.maybe_flow.mappings(item, facts) {
                 if let Some(text) = replacement {
                     emit(

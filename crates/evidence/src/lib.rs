@@ -333,6 +333,8 @@ pub enum Want {
     NeedsDrop,
     OrderedDrop,
     LegacyNumeric,
+    /// Whether the unadjusted expression type implements Copy.
+    CopyValue,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
     /// Whether a written standard map type has a zero-sized value.

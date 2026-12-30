@@ -1591,7 +1591,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_filter",
         status: Status::Partial {
-            gap: "Direct Option::and_then calls with one closure parameter and an if whose branches return Some of that binding and None. Match and if-let forms, custom predicates, side effects, macros and fixes are unchecked",
+            gap: "Option match, if let and and_then predicates with identity payloads and filter edits. Implicit reference receivers, complex captures, coercions and macro expansions remain partial",
         },
     },
     Lint {

@@ -1265,3 +1265,20 @@ passed 364 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 with 2,638 misses and zero extras. The 15 additions were all expect messages.
 All 9,073 unrelated rows were unchanged. Next is #736 for manual_filter,
 Qew 0475fpj2h.
+
+## Option filters (#736)
+
+`python3 scripts/check-manual-filter.py` reproduced four misses on
+`olovtwpt`. Seven original warnings and six after editing now match the
+driver through served reversal on `tkmvktqp`. With `--pinned`, all 21 sites
+match, 20 edits reproduce the fixed file and the comment-sensitive edit
+requires review. Implicit reference receivers, coercions, complex captures
+and expansions remain partial. `python3 scripts/check-maybe_flow.py`
+and `python3 scripts/check-worker-session.py` passed.
+`cargo test --locked -p whippy-syntax-rules -p whippy-resolved-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 703 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,493 sites and
+6,502 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,815 sites
+with 2,623 misses and zero extras. All 9,085 unrelated rows were unchanged.
+Next is #738 for manual_ignore_case_cmp, Qew 0475g4m3t.
