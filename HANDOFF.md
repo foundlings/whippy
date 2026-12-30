@@ -1403,3 +1403,10 @@ with 2,527 misses and zero extras. All 9,190 unrelated rows were unchanged.
 Three unchecked expectations cleared in double_parens, format_args and
 format_in_format_args_unfixable. Removing only the eq_op expectations
 from temporary copies exposed five findings across the three files.
+
+## Typed equality control
+
+For #752 (Qew 0475m9j6k), `python3 scripts/check-equal.py` now compares
+all 17 pinned driver diagnostics directly with zero misses or extras.
+Isolated copies that removed line 51 or changed its severity to warning
+both exited 1 naming line 51. The Rust implementation and fixture are unchanged.
