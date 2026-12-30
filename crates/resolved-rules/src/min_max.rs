@@ -37,6 +37,17 @@ fn bound(expr: &ast::Expr) -> bool {
     matches!(expr, ast::Expr::Literal(_)) || Value::local(expr).is_some()
 }
 
+fn float_literal(expr: &ast::Expr) -> bool {
+    let ast::Expr::Literal(literal) = expr else {
+        return false;
+    };
+    match literal.kind() {
+        ast::LiteralKind::FloatNumber(_) => true,
+        ast::LiteralKind::IntNumber(number) => matches!(number.suffix(), Some("f32" | "f64")),
+        _ => false,
+    }
+}
+
 impl Pair {
     fn new(call: Call, range: TextRange, left: ast::Expr, right: ast::Expr) -> Option<Self> {
         let left = strip(left)?;
@@ -140,8 +151,8 @@ impl Site {
         {
             Bounds::Text(a.value().ok()?.cmp(&b.value().ok()?))
         } else if let (Call::Method(op), Call::Method(_)) = (outer.call, inner.call)
-            && matches!(&outer.bound,ast::Expr::Literal(l) if matches!(l.kind(),ast::LiteralKind::FloatNumber(_)))
-            && matches!(&inner.bound,ast::Expr::Literal(l) if matches!(l.kind(),ast::LiteralKind::FloatNumber(_)))
+            && float_literal(&outer.bound)
+            && float_literal(&inner.bound)
         {
             let a = crate::span(outer.bound.syntax().text_range());
             let b = crate::span(inner.bound.syntax().text_range());
@@ -192,6 +203,12 @@ impl Site {
         }
         asks
     }
+    fn operation(&self, facts: &Facts) -> Option<Operation> {
+        self.cases
+            .iter()
+            .find(|case| case.proof.iter().all(|q| facts.holds(q.span, q.want)))
+            .map(|case| case.outer)
+    }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let input = crate::span(self.input);
@@ -209,22 +226,14 @@ impl Site {
                         ))
                     )
             },
-            other => {
-                let op = self
-                    .cases
-                    .iter()
-                    .find(|case| case.proof.iter().all(|q| facts.holds(q.span, q.want)))?
-                    .outer;
-                let order = match other {
-                    Bounds::Integer(a, b) => {
-                        let ty = IntegerType::from_type(ty)?;
-                        a.integer(ty, facts)?.compare(b.integer(ty, facts)?)?
-                    },
-                    Bounds::Text(order) => *order,
-                    Bounds::Float(_) => return None,
-                };
-                constant(op, order)
+            Bounds::Integer(a, b) => {
+                let ty = IntegerType::from_type(ty)?;
+                constant(
+                    self.operation(facts)?,
+                    a.integer(ty, facts)?.compare(b.integer(ty, facts)?)?,
+                )
             },
+            Bounds::Text(order) => constant(self.operation(facts)?, *order),
         };
         hit.then_some(Candidate {
             lint: &LINT,
