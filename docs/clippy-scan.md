@@ -26,10 +26,11 @@ an auxiliary module remains visible under other diagnostics.
 
 Scan the ordinary indexed `ui/` cases in sorted groups of at most 32 using
 `whippy --compat=clippy -Dwarnings --message-format=json`. Each file is a target
-in a disposable offline locked package with no dependencies. Use edition 2024
-unless overridden. Use a test target for an explicit `--test` or a line whose
-trimmed text is `#[test]`. This approximates test inputs. Keep other compiler
-flags, auxiliary crates, additional modules, revision selection, target filters
+in a disposable offline locked package. The importer of the pinned
+`interior_mutable_const.rs` auxiliary runs separately with that path dependency.
+Use edition 2024 unless overridden. Use a test target for an explicit
+`--test` or a line whose trimmed text is `#[test]`. This approximates test inputs.
+Keep other compiler flags, auxiliary crates, additional modules, revision selection, target filters
 and specialized Cargo or TOML projects outside the model. No build scripts,
 procedural macros, driver or upstream test commands run on these sources.
 
@@ -42,7 +43,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `1 findings` | 30 |
+| `1 findings` | 32 |
 
 ## Sources with omitted requirements
 
@@ -82,10 +83,10 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `untracked` | 248 |
-| `unanswered` | 206 |
-| `unchecked_expectation` | 204 |
+| `unanswered` | 205 |
+| `unchecked_expectation` | 205 |
 | `unexpanded` | 68 |
-| `declared_features` | 30 |
+| `declared_features` | 32 |
 | `unavailable` | 1 |
 
 ## Occurrences by lint

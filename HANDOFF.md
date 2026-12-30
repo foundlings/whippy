@@ -476,3 +476,11 @@ Both selected diagnostic sets add only 173:18 of
 `ui/borrow_interior_mutable_const.rs`. The ordinary replay records 7,196 exact matches and 3,242 misses with
 zero extras, severity mismatches or failed inputs. Imported private variants are tracked
 in `0474b50e4` and shared match tails in `0474bcv0m`.
+
+Qew `0474bucgy` wires the pinned interior-mutable auxiliary library as an
+offline path dependency for its isolated ordinary case. The read-only
+workspace replay retains every one of the 7,196 diagnostics, reports no
+extras or severity mismatches, and removes the borrow fixture's unanswered
+type query. Splitting the package adds two declared-feature records and a
+second occurrence of the existing unchecked needless-borrow expectation
+in separate batches. The selected harness is unchanged.
