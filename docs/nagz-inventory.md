@@ -281,3 +281,13 @@ source-level allow can suppress it. A directly named forbid is sticky.
 When two equally strong forbids apply in sequence, the later one
 determines whether a source override can apply. The original controls
 check CLI, Cargo, and source attributes separately.
+
+## Restriction selector checks
+
+Run `python3 scripts/check-nagz-restriction-group.py PATH_TO_NAGZ` with the
+pinned executable and release Whippy binaries. The original locked package
+checks exact sites, severities, multiplicity and exits for warn, deny and
+forbid, including the blanket restriction notice and a scoped quiet
+control. The Nagz profile limits group membership to names in the pinned
+inventory. An explicit selector can still enable a Whippy-only lint.
+Native and Clippy retain their full Whippy restriction membership.

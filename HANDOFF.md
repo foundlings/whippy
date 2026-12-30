@@ -529,3 +529,16 @@ controls confirm that a later source allow can suppress a group
 forbid. An individual forbid is sticky. Reversing two equally strong
 forbids changes the controlling origin without downgrading severity.
 Native and Clippy retain their prior selector behavior.
+
+[PR #622](https://github.com/foundlings/whippy/pull/622) merged as
+`60c35c77214d`. The fresh public clone passed the edit gate and Qew
+`0474dxa0p` is complete. The live ordinary replay preserved 7,201 exact
+matches with zero extras or severity mismatches and 3,237 misses. Both
+selected diagnostic sets and the existing Nagz comparison were unchanged.
+
+Qew `0474df3es` reproduced 22 extra restriction-group findings across
+three lint names outside the pinned Nagz inventory. The failing control
+is `wlsmyuun`. The Nagz profile uses that inventory for restriction
+membership. The new control checks warn, deny and forbid against the
+pinned executable and independently checks explicit overrides and
+the native and Clippy profiles.
