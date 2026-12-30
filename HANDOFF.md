@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+- [Written identifier length](https://github.com/foundlings/whippy/issues/532),
+  Qew `0473rgt1g`, matches the pinned driver on threshold, allowlist, nested
+  bindings and irrefutable unit-struct patterns. The served edit and reversal
+  and focused Clippy check passed. The main integration adds exactly 53
+  sites for 6,805 ordinary matches, with zero extras, wrong levels or failed
+  inputs. Both selected profiles retain every diagnostic. The public
+  fresh-clone gate is pending.
+- Qew `0473rtjch` matched the five pinned trait implementation configuration
+  sites and local and standard trait controls on the combined revision.
+  A targeted ordinary run matched all 54 identifier starts and levels,
+  including the trait rename. Both selected profiles retain every diagnostic.
+  Full integration verification is pending. Configured diagnostic wording
+  is tracked separately in Qew `0473ss5ez`.
+
 - [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
   `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone
   full gate. Native matched 5,602 and Clippy-compatible matched 5,611, both

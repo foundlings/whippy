@@ -740,6 +740,9 @@ impl<'a> Active<'a> {
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_ref_pats::LINT))
                     .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
             )
+            .chain(file.min_ident_chars.iter()
+                .filter(|site| self.short_identifier(site))
+                .filter_map(whippy_syntax_rules::min_ident_chars::Site::question))
             .chain(
                 file.snake_bindings
                     .iter()
