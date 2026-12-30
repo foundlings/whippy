@@ -19,7 +19,22 @@ pub struct Site {
 }
 
 #[derive(Clone, Copy)]
+pub enum Removal {
+    Machine(TextRange),
+    Review(TextRange),
+}
+
+#[derive(Clone, Copy)]
+enum Operator {
+    Divide,
+    Remainder,
+    DivideAssign,
+    RemainderAssign,
+}
+
+#[derive(Clone, Copy)]
 enum Method {
+    Operator(Operator, Removal, crate::written_msrv::Msrv),
     LeadingZeros,
     TrailingZeros,
     IsPowerOfTwo,
@@ -32,6 +47,9 @@ enum Method {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(binary) = ast::BinExpr::cast(node.clone()) {
+            return Self::operator(binary);
+        }
         let outer = ast::MethodCallExpr::cast(node.clone())?;
         let method_name_node = outer.name_ref()?;
         let method_name = method_name_node.text();
@@ -71,9 +89,58 @@ impl Site {
         })
     }
 
+    fn operator(binary: ast::BinExpr) -> Option<Self> {
+        use ast::{BinaryOp, ArithOp};
+        let operation = match binary.op_kind()? {
+            BinaryOp::ArithOp(ArithOp::Div) => Operator::Divide,
+            BinaryOp::ArithOp(ArithOp::Rem) => Operator::Remainder,
+            BinaryOp::Assignment {
+                op: Some(ArithOp::Div),
+            } => Operator::DivideAssign,
+            BinaryOp::Assignment {
+                op: Some(ArithOp::Rem),
+            } => Operator::RemainderAssign,
+            _ => return None,
+        };
+        let ast::Expr::MethodCallExpr(get) = binary.rhs()? else {
+            return None;
+        };
+        let name = get.name_ref()?;
+        if name.text() != "get"
+            || get.arg_list()?.args().next().is_some()
+            || crate::saturating_guard::in_constant_context(binary.syntax())
+        {
+            return None;
+        }
+        let receiver = get.receiver()?.syntax().text_range();
+        let call = get.syntax().text_range();
+        let range = TextRange::new(receiver.end(), call.end());
+        let edit = if get.syntax().descendants_with_tokens().any(|token| {
+            token.kind() == ra_ap_syntax::SyntaxKind::COMMENT
+                && range.contains_range(token.text_range())
+        }) {
+            Removal::Review(range)
+        } else {
+            Removal::Machine(range)
+        };
+        Some(Self {
+            range: name.syntax().text_range(),
+            get_definition: crate::ask(call, Want::Definition),
+            get_type: crate::ask(receiver, Want::Type),
+            outer_type: crate::ask(binary.lhs()?.syntax().text_range(), Want::Type),
+            method: Method::Operator(
+                operation,
+                edit,
+                crate::written_msrv::inherited(binary.syntax())?,
+            ),
+        })
+    }
+
     #[must_use]
     pub fn minimum(self) -> (u32, u32) {
         match self.method {
+            Method::Operator(Operator::Divide | Operator::Remainder, ..) => (1, 51),
+            Method::Operator(Operator::DivideAssign | Operator::RemainderAssign, ..) => (1, 79),
             Method::LeadingZeros | Method::TrailingZeros => (1, 53),
             Method::IsPowerOfTwo => (1, 59),
             Method::Ilog2 | Method::Ilog10 => (1, 67),
@@ -86,9 +153,8 @@ impl Site {
         [self.get_definition, self.get_type, self.outer_type]
     }
 
-    #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        let standard_nonzero = matches!(
+    fn standard(self, facts: &Facts) -> bool {
+        matches!(
             facts.definition(self.get_definition.span),
             Some(Definition::Method {
                 owner: Owner::Inherent {
@@ -97,8 +163,65 @@ impl Site {
                 },
                 name,
             }) if matches!(path.as_str(), "num::nonzero::NonZero" | "num::NonZero") && name == "get"
-        );
-        if !standard_nonzero {
+        )
+    }
+
+    #[must_use]
+    pub fn operator_edit(
+        self,
+        facts: &Facts,
+        config: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<(Candidate, Removal)> {
+        use crate::written_msrv::{Msrv, parse};
+        let Method::Operator(op, edit, version) = self.method else {
+            return None;
+        };
+        let minimum = self.minimum();
+        let supported = match (version, config) {
+            (Msrv::Explicit(a, b), _) => (a, b) >= minimum,
+            (_, Some(text)) => parse(text)? >= minimum,
+            (_, None) => manifest.is_none_or(|v| v >= (minimum.0.into(), minimum.1.into())),
+        };
+        if !supported || !self.standard(facts) {
+            return None;
+        }
+        let Type::Adt {
+            origin: Origin::Builtin,
+            path,
+            arguments,
+        } = facts.type_of(self.get_type.span)?
+        else {
+            return None;
+        };
+        let [Type::Integer(inner)] = arguments.as_slice() else {
+            return None;
+        };
+        if !matches!(path.as_str(), "num::nonzero::NonZero" | "num::NonZero")
+            || !inner.starts_with('u')
+            || !matches!(facts.type_of(self.outer_type.span)?, Type::Integer(lhs) if lhs == inner)
+        {
+            return None;
+        }
+        let message = match op {
+            Operator::Divide => "unnecessary `get` before `/`",
+            Operator::Remainder => "unnecessary `get` before `%`",
+            Operator::DivideAssign => "unnecessary `get` before `/=`",
+            Operator::RemainderAssign => "unnecessary `get` before `%=`",
+        };
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message,
+            },
+            edit,
+        ))
+    }
+
+    #[must_use]
+    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+        if !self.standard(facts) {
             return None;
         }
         let Type::Integer(before) = facts.type_of(self.get_type.span)? else {
@@ -107,6 +230,7 @@ impl Site {
         let after = facts.type_of(self.outer_type.span)?;
         let count = matches!(after, Type::Integer(name) if name == "u32");
         let same_output = match self.method {
+            Method::Operator(..) => return None,
             Method::LeadingZeros | Method::TrailingZeros => count,
             Method::Ilog2 | Method::Ilog10 => before.starts_with('u') && count,
             Method::IsPowerOfTwo => before.starts_with('u') && matches!(after, Type::Other),
