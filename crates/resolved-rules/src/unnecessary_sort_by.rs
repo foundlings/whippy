@@ -39,14 +39,6 @@ impl Site {
         let [left, right] = parameters.as_slice() else {
             return None;
         };
-        let (Some(ast::Pat::IdentPat(left)), Some(ast::Pat::IdentPat(right))) =
-            (left.pat(), right.pat())
-        else {
-            return None;
-        };
-        if left.pat().is_some() || right.pat().is_some() {
-            return None;
-        }
         let ast::Expr::MethodCallExpr(compare) = closure.body()? else {
             return None;
         };
@@ -59,15 +51,23 @@ impl Site {
             return None;
         }
         let receiver = compare.receiver()?;
-        let left = left.name()?;
-        let right = right.name()?;
-        let direct = receiver.syntax().text() == left.syntax().text()
-            && argument.syntax().text() == right.syntax().text();
-        if receiver.syntax().text() == right.syntax().text()
-            && argument.syntax().text() == left.syntax().text()
-        {
-            return None;
-        }
+        let direct = match (left.pat()?, right.pat()?) {
+            (ast::Pat::IdentPat(left), ast::Pat::IdentPat(right)) => {
+                if left.pat().is_some() || right.pat().is_some() {
+                    return None;
+                }
+                let left = left.name()?;
+                let right = right.name()?;
+                if receiver.syntax().text() == right.syntax().text()
+                    && argument.syntax().text() == left.syntax().text()
+                {
+                    return None;
+                }
+                receiver.syntax().text() == left.syntax().text()
+                    && argument.syntax().text() == right.syntax().text()
+            },
+            _ => false,
+        };
         Some(Self {
             range: code_range(call.syntax()),
             suggestion: match (direct, unstable) {

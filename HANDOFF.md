@@ -814,3 +814,12 @@ added only the seven expected warnings. Destructured closure parameters
 and automatic fixes remain open.
 `python3 scripts/scan_ui.py --write` recorded 7,418 matches and 3,020
 misses with no extras, level mismatches or failed cases.
+
+Qew `0474rhfao` pairs bindings in mirrored sort comparator patterns.
+`python3 scripts/check-sort-integer-key.py` passed the original controls
+and served edit reversal. The seven remaining sites in
+`ui/unnecessary_sort_by.rs` matched pinned messages, levels and positions.
+Rest patterns and automatic replacements remain open.
+Both profiles of `python3 scripts/compare-ui.py` gained only those
+seven warnings. `python3 scripts/scan_ui.py --write` reached 7,425
+matches and 3,013 misses with zero extras, level mismatches or failures.
