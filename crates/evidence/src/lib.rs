@@ -388,7 +388,7 @@ pub enum Want {
     PointerCheck(PointerCheck),
     /// Whether a written pattern or constructor names the specified sysroot variant.
     StandardVariant(StandardVariant),
-    GuardedMatchesNone,
+    RedundantMatchesPattern(MatchesPattern),
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
     BorrowedUnwrap,
@@ -605,6 +605,13 @@ pub enum StandardVariant {
     PollPending,
     IpV4,
     IpV6,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum MatchesPattern {
+    Boolean,
+    Variant(StandardVariant),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

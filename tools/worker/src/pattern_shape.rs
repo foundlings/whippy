@@ -5,7 +5,7 @@ use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasAttrs, HasName},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, MatchesPattern, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -355,10 +355,11 @@ pub fn standard_variant(
     is_standard_variant(sema, definition, expected)
 }
 
-pub fn guarded_matches_none(
+pub fn redundant_matches_pattern(
     sema: &Sema<'_>,
     source: &ast::SourceFile,
     span: Span,
+    expected: MatchesPattern,
 ) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
     let item = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
@@ -380,27 +381,53 @@ pub fn guarded_matches_none(
         .match_arm_list()
         .and_then(|list| list.arms().next())
         .ok_or(Reason::NoNode)?;
-    let Some(ast::Pat::IdentPat(pattern)) = arm.pat() else {
-        return Ok(Answer::Holds(false));
+    let pattern = arm.pat().and_then(unparenthesized).ok_or(Reason::NoNode)?;
+    let MatchesPattern::Variant(expected) = expected else {
+        let is_bool = matches!(pattern, ast::Pat::LiteralPat(literal)
+            if literal.literal().is_some_and(|literal| matches!(literal.kind(), ast::LiteralKind::Bool(_))));
+        return Ok(Answer::Holds(is_bool));
     };
-    let Some(guard) = arm.guard() else {
-        return Ok(Answer::Holds(false));
-    };
-    if guard
-        .syntax()
-        .descendants()
-        .any(|node| ast::LetExpr::can_cast(node.kind()))
-    {
+    if arm.guard().is_some_and(|guard| {
+        guard
+            .syntax()
+            .descendants()
+            .any(|node| ast::LetExpr::can_cast(node.kind()))
+    }) {
         return Ok(Answer::Holds(false));
     }
-    let Some(definition) = sema.resolve_bind_pat_to_const(&pattern) else {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "other patterns are outside the supported shapes"
+    )]
+    let definition = match pattern {
+        ast::Pat::IdentPat(pattern) => sema.resolve_bind_pat_to_const(&pattern),
+        ast::Pat::TupleStructPat(pattern)
+            if pattern
+                .fields()
+                .next()
+                .and_then(unparenthesized)
+                .is_some_and(|field| matches!(field, ast::Pat::WildcardPat(_)))
+                && pattern.fields().count() == 1 =>
+        {
+            let path = pattern.path().ok_or(Reason::NoNode)?;
+            if path.as_single_name_ref().is_none() {
+                return Ok(Answer::Holds(false));
+            }
+            Some(constructor(sema, Some(path))?)
+        },
+        _ => None,
+    };
+    let Some(definition) = definition else {
         return Ok(Answer::Holds(false));
     };
-    is_standard_variant(
-        sema,
-        definition,
-        whippy_evidence::StandardVariant::OptionNone,
-    )
+    is_standard_variant(sema, definition, expected)
+}
+
+fn unparenthesized(mut pattern: ast::Pat) -> Option<ast::Pat> {
+    while let ast::Pat::ParenPat(parentheses) = pattern {
+        pattern = parentheses.pat()?;
+    }
+    Some(pattern)
 }
 
 fn is_standard_variant(

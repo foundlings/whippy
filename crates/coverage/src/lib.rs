@@ -2857,7 +2857,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_pattern_matching",
         status: Status::Partial {
-            gap: "Direct standard variants, bool conditions and guarded None in written standard matches! calls. Other macro patterns, let chains, complex guards and fixes remain incomplete",
+            gap: "Direct standard variants and bool conditions, including written standard matches! calls on bool and discarded standard variants. Expansion sites, qualified macro patterns, complex guards and fixes remain incomplete",
         },
     },
     Lint {

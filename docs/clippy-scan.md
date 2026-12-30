@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,390 | 0 | 3,048 | 0 | 0 |
+| 7,402 | 0 | 3,036 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -84,7 +84,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `untracked` | 245 |
 | `unanswered` | 207 |
-| `unchecked_expectation` | 204 |
+| `unchecked_expectation` | 201 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
 | `unavailable` | 1 |
@@ -615,7 +615,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_iter_cloned` | yes | 1 | 0 | 6 | 0 | 0 |
 | `clippy::redundant_locals` | yes | 13 | 0 | 1 | 0 | 0 |
 | `clippy::redundant_pattern` | yes | 3 | 0 | 0 | 0 | 0 |
-| `clippy::redundant_pattern_matching` | yes | 137 | 0 | 12 | 0 | 0 |
+| `clippy::redundant_pattern_matching` | yes | 149 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_pub_crate` | no | 0 | 0 | 18 | 0 | 0 |
 | `clippy::redundant_slicing` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_static_lifetimes` | yes | 28 | 0 | 0 | 0 | 0 |

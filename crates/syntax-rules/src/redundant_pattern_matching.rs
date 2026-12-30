@@ -5,7 +5,7 @@ use crate::pattern_sites::{
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant, Want};
+use whippy_evidence::{Ask, Facts, MatchesPattern, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -21,6 +21,7 @@ pub struct Test {
 
 enum TestKind {
     Boolean,
+    MacroBoolean(Ask),
     Variant(Ask),
     Opposites(Ask, Ask),
 }
@@ -32,7 +33,7 @@ impl Test {
             return condition(node, &binding);
         }
         if let Some(call) = ast::MacroCall::cast(node.clone()) {
-            return guarded_matches(&call);
+            return written_matches(&call);
         }
         matching(&ast::MatchExpr::cast(node.clone())?)
     }
@@ -40,7 +41,7 @@ impl Test {
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
         match self.kind {
             TestKind::Boolean => [None, None],
-            TestKind::Variant(ask) => [Some(ask), None],
+            TestKind::MacroBoolean(ask) | TestKind::Variant(ask) => [Some(ask), None],
             TestKind::Opposites(left, right) => [Some(left), Some(right)],
         }
         .into_iter()
@@ -57,33 +58,56 @@ impl Test {
             range: self.range,
             message: match self.kind {
                 TestKind::Boolean => "using `if let` to pattern match a bool",
+                TestKind::MacroBoolean(_) => "using `matches!` to pattern match a bool",
                 TestKind::Variant(_) | TestKind::Opposites(..) => "redundant pattern matching",
             },
         })
     }
 }
 
-fn guarded_matches(call: &ast::MacroCall) -> Option<Test> {
+fn written_matches(call: &ast::MacroCall) -> Option<Test> {
     if call.path()?.segment()?.name_ref()?.text() != "matches" {
         return None;
     }
     let tree = call.token_tree()?;
-    let mut after_none = false;
+    let mut after_comma = false;
     for part in tree
         .syntax()
         .children_with_tokens()
         .filter(|part| !part.kind().is_trivia())
     {
         let token = part.into_token();
-        if after_none && token.as_ref().is_some_and(|token| token.text() == "if") {
+        if after_comma
+            && let Some(pattern) = token.as_ref().and_then(|token| macro_pattern(token.text()))
+        {
+            let question = ask(call, Want::RedundantMatchesPattern(pattern));
             return Some(Test {
                 range: call.syntax().text_range(),
-                kind: TestKind::Variant(ask(call, Want::GuardedMatchesNone)),
+                kind: match pattern {
+                    MatchesPattern::Boolean => TestKind::MacroBoolean(question),
+                    MatchesPattern::Variant(_) => TestKind::Variant(question),
+                },
             });
         }
-        after_none = token.is_some_and(|token| token.text() == "None");
+        after_comma = token.is_some_and(|token| token.text() == ",");
     }
     None
+}
+
+fn macro_pattern(token: &str) -> Option<MatchesPattern> {
+    let variant = match token {
+        "true" | "false" => return Some(MatchesPattern::Boolean),
+        "Some" => StandardVariant::OptionSome,
+        "None" => StandardVariant::OptionNone,
+        "Ok" => StandardVariant::ResultOk,
+        "Err" => StandardVariant::ResultErr,
+        "Ready" => StandardVariant::PollReady,
+        "Pending" => StandardVariant::PollPending,
+        "V4" => StandardVariant::IpV4,
+        "V6" => StandardVariant::IpV6,
+        _ => return None,
+    };
+    Some(MatchesPattern::Variant(variant))
 }
 
 fn condition(node: &SyntaxNode, binding: &ast::LetExpr) -> Option<Test> {

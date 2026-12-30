@@ -151,7 +151,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
-                | Want::GuardedMatchesNone
+                | Want::RedundantMatchesPattern(_)
                 | Want::ExhaustiveType
                 | Want::CompoundResultUnwrap
                 | Want::OptionIfLetExtraction
