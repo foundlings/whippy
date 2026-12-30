@@ -11,6 +11,8 @@
 - [x] Resolve typed queries for shared modules by binary target. Preserve
   ambiguity within a target and verify cache hits and served edit reversal
   in `scripts/check-shared-source-ownership.py`. [Qew 047451nf1](https://github.com/foundlings/whippy/issues/583).
+- [x] Recover all 30 written pointer and reference transmute warnings.
+  Check the original and pinned UI cases in Qew `04746hwen`.
 - [x] Recover the nine written inherent `use_self` signature sites.
   Verify explicit lifetime identity and the Rust 1.37 boundary.
   Qew `04745oz0m`.

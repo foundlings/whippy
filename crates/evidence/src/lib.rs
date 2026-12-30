@@ -566,6 +566,8 @@ pub enum PointerCheck {
     NullReferenceTransmute,
     NullFunctionTransmute,
     PointerReferenceTransmute,
+    RawPointerPairTransmute,
+    ReferencePairTransmute,
     BytesStringTransmute,
     PointerCastTransmute,
     PointerDerivedSwap,

@@ -407,6 +407,14 @@ signature edit and reversal match clean scans. Both selected profiles
 preserve their prior diagnostics and the ordinary replay adds exactly nine
 matches.
 
+Qew `04746hwen` covers written `transmute_ptr_to_ptr` diagnostics. Original
+controls match seven warnings including accessible wrapper fields and an
+expanded argument. Const reference, same-type, inaccessible-field and
+byte-to-str cases retain their independent decisions. Targeted replay
+recovers all 30 sites across four fixtures, while both selected profiles
+add only the two expected sites at `ui/transmutes_expressible_as_ptr_casts.rs`
+lines 22 and 29.
+
 Qew `047470u43` records the [pinned base comparison](docs/nagz-base.md).
 The release emits a whole warning group when its count grows for a path,
 lint and named function. Whippy's analysis modes produce different reports

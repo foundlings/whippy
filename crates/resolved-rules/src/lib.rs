@@ -38,6 +38,7 @@ pub mod transmute_int_to_bool;
 pub mod cast_slice_different_sizes;
 pub mod transmuting_null;
 pub mod transmute_null_to_fn;
+pub mod transmute_ptr_to_ptr;
 pub mod transmute_ptr_to_ref;
 pub mod transmute_bytes_to_str;
 pub mod transmutes_expressible_as_ptr_casts;
