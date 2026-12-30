@@ -19,7 +19,7 @@ pub(crate) struct Sites {
     maps: Vec<manual_map::Site>,
     pub(crate) filters: Vec<manual_filter::Site>,
     unwrap_or: Vec<manual_unwrap_or::Site>,
-    unwrap_or_default: Vec<manual_unwrap_or_default::Site>,
+    pub(crate) unwrap_or_default: Vec<manual_unwrap_or_default::Site>,
     ok_err: Vec<manual_ok_err::Site>,
     unchecked: Vec<unnecessary_unwrap_unchecked::Site>,
     ok_or: Vec<manual_ok_or::Site>,
@@ -37,6 +37,8 @@ impl Sites {
                 .extend(self.templates.iter().filter_map(|t| t.invocation(&call)));
         }
         if ast::IfExpr::can_cast(node.kind()) {
+            self.unwrap_or_default
+                .extend(manual_unwrap_or_default::Site::lower(node));
             self.checked
                 .extend(unnecessary_unwrap::checked::Checked::branch(node));
             self.unwrap_or.extend(manual_unwrap_or::Site::lower(node));
@@ -249,7 +251,7 @@ impl Sites {
             }
         }
         for site in &self.unwrap_or_default {
-            if active.enabled(site.range, &manual_unwrap_or_default::LINT) {
+            if site.edit.is_none() && active.enabled(site.range, &manual_unwrap_or_default::LINT) {
                 candidates.extend(site.check(facts));
             }
         }

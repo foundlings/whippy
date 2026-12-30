@@ -151,6 +151,7 @@ pub struct Suggestion {
 
 #[derive(Serialize)]
 pub enum Applicability {
+    Unspecified,
     MachineApplicable,
     MaybeIncorrect,
     HasPlaceholders,
