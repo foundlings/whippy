@@ -15,7 +15,7 @@
 - [x] Verify ordinary ownership diagnostics for borrowed HashSet removal keys,
   borrowed loop items, custom string conversions and the single opaque return.
   Qew `0474ik77v`, `0474iwne5`, `0474jdr2a` and `0474k0799`.
-- [ ] Verify all 27 pinned zero-sized map value diagnostics and reconcile
+- [x] Verify all 27 pinned zero-sized map value diagnostics and reconcile
   the full integrated comparison. Qew `0474k7e33`.
 - [ ] Cover recursive structure and enum field names, honoring the pinned
   setting and MSRV. Qew `0474kp0dn`.

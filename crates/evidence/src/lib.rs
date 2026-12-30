@@ -397,6 +397,8 @@ pub enum Want {
     InfiniteLoop,
     UseSelfPattern,
     UseSelfSignatureType,
+    /// Whether a recursive field names the enclosing ADT with unchanged arguments.
+    UseSelfRecursiveType,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
