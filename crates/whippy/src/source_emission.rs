@@ -1161,7 +1161,7 @@ fn resolved_candidates(
     candidates.extend(
         file.interior_const_borrows
             .iter()
-            .filter_map(|site| site.check(&file.interior_const_declarations, facts)),
+            .filter_map(|site| site.check(facts)),
     );
     candidates.extend(
         file.large_result_errors

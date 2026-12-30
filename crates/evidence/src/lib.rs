@@ -349,6 +349,7 @@ pub enum Want {
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
     EqualWrittenOperands,
+    BorrowInteriorMutableConst,
     /// Whether the resolved standard predicate and its arguments admit a direct inverse.
     NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
@@ -657,6 +658,8 @@ pub enum Reason {
     NoNode,
     Unresolved,
     UnknownType,
+    /// No value proof is available for this constant use.
+    UnknownConstValue,
     /// The literal's expected type or downstream constraints cannot be ruled out.
     UnknownNumericOrigin,
     /// A named pattern has no supported integer value.
