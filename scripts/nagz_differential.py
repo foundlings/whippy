@@ -20,14 +20,14 @@ DIAGNOSTIC = re.compile(
     r"  = note: `((?:clippy::)?[a-z0-9_]+)`\n\n"
 )
 SUMMARY = re.compile(
-    r"files=1 cache_hits=0 findings=(\d+) threads=1 cache_load_ms=\d+ total_ms=\d+\n"
+    r"files=(\d+) cache_hits=0 findings=(\d+) threads=1 cache_load_ms=\d+ total_ms=\d+\n"
 )
 
 
-def parse_nagz(code, output, summary):
-    """Require all output to come from one uncached single-file scan."""
+def parse_nagz(code, output, summary, *, files=1):
+    """Require all output to come from the specified uncached inputs."""
     totals = SUMMARY.fullmatch(summary)
-    if totals is None:
+    if totals is None or int(totals[1]) != files:
         raise ValueError(f"unexpected nagz summary {summary[:180]!r}")
     findings = Counter()
     at = 0
@@ -38,8 +38,8 @@ def parse_nagz(code, output, summary):
         level, path, line, column, lint = diagnostic.groups()
         findings[Finding(lint, path, int(line), int(column), level)] += 1
         at = diagnostic.end()
-    if findings.total() != int(totals[1]) or code != int(any(f.level == "error" for f in findings)):
-        raise ValueError(("nagz status or count", code, totals[1], findings))
+    if findings.total() != int(totals[2]) or code != int(any(f.level == "error" for f in findings)):
+        raise ValueError(("nagz status or count", code, totals[2], findings))
     return findings
 
 
