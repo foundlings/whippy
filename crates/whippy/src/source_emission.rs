@@ -339,6 +339,22 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for delayed in &file.delayed_clones {
+                let site = delayed.site;
+                if item.includes(site.range)
+                    && item.enabled(site.range, site.lint)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Changes(std::slice::from_ref(&delayed.edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.borrows {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT)
