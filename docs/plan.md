@@ -40,6 +40,8 @@
 - [x] Verify floating clamp constants and profile-specific equality. Qew `0474ssm85`.
 - [x] Resolve direct supertraits and compare positional arguments in impl Trait bounds. Qew `0474tp647`.
 - [x] Restore exhaustive evidence matches in rule test helpers. Qew `0474u8va1`.
+- [x] Verify automatic UI replay cleanup and explicit retention. Qew `0474w6och`.
+- [x] Clean temporary cache projects and copied binaries after each check. Qew `0474wyca5`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
