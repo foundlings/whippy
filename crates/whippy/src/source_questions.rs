@@ -78,7 +78,7 @@ impl<'a> Active<'a> {
         Some(Demand {
             file: self.source.physical.as_ref(),
             key: self.source.key,
-            unit: self.unit(),
+            unit: self.unit().clone(),
             targets: self.targets(every),
             member: match selection {
                 Selection::Full => None,
@@ -1412,9 +1412,9 @@ impl<'a> Active<'a> {
         }
     }
 
-    fn unit(&self) -> whippy_evidence::Unit {
+    pub(crate) fn unit(&self) -> &whippy_evidence::Unit {
         let unit = self.visit.target;
-        whippy_evidence::Unit {
+        self.evidence_unit.get_or_init(|| whippy_evidence::Unit {
             package: unit.package.name.to_string(),
             target: unit.target.name.to_owned(),
             mode: match unit.mode {
@@ -1422,6 +1422,6 @@ impl<'a> Active<'a> {
                 whippy_targets::Mode::Test => whippy_evidence::Mode::Test,
             },
             cfg: *blake3::hash(format!("{:?}", unit.options).as_bytes()).as_bytes(),
-        }
+        })
     }
 }

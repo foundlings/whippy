@@ -43,7 +43,7 @@ pub(crate) fn append<'a>(
             if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
                 && item.profile == crate::profile::Profile::Clippy
                 && let Ok(relative) = item.source.physical.strip_prefix(root)
-                && let Some(facts) = observations.get(relative)
+                && let Some(facts) = observations.get(relative, item.unit())
                 && file.invocations.iter().any(|invocation| {
                     invocation.range == candidate.range && invocation.standard_matches(facts)
                 })
@@ -55,7 +55,7 @@ pub(crate) fn append<'a>(
         };
         if !file.records.is_empty()
             && let Ok(path) = item.source.physical.strip_prefix(root)
-            && let Some(facts) = observations.get(path)
+            && let Some(facts) = observations.get(path, item.unit())
         {
             for record in &file.records {
                 let ask = record.ask();
@@ -80,7 +80,7 @@ pub(crate) fn append<'a>(
         }
         if let Checked::Whole = item.checked
             && let Ok(path) = item.source.physical.strip_prefix(root)
-            && let Some(facts) = observations.get(path)
+            && let Some(facts) = observations.get(path, item.unit())
         {
             let settings = item.package.settings.as_ref();
             for site in &file.field_sites {
@@ -138,7 +138,7 @@ pub(crate) fn append<'a>(
         };
         if matches!(&item.checked, Checked::Whole)
             && let Ok(path) = item.source.physical.strip_prefix(root)
-            && let Some(facts) = observations.get(path)
+            && let Some(facts) = observations.get(path, item.unit())
         {
             let mut seen = std::collections::HashSet::new();
             for reference in &file.references {
@@ -169,7 +169,7 @@ pub(crate) fn append<'a>(
         if let Some(settings) = restrictions
             && !settings.disallowed_methods.is_empty()
             && let Ok(path) = item.source.physical.strip_prefix(root)
-            && let Some(facts) = observations.get(path)
+            && let Some(facts) = observations.get(path, item.unit())
         {
             let mut seen = std::collections::HashSet::new();
             for (candidate, reason) in file.references.iter().filter_map(|reference| {
@@ -321,7 +321,7 @@ pub(crate) fn append<'a>(
         let raw_candidate = whippy_syntax_rules::needless_raw_string_hashes::Hashes::candidate;
         semantic.extend(file.raw_hashes.iter().filter(raw_hashes).map(raw_candidate));
         if let Ok(relative) = item.source.physical.strip_prefix(root)
-            && let Some(facts) = observations.get(relative)
+            && let Some(facts) = observations.get(relative, item.unit())
         {
             semantic.extend(
                 file.complexity.constants.iter().filter_map(|site| {
@@ -411,7 +411,7 @@ pub(crate) fn append<'a>(
                 .all(|call| {
                     item.source.physical.strip_prefix(root).is_ok_and(|path| {
                         observations
-                            .get(path)
+                            .get(path, item.unit())
                             .is_some_and(|facts| call.uses_written_names(facts))
                     })
                 })
@@ -548,7 +548,7 @@ pub(crate) fn append<'a>(
                     &target.name,
                     target.range,
                     &item.source.facts.parameters,
-                    observations.get(path)?,
+                    observations.get(path, item.unit())?,
                 )
             }) else {
                 gaps.insert(Gap::UncheckedExpectation {
@@ -579,7 +579,7 @@ fn affected_candidates(
         .physical
         .strip_prefix(root)
         .ok()
-        .and_then(|relative| observations.get(relative))
+        .and_then(|relative| observations.get(relative, item.unit()))
     else {
         return Vec::new();
     };
@@ -888,7 +888,7 @@ fn unexpanded(
             name.clone(),
         ));
     }
-    let Some(facts) = observations.get(relative) else {
+    let Some(facts) = observations.get(relative, item.unit()) else {
         return;
     };
     for invocation in &file.invocations {
@@ -948,7 +948,7 @@ fn defined_elsewhere(
         .physical
         .strip_prefix(root)
         .ok()
-        .and_then(|relative| observations.get(relative))
+        .and_then(|relative| observations.get(relative, item.unit()))
     else {
         return Vec::new();
     };
@@ -977,7 +977,7 @@ fn template_diagnostics(
     let Ok(path) = item.source.physical.strip_prefix(root) else {
         return Vec::new();
     };
-    let Some(facts) = observations.get(path) else {
+    let Some(facts) = observations.get(path, item.unit()) else {
         return Vec::new();
     };
     file.invocations
@@ -1078,7 +1078,7 @@ fn resolved_candidates(
         return Vec::new();
     };
     let file = &item.source.facts;
-    let available = observations.get(relative);
+    let available = observations.get(relative, item.unit());
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     candidates.extend(file.maybe_flow.candidates(item, available));
     candidates.extend(file.flow_checks.candidates(item, available));
