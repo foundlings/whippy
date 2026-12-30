@@ -84,7 +84,7 @@ pub fn eager(sema: &Sema<'_>, call: &SyntaxNode, fallback: &ast::Expr) -> Result
     }))
 }
 
-fn place_local<'db>(sema: &Sema<'db>, mut expr: ast::Expr) -> Option<Local<'db>> {
+pub(crate) fn place_local<'db>(sema: &Sema<'db>, mut expr: ast::Expr) -> Option<Local<'db>> {
     loop {
         expr = if let ast::Expr::PathExpr(path) = expr {
             return path_local(sema, &path);

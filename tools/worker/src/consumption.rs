@@ -39,7 +39,7 @@ fn borrowing_method(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> bool {
 }
 
 /// Whether the place `expr` names is only read where it is used.
-fn borrowed(sema: &Sema<'_>, expr: &Expr) -> bool {
+pub(crate) fn borrowed(sema: &Sema<'_>, expr: &Expr) -> bool {
     let Some(parent) = expr.syntax().parent() else {
         return false;
     };
