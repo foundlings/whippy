@@ -827,6 +827,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::duration_suboptimal_units",
+        status: Status::Partial {
+            gap: "Written Duration constructor calls with exact integer conversions and MSRV-aware promotion, including day and week units enabled by a direct crate feature. Conditional feature declarations, expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::duration_subsec",
         status: Status::Partial {
             gap: "Written division by an accepted subsecond accessor on a resolved standard Duration with the corresponding constant divisor. Other Duration calculations, aliases without resolved type evidence and expansions remain unchecked",
@@ -1219,7 +1225,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::infinite_loop",
         status: Status::Partial {
-            gap: "Written loops in synchronous bodies, async functions and directly awaited async blocks. Checks branch exits, nested label transfers and typed diverging calls. Indirect async ownership, macro-bearing bodies and suggested edits remain unchecked",
+            gap: "Written loops in synchronous bodies, async functions and directly awaited async blocks. Checks branch exits, nested label transfers and typed diverging calls. Includes bounded expansion of supported standard and local declarative macros in written loops. Indirect async ownership, other macro contexts and suggested edits remain unchecked",
         },
     },
     Lint {

@@ -25,6 +25,8 @@ pub(crate) struct Active<'a> {
     pub(crate) context: Context<'a>,
     pub(crate) written_context: Context<'a>,
     pub(crate) crate_context: std::rc::Rc<Context<'a>>,
+    pub(crate) duration_constructors:
+        whippy_resolved_rules::duration_suboptimal_units::Constructors,
     pub(crate) applied_attributes: HashSet<TextRange>,
     pub(crate) conditions: Vec<Condition>,
     pub(crate) excluded: Vec<TextRange>,
@@ -368,23 +370,30 @@ pub fn check(
         if !selection.includes(visit.target) {
             continue;
         }
-        let (mut context, mut written_context, inherited_crate) = match source.origin {
-            Origin::Root => (Context::default(), Context::default(), None),
-            Origin::External { parent, range, .. } => {
-                let parent = contexts
-                    .get_mut(&parent.index())
-                    .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?;
-                parent.has_child_modules = true;
-                parent
-                    .child_units
-                    .attach(range, &source.facts.unit_calls.exports);
-                (
-                    parent.context.child(range),
-                    parent.written_context.child(range),
-                    Some(std::rc::Rc::clone(&parent.crate_context)),
-                )
-            },
-        };
+        let (mut context, mut written_context, inherited_crate, duration_constructors) =
+            match source.origin {
+                Origin::Root => (
+                    Context::default(),
+                    Context::default(),
+                    None,
+                    source.facts.duration_constructors,
+                ),
+                Origin::External { parent, range, .. } => {
+                    let parent = contexts.get_mut(&parent.index()).ok_or_else(|| {
+                        diagnostic::SetupError::MissingParent(visit.path.to_owned())
+                    })?;
+                    parent.has_child_modules = true;
+                    parent
+                        .child_units
+                        .attach(range, &source.facts.unit_calls.exports);
+                    (
+                        parent.context.child(range),
+                        parent.written_context.child(range),
+                        Some(std::rc::Rc::clone(&parent.crate_context)),
+                        parent.duration_constructors,
+                    )
+                },
+            };
         let manifest = visit.target.package.manifest_path.as_std_path();
         let package = policies
             .packages
@@ -410,6 +419,7 @@ pub fn check(
                 context,
                 written_context,
                 crate_context,
+                duration_constructors,
                 excluded: configured.excluded,
                 conditions: configured.conditions,
                 applied_attributes: configured.applied_attributes,

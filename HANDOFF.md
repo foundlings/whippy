@@ -104,6 +104,13 @@
   match clean scans. Both selected reports preserve all diagnostics.
   The ordinary replay adds only the 29 target sites, reaching 7,075 exact
   matches and 3,363 misses with zero extras, wrong levels or failed inputs.
+  [PR #579](https://github.com/foundlings/whippy/pull/579) merged as
+  `26c26898080e` and passed the fresh public main gate. Both Qew items are complete.
+- Qew `047444b7f` matches all three macro-bearing infinite loops in the
+  pinned fixture and preserves all 29 prior locations. Original controls pass
+  for supported formatting and pattern macros, reachable exits, and daemon
+  macro edit and reversal. Both selected reports are unchanged. The ordinary replay
+  reaches 7,078 exact matches and 3,360 misses with zero extras, wrong levels or failed inputs.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

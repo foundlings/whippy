@@ -1410,6 +1410,26 @@ fn resolved_candidates(
                 .then(|| division.check(facts))
                 .flatten()
             }))
+            .chain(file.duration_units.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::duration_suboptimal_units::LINT,
+                )
+                .then(|| {
+                    site.check(
+                        facts,
+                        item.duration_constructors,
+                        item.package.settings.msrv.as_deref(),
+                        item.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|version| (version.major, version.minor)),
+                    )
+                })
+                .flatten()
+            }))
             .chain(file.duration_subsecs.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
                     .then(|| site.check(facts))
