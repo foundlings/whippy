@@ -1489,3 +1489,19 @@ integer warnings now use the exact pinned message.
 with 2,469 misses and zero extras. All 13 pinned min_max warnings matched
 by start, level and message. All 9,247 unrelated rows were unchanged.
 Next is #764 for wrong_self_convention, Qew 0475opj2t.
+
+## Receiver conventions (#764)
+
+Qew 0475opj2t. Red wkxwonqm and green qzlostlz.
+`python3 scripts/check-self-convention.py` matched seven warnings, six
+after edit and seven after reversal in both served profiles. Derived
+and manual Copy, Copy-bound traits and trait impl overrides stayed quiet.
+`python3 scripts/check-trait_methods.py` matched eight initial and six
+edited diagnostics. `python3 scripts/compare-ui.py --keep-replay`
+matched 6,633 sites and 6,642 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,980 sites,
+2,458 misses and zero extras. All 13 retained receiver rows and 9,247
+unrelated rows stayed unchanged. One unchecked expectation cleared.
+Removing just the wrong_self_convention expectation in a temporary
+copy of ui/as_ptr_cast_mut.rs exposed the receiver on line 13.
+Next is #766 for transmute_ptr_to_ref, Qew 0475p6020.
