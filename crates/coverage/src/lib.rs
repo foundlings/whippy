@@ -949,7 +949,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::explicit_auto_deref",
         status: Status::Partial {
-            gap: "Written dereferences with concrete reference targets, resolved field access, callable parameters or tuple and record constructor fields. Inferred closure parameters, some projected targets, direct ManuallyDrop union projections and expanded expressions remain unchecked",
+            gap: "Written dereferences with concrete reference targets, resolved field access, callable parameters, closure outputs and constructor fields, plus selected nested borrows, typed match arms and generic Deref returns. General inferred coercions, expansion and fixes remain unchecked",
         },
     },
     Lint {

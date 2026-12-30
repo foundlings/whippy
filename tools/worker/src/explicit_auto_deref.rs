@@ -182,7 +182,12 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
             !ast::StmtList::can_cast(node.kind()) && !ast::BlockExpr::can_cast(node.kind())
         })?
     };
-    written_type(sema, &ast::Fn::cast(owner)?.ret_type()?.ty()?)
+    let output = if let Some(closure) = ast::ClosureExpr::cast(owner.clone()) {
+        closure.ret_type()?
+    } else {
+        ast::Fn::cast(owner)?.ret_type()?
+    };
+    written_type(sema, &output.ty()?)
 }
 
 fn coerces<'db>(sema: &Sema<'db>, source: &Type<'db>, target: &Type<'db>) -> bool {
@@ -323,11 +328,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     {
         return Ok(Answer::Holds(false));
     }
-    // A single built-in reference dereference forms a reborrow.
+    // A single built-in dereference normally forms a reborrow. In a
+    // typed match the arm can remove a reference layer on a nested binding.
+    let nested_match_binding = context == CoercionContext::TypedMatch
+        && input
+            .as_reference_inner()
+            .is_some_and(|referent| referent.is_reference());
     if borrow.is_some()
         && dereferences == 1
         && input.is_reference()
-        && context == CoercionContext::Direct
+        && context != CoercionContext::NestedShared
+        && !nested_match_binding
     {
         return Ok(Answer::Holds(false));
     }

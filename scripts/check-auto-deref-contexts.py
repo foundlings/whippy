@@ -32,6 +32,13 @@ fn inferred_match(mut value: u32) {
         None => panic!(),
     };
 }
+fn ordinary_reborrow(mut value: u32, choose: bool) {
+    let mut reference = &mut value;
+    let _: &mut u32 = match choose {
+        true => &mut reference,
+        false => &mut *reference,
+    };
+}
 fn main() {}
 """
 
