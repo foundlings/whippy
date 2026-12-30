@@ -32,10 +32,21 @@ fn main() {
 """
 
 
-def verify(reference, root, source):
+ARMS = """#![warn(clippy::manual_range_patterns)]
+macro_rules! pick {
+    (a) => { matches!(3, 1 | 2 | 3) };
+    (b) => { matches!(5, 4 | 5 | 6) };
+}
+fn main() {
+    let _ = pick!(a);
+}
+"""
+
+
+def verify(reference, root, source, *, selected=None):
     expected = driver(reference, source, {LINT})
     marked = Counter(i for i, line in enumerate(source.splitlines(), 1)
-                     if line.endswith("// hit"))
+                     if line.endswith("// hit") or i == selected)
     require("pinned sites", marked, Counter(s.line for s in locations(expected).elements()))
     return source, check(root, source, {LINT}, expected, messages=True, clippy=True)
 
@@ -46,6 +57,10 @@ def main():
         reference = Path(directory).resolve()
         root = package(reference)
         edits(root, verify(reference, root, SOURCE), verify(reference, root, changed), clippy=True)
+        # An equal-length edit changes the active arm while both patterns stay put.
+        switched = ARMS.replace("pick!(a)", "pick!(b)")
+        edits(root, verify(reference, root, ARMS, selected=3),
+              verify(reference, root, switched, selected=4), clippy=True)
 
 
 if __name__ == "__main__":

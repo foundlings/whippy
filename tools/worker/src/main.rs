@@ -41,6 +41,7 @@ mod pattern_shape;
 mod trait_parameter_name;
 mod float_accuracy;
 mod implied_bounds;
+mod matches_calls;
 mod float_clamp;
 mod float_hypot;
 mod float_log;
