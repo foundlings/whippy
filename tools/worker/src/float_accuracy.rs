@@ -1,6 +1,7 @@
 use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
+use ra_ap_hir_def::nameres::crate_def_map;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{SourceFile, ast, ast::LiteralKind};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::LiteralKind};
 use whippy_evidence::{Answer, FloatAccuracy, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
@@ -38,6 +39,10 @@ pub fn check(
         "f64" => Precision::Double,
         _ => return Ok(Answer::Holds(false)),
     };
+    let scope = sema.scope(call.syntax()).ok_or(Reason::Unresolved)?;
+    if crate_def_map(sema.db, scope.krate().base()).is_no_std() {
+        return Ok(Answer::Holds(false));
+    }
     let at = |span| {
         let operand = crate::answer::node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
         is_one(sema, operand, precision, 8)

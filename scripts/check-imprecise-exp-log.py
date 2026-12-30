@@ -68,10 +68,11 @@ def main():
         edited_report = check(root, edited, {LINT}, observations(reference, edited),
                               messages=True, clippy=True)
         edits(root, (SOURCE, original_report), (edited, edited_report), clippy=True)
-        no_std = driver(reference, NO_STD, {LINT})
-        if no_std:
-            raise ValueError(no_std)
-        check(root, NO_STD, {LINT}, no_std, clippy=True)
+        for source in (NO_STD, NO_STD.replace("#![no_std]", "#![cfg_attr(all(), no_std)]")):
+            no_std = driver(reference, source, {LINT})
+            if no_std:
+                raise ValueError(no_std)
+            check(root, source, {LINT}, no_std, clippy=True)
     print("Pinned exponential and logarithm diagnostics and served reversal matched.")
 
 
