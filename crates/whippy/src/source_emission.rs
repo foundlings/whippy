@@ -397,6 +397,30 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.abs_casts {
+                if item.includes(site.cast.range)
+                    && item.enabled(
+                        site.cast.range,
+                        &whippy_resolved_rules::cast_abs_to_unsigned::LINT,
+                    )
+                    && let Some((candidate, message)) =
+                        whippy_resolved_rules::cast_abs_to_unsigned::check(
+                            &site.cast,
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            manifest_msrv,
+                        )
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(&message, &site.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.bounded_range_indexes {
                 if item.includes(site.range)
                     && let Some((candidate, message)) = site.check(facts)
@@ -661,6 +685,7 @@ struct FindingKey<'a> {
 enum Site<'a> {
     Source(Option<&'a str>),
     SourceMessage(&'a str),
+    SourceEdit(&'a str, &'a str),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
     CrateMacro,
@@ -700,6 +725,7 @@ fn emit<'a>(
         Site::SourceAt(offset) => *offset,
         Site::Source(_)
         | Site::SourceMessage(_)
+        | Site::SourceEdit(_, _)
         | Site::BindingPrimarySpans(_)
         | Site::CrateMacro
         | Site::Expansion(_)
@@ -712,6 +738,7 @@ fn emit<'a>(
         Site::BindingPrimarySpans(spans) => Some(*spans),
         Site::Source(_)
         | Site::SourceMessage(_)
+        | Site::SourceEdit(_, _)
         | Site::SourceAt(_)
         | Site::CrateMacro
         | Site::Expansion(_)
@@ -720,14 +747,19 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
     };
+    let replacement = match &site {
+        Site::SourceEdit(_, text) => Some(*text),
+        _ => None,
+    };
     let custom_message = match &site {
-        Site::SourceMessage(message) => Some(*message),
+        Site::SourceMessage(message) | Site::SourceEdit(message, _) => Some(*message),
         _ => None,
     };
     let (decision, reason, place) = match site {
-        Site::SourceAt(_) | Site::SourceMessage(_) | Site::BindingPrimarySpans(_) => {
-            (record(), None, None)
-        },
+        Site::SourceAt(_)
+        | Site::SourceMessage(_)
+        | Site::SourceEdit(_, _)
+        | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::CrateMacro => (
             item.crate_context
@@ -802,13 +834,15 @@ fn emit<'a>(
     let projection = (candidate.lint.name == whippy_resolved_rules::option_as_ref_deref::LINT.name)
         .then(|| file.option_projections.get(&candidate.range))
         .flatten();
-    let suggestions = if let Some(edit) = projection {
+    let suggestions = if let Some(text) =
+        replacement.or_else(|| projection.map(|edit| edit.replacement.as_str()))
+    {
         source_range(file, candidate.range, &site.path)
             .map(|source| diagnostic::Suggestion {
                 applicability: diagnostic::Applicability::MachineApplicable,
                 edits: vec![diagnostic::Edit {
                     source,
-                    replacement: edit.replacement.clone(),
+                    replacement: text.to_owned(),
                 }],
             })
             .into_iter()
@@ -1424,14 +1458,6 @@ fn resolved_candidates(
                     &whippy_syntax_rules::manual_isolate_lowest_one::LINT,
                 )
                 .then(|| site.check(facts))
-                .flatten()
-            }))
-            .chain(file.lossless_casts.iter().filter_map(|cast| {
-                item.enabled(
-                    cast.range,
-                    &whippy_resolved_rules::cast_abs_to_unsigned::LINT,
-                )
-                .then(|| whippy_resolved_rules::cast_abs_to_unsigned::check(cast, facts))
                 .flatten()
             }))
             .chain(file.lossless_casts.iter().filter_map(|cast| {

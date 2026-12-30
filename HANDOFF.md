@@ -905,3 +905,26 @@ matched 7,516 sites with 2,922 misses and zero extras or level changes.
 mode and 6,218 with `--compat clippy`. All gained the same four diagnostics.
 The remaining 18 ordinary never_loop misses include macros, inferred
 divergence and iterator reductions.
+
+Qew `0474x6ud9` recovered 17 Option dereference mappings and corrected
+the existing message. `python3 scripts/check-option-deref.py REPORT`
+verified all 18 replacements against pinned stderr and fixed source.
+`python3 scripts/check-option-deref-controls.py` passed clean and served
+checks at Rust 1.39 and 1.40. `sh scripts/gate.sh --test whippy-resolved-rules`
+passed 349 tests. `python3 scripts/scan_ui.py --write --keep-replay` matched
+7,533 sites with 2,905 misses, zero extras and no level errors.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,226 sites in native
+mode and 6,235 with `--compat clippy`. Generated expressions and unresolved
+receiver adjustments remain outside the rule.
+
+Qew `0474zefde` covers the 17 written signed abs casts.
+`python3 scripts/check-abs-casts.py REPORT` checks the exact replacements
+and fixed main function. `python3 scripts/check-abs-casts-controls.py`
+compares clean and served scans at Rust 1.50 and 1.51 with pinned Clippy.
+`sh scripts/gate.sh --test whippy-resolved-rules` passed 350 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,241 sites in native
+mode and 6,250 with `--compat clippy`, each with zero extras. Qew
+`047509o43` tracks the remaining `assert_eq!` argument on line 58.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,548 sites
+with 2,890 misses, no extras, no level mismatches and no failed cases.
+All 8,822 unrelated ordinary diagnostics matched the previous replay.

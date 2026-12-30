@@ -433,7 +433,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_abs_to_unsigned",
         status: Status::Partial {
-            gap: "Direct signed integer abs calls cast to unsigned primitives with the same width. Alias types, inferred targets, generated expressions and MSRV configuration remain unchecked",
+            gap: "Direct runtime abs calls with resolved signed results and unsigned targets respect Rust 1.51. Constant contexts, generated expressions and macro arguments remain unchecked",
         },
     },
     Lint {

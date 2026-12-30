@@ -267,19 +267,33 @@ impl Cast {
         ]
     }
 
+    pub(crate) fn operand_range(&self) -> TextRange {
+        self.operand
+    }
+
+    pub(crate) fn supports(
+        &self,
+        version: (u32, u32),
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> bool {
+        match self.msrv {
+            None => false,
+            Some(written_msrv::Msrv::Explicit(major, minor)) => (major, minor) >= version,
+            Some(written_msrv::Msrv::Unspecified) => match configured {
+                Some(text) => written_msrv::parse(text).is_some_and(|v| v >= version),
+                None => manifest.is_none_or(|v| v >= (version.0.into(), version.1.into())),
+            },
+        }
+    }
+
     #[must_use]
     pub fn boolean_question(
         &self,
         configured: Option<&str>,
         manifest: Option<(u64, u64)>,
     ) -> Option<Ask> {
-        let supports_boolean = match self.msrv? {
-            written_msrv::Msrv::Explicit(major, minor) => (major, minor) >= (1, 28),
-            written_msrv::Msrv::Unspecified => match configured {
-                Some(text) => written_msrv::parse(text).is_some_and(|v| v >= (1, 28)),
-                None => manifest.is_none_or(|v| v >= (1, 28)),
-            },
-        };
+        let supports_boolean = self.supports((1, 28), configured, manifest);
         (self.is_runtime() && supports_boolean).then(|| ask(self.operand, Want::Boolean))
     }
 
@@ -429,6 +443,7 @@ pub(crate) fn fixed_integer(ty: &Type) -> Option<(Signedness, u8)> {
     })
 }
 
+#[derive(PartialEq, Eq)]
 pub(crate) enum IntegerWidth {
     Pointer,
     Fixed(u8),

@@ -24,7 +24,8 @@ fn reported(text: &str, source: &str, target: &str) -> Result<Option<String>, &'
     ]
     .into_iter()
     .collect();
-    Ok(super::check(&cast, &facts).map(|candidate| tree.syntax().text().slice(candidate.range).to_string()))
+    Ok(super::check(&cast, &facts, None, None)
+        .map(|(candidate, _)| tree.syntax().text().slice(candidate.range).to_string()))
 }
 
 #[test]
@@ -38,13 +39,23 @@ fn only_equal_widths_remove_the_cast() -> Result<(), &'static str> {
         ("isize", "u64", "x.abs()"),
     ] {
         let text = format!("fn f(x: {source}) {{ let _ = x.abs() as {target}; }}");
-        assert_eq!(reported(&text, source, target)?.as_deref(), Some(span), "{text}");
+        assert_eq!(
+            reported(&text, source, target)?.as_deref(),
+            Some(span),
+            "{text}"
+        );
     }
     Ok(())
 }
 
 #[test]
 fn requires_a_signed_abs_call_and_unsigned_target() {
-    assert_eq!(reported("fn f(x: i32) { let _ = x as u32; }", "i32", "u32"), Ok(None));
-    assert_eq!(reported("fn f(x: i32) { let _ = x.abs() as i64; }", "i32", "i64"), Ok(None));
+    assert_eq!(
+        reported("fn f(x: i32) { let _ = x as u32; }", "i32", "u32"),
+        Ok(None)
+    );
+    assert_eq!(
+        reported("fn f(x: i32) { let _ = x.abs() as i64; }", "i32", "i64"),
+        Ok(None)
+    );
 }
