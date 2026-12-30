@@ -339,6 +339,21 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in &file.expect_messages {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::expect_fun_call::LINT)
+                    && let Some((candidate, text)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &text),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.legacy_numeric {
                 if item.includes(site.range)
                     && item.enabled(

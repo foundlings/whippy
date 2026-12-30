@@ -154,6 +154,7 @@ nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
 nice -n 15 python3 scripts/check-len-zero.py
+nice -n 15 python3 scripts/check-expect-messages.py
 nice -n 15 python3 scripts/check-primitive-sort.py
 nice -n 15 python3 scripts/check-matching.py
 nice -n 15 python3 scripts/check-naming.py

@@ -1248,3 +1248,20 @@ with 2,653 misses and zero extras. All 21 length comparisons matched
 and 9,055 unrelated diagnostic rows were unchanged. The original controls
 also check incomplete input with a recursive Deref target, without running
 the driver on invalid Rust. Next is #734 for expect_fun_call, Qew 0475f9uaf.
+
+## Eager expect messages (#734)
+
+`python3 scripts/check-expect-messages.py` reproduced seven misses on
+`qroupxpq`. All seven driver warnings and six after editing match clean and
+served scans through reversal on `ymzyqknv`. With `--pinned`, applying
+18 machine edits reproduces the fixed file. Identity queries account for
+later block-local format declarations. Mixed macros, expansion-only calls
+and custom string adapters remain partial.
+`python3 scripts/check-closure_values.py` and `python3 scripts/check-worker-session.py`
+passed. `cargo test --locked -p whippy-resolved-rules -p whippy-evidence --quiet`
+passed 364 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,478 sites and 6,487 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,800 sites
+with 2,638 misses and zero extras. The 15 additions were all expect messages.
+All 9,073 unrelated rows were unchanged. Next is #736 for manual_filter,
+Qew 0475fpj2h.

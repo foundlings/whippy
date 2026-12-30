@@ -937,7 +937,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::expect_fun_call",
         status: Status::Partial {
-            gap: "Direct calls used as expect messages on builtin Option and Result methods outside constant contexts. Nested calls, formatting macros, return expressions and fixes are unchecked",
+            gap: "Eager calls and standard format messages on Option and Result with lazy panic edits. Custom string adapters, mixed macro expressions and expansion-only calls remain unchecked",
         },
     },
     Lint {
