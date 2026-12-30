@@ -1553,3 +1553,21 @@ unrelated native rows and 7,432 compatible and denied rows stayed unchanged.
 2,427 misses and zero extras. All 18 starts in deref_addrof.rs matched,
 with eight existing and 9,284 unrelated diagnostics unchanged.
 Next is #772 for unsigned NonZero operators, Qew 0475qvc47.
+
+## Unsigned NonZero operators (#772)
+
+Qew 0475qvc47. Control nzxvxpux, implementation ssxurklv.
+`python3 scripts/check-nonzero-operators.py` matched six warnings and
+edits, five after lowering the assignment MSRV and six on reversal in
+both profiles. `python3 scripts/check-number_types.py` matched nine
+existing numeric controls.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,674 sites and
+6,683 with `--compat clippy`, both with zero extras. All ten new grouped
+edits matched the driver. Eight are machine applicable and two require
+review because the removal would delete a comment. The driver comparison
+omitted unrelated procedural macro imports and the with_span invocation,
+preserving line numbers. The pinned scan used the original files.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 8,021 sites,
+2,417 misses and zero extras. All 39 primary starts matched, with 29
+prior and 9,273 unrelated diagnostics unchanged.
+Next is #774 for written slice size calculations, Qew 0475r76f3.
