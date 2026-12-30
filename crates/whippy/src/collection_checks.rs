@@ -26,6 +26,7 @@ pub enum Site {
     ForMap(whippy_resolved_rules::for_kv_map::Site),
     ClonedCollect(whippy_resolved_rules::iter_cloned_collect::Site),
     ManualClear(whippy_resolved_rules::manual_clear::Site),
+    ManualMemcpy(whippy_resolved_rules::manual_memcpy::Site),
     ManualPopIf(whippy_resolved_rules::manual_pop_if::Site),
     SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
     RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
@@ -117,6 +118,10 @@ impl Site {
             }
         } else if ast::ForExpr::can_cast(node.kind()) {
             if let Some(loop_) = ast::ForExpr::cast(node.clone()) {
+                sites.extend(
+                    whippy_resolved_rules::manual_memcpy::Site::lower(&loop_)
+                        .map(Self::ManualMemcpy),
+                );
                 sites.extend(
                     whippy_resolved_rules::same_item_push::Site::lower(node)
                         .map(Self::SameItemPush),
@@ -226,6 +231,7 @@ impl Site {
                 &whippy_resolved_rules::chunks_exact_to_as_chunks::LINT,
             ),
             Self::RangeZip(site) => (site.range, &whippy_resolved_rules::range_zip_with_len::LINT),
+            Self::ManualMemcpy(site) => (site.range, &whippy_resolved_rules::manual_memcpy::LINT),
             Self::ManualSliceSize(site) => (
                 site.range,
                 &whippy_resolved_rules::manual_slice_size_calculation::LINT,
@@ -267,6 +273,7 @@ impl Site {
                 asks.push(site.definition_ask());
             },
             Self::RangeZip(site) => site.asks(asks),
+            Self::ManualMemcpy(site) => asks.push(site.ask()),
             Self::ManualSliceSize(site) => asks.push(site.ask()),
             Self::SameItemPush(site) => site.asks(asks),
             Self::NeedlessCollect(site) => asks.push(site.ask()),
@@ -300,6 +307,7 @@ impl Site {
             Self::DefaultIterEmpty(site) => site.check(facts),
             Self::ChunksExact(site) => site.check(facts),
             Self::RangeZip(site) => site.check(facts),
+            Self::ManualMemcpy(site) => site.check(facts),
             Self::ManualSliceSize(site) => site.check(facts),
             Self::SameItemPush(site) => site.check(facts),
             Self::NeedlessCollect(site) => site.check(facts),

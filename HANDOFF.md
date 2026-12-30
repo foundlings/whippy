@@ -49,7 +49,21 @@
   diagnostics respectively, with no target artifacts.
   Both selected profiles and the full ordinary replay add only the
   expected 24 locations, reaching 6,981 ordinary matches with zero
-  extras, wrong levels or failed inputs.
+  extras, wrong levels or failed inputs. [PR #563](https://github.com/foundlings/whippy/pull/563)
+  merged as `f5094adbe0d2`.
+- Qew `047417y8s` matches all 16 targeted indexed-copy and clone
+  locations. Original controls and served reversal pass. The selected
+  profiles add only those 16 warnings and preserve all prior diagnostics.
+  The full ordinary replay reaches 6,997 exact matches with no other
+  additions or losses, zero extras and zero wrong levels.
+  [PR #565](https://github.com/foundlings/whippy/pull/565) merged as
+  `90d05ddc82c0` and passed the public fresh-clone edit gate. Qew is complete.
+- Qew `04741r2df` matches all 11 targeted indexed-copy loops with trailing
+  unit-step counters in the pinned fixture. Original positive and negative
+  controls and served reversal pass. Both selected profiles add only these
+  11 warnings while preserving all previous diagnostics.
+  The full ordinary replay reaches 7,008 exact matches and 3,430 misses
+  with zero extras, wrong levels or failed inputs.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
