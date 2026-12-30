@@ -1086,6 +1086,7 @@ impl Extract for File {
         let result_wrappers = naming.finish(&mut candidates);
         mutable_bindings.finish(&mut candidates);
         raw_hashes.sort_by_key(|hashes| hashes.range.start());
+        min_ident_chars.sort_unstable_by_key(|site| site.range.start());
         Self {
             source_range: parsed.file.syntax().text_range(),
             unit_calls,

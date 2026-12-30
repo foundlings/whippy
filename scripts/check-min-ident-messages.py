@@ -23,12 +23,12 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
-        for threshold, count in ((1, 2), (2, 3), (4, 5)):
+        for threshold, lines in ((1, {4, 5}), (2, {4, 5, 6}), (4, {3, 4, 5, 6, 7, 8})):
             config = f'min-ident-chars-threshold = {threshold}\nallowed-idents-below-min-chars = ["x"]\n'
             for workspace in (reference, root):
                 (workspace / "clippy.toml").write_text(config)
             expected = driver(reference, SOURCE, {LINT})
-            if {site.line for site, _ in expected} != set(range(4, 4 + count)) or expected.total() != count:
+            if {site.line for site, _ in expected} != lines or expected.total() != len(lines):
                 raise ValueError(expected)
             check(root, SOURCE, {LINT}, expected, messages=True, clippy=True)
     print("Identifier length messages matched the pinned driver at all three thresholds.")

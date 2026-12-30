@@ -760,6 +760,19 @@ fn emit<'a>(
             "more than {} bools in function parameters",
             item.package.settings.max_fn_params_bools
         )
+    } else if candidate.lint.name == whippy_syntax_rules::min_ident_chars::LINT.name
+        && item.package.settings.min_ident_chars_threshold > 1
+        && let Ok(index) = file
+            .min_ident_chars
+            .binary_search_by_key(&candidate.range.start(), |site| site.range.start())
+        && let Some(site) = file
+            .min_ident_chars
+            .get(index)
+            .filter(|site| site.range == candidate.range)
+        && let Some(message) =
+            site.configured_message(item.package.settings.min_ident_chars_threshold)
+    {
+        message
     } else {
         candidate.message.to_owned()
     };
