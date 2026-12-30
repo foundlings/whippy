@@ -2,12 +2,13 @@ use crate::cast_lossless::Cast;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance, Type};
 
-fn reports(text: &str, source: &str, target: &str) -> Option<bool> {
+fn reported(text: &str, source: &str, target: &str) -> Result<Option<String>, &'static str> {
     let tree = SourceFile::parse(text, Edition::Edition2024).tree();
     let cast = tree
         .syntax()
         .descendants()
-        .find_map(|node| Cast::lower(&node))?;
+        .find_map(|node| Cast::lower(&node))
+        .ok_or("missing cast")?;
     let [source_ask, target_ask] = cast.asks();
     let facts: Facts = [
         Fact {
@@ -23,21 +24,27 @@ fn reports(text: &str, source: &str, target: &str) -> Option<bool> {
     ]
     .into_iter()
     .collect();
-    Some(super::check(&cast, &facts).is_some())
+    Ok(super::check(&cast, &facts).map(|candidate| tree.syntax().text().slice(candidate.range).to_string()))
 }
 
 #[test]
-fn requires_abs_and_equal_signed_unsigned_widths() {
-    assert_eq!(
-        reports("fn f(x: i32) { let _ = x.abs() as u32; }", "i32", "u32"),
-        Some(true)
-    );
-    assert_eq!(
-        reports("fn f(x: i32) { let _ = x.abs() as u64; }", "i32", "u64"),
-        Some(false)
-    );
-    assert_eq!(
-        reports("fn f(x: i32) { let _ = x as u32; }", "i32", "u32"),
-        Some(false)
-    );
+fn only_equal_widths_remove_the_cast() -> Result<(), &'static str> {
+    for (source, target, span) in [
+        ("i32", "u32", "x.abs() as u32"),
+        ("i32", "u64", "x.abs()"),
+        ("i64", "u8", "x.abs()"),
+        ("isize", "usize", "x.abs() as usize"),
+        ("i64", "usize", "x.abs()"),
+        ("isize", "u64", "x.abs()"),
+    ] {
+        let text = format!("fn f(x: {source}) {{ let _ = x.abs() as {target}; }}");
+        assert_eq!(reported(&text, source, target)?.as_deref(), Some(span), "{text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn requires_a_signed_abs_call_and_unsigned_target() {
+    assert_eq!(reported("fn f(x: i32) { let _ = x as u32; }", "i32", "u32"), Ok(None));
+    assert_eq!(reported("fn f(x: i32) { let _ = x.abs() as i64; }", "i32", "i64"), Ok(None));
 }
