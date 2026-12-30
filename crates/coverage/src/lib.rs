@@ -3859,7 +3859,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::wrong_self_convention",
         status: Status::Partial {
-            gap: "Written shorthand receivers on non-exported inherent methods and trait declarations. Effective re-exports, explicit receivers, Copy resolution and non-default configuration remain unchecked",
+            gap: "Written shorthand receivers on non-exported inherent methods and trait declarations. Worker checks Copy for unresolved by-value as_ and is_ receivers and inherent to_ receivers. Effective re-exports, explicit receivers and non-default configuration remain unchecked",
         },
     },
     Lint {

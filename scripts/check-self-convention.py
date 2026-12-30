@@ -28,6 +28,17 @@ impl Index {
     fn is_ready(self) {}
     fn to_number(self) {}
 }
+#[derive(Clone)]
+struct Token(u32);
+impl Copy for Token {}
+impl Token {
+    fn as_text(self) {}
+    fn to_number(self) {}
+}
+trait Small: Copy {
+    fn is_ready(self);
+    fn as_text(self) {}
+}
 trait Inspect: Sized {
     fn as_string(self); // hit
     fn is_valid(self); // hit
