@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     AstNode, SourceFile, SyntaxKind, SyntaxToken, ast,
     ast::{HasLoopBody, HasName},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, RangeIndexUse, Reason, Span};
 
 use crate::{
     answer::node,
@@ -21,6 +21,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     let binding_name = pattern.name().ok_or(Reason::NoNode)?;
     let body = loop_.loop_body().ok_or(Reason::NoNode)?;
     let mut container = None;
+    let mut index_use = RangeIndexUse::SingleAxis;
     for token in body
         .syntax()
         .descendants_with_tokens()
@@ -37,19 +38,24 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
             if local(sema, ast::Expr::PathExpr(path.clone())) != Some(binding) {
                 continue;
             }
-            let Some((owner, name)) = indexed_collection(sema, &path) else {
+            let Some((owner, name, row, use_)) = indexed_collection(sema, &path, binding) else {
                 return Ok(Answer::Holds(false));
             };
             if container
                 .as_ref()
-                .is_some_and(|(previous, _)| *previous != owner)
+                .is_some_and(|(previous, _, previous_row)| {
+                    *previous != owner || *previous_row != row
+                })
             {
                 return Ok(Answer::Holds(false));
             }
-            container = Some((owner, name));
+            if use_ == RangeIndexUse::MultipleAxes {
+                index_use = use_;
+            }
+            container = Some((owner, name, row));
         }
     }
-    let Some((owner, collection)) = container else {
+    let Some((owner, mut collection, rows)) = container else {
         return Ok(Answer::Holds(false));
     };
     let declaration = owner.primary_source(sema.db);
@@ -96,33 +102,74 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
             }
         }
     }
+    for row in rows.into_iter().rev() {
+        collection.push('[');
+        collection.push_str(&row);
+        collection.push(']');
+    }
     Ok(Answer::BoundedRangeIndex {
         binding: binding_name.text().to_string(),
         collection,
+        index_use,
     })
 }
 
-fn indexed_collection<'db>(sema: &Sema<'db>, path: &ast::PathExpr) -> Option<(Local<'db>, String)> {
+fn indexed_collection<'db>(
+    sema: &Sema<'db>,
+    path: &ast::PathExpr,
+    binding: Local<'db>,
+) -> Option<(Local<'db>, String, Vec<String>, RangeIndexUse)> {
     let parent = path
         .syntax()
         .ancestors()
         .skip(1)
         .find(|node| !ast::ParenExpr::can_cast(node.kind()))?;
-    let index = ast::IndexExpr::cast(parent)?;
+    let mut index = ast::IndexExpr::cast(parent)?;
     let subscript = index.index().and_then(crate::extraction::ungroup)?;
     if subscript.syntax() != path.syntax() {
         return None;
     }
-    let base = index.base().and_then(crate::extraction::ungroup)?;
-    let ty = sema.type_of_expr(&base)?.original.strip_references();
-    if !ty.is_slice() && !ty.is_array() && builtin_type(sema, &ty).as_deref() != Some("vec::Vec") {
-        return None;
+    let mut rows = Vec::new();
+    let mut index_use = RangeIndexUse::SingleAxis;
+    loop {
+        let base = index.base().and_then(crate::extraction::ungroup)?;
+        let ty = sema.type_of_expr(&base)?.original.strip_references();
+        if !ty.is_slice()
+            && !ty.is_array()
+            && builtin_type(sema, &ty).as_deref() != Some("vec::Vec")
+        {
+            return None;
+        }
+        match base {
+            ast::Expr::PathExpr(base) => {
+                let name = base.path()?.as_single_name_ref()?.text().to_string();
+                return Some((
+                    local(sema, ast::Expr::PathExpr(base))?,
+                    name,
+                    rows,
+                    index_use,
+                ));
+            },
+            ast::Expr::IndexExpr(inner) => {
+                let selector = inner.index().and_then(crate::extraction::ungroup)?;
+                match selector {
+                    ast::Expr::Literal(literal) if index_use == RangeIndexUse::SingleAxis => {
+                        rows.push(literal.syntax().text().to_string());
+                    },
+                    ast::Expr::PathExpr(path) => {
+                        if local(sema, ast::Expr::PathExpr(path)) != Some(binding) {
+                            return None;
+                        }
+                        rows.clear();
+                        index_use = RangeIndexUse::MultipleAxes;
+                    },
+                    _ => return None,
+                }
+                index = inner;
+            },
+            _ => return None,
+        }
     }
-    let ast::Expr::PathExpr(base) = base else {
-        return None;
-    };
-    let name = base.path()?.as_single_name_ref()?.text().to_string();
-    Some((local(sema, ast::Expr::PathExpr(base))?, name))
 }
 
 fn written_or_formatted(sema: &Sema<'_>, token: SyntaxToken) -> Option<Vec<SyntaxToken>> {
