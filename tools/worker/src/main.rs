@@ -142,6 +142,7 @@ mod manual_memcpy;
 mod bounded_range_index;
 mod sort_keys;
 mod infinite_loop;
+mod loop_macro;
 mod use_self;
 mod trait_use_self;
 mod expression_use_self;

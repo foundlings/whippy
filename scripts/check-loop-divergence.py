@@ -2,6 +2,11 @@
 from collections import Counter
 from pathlib import Path
 import tempfile
+import re
+import json
+import sys
+
+from clippy_tree import CACHE
 
 from nagz_differential import Finding
 from project_edits import scan_groups
@@ -70,7 +75,44 @@ def verify(folder, root, source):
     return source, report
 
 
+
+PATHS = ("ui/never_loop.rs", "ui/crashes/ice-360.rs", "ui/never_loop_iterator_reduction.rs")
+
+
+def pinned(report, denied):
+    expected = Counter()
+    for path in PATHS:
+        stderr = (CACHE / path).with_suffix(".stderr").read_text()
+        severity = "warning" if not denied and path == PATHS[2] else "error"
+        for message, line, col in re.findall(
+                r"^error: (this loop never actually loops|this iterator reduction never loops .*)\n"
+                r" +--> tests/" + re.escape(path) + r":(\d+):(\d+)", stderr, re.M):
+            expected[path, int(line), int(col), severity, message] += 1
+    if expected.total() != 40:
+        raise ValueError(expected)
+    actual = Counter()
+    fixes = Counter()
+    for row in report["diagnostics"]:
+        if row["code"] != LINT or row["path"] not in PATHS:
+            continue
+        path = row["path"]
+        actual[path, row["line"], row["column"], row["severity"], row["message"]] += 1
+        for group in scan_groups(row, lambda name: name):
+            fixes[path, row["line"], group] += 1
+    require("pinned loop sites", expected, actual)
+    wanted = Counter()
+    for line in (485, 494):
+        wanted[PATHS[0], line, ((PATHS[0], (line, 5), (line, 26),
+                                "if let Some(_) = (0..100).next()", "HasPlaceholders"),)] += 1
+    wanted[PATHS[2], 7, ((PATHS[2], (7, 5), (12, 7),
+                          "if let Some(x) = [0, 1].into_iter().next() { ... }", "MaybeIncorrect"),)] += 1
+    require("loop edit groups", wanted, fixes)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        pinned(json.loads(Path(sys.argv[1]).read_bytes()), "--denied" in sys.argv)
+        sys.exit(0)
     with tempfile.TemporaryDirectory(dir="scratch") as temp:
         folder = Path(temp).resolve()
         root = package(folder)

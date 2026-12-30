@@ -153,6 +153,7 @@ pub struct Suggestion {
 pub enum Applicability {
     MachineApplicable,
     MaybeIncorrect,
+    HasPlaceholders,
 }
 
 #[derive(Serialize)]

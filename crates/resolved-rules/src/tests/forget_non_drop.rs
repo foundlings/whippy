@@ -110,6 +110,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
                 | Want::ManualMemcpy
+                | Want::LoopMacro
                 | Want::InfiniteLoop
                 | Want::UseSelfSignatureType
                 | Want::UseSelfPattern

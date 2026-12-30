@@ -1114,3 +1114,16 @@ and 6,352 with `--compat clippy`. Both had zero extras.
 2,773 misses and zero extras. All 8,925 unrelated rows stayed unchanged.
 `python3 scripts/check-worker-session.py` passed reuse, isolation and recovery.
 Next is #720 for never_loop, Qew 0475b3q1v.
+
+## #720 — never_loop (0475b3q1v, in progress)
+
+Red change `nuoplqkk` missed eight of nine original driver sites.
+`python3 scripts/check-loop-divergence.py` now passes the driver comparison,
+including the closure edit, reversal and both suggestion groups. The three
+target fixtures produced 40 diagnostics with the denied profile. Two previous
+sites in never_loop_fixable.rs are checked separately by the full replay.
+`python3 scripts/check-loop-labels.py`, `python3 scripts/check-control_flow.py`
+and `cargo test --locked -p whippy-syntax-rules --quiet` passed (334 Rust tests).
+The worker resolves macro identity and the rule uses the original expression
+type. Opaque transfers, general multipart fixes and other iterator reductions
+remain partial. Full replay comparisons and public verification are pending.

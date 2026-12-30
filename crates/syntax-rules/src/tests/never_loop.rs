@@ -45,6 +45,11 @@ fn breaks_are_relative_to_the_loop_being_checked() {
         'same: { loop { 'same: { break 'same; } } }
         'again: loop { loop { continue 'again; } return; }
         'end: { loop { if ready { break 'end; } } }
+        loop { loop {} }
+        loop { loop { break; } }
+        loop { while ready {} }
+        loop { for _ in 0..2 {} }
+        loop { loop { transfer!(); } }
         loop { break 'unknown; }
         loop { loop { break 'unknown; } return; }
         loop { 'skip: { loop { break 'skip; } return; } }
@@ -68,6 +73,8 @@ fn breaks_are_relative_to_the_loop_being_checked() {
             "for _ in 0..2 { 'local: loop { break 'local; } return; }",
             "'local: loop { break 'local; }",
             "loop { continue 'again; }",
+            "loop { loop {} }",
+            "loop { break; }",
             "loop { break 'skip; }",
         ]
     );

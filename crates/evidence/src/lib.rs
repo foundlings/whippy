@@ -403,6 +403,8 @@ pub enum Want {
     MismatchedBitWidth,
     ManualMemcpy,
     InfiniteLoop,
+    /// Whether a resolved macro diverges. Hidden loop transfers are unknown.
+    LoopMacro,
     UseSelfPattern,
     UseSelfSignatureType,
     /// Whether a trait impl declaration can name its receiver as Self.
