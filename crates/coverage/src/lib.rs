@@ -1643,6 +1643,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_is_variant_and",
+        status: Status::Partial {
+            gap: "Written Boolean Option and Result map chains followed by unwrap_or_default. Comparison variants, other method chains, macro expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_isolate_lowest_one",
         status: Status::Partial {
             gap: "Direct primitive integer parameter AND its wrapping_neg call. Unary negation, NonZero values, aliases and resolved method identity are unchecked",

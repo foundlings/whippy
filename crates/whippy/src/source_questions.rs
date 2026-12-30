@@ -1208,7 +1208,11 @@ impl<'a> Active<'a> {
         questions.extend(
             file.option_transforms
                 .iter()
-                .filter(|site| every || self.enabled(site.range, site.lint))
+                .filter(|site| {
+                    every
+                        || (self.enabled(site.range, site.lint)
+                            && self.option_transform_available(site))
+                })
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
         questions.extend(

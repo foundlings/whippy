@@ -120,6 +120,21 @@ impl Active<'_> {
             )
     }
 
+    pub(crate) fn option_transform_available(
+        &self,
+        site: &whippy_resolved_rules::option_transform::Site,
+    ) -> bool {
+        site.available(
+            self.package.settings.msrv.as_deref(),
+            self.visit
+                .target
+                .package
+                .rust_version
+                .as_ref()
+                .map(|version| (version.major, version.minor)),
+        )
+    }
+
     pub(crate) fn boolean(&self, site: &whippy_syntax_rules::boolean_expression::Site) -> bool {
         self.enabled(site.range(), site.lint())
             && site.supported(

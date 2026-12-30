@@ -64,6 +64,16 @@
   11 warnings while preserving all previous diagnostics.
   The full ordinary replay reaches 7,008 exact matches and 3,430 misses
   with zero extras, wrong levels or failed inputs.
+  [PR #566](https://github.com/foundlings/whippy/pull/566) merged as
+  `3ce0c7d23a40` and passed the public fresh-clone edit gate. Qew is complete.
+- Qew `04742a99b` matches all eight targeted Boolean `map(...).unwrap_or_default()`
+  locations in the pinned fixture. Original controls and served reversal match
+  the driver. Non-Boolean outputs, custom receivers, generated map calls and
+  versions below Rust 1.70 stay quiet.
+  Configured and manifest controls match the Rust 1.70 cutoff. The ordinary
+  replay reaches 7,016 matches with exactly the eight expected additions and
+  zero extras, wrong levels or failed inputs. The fixture uses the ordinary
+  replay route.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
