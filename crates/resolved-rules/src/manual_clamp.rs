@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, TextRange,
-    ast::{self, CmpOp, ElseBranch, Expr, HasArgList, Ordering},
+    ast::{self, CmpOp, ElseBranch, Expr, HasArgList, HasName, Ordering},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Constant, Facts, StandardItem, Want};
@@ -24,6 +24,7 @@ pub enum BoundOrder {
 
 enum Form {
     Branch,
+    UnsignedZero,
     Methods { outer: TextRange, inner: TextRange },
 }
 
@@ -41,31 +42,89 @@ impl Site {
         if !available(branch.syntax()) {
             return None;
         }
-        let (first_order, input, first_bound) = branch_bound(branch)?;
-        let ElseBranch::IfExpr(inner) = branch.else_branch()? else {
-            return None;
+        let (inner, end) = match branch.else_branch() {
+            Some(ElseBranch::IfExpr(inner)) => (inner, location(branch.syntax())),
+            Some(_) => return None,
+            None => {
+                let stmt = ast::ExprStmt::cast(branch.syntax().parent()?)?;
+                if stmt.semicolon_token().is_some() {
+                    return None;
+                }
+                let next = stmt.syntax().next_sibling()?;
+                let inner = if let Some(stmt) = ast::ExprStmt::cast(next.clone()) {
+                    if stmt.semicolon_token().is_some() {
+                        return None;
+                    }
+                    ast::IfExpr::cast(stmt.expr()?.syntax().clone())?
+                } else {
+                    ast::IfExpr::cast(next)?
+                };
+                if inner.else_branch().is_some() {
+                    return None;
+                }
+                let range = location(branch.syntax()).cover(location(inner.syntax()));
+                (inner, range)
+            },
         };
-        let (second_order, inner_input, second_bound) = branch_bound(&inner)?;
-        if !same_place(&input, &inner_input) {
-            return None;
-        }
-        let (min, max) = match (first_order, second_order) {
-            (Ordering::Less, Ordering::Greater) => (first_bound, second_bound),
-            (Ordering::Greater, Ordering::Less) => (second_bound, first_bound),
+        let (first, second) = match inner.else_branch() {
+            Some(ElseBranch::Block(tail)) => {
+                let first = branch_bound(branch, false)?;
+                if !same_place(&peel_tails(Expr::BlockExpr(tail))?, &first.input) {
+                    return None;
+                }
+                (first, branch_bound(&inner, false)?)
+            },
+            None => (branch_bound(branch, true)?, branch_bound(&inner, true)?),
             _ => return None,
         };
-        let ElseBranch::Block(inner_else) = inner.else_branch()? else {
-            return None;
-        };
-        if !same_place(&peel_tails(Expr::BlockExpr(inner_else))?, &input) {
+        if !same_place(&first.input, &second.input) {
             return None;
         }
+        Self::from_bounds(end, first.input.syntax().text_range(), first, second)
+    }
+
+    pub(crate) fn guarded(value: &ast::MatchExpr) -> Option<Self> {
+        let list = value.match_arm_list()?;
+        let mut arms = list.arms();
+        let first = guarded_bound(&arms.next()?)?;
+        let second = guarded_bound(&arms.next()?)?;
+        let last = arms.next()?;
+        if arms.next().is_some()
+            || last.guard().is_some()
+            || !uses_binding(&last, &arm_value(&last)?)?
+            || !available(value.syntax())
+        {
+            return None;
+        }
+        Self::from_bounds(
+            location(value.syntax()),
+            value.expr()?.syntax().text_range(),
+            first,
+            second,
+        )
+    }
+
+    fn from_bounds(
+        range: TextRange,
+        input: TextRange,
+        first: Bound,
+        second: Bound,
+    ) -> Option<Self> {
+        let (lower, upper) = match (first.edge, second.edge) {
+            (Edge::Lower | Edge::Zero, Edge::Upper) => (first, second),
+            (Edge::Upper, Edge::Lower | Edge::Zero) => (second, first),
+            _ => return None,
+        };
         Some(Self {
-            form: Form::Branch,
-            range: location(branch.syntax()),
-            input: input.syntax().text_range(),
-            min: Value::with_names(&min)?,
-            max: Value::with_names(&max)?,
+            form: if matches!(lower.edge, Edge::Zero) {
+                Form::UnsignedZero
+            } else {
+                Form::Branch
+            },
+            range,
+            input,
+            min: Value::with_names(&lower.limit)?,
+            max: Value::with_names(&upper.limit)?,
         })
     }
 
@@ -124,6 +183,11 @@ impl Site {
         }
         let ty = read_type(facts, self.input)?;
         let integer = crate::operator_value::IntegerType::from_type(ty)?;
+        if matches!(self.form, Form::UnsignedZero)
+            && !matches!(integer, crate::operator_value::IntegerType::Unsigned(_))
+        {
+            return None;
+        }
         let min = self.min.integer(integer, facts)?;
         let max = self.max.integer(integer, facts)?;
         finding(self.range, min.compare(max)?, bound_order)
@@ -246,27 +310,104 @@ fn finding(
     ordered.then_some(Candidate {
         lint: &LINT,
         range,
-        message: "using a clamp pattern instead of the clamp function",
+        message: "clamp-like pattern without using clamp function",
     })
 }
 
-fn branch_bound(branch: &ast::IfExpr) -> Option<(Ordering, Expr, Expr)> {
-    let (CmpOp::Ord { ordering, .. }, left, right) = comparison(branch.condition()?)? else {
+#[derive(Clone, Copy)]
+enum Edge {
+    Lower,
+    Upper,
+    Zero,
+}
+
+struct Bound {
+    edge: Edge,
+    input: Expr,
+    limit: Expr,
+}
+
+fn uses_binding(arm: &ast::MatchArm, input: &Expr) -> Option<bool> {
+    let ast::Pat::IdentPat(binding) = arm.pat()? else {
         return None;
     };
+    Some(
+        binding.pat().is_none()
+            && binding.ref_token().is_none()
+            && input.syntax().text() == binding.name()?.syntax().text(),
+    )
+}
+
+fn arm_value(arm: &ast::MatchArm) -> Option<Expr> {
+    let value = strip(arm.expr()?)?;
+    if matches!(value, Expr::BlockExpr(_)) {
+        peel_tails(value)
+    } else {
+        Some(value)
+    }
+}
+
+fn guarded_bound(arm: &ast::MatchArm) -> Option<Bound> {
+    let bound = bound(arm.guard()?.condition()?, arm_value(arm)?)?;
+    uses_binding(arm, &bound.input)?.then_some(bound)
+}
+
+fn branch_bound(branch: &ast::IfExpr, assignment: bool) -> Option<Bound> {
     let (result, _) = only_expr(&branch.then_branch()?)?;
     let result = strip(result)?;
-    if same_written_value(&result, &right) {
-        Some((ordering, left, right))
-    } else if same_written_value(&result, &left) {
-        let reversed = match ordering {
-            Ordering::Less => Ordering::Greater,
-            Ordering::Greater => Ordering::Less,
-        };
-        Some((reversed, right, left))
-    } else {
-        None
+    if !assignment {
+        return bound(branch.condition()?, result);
     }
+    let Expr::BinExpr(assign) = result else {
+        return None;
+    };
+    if assign.op_kind()? != (ast::BinaryOp::Assignment { op: None }) {
+        return None;
+    }
+    let value = bound(branch.condition()?, strip(assign.rhs()?)?)?;
+    same_place(&value.input, &strip(assign.lhs()?)?).then_some(value)
+}
+
+fn bound(condition: Expr, result: Expr) -> Option<Bound> {
+    let (op, left, right) = comparison(condition)?;
+    if op == (CmpOp::Eq { negated: false }) {
+        let literal =
+            |expr: &Expr| crate::operator_value::literal_integer(expr.clone()).map(|(n, _)| n);
+        if literal(&result) != Some(1) {
+            return None;
+        }
+        let input = if literal(&left) == Some(0) {
+            right
+        } else if literal(&right) == Some(0) {
+            left
+        } else {
+            return None;
+        };
+        return Some(Bound {
+            edge: Edge::Zero,
+            input,
+            limit: result,
+        });
+    }
+    let (op, input, limit) = if same_written_value(&result, &right) {
+        (op, left, right)
+    } else if same_written_value(&result, &left) {
+        (crate::operator_site::reverse(op), right, left)
+    } else {
+        return None;
+    };
+    let edge = match op {
+        CmpOp::Ord {
+            ordering: Ordering::Less,
+            ..
+        } => Edge::Lower,
+        CmpOp::Ord {
+            ordering: Ordering::Greater,
+            ..
+        } => Edge::Upper,
+        _ => return None,
+    };
+    Some(Bound { edge, input, limit })
 }
 
 fn available(node: &ra_ap_syntax::SyntaxNode) -> bool {

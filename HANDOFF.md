@@ -833,3 +833,14 @@ diagnostic behavior. No automatic replacements are emitted.
 Both profiles of `python3 scripts/compare-ui.py` added exactly these
 23 warnings. `python3 scripts/scan_ui.py --write` recorded 7,448 matches
 and 2,990 misses with no extras, level mismatches or failed cases.
+
+Qew `0474sc2fc` covers integer clamps written as guarded matches,
+adjacent assignments and chained branches. Zero equality returning
+one requires unsigned input. `python3 scripts/check-integer-clamp.py`
+matched six original positives, quiet examples and served reversal.
+The focused replay matched 14 new sites in `ui/manual_clamp.rs`.
+Floating-point bounds and automatic replacements remain open.
+Both profiles of `python3 scripts/compare-ui.py` added the same 14
+warnings and corrected the wording of 16 existing clamp diagnostics.
+`python3 scripts/scan_ui.py --write` recorded 7,462 matches and 2,976
+misses without extras, level mismatches or failed cases.
