@@ -844,3 +844,13 @@ Both profiles of `python3 scripts/compare-ui.py` added the same 14
 warnings and corrected the wording of 16 existing clamp diagnostics.
 `python3 scripts/scan_ui.py --write` recorded 7,462 matches and 2,976
 misses without extras, level mismatches or failed cases.
+
+Qew `0474ssm85` resolves f32 and f64 bounds for value branches and
+nested primitive min/max calls. `python3 scripts/check-float-clamp.py`
+matched six Clippy and five native sites and verified a served constant
+edit and reversal in each profile. Equal bounds warn only in Clippy mode.
+The focused replay gained all nine floating sites in `ui/manual_clamp.rs`.
+Floating method chains and automatic replacements remain open.
+Both profiles of `python3 scripts/compare-ui.py` gained only these nine
+diagnostics. `python3 scripts/scan_ui.py --write` recorded 7,471 matches
+and 2,967 misses with no extras, level mismatches or failed cases.
