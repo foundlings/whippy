@@ -6,6 +6,7 @@ use whippy_levels::Lint;
 enum Requirement {
     Direct(Want),
     Conversion(CloneEffect),
+    Projected(whippy_evidence::Span, String),
 }
 
 /// A written location and its semantic question can use different spans.
@@ -18,6 +19,46 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
+    pub fn projected(node: &SyntaxNode, value: &ast::Expr, lint: &'static Lint<'static>) -> Self {
+        Self {
+            range: crate::code_range(&grouped(node)),
+            lint,
+            asked: node.text_range(),
+            requirement: Requirement::Projected(
+                crate::span(value.syntax().text_range()),
+                value.syntax().text().to_string(),
+            ),
+            message: "immediately dereferencing a reference",
+        }
+    }
+
+    #[must_use]
+    pub fn projected_edit(&self, facts: &Facts) -> Option<(Candidate, String)> {
+        use whippy_evidence::BorrowProjection;
+        let Requirement::Projected(_, text) = &self.requirement else {
+            return None;
+        };
+        let ask = self.question();
+        let Answer::ProjectedBorrow(projection) = facts.answer(ask.span, ask.want)? else {
+            return None;
+        };
+        let replacement = match projection {
+            BorrowProjection::Plain => text.to_owned(),
+            BorrowProjection::ExplicitDeref if self.asked == self.range => format!("*{text}"),
+            BorrowProjection::ExplicitDeref => format!("(*{text})"),
+            BorrowProjection::DelayedDeref => return None,
+        };
+        Some((
+            Candidate {
+                range: self.range,
+                lint: self.lint,
+                message: self.message,
+            },
+            replacement,
+        ))
+    }
+
     pub(crate) fn new(
         node: &SyntaxNode,
         target: &SyntaxNode,
@@ -52,6 +93,7 @@ impl Site {
     #[must_use]
     pub fn question(&self) -> Ask {
         let want = match self.requirement {
+            Requirement::Projected(span, _) => Want::ProjectedBorrow(span),
             Requirement::Direct(want) => want,
             Requirement::Conversion(_) => Want::CloneConversion,
         };

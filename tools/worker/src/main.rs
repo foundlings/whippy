@@ -131,6 +131,7 @@ mod map_result;
 mod standard_item;
 mod compound_result_unwrap;
 mod ordered_projection;
+mod projected_borrow;
 mod owned_comparison;
 mod expression_relation;
 mod useless_asref;

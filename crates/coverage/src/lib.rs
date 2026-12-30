@@ -667,7 +667,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::deref_addrof",
         status: Status::Partial {
-            gap: "Direct dereferences of written borrows. Arrays, projected fields and expanded expressions are skipped",
+            gap: "Written borrows including repeat arrays and projected fields with union adjustment checks. Direct borrow fixes and expanded expressions remain unchecked",
         },
     },
     Lint {

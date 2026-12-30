@@ -601,6 +601,20 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.ownership {
+                if item.includes(site.range)
+                    && let Some((candidate, replacement)) = site.projected_edit(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for &site in &file.pointers {
                 use whippy_resolved_rules::transmute_ptr_to_ref::{self, Edit};
                 if site.lint.name == transmute_ptr_to_ref::LINT.name

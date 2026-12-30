@@ -281,6 +281,7 @@ pub enum Want {
     StandardItem(StandardItem),
     /// Whether a written conversion receiver and comparison operand support PartialEq.
     OrderedProjection(Span),
+    ProjectedBorrow(Span),
     OwnedComparison(Span),
     /// Whether two expression types are identical after inference.
     SameType(Span),
@@ -850,6 +851,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    ProjectedBorrow(BorrowProjection),
     WrappedPointer(Box<WrappedPointer>),
     Type(Type),
     Definition(Definition),
@@ -887,6 +889,13 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum BorrowProjection {
+    Plain,
+    ExplicitDeref,
+    DelayedDeref,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -1172,6 +1181,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
@@ -1204,6 +1214,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
@@ -1236,6 +1247,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
@@ -1269,6 +1281,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::ProjectedBorrow(_)
                 | Answer::WrappedPointer(_)
                 | Answer::FloatClamp(_)
                 | Answer::FloatPower(_)
@@ -1290,6 +1303,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
@@ -1349,6 +1363,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
@@ -1381,6 +1396,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
