@@ -43,6 +43,10 @@ fn inspect(r: Rank, other: Rank, name: &str, pair: [u8;2], ch: char, f: f32, nex
     let _ = r <= LOW && r >= LOW;
     let _ = r < LOW && other > HIGH;
     let _ = next() < LOW && next() > HIGH;
+    const E: u16 = 3;
+    const PI: u16 = 11;
+    let _ = r < E && r > PI; // hit
+    let _ = f < std::f32::consts::LN_2 && f > std::f32::consts::SQRT_2; // hit
 }
 fn main() {}
 """
@@ -72,8 +76,8 @@ def verify(root, text, oracle, clippy):
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
-        initial = reference(folder, SOURCE, 9)
-        changed = reference(folder, EDITED, 8)
+        initial = reference(folder, SOURCE, 11)
+        changed = reference(folder, EDITED, 10)
         root = package(folder)
         for clippy in (False, True):
             first = verify(root, SOURCE, initial, clippy)
