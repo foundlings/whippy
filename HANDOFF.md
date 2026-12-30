@@ -793,3 +793,6 @@ The ordinary replay reaches 7,402 exact matches and 3,036 misses.
 There are zero remaining ordinary misses for redundant_pattern_matching
 and three fewer unchecked expectations for that lint. The replay has
 zero extras, level mismatches or failed cases.
+[PR #663](https://github.com/foundlings/whippy/pull/663) merged as
+`8fa80090ef0d`. The same-tree fresh public edit gate passed and Qew
+`0474owi9a` is complete.

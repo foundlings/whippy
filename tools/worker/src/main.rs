@@ -135,6 +135,7 @@ mod written_msrv;
 mod manual_pop_if;
 mod manual_memcpy;
 mod bounded_range_index;
+mod sort_keys;
 mod infinite_loop;
 mod use_self;
 mod trait_use_self;
