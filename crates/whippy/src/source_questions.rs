@@ -1351,7 +1351,16 @@ impl<'a> Active<'a> {
         for site in &file.collection_checks {
             let (range, lint) = site.target();
             if every || self.enabled(range, lint) {
-                site.ask(&mut questions);
+                site.ask(
+                    &mut questions,
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|v| (v.major, v.minor)),
+                );
             }
         }
         questions.extend(explicit_writes);

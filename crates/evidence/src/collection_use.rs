@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum CollectionUse {
     Length,
+    HasIsEmpty,
+    HasIsEmptyBefore147,
+    MacroZero,
+    MacroOne,
     EmptyArrayComparison,
     EmptyStringComparison,
     SliceOrDequeGet,

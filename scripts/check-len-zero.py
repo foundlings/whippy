@@ -146,3 +146,13 @@ if __name__ == "__main__":
         changed = SOURCE.replace("fn is_empty(&self) -> bool { self.len() == 0 }",
                                  "fn vacant(&self) -> bool { false }").replace("// bag hit", "")
         edits(root, verify(folder, root, SOURCE), verify(folder, root, changed), clippy=True)
+        # Incomplete editor input can force method lookup through a Deref cycle.
+        # The driver rejects this source, so check only Whippy's bounded fallback.
+        cycle = """struct Loop;
+impl std::ops::Deref for Loop {
+    type Target = Self;
+    fn deref(&self) -> &Self { self }
+}
+fn main() { let _ = Loop.len() == 0; }
+"""
+        check(root, cycle, {LINT}, Counter(), messages=True, clippy=True)

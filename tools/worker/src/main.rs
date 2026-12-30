@@ -21,6 +21,7 @@ mod assertion_condition;
 mod assertion_emptiness;
 mod predicate_negation;
 mod collection_use;
+mod length_comparison;
 mod integer_bound;
 mod legacy_numeric;
 mod constant;
