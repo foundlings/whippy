@@ -153,6 +153,8 @@ fn lower_bool_then(call: &ast::MethodCallExpr) -> Option<Site> {
         let value = empty_blocks(body)?;
         if matches!(value, ast::Expr::PathExpr(_)) {
             required.push(Proof::numeric_value(&value));
+        } else if matches!(value, ast::Expr::BinExpr(_) | ast::Expr::PrefixExpr(_)) {
+            arithmetic(value, &mut required, 0)?;
         } else if !matches!(value, ast::Expr::Literal(_)) && !empty_shared_array(value) {
             return None;
         }
@@ -163,6 +165,74 @@ fn lower_bool_then(call: &ast::MethodCallExpr) -> Option<Site> {
         "unnecessary closure used with `bool::then`",
         required,
     ))
+}
+
+#[derive(PartialEq, Eq)]
+enum Operand {
+    Constant,
+    Runtime,
+}
+
+// Follow Clippy's eager_or_lazy distinction between constant arithmetic
+// (even compiler-diagnosed overflow) and possible runtime panics.
+fn arithmetic(expr: ast::Expr, proofs: &mut Vec<Proof>, depth: usize) -> Option<Operand> {
+    use ast::{ArithOp, BinaryOp, Expr, LiteralKind, UnaryOp};
+    if depth > 24 {
+        return None;
+    }
+    let expr = crate::extraction::ungroup(expr)?;
+    let range = expr.syntax().text_range();
+    match expr {
+        Expr::Literal(literal)
+            if matches!(
+                literal.kind(),
+                LiteralKind::IntNumber(_) | LiteralKind::FloatNumber(_)
+            ) =>
+        {
+            Some(Operand::Constant)
+        },
+        Expr::PathExpr(path) if path.path()?.as_single_name_ref().is_some() => {
+            proofs.push(Proof::numeric_value(&path));
+            Some(Operand::Runtime)
+        },
+        Expr::PathExpr(_) => {
+            proofs.push(Proof::Holds(crate::ask(range, Want::PrimitiveIntegerBound)));
+            Some(Operand::Constant)
+        },
+        Expr::PrefixExpr(prefix) if prefix.op_kind()? == UnaryOp::Neg => {
+            let inner = arithmetic(prefix.expr()?, proofs, depth + 1)?;
+            (inner == Operand::Constant).then_some(inner)
+        },
+        Expr::BinExpr(binary) => {
+            let BinaryOp::ArithOp(op) = binary.op_kind()? else {
+                return None;
+            };
+            let lhs = arithmetic(binary.lhs()?, proofs, depth + 1)?;
+            let rhs = crate::extraction::ungroup(binary.rhs()?)?;
+            let right = arithmetic(rhs.clone(), proofs, depth + 1)?;
+            match op {
+                ArithOp::Add | ArithOp::Sub | ArithOp::Mul => {
+                    if lhs == Operand::Runtime || right == Operand::Runtime {
+                        proofs.push(Proof::FloatValue(crate::ask(range, Want::Type)));
+                        return Some(Operand::Runtime);
+                    }
+                },
+                ArithOp::Shl | ArithOp::Shr | ArithOp::Div | ArithOp::Rem => {
+                    if right != Operand::Constant {
+                        return None;
+                    }
+                    if lhs == Operand::Runtime && matches!(op, ArithOp::Div | ArithOp::Rem) {
+                        // An unknown signed minimum divided by -1 can overflow.
+                        crate::operator_value::literal_integer(rhs)?;
+                    }
+                    return Some(lhs);
+                },
+                _ => return None,
+            }
+            Some(Operand::Constant)
+        },
+        _ => None,
+    }
 }
 
 fn empty_shared_array(value: ast::Expr) -> bool {

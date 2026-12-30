@@ -37,6 +37,7 @@ pub(crate) enum Proof {
     OwnedComparison(Ask),
     NoDrop(Ask),
     NumericValue(Ask),
+    FloatValue(Ask),
 }
 
 impl Proof {
@@ -141,7 +142,8 @@ impl Proof {
             | Self::OptionAsRefClone(ask)
             | Self::OwnedComparison(ask)
             | Self::NoDrop(ask)
-            | Self::NumericValue(ask) => *ask,
+            | Self::NumericValue(ask)
+            | Self::FloatValue(ask) => *ask,
         }
     }
 
@@ -172,6 +174,7 @@ impl Proof {
             | Self::OwnedComparison(ask)
             | Self::UselessAsRef(ask)
             | Self::OptionAsRefClone(ask) => facts.holds(ask.span, ask.want),
+            Self::FloatValue(ask) => matches!(facts.type_of(ask.span), Some(Type::Float(_))),
             Self::NumericValue(ask) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Integer(_) | Type::Float(_))
