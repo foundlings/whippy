@@ -143,13 +143,41 @@ fn untouched<'db>(
         })
 }
 
-fn check(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
-    let name = call.name_ref()?;
-    let selected = match name.text() {
-        "unwrap" | "expect" => Side::Value,
-        "unwrap_err" => Side::Error,
-        _ => return None,
+fn selected(call: &ast::MethodCallExpr) -> Option<Side> {
+    match call.name_ref()?.text() {
+        "unwrap" | "expect" => Some(Side::Value),
+        "unwrap_err" => Some(Side::Error),
+        _ => None,
+    }
+}
+
+fn directly_checked(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
+    let selected = selected(call)?;
+    let owner = extraction::container(sema, call)?;
+    let local = extraction::local(sema, call.receiver()?)?;
+    let branch = call
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .find_map(ast::BlockExpr::cast)?;
+    let guard = branch.syntax().parent().and_then(ast::IfExpr::cast)?;
+    let taken = guard.then_branch()? == branch;
+    let ast::Expr::MethodCallExpr(test) = extraction::ungroup(guard.condition()?)? else {
+        return Some(false);
     };
+    Some(
+        test_side(sema, &test, local, owner, taken) == Some(selected)
+            && untouched(sema, branch.syntax(), local, owner),
+    )
+}
+
+pub fn direct(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let call = extraction::call(source, span)?;
+    Ok(Answer::Holds(directly_checked(sema, &call) == Some(true)))
+}
+
+fn check(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
+    let selected = selected(call)?;
     let owner = extraction::container(sema, call)?;
     let local = receiver(sema, owner, call)?;
     if extraction::typed_container(sema, &local.ty(sema.db))? != owner {

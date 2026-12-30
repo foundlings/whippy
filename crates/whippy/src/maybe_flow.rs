@@ -12,6 +12,7 @@ pub(crate) struct Sites {
     question_marks: Vec<question_mark::Site>,
     unwraps: Vec<unnecessary_unwrap::Site>,
     compound_unwraps: Vec<unnecessary_unwrap::CompoundSite>,
+    direct_unwraps: Vec<unnecessary_unwrap::DirectSite>,
     maps: Vec<manual_map::Site>,
     filters: Vec<manual_filter::Site>,
     unwrap_or: Vec<manual_unwrap_or::Site>,
@@ -26,6 +27,8 @@ impl Sites {
         if ast::IfExpr::can_cast(node.kind()) {
             self.question_marks.extend(question_mark::Site::lower(node));
             self.unwraps.extend(unnecessary_unwrap::Site::lower(node));
+            self.direct_unwraps
+                .extend(unnecessary_unwrap::DirectSite::lower(node));
         }
         if ast::LetStmt::can_cast(node.kind()) {
             self.question_marks.extend(question_mark::Site::lower(node));
@@ -48,6 +51,13 @@ impl Sites {
         }
     }
 
+    pub(crate) fn direct_unwrap(
+        &self,
+        range: ra_ap_syntax::TextRange,
+    ) -> Option<&unnecessary_unwrap::DirectSite> {
+        self.direct_unwraps.iter().find(|site| site.range == range)
+    }
+
     pub(crate) fn asks(
         &self,
         enabled: impl Fn(ra_ap_syntax::TextRange, &'static whippy_levels::Lint<'static>) -> bool,
@@ -63,6 +73,11 @@ impl Sites {
         for site in &self.unwraps {
             if enabled(site.range, &unnecessary_unwrap::LINT) {
                 asks.extend(site.questions());
+            }
+        }
+        for site in &self.direct_unwraps {
+            if enabled(site.range, &unnecessary_unwrap::LINT) {
+                asks.push(site.question());
             }
         }
         for site in &self.compound_unwraps {
@@ -124,8 +139,17 @@ impl Sites {
                 candidates.extend(site.check(facts));
             }
         }
-        for site in &self.unwraps {
+        for site in &self.direct_unwraps {
             if active.enabled(site.range, &unnecessary_unwrap::LINT) {
+                candidates.extend(site.check(facts));
+            }
+        }
+        for site in &self.unwraps {
+            if active.enabled(site.range, &unnecessary_unwrap::LINT)
+                && !self
+                    .direct_unwrap(site.range)
+                    .is_some_and(|direct| direct.check(facts).is_some())
+            {
                 candidates.extend(site.check(facts));
             }
         }

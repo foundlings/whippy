@@ -769,7 +769,11 @@ fn emit<'a>(
                 .collect()
         })
         .unwrap_or_default();
-    let message = if candidate.lint.name == whippy_syntax_rules::struct_field_names::LINT.name
+    let message = if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
+        && let Some(site) = file.maybe_flow.direct_unwrap(candidate.range)
+    {
+        site.message()
+    } else if candidate.lint.name == whippy_syntax_rules::struct_field_names::LINT.name
         && let Some(affix) = file.struct_field_affixes.get(&candidate.range)
     {
         affix.message()
