@@ -95,6 +95,9 @@
 - Qew `04743852z` matches both declarative macro operands in the pinned
   fixture. The original Option and Result controls match pinned Clippy,
   including edit and reversal after changing the macro body.
+  The ordinary replay adds only the two target sites and reaches 7,046
+  exact matches and 3,392 misses, with zero extras, wrong levels or failed
+  inputs. Both selected reports preserve every diagnostic.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
