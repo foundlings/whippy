@@ -25,6 +25,9 @@ fn cases(flag: bool) {
     let allowed; // hit
     let plain = Vec::<u32>::new();
     allowed = Guard;
+    let nested;
+    let values = Vec::<Guard>::new();
+    nested = Guard;
     let shadow: i32;
     let shadow = 1;
     let partial;
@@ -47,6 +50,15 @@ fn cases(flag: bool) {
     let i: i32;
     let j;
     if flag { i = 1; j = 2; } else { i = 3; j = 4; }
+}
+mod custom {
+    struct Vec;
+    impl Drop for Vec { fn drop(&mut self) {} }
+    fn test() {
+        let late;
+        let between = Vec;
+        late = super::Guard;
+    }
 }
 fn main() {}
 """

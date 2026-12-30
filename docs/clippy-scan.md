@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,736 | 0 | 2,702 | 0 | 0 |
+| 7,753 | 0 | 2,685 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `untracked` | 245 |
-| `unanswered` | 220 |
-| `unchecked_expectation` | 199 |
+| `unanswered` | 221 |
+| `unchecked_expectation` | 198 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
 | `unavailable` | 1 |
@@ -502,7 +502,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_doctest_main` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::needless_else` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::needless_for_each` | no | 0 | 0 | 15 | 0 | 0 |
-| `clippy::needless_late_init` | yes | 8 | 0 | 17 | 0 | 0 |
+| `clippy::needless_late_init` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::needless_lifetimes` | yes | 43 | 0 | 2 | 0 | 0 |
 | `clippy::needless_match` | yes | 12 | 0 | 3 | 0 | 0 |
 | `clippy::needless_maybe_sized` | yes | 20 | 0 | 0 | 0 | 0 |

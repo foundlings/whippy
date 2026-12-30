@@ -808,7 +808,6 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::no_effect::check(&operation));
                         candidates.extend(whippy_syntax_rules::unnecessary_operation::check(&operation));
                     }
-                    candidates.extend(whippy_syntax_rules::needless_late_init::check(node));
                     candidates.extend(whippy_syntax_rules::diverging_sub_expression::check(node));
                     candidates.extend(whippy_syntax_rules::short_circuit_statement::check(node));
                     candidates.extend(whippy_syntax_rules::while_let_loop::check(node));
