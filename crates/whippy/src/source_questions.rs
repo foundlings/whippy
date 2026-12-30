@@ -1146,10 +1146,17 @@ impl<'a> Active<'a> {
                 .map(whippy_resolved_rules::trait_impl::Site::ask),
         );
         questions.extend(file.control_flow.asks(self, every));
-        questions.extend(
-            file.maybe_flow
-                .asks(|range, lint| every || self.enabled(range, lint)),
-        );
+        questions.extend(file.maybe_flow.asks(
+            |range| {
+                use whippy_syntax_rules::manual_map::UnitPolicy;
+                if every || !self.enabled(range, &whippy_resolved_rules::option_map_unit_fn::LINT) {
+                    UnitPolicy::AllowMap
+                } else {
+                    UnitPolicy::SuppressMap
+                }
+            },
+            |range, lint| every || self.enabled(range, lint),
+        ));
         questions.extend(file.flow_checks.asks(self, every));
         questions.extend(
             file.operators

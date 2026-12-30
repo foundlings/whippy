@@ -14,11 +14,33 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum UnitPolicy {
+    AllowMap,
+    SuppressMap,
+}
+
+enum Mapping {
+    Direct,
+    UnitMethod(Rewrite),
+    Extended(Rewrite),
+}
+
+impl Mapping {
+    fn rewrite(&self, policy: UnitPolicy) -> Option<&Rewrite> {
+        match self {
+            Self::Direct => None,
+            Self::UnitMethod(edit) => (policy == UnitPolicy::AllowMap).then_some(edit),
+            Self::Extended(edit) => Some(edit),
+        }
+    }
+}
+
 pub struct Site {
     pub range: TextRange,
     some_pattern: Ask,
     fallback: Option<Ask>,
-    rewrite: Option<Rewrite>,
+    rewrite: Mapping,
     some_result: Ask,
     none_result: Ask,
     before_adjustment: Ask,
@@ -57,17 +79,22 @@ impl Site {
             || some_body != branch.success
             || none_body != branch.failure
             || !simple_field(&field);
-        let rewrite = if extended {
-            Some(Rewrite::lower(
+        let rewrite = if extended || matches!(mapped, ast::Expr::MethodCallExpr(_)) {
+            let edit = Rewrite::lower(
                 branch.input,
                 depth,
                 field,
                 &mapped,
                 branch.fallback.is_none(),
                 branch.braces,
-            )?)
+            );
+            if extended {
+                Mapping::Extended(edit?)
+            } else {
+                edit.map_or(Mapping::Direct, Mapping::UnitMethod)
+            }
         } else {
-            None
+            Mapping::Direct
         };
         let want = if matches!(mapped, ast::Expr::CallExpr(_)) {
             Want::UnadjustedMapCall
@@ -88,7 +115,7 @@ impl Site {
         })
     }
 
-    pub fn questions(&self) -> impl Iterator<Item = Ask> {
+    pub fn questions(&self, policy: UnitPolicy) -> impl Iterator<Item = Ask> {
         [
             self.some_pattern,
             self.some_result,
@@ -102,30 +129,44 @@ impl Site {
         .chain(self.fallback)
         .chain(
             self.rewrite
-                .iter()
+                .rewrite(policy)
+                .into_iter()
                 .flat_map(|r| r.questions.iter().copied()),
         )
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts, policy: UnitPolicy) -> Option<(Candidate, Option<&str>)> {
+        let Some(Answer::Holds(unit)) = facts.answer(self.unit_result.span, self.unit_result.want)
+        else {
+            return None;
+        };
+        let edit = if *unit {
+            if policy == UnitPolicy::SuppressMap {
+                return None;
+            }
+            Some(self.rewrite.rewrite(policy)?)
+        } else {
+            self.rewrite.rewrite(UnitPolicy::SuppressMap)
+        };
         if self.fallback.is_some_and(|ask| !holds(facts, ask))
-            || self.rewrite.as_ref().is_some_and(|r| !r.valid(facts))
+            || edit.is_some_and(|r| !r.valid(facts))
             || ![self.some_pattern, self.some_result, self.none_result]
                 .into_iter()
                 .all(|ask| holds(facts, ask))
             || !same_adjusted_type(facts, self.before_adjustment, self.after_adjustment)
-            || facts.answer(self.unit_result.span, self.unit_result.want)
-                != Some(&Answer::Holds(false))
             || !holds(facts, self.unadjusted_value)
         {
             return None;
         }
-        Some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "manual implementation of `Option::map`",
-        })
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "manual implementation of `Option::map`",
+            },
+            edit.map(|r| r.text.as_str()),
+        ))
     }
 }
 
@@ -322,13 +363,6 @@ impl Rewrite {
         self.questions.iter().all(|ask| if ask.want == Want::Type {
             matches!(facts.type_of(ask.span), Some(Type::Adt {origin: Origin::Builtin,path,..}) if path=="option::Option")
         } else {holds(facts,*ask)})
-    }
-}
-
-impl Site {
-    #[must_use]
-    pub fn replacement(&self) -> Option<&str> {
-        self.rewrite.as_ref().map(|rewrite| rewrite.text.as_str())
     }
 }
 

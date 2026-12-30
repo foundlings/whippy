@@ -55,11 +55,23 @@ impl Sites {
         }
     }
 
-    pub(crate) fn map_edit(&self, range: ra_ap_syntax::TextRange) -> Option<&str> {
-        self.maps
-            .iter()
-            .find(|site| site.range == range)?
-            .replacement()
+    pub(crate) fn mappings<'a>(
+        &'a self,
+        active: &'a crate::source_policy::Active<'_>,
+        facts: &'a Facts,
+    ) -> impl Iterator<Item = (Candidate, Option<&'a str>)> {
+        self.maps.iter().filter_map(move |site| {
+            if !active.enabled(site.range, &manual_map::LINT) {
+                return None;
+            }
+            let policy =
+                if active.enabled(site.range, &whippy_resolved_rules::option_map_unit_fn::LINT) {
+                    manual_map::UnitPolicy::SuppressMap
+                } else {
+                    manual_map::UnitPolicy::AllowMap
+                };
+            site.check(facts, policy)
+        })
     }
 
     pub(crate) fn borrowed_unwrap(
@@ -80,6 +92,7 @@ impl Sites {
 
     pub(crate) fn asks(
         &self,
+        unit_policy: impl Fn(ra_ap_syntax::TextRange) -> manual_map::UnitPolicy,
         enabled: impl Fn(ra_ap_syntax::TextRange, &'static whippy_levels::Lint<'static>) -> bool,
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
@@ -112,7 +125,7 @@ impl Sites {
         }
         for site in &self.maps {
             if enabled(site.range, &manual_map::LINT) {
-                asks.extend(site.questions());
+                asks.extend(site.questions(unit_policy(site.range)));
             }
         }
         for site in &self.filters {
@@ -185,11 +198,6 @@ impl Sites {
         }
         for site in &self.compound_unwraps {
             if active.enabled(site.range, &unnecessary_unwrap::LINT) {
-                candidates.extend(site.check(facts));
-            }
-        }
-        for site in &self.maps {
-            if active.enabled(site.range, &manual_map::LINT) {
                 candidates.extend(site.check(facts));
             }
         }

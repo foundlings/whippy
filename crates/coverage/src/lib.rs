@@ -1687,7 +1687,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_map",
         status: Status::Partial {
-            gap: "Direct Option matches and if let branches with selected reference, tuple and array patterns. Complex captures, coercions, macros, unit lint interactions and some fixes remain unchecked",
+            gap: "Direct Option matches and if let branches with selected reference, tuple and array patterns. Unit-returning methods respect option_map_unit_fn. Complex captures, coercions, macros and some fixes remain unchecked",
         },
     },
     Lint {
