@@ -102,6 +102,8 @@ mod borrow_deref_ref;
 mod explicit_auto_deref;
 mod borrowed_loop_adapter;
 mod opaque_tail_ownership;
+mod boxed_string_argument;
+mod custom_string_ownership;
 mod slice_ownership_iteration;
 mod set_key_ownership;
 mod unnecessary_to_owned;
