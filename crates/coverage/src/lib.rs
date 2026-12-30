@@ -353,6 +353,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::borrow_as_ptr",
+        status: Status::Partial {
+            gap: "Explicit common-pointee casts and typed raw-pointer adjustments of written place borrows. Respects effective MSRV; temporary borrows, trait-object casts, macro output and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::borrow_deref_ref",
         status: Status::Partial {
             gap: "Written shared reborrows of shared references. Dereferencing parents, mutable places and some closure captures are skipped",
@@ -3014,6 +3020,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_char_add_str",
         status: Status::Partial {
             gap: "Written standard String push_str and insert_str with one decoded scalar or a borrowed conversion from char. Generated arguments and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_char_pattern",
+        status: Status::Partial {
+            gap: "Direct written single-byte ordinary and raw string patterns on resolved standard str methods. Generated calls, associated-function syntax and fixes are unchecked",
         },
     },
     Lint {

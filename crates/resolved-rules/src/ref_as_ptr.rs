@@ -1,6 +1,6 @@
 use crate::{
     evaluation::Evaluation,
-    pointer_site::{Site, ungroup},
+    pointer_site::{Site, is_written_place, ungroup},
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_evidence::PointerCheck;
@@ -8,13 +8,6 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::ref_as_ptr",
-    groups: &["clippy::pedantic"],
-    default: Level::Allow,
-};
-
-// The pinned driver gives this lint precedence on a written non-temporary borrow.
-static BORROW_AS_PTR: Lint<'static> = Lint {
-    name: "clippy::borrow_as_ptr",
     groups: &["clippy::pedantic"],
     default: Level::Allow,
 };
@@ -57,29 +50,9 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     )
     .with_minimum(node, (1, 76))?;
     let site = if place && !matches!(target.ty(), Some(ast::Type::DynTraitType(_))) {
-        site.with_competing_lint(&BORROW_AS_PTR)
+        site.with_competing_lint(&crate::borrow_as_ptr::LINT)
     } else {
         site
     };
     Some(site)
-}
-
-#[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "Only known written place expressions qualify"
-)]
-fn is_written_place(operand: ast::Expr) -> bool {
-    match operand {
-        ast::Expr::PathExpr(_) => true,
-        ast::Expr::FieldExpr(field) => field.expr().and_then(ungroup).is_some_and(is_written_place),
-        ast::Expr::IndexExpr(index) => index.base().and_then(ungroup).is_some_and(is_written_place),
-        ast::Expr::PrefixExpr(prefix) => {
-            prefix.op_kind() == Some(ast::UnaryOp::Deref)
-                && prefix
-                    .expr()
-                    .and_then(ungroup)
-                    .is_some_and(is_written_place)
-        },
-        _ => false,
-    }
 }
