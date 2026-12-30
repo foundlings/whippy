@@ -332,6 +332,9 @@ pub fn answer(
         Want::IrrefutableBindingPattern => {
             crate::pattern_shape::single_binding(sema, source, ask.span)
         },
+        Want::WrittenIdentifierBinding => {
+            crate::pattern_shape::written_identifier_binding(sema, source, ask.span)
+        },
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
         },

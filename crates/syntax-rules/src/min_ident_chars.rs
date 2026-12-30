@@ -82,7 +82,7 @@ impl Site {
                 start: pattern.start().into(),
                 end: pattern.end().into(),
             },
-            want: Want::IrrefutableBindingPattern,
+            want: Want::WrittenIdentifierBinding,
         })
     }
 
@@ -129,9 +129,10 @@ fn externally_named(function: &ast::Fn) -> bool {
         .attrs()
         .filter_map(|attribute| attribute.meta())
         .any(|meta| {
-            let direct = match meta {
-                ast::Meta::UnsafeMeta(wrapper) => wrapper.meta(),
-                other => Some(other),
+            let direct = if let ast::Meta::UnsafeMeta(wrapper) = meta {
+                wrapper.meta()
+            } else {
+                Some(meta)
             };
             direct
                 .and_then(|meta| meta.path())
