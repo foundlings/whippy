@@ -388,6 +388,7 @@ pub enum Want {
     DirectGuardedExtraction,
     MismatchedBitWidth,
     ManualMemcpy,
+    InfiniteLoop,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

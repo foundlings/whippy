@@ -1,6 +1,7 @@
 //! Collect independent flow checks and the small semantic questions they need.
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_candidate::Candidate;
+use whippy_resolved_rules::infinite_loop;
 use whippy_evidence::{Ask, Facts};
 use whippy_syntax_rules::{
     for_loops_over_fallibles, irrefutable_let_patterns, manual_while_let_some, missing_spin_loop,
@@ -15,11 +16,13 @@ pub(crate) struct Sites {
     fallible_loops: Vec<for_loops_over_fallibles::Site>,
     spin_loops: Vec<missing_spin_loop::Site>,
     pop_loops: Vec<manual_while_let_some::Site>,
+    infinite_loops: Vec<infinite_loop::Site>,
 }
 
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
         self.future_calls.observe(node);
+        self.infinite_loops.extend(infinite_loop::Site::lower(node));
         if ast::StmtList::can_cast(node.kind()) {
             candidates.extend(whippy_syntax_rules::unreachable_code::check(node));
         }
@@ -51,6 +54,12 @@ impl Sites {
             .iter()
             .filter(move |site| every || item.enabled(site.range, &irrefutable_let_patterns::LINT))
             .map(irrefutable_let_patterns::Site::question)
+            .chain(
+                self.infinite_loops
+                    .iter()
+                    .filter(move |site| every || item.enabled(site.range, &infinite_loop::LINT))
+                    .map(infinite_loop::Site::question),
+            )
             .chain(
                 self.comparisons
                     .iter()
@@ -106,6 +115,11 @@ impl Sites {
             )
             .chain(self.spin_loops.iter().filter_map(|site| site.check(facts)))
             .chain(self.pop_loops.iter().filter_map(|site| site.check(facts)))
+            .chain(
+                self.infinite_loops
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
             .chain(self.future_calls.candidates(facts))
             .filter(|candidate| item.enabled(candidate.range, candidate.lint))
             .collect()

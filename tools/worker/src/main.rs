@@ -120,6 +120,7 @@ mod default_fallback;
 mod written_msrv;
 mod manual_pop_if;
 mod manual_memcpy;
+mod infinite_loop;
 mod indexing;
 mod iterator_argument;
 mod iterator_obligation;
