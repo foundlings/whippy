@@ -7,7 +7,7 @@ use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
 
-fn into_iter(db: &RootDatabase, function: Function) -> bool {
+pub(crate) fn into_iter(db: &RootDatabase, function: Function) -> bool {
     function.name(db).as_str() == "into_iter"
         && builtin_trait_method(db, function, "iter::traits::collect::IntoIterator")
 }

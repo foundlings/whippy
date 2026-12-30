@@ -24,6 +24,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     else {
         return Ok(Answer::Holds(false));
     };
+    if crate::slice_ownership_iteration::check(sema, &call, &parent, conversion)? {
+        return Ok(Answer::Holds(true));
+    }
     if let Some(split) = ast::MethodCallExpr::cast(parent.clone()) {
         return Ok(Answer::Holds(before_split(
             sema, &call, &split, conversion,
