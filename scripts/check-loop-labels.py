@@ -50,6 +50,14 @@ fn sometimes(ready: bool) {
         loop { if ready { break 'end; } }
     }
 }
+fn bypass() {
+    loop {
+        'skip: {
+            loop { break 'skip; } // hit
+            return;
+        }
+    }
+}
 fn retarget() {
     'out: {
         loop { 'inn: { break 'inn; } } // off

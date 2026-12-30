@@ -46,6 +46,8 @@ fn breaks_are_relative_to_the_loop_being_checked() {
         'again: loop { loop { continue 'again; } return; }
         'end: { loop { if ready { break 'end; } } }
         loop { break 'unknown; }
+        loop { loop { break 'unknown; } return; }
+        loop { 'skip: { loop { break 'skip; } return; } }
     }";
     let parsed = SourceFile::parse(source, Edition::Edition2024);
     assert!(parsed.errors().is_empty());
@@ -66,6 +68,7 @@ fn breaks_are_relative_to_the_loop_being_checked() {
             "for _ in 0..2 { 'local: loop { break 'local; } return; }",
             "'local: loop { break 'local; }",
             "loop { continue 'again; }",
+            "loop { break 'skip; }",
         ]
     );
 }
