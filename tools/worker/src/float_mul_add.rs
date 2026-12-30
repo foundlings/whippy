@@ -22,17 +22,7 @@ pub fn check(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     if !eligible {
         return Ok(Answer::Holds(false));
     }
-    let parent = expression
-        .syntax()
-        .ancestors()
-        .skip(1)
-        .find(|ancestor| !ast::ParenExpr::can_cast(ancestor.kind()))
-        .and_then(ast::MethodCallExpr::cast);
-    if !assignment
-        && let Some(parent) = parent
-        && parent.name_ref().is_some_and(|name| name.text() == "sqrt")
-        && crate::float_hypot::check(sema, &parent)?
-    {
+    if !assignment && crate::float_hypot::enclosing_hypotenuse(sema, expression.syntax())? {
         return Ok(Answer::Holds(false));
     }
     Ok(Answer::Holds(true))

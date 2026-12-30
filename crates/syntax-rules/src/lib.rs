@@ -58,6 +58,7 @@ pub mod non_snake_case;
 pub mod min_ident_chars;
 pub mod float_mul_add;
 pub mod float_powf;
+pub mod float_powi;
 pub mod imprecise_flops;
 pub mod non_camel_case_types;
 pub mod non_upper_case_globals;

@@ -50,11 +50,7 @@ impl Site {
         if !eligible {
             return None;
         }
-        let range = node
-            .ancestors()
-            .take_while(|ancestor| ancestor == node || ast::ParenExpr::can_cast(ancestor.kind()))
-            .last()?
-            .text_range();
+        let range = crate::tail_position::outer_parentheses(node).text_range();
         let inner = node.text_range();
         let requirement = if const_context(node) {
             Requirement::Const(msrv::inherited(node)?)

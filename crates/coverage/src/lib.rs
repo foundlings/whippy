@@ -3157,7 +3157,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::suboptimal_flops",
         status: Status::Partial {
-            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Also checks written multiply-add arithmetic and assignments. Other operations, general constant evaluation, macro expansions and fixes are unchecked",
+            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Also checks written multiply-add arithmetic, assignments and squared-power addends. Other operations, general constant evaluation, macro expansions and fixes are unchecked",
         },
     },
     Lint {

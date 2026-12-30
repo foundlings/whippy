@@ -2,11 +2,20 @@
 
 ## Current checkpoint
 
+- Qew `0473vwc81` matches all 14 targeted squared-power sites. The
+  pinned original controls and served reversal preserve two simultaneous
+  warnings, quiet custom methods, and hypotenuse precedence. The full
+  ordinary replay reaches 6,921 exact locations with only those 14
+  additions. The selected diagnostic reports are unchanged. The public
+  fresh-clone gate is pending.
+
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
   `no_std`, custom operators and hypotenuse precedence. Both selected
   reports are unchanged. The full ordinary replay reaches 6,907 exact
-  locations with only those 40 additions. Fresh-clone verification is pending.
+  locations with only those 40 additions. [PR #546](https://github.com/foundlings/whippy/pull/546)
+  merged as `6b175cf8e6bb` and passed the same-tree fresh-clone gate.
+  Qew `0473v8ddn` is complete.
 
 - [Hypotenuse diagnostics](https://github.com/foundlings/whippy/issues/541),
   Qew `0473upqfa`, reproduces four baseline misses with pinned original
