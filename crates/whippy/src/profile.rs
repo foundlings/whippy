@@ -17,7 +17,10 @@ impl Profile {
             levels.restrict_defaults(nagz_recognizes);
             levels.set_group_forbid(whippy_levels::GroupForbid::SourceOverridable);
             levels.restrict_groups(|group, name| {
-                !matches!(group, "clippy::pedantic" | "clippy::all") || nagz_recognizes(name)
+                !matches!(
+                    group,
+                    "clippy::pedantic" | "clippy::restriction" | "clippy::all"
+                ) || nagz_recognizes(name)
             });
         }
     }
