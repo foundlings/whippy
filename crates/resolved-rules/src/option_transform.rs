@@ -324,6 +324,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
                 | Want::BorrowedUnwrap
+                | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant

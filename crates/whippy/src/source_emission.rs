@@ -770,6 +770,10 @@ fn emit<'a>(
         })
         .unwrap_or_default();
     let message = if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
+        && let Some(site) = file.maybe_flow.direct_unwrap(candidate.range)
+    {
+        site.message()
+    } else if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
         && let Some(site) = file.maybe_flow.borrowed_unwrap(candidate.range)
     {
         site.message()

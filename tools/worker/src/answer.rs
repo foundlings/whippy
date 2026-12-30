@@ -237,6 +237,9 @@ pub fn answer(
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
         Want::MacroMapFallback(form) => crate::macro_map_fallback::of(sema, source, ask.span, form),
+        Want::DirectGuardedExtraction => {
+            crate::panicking_extraction::direct(sema, source, ask.span)
+        },
         Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),

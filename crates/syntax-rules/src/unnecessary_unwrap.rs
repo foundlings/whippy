@@ -265,6 +265,119 @@ fn branch_value(block: ast::BlockExpr) -> Option<ast::Expr> {
     support::plain_expr(ast::Expr::BlockExpr(block))
 }
 
+pub struct DirectSite {
+    pub range: TextRange,
+    receiver: String,
+    guard: &'static str,
+    method: &'static str,
+}
+
+impl DirectSite {
+    pub fn lower(node: &SyntaxNode) -> impl Iterator<Item = Self> {
+        Self::branches(node).into_iter().flatten()
+    }
+
+    fn branches(node: &SyntaxNode) -> Option<impl Iterator<Item = Self>> {
+        let branch = ast::IfExpr::cast(node.clone())?;
+        let ast::Expr::MethodCallExpr(test) = support::plain_expr(branch.condition()?)? else {
+            return None;
+        };
+        let guard = match test.name_ref()?.text() {
+            "is_some" => "is_some",
+            "is_none" => "is_none",
+            "is_ok" => "is_ok",
+            "is_err" => "is_err",
+            _ => return None,
+        };
+        let ast::Expr::PathExpr(receiver) = support::plain_expr(test.receiver()?)? else {
+            return None;
+        };
+        let name = receiver.path()?.as_single_name_ref()?;
+        let otherwise = match branch.else_branch() {
+            Some(ast::ElseBranch::Block(block)) => Some(block),
+            _ => None,
+        };
+        Some(
+            branch
+                .then_branch()
+                .into_iter()
+                .chain(otherwise)
+                .filter_map(|block| block.stmt_list())
+                .flat_map(|body| {
+                    body.statements()
+                        .filter_map(|stmt| {
+                            let ast::Stmt::ExprStmt(stmt) = stmt else {
+                                return None;
+                            };
+                            stmt.expr()
+                        })
+                        .chain(body.tail_expr())
+                })
+                .filter_map(move |expr| Self::from_expression(expr, name.text(), guard)),
+        )
+    }
+
+    fn from_expression(expr: ast::Expr, name: &str, guard: &'static str) -> Option<Self> {
+        let expr = support::plain_expr(expr)?;
+        let expr = if let ast::Expr::BinExpr(assign) = expr {
+            if assign.op_kind() != Some(ast::BinaryOp::Assignment { op: None })
+                || !matches!(assign.lhs(), Some(ast::Expr::UnderscoreExpr(_)))
+            {
+                return None;
+            }
+            support::plain_expr(assign.rhs()?)?
+        } else {
+            expr
+        };
+        let ast::Expr::MethodCallExpr(call) = expr else {
+            return None;
+        };
+        let method = match call.name_ref()?.text() {
+            "unwrap" => "unwrap",
+            "unwrap_err" => "unwrap_err",
+            "expect" => "expect",
+            _ => return None,
+        };
+        let ast::Expr::PathExpr(receiver) = support::plain_expr(call.receiver()?)? else {
+            return None;
+        };
+        if receiver.path()?.as_single_name_ref()?.text() != name {
+            return None;
+        }
+        Some(Self {
+            range: call.syntax().text_range(),
+            receiver: name.to_owned(),
+            guard,
+            method,
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: crate::pattern_sites::span(self.range),
+            want: Want::DirectGuardedExtraction,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        holds(facts, self.question()).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "called `unwrap` after checking the value's variant",
+        })
+    }
+
+    #[must_use]
+    pub fn message(&self) -> String {
+        format!(
+            "called `{}` on `{}` after checking its variant with `{}`",
+            self.method, self.receiver, self.guard
+        )
+    }
+}
+
 #[cfg(test)]
 #[path = "tests/unnecessary_unwrap.rs"]
 mod tests;
