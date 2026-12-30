@@ -5,7 +5,6 @@ use whippy_resolved_rules::{
     some_filter, unnecessary_map_on_constructor, unnecessary_option_map_or_else,
     unnecessary_result_map_or_else, unnecessary_lazy_evaluations, unnecessary_map_or_bool,
     option_as_ref_deref, obfuscated_if_else, manual_option_zip, manual_option_as_slice,
-    expect_fun_call,
 };
 
 pub(super) fn collect(
@@ -58,7 +57,6 @@ pub(super) fn collect(
         "then" if whippy_syntax_rules::msrv::supports_at(node, (1, 62)) => {
             sites.extend(unnecessary_lazy_evaluations::lower(&call));
         },
-        "expect" => sites.extend(expect_fun_call::lower(&call)),
         "unwrap_or" => sites.extend(obfuscated_if_else::lower(&call)),
         "unwrap_or_default" => {
             sites.extend(obfuscated_if_else::lower(&call));

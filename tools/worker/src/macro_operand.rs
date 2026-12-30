@@ -200,7 +200,13 @@ pub(crate) fn of(
             let ast::Expr::MacroExpr(expression) = expr else {
                 return None;
             };
-            let item = builtin_macro(sema, &expression.macro_call()?)?;
+            // Only identity is needed here. Expansion evidence still requires
+            // agreement with the resolver in builtin_macro.
+            let call = expression.macro_call()?;
+            let item = crate::macro_scope::visible(sema, &call, sema.resolve_macro_call(&call)?)?;
+            if !item.module(sema.db).krate(sema.db).is_builtin(sema.db) || item.is_proc_macro() {
+                return Some(false);
+            }
             let name = if operand == MacroOperand::StandardFormat {
                 "format"
             } else {

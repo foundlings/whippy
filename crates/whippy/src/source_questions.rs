@@ -24,6 +24,15 @@ impl<'a> Active<'a> {
                     })
                     .map(|s| s.ask),
             );
+            asks.extend(
+                file.expect_messages
+                    .iter()
+                    .filter(|s| {
+                        every
+                            || self.enabled(s.range, &whippy_resolved_rules::expect_fun_call::LINT)
+                    })
+                    .flat_map(whippy_resolved_rules::expect_fun_call::Site::questions),
+            );
             asks.extend(file.unit_calls.asks(self, every));
             if !self.package.settings.disallowed_fields.is_empty() {
                 asks.extend(
