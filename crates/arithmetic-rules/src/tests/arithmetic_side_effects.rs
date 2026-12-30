@@ -57,6 +57,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ImpliedBy
                         | Want::ZeroSizedMapValue
                         | Want::SharedMatchTail
+                        | Want::MovableFallbackInput(_)
                         | Want::CopyValue
                         | Want::LegacyNumeric
                         | Want::OrderedDrop

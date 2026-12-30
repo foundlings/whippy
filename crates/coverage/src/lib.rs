@@ -1843,7 +1843,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_unwrap_or",
         status: Status::Partial {
-            gap: "Two unguarded match arms on standard Option Some and None where Some returns its direct binding and None returns a nonzero literal. Result matches, nonliteral constants, ownership analysis, macros and fixes are unchecked",
+            gap: "Option and Result match and if let edits with literal or checked integer fallbacks and local Result reuse checks. Complex constant expressions, expanded branches and indirect ownership remain partial",
         },
     },
     Lint {

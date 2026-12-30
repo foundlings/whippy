@@ -10,7 +10,7 @@ use crate::{
     iterator_maps::local_of,
 };
 
-fn used_after<'db>(sema: &Sema<'db>, local: Local<'db>, branch: &ast::IfExpr) -> bool {
+fn used_after<'db>(sema: &Sema<'db>, local: Local<'db>, branch: &impl AstNode) -> bool {
     let mut scope = sema.original_range(branch.syntax());
     let end = branch
         .syntax()
@@ -32,6 +32,32 @@ fn used_after<'db>(sema: &Sema<'db>, local: Local<'db>, branch: &ast::IfExpr) ->
             true
         });
     found
+}
+
+pub fn movable_input(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    input: Span,
+) -> Result<Answer, Reason> {
+    let branch = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let expr = node::<ast::Expr>(source, input).ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&expr)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let movable = match typed_container(sema, &ty) {
+        Some(Container::Option) => true,
+        Some(Container::Result) => {
+            ty.is_copy(sema.db)
+                || local_of(sema, &expr)?.is_none_or(|local| !used_after(sema, local, &branch))
+        },
+        None => false,
+    };
+    Ok(Answer::Holds(movable))
 }
 
 pub fn option(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {

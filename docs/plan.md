@@ -70,7 +70,8 @@
 - [x] Resolve eager expect messages and preserve lazy panic edits. Qew `0475f9uaf`.
 - [x] Resolve manual Option filters and preserve predicate edits. Qew `0475fpj2h`.
 - [x] Resolve manual ASCII comparisons and preserve receiver borrowing. Qew `0475g4m3t`.
-- [ ] Resolve manual unwrap_or fallbacks on Option and Result. Qew `0475gimbs`.
+- [x] Resolve manual unwrap_or fallbacks on Option and Result. Qew `0475gimbs`.
+- [ ] Resolve the remaining question_mark sites in the primary UI file. Qew `0475h1f54`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

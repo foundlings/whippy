@@ -290,7 +290,11 @@ impl Branch {
             return None;
         };
         let (first, second) = two_arms(matching)?;
-        let (success, failure) = if is_variant_name(&peel_refs(first.pat()?)?.0, "Some") {
+        let first_pattern = peel_refs(first.pat()?)?.0;
+        let (success, failure) = if ["Some", "Ok"]
+            .iter()
+            .any(|name| is_variant_name(&first_pattern, name))
+        {
             (first, second)
         } else {
             (second, first)
@@ -298,6 +302,8 @@ impl Branch {
         let (fallback, depth) = peel_refs(failure.pat()?)?;
         let fallback = if is_variant_name(&fallback, "None") {
             Some(variant(&fallback, StandardVariant::OptionNone))
+        } else if is_variant_name(&fallback, "Err") && is_variant_name(&success.pat()?, "Ok") {
+            Some(variant(&fallback, StandardVariant::ResultErr))
         } else if matches!(fallback, ast::Pat::WildcardPat(_))
             && success.syntax().text_range().start() < failure.syntax().text_range().start()
         {

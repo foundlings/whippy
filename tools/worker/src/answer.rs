@@ -312,6 +312,9 @@ pub fn answer(
         Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
         Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
         Want::LocalFloatInfinities => crate::float_infinities::of(sema, source, ask.span),
+        Want::MovableFallbackInput(input) => {
+            crate::question_mark_if_let::movable_input(sema, source, ask.span, input)
+        },
         Want::CopyValue => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let ty = sema

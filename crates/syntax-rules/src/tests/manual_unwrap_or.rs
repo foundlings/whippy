@@ -66,9 +66,12 @@ fn lowered(source: &str) -> bool {
 }
 
 #[test]
-fn only_literal_fallbacks_can_move_into_unwrap_or() {
+fn accepts_constant_arithmetic_but_rejects_calls_and_changed_payloads() {
     assert!(lowered(
         "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => 7 } }"
+    ));
+    assert!(lowered(
+        "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => 2 + 3 } }"
     ));
     assert!(!lowered(
         "fn f(x: Option<i32>) -> i32 { match x { Some(v) => v, None => make_value() } }"
@@ -85,6 +88,9 @@ fn requires_equal_types_for_both_unwrap_or_branches() {
     assert_eq!(reports(simple, None), Some(true));
 
     let coercing = "fn f(value: Option<&std::rc::Rc<str>>) -> &str { match value { Some(item) => item, None => \"anonymous\" } }";
+    // Expected &str return types now reject the rewrite before asking for facts.
+    assert!(!lowered(coercing));
+    let coercing = "fn f(value: Option<&std::rc::Rc<str>>) { let _ = match value { Some(item) => item, None => \"anonymous\" }; }";
     let result = match (
         span_for(coercing, "item"),
         span_for(coercing, "\"anonymous\""),
