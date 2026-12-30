@@ -85,7 +85,7 @@ fn is_one(
     let ast::Expr::Literal(literal) = operand else {
         return Ok(false);
     };
-    Ok(match literal_number(literal, precision)? {
+    Ok(match literal_number(&literal, precision)? {
         Some(Number::Single(value)) => value.to_bits() == 1.0_f32.to_bits(),
         Some(Number::Double(value)) => value.to_bits() == 1.0_f64.to_bits(),
         None => false,
@@ -98,7 +98,7 @@ pub(crate) enum Number {
 }
 
 pub(crate) fn literal_number(
-    literal: ast::Literal,
+    literal: &ast::Literal,
     precision: Precision,
 ) -> Result<Option<Number>, Reason> {
     #[expect(

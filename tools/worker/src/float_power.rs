@@ -39,8 +39,8 @@ impl Number {
             return Some(PowerExponent::CubeRoot);
         }
         let bounds = match self {
-            Self::Single(_) => -16_777_215.0..16_777_216.0,
-            Self::Double(_) => -2_147_483_648.0..2_147_483_648.0,
+            Self::Single(_) => -16_777_215.0_f64..16_777_216.0_f64,
+            Self::Double(_) => -2_147_483_648.0_f64..2_147_483_648.0_f64,
         };
         (bounds.contains(&value) && value.fract().abs().to_bits() == 0.0_f64.to_bits())
             .then_some(PowerExponent::Integer)
@@ -78,7 +78,7 @@ fn number(
         reason = "Only literal arithmetic and resolved constants provide a power value"
     )]
     match expression {
-        ast::Expr::Literal(literal) => literal_number(literal, precision),
+        ast::Expr::Literal(literal) => literal_number(&literal, precision),
         ast::Expr::PathExpr(path) => {
             let Some(PathResolution::Def(ModuleDef::Const(constant))) =
                 path.path().and_then(|path| sema.resolve_path(&path))

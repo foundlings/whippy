@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 563 names are registered in this build
-and 186 are untracked. Untracked names account for 2,098
+749 distinct Clippy names. 565 names are registered in this build
+and 184 are untracked. Untracked names account for 1,953
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,806 | 0 | 3,632 | 0 | 0 |
+| 6,863 | 0 | 3,575 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 255 |
+| `untracked` | 253 |
 | `unanswered` | 206 |
 | `unchecked_expectation` | 206 |
 | `unexpanded` | 68 |
@@ -285,7 +285,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::implicit_saturating_sub` | yes | 34 | 0 | 1 | 0 | 0 |
 | `clippy::implied_bounds_in_impls` | yes | 1 | 0 | 23 | 0 | 0 |
 | `clippy::impossible_comparisons` | yes | 9 | 0 | 10 | 0 | 0 |
-| `clippy::imprecise_flops` | no | 0 | 0 | 34 | 0 | 0 |
+| `clippy::imprecise_flops` | yes | 30 | 0 | 4 | 0 | 0 |
 | `clippy::inconsistent_digit_grouping` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::inconsistent_struct_constructor` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::index_refutable_slice` | no | 0 | 0 | 10 | 0 | 0 |
@@ -689,7 +689,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::string_lit_chars_any` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::string_slice` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::struct_excessive_bools` | yes | 2 | 0 | 0 | 0 | 0 |
-| `clippy::suboptimal_flops` | no | 0 | 0 | 111 | 0 | 0 |
+| `clippy::suboptimal_flops` | yes | 27 | 0 | 84 | 0 | 0 |
 | `clippy::suspicious_arithmetic_impl` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_assignment_formatting` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_command_arg_space` | yes | 2 | 0 | 0 | 0 | 0 |
