@@ -11,7 +11,7 @@ from project_edits import scan_groups
 
 FIXTURE = "ui/manual_map_option.rs"
 LINT = "clippy::manual_map"
-TARGETS = {12, 24, 32, 49, 55, 61, 67, 73, 94, 100, 106, 112, 118, 210, 219}
+TARGETS = {12, 24, 32, 49, 55, 61, 67, 73, 87, 94, 100, 106, 112, 118, 210, 219}
 
 
 def verify(report):
@@ -33,6 +33,9 @@ def verify(report):
             raise ValueError(("fixed source", start, replacement))
         expected[start] = (message, (end + 1, len(lines[end])), replacement)
     require("pinned sites", TARGETS, {line for line, _ in expected})
+    if any(r["code"] == LINT and r["path"] == FIXTURE and r["line"] == 80
+           for r in report["diagnostics"]):
+        raise ValueError("unit mapping with option_map_unit_fn enabled")
     rows = [r for r in report["diagnostics"] if r["code"] == LINT and r["path"] == FIXTURE
             and r["line"] in TARGETS]
     require("primary spans", Counter(expected.keys()), Counter((r["line"], r["column"]) for r in rows))

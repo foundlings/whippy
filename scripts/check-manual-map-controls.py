@@ -35,14 +35,34 @@ fn main() {}
 """
 
 
-def verify(folder, root, source):
+UNIT = """#![allow(dead_code, clippy::unit_arg)]
+fn inherited(mut value: Option<String>) {
+    match &mut value { Some(s) => Some(s.clear()), None => None };
+}
+#[allow(clippy::option_map_unit_fn)]
+fn scoped(mut value: Option<String>) {
+    match &mut value { Some(s) => Some(s.clear()), None => None }; // hit
+    #[warn(clippy::option_map_unit_fn)]
+    match &mut value { Some(s) => Some(s.clear()), None => None };
+    #[deny(clippy::option_map_unit_fn)]
+    match &mut value { Some(s) => Some(s.clear()), None => None };
+    #[allow(clippy::manual_map)]
+    match &mut value { Some(s) => Some(s.clear()), None => None };
+    #[deny(clippy::manual_map)]
+    match &mut value { Some(s) => Some(s.clear()), None => None }; // hit
+}
+fn main() {}
+"""
+
+
+def verify(folder, root, source, options=()):
     fixes = Counter()
-    expected = driver(folder, source, {LINT}, suggestions=fixes)
+    expected = driver(folder, source, {LINT}, suggestions=fixes, options=options)
     marked = Counter(i for i, line in enumerate(source.splitlines(), 1) if line.endswith("// hit"))
     require("driver controls", marked, Counter(s.line for s in locations(expected).elements()))
     require("machine edits", locations(expected), Counter(site for site, group in fixes.elements()
             if len(group) == 1 and group[0][-1] == "MachineApplicable"))
-    report = check(root, source, {LINT}, expected, messages=True, clippy=True)
+    report = check(root, source, {LINT}, expected, messages=True, clippy=True, options=options)
     actual = Counter((Finding(LINT, row["path"], row["line"], row["column"], row["severity"]), group)
                      for row in report["diagnostics"] if row["code"] == LINT
                      for group in scan_groups(row, lambda name: name))
@@ -54,6 +74,12 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as temp:
         folder = Path(temp).resolve()
         root = package(folder)
+        restored = UNIT.replace("#[warn(clippy::option_map_unit_fn)]", "#[allow(clippy::option_map_unit_fn)]").replace(
+            "None => None };\n    #[deny(clippy::option_map_unit_fn)]", "None => None }; // hit\n    #[deny(clippy::option_map_unit_fn)]")
+        edits(root, verify(folder, root, UNIT), verify(folder, root, restored), clippy=True)
+        cli = UNIT.replace("None => None };", "None => None }; // hit", 1)
+        verify(folder, root, cli, ("-Aclippy::option_map_unit_fn", "-Dclippy::manual_map"))
+        verify(folder, root, UNIT, ("-Dclippy::option_map_unit_fn", "-Wclippy::manual_map"))
         changed = SOURCE.replace("Some(!x) } else { None }; // hit", "Some(!x) } else { Some(0) };")
         edits(root, verify(folder, root, SOURCE), verify(folder, root, changed), clippy=True)
 
