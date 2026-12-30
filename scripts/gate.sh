@@ -120,6 +120,7 @@ nice -n 15 python3 scripts/check-min-max-bounds.py
 nice -n 15 python3 scripts/check-self-convention.py
 nice -n 15 python3 scripts/check-wrapped-pointer.py
 nice -n 15 python3 scripts/check-impossible-bounds.py
+nice -n 15 python3 scripts/check-projected-borrows.py
 nice -n 15 python3 scripts/check-iter-kv-map.py
 nice -n 15 python3 scripts/check-search-position.py
 nice -n 15 python3 scripts/check-search-find-none.py
