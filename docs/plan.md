@@ -60,7 +60,8 @@
 - [x] Resolve explicit loop counters across shadowed bindings and iterator forms. Qew `047599x6a`.
 - [x] Resolve shift operand widths and edits for manual_rotate. Qew `04759ygao`.
 - [x] Check ASCII range patterns across assertions, const contexts and borrowed closures. Qew `0475aiicg`.
-- [ ] Resolve diverging expressions and nested transfers for never_loop. Qew `0475b3q1v`.
+- [x] Resolve diverging expressions and nested transfers for never_loop. Qew `0475b3q1v`.
+- [ ] Resolve eager_transmute guards, constrained types and lazy edits. Qew `0475bu543`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

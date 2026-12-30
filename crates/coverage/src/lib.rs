@@ -2377,7 +2377,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::never_loop",
         status: Status::Partial {
-            gap: "Written loop, while and for bodies with supported explicit control transfers. Opaque macros, complex label flow, inferred divergence and iterator reductions are unchecked",
+            gap: "Written loops with explicit transfers, typed diverging calls, selected macro expansions and diverging Iterator::for_each closures. Complex label flow, opaque macros, other reductions and general multipart loop rewrites remain partial",
         },
     },
     Lint {

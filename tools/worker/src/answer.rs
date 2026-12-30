@@ -103,6 +103,7 @@ pub fn answer(
         Want::EquivalentSortKeys => crate::sort_keys::of(sema, source, ask.span),
         Want::BoundedRangeIndex => crate::bounded_range_index::of(sema, source, ask.span),
         Want::AsciiReceiver => crate::ascii_receiver::of(sema, source, ask.span),
+        Want::LoopMacro => crate::loop_macro::of(sema, source, ask.span),
         Want::InfiniteLoop => crate::infinite_loop::of(sema, source, ask.span),
         Want::UseSelfPattern => crate::use_self::pattern(sema, source, ask.span),
         Want::UseSelfSignatureType => crate::use_self::signature_type(sema, source, ask.span),

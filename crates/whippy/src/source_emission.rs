@@ -964,6 +964,41 @@ fn emit<'a>(
             })
             .into_iter()
             .collect()
+    } else if candidate.lint.name == whippy_syntax_rules::never_loop::LINT.name {
+        let flow = &file.control_flow;
+        flow.reductions
+            .iter()
+            .find(|r| r.range == candidate.range)
+            .map(|r| {
+                (
+                    r.range,
+                    format!("if let Some(x) = {}.next() {{ ... }}", r.receiver),
+                    diagnostic::Applicability::MaybeIncorrect,
+                )
+            })
+            .or_else(|| {
+                flow.loop_headers
+                    .iter()
+                    .find(|(range, _, _)| *range == candidate.range)
+                    .map(|(_, header, text)| {
+                        (
+                            *header,
+                            text.to_owned(),
+                            diagnostic::Applicability::HasPlaceholders,
+                        )
+                    })
+            })
+            .and_then(|(range, replacement, applicability)| {
+                Some(diagnostic::Suggestion {
+                    applicability,
+                    edits: vec![diagnostic::Edit {
+                        source: source_range(file, range, &site.path)?,
+                        replacement,
+                    }],
+                })
+            })
+            .into_iter()
+            .collect()
     } else if candidate.lint.name == whippy_syntax_rules::collapsible_match::LINT.name {
         file.control_flow
             .guards

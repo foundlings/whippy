@@ -11,6 +11,9 @@ use whippy_syntax_rules::{
 pub(crate) struct Sites {
     pub(crate) guards:
         std::collections::HashMap<ra_ap_syntax::TextRange, Vec<collapsible_match::GuardEdit>>,
+    pub(crate) reductions: Vec<never_loop::Reduction>,
+    pub(crate) loop_headers: Vec<(ra_ap_syntax::TextRange, ra_ap_syntax::TextRange, String)>,
+    loops: Vec<never_loop::Site>,
     nested: Vec<collapsible_match::Nested>,
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
@@ -51,8 +54,16 @@ impl Sites {
                         .extend(single_match::TwoArms::lower(node));
                 }
             },
+            SyntaxKind::METHOD_CALL_EXPR => {
+                self.reductions.extend(never_loop::Reduction::lower(node))
+            },
             SyntaxKind::LOOP_EXPR | SyntaxKind::WHILE_EXPR | SyntaxKind::FOR_EXPR => {
-                candidates.extend(never_loop::check(node));
+                self.loop_headers.extend(never_loop::nested_header(node));
+                if let Some(candidate) = never_loop::check(node) {
+                    candidates.push(candidate);
+                } else {
+                    self.loops.extend(never_loop::Site::lower(node));
+                }
             },
             _ => {},
         }
@@ -63,12 +74,24 @@ impl Sites {
         item: &'a crate::source_policy::Active<'_>,
         every: bool,
     ) -> impl Iterator<Item = Ask> + 'a {
-        self.nested
+        self.loops
             .iter()
-            .filter(move |site| {
-                every || item.enabled(site.candidate.range, &collapsible_match::LINT)
-            })
+            .filter(move |site| every || item.enabled(site.range, &never_loop::LINT))
             .flat_map(|site| site.questions.iter().copied())
+            .chain(
+                self.reductions
+                    .iter()
+                    .filter(move |site| every || item.enabled(site.range, &never_loop::LINT))
+                    .flat_map(never_loop::Reduction::questions),
+            )
+            .chain(
+                self.nested
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.candidate.range, &collapsible_match::LINT)
+                    })
+                    .flat_map(|site| site.questions.iter().copied()),
+            )
             .chain(
                 self.tails
                     .iter()
@@ -117,6 +140,16 @@ impl Sites {
         self.nested
             .iter()
             .filter_map(move |site| site.check(facts, item.package.settings.msrv.as_deref()))
+            .chain(
+                self.reductions
+                    .iter()
+                    .filter_map(move |site| site.resolve(facts?)),
+            )
+            .chain(
+                self.loops
+                    .iter()
+                    .filter_map(move |site| site.resolve(facts?)),
+            )
             .chain(self.tails.iter().filter_map(move |site| site.check(facts?)))
             .chain(self.shared_ifs.iter().filter_map(move |site| {
                 if site.masks_identical && item.enabled(site.range, &if_same_then_else::LINT) {

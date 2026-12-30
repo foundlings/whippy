@@ -45,6 +45,11 @@ fn breaks_are_relative_to_the_loop_being_checked() {
         'same: { loop { 'same: { break 'same; } } }
         'again: loop { loop { continue 'again; } return; }
         'end: { loop { if ready { break 'end; } } }
+        loop { loop {} }
+        loop { loop { break; } }
+        loop { while ready {} }
+        loop { for _ in 0..2 {} }
+        loop { loop { transfer!(); } }
         loop { break 'unknown; }
         loop { loop { break 'unknown; } return; }
         loop { 'skip: { loop { break 'skip; } return; } }
@@ -68,7 +73,34 @@ fn breaks_are_relative_to_the_loop_being_checked() {
             "for _ in 0..2 { 'local: loop { break 'local; } return; }",
             "'local: loop { break 'local; }",
             "loop { continue 'again; }",
+            "loop { loop {} }",
+            "loop { break; }",
             "loop { break 'skip; }",
         ]
     );
+}
+
+#[test]
+fn deferred_queries_skip_iterators_closures_and_unreachable_calls() {
+    let source = "fn run() {
+        for _ in build(vec![1]) {
+            let _ = || other();
+            inspect();
+            continue;
+            unreachable_call();
+        }
+    }";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter(|n| ra_ap_syntax::ast::ForExpr::can_cast(n.kind()))
+        .find_map(|n| super::Site::lower(&n));
+    let spans: Vec<_> = site
+        .iter()
+        .flat_map(|s| &s.questions)
+        .filter_map(|q| source.get(q.span.start as usize..q.span.end as usize))
+        .collect();
+    assert_eq!(spans, ["inspect()"]);
 }
