@@ -140,6 +140,13 @@ pub enum MarkerPolicy {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum FloatAccuracy {
+    ExpMinusOne(Span),
+    LogOnePlus { left: Span, right: Span },
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
@@ -354,6 +361,8 @@ pub enum Want {
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
     WrittenIdentifierBinding,
+    FloatAccuracy(FloatAccuracy),
+    FloatPower,
     RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
@@ -695,6 +704,7 @@ pub enum Answer {
     Type(Type),
     Definition(Definition),
     ManualPopIf(Option<ManualPopIf>),
+    FloatPower(PowerFindings),
     Constant(Constant),
     UnsignedOperands(Option<UnsignedOperands>),
     Indexing(Option<Indexing>),
@@ -716,6 +726,27 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PowerFindings {
+    pub base: Option<PowerBase>,
+    pub exponent: Option<PowerExponent>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PowerBase {
+    Two,
+    Euler,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PowerExponent {
+    SquareRoot,
+    CubeRoot,
+    Integer,
 }
 
 /// Whether formatting can use the original receiver or needs a borrow or dereference.
@@ -970,6 +1001,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -994,6 +1026,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1018,6 +1051,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1043,6 +1077,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::FloatPower(_)
                 | Answer::Sizes(_)
                 | Answer::Unavailable(_),
             )
@@ -1057,6 +1092,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Type(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
@@ -1107,6 +1143,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1131,6 +1168,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::Unavailable(_) => None,
         }

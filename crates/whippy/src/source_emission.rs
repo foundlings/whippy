@@ -409,7 +409,8 @@ pub(crate) fn append<'a>(
         // A marked call returning a marked type has two independent obligations.
         let mut seen = std::collections::HashSet::new();
         semantic.retain(|candidate| {
-            let origin = (candidate.lint.name == whippy_resolved_rules::unused_must_use::LINT.name)
+            let origin = (candidate.lint.name == whippy_resolved_rules::unused_must_use::LINT.name
+                || candidate.lint.name == whippy_syntax_rules::float_powf::LINT.name)
                 .then_some(candidate.message);
             seen.insert((candidate.lint.name, candidate.range, origin))
         });
@@ -1573,6 +1574,12 @@ fn resolved_candidates(
             )
             .chain(
                 file.reference_matches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(file.float_powers.iter().flat_map(|site| site.check(facts)))
+            .chain(
+                file.imprecise_flops
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )

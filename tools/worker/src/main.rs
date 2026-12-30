@@ -35,6 +35,8 @@ mod same_arms;
 mod wildcard;
 mod pattern_shape;
 mod trait_parameter_name;
+mod float_accuracy;
+mod float_power;
 mod debug_display;
 mod definition;
 mod file_io;
