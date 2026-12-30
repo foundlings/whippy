@@ -40,6 +40,14 @@ fn work(x: f32, y: f32, mut z: f32, other: Other, number: f64) {
 fn main() {}
 """
 
+PACKAGE_CONST = """#![warn(clippy::suboptimal_flops)]
+#![allow(dead_code)]
+const fn compute(x: f64, y: f64, z: f64) -> f64 {
+    x * y + z // expect sub
+}
+fn main() {}
+"""
+
 
 def observations(reference, source):
     expected = driver(reference, source, LINTS)
@@ -74,6 +82,11 @@ def main():
         if expected:
             raise ValueError(expected)
         check(root, no_std, LINTS, expected, messages=True, clippy=True)
+        for msrv, source in (("1.93.0", PACKAGE_CONST.replace(" // expect sub", "")),
+                             ("1.94.0", PACKAGE_CONST)):
+            for workspace in (reference, root):
+                (workspace / "clippy.toml").write_text(f'msrv = "{msrv}"\n')
+            check(root, source, LINTS, observations(reference, source), messages=True, clippy=True)
     print("Pinned multiply-add diagnostics and served reversal matched.")
 
 

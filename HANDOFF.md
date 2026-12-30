@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+- The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
+  sites. Pinned controls passed for local and configured MSRV, crate-wide
+  `no_std`, custom operators and hypotenuse precedence. Full replay and
+  fresh-clone verification are pending.
+- [PR #544](https://github.com/foundlings/whippy/pull/544) added exactly
+  four hypotenuse diagnostics for 6,867 ordinary matches. Both selected
+  reports were unchanged. The same-tree public fresh-clone gate passed
+  on `b80972b780bd`.
+
 - [Floating-point accuracy](https://github.com/foundlings/whippy/issues/537),
   Qew `0473tpy4k`, matches the pinned exponential subtraction and logarithm
   controls and served reversal. The targeted ordinary run matched all 25

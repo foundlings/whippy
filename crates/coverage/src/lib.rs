@@ -1153,7 +1153,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::imprecise_flops",
         status: Status::Partial {
-            gap: "Written primitive exponential subtraction and logarithms of sums with literal one or named literal constants. Also checks primitive cube-root powf exponents. Hypotenuse, general computed constants, macro expansions and fixes are unchecked",
+            gap: "Written primitive exponential subtraction and logarithms of sums with literal one or named literal constants. Also checks primitive cube-root powf exponents and three written hypotenuse forms. General computed constants, macro expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -3157,7 +3157,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::suboptimal_flops",
         status: Status::Partial {
-            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Other operations, general constant evaluation, macro expansions and fixes are unchecked",
+            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Also checks written multiply-add arithmetic and assignments. Other operations, general constant evaluation, macro expansions and fixes are unchecked",
         },
     },
     Lint {
