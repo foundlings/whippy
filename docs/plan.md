@@ -2,6 +2,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover feature-gated day and week promotions in Qew `04744pe5w`.
+  Verify inherited crate feature state with two targets sharing a module.
+  [Issue #580](https://github.com/foundlings/whippy/issues/580).
+
 Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
 Develop independent families in parallel. Share builds and run checks centrally.
 Share typed evidence through the existing scanner. Rules overlap in the signals
