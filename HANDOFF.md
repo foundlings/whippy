@@ -484,3 +484,19 @@ extras or severity mismatches, and removes the borrow fixture's unanswered
 type query. Splitting the package adds two declared-feature records and a
 second occurrence of the existing unchecked needless-borrow expectation
 in separate batches. The selected harness is unchanged.
+
+Qew `0474b50e4` checks the active private enum payload in imported
+constant products. Pinned original atomic, integer and frozen variants
+and the served dependency reversal agree. The ordinary and both selected
+profiles add only 198:17 of the interior-mutable borrow fixture.
+The full ordinary replay records 7,197 exact matches and 3,241 misses
+with zero extras, severity mismatches or failed inputs.
+
+Qew `0474bcv0m` registers the Clippy nursery check for tail-position
+matches with equal written arm tails and proven shared bindings.
+Arm-local Drop guards stay quiet. Pinned originals and served reversal
+agree on locations, wording and levels. The integrated ordinary replay
+adds exactly 17:5, 36:5, 120:5 and 143:5 of the shared match-tail fixture,
+bringing it to 7,201 matches and 3,237 misses with zero extras, wrong
+levels or failed inputs. Both selected diagnostic multisets are unchanged.
+Common if-branch code and multipart suggestions remain open.

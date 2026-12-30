@@ -16,6 +16,10 @@ pub fn answer() -> u32 { return 9; }
 pub fn selected(input: Option<u32>) -> u32 { input.unwrap() }
 fn main() {}
 """
+WHIPPY_ONLY_DEFAULT = """fn update() {}
+fn accept(_: ()) {}
+fn main() { accept(update()); }
+"""
 QUIET = (SOURCE.replace("3.14159", "3.0").replace("% 1", "% 3")
          .replace("return 9;", "9").replace(".unwrap()", ".unwrap_or(0)"))
 OPTIONS = (
@@ -62,7 +66,11 @@ def observe(scanner, nagz):
             '[workspace]\n[package]\nname="all-control"\nversion="0.1.0"\nedition="2024"\n'
         )
         (root / "Cargo.lock").write_text('version = 4\n[[package]]\nname="all-control"\nversion="0.1.0"\n')
-        for source, cases in ((SOURCE, OPTIONS), (QUIET, (("-Dclippy::all",),))):
+        for source, cases in (
+            (SOURCE, OPTIONS),
+            (QUIET, (("-Dclippy::all",),)),
+            (WHIPPY_ONLY_DEFAULT, (("-Wclippy::all",),)),
+        ):
             (root / PATH).write_text(source)
             for options in cases:
                 exit_code, expected = clippy(reference, source, options)

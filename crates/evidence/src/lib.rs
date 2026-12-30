@@ -341,6 +341,8 @@ pub enum Want {
     SharedSlice,
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
+    /// Whether written match tails share bindings and have no ordered arm-local drop.
+    SharedMatchTail,
     Wildcard,
     MissingFields,
     LifetimeFreeTrait,

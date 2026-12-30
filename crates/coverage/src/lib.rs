@@ -367,7 +367,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::borrow_interior_mutable_const",
         status: Status::Partial {
-            gap: "Resolved borrows of named constants and inherent associated constants with standard Cell or UnsafeCell, including selected product projections and implicit receiver borrows. Active nonstandard enum constructors cover the existing direct case. Trait-dependent values, arbitrary const evaluation, expansions and fixes remain unchecked",
+            gap: "Resolved borrows of named constants with proven interior mutability, including selected product projections, implicit receiver borrows, active imported enum payloads and selected trait constant defaults. Arbitrary const evaluation, unresolved trait values, expansions and fixes remain unchecked",
         },
     },
     Lint {
@@ -392,6 +392,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::boxed_local",
         status: Status::Partial {
             gap: "Direct written function parameters spelled Box with small primitive payloads, used only through a direct dereference or unused. Layout thresholds, trait objects, trait methods, closures, nested and indirect escapes, moves and full ownership analysis are not checked",
+        },
+    },
+    Lint {
+        name: "clippy::branches_sharing_code",
+        status: Status::Partial {
+            gap: "Written tail-position matches with equal block tails, shared bindings and verified arm-local drop order. Shared if branches, expanded code and multipart suggestions are unchecked",
         },
     },
     Lint {
