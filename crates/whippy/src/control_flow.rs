@@ -12,6 +12,7 @@ pub(crate) struct Sites {
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
     rebuilt: Vec<needless_match::Rebuilt>,
+    shared_ifs: Vec<branches_sharing_code::IfBranches>,
     shared_matches: Vec<branches_sharing_code::MatchTail>,
 }
 
@@ -30,6 +31,8 @@ impl Sites {
                 candidates.extend(collapsible_match::check(node));
                 self.rebuilt.extend(needless_match::Rebuilt::lower(node));
                 if let Some(branch) = ast::IfExpr::cast(node.clone()) {
+                    self.shared_ifs
+                        .extend(branches_sharing_code::IfBranches::lower(&branch));
                     candidates.extend(if_same_then_else::check(&branch));
                     ifs_same_cond::check(&branch, candidates);
                 } else {
@@ -60,6 +63,16 @@ impl Sites {
             })
             .map(semicolon_if_nothing_returned::Tail::question)
             .chain(
+                self.shared_ifs
+                    .iter()
+                    .filter(move |site| {
+                        (every || item.enabled(site.range, &branches_sharing_code::LINT))
+                            && !(site.masks_identical
+                                && item.enabled(site.range, &if_same_then_else::LINT))
+                    })
+                    .map(branches_sharing_code::IfBranches::question),
+            )
+            .chain(
                 self.shared_matches
                     .iter()
                     .filter(move |site| {
@@ -89,6 +102,12 @@ impl Sites {
         self.tails
             .iter()
             .filter_map(move |site| site.check(facts?))
+            .chain(self.shared_ifs.iter().filter_map(move |site| {
+                if site.masks_identical && item.enabled(site.range, &if_same_then_else::LINT) {
+                    return None;
+                }
+                site.check(facts?)
+            }))
             .chain(
                 self.shared_matches
                     .iter()
