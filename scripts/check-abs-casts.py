@@ -28,13 +28,12 @@ def verify(report):
     references = re.findall(
         r"^error: (casting the result of .+)\n +--> tests/ui/cast_abs_to_unsigned\.rs:(\d+):(\d+)",
         stderr, re.M)
-    references = [row for row in references if int(row[1]) < 50]
     expected = Counter((int(line), int(column), message) for message, line, column in references)
-    if len(expected) != 17 or expected.total() != 17:
+    if len(expected) != 18 or expected.total() != 18:
         raise ValueError("unexpected pinned unsigned abs cast reference count")
     rows = [r for r in report["diagnostics"] if r["code"] == LINT and r["path"] == FIXTURE]
     require("primary diagnostics", expected, Counter((r["line"], r["column"], r["message"]) for r in rows))
-    hints = re.findall(r"help: replace with: `([^`]+)`", stderr)[:17]
+    hints = re.findall(r"help: replace with: `([^`]+)`", stderr)
     replacements = {(int(line), int(column)): hint
                     for (_, line, column), hint in zip(references, hints, strict=True)}
     if len(replacements) != len(references):
@@ -54,7 +53,7 @@ def verify(report):
             raise ValueError("empty or overlapping edit")
         source = source[:start] + replacement + source[end:]
         limit = start
-    if source.partition("#[clippy::msrv")[0] != fixture.with_suffix(".fixed").read_text().partition("#[clippy::msrv")[0]:
+    if source != fixture.with_suffix(".fixed").read_text():
         raise ValueError("applied edits differ from the pinned fixed source")
 
 
