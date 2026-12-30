@@ -12,6 +12,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover 18 written borrows of definitely interior-mutable constants.
+  Check both selected profiles, the ordinary replay and served edits.
+  Qew `04748xbfj`.
+
 - [x] Resolve typed queries for shared modules by binary target. Preserve
   ambiguity within a target and verify cache hits and served edit reversal
   in `scripts/check-shared-source-ownership.py`. [Qew 047451nf1](https://github.com/foundlings/whippy/issues/583).
