@@ -877,6 +877,27 @@ fn emit<'a>(
             })
             .into_iter()
             .collect()
+    } else if candidate.lint.name == whippy_syntax_rules::collapsible_match::LINT.name {
+        file.control_flow
+            .guards
+            .get(&candidate.range)
+            .and_then(|changes| {
+                let edits = changes
+                    .iter()
+                    .map(|change| {
+                        Some(diagnostic::Edit {
+                            source: source_range(file, change.range, &site.path)?,
+                            replacement: change.replacement.to_owned(),
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Some(diagnostic::Suggestion {
+                    applicability: diagnostic::Applicability::MachineApplicable,
+                    edits,
+                })
+            })
+            .into_iter()
+            .collect()
     } else if candidate.lint.name == whippy_syntax_rules::needless_raw_string_hashes::LINT.name {
         raw_hash_suggestion(file, candidate.range, &site.path)
             .into_iter()

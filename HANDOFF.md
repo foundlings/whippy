@@ -1032,3 +1032,13 @@ diagnostics and preserved 19 existing edits, including under denied levels.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,592 sites
 with 2,846 misses and zero extras. All 23 map_entry sites matched and
 8,880 unrelated records stayed unchanged. Macro edits remain partial.
+
+Qew `04756twdf` adds grouped match guard edits.
+`python3 scripts/check-collapse-guards.py REPORT LEVEL` applied eight
+groups to reproduce the pinned fixed file byte for byte. Without arguments
+the same script compared five positives and four negatives with the driver
+and checked served edit reversal. `sh scripts/gate.sh --test whippy-syntax-rules`
+passed 331 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,293 native and 6,302 with `--compat clippy`, each with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,600 sites
+with 2,838 misses and zero extras. All 8,883 unrelated records were unchanged.

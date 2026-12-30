@@ -571,7 +571,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::collapsible_match",
         status: Status::Partial {
-            gap: "Nested written wildcard matches and if-let expressions with the same fallback and an unused outer binding. Longer matches, guards, reference transformations and fixes are unchecked",
+            gap: "Nested written wildcard matches and if-let expressions with the same fallback and an unused outer binding. Guard edits cover direct comparisons and boolean conditions before a final wildcard with matching literal or unit fallback. Complex conditions, reference transformations and nested pattern fixes remain partial",
         },
     },
     Lint {

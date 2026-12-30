@@ -10,6 +10,10 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[path = "collapsible_match_guard.rs"]
+mod guard;
+pub use guard::{GuardEdit, guard};
+
 enum BranchKind {
     Match,
     IfLet,
