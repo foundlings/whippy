@@ -51,3 +51,86 @@ fn lower_inner(call: &ast::MethodCallExpr) -> Option<[Site; 2]> {
         )?,
     ])
 }
+
+pub fn comparison(node: &ra_ap_syntax::SyntaxNode) -> impl Iterator<Item = Site> {
+    compare_inner(node).into_iter().flatten()
+}
+
+fn comparison_order(
+    mapped: &ast::Expr,
+    variant: &ast::Expr,
+) -> Option<(ast::MethodCallExpr, ast::PathExpr)> {
+    let ast::Expr::MethodCallExpr(map) = crate::extraction::ungroup(mapped.clone())? else {
+        return None;
+    };
+    if map.name_ref()?.text() != "map"
+        || !matches!(
+            one(&map)?,
+            ast::Expr::PathExpr(_) | ast::Expr::ClosureExpr(_)
+        )
+    {
+        return None;
+    }
+    let ast::Expr::CallExpr(constructor) = crate::extraction::ungroup(variant.clone())? else {
+        return None;
+    };
+    let ast::Expr::Literal(literal) = one(&constructor)? else {
+        return None;
+    };
+    if !matches!(literal.kind(), ast::LiteralKind::Bool(_)) {
+        return None;
+    }
+    Some((map, crate::option_transform::path(constructor.expr()?)?))
+}
+
+fn compare_inner(node: &ra_ap_syntax::SyntaxNode) -> Option<[Site; 2]> {
+    use whippy_evidence::StandardItem;
+
+    let comparison = ast::BinExpr::cast(node.clone())?;
+    let ast::BinaryOp::CmpOp(ast::CmpOp::Eq { negated }) = comparison.op_kind()? else {
+        return None;
+    };
+    let left = comparison.lhs()?;
+    let right = comparison.rhs()?;
+    let (map, variant) =
+        comparison_order(&left, &right).or_else(|| comparison_order(&right, &left))?;
+    let receiver = map.receiver()?;
+    if matches!(
+        crate::extraction::ungroup(receiver.clone())?,
+        ast::Expr::MacroExpr(_)
+    ) {
+        return None;
+    }
+    let site = |container, constructor, message, minimum| {
+        Site::new(
+            node,
+            &LINT,
+            message,
+            [
+                Proof::unadjusted(&receiver, container),
+                Proof::named_method(&map, container, "map"),
+                Proof::item(&variant, constructor),
+            ],
+        )
+        .with_minimum(node, (1, minimum))
+    };
+    let (option_message, result_message, option_minimum) = if negated {
+        ("called `.map() != Some()`", "called `.map() != Ok()`", 82)
+    } else {
+        ("called `.map() == Some()`", "called `.map() == Ok()`", 70)
+    };
+    Some([
+        site(
+            Container::Option,
+            StandardItem::OptionSome,
+            option_message,
+            option_minimum,
+        )?,
+        site(
+            Container::Result,
+            StandardItem::ResultOk,
+            result_message,
+            70,
+        )?,
+    ])
+}

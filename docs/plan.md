@@ -33,7 +33,9 @@ a token, query or configuration to a single group.
 - [x] Recover 24 mismatched bit-width diagnostics involving standard `NonZero` integers and verify the Rust 1.97 threshold in Qew `0473zuo6c`.
 - [x] Recover all 16 counter-free indexed-copy and clone diagnostics in Qew `047417y8s`.
 - [x] Recover 11 indexed copy loops with trailing unit-step counters in Qew `04741r2df`.
-- [ ] Recover eight Boolean map and default extraction diagnostics in [issue #567](https://github.com/foundlings/whippy/issues/567) and Qew `04742a99b`.
+- [x] Recover eight Boolean map and default extraction diagnostics in [issue #567](https://github.com/foundlings/whippy/issues/567) and Qew `04742a99b`.
+- [ ] Recover 22 Boolean map comparisons to Some or Ok in Qew `04742j7fe`.
+- [ ] Recover six written Boolean predicate chains in Qew `04742xx0m`.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.
