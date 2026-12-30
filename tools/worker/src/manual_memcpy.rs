@@ -3,14 +3,15 @@ use crate::{
     answer::node,
     extraction::{self, Sema},
 };
+use std::collections::HashSet;
 use ra_ap_hir::{Local, ModuleDef, PathResolution};
 use ra_ap_syntax::{
-    SourceFile, ast,
+    AstNode, SourceFile, ast,
     ast::{HasArgList, HasLoopBody},
 };
 use whippy_evidence::{Answer, Reason, Span};
 
-fn offset(sema: &Sema<'_>, expr: ast::Expr, binding: Local<'_>) -> Option<bool> {
+fn offset(sema: &Sema<'_>, expr: ast::Expr, moving: &HashSet<Local<'_>>) -> Option<bool> {
     let expr = extraction::ungroup(expr)?;
     if let ast::Expr::Literal(literal) = expr {
         return Some(matches!(literal.kind(), ast::LiteralKind::IntNumber(_)));
@@ -19,44 +20,53 @@ fn offset(sema: &Sema<'_>, expr: ast::Expr, binding: Local<'_>) -> Option<bool> 
         return Some(false);
     };
     match sema.resolve_path(&path.path()?)? {
-        PathResolution::Local(local) => Some(local != binding),
+        PathResolution::Local(local) => Some(!moving.contains(&local)),
         PathResolution::Def(ModuleDef::Const(_)) => Some(true),
         _ => Some(false),
     }
 }
 
-fn advances(sema: &Sema<'_>, expr: ast::Expr, binding: Local<'_>) -> Option<bool> {
+fn index_binding<'db>(
+    sema: &Sema<'db>,
+    expr: ast::Expr,
+    moving: &HashSet<Local<'db>>,
+) -> Option<Local<'db>> {
     let expr = extraction::ungroup(expr)?;
     let ast::Expr::BinExpr(binary) = expr else {
-        return Some(extraction::local(sema, expr) == Some(binding));
+        return extraction::local(sema, expr).filter(|local| moving.contains(local));
     };
     let lhs = binary.lhs()?;
     let rhs = binary.rhs()?;
-    let left_binding = extraction::local(sema, lhs.clone()) == Some(binding);
-    let right_binding = extraction::local(sema, rhs.clone()) == Some(binding);
-    match binary.op_kind()? {
-        ast::BinaryOp::ArithOp(ast::ArithOp::Add | ast::ArithOp::Sub) if left_binding => {
-            offset(sema, rhs, binding)
-        },
-        ast::BinaryOp::ArithOp(ast::ArithOp::Add) if right_binding => offset(sema, lhs, binding),
-        _ => Some(false),
+    let operation = binary.op_kind()?;
+    let left = extraction::local(sema, lhs.clone()).filter(|local| moving.contains(local));
+    if matches!(
+        operation,
+        ast::BinaryOp::ArithOp(ast::ArithOp::Add | ast::ArithOp::Sub)
+    ) && let Some(left) = left
+    {
+        return offset(sema, rhs, moving)?.then_some(left);
     }
+    if operation != ast::BinaryOp::ArithOp(ast::ArithOp::Add) {
+        return None;
+    }
+    let right = extraction::local(sema, rhs).filter(|local| moving.contains(local))?;
+    offset(sema, lhs, moving)?.then_some(right)
 }
 
-fn stable_base(sema: &Sema<'_>, expr: ast::Expr, binding: Local<'_>) -> Option<bool> {
+fn stable_base(sema: &Sema<'_>, expr: ast::Expr, moving: &HashSet<Local<'_>>) -> Option<bool> {
     let expr = extraction::ungroup(expr)?;
     match expr {
         ast::Expr::PathExpr(path) => {
             let path = path.path()?;
             match sema.resolve_path(&path)? {
-                PathResolution::Local(local) => Some(local != binding),
+                PathResolution::Local(local) => Some(!moving.contains(&local)),
                 PathResolution::Def(ModuleDef::Const(_) | ModuleDef::Static(_)) => Some(true),
                 _ => Some(false),
             }
         },
-        ast::Expr::IndexExpr(index) => Some(
-            stable_base(sema, index.base()?, binding)? && offset(sema, index.index()?, binding)?,
-        ),
+        ast::Expr::IndexExpr(index) => {
+            Some(stable_base(sema, index.base()?, moving)? && offset(sema, index.index()?, moving)?)
+        },
         _ => Some(false),
     }
 }
@@ -94,56 +104,126 @@ fn indexed_value(sema: &Sema<'_>, expr: ast::Expr) -> Option<ast::IndexExpr> {
     }
 }
 
-fn copies(sema: &Sema<'_>, expr: ast::Expr, binding: Local<'_>) -> Option<bool> {
+fn copied_indexes<'db>(
+    sema: &Sema<'db>,
+    expr: ast::Expr,
+    moving: &HashSet<Local<'db>>,
+) -> Option<[Local<'db>; 2]> {
     let ast::Expr::BinExpr(assign) = extraction::ungroup(expr)? else {
-        return Some(false);
+        return None;
     };
     if assign.op_kind()? != (ast::BinaryOp::Assignment { op: None }) {
-        return Some(false);
+        return None;
     }
     let ast::Expr::IndexExpr(left) = extraction::ungroup(assign.lhs()?)? else {
-        return Some(false);
+        return None;
     };
-    let Some(right) = indexed_value(sema, assign.rhs()?) else {
-        return Some(false);
-    };
+    let right = indexed_value(sema, assign.rhs()?)?;
     let dst = left.base()?;
     let src = right.base()?;
     let distinct = extraction::local(sema, dst.clone()) != extraction::local(sema, src.clone());
+    if !distinct
+        || !is_slice_like(sema, &dst)?
+        || !is_slice_like(sema, &src)?
+        || !stable_base(sema, dst, moving)?
+        || !stable_base(sema, src, moving)?
+    {
+        return None;
+    }
+    Some([
+        index_binding(sema, left.index()?, moving)?,
+        index_binding(sema, right.index()?, moving)?,
+    ])
+}
+
+fn incremented_local<'db>(sema: &Sema<'db>, expr: ast::Expr) -> Option<Local<'db>> {
+    let ast::Expr::BinExpr(assign) = extraction::ungroup(expr)? else {
+        return None;
+    };
+    if assign.op_kind()?
+        != (ast::BinaryOp::Assignment {
+            op: Some(ast::ArithOp::Add),
+        })
+    {
+        return None;
+    }
+    let ast::Expr::Literal(increment) = extraction::ungroup(assign.rhs()?)? else {
+        return None;
+    };
+    let ast::LiteralKind::IntNumber(value) = increment.kind() else {
+        return None;
+    };
+    if !value.value().is_ok_and(|increment| increment == 1) {
+        return None;
+    }
+    let local = extraction::local(sema, assign.lhs()?)?;
+    local.ty(sema.db).is_int_or_uint().then_some(local)
+}
+
+fn initialized_before(sema: &Sema<'_>, loop_: &ast::ForExpr, counter: Local<'_>) -> Option<bool> {
+    let source = counter.primary_source(sema.db);
+    let binding = source.as_ident_pat()?;
+    let declaration = binding.syntax().parent().and_then(ast::LetStmt::cast)?;
+    declaration.initializer()?;
+    let owner = loop_.syntax().ancestors().find_map(ast::StmtList::cast)?;
+    if declaration.syntax().parent().as_ref() != Some(owner.syntax()) {
+        return Some(false);
+    }
+    let start = declaration.syntax().text_range().end();
+    let stop = loop_.syntax().text_range().start();
     Some(
-        distinct
-            && is_slice_like(sema, &dst)?
-            && is_slice_like(sema, &src)?
-            && stable_base(sema, dst, binding)?
-            && stable_base(sema, src, binding)?
-            && advances(sema, left.index()?, binding)?
-            && advances(sema, right.index()?, binding)?,
+        start <= stop
+            && !owner
+                .statements()
+                .filter(|statement| {
+                    let range = statement.syntax().text_range();
+                    start <= range.start() && range.end() <= stop
+                })
+                .flat_map(|statement| statement.syntax().descendants())
+                .filter_map(ast::PathExpr::cast)
+                .any(|path| extraction::local(sema, path.into()) == Some(counter)),
     )
+}
+
+fn copies_contiguously(sema: &Sema<'_>, loop_: &ast::ForExpr) -> Option<bool> {
+    let ast::Pat::IdentPat(pat) = loop_.pat()? else {
+        return Some(false);
+    };
+    let binding = sema.to_def(&pat)?;
+    let statements = loop_.loop_body()?.stmt_list()?;
+    let mut expressions: Vec<_> = statements
+        .statements()
+        .map(|stmt| {
+            let ast::Stmt::ExprStmt(stmt) = stmt else {
+                return None;
+            };
+            stmt.expr()
+        })
+        .collect::<Option<_>>()?;
+    expressions.extend(statements.tail_expr());
+    let mut moving = HashSet::from([binding]);
+    while let Some(counter) = expressions
+        .last()
+        .and_then(|expr| incremented_local(sema, expr.clone()))
+    {
+        if !moving.insert(counter) || !initialized_before(sema, loop_, counter)? {
+            return Some(false);
+        }
+        expressions.pop();
+    }
+    if expressions.is_empty() {
+        return Some(false);
+    }
+    let mut used = HashSet::from([binding]);
+    for expr in expressions {
+        used.extend(copied_indexes(sema, expr, &moving)?);
+    }
+    Some(used == moving)
 }
 
 pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let loop_ = node::<ast::ForExpr>(source, span).ok_or(Reason::NoNode)?;
-    let ast::Pat::IdentPat(pat) = loop_.pat().ok_or(Reason::NoNode)? else {
-        return Ok(Answer::Holds(false));
-    };
-    let binding = sema.to_def(&pat).ok_or(Reason::Unresolved)?;
-    let statement_list = loop_
-        .loop_body()
-        .and_then(|body| body.stmt_list())
-        .ok_or(Reason::NoNode)?;
-    let mut found = false;
-    for statement in statement_list.statements() {
-        let ast::Stmt::ExprStmt(statement) = statement else {
-            return Ok(Answer::Holds(false));
-        };
-        let expr = statement.expr().ok_or(Reason::NoNode)?;
-        if copies(sema, expr, binding) != Some(true) {
-            return Ok(Answer::Holds(false));
-        }
-        found = true;
-    }
-    if let Some(tail) = statement_list.tail_expr() {
-        return Ok(Answer::Holds(copies(sema, tail, binding) == Some(true)));
-    }
-    Ok(Answer::Holds(found))
+    Ok(Answer::Holds(
+        copies_contiguously(sema, &loop_) == Some(true),
+    ))
 }
