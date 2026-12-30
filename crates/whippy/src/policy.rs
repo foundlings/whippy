@@ -22,6 +22,11 @@ pub enum Gap {
         package: String,
     },
     TraversalOnly,
+    NagzBaseWrittenOutput,
+    NagzBaseUnsupported,
+    NagzBaseSource {
+        path: PathBuf,
+    },
     WorkerMissing,
     /// The dependency graph could not be kept for the next run.
     GraphNotStored {

@@ -8,6 +8,7 @@ fn scan() -> Scan {
         traversal: None,
         evidence: None,
         expansion: None,
+        diagnostic_counts: None,
         comparison: None,
         scope: Scope {
             members: 1,

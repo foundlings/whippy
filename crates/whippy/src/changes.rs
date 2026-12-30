@@ -28,6 +28,7 @@ fn git(root: &Path, action: &'static str, args: &[&str]) -> Result<String, Error
     let output = Command::new("git")
         .current_dir(root)
         .arg("--no-optional-locks")
+        .arg("--literal-pathspecs")
         .arg(action)
         .args(args)
         .output()?;
@@ -80,6 +81,53 @@ impl Changes {
         )?
         .trim()
         .to_owned();
+        Self::read_commit(root, commit)
+    }
+
+    pub(crate) fn merge_base(root: &Path, reference: &str) -> Result<Self, Error> {
+        let revision = git(
+            root,
+            "rev-parse",
+            &[
+                "--verify",
+                "--quiet",
+                "--end-of-options",
+                &format!("{reference}^{{commit}}"),
+            ],
+        )
+        .map_err(|error| error.naming(reference))?;
+        let commit = git(root, "merge-base", &[revision.trim(), "HEAD"])?
+            .trim()
+            .to_owned();
+        Self::read_commit(root, commit)
+    }
+
+    pub(crate) fn paths(&self) -> impl Iterator<Item = &Path> {
+        self.paths.iter().map(PathBuf::as_path)
+    }
+
+    pub(crate) fn commit(&self) -> &str {
+        &self.commit
+    }
+
+    pub(crate) fn old_file(&self, root: &Path, path: &str) -> Result<OldFile, Error> {
+        let entry = git(root, "ls-tree", &["-z", &self.commit, "--", path])?;
+        if entry.is_empty() {
+            return Ok(OldFile::Absent);
+        }
+        let Some((fields, _name)) = entry.split_once('\t') else {
+            return Ok(OldFile::Unsupported);
+        };
+        let mut fields = fields.split_whitespace();
+        let (Some("100644" | "100755"), Some("blob"), Some(oid), None) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
+        else {
+            return Ok(OldFile::Unsupported);
+        };
+        git(root, "cat-file", &["blob", oid]).map(OldFile::Text)
+    }
+
+    fn read_commit(root: &Path, commit: String) -> Result<Self, Error> {
         let tracked = git(
             root,
             "diff",
@@ -109,6 +157,12 @@ impl Changes {
     }
 }
 
+pub(crate) enum OldFile {
+    Absent,
+    Unsupported,
+    Text(String),
+}
+
 #[derive(Serialize)]
 pub struct Comparison {
     pub commit: String,
@@ -122,6 +176,7 @@ pub enum Strategy {
     Full,
     Local,
     Changed,
+    DiagnosticCounts,
 }
 
 pub enum Selection<'a> {

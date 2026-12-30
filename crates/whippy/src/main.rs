@@ -11,6 +11,8 @@ mod record;
 mod changes;
 mod future_calls;
 mod methods;
+mod nagz_base;
+mod nagz_print;
 mod memory;
 mod iterator_steps;
 mod collection_checks;
@@ -105,6 +107,19 @@ fn scan(
         Some(cache) => cache.syntax(directory)?,
         None => std::rc::Rc::new(Resolution::syntax(directory)?),
     };
+    let mut gaps = std::collections::BTreeSet::new();
+    if let (Against::Units(reference), Action::Check(check, commands)) = (against, action)
+        && check.profile == Profile::Nagz
+    {
+        if matches!(check.mode, methods::Mode::Automatic)
+            && check.occurrences == source_emission::Occurrences::Compact
+            && let nagz_base::ComparisonOutcome::Counts(scan) =
+                nagz_base::compare(&workspace, reference, commands)?
+        {
+            return Ok(*scan);
+        }
+        gaps.insert(policy::Gap::NagzBaseUnsupported);
+    }
     let changes = match against {
         Against::Nothing => None,
         Against::Units(base) => Some(changes::Changes::read(&workspace.root, base)?),
@@ -112,7 +127,6 @@ fn scan(
             changes::Changes::read(&workspace.root, base).map_err(|error| error.naming(base))?,
         ),
     };
-    let mut gaps = std::collections::BTreeSet::new();
     if matches!(
         workspace.source,
         whippy_discovery::resolution::Features::Declared
@@ -225,6 +239,7 @@ fn scan(
             }),
             evidence: None,
             expansion: None,
+            diagnostic_counts: None,
             comparison,
             scope,
             diagnostics,
@@ -256,6 +271,7 @@ fn scan(
         traversal: None,
         evidence,
         expansion: Some(expansions),
+        diagnostic_counts: None,
         comparison,
         scope,
         diagnostics,

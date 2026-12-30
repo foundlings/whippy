@@ -428,3 +428,11 @@ comparison and served reversal pass. Both selected reports are unchanged.
 The ordinary replay reaches 7,169 matches, with zero extras, severity
 mismatches or failed inputs. A previously unchecked `eq_op` expectation
 in the suspicious-operation batch is now satisfied.
+
+Qew `04747g7do` applies the count comparison in `--compat=nagz --base`
+for written standard output macros in supported locked packages. The
+pinned comparisons match increased groups, shifted locations, detached
+and renamed files, inline module and impl owners, lint levels and a
+divergent base. The served edit and reversal match clean reports.
+Native and Clippy selection remain distinct. Unsupported package and
+source contexts are reported as coverage gaps.

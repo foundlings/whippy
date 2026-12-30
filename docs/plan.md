@@ -5,6 +5,10 @@
 - [x] Compare Git base behavior with the pinned release on an original
   locked package. Record count growth, changed owners and added files.
   [Qew 047470u43](nagz-base.md).
+- [x] Compare counts for written standard output macros on changed sources.
+  Verify owner keys, exact emitted diagnostics, detached paths, and the
+  served edit and reversal. [Qew 04747g7do](nagz-base.md).
+
 
 ## Breadth for large Rust projects
 
