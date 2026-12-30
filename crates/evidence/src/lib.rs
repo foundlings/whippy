@@ -343,6 +343,7 @@ pub enum Want {
     SameArms,
     /// Whether written match tails share bindings and have no ordered arm-local drop.
     SharedMatchTail,
+    SharedIfBranches,
     Wildcard,
     MissingFields,
     LifetimeFreeTrait,
@@ -733,6 +734,7 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    SharedIf(SharedIf),
     /// Which wildcard rule applies at the final arm, if any.
     Wildcard(Wildcard),
     CloneEffect(CloneEffect),
@@ -747,6 +749,15 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SharedIf {
+    None,
+    Prefix,
+    Suffix(Span),
+    Both,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -1014,6 +1025,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1039,6 +1051,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1064,6 +1077,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1094,6 +1108,7 @@ impl Facts {
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
                 | Answer::Listed(_)
+                | Answer::SharedIf(_)
                 | Answer::Holds(_)
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
@@ -1122,6 +1137,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1156,6 +1172,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1181,6 +1198,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)

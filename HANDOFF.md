@@ -542,3 +542,16 @@ is `wlsmyuun`. The Nagz profile uses that inventory for restriction
 membership. The new control checks warn, deny and forbid against the
 pinned executable and independently checks explicit overrides and
 the native and Clippy profiles.
+[PR #623](https://github.com/foundlings/whippy/pull/623) merged as
+`66227fddbca0` and Qew `0474df3es` is complete. Each configured
+restriction level matches all 39 pinned diagnostic sites, with explicit
+overrides and other profiles preserved. The ordinary and selected
+replays preserved their prior evidence and the fresh public gate passed.
+
+Qew `0474fewa5` adds shared start and end checks for written if chains.
+The five pinned fixture files match all 39 target and precedence
+diagnostics including messages. The original controls and served
+reversal passed. The full ordinary replay adds exactly 29 diagnostics, for
+7,230 exact matches, 3,208 misses, and zero extras or severity mismatches.
+Both selected profiles preserve all prior diagnostics and each add seven.
+Publication is pending.

@@ -397,7 +397,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::branches_sharing_code",
         status: Status::Partial {
-            gap: "Written tail-position matches with equal block tails, shared bindings and verified arm-local drop order. Shared if branches, expanded code and multipart suggestions are unchecked",
+            gap: "Written if chains with shared starts or ends and tail-position matches with equal block tails. Checks selected bindings, types and ordered drop. General expansions, some equivalent forms and multipart suggestions remain unchecked",
         },
     },
     Lint {

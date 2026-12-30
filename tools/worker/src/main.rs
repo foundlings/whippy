@@ -113,6 +113,7 @@ mod owned_comparison;
 mod expression_relation;
 mod useless_asref;
 mod needs_drop;
+mod shared_if_branches;
 mod shared_match_tail;
 mod extraction;
 mod future_check;

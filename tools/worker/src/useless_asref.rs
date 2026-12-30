@@ -143,6 +143,7 @@ pub fn option_as_ref_clone(
         | Answer::FloatPower(_)
         | Answer::DisplayReceiver(_)
         | Answer::IteratorArgument
+        | Answer::SharedIf(_)
         | Answer::Unavailable(_) => false,
     };
     Ok(Answer::Holds(holds))
