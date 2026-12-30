@@ -151,7 +151,7 @@ fn selected(call: &ast::MethodCallExpr) -> Option<Side> {
     }
 }
 
-fn directly_checked(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
+pub(crate) fn directly_checked(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
     let selected = selected(call)?;
     let owner = extraction::container(sema, call)?;
     let local = extraction::local(sema, call.receiver()?)?;
@@ -233,7 +233,10 @@ fn borrowed_succeeds(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool
 
 pub fn borrowed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = extraction::call(source, span)?;
-    Ok(Answer::Holds(borrowed_succeeds(sema, &call) == Some(true)))
+    Ok(Answer::Holds(
+        borrowed_succeeds(sema, &call) == Some(true)
+            || crate::checked_unwrap::projected(sema, &call) == Some(true),
+    ))
 }
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {

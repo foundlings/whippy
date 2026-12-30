@@ -1,9 +1,17 @@
 """Compare projected, formatted and template unwraps against the pinned driver."""
 from collections import Counter
+import json
+import os
 from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
 from tempfile import TemporaryDirectory
 
+from clippy_tree import CACHE
 from edit_observations import compare_served
+from nagz_differential import parse_whippy
 from rule_controls import BINARY, check, driver, locations, package, require
 
 LINT = "clippy::unnecessary_unwrap"
@@ -84,5 +92,50 @@ def main():
                            [(SOURCE, first), (EDITED, second), (SOURCE, first)], clippy=clippy)
 
 
+PATHS = tuple(f"ui/checked_unwrap/{name}.rs" for name in (
+    "simple_conditionals", "complex_conditionals", "complex_conditionals_nested", "if_let_chains"))
+CHANGES = {PATHS[0]: {13, 234, 259, 269, 305, 330, 367, 415, 425, 465, 471}, PATHS[3]: {9, 20}}
+
+
+def pinned(report, level):
+    for path, count in zip(PATHS, (31, 10, 1, 2), strict=True):
+        fixture = CACHE / path
+        source = fixture.read_text().splitlines()
+        references = {}
+        for message, line, col in re.findall(
+                r"^error: (called .*?)\n +--> tests/ui/[^:]+:(\d+):(\d+)",
+                fixture.with_suffix(".stderr").read_text(), re.M):
+            if "unnecessary_unwrap" in source[int(line)]:
+                references[int(line), int(col), level] = message
+        require(path + " reference sites", count, len(references))
+        rows = [d for d in report["diagnostics"] if d["code"] == LINT and d["path"] == path]
+        key = lambda d: (d["line"], d["column"], d["severity"])
+        require(path, Counter(references.keys()), Counter(map(key, rows)))
+        for row in rows:
+            if row["line"] in CHANGES.get(path, set()):
+                require("checked message", references[key(row)], row["message"])
+                if row.get("suggestions"):
+                    raise ValueError(row)
+
+
+def profiles():
+    from replay_binaries import require_worker
+    from ui_scan import prepare
+    with tempfile.TemporaryDirectory(dir="scratch") as temp:
+        root = Path(temp).resolve()
+        prepare(CACHE, root, list(PATHS))
+        for flags in ([], ["--compat=clippy"], ["--compat=clippy", "-Dwarnings"]):
+            process = subprocess.run([BINARY, root, *flags, "--message-format=json"],
+                capture_output=True, timeout=180, env=dict(os.environ, WHIPPY_CACHE_DIR="",
+                CARGO_NET_OFFLINE="true", CARGO_TARGET_DIR=str(root / "metadata")))
+            report = json.loads(process.stdout)
+            require_worker(report)
+            parse_whippy(process.returncode, process.stdout, profile="--compat=clippy" in flags)
+            pinned(report, "error" if "-Dwarnings" in flags else "warning")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--pinned"]:
+        profiles()
+    else:
+        main()

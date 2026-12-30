@@ -106,6 +106,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MapFunctionItem
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
+                | Want::GuardedMacroUnwrap(_)
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth

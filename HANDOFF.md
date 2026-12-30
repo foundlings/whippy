@@ -1348,3 +1348,19 @@ passed 385 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,873 sites
 with 2,565 misses and zero extras. All 9,090 unrelated rows were unchanged.
 Next is #746 for checked unwraps, Qew 0475ivqcx.
+
+## Checked unwraps (#746)
+
+`python3 scripts/check-checked-unwrap.py` matched seven driver warnings
+and six after changing a sibling assignment to a write to the guarded
+field. Both served profiles matched their clean reports through reversal.
+With `--pinned`, all 44 sites across four inputs matched by start, level
+and multiplicity. The 13 new messages matched pinned stderr. General
+macro expansion, complex mutations and automatic edits remain partial.
+`cargo test --locked -p whippy-syntax-rules -p whippy-resolved-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 703 tests. `python3 scripts/check-worker-session.py` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,564 sites and
+6,573 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,886 sites,
+with 2,552 misses and zero extras. All 9,133 unrelated rows were unchanged.
+Next is #748 for needless_borrow, Qew 0475jkudp.

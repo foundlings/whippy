@@ -103,6 +103,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::MacroMapFallback(_)
                         | Want::LiteralExtraction
                         | Want::PanickingExtraction
+                        | Want::GuardedMacroUnwrap(_)
                         | Want::BorrowedUnwrap
                         | Want::DirectGuardedExtraction
                         | Want::MismatchedBitWidth

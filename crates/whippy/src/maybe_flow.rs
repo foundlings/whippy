@@ -11,6 +11,8 @@ use whippy_syntax_rules::{
 pub(crate) struct Sites {
     question_marks: Vec<question_mark::Site>,
     unwraps: Vec<unnecessary_unwrap::Site>,
+    pub(crate) checked: Vec<unnecessary_unwrap::checked::Checked>,
+    templates: Vec<unnecessary_unwrap::checked::Template>,
     borrowed_unwraps: Vec<unnecessary_unwrap::BorrowedSite>,
     direct_unwraps: Vec<unnecessary_unwrap::DirectSite>,
     compound_unwraps: Vec<unnecessary_unwrap::CompoundSite>,
@@ -25,7 +27,18 @@ pub(crate) struct Sites {
 
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode) {
+        if ast::MacroRules::can_cast(node.kind()) {
+            self.templates
+                .extend(unnecessary_unwrap::checked::Template::lower(node));
+        } else if !self.templates.is_empty()
+            && let Some(call) = ast::MacroCall::cast(node.clone())
+        {
+            self.checked
+                .extend(self.templates.iter().filter_map(|t| t.invocation(&call)));
+        }
         if ast::IfExpr::can_cast(node.kind()) {
+            self.checked
+                .extend(unnecessary_unwrap::checked::Checked::branch(node));
             self.unwrap_or.extend(manual_unwrap_or::Site::lower(node));
             self.filters.extend(manual_filter::Site::lower(node));
             self.maps.extend(manual_map::Site::lower(node));
@@ -125,6 +138,11 @@ impl Sites {
         enabled: impl Fn(ra_ap_syntax::TextRange, &'static whippy_levels::Lint<'static>) -> bool,
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
+        for site in &self.checked {
+            if enabled(site.range, &unnecessary_unwrap::LINT) {
+                asks.push(site.question);
+            }
+        }
         for site in &self.question_marks {
             if enabled(site.range, &question_mark::LINT)
                 && !enabled(site.range, &question_mark::QUESTION_MARK_USED)
