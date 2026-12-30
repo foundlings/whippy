@@ -600,3 +600,13 @@ The full ordinary replay adds only those four sites, reaching 7,256
 exact matches and 3,182 misses with no extras, wrong levels or failed
 inputs. Both selected profiles add the same four and preserve every
 prior finding. The ordinary explicit_auto_deref fixture has no misses.
+
+[PR #634](https://github.com/foundlings/whippy/pull/634) merged as
+`8ec8fdfce2dd` and passed the fresh public gate. Qew `0474h3x64`
+is complete. Qew `0474hg5fg` targets ten casts of inference-stable
+trait results. The pinned fixture matches all ten sites without
+extras or lost matches. Original controls verify generic placeholders,
+forwarded locals, and clean versus served reversal.
+The ordinary replay adds only those ten sites, reaching 7,266 exact
+matches and 3,172 misses with zero extras, wrong levels or failed cases.
+Both selected profiles also add only the ten confirmed diagnostics.
