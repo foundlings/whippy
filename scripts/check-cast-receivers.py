@@ -94,12 +94,12 @@ CHANGES = {60, 227, 234, 237, 269, 277, 637, 662, 664, 667, 669, 672, 675, 677}
 def pinned(report, level):
     for path, count in zip(PATHS, (72, 2), strict=True):
         fixture = CACHE / path
-        expected = Counter((int(line), int(col), level) for line, col in re.findall(
-            r"^error: casting .*\n +--> tests/ui/[^:]+:(\d+):(\d+)",
+        expected = Counter((int(line), int(col), level, message) for message, line, col in re.findall(
+            r"^error: (casting .*)\n +--> tests/ui/[^:]+:(\d+):(\d+)",
             fixture.with_suffix(".stderr").read_text(), re.M))
         rows = [d for d in report["diagnostics"] if d["code"] == LINT and d["path"] == path]
         require("reference count", count, expected.total())
-        require(path, expected, Counter((d["line"], d["column"], d["severity"]) for d in rows))
+        require(path, expected, Counter((d["line"], d["column"], d["severity"], d["message"]) for d in rows))
         if path != PATH:
             continue
         original = fixture.read_text().splitlines()
