@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 559 names are registered in this build
-and 190 are untracked. Untracked names account for 2,228
+749 distinct Clippy names. 560 names are registered in this build
+and 189 are untracked. Untracked names account for 2,200
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,677 | 0 | 3,761 | 0 | 0 |
+| 6,704 | 0 | 3,734 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 262 |
+| `untracked` | 261 |
 | `unchecked_expectation` | 209 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
@@ -311,7 +311,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::integer_division_remainder_used` | no | 0 | 0 | 12 | 0 | 0 |
 | `clippy::into_iter_on_ref` | yes | 22 | 0 | 4 | 0 | 0 |
 | `clippy::into_iter_without_iter` | no | 0 | 0 | 6 | 0 | 0 |
-| `clippy::invalid_upcast_comparisons` | no | 0 | 0 | 28 | 0 | 0 |
+| `clippy::invalid_upcast_comparisons` | yes | 27 | 0 | 1 | 0 | 0 |
 | `clippy::inverted_saturating_sub` | yes | 6 | 0 | 3 | 0 | 0 |
 | `clippy::invisible_characters` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::ip_constant` | no | 0 | 0 | 21 | 0 | 0 |
