@@ -2,6 +2,14 @@
 
 ## Current checkpoint
 
+- [Floating-point accuracy](https://github.com/foundlings/whippy/issues/537),
+  Qew `0473tpy4k`, matches the pinned exponential subtraction and logarithm
+  controls and served reversal. The targeted ordinary run matched all 25
+  scoped locations with zero extras. Both written and cfg-gated `no_std`
+  negatives passed. The integration replay reaches 6,831 ordinary matches
+  with only the expected 25 additions. Both selected reports are unchanged.
+  Public fresh-clone verification is pending.
+
 - [Written identifier length](https://github.com/foundlings/whippy/issues/532),
   Qew `0473rgt1g`, matches the pinned driver on threshold, allowlist, nested
   bindings and irrefutable unit-struct patterns. The served edit and reversal
@@ -16,8 +24,13 @@
   at 137:19 and exposes one unresolved declaration in the same fixture.
   Main integration matches 6,806 ordinary sites with zero extras, wrong
   levels or failed inputs. Both selected profiles retain every diagnostic.
-  The public fresh-clone gate is pending. Configured diagnostic wording
-  is tracked separately in Qew `0473ss5ez`.
+  [PR #536](https://github.com/foundlings/whippy/pull/536) merged as
+  `40431524e66b`, and the same-tree public fresh-clone gate passed.
+  Configured diagnostic wording matches at thresholds 1, 2 and 4 on
+  the integration head. The full ordinary replay and both selected
+  diagnostic reports are unchanged. [PR #538](https://github.com/foundlings/whippy/pull/538)
+  merged as `9cdd5bfa80ca`. The same-tree fresh-clone gate passed and
+  Qew `0473ss5ez` is complete.
 
 - [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
   `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone
