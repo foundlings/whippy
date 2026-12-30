@@ -1,7 +1,7 @@
 //! Prove a borrowing operation takes a subobject of a const temporary.
 use ra_ap_hir::{
-    Adt, Adjust, AsAssocItem, AssocItemContainer, AutoBorrow, Const, ModuleDef, PathResolution,
-    Type,
+    Adt, Adjust, AsAssocItem, AssocItem, AssocItemContainer, AutoBorrow, Const,
+    GenericSubstitution, Impl, ModuleDef, PathResolution, Trait, Type,
 };
 use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Constant, Reason, Span};
@@ -57,6 +57,7 @@ fn reference_context(expression: &ast::Expr) -> bool {
 
 enum Place {
     Constant(Const),
+    TraitConstant(Const),
     Projected,
 }
 
@@ -65,19 +66,14 @@ fn constant_place(sema: &Sema<'_>, mut place: ast::Expr) -> Result<Option<Place>
     loop {
         place = match place {
             ast::Expr::PathExpr(path) => {
-                let Some(PathResolution::Def(ModuleDef::Const(item))) =
-                    sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+                let path = path.path().ok_or(Reason::NoNode)?;
+                let Some((PathResolution::Def(ModuleDef::Const(item)), substitution)) =
+                    sema.resolve_path_with_subst(&path)
                 else {
                     return Ok(None);
                 };
-                if trait_constant(sema, item) {
-                    return Err(Reason::UnknownConstValue);
-                }
-                return Ok(Some(if direct {
-                    Place::Constant(item)
-                } else {
-                    Place::Projected
-                }));
+                let origin = resolve_const(sema, item, substitution.as_ref(), direct)?;
+                return Ok(Some(origin));
             },
             ast::Expr::ParenExpr(paren) => paren.expr().ok_or(Reason::NoNode)?,
             ast::Expr::FieldExpr(field) => {
@@ -119,20 +115,95 @@ fn constant_place(sema: &Sema<'_>, mut place: ast::Expr) -> Result<Option<Place>
     }
 }
 
-fn trait_constant(sema: &Sema<'_>, item: Const) -> bool {
+fn resolve_const(
+    sema: &Sema<'_>,
+    item: Const,
+    substitution: Option<&GenericSubstitution<'_>>,
+    direct: bool,
+) -> Result<Place, Reason> {
     if let Some(association) = item.as_assoc_item(sema.db) {
         match association.container(sema.db) {
-            AssocItemContainer::Trait(_) => return true,
-            AssocItemContainer::Impl(owner) if owner.trait_(sema.db).is_some() => return true,
+            AssocItemContainer::Trait(trait_) => {
+                let name = item.name(sema.db).ok_or(Reason::UnknownConstValue)?;
+                let substitution = substitution.ok_or(Reason::UnknownConstValue)?;
+                if direct && default_selected(sema, trait_, &name, substitution) {
+                    return Ok(Place::TraitConstant(item));
+                }
+                return Err(Reason::UnknownConstValue);
+            },
+            AssocItemContainer::Impl(owner) if owner.trait_(sema.db).is_some() => {
+                return if direct {
+                    Ok(Place::TraitConstant(item))
+                } else {
+                    Err(Reason::UnknownConstValue)
+                };
+            },
             AssocItemContainer::Impl(_) => {},
         }
     }
-    sema.source(item).is_some_and(|source| {
-        source.value.syntax().ancestors().skip(1).any(|ancestor| {
-            ast::Trait::can_cast(ancestor.kind())
-                || ast::Impl::cast(ancestor).is_some_and(|owner| owner.trait_().is_some())
-        })
+    Ok(if direct {
+        Place::Constant(item)
+    } else {
+        Place::Projected
     })
+}
+
+/// An unresolved override can leave the declaration as the navigation target.
+/// Require proof of a matching implementation before using a trait default.
+fn default_selected(
+    sema: &Sema<'_>,
+    trait_: Trait,
+    name: &ra_ap_hir::Name,
+    substitution: &GenericSubstitution<'_>,
+) -> bool {
+    let types = substitution.all_types(sema.db);
+    let Some((receiver, arguments)) = types.split_first() else {
+        return false;
+    };
+    if receiver.contains_unknown()
+        || receiver.as_builtin().is_none() && receiver.as_adt().is_none()
+        || !receiver.impls_trait(sema.db, trait_, arguments)
+    {
+        return false;
+    }
+    let mut matching = Impl::all_for_trait(sema.db, trait_)
+        .into_iter()
+        .filter(|implementation| implementation.self_ty(sema.db) == *receiver);
+    let Some(implementation) = matching.next() else {
+        return false;
+    };
+    matching.next().is_none()
+        && !implementation.items(sema.db).into_iter().any(|member| {
+            matches!(member, AssocItem::Const(value) if value.name(sema.db).as_ref() == Some(name))
+        })
+}
+
+/// Read only the active standard Option constructor and the instantiated payload type.
+fn mutable_optional_payload(sema: &Sema<'_>, item: Const, ty: &Type<'_>) -> bool {
+    let Some(adt @ Adt::Enum(_)) = ty.as_adt() else {
+        return false;
+    };
+    if builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref() != Some("option::Option") {
+        return false;
+    }
+    let Some(payload) = ty.type_arguments().next() else {
+        return false;
+    };
+    let Some(ast::Expr::CallExpr(call)) = item.value(sema.db) else {
+        return false;
+    };
+    let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
+        return false;
+    };
+    let Some(path) = callee.path() else {
+        return false;
+    };
+    matches!(
+        sema.resolve_path(&path),
+        Some(PathResolution::Def(ModuleDef::EnumVariant(variant)))
+            if variant.name(sema.db).as_str() == "Some"
+                && Adt::Enum(variant.parent_enum(sema.db)) == adt
+    ) && definitely_mutable(sema, &payload, &mut 64)
 }
 
 /// Preserve the known active variant when a direct enum constructor supplies the value.
@@ -211,8 +282,13 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, asked: Span) -> Result<An
         return Ok(none());
     };
     let borrowed = ty(sema, &place)?;
-    let mutable = definitely_mutable(sema, &borrowed, &mut 64)
-        || matches!(origin, Place::Constant(item) if mutable_variant(sema, item, &borrowed));
+    let mutable = match origin {
+        Place::TraitConstant(item) => mutable_optional_payload(sema, item, &borrowed),
+        Place::Constant(item) => {
+            definitely_mutable(sema, &borrowed, &mut 64) || mutable_variant(sema, item, &borrowed)
+        },
+        Place::Projected => definitely_mutable(sema, &borrowed, &mut 64),
+    };
     Ok(Answer::Spans(
         mutable.then(|| span(range)).into_iter().collect(),
     ))
