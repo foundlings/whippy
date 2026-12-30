@@ -630,3 +630,18 @@ The fresh public gate passed for PR #638 and Qew `0474hx10b` is complete.
 The UTF-8 ordinary replay adds only three sites to reach 7,274 exact
 matches and 3,164 misses with zero extras, wrong levels or failed cases.
 Both selected profiles add the same three sites.
+
+[PR #640](https://github.com/foundlings/whippy/pull/640) merged as
+`1e8274213dea` and passed the fresh public gate. Qew `0474ik77v`
+detects needless owned HashSet keys. Five exact pinned locations,
+messages and levels matched, and served reversal agreed with clean
+scans on original controls.
+
+The live selected HashSet replays with `python3 scripts/compare-ui.py`
+and `python3 scripts/compare-ui.py --compat clippy` each add exactly the
+five expected diagnostics and preserve every previous diagnostic. The
+reported totals are 6,823 native and 6,832 Clippy-compatible diagnostics.
+
+The full HashSet ordinary replay with `python3 scripts/scan_ui.py --write`
+adds the same five sites for 7,279 exact matches and 3,159 misses. It
+preserves prior findings and has zero extras, wrong levels or failed cases.

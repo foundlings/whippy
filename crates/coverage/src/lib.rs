@@ -3601,7 +3601,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_to_owned",
         status: Status::Partial {
-            gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type, standard str or array copies directly before split, and supported copies passed to independent generic AsRef or Deref function arguments. Also checks direct iteration over standard copies of immutable slice bindings. Checks standard UTF-8 allocations immediately borrowed as str. Custom conversions, shared generic parameters, other method and iterator contexts and generated calls remain unchecked",
+            gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type, standard str or array copies directly before split, and supported copies passed to independent generic AsRef or Deref function arguments. Also checks direct iteration over standard copies of immutable slice bindings. Checks standard UTF-8 allocations immediately borrowed as str and borrowed String or Vec keys passed to HashSet removal. Custom conversions, shared generic parameters, other method and iterator contexts and generated calls remain unchecked",
         },
     },
     Lint {
