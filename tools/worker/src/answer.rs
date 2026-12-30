@@ -304,6 +304,7 @@ pub fn answer(
                 Ok(Answer::Holds(sema.resolve_prefix_expr(&unary).is_some()))
             }
         },
+        Want::BorrowInteriorMutableConst => crate::const_borrow::of(sema, source, ask.span),
         Want::EqualWrittenOperands => crate::equal_operands::of(sema, source, ask.span),
         Want::LifetimeFreeTrait => crate::resolved::lifetime_free_trait(sema, source, ask.span),
         Want::CompleteUpdate => crate::record_update::of(sema, source, ask.span),

@@ -1072,15 +1072,25 @@ impl<'a> Active<'a> {
                             declaration.range,
                             &whippy_resolved_rules::declare_interior_mutable_const::LINT,
                         )
-                        || file.interior_const_borrows.iter().any(|borrow| {
-                            borrow.names_constant(&declaration.name)
-                                && self.enabled(
-                                    borrow.range,
-                                    &whippy_resolved_rules::borrow_interior_mutable_const::LINT,
-                                )
-                        })
                 })
                 .flat_map(whippy_resolved_rules::declare_interior_mutable_const::Site::questions),
+        );
+        questions.extend(
+            file.interior_const_borrows
+                .iter()
+                .filter(|site| {
+                    (site.likely_constant()
+                        || file
+                            .interior_const_declarations
+                            .iter()
+                            .any(|declaration| site.names_constant(&declaration.name)))
+                        && (every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::borrow_interior_mutable_const::LINT,
+                            ))
+                })
+                .map(whippy_resolved_rules::borrow_interior_mutable_const::Site::question),
         );
         questions.extend(
             file.large_result_errors

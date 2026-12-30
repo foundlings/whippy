@@ -7,7 +7,7 @@ from nagz_differential import require
 from rule_controls import check, driver, edits, locations, package
 
 LINT = "clippy::borrow_interior_mutable_const"
-SOURCE = """#![allow(dead_code, const_item_interior_mutations, const_item_mutation, unconditional_panic)]
+SOURCE = """#![allow(dead_code, non_snake_case, const_item_interior_mutations, const_item_mutation, unconditional_panic)]
 #![allow(clippy::declare_interior_mutable_const, clippy::out_of_bounds_indexing)]
 #![warn(clippy::borrow_interior_mutable_const)]
 
@@ -43,9 +43,9 @@ fn scope() {
     {
         const SAMPLE: Cell<u8> = Cell::new(0);
         let _ = &mut SAMPLE; // borrow &mut
-        let local = SAMPLE;
-        SAMPLE.swap(&local); // borrow SAMPLE
-        let _ = &local;
+        let LOCAL = SAMPLE;
+        SAMPLE.swap(&LOCAL); // borrow SAMPLE
+        let _ = &LOCAL;
     }
     {
         const SAMPLE: [(Cell<u8>, u16); 1] = [(Cell::new(0), 1)];
@@ -76,6 +76,8 @@ mod custom {
 }
 
 const fn quiet_const() {
+    const CELL: Cell<u8> = Cell::new(0);
+    let _ = &CELL;
     let _ = &Wrap::DATA.tag;
 }
 

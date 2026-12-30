@@ -367,7 +367,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::borrow_interior_mutable_const",
         status: Status::Partial {
-            gap: "Direct borrows and selected get, set and swap receivers of uniquely named same-file constants with resolved standard interior mutability. Generic type-parameter constants are skipped. Aliases, projections requiring const evaluation, custom types and macros are unchecked",
+            gap: "Resolved borrows of named constants and inherent associated constants with standard Cell or UnsafeCell, including selected product projections and implicit receiver borrows. Active nonstandard enum constructors cover the existing direct case. Trait-dependent values, arbitrary const evaluation, expansions and fixes remain unchecked",
         },
     },
     Lint {
