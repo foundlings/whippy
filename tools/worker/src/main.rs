@@ -7,6 +7,7 @@ mod ptr_as_ptr;
 mod borrow_match;
 mod borrow_receiver;
 mod const_borrow;
+mod const_borrow_value;
 mod copy_clone;
 mod equal_operands;
 mod epsilon;
