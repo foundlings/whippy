@@ -66,6 +66,18 @@ impl<'a> Active<'a> {
                     .map(whippy_syntax_rules::new_without_default::Constructor::question),
             );
             asks.extend(
+                file.ascii_ranges
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::manual_is_ascii_check::LINT,
+                            )
+                    })
+                    .map(whippy_resolved_rules::manual_is_ascii_check::Site::question),
+            );
+            asks.extend(
                 file.string_sites
                     .iter()
                     .filter(|site| every || self.enabled(site.range, site.lint))

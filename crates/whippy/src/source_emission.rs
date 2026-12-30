@@ -339,6 +339,25 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in &file.ascii_ranges {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::manual_is_ascii_check::LINT,
+                    )
+                    && let Some((candidate, changes)) =
+                        site.check(facts, item.package.settings.msrv.as_deref(), manifest_msrv)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Changes(&changes),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             semantic.extend(
                 file.string_sites
                     .iter()
@@ -749,6 +768,7 @@ enum Site<'a> {
     Source(Option<&'a str>),
     SourceMessage(&'a str),
     SourceEdit(&'a str, &'a str),
+    Changes(&'a [whippy_resolved_rules::manual_is_ascii_check::Change]),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
     CrateMacro,
@@ -789,6 +809,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::Changes(_)
         | Site::BindingPrimarySpans(_)
         | Site::CrateMacro
         | Site::Expansion(_)
@@ -802,6 +823,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::Changes(_)
         | Site::SourceAt(_)
         | Site::CrateMacro
         | Site::Expansion(_)
@@ -809,6 +831,10 @@ fn emit<'a>(
         | Site::Written(_)
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
+    };
+    let changes = match &site {
+        Site::Changes(changes) => Some(*changes),
+        _ => None,
     };
     let replacement = match &site {
         Site::SourceEdit(_, text) => Some(*text),
@@ -822,6 +848,7 @@ fn emit<'a>(
         Site::SourceAt(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::CrateMacro => (
@@ -918,6 +945,22 @@ fn emit<'a>(
                     source,
                     replacement: text.to_owned(),
                 }],
+            })
+            .into_iter()
+            .collect()
+    } else if let Some(changes) = changes {
+        changes
+            .iter()
+            .map(|change| {
+                Some(diagnostic::Edit {
+                    source: source_range(file, change.range, &site.path)?,
+                    replacement: change.replacement.to_owned(),
+                })
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|edits| diagnostic::Suggestion {
+                applicability: diagnostic::Applicability::MachineApplicable,
+                edits,
             })
             .into_iter()
             .collect()

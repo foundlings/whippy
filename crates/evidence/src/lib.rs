@@ -413,6 +413,7 @@ pub enum Want {
     UseSelfRecursiveType,
     /// Verify a direct single-collection index in a bounded loop.
     BoundedRangeIndex,
+    AsciiReceiver,
     EquivalentSortKeys,
     /// The lookup key is a non-Copy local referenced in both arms.
     ReusedNonCopyKey,
@@ -773,6 +774,24 @@ pub enum ClampOrder {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AsciiReceiver {
+    pub scalar: AsciiScalar,
+    pub inferred_parameter: Option<(Span, Vec<ReferenceKind>)>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum AsciiScalar {
+    Character,
+    Byte,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ReferenceKind {
+    Shared,
+    Mutable,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
     Type(Type),
@@ -787,6 +806,7 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    AsciiReceiver(Option<AsciiReceiver>),
     BoundedRangeIndex {
         binding: String,
         collection: String,
@@ -1096,6 +1116,7 @@ impl Facts {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
@@ -1124,6 +1145,7 @@ impl Facts {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
@@ -1152,6 +1174,7 @@ impl Facts {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
@@ -1181,6 +1204,7 @@ impl Facts {
                 | Answer::FloatClamp(_)
                 | Answer::FloatPower(_)
                 | Answer::Sizes(_)
+                | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
                 | Answer::Unavailable(_),
             )
@@ -1211,6 +1235,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
@@ -1253,6 +1278,7 @@ impl Facts {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
@@ -1281,6 +1307,7 @@ impl Facts {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
