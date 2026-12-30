@@ -661,3 +661,19 @@ reaching 6,828 native and 6,837 Clippy-compatible diagnostics.
 The live ordinary replay with `python3 scripts/scan_ui.py --write` adds the
 same five borrowed-loop sites, reaching 7,284 exact matches and 3,154
 misses with zero extras, wrong levels or failed cases.
+
+[PR #644](https://github.com/foundlings/whippy/pull/644) merged as
+`8751ba8ebab9` and passed the same-tree fresh public gate. Qew `0474jdr2a`
+matches four pinned custom ToString diagnostics, including an independent
+generic result boxed as a trait object. Original controls and served
+reversal matched pinned Clippy, including quiet cases with inherent
+methods, non-string AsRef targets and a boxed trait requiring String.
+
+Both live selected profiles with `python3 scripts/compare-ui.py` and
+`python3 scripts/compare-ui.py --compat clippy` preserve all preceding
+diagnostics and add only the four expected custom string findings,
+reaching 6,832 native and 6,841 Clippy-compatible diagnostics.
+
+The complete ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only those four sites and reaches 7,288 exact matches and 3,150
+misses. There are zero extras, wrong levels or failed cases.
