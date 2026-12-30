@@ -377,3 +377,11 @@ and retains all prior findings. The ordinary replay reaches 7,112 exact
 matches and 3,326 misses, with zero extras, wrong levels or failed inputs.
 Both selected profiles preserve every diagnostic. Original controls and served
 reversal match pinned Clippy, including the Rust 1.37 boundary.
+
+Qew `04746hwen` covers written `transmute_ptr_to_ptr` diagnostics. Original
+controls match seven warnings including accessible wrapper fields and an
+expanded argument. Const reference, same-type, inaccessible-field and
+byte-to-str cases retain their independent decisions. Targeted replay
+recovers all 30 sites across four fixtures, while both selected profiles
+add only the two expected sites at `ui/transmutes_expressible_as_ptr_casts.rs`
+lines 22 and 29.

@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 569 names are registered in this build
-and 180 are untracked. Untracked names account for 1,789
+749 distinct Clippy names. 570 names are registered in this build
+and 179 are untracked. Untracked names account for 1,759
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,112 | 0 | 3,326 | 0 | 0 |
+| 7,142 | 0 | 3,296 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 249 |
+| `untracked` | 248 |
 | `unanswered` | 206 |
 | `unchecked_expectation` | 205 |
 | `unexpanded` | 68 |
@@ -721,7 +721,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::transmute_int_to_bool` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_int_to_non_zero` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_null_to_fn` | yes | 4 | 0 | 2 | 0 | 0 |
-| `clippy::transmute_ptr_to_ptr` | no | 0 | 0 | 30 | 0 | 0 |
+| `clippy::transmute_ptr_to_ptr` | yes | 30 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_ptr_to_ref` | yes | 30 | 0 | 11 | 0 | 0 |
 | `clippy::transmute_undefined_repr` | no | 0 | 0 | 12 | 0 | 0 |
 | `clippy::transmutes_expressible_as_ptr_casts` | yes | 5 | 0 | 0 | 0 | 0 |
