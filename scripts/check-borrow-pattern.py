@@ -1,9 +1,17 @@
 """Compare grouped borrow edits and competing receiver methods."""
 from collections import Counter
+import json
+import os
 from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
 from tempfile import TemporaryDirectory
 
+from clippy_tree import CACHE
 from edit_observations import compare_served
+from nagz_differential import parse_whippy
 from project_edits import scan_groups
 from rule_controls import BINARY, Finding, check, driver, locations, package, require
 
@@ -87,5 +95,59 @@ def main():
                            [first, second, first], clippy=clippy)
 
 
+PAT = "ui/needless_borrow_pat.rs"
+METHOD = "ui/needless_borrow_false_positive_16200.rs"
+PATHS = (PAT, METHOD, "ui/needless_borrow.rs")
+CHANGES = {PAT: {57, 64, 71, 83, 89, 96, 108, 119, 126, 136, 145, 155}, METHOD: {36}}
+
+
+def pinned(report, level):
+    for path, count in zip(PATHS, (12, 4, 28), strict=True):
+        fixture = CACHE / path
+        anchors = re.findall(r"^error: (this .*)\n +--> tests/ui/[^:]+:(\d+):(\d+)",
+                             fixture.with_suffix(".stderr").read_text(), re.M)
+        expected = Counter((int(line), int(col), level) for _, line, col in anchors)
+        require("pinned count", count, expected.total())
+        rows = [d for d in report["diagnostics"] if d["path"] == path and d["code"] == LINT]
+        require(path, expected, Counter((d["line"], d["column"], d["severity"]) for d in rows))
+        if path not in CHANGES:
+            continue
+        original = fixture.read_text().splitlines()
+        fixed = fixture.with_suffix(".fixed").read_text().splitlines()
+        for line in CHANGES[path]:
+            row, = (d for d in rows if d["line"] == line)
+            message, = (m for m, n, _ in anchors if int(n) == line)
+            require("message", message, row["message"])
+            group, = scan_groups(row, lambda name: name)
+            affected = {line, *{71: [75], 96: [99], 136: [140], 155: [158]}.get(line, [])}
+            applied = original.copy()
+            for file, begin, end, replacement, applicability in sorted(group, reverse=True):
+                require("edit", (path, begin[0], "MachineApplicable"), (file, end[0], applicability))
+                index = begin[0] - 1
+                text = applied[index]
+                applied[index] = text[:begin[1]-1] + replacement + text[end[1]-1:]
+            require(f"fixed source {line}", [fixed[i] if i+1 in affected else text
+                    for i, text in enumerate(original)], applied)
+
+
+def profiles():
+    from replay_binaries import require_worker
+    from ui_scan import prepare
+    with tempfile.TemporaryDirectory(dir="scratch") as temp:
+        root = Path(temp).resolve()
+        prepare(CACHE, root, list(PATHS))
+        for flags in ([], ["--compat=clippy"], ["--compat=clippy", "-Dwarnings"]):
+            process = subprocess.run([BINARY, root, *flags, "--message-format=json"],
+                capture_output=True, timeout=180, env=dict(os.environ, WHIPPY_CACHE_DIR="",
+                CARGO_NET_OFFLINE="true", CARGO_TARGET_DIR=str(root / "metadata")))
+            report = json.loads(process.stdout)
+            require_worker(report)
+            parse_whippy(process.returncode, process.stdout, profile="--compat=clippy" in flags)
+            pinned(report, "error" if "-Dwarnings" in flags else "warning")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--pinned"]:
+        profiles()
+    else:
+        main()
