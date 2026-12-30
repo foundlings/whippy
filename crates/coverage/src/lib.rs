@@ -1159,7 +1159,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::implied_bounds_in_impls",
         status: Status::Partial {
-            gap: "Direct supertrait pairs declared in the same file and repeated in an impl Trait bound list. Resolved external traits, generic arguments, associated type constraints and where clauses are unchecked",
+            gap: "Direct supertraits in impl Trait bounds with resolved identities, positional type arguments, defaults and associated name collision checks. Where clauses, general normalization, lifetime and const arguments, macro expansion and fixes remain incomplete",
         },
     },
     Lint {

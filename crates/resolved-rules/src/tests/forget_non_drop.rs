@@ -162,6 +162,15 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FloatMulAdd
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)
+                | Want::ImpliedBy
+                | Want::ZeroSizedMapValue
+                | Want::SharedMatchTail
+                | Want::SharedIfBranches
+                | Want::UseSelfTraitDeclaration
+                | Want::UseSelfExpression
+                | Want::UseSelfRecursiveType
+                | Want::BoundedRangeIndex
+                | Want::EquivalentSortKeys
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter

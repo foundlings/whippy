@@ -1245,6 +1245,18 @@ impl<'a> Active<'a> {
         );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
+            file.implied_bounds
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::implied_bounds_in_impls::LINT,
+                        )
+                })
+                .flat_map(whippy_resolved_rules::implied_bounds_in_impls::Site::questions),
+        );
+        questions.extend(
             file.bounded_range_indexes
                 .iter()
                 .filter(|site| {

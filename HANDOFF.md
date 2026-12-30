@@ -854,3 +854,19 @@ Floating method chains and automatic replacements remain open.
 Both profiles of `python3 scripts/compare-ui.py` gained only these nine
 diagnostics. `python3 scripts/scan_ui.py --write` recorded 7,471 matches
 and 2,967 misses with no extras, level mismatches or failed cases.
+
+Qew `0474tp647` resolves direct supertraits and positional type arguments.
+`python3 scripts/check-implied-bounds.py` matched six warnings, then five
+after a type edit, and checked served results through restoration.
+`python3 scripts/compare-ui.py` matched 6,187 selected sites and
+`python3 scripts/compare-ui.py --compat clippy` matched 6,196, both
+with zero extras. Each gained 23 sites and corrected the message at
+`ui/implied_bounds_in_impls.rs:164:21`. All 24 messages matched the pin.
+General normalization, where clauses and automatic fixes remain open.
+`python3 scripts/scan_ui.py --write` recorded 7,494 matches and 2,944
+misses. Exactly 23 sites changed, with zero extras, severity errors or
+fixture failures.
+
+Qew `0474u8va1` restored eight missing evidence variants in three test
+helpers. `sh scripts/gate.sh --test whippy-resolved-rules` passed 348
+tests and `sh scripts/gate.sh --test whippy-arithmetic-rules` passed two.
