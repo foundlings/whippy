@@ -51,6 +51,16 @@ Probed the Clippy driver's group names, `clippy::all` and the special `warnings`
 | `clippy::suspicious` | yes |
 | `warnings` | yes |
 
+## Configured restriction notice
+
+Run `python3 scripts/check-nagz-restriction-notice.py PATH_TO_NAGZ` on
+the original locked library with a child module. Nagz emits one notice
+at the library root for configured group enablement, including an
+enable followed by a group allow. The notice's individual level
+controls its emission and severity. A written group independently
+reports at its selector, including when configuration also enables
+the group. The notice control compares these sites and levels.
+
 ## Lint names
 
 Names absent from both columns are omitted.

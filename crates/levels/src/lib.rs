@@ -140,6 +140,16 @@ impl Levels {
         self.default_eligible = Some(eligible);
     }
 
+    /// Whether any manifest or command directive enabled the group.
+    #[must_use]
+    pub fn was_group_enabled(&self, group: &str) -> bool {
+        self.manifest
+            .ordered
+            .iter()
+            .chain(self.commands.0.iter())
+            .any(|directive| directive.name == group && directive.level != Level::Allow)
+    }
+
     pub fn enabled_names(&self) -> impl Iterator<Item = &str> {
         self.manifest
             .ordered

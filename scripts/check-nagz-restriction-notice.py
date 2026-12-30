@@ -21,6 +21,10 @@ CASES = (
     ("explicit notice allow", "", (f"-W{GROUP}", f"-A{LINT}"), "", ()),
     ("group enabled then allowed", "", (f"-W{GROUP}", f"-A{GROUP}"), "", ((1, "warning"),)),
     ("written group", "", (), "#![warn(clippy::restriction)]\n", ((9, "warning"),)),
+    ("configured and written", "", (f"-W{GROUP}",),
+     "#![warn(clippy::restriction)]\n", ((1, "warning"), (9, "warning"))),
+    ("source-level notice allow", "", (f"-W{GROUP}",),
+     "#![allow(clippy::blanket_clippy_restriction_lints)]\n", ()),
 )
 
 
