@@ -782,3 +782,14 @@ Qew `0474owi9a` tracks the 12 other written matches invocations.
 [PR #662](https://github.com/foundlings/whippy/pull/662) merged as
 `6090225674d9` and passed the same-tree fresh public gate. Qew
 `0474oc040` is complete.
+
+Qew `0474owi9a` covers Boolean and discarded standard variant patterns
+in written matches calls. The 12 pinned primary sites match the driver
+in location, message and level. Original controls for all four enum
+families and both Boolean values passed, including served edits and the
+prior guarded None controls. Both selected profiles add only those
+12 locations.
+The ordinary replay reaches 7,402 exact matches and 3,036 misses.
+There are zero remaining ordinary misses for redundant_pattern_matching
+and three fewer unchecked expectations for that lint. The replay has
+zero extras, level mismatches or failed cases.
