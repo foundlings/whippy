@@ -16,8 +16,12 @@
   at 137:19 and exposes one unresolved declaration in the same fixture.
   Main integration matches 6,806 ordinary sites with zero extras, wrong
   levels or failed inputs. Both selected profiles retain every diagnostic.
-  The public fresh-clone gate is pending. Configured diagnostic wording
-  is tracked separately in Qew `0473ss5ez`.
+  [PR #536](https://github.com/foundlings/whippy/pull/536) merged as
+  `40431524e66b`, and the same-tree public fresh-clone gate passed.
+  Configured diagnostic wording matches at thresholds 1, 2 and 4 on
+  the integration head. The full ordinary replay and both selected
+  diagnostic reports are unchanged. Fresh-clone verification is pending
+  in Qew `0473ss5ez`.
 
 - [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
   `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone

@@ -102,6 +102,16 @@ impl Site {
     }
 
     #[must_use]
+    pub fn configured_message(&self, threshold: u64) -> Option<String> {
+        let length = u64::try_from(self.name.chars().count()).ok()?;
+        let missing = threshold.checked_sub(length)?.checked_add(1)?;
+        let plural = if missing == 1 { "" } else { "s" };
+        Some(format!(
+            "this identifier is {missing} character{plural} too short"
+        ))
+    }
+
+    #[must_use]
     pub fn question(&self, lint_trait_impl: bool) -> Option<Ask> {
         let (pattern, want) = match self.origin {
             Origin::Binding(pattern) => (pattern, Want::WrittenIdentifierBinding),
