@@ -9,11 +9,18 @@
   additions. The selected diagnostic reports are unchanged. [PR #548](https://github.com/foundlings/whippy/pull/548)
   merged as `673a80fc028c`, passed the same-tree public fresh-clone gate,
   and Qew `0473vwc81` is complete.
-- The logarithm check in Qew `0473wb84s` matches all 12 targeted ordinary
-  warnings and original messages with served reversal. Named user-defined
-  constants remain quiet for specialized bases. The full ordinary replay
-  reaches 6,933 exact locations with only those 12 additions. Both selected
-  reports retain every diagnostic.
+- Qew `0473wb84s` matches all 12 targeted logarithm warnings. Original
+  controls and served reversal passed. User-defined aliases remain quiet
+  for specialized bases. Both selected reports are unchanged. The full
+  ordinary replay reaches 6,933 exact locations. [PR #550](https://github.com/foundlings/whippy/pull/550)
+  merged as `df1ba2f6da9a`, passed the same-tree public fresh-clone gate,
+  and Qew `0473wb84s` is complete.
+- Qew `0473xrsd8` matches all seven targeted redundant casts after
+  inherent floating-point `powi` calls. Pinned original controls and
+  served reversal passed. The selected native and Clippy-compatible reports
+  each add exactly those seven diagnostics and preserve every prior diagnostic.
+  The full ordinary replay reaches 6,940 exact matches with only those
+  seven additions, zero extras and zero wrong levels.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
