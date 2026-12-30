@@ -82,6 +82,60 @@ fn stable_field(sema: &Sema<'_>, field: &ra_ap_hir::Field) -> Option<()> {
     (!target.contains_unknown() && target.generic_params(sema.db).is_empty()).then_some(())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CoercionContext {
+    Direct,
+    NestedShared,
+    TypedMatch,
+}
+
+fn context(expression: &ast::Expr) -> (ast::Expr, CoercionContext) {
+    let parent = expression.syntax().parent();
+    if let Some(outer) = parent.clone().and_then(ast::RefExpr::cast)
+        && outer.raw_token().is_none()
+        && outer.mut_token().is_none()
+        && matches!(expression, ast::Expr::RefExpr(inner) if inner.mut_token().is_none())
+        && outer
+            .syntax()
+            .parent()
+            .is_some_and(|node| ast::ArgList::can_cast(node.kind()))
+    {
+        return (ast::Expr::RefExpr(outer), CoercionContext::NestedShared);
+    }
+    if parent.and_then(ast::MatchArm::cast).is_some() {
+        return (expression.clone(), CoercionContext::TypedMatch);
+    }
+    (expression.clone(), CoercionContext::Direct)
+}
+
+fn generic_return<'db>(
+    sema: &Sema<'db>,
+    expression: &ast::Expr,
+    input: &Type<'db>,
+    target: &Type<'db>,
+) -> bool {
+    let Some(parent) = expression.syntax().parent() else {
+        return false;
+    };
+    let owner = if ast::ReturnExpr::can_cast(parent.kind()) {
+        parent
+            .ancestors()
+            .skip(1)
+            .find(|node| ast::Fn::can_cast(node.kind()) || ast::ClosureExpr::can_cast(node.kind()))
+    } else {
+        parent.parent().and_then(|block| block.parent())
+    };
+    owner.and_then(ast::Fn::cast).is_some()
+        && target
+            .try_rebase_into(sema.db, input)
+            .is_some_and(|target| {
+                input
+                    .autoderef(sema.db)
+                    .skip(1)
+                    .any(|candidate| candidate == target)
+            })
+}
+
 fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'db>> {
     let argument = expression
         .syntax()
@@ -89,6 +143,12 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
         .take_while(|node| node == expression.syntax() || ast::ParenExpr::can_cast(node.kind()))
         .last()?;
     let parent = argument.parent()?;
+    if let Some(arm) = ast::MatchArm::cast(parent.clone()) {
+        let arms = arm.syntax().parent().and_then(ast::MatchArmList::cast)?;
+        let match_expr = arms.syntax().parent().and_then(ast::MatchExpr::cast)?;
+        let binding = match_expr.syntax().parent().and_then(ast::LetStmt::cast)?;
+        return written_type(sema, &binding.ty()?);
+    }
     if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
         return written_type(sema, &binding.ty()?);
     }
@@ -228,7 +288,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 && field_access(sema, &field, &input, &output.original),
         ));
     }
-    let Some(expected) = expected_type(sema, &expression) else {
+    let (coercion_site, context) = context(&expression);
+    let Some(expected) = expected_type(sema, &coercion_site) else {
         return Ok(Answer::Holds(false));
     };
     let Some((target, mutability)) = expected.as_reference() else {
@@ -244,7 +305,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             | ast::Expr::MatchExpr(_)
     );
     if target.contains_unknown()
-        || !target.generic_params(sema.db).is_empty()
+        || (!target.generic_params(sema.db).is_empty()
+            && !generic_return(sema, &expression, &input, &target))
         || target.as_dyn_trait().is_some()
         || target.as_associated_type_parent_trait(sema.db).is_some()
         || !coerces(sema, &output.original, &expected)
@@ -262,7 +324,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     // A single built-in reference dereference forms a reborrow.
-    if borrow.is_some() && dereferences == 1 && input.is_reference() {
+    if borrow.is_some()
+        && dereferences == 1
+        && input.is_reference()
+        && context == CoercionContext::Direct
+    {
         return Ok(Answer::Holds(false));
     }
     let replacement = if let Some(borrow) = borrow {
