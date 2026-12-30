@@ -1,6 +1,7 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Type, Want};
+use whippy_evidence::{Answer, Ask, Facts, Want};
+use crate::written_msrv::{self, Msrv};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -12,8 +13,7 @@ pub static LINT: Lint<'static> = Lint {
 #[derive(Clone, Copy)]
 pub struct Site {
     pub range: TextRange,
-    receiver: TextRange,
-    expected: &'static str,
+    msrv: Msrv,
 }
 
 impl Site {
@@ -31,28 +31,7 @@ impl Site {
         if path.segment()?.name_ref()?.text() != "BITS" {
             return None;
         }
-        let qualifier = path.qualifier()?;
-        if qualifier.qualifier().is_some() {
-            return None;
-        }
-        let qualifier_segment = qualifier.segment()?;
-        let qualifier_name = qualifier_segment.name_ref()?;
-        let name = qualifier_name.text();
-        let expected = match name {
-            "i8" => "i8",
-            "i16" => "i16",
-            "i32" => "i32",
-            "i64" => "i64",
-            "i128" => "i128",
-            "isize" => "isize",
-            "u8" => "u8",
-            "u16" => "u16",
-            "u32" => "u32",
-            "u64" => "u64",
-            "u128" => "u128",
-            "usize" => "usize",
-            _ => return None,
-        };
+        path.qualifier()?;
         let right = binary.rhs()?;
         let ast::Expr::MethodCallExpr(method) = right else {
             return None;
@@ -70,23 +49,32 @@ impl Site {
         }
         Some(Self {
             range: node.text_range(),
-            receiver: method.receiver()?.syntax().text_range(),
-            expected,
+            msrv: written_msrv::inherited(node)?,
         })
     }
 
     #[must_use]
-    pub fn asks(self) -> [Ask; 1] {
-        [crate::ask(self.receiver, Want::Type)]
+    pub fn question(self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> Option<Ask> {
+        const MINIMUM: (u32, u32) = (1, 97);
+        let supports = match self.msrv {
+            Msrv::Explicit(major, minor) => (major, minor) >= MINIMUM,
+            Msrv::Unspecified => match configured {
+                Some(version) => written_msrv::parse(version).is_some_and(|v| v >= MINIMUM),
+                None => manifest.is_none_or(|(major, minor)| (major, minor) >= (1, 97)),
+            },
+        };
+        supports.then(|| crate::ask(self.range, Want::MismatchedBitWidth))
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        let ask = self.asks()[0];
-        let Type::Integer(actual) = facts.type_of(ask.span)? else {
-            return None;
-        };
-        (actual != self.expected).then_some(Candidate {
+    pub fn check(
+        self,
+        facts: &Facts,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Candidate> {
+        let ask = self.question(configured, manifest)?;
+        matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true))).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "possible buggy implementation of `bit_width`",

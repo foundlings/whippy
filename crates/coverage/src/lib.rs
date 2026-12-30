@@ -1993,7 +1993,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::mismatched_bit_width_type",
         status: Status::Partial {
-            gap: "Direct primitive BITS subtraction from leading_zeros calls with resolved operand types. NonZero types, aliases, custom methods, generated code and MSRV settings are unchecked",
+            gap: "Written BITS subtraction from leading_zeros on primitive and standard NonZero integers, including resolved aliases. Honors the Rust 1.97 minimum. Generated code and fixes remain unchecked",
         },
     },
     Lint {
