@@ -5,7 +5,7 @@ import tomllib
 import unittest
 
 from oracle import Site
-from ui_scan import attempt, compare, prepare
+from ui_scan import attempt, compare, isolate_auxiliary, prepare
 
 NAME = "clippy::unwrap_used"
 PATH = "ui/example.rs"
@@ -57,6 +57,8 @@ class BroadScan(unittest.TestCase):
             }
             for path, text in inputs.items():
                 (source / path).write_text(text)
+            self.assertEqual(list(isolate_auxiliary(source, list(inputs))),
+                             [["ui/plain.rs"], ["ui/importer.rs"], ["ui/other.rs"]])
             for path in inputs:
                 root = directory / Path(path).stem
                 root.mkdir()
