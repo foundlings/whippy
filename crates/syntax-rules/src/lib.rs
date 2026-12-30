@@ -400,6 +400,7 @@ pub mod temporary_assignment;
 pub mod redundant_locals;
 mod assignment_sequence;
 pub mod semicolon_if_nothing_returned;
+pub mod branches_sharing_code;
 pub mod if_same_then_else;
 pub mod ifs_same_cond;
 pub mod never_loop;

@@ -491,3 +491,19 @@ and the served dependency reversal agree. The ordinary and both selected
 profiles add only 198:17 of the interior-mutable borrow fixture.
 The full ordinary replay records 7,197 exact matches and 3,241 misses
 with zero extras, severity mismatches or failed inputs.
+
+Qew `0474bcv0m` registers the Clippy nursery check for tail-position
+matches with equal written arm tails and proven shared bindings.
+Arm-local Drop guards stay quiet. Pinned originals and served reversal
+agree on locations, wording and levels. The integrated ordinary replay
+adds exactly 17:5, 36:5, 120:5 and 143:5 of the shared match-tail fixture,
+bringing it to 7,201 matches and 3,237 misses with zero extras, wrong
+levels or failed inputs. Both selected diagnostic multisets are unchanged.
+Common if-branch code and multipart suggestions remain open.
+
+Qew `0474csnca` confines the Nagz pedantic selector to names recognized
+by the pinned executable. In the original shared control this removes
+17 `must_use_candidate` and one `missing_panics_doc` extra findings.
+Pinned warn and deny groups, the quiet control and explicit lint overrides
+agree. Native and Clippy pedantic selection retain their existing behavior.
+The existing independent Nagz comparison is unchanged.
