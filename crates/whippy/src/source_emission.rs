@@ -799,14 +799,27 @@ fn emit<'a>(
             ..diagnostic::site(root, visit, Some(diagnostic::Position { line, column }))
         },
     };
-    let suggestions =
-        if candidate.lint.name == whippy_syntax_rules::needless_raw_string_hashes::LINT.name {
-            raw_hash_suggestion(file, candidate.range, &site.path)
-                .into_iter()
-                .collect()
-        } else {
-            Vec::new()
-        };
+    let projection = (candidate.lint.name == whippy_resolved_rules::option_as_ref_deref::LINT.name)
+        .then(|| file.option_projections.get(&candidate.range))
+        .flatten();
+    let suggestions = if let Some(edit) = projection {
+        source_range(file, candidate.range, &site.path)
+            .map(|source| diagnostic::Suggestion {
+                applicability: diagnostic::Applicability::MachineApplicable,
+                edits: vec![diagnostic::Edit {
+                    source,
+                    replacement: edit.replacement.clone(),
+                }],
+            })
+            .into_iter()
+            .collect()
+    } else if candidate.lint.name == whippy_syntax_rules::needless_raw_string_hashes::LINT.name {
+        raw_hash_suggestion(file, candidate.range, &site.path)
+            .into_iter()
+            .collect()
+    } else {
+        Vec::new()
+    };
     let primary_spans = binding_spans
         .and_then(|spans| {
             spans
@@ -815,7 +828,9 @@ fn emit<'a>(
                 .collect()
         })
         .unwrap_or_default();
-    let message = if let Some(message) = custom_message {
+    let message = if let Some(edit) = projection {
+        edit.message.clone()
+    } else if let Some(message) = custom_message {
         message.to_owned()
     } else if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
         && let Some(site) = file.maybe_flow.direct_unwrap(candidate.range)

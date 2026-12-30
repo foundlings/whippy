@@ -8,7 +8,14 @@ use whippy_resolved_rules::{
     manual_option_as_slice, expect_fun_call,
 };
 
-pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
+pub(super) fn collect(
+    node: &SyntaxNode,
+    sites: &mut Vec<Site>,
+    projections: &mut std::collections::HashMap<
+        ra_ap_syntax::TextRange,
+        option_as_ref_deref::Projection,
+    >,
+) {
     let Some(call) = ast::MethodCallExpr::cast(node.clone()) else {
         sites.extend(option_zip_none::lower(node));
         return;
@@ -41,7 +48,10 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
         "map" => {
             sites.extend(option_filter_map::lower(&call));
             sites.extend(unnecessary_map_on_constructor::lower(&call));
-            sites.extend(option_as_ref_deref::lower(&call));
+            if let Some((site, edit)) = option_as_ref_deref::lower(&call) {
+                projections.insert(site.range, edit);
+                sites.push(site);
+            }
         },
         "unwrap_or_else" | "ok_or_else" | "get_or_insert_with" => {
             sites.extend(unnecessary_lazy_evaluations::lower(&call));

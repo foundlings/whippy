@@ -159,6 +159,41 @@ pub fn of(
         StandardItem::OptionAndThen => standard("option::Option", "and_then"),
         StandardItem::OptionUnwrap => standard("option::Option", "unwrap"),
         StandardItem::OptionUnwrapUnchecked => standard("option::Option", "unwrap_unchecked"),
+        StandardItem::DerefProjection => {
+            let Some(ModuleDef::Function(function)) = resolved else {
+                return Ok(Answer::Holds(false));
+            };
+            if let Some(call) = node::<ast::MethodCallExpr>(source, span) {
+                let receiver = call.receiver().ok_or(Reason::NoNode)?;
+                let steps = sema
+                    .expr_adjustments(&receiver)
+                    .ok_or(Reason::UnknownType)?;
+                let [deref, borrow] = steps.as_slice() else {
+                    return Ok(Answer::Holds(false));
+                };
+                if !matches!(deref.kind, ra_ap_hir::Adjust::Deref(None))
+                    || !deref.source.is_reference()
+                    || !matches!(
+                        borrow.kind,
+                        ra_ap_hir::Adjust::Borrow(ra_ap_hir::AutoBorrow::Ref(_))
+                    )
+                {
+                    return Ok(Answer::Holds(false));
+                }
+            }
+            match function.name(sema.db).as_str() {
+                "deref" => definition::builtin_trait_method(sema.db, function, "ops::deref::Deref"),
+                "deref_mut" => {
+                    definition::builtin_trait_method(sema.db, function, "ops::deref::DerefMut")
+                },
+                name @ ("as_str" | "as_mut_str") => standard("string::String", name),
+                name @ ("as_slice" | "as_mut_slice") => standard("vec::Vec", name),
+                "as_c_str" => standard("ffi::c_str::CString", "as_c_str"),
+                "as_os_str" => standard("ffi::os_str::OsString", "as_os_str"),
+                "as_path" => standard("path::PathBuf", "as_path"),
+                _ => false,
+            }
+        },
         StandardItem::OptionAsDeref => standard("option::Option", "as_deref"),
         StandardItem::OptionAsDerefMut => standard("option::Option", "as_deref_mut"),
         StandardItem::OptionTake => standard("option::Option", "take"),

@@ -2503,7 +2503,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_as_ref_deref",
         status: Status::Partial {
-            gap: "Direct Option as_ref followed by map and a written double-dereference borrow closure. Named Deref functions, mutable forms, receiver aliases, MSRV and fixes are unchecked",
+            gap: "Written Option as_ref and as_mut mappings with standard dereference paths, method closures or double borrows at Rust 1.40 and later. Generated expressions and unresolved receiver adjustments remain unchecked",
         },
     },
     Lint {

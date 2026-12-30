@@ -905,3 +905,14 @@ matched 7,516 sites with 2,922 misses and zero extras or level changes.
 mode and 6,218 with `--compat clippy`. All gained the same four diagnostics.
 The remaining 18 ordinary never_loop misses include macros, inferred
 divergence and iterator reductions.
+
+Qew `0474x6ud9` recovered 17 Option dereference mappings and corrected
+the existing message. `python3 scripts/check-option-deref.py REPORT`
+verified all 18 replacements against pinned stderr and fixed source.
+`python3 scripts/check-option-deref-controls.py` passed clean and served
+checks at Rust 1.39 and 1.40. `sh scripts/gate.sh --test whippy-resolved-rules`
+passed 349 tests. `python3 scripts/scan_ui.py --write --keep-replay` matched
+7,533 sites with 2,905 misses, zero extras and no level errors.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,226 sites in native
+mode and 6,235 with `--compat clippy`. Generated expressions and unresolved
+receiver adjustments remain outside the rule.

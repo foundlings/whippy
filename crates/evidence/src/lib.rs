@@ -533,6 +533,7 @@ pub enum StandardItem {
     SizeOf,
     OptionAsDeref,
     OptionAsDerefMut,
+    DerefProjection,
     OptionTake,
     AsRef,
     AsMut,
