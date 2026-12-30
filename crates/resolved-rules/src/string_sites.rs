@@ -189,7 +189,7 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
     }
     if ast::BinExpr::can_cast(node.kind()) {
         return vec![
-            crate::manual_ignore_case_cmp::lower(node),
+            None,
             crate::chars_next_cmp::lower(node).or_else(|| crate::chars_last_cmp::lower(node)),
         ];
     }

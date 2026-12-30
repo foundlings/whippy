@@ -421,6 +421,7 @@ pub enum Want {
     /// Verify a direct single-collection index in a bounded loop.
     BoundedRangeIndex,
     AsciiReceiver,
+    AsciiComparison,
     MapOr,
     EquivalentSortKeys,
     /// The lookup key is a non-Copy local referenced in both arms.
@@ -796,6 +797,14 @@ pub enum MapOr {
     ComparableResult,
 }
 
+/// How a standard ASCII conversion receiver is passed on the right.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AsciiArgument {
+    Direct,
+    Borrow,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum AsciiScalar {
     Character,
@@ -824,6 +833,7 @@ pub enum Answer {
     Listed(Option<String>),
     Holds(bool),
     AsciiReceiver(Option<AsciiReceiver>),
+    AsciiComparison(Option<AsciiArgument>),
     MapOr(Option<MapOr>),
     BoundedRangeIndex {
         binding: String,
@@ -1135,6 +1145,7 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
+            | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
@@ -1165,6 +1176,7 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
+            | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
@@ -1195,6 +1207,7 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
+            | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
@@ -1226,6 +1239,7 @@ impl Facts {
                 | Answer::FloatPower(_)
                 | Answer::Sizes(_)
                 | Answer::MapOr(_)
+                | Answer::AsciiComparison(_)
                 | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
                 | Answer::Unavailable(_),
@@ -1258,6 +1272,7 @@ impl Facts {
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::MapOr(_)
+            | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
@@ -1302,6 +1317,7 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
+            | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
@@ -1332,6 +1348,7 @@ impl Facts {
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::MapOr(_)
+            | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,

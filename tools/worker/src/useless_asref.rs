@@ -146,6 +146,7 @@ pub fn option_as_ref_clone(
         | Answer::IteratorArgument
         | Answer::SharedIf(_)
         | Answer::MapOr(_)
+        | Answer::AsciiComparison(_)
         | Answer::AsciiReceiver(_)
         | Answer::BoundedRangeIndex { .. }
         | Answer::Unavailable(_) => false,

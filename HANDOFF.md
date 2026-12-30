@@ -1282,3 +1282,19 @@ passed 703 tests.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,815 sites
 with 2,623 misses and zero extras. All 9,085 unrelated rows were unchanged.
 Next is #738 for manual_ignore_case_cmp, Qew 0475g4m3t.
+
+## ASCII comparisons (#738)
+
+`python3 scripts/check-ascii-comparisons.py` reproduced seven misses on
+`xrmyntxo`. Nine driver warnings and eight after editing matched clean and
+served scans through reversal on `yuzsqrwz`. With `--pinned`, all 51 edits
+reproduce the fixed file. Expansion-only comparisons and unresolved receivers
+remain partial. `python3 scripts/check-ascii-literal.py` and
+`python3 scripts/check-text_patterns.py` passed.
+`cargo test --locked -p whippy-resolved-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 366 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,508 sites and 6,517 with `--compat clippy`, both with zero extras.
+`python3 scripts/check-worker-session.py` passed.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,830 sites
+with 2,608 misses and zero extras. All 9,070 unrelated rows were unchanged.
+Next is #740 for manual_unwrap_or, Qew 0475gimbs.

@@ -99,6 +99,18 @@ impl<'a> Active<'a> {
                     .map(whippy_resolved_rules::unnecessary_map_or::Site::question),
             );
             asks.extend(
+                file.ascii_comparisons
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::manual_ignore_case_cmp::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::manual_ignore_case_cmp::Site::questions),
+            );
+            asks.extend(
                 file.ascii_ranges
                     .iter()
                     .filter(|site| {
