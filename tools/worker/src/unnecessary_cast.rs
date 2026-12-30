@@ -63,7 +63,13 @@ fn inherent_powi_cast(sema: &Sema<'_>, cast: &ast::CastExpr) -> Result<bool, Rea
 pub(crate) fn source(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expression = node::<ast::Expr>(source, span);
     if let Some(ast::Expr::CastExpr(cast)) = expression {
-        return inherent_powi_cast(sema, &cast).map(Answer::Holds);
+        let target = cast.ty().ok_or(Reason::NoNode)?;
+        if !written_builtin_type(sema, target)? {
+            return Ok(Answer::Holds(false));
+        }
+        return Ok(Answer::Holds(
+            inherent_powi_cast(sema, &cast)? || crate::trait_result_cast::check(sema, &cast)?,
+        ));
     }
     let Some(ast::Expr::PathExpr(path)) = expression else {
         return Ok(Answer::Holds(false));

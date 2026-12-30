@@ -55,7 +55,7 @@ impl WrittenTarget {
 enum CastOperand {
     Path,
     PossibleEnum,
-    Powi,
+    Method,
     Other,
 }
 
@@ -115,10 +115,8 @@ impl Cast {
             } else {
                 CastOperand::Path
             }
-        } else if matches!(&ungrouped, ast::Expr::MethodCallExpr(method)
-            if method.name_ref().is_some_and(|name| name.text() == "powi"))
-        {
-            CastOperand::Powi
+        } else if matches!(ungrouped, ast::Expr::MethodCallExpr(_)) {
+            CastOperand::Method
         } else if matches!(ungrouped, ast::Expr::Literal(_) | ast::Expr::CastExpr(_)) {
             CastOperand::Other
         } else {
@@ -213,15 +211,15 @@ impl Cast {
 
     #[must_use]
     pub fn unnecessary_cast_source_question(&self) -> Option<Ask> {
-        if self.is_powi_float_cast() {
+        if self.is_method_float_cast() {
             return Some(ask(self.expression, Want::UnnecessaryCastSource));
         }
         (self.target_primitive().is_some() && self.has_path_operand() && !self.same_type_source)
             .then(|| ask(self.operand, Want::UnnecessaryCastSource))
     }
 
-    pub(crate) fn is_powi_float_cast(&self) -> bool {
-        matches!(self.operand_kind, CastOperand::Powi)
+    pub(crate) fn is_method_float_cast(&self) -> bool {
+        matches!(self.operand_kind, CastOperand::Method)
             && matches!(self.target_primitive(), Some("f32" | "f64"))
     }
 

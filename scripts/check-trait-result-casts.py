@@ -50,6 +50,10 @@ fn inspect(receiver: Receiver) {
     let _ = identity::<Output<f64>>(2.0_f64.compute(1) as f64 * Marker).finish(); // cast
     let _ = identity::<_>(2.0_f64.compute(1) as f64 * Marker).finish();
     let _ = (2.0_f64.compute(1) as f64).abs(); // grouped cast
+    {
+        let result = 2.0_f64.compute(1) as f64 * Marker;
+        result
+    }.finish();
     let _ = 2.0_f64.compute(1) as f32;
 }
 fn main() {}
