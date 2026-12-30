@@ -80,7 +80,8 @@
 - [x] Resolve twelve iter_overeager_cloned diagnostics and edits. Qew `0475movgk`.
 - [x] Resolve twelve manual_unwrap_or_default sites in two inputs. Qew `0475mwveu`.
 - [x] Resolve twelve option_map_unit_fn diagnostics and suggestions. Qew `0475nabac`.
-- [ ] Resolve eleven iter_out_of_bounds warnings for skip and take. Qew `0475ntd75`.
+- [x] Resolve eleven iter_out_of_bounds warnings for skip and take. Qew `0475ntd75`.
+- [ ] Resolve eleven min_max warnings on reversed bounds. Qew `0475o8a77`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

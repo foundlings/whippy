@@ -1458,3 +1458,18 @@ unrelated native rows and 7,357 compatible and denied rows were unchanged.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,947 sites
 with 2,491 misses and zero extras. All 9,209 unrelated rows were unchanged.
 Next is #760 for iter_out_of_bounds, Qew 0475ntd75.
+
+## Iterator bounds (#760)
+
+Qew 0475ntd75. Red vplnpkso and green yttqwsyq.
+`python3 scripts/check-iter-bounds.py` matched eight warnings, seven
+after edit and eight after reversal in both served profiles. The repeated
+array at exact length stayed quiet. Textual macro scope distinguished
+standard vec calls from a later local macro.
+`python3 scripts/check-iter_streams.py` matched ten findings.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,611 sites and
+6,620 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,958 sites
+with 2,480 misses and zero extras. All 14 pinned iterator warnings matched
+by primary start, message and level. All 9,235 unrelated rows were unchanged.
+Next is #762 for min_max, Qew 0475o8a77.
