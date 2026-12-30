@@ -349,6 +349,23 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|cast| cast.check(facts)),
             );
+            // Each written square can report at the same enclosing sum or difference.
+            for candidate in file
+                .square_addends
+                .iter()
+                .filter_map(|site| site.check(facts))
+            {
+                if item.includes(candidate.range) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             file.doc_contracts.candidates(item, facts, &mut semantic);
             semantic.extend(file.result_wrappers.iter().filter_map(|site| {
                 site.check(facts, item.package.settings.avoid_breaking_exported_api)
@@ -1574,6 +1591,11 @@ fn resolved_candidates(
             )
             .chain(
                 file.reference_matches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.float_mul_add
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )

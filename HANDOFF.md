@@ -2,13 +2,23 @@
 
 ## Current checkpoint
 
-- [Hypotenuse diagnostics](https://github.com/foundlings/whippy/issues/541),
-  Qew `0473upqfa`, reproduces four baseline misses with pinned original
-  controls. The implementation compares resolved stable places and primitive
-  operands. The pinned messages and served reversal passed, all four
-  targeted ordinary sites matched, and both selected reports are unchanged.
-  The full ordinary replay reaches 6,867 exact matches with only those
-  four additions. The public fresh-clone gate is pending.
+- [PR #546](https://github.com/foundlings/whippy/pull/546) added 40
+  multiply-add diagnostics for 6,907 ordinary matches, with zero extras,
+  wrong levels or failed inputs. Both selected reports were identical.
+  The same-tree public gate passed on `6b175cf8e6bb` and Qew
+  `0473v8ddn` is complete.
+- The next squared-power item, Qew `0473vwc81`, reproduces five original
+  missing warnings including two at the same start. Focused verification
+  of the implementation is in progress.
+
+- The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
+  sites. Pinned controls passed for local and configured MSRV, crate-wide
+  `no_std`, custom operators and hypotenuse precedence. Full replay and
+  fresh-clone verification are pending.
+- [PR #544](https://github.com/foundlings/whippy/pull/544) added exactly
+  four hypotenuse diagnostics for 6,867 ordinary matches. Both selected
+  reports were unchanged. The same-tree public fresh-clone gate passed
+  on `b80972b780bd`.
 
 - [Floating-point accuracy](https://github.com/foundlings/whippy/issues/537),
   Qew `0473tpy4k`, matches the pinned exponential subtraction and logarithm
@@ -23,8 +33,7 @@
 - Qew `0473u9ka9` matches all 32 targeted `powf` warnings, including
   independent simultaneous findings. Original messages and served reversal
   passed. Main integration reaches 6,863 ordinary matches and preserves
-  every selected diagnostic. [PR #542](https://github.com/foundlings/whippy/pull/542)
-  merged as `794c2bd2453c` and passed the fresh-clone edit gate.
+  every selected diagnostic. Public fresh-clone verification is pending.
 
 - [Written identifier length](https://github.com/foundlings/whippy/issues/532),
   Qew `0473rgt1g`, matches the pinned driver on threshold, allowlist, nested

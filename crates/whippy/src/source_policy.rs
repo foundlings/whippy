@@ -79,6 +79,19 @@ impl Active<'_> {
                     != whippy_scopes::Decision::Set(whippy_levels::Level::Allow))
     }
 
+    pub(crate) fn float_mul_add(&self, site: &whippy_syntax_rules::float_mul_add::Site) -> bool {
+        self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)
+            && site.available(
+                self.package.settings.msrv.as_deref(),
+                self.visit
+                    .target
+                    .package
+                    .rust_version
+                    .as_ref()
+                    .map(|version| (version.major, version.minor)),
+            )
+    }
+
     pub(crate) fn short_identifier(
         &self,
         site: &whippy_syntax_rules::min_ident_chars::Site,

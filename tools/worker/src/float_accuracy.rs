@@ -1,7 +1,7 @@
 use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
 use ra_ap_hir_def::nameres::crate_def_map;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::LiteralKind};
+use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast, ast::LiteralKind};
 use whippy_evidence::{Answer, FloatAccuracy, Reason, Span};
 
 pub(crate) type Sema<'db> = Semantics<'db, RootDatabase>;
@@ -58,11 +58,12 @@ pub(crate) fn primitive_precision(
         "f64" => Precision::Double,
         _ => return Ok(None),
     };
-    let scope = sema.scope(call.syntax()).ok_or(Reason::Unresolved)?;
-    if crate_def_map(sema.db, scope.krate().base()).is_no_std() {
-        return Ok(None);
-    }
-    Ok(Some(precision))
+    Ok(standard_library(sema, call.syntax())?.then_some(precision))
+}
+
+pub(crate) fn standard_library(sema: &Sema<'_>, node: &SyntaxNode) -> Result<bool, Reason> {
+    let scope = sema.scope(node).ok_or(Reason::Unresolved)?;
+    Ok(!crate_def_map(sema.db, scope.krate().base()).is_no_std())
 }
 
 fn is_one(

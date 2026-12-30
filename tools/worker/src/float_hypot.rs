@@ -45,7 +45,26 @@ pub fn check(sema: &Sema<'_>, sqrt: &ast::MethodCallExpr) -> Result<bool, Reason
         && square_product(sema, &second)?)
 }
 
-fn square_power(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
+pub(crate) fn enclosing_hypotenuse(
+    sema: &Sema<'_>,
+    expression: &ra_ap_syntax::SyntaxNode,
+) -> Result<bool, Reason> {
+    use ra_ap_syntax::AstNode;
+
+    let parent = expression
+        .ancestors()
+        .skip(1)
+        .find(|ancestor| !ast::ParenExpr::can_cast(ancestor.kind()))
+        .and_then(ast::MethodCallExpr::cast);
+    let Some(parent) =
+        parent.filter(|call| call.name_ref().is_some_and(|name| name.text() == "sqrt"))
+    else {
+        return Ok(false);
+    };
+    check(sema, &parent)
+}
+
+pub(crate) fn square_power(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     if !call.name_ref().is_some_and(|name| name.text() == "powi")
         || primitive_precision(sema, call)?.is_none()
     {
