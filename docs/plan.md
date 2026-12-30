@@ -37,8 +37,8 @@ a token, query or configuration to a single group.
 - [x] Recover 22 Boolean map comparisons to Some or Ok in Qew `04742j7fe`.
 - [x] Recover six written Boolean predicate chains in Qew `04742xx0m`.
 - [x] Recover two declarative macro comparison operands in Qew `04743852z`.
-- [ ] Recover 26 synchronous infinite loops in Qew `04743g93t`.
-- [ ] Recover three async infinite loops in Qew `04743yv9e`.
+- [x] Recover 26 synchronous infinite loops in Qew `04743g93t`.
+- [x] Recover three async infinite loops in Qew `04743yv9e`.
 - [ ] Recover three infinite loops with declarative macro bodies in Qew `047444b7f`.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).

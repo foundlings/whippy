@@ -1219,7 +1219,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::infinite_loop",
         status: Status::Partial {
-            gap: "Written loops in synchronous bodies, async functions and directly awaited async blocks. Checks branch exits, nested label transfers and typed diverging calls. Indirect async ownership, macro-bearing bodies and suggested edits remain unchecked",
+            gap: "Written loops in synchronous bodies, async functions and directly awaited async blocks. Checks branch exits, nested label transfers and typed diverging calls. Includes bounded expansion of supported standard and local declarative macros in written loops. Indirect async ownership, other macro contexts and suggested edits remain unchecked",
         },
     },
     Lint {
