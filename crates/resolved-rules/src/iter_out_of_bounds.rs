@@ -11,25 +11,38 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
-    let method = Method::named(call, "skip")?;
-    let ast::Expr::MethodCallExpr(iter) = crate::iterator_map_site::bare(call.receiver()?)? else {
-        return None;
-    };
-    if iter.name_ref()?.text() != "iter" {
+    let method = Method::one_of(call, &["skip", "take"])?;
+    let count = crate::iterator_map_site::bare(method.argument()?)?;
+    if !matches!(count, ast::Expr::Literal(_) | ast::Expr::PathExpr(_)) {
         return None;
     }
-    let ast::Expr::ArrayExpr(array) = crate::iterator_map_site::bare(iter.receiver()?)? else {
-        return None;
+    let source = crate::iterator_map_site::bare(call.receiver()?)?;
+    match source {
+        ast::Expr::MethodCallExpr(iter) if iter.name_ref()?.text() == "iter" => {
+            if let ast::Expr::ArrayExpr(array) = crate::iterator_map_site::bare(iter.receiver()?)?
+                && let ast::ArrayExprKind::ElementList(items) = array.kind()
+                && let ast::Expr::Literal(literal) = count
+                && let ast::LiteralKind::IntNumber(number) = literal.kind()
+                && let Ok(n) = number.value()
+                && n <= items.count() as u128
+            {
+                return None;
+            }
+        },
+        ast::Expr::CallExpr(_) => {},
+        _ => return None,
+    }
+    let message = match &*call.name_ref()?.text() {
+        "skip" => "this `.skip()` call skips more items than the iterator will produce",
+        "take" => "this `.take()` call takes more items than the iterator will produce",
+        _ => return None,
     };
-    let argument = method.argument()?;
-    let skipped = argument.syntax().text().to_string().parse::<usize>().ok()?;
-    (skipped > array.exprs().count()).then_some(())?;
     Some(Site::new(
         method.expression(),
         call.syntax().text_range(),
-        IteratorMap::OutOfBoundsSkip,
+        IteratorMap::OutOfBounds,
         &LINT,
-        "this `.skip()` call skips more items than the iterator will produce",
+        message,
     ))
 }
 

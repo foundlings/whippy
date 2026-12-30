@@ -1381,7 +1381,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_out_of_bounds",
         status: Status::Partial {
-            gap: "Literal array iter().skip(n) with n greater than its element count. take calls, named constants, vector macros and other exact-size sources are unchecked",
+            gap: "Standard skip and take with literal or immutable local counts on array iterators, direct vec literals, empty and once. Array into_iter, named constants and expanded calls remain unchecked",
         },
     },
     Lint {
