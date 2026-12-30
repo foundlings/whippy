@@ -105,6 +105,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::UnadjustedMapCall
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
+                | Want::BorrowedUnwrap
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback
@@ -147,6 +148,14 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::CompoundResultUnwrap
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
+                | Want::WrittenIdentifierBinding
+                | Want::FloatAccuracy(_)
+                | Want::FloatPower
+                | Want::FloatMulAdd
+                | Want::FloatLogBase
+                | Want::FloatLogDivision
+                | Want::FloatPowiAddend
+                | Want::RenamedTraitParameter
                 | Want::UnnecessaryCastSource
                 | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };
