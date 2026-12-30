@@ -30,7 +30,16 @@
   reversal. Both selected profiles add exactly six locations and update
   six existing panic messages. The full ordinary replay reaches 6,946
   exact matches with only those six additions. The three focused Rust
-  suites passed all 676 tests.
+  suites passed all 676 tests. [PR #555](https://github.com/foundlings/whippy/pull/555)
+  merged as `620eba8cf5cf`, passed the same-tree public fresh-clone gate,
+  and Qew `0473yhwdi` is complete.
+- Direct checked extraction in Qew `0473z5nau` passes pinned original
+  controls and served reversal. The targeted replay matches the ten
+  planned sites and an additional pinned immutable-borrow case. The
+  selected profiles preserve all prior sites and levels and each update
+  one previous message to match Clippy. The full ordinary replay reaches
+  6,957 exact locations with only those 11 additions and resolves one
+  unnecessary_unwrap expectation.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

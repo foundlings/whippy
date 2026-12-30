@@ -106,6 +106,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
                 | Want::BorrowedUnwrap
+                | Want::DirectGuardedExtraction
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback

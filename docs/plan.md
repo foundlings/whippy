@@ -29,6 +29,7 @@ a token, query or configuration to a single group.
 - [x] Recover all 12 ordinary logarithm warnings in Qew `0473wb84s`.
 - [x] Recover seven redundant casts after inherent floating-point `powi` calls and verify the complete replay in Qew `0473xrsd8`.
 - [x] Recover six guarded borrowed unwrap diagnostics and preserve the complementary panic diagnostics in Qew `0473yhwdi`.
+- [x] Recover ten direct guarded extraction diagnostics across both arms in Qew `0473z5nau`.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.
