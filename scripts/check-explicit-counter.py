@@ -37,6 +37,10 @@ fn run(data: &mut [u8]) {
     let mut z = 0;
     for x in 0..8 { let mut z = 0; z += 1; }
 }
+fn copy(src: &[u8], dst: &mut [u8]) {
+    let mut offset = 1;
+    for i in 0..src.len() { dst[offset] = src[i]; offset += 1; }
+}
 fn main() {}
 """
 
