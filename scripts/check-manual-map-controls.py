@@ -1,0 +1,62 @@
+"""Compare written Option::map controls, including edits, against pinned Clippy."""
+from collections import Counter
+from pathlib import Path
+import tempfile
+
+from nagz_differential import Finding
+from project_edits import scan_groups
+from rule_controls import check, driver, edits, locations, package, require
+
+LINT = "clippy::manual_map"
+SOURCE = """#![warn(clippy::manual_map)]
+#![allow(dead_code, unused_variables)]
+fn example(opt: Option<i32>, flag: bool) {
+    let _ = match opt { Some(x) => Some(x + 2), _ => None }; // hit
+    let _ = if let Some(x) = opt { Some(!x) } else { None }; // hit
+    let _ = if flag { None } else if let Some(x) = opt { Some(x + 1) } else { None }; // hit
+    let _ = match &opt { Some(x) => Some(x * 2), &None => None }; // hit
+    let _ = match &opt { &Some(x) => Some(x * 2), None => None }; // hit
+    let _ = match Some((1,2)) { Some((a,b)) => Some(a + b), None => None }; // hit
+    let _ = match Some([1,2]) { Some([a, ..]) => Some(a), None => None }; // hit
+    let _ = match opt { Some(x) => { Some(std::convert::identity(x)) }, None => { None } }; // hit
+    let _ = match opt { Some(x) if flag => Some(x + 2), _ => None };
+    let _ = match opt { Some(1) => Some(42), _ => None };
+    let _ = match opt { Some(x) => Some(if flag { return } else { x }), _ => None };
+    let _ = if let Some(x) = opt { let y = x + 1; Some(y) } else { None };
+    let _ = if let Some(x) = opt { Some(drop(x)) } else { None };
+    let _ = if let Some(_) = opt { Some(42) } else { None };
+}
+enum Custom { Some(i32), None }
+fn custom(v: Custom) {
+    use Custom::*;
+    let _ = if let Some(x) = v { Some(x + 1) } else { None };
+}
+fn main() {}
+"""
+
+
+def verify(folder, root, source):
+    fixes = Counter()
+    expected = driver(folder, source, {LINT}, suggestions=fixes)
+    marked = Counter(i for i, line in enumerate(source.splitlines(), 1) if line.endswith("// hit"))
+    require("driver controls", marked, Counter(s.line for s in locations(expected).elements()))
+    require("machine edits", locations(expected), Counter(site for site, group in fixes.elements()
+            if len(group) == 1 and group[0][-1] == "MachineApplicable"))
+    report = check(root, source, {LINT}, expected, messages=True, clippy=True)
+    actual = Counter((Finding(LINT, row["path"], row["line"], row["column"], row["severity"]), group)
+                     for row in report["diagnostics"] if row["code"] == LINT
+                     for group in scan_groups(row, lambda name: name))
+    require("map edits", fixes, actual)
+    return source, report
+
+
+def main():
+    with tempfile.TemporaryDirectory(dir="scratch") as temp:
+        folder = Path(temp).resolve()
+        root = package(folder)
+        changed = SOURCE.replace("Some(!x) } else { None }; // hit", "Some(!x) } else { Some(0) };")
+        edits(root, verify(folder, root, SOURCE), verify(folder, root, changed), clippy=True)
+
+
+if __name__ == "__main__":
+    main()

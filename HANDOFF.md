@@ -941,3 +941,17 @@ expressions and const contexts remain outside this check.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,549 sites
 with 2,889 misses. Only line 58 changed. The previous 17 fixes and all
 8,822 unrelated ordinary diagnostics were unchanged.
+
+Qew `04751hc0h` covers 15 additional manual_map sites.
+`python3 scripts/check-manual-map.py REPORT` verified the pinned replacement
+ranges, messages, applicability and fixed lines. The original controls in
+`python3 scripts/check-manual-map-controls.py` and
+`python3 scripts/check-maybe_flow.py` passed clean and served checks.
+`sh scripts/gate.sh --test whippy-syntax-rules` passed 328 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,257 native sites
+and 6,266 with `--compat clippy`, with no extras. The seven remaining pinned
+misses concern unit results, unsafe blocks, captures and coercions.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,564 sites
+with 2,874 misses. All 15 additions matched the intended branches.
+The other 8,836 diagnostics and the four previous sites in that fixture
+were unchanged.
