@@ -9,6 +9,8 @@ use whippy_syntax_rules::{
 
 #[derive(Default)]
 pub(crate) struct Sites {
+    pub(crate) guards:
+        std::collections::HashMap<ra_ap_syntax::TextRange, Vec<collapsible_match::GuardEdit>>,
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
     rebuilt: Vec<needless_match::Rebuilt>,
@@ -37,6 +39,10 @@ impl Sites {
                     ifs_same_cond::check(&branch, candidates);
                 } else {
                     if let Some(expression) = ast::MatchExpr::cast(node.clone()) {
+                        if let Some((candidate, edits)) = collapsible_match::guard(&expression) {
+                            self.guards.insert(candidate.range, edits);
+                            candidates.push(candidate);
+                        }
                         self.shared_matches
                             .extend(branches_sharing_code::MatchTail::lower(&expression));
                     }
