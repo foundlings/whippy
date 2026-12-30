@@ -864,12 +864,20 @@ fn emit<'a>(
     let projection = (candidate.lint.name == whippy_resolved_rules::option_as_ref_deref::LINT.name)
         .then(|| file.option_projections.get(&candidate.range))
         .flatten();
-    let suggestions = if let Some(text) =
-        replacement.or_else(|| projection.map(|edit| edit.replacement.as_str()))
+    let borrowed = (candidate.lint.name == whippy_syntax_rules::question_mark::LINT.name)
+        .then(|| file.maybe_flow.borrowed_question_edit(candidate.range))
+        .flatten();
+    let suggestions = if let Some(text) = borrowed
+        .or(replacement)
+        .or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {
         source_range(file, candidate.range, &site.path)
             .map(|source| diagnostic::Suggestion {
-                applicability: diagnostic::Applicability::MachineApplicable,
+                applicability: if borrowed.is_some() {
+                    diagnostic::Applicability::MaybeIncorrect
+                } else {
+                    diagnostic::Applicability::MachineApplicable
+                },
                 edits: vec![diagnostic::Edit {
                     source,
                     replacement: text.to_owned(),

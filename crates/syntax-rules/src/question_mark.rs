@@ -20,6 +20,7 @@ pub struct Site {
     pub range: TextRange,
     checks: Vec<Ask>,
     input_type: Option<Ask>,
+    pub borrowed_edit: Option<String>,
 }
 
 impl Site {
@@ -46,7 +47,9 @@ impl Site {
             {
                 return None;
             }
-            let (option_pattern, binding_pattern) = some_payload(local.pat()?)?;
+            let initializer = local.initializer()?;
+            let (option_pattern, binding_pattern, borrowed_edit) =
+                some_payload(local.pat()?, &initializer)?;
             let list = block.stmt_list()?;
             let returned = if list.statements().next().is_none() {
                 return_value(list.tail_expr()?)?
@@ -56,8 +59,8 @@ impl Site {
                 return None;
             };
             let none = support::unit_variant_ask(&returned, "None")?;
-            let initializer = local.initializer()?;
             return Some(Self {
+                borrowed_edit,
                 range: crate::pattern_sites::local_range(&local)?,
                 checks: vec![option_pattern, binding_pattern, none],
                 input_type: Some(crate::pattern_sites::ask(&initializer, Want::Type)),
@@ -87,6 +90,7 @@ impl Site {
             range: branch.syntax().text_range(),
             checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
             input_type: None,
+            borrowed_edit: None,
         })
     }
 
@@ -151,6 +155,7 @@ impl Site {
             range: support::match_range(matching)?,
             checks,
             input_type: None,
+            borrowed_edit: None,
         })
     }
 
@@ -171,6 +176,7 @@ impl Site {
                 crate::pattern_sites::ask(branch, Want::OptionIfLetExtraction),
             ],
             input_type: None,
+            borrowed_edit: None,
         })
     }
 
@@ -189,6 +195,7 @@ impl Site {
                 crate::pattern_sites::ask(branch, Want::ResultIfLetPropagation),
             ],
             input_type: None,
+            borrowed_edit: None,
         })
     }
 
@@ -215,7 +222,11 @@ impl Site {
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "this can be simplified with the `?` operator",
+            message: if self.borrowed_edit.is_some() {
+                "this `let...else` may be rewritten with the `?` operator"
+            } else {
+                "this can be simplified with the `?` operator"
+            },
         })
     }
 }
@@ -254,27 +265,59 @@ fn direct_match_binding(pattern: &ast::Pat, value: ast::Expr) -> Option<Ask> {
     ))
 }
 
-fn some_payload(pattern: ast::Pat) -> Option<(Ask, Ask)> {
+fn some_payload(pattern: ast::Pat, initializer: &ast::Expr) -> Option<(Ask, Ask, Option<String>)> {
     let pattern = crate::pattern_sites::unparenthesized(pattern)?;
     let ast::Pat::TupleStructPat(tuple) = &pattern else {
         return None;
     };
     let mut fields = tuple.fields();
     let payload = fields.next()?;
-    if !support::is_variant_name(&pattern, "Some")
-        || fields.next().is_some()
-        || !crate::manual_let_else::irrefutable_syntax(&payload)
-        || payload
-            .syntax()
-            .descendants()
-            .filter_map(ast::IdentPat::cast)
-            .any(|binding| binding.ref_token().is_some())
-    {
+    if !support::is_variant_name(&pattern, "Some") || fields.next().is_some() {
         return None;
     }
+    let borrowed_edit = if let ast::Pat::IdentPat(binding) = &payload
+        && binding.ref_token().is_some()
+    {
+        let (method, prefix) = if binding.mut_token().is_some() {
+            ("as_mut", "&mut ")
+        } else {
+            ("as_ref", "&")
+        };
+        let name = binding.name()?;
+        let suffix = match binding.pat() {
+            Some(ast::Pat::IdentPat(inner))
+                if inner.ref_token().is_some() && inner.pat().is_none() =>
+            {
+                format!(" @ {}", inner.name()?)
+            },
+            Some(inner) => format!(" @ {prefix}{inner}"),
+            None => String::new(),
+        };
+        let receiver = if matches!(
+            initializer,
+            ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)
+        ) {
+            initializer.to_string()
+        } else {
+            format!("({initializer})")
+        };
+        Some(format!("let {name}{suffix} = {receiver}.{method}()?;"))
+    } else {
+        if !crate::manual_let_else::irrefutable_syntax(&payload)
+            || payload
+                .syntax()
+                .descendants()
+                .filter_map(ast::IdentPat::cast)
+                .any(|binding| binding.ref_token().is_some())
+        {
+            return None;
+        }
+        None
+    };
     Some((
         support::variant(&pattern, StandardVariant::OptionSome),
         crate::pattern_sites::ask(&payload, Want::IrrefutableBindingPattern),
+        borrowed_edit,
     ))
 }
 

@@ -61,12 +61,10 @@ def pinned(report, level):
         messages = {int(n): msg for msg, n in re.findall(
             r"^error: (.+)\n +--> tests/ui/question_mark.rs:(\d+):5", fixture.with_suffix(".stderr").read_text(), re.M)}
         expected = Counter()
-        for line in lines:
-            replacement, = [s.strip() for s in fixed if s.strip().startswith("let ") and
-                            s.strip().split(" = ")[0] == {477: "let x", 487: "let x", 497: "let x @ y",
-                            501: "let x @ &WrapperStructWithString(_)",
-                            505: "let x @ &mut WrapperStructWithString(_)"}[line] and
-                            s.endswith(".as_mut()?;" if "ref mut" in original[line - 1] else ".as_ref()?;")]
+        start = next(i for i, text in enumerate(fixed) if text.startswith("fn issue_13417("))
+        end = next(i for i, text in enumerate(fixed) if text.startswith("fn msrv_1_12("))
+        replacements = [s.strip() for s in fixed[start:end] if s.endswith("()?;")]
+        for line, replacement in zip(sorted(lines), replacements, strict=True):
             expected[(line, 5, messages[line], level, ((path, (line, 5), (line + 2, len(original[line + 1]) + 1),
                                                        replacement, "MaybeIncorrect"),))] += 1
         actual = Counter()
