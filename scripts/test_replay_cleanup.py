@@ -48,10 +48,14 @@ class ReplayCleanup(unittest.TestCase):
         def run(command, **kwargs):
             if command[0] == "python3":
                 return
-            (command[1] / "staged").mkdir()
+            denied = "-Dwarnings" in command
+            if not denied:
+                (command[1] / "staged").mkdir()
             if fail:
                 raise RuntimeError("scanner stopped")
-            return SimpleNamespace(returncode=0, stdout=json.dumps(report).encode())
+            diagnostic = dict(code="clippy::unwrap_used", severity="error" if denied else "warning")
+            body = dict(report, diagnostics=[diagnostic])
+            return SimpleNamespace(returncode=int(denied), stdout=json.dumps(body).encode())
 
         with (patch("subprocess.run", run),
               patch("ui_workspace.prepare"), patch("ui_workspace.check_output"),
@@ -70,7 +74,7 @@ class ReplayCleanup(unittest.TestCase):
                 with (self.subTest(keep=keep, fail=fail),
                       tempfile.TemporaryDirectory() as temp, chdir(temp),
                       patch.object(sys, "argv", argv), patch.dict(os.environ),
-                      redirect_stdout(StringIO()),
+                      redirect_stdout(StringIO()) as output,
                       patch("subprocess.Popen", side_effect=AssertionError("unexpected process"))):
                     scratch = Path("scratch")
                     sentinel = scratch / (prefix + ".existing")
@@ -83,6 +87,7 @@ class ReplayCleanup(unittest.TestCase):
                     self.assertEqual(len(remaining), int(keep))
                     if keep:
                         folder, = remaining
+                        self.assertIn(str(folder.resolve()), output.getvalue().splitlines())
                         self.assertTrue((folder / "staged").is_dir())
                         if not fail:
                             self.assertTrue((folder / report).read_bytes())
@@ -92,3 +97,15 @@ class ReplayCleanup(unittest.TestCase):
 
     def test_selected(self):
         self.exercise(self.selected, "ui", [], "comparison.json")
+
+
+    def test_selected_clippy(self):
+        self.exercise(self.selected, "ui", ["--compat", "clippy"], "denied.json")
+
+    def test_saved_check_cannot_claim_a_kept_replay(self):
+        with (patch.object(sys, "argv", ["scan_ui", "--check", "--keep-replay"]),
+              patch("sys.stderr", new_callable=StringIO) as errors,
+              self.assertRaises(SystemExit) as stopped):
+            scan_ui.main()
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertIn("creates no replay", errors.getvalue())
