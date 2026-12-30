@@ -34,6 +34,8 @@ fn process(input: u32) {
 fn main() {}
 '''
 
+NESTED = '#![warn(clippy::min_ident_chars)]\n#![allow(dead_code, unused_variables)]\ntrait Sample {\n    fn count(input: [u8; 0]);\n}\nimpl Sample for () {\n    fn count(input: [u8; {\n        impl Sample for i32 {\n            fn count(input: [u8; 0]) {\n                let h = 0;\n            }\n        }\n        let h = 0;\n        0\n    }]) {\n        let h = 0;\n    }\n}\nfn main() {}\n'
+
 
 def default_sites(text):
     result = Counter()
@@ -72,6 +74,14 @@ def main():
             original = check(root, SOURCE, {LINT}, expected, clippy=True)
             edited = check(root, changed, {LINT}, driver(reference, changed, {LINT}), clippy=True)
             edits(root, (SOURCE, original), (changed, edited), clippy=True)
+        for workspace in (reference, root):
+            (workspace / "clippy.toml").write_text("")
+        nested = driver(reference, NESTED, {LINT})
+        if {(s.line, s.column, s.level) for s, _ in nested} != {
+            (10, 21, "warning"), (13, 13, "warning"), (16, 13, "warning")
+        }:
+            raise ValueError(nested)
+        check(root, NESTED, {LINT}, nested, clippy=True)
     print("Pinned identifier length, configuration and served reversal matched.")
 
 
