@@ -1424,3 +1424,22 @@ new edits reproduced pinned fixed source. Take and skip still have no edits.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,923 sites
 with 2,515 misses and zero extras. All 9,200 unrelated rows were unchanged.
 Next is #756 for manual_unwrap_or_default, Qew 0475mwveu.
+
+## Default fallbacks
+
+For #756 (Qew 0475mwveu), `python3 scripts/check-unwrap-default.py`
+matched eight initial and seven edited warnings. Clean and served scans
+agreed through reversal in native and compatible modes. With `--pinned`,
+15 diagnostics matched in three profiles and the 12 new edits matched
+driver ranges, text and applicability. The unconstrained parse suggestion
+is Unspecified. Explicit Some/None matches still lack edits.
+`python3 scripts/check-maybe_flow.py` and
+`python3 scripts/check-unwrap-fallbacks.py` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,588 sites and
+6,597 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,935 sites
+with 2,503 misses and zero extras. All 9,211 unrelated rows were unchanged.
+Two unchecked expectations cleared. Removing the default lint expectations
+from temporary copies exposed match_result_ok lines 7 and 12 and
+useless_conversion_try line 49.
+Next is #758 for option_map_unit_fn, Qew 0475nabac.

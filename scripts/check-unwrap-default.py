@@ -109,11 +109,26 @@ def pinned(report, level):
                     raise ValueError(applied)
 
 
+def driver_edits(folder):
+    expected = Counter()
+    for path in PATHS:
+        fixes = Counter()
+        driver(folder, (CACHE / path).read_text(), {LINT}, suggestions=fixes,
+               options=["--crate-type=lib"])
+        for site, group in fixes.elements():
+            if site.line in CHANGES[path]:
+                expected[(path, site.line, tuple(edit[1:] for edit in group))] += 1
+    require("new driver edits", 12, expected.total())
+    return expected
+
+
 def profiles():
     from replay_binaries import require_worker
     from ui_scan import prepare
     with tempfile.TemporaryDirectory(dir="scratch") as temp:
         root = Path(temp).resolve()
+        with TemporaryDirectory(dir="scratch") as directory:
+            expected = driver_edits(Path(directory).resolve())
         prepare(CACHE, root, list(PATHS))
         for flags in ([], ["--compat=clippy"], ["--compat=clippy", "-Dwarnings"]):
             process = subprocess.run([BINARY, root, *flags, "--message-format=json"],
@@ -122,6 +137,11 @@ def profiles():
             report = json.loads(process.stdout)
             require_worker(report)
             parse_whippy(process.returncode, process.stdout, profile="--compat=clippy" in flags)
+            actual = Counter((d["path"], d["line"], tuple(edit[1:] for edit in group))
+                             for d in report["diagnostics"] if d["code"] == LINT
+                             and d["line"] in CHANGES.get(d["path"], set())
+                             for group in scan_groups(d, lambda name: name))
+            require("pinned ranges and applicability", expected, actual)
             pinned(report, "error" if "-Dwarnings" in flags else "warning")
 
 
