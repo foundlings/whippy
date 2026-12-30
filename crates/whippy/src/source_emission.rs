@@ -376,6 +376,20 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.bounded_range_indexes {
+                if item.includes(site.range)
+                    && let Some((candidate, message)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceMessage(&message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             semantic.extend(file.collection_checks.iter().filter_map(|site| {
                 let (range, lint) = site.target();
                 item.enabled(range, lint)
@@ -625,6 +639,7 @@ struct FindingKey<'a> {
 
 enum Site<'a> {
     Source(Option<&'a str>),
+    SourceMessage(&'a str),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
     CrateMacro,
@@ -663,6 +678,7 @@ fn emit<'a>(
     let start = match &site {
         Site::SourceAt(offset) => *offset,
         Site::Source(_)
+        | Site::SourceMessage(_)
         | Site::BindingPrimarySpans(_)
         | Site::CrateMacro
         | Site::Expansion(_)
@@ -674,6 +690,7 @@ fn emit<'a>(
     let binding_spans = match &site {
         Site::BindingPrimarySpans(spans) => Some(*spans),
         Site::Source(_)
+        | Site::SourceMessage(_)
         | Site::SourceAt(_)
         | Site::CrateMacro
         | Site::Expansion(_)
@@ -682,8 +699,14 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
     };
+    let custom_message = match &site {
+        Site::SourceMessage(message) => Some(*message),
+        _ => None,
+    };
     let (decision, reason, place) = match site {
-        Site::SourceAt(_) | Site::BindingPrimarySpans(_) => (record(), None, None),
+        Site::SourceAt(_) | Site::SourceMessage(_) | Site::BindingPrimarySpans(_) => {
+            (record(), None, None)
+        },
         Site::Source(reason) => (record(), reason, None),
         Site::CrateMacro => (
             item.crate_context
@@ -771,7 +794,9 @@ fn emit<'a>(
                 .collect()
         })
         .unwrap_or_default();
-    let message = if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
+    let message = if let Some(message) = custom_message {
+        message.to_owned()
+    } else if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
         && let Some(site) = file.maybe_flow.direct_unwrap(candidate.range)
     {
         site.message()

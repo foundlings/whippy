@@ -134,6 +134,7 @@ mod default_fallback;
 mod written_msrv;
 mod manual_pop_if;
 mod manual_memcpy;
+mod bounded_range_index;
 mod infinite_loop;
 mod use_self;
 mod recursive_use_self;

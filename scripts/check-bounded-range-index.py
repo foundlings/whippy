@@ -36,6 +36,27 @@ fn main() {
     for index in 0..values.len() - 1 {
         values[index] += 1;
     }
+    for index in 1..3 {
+        let inner = [2, 4, 6, 8];
+        println!("{}", inner[index]);
+    }
+    for index in 1..3 {
+        println!("{} {:?}", array[index], array);
+    }
+    let mut destination = [0; 4];
+    let mut counter = 0;
+    for index in 1..3 {
+        destination[index] = array[counter];
+        counter += 1;
+    }
+    let mut swaps = [0, 1, 2, 3];
+    let mut counter = 0;
+    for index in 0..2 {
+        let temporary = swaps[counter];
+        swaps[counter] = swaps[index];
+        swaps[index] = temporary;
+        counter += 2;
+    }
     let custom = Custom([1, 2, 3, 4]);
     for index in 1..3 {
         println!("{}", custom[index]);

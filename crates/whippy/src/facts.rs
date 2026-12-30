@@ -14,6 +14,7 @@ pub struct File {
     pub(crate) maybe_flow: crate::maybe_flow::Sites,
     pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
+    pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
@@ -206,6 +207,7 @@ impl Extract for File {
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut collection_checks = Vec::new();
+        let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
@@ -508,6 +510,7 @@ impl Extract for File {
                     maybe_flow.observe(node);
                     complexity.observe(node);
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
+                    bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
                     if ast::BinExpr::can_cast(kind) {
                         duration_subsecs.extend(
@@ -1153,6 +1156,7 @@ impl Extract for File {
             error_mappings,
             division_assertions,
             collection_checks,
+            bounded_range_indexes,
             equal_operands,
             float_literals,
             float_errors,

@@ -83,6 +83,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::EnumCast(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         })
         .collect::<Vec<_>>();

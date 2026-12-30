@@ -1244,6 +1244,18 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
         questions.extend(crate::ownership::questions(self, every));
+        questions.extend(
+            file.bounded_range_indexes
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::needless_range_loop::LINT,
+                        )
+                })
+                .map(whippy_resolved_rules::needless_range_loop::Bounded::question),
+        );
         for site in &file.collection_checks {
             let (range, lint) = site.target();
             if every || self.enabled(range, lint) {
