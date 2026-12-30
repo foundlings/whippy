@@ -34,6 +34,7 @@ mod cast_sign;
 mod same_arms;
 mod wildcard;
 mod pattern_shape;
+mod trait_parameter_name;
 mod debug_display;
 mod definition;
 mod file_io;

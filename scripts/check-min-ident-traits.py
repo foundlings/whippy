@@ -1,4 +1,5 @@
 """Compare written trait implementation identifiers with pinned Clippy."""
+import argparse
 from pathlib import Path
 import tempfile
 
@@ -35,6 +36,9 @@ fn main() {}
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixture", type=Path)
+    args = parser.parse_args()
     edited = SOURCE.replace("g: u32) {\n        let h = p + g;",
                             "q: u32) {\n        let h = p + q;")
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
@@ -59,6 +63,20 @@ def main():
             reports.append(check(root, source, {LINT}, expected, clippy=True))
         (root / "clippy.toml").write_text("min-ident-chars-lint-trait-impl = false\n")
         edits(root, (SOURCE, reports[0]), (edited, reports[1]), clippy=True)
+    if args.fixture is not None:
+        source = (args.fixture / "min_ident_chars.rs").read_text()
+        settings = (args.fixture / "clippy.toml").read_text()
+        with tempfile.TemporaryDirectory(dir="scratch") as folder:
+            directory = Path(folder).resolve()
+            root = package(directory)
+            for workspace in (directory, root):
+                (workspace / "clippy.toml").write_text(settings)
+            expected = driver(directory, source, {LINT})
+            starts = {(site.line, site.column) for site, _ in expected}
+            if sum(expected.values()) != 5 or len(starts) != 5:
+                raise ValueError(expected)
+            check(root, source, {LINT}, expected, clippy=True)
+            print("Pinned TOML fixture matched all five locations and levels.")
     print("Pinned trait implementation names and served reversal matched.")
 
 

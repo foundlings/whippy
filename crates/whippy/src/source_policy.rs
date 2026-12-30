@@ -87,6 +87,7 @@ impl Active<'_> {
             && site.eligible(
                 self.package.settings.min_ident_chars_threshold,
                 &self.package.settings.allowed_idents_below_min_chars,
+                self.package.settings.min_ident_chars_lint_trait_impl,
             )
     }
 
