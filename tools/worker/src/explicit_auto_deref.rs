@@ -61,12 +61,25 @@ fn call_parameter<'db>(sema: &Sema<'db>, callee: ast::Expr, index: usize) -> Opt
         CallableKind::Function(function) => declaration(sema, function)?.assoc_fn_params(sema.db),
         CallableKind::Closure(_) => return closure_parameter(sema, callee, index),
         CallableKind::FnPtr | CallableKind::FnImpl(_) => callable.params(sema.db),
-        CallableKind::TupleStruct(_) | CallableKind::TupleEnumVariant(_) => return None,
+        CallableKind::TupleStruct(record) => {
+            stable_field(sema, record.fields(sema.db).get(index)?)?;
+            callable.params(sema.db)
+        },
+        CallableKind::TupleEnumVariant(variant) => {
+            stable_field(sema, variant.fields(sema.db).get(index)?)?;
+            callable.params(sema.db)
+        },
     };
     parameters
         .into_iter()
         .nth(index)
         .map(|parameter| parameter.ty().clone())
+}
+
+fn stable_field(sema: &Sema<'_>, field: &ra_ap_hir::Field) -> Option<()> {
+    let declared = field.ty(sema.db);
+    let (target, _) = declared.as_reference()?;
+    (!target.contains_unknown() && target.generic_params(sema.db).is_empty()).then_some(())
 }
 
 fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'db>> {
@@ -78,6 +91,11 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
     let parent = argument.parent()?;
     if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
         return written_type(sema, &binding.ty()?);
+    }
+    if let Some(field) = ast::RecordExprField::cast(parent.clone()) {
+        let (declared, _, target) = sema.resolve_record_field(&field)?;
+        stable_field(sema, &declared)?;
+        return Some(target);
     }
     if let Some(list) = ast::ArgList::cast(parent.clone()) {
         let index = list.args().position(|arg| arg.syntax() == &argument)?;
