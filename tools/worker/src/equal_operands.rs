@@ -165,7 +165,7 @@ fn sequence(
     }
 }
 
-fn reverse(operator: CmpOp) -> CmpOp {
+pub(crate) fn reverse(operator: CmpOp) -> CmpOp {
     match operator {
         equals @ CmpOp::Eq { .. } => equals,
         CmpOp::Ord { ordering, strict } => CmpOp::Ord {

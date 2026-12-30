@@ -168,6 +168,7 @@ nice -n 15 python3 scripts/check-binding-primary-spans.py
 nice -n 15 python3 scripts/check-bools.py
 nice -n 15 python3 scripts/check-boolean-predicates.py
 nice -n 15 python3 scripts/check-branches.py
+nice -n 15 python3 scripts/check-swapped-branches.py
 nice -n 15 python3 scripts/check-cfg.py
 nice -n 15 python3 scripts/check-docs.py
 nice -n 15 python3 scripts/check-floating.py

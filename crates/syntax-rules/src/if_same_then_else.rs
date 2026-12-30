@@ -107,6 +107,59 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
         })
 }
 
+use whippy_evidence::{Ask, Facts, Span, Want};
+
+pub struct Site {
+    pub range: ra_ap_syntax::TextRange,
+    pub ask: Ask,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(branch: &ast::IfExpr) -> Option<Self> {
+        let left = branch.then_branch()?;
+        let ast::ElseBranch::Block(right) = branch.else_branch()? else {
+            return None;
+        };
+        let (a, b) = (left.stmt_list()?, right.stmt_list()?);
+        if a.statements().next().is_some() || b.statements().next().is_some() {
+            return None;
+        }
+        match (a.tail_expr()?, b.tail_expr()?) {
+            (ast::Expr::BinExpr(x), ast::Expr::BinExpr(y))
+                if same_tokens(x.lhs()?.syntax(), y.rhs()?.syntax())
+                    && same_tokens(x.rhs()?.syntax(), y.lhs()?.syntax()) => {},
+            (ast::Expr::ForExpr(_), ast::Expr::ForExpr(_)) => {},
+            _ => return None,
+        }
+        if !without_let(branch) || !gap_comments(&a).eq(gap_comments(&b)) {
+            return None;
+        }
+        let range = branch.syntax().text_range();
+        Some(Self {
+            range: left.syntax().text_range(),
+            ask: Ask {
+                span: Span {
+                    start: range.start().into(),
+                    end: range.end().into(),
+                },
+                want: Want::EquivalentIfBranches,
+            },
+        })
+    }
+
+    #[must_use]
+    pub fn resolve(&self, facts: &Facts) -> Option<Candidate> {
+        facts
+            .holds(self.ask.span, self.ask.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "this `if` has identical blocks",
+            })
+    }
+}
+
 #[cfg(test)]
 #[path = "tests/if_same_then_else.rs"]
 mod tests;

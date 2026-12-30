@@ -348,6 +348,7 @@ pub enum Want {
     /// Whether written match tails share bindings and have no ordered arm-local drop.
     SharedMatchTail,
     SharedIfBranches,
+    EquivalentIfBranches,
     Wildcard,
     MissingFields,
     LifetimeFreeTrait,
