@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use serde::Serialize;
-use whippy_evidence::{Answer, Ask, Fact, Facts, Query, Response, Targets, Unit};
+use whippy_evidence::{Answer, Ask, Facts, Query, Response, Targets, Unit};
 use crate::{diagnostic::SetupError, policy::Gap};
 
 #[derive(Clone, Copy)]
@@ -13,7 +13,32 @@ pub enum Mode {
     Observe,
 }
 
-pub type Observations = BTreeMap<PathBuf, Facts>;
+#[derive(Default)]
+pub struct Observations(BTreeMap<PathBuf, BTreeMap<Unit, Facts>>);
+
+impl Observations {
+    pub(crate) fn get(&self, path: &Path, unit: &Unit) -> Option<&Facts> {
+        self.0.get(path)?.get(unit)
+    }
+
+    /// Keep the existing path-keyed observation report, with normal mode first.
+    pub(crate) fn into_path_report(self) -> BTreeMap<PathBuf, Vec<whippy_evidence::Fact>> {
+        self.0
+            .into_iter()
+            .map(|(path, units)| {
+                let mut units: Vec<_> = units.into_iter().collect();
+                units.sort_by_key(|(unit, _)| unit.mode);
+                let mut reported = BTreeMap::new();
+                for (_, facts) in units {
+                    for fact in facts.into_vec() {
+                        reported.entry(fact.ask).or_insert(fact);
+                    }
+                }
+                (path, reported.into_values().collect())
+            })
+            .collect()
+    }
+}
 
 /// How many asked invocations had to be expanded.
 #[derive(Clone, Copy, Default, Serialize)]
@@ -46,57 +71,47 @@ pub struct Demand<'a> {
     pub asks: Vec<Ask>,
 }
 
-/// Every question is asked once, in the normal compilation where one has it.
+/// Deduplicate only within an identical compilation unit.
 fn plan<'a>(
     root: &Path,
     demands: impl Iterator<Item = Demand<'a>>,
     members: &mut BTreeSet<&'a str>,
 ) -> Result<Vec<Query>, SetupError> {
-    let mut files = BTreeMap::<PathBuf, (blake3::Hash, Targets, BTreeMap<Ask, Unit>)>::new();
+    type Pending = BTreeMap<Unit, (Targets, BTreeSet<Ask>)>;
+    let mut files = BTreeMap::<PathBuf, (blake3::Hash, Pending)>::new();
     for demand in demands {
         members.extend(demand.member);
         let path = match demand.file.strip_prefix(root) {
             Ok(relative) => relative,
             Err(_outside) => demand.file,
         };
-        let (digest, targets, asks) = files
+        let (digest, units) = files
             .entry(path.to_owned())
-            .or_insert_with(|| (demand.key.content, Targets::default(), BTreeMap::new()));
-        targets.names.extend(demand.targets.names.iter().cloned());
-        targets
-            .invoked
-            .extend(demand.targets.invoked.iter().cloned());
-        targets.unwraps |= demand.targets.unwraps;
-        targets.template_casts |= demand.targets.template_casts;
-        targets.template_fields |= demand.targets.template_fields;
-        targets.listed.extend(demand.targets.listed.iter().cloned());
+            .or_insert_with(|| (demand.key.content, BTreeMap::new()));
         if *digest != demand.key.content {
             return Err(SetupError::SourceChanged(path.to_owned()));
         }
-        for ask in demand.asks {
-            let unit = asks.entry(ask).or_insert_with(|| demand.unit.clone());
-            if demand.unit.mode < unit.mode {
-                unit.clone_from(&demand.unit);
-            }
-        }
+        let (targets, asks) = units.entry(demand.unit).or_default();
+        targets.names.extend(demand.targets.names);
+        targets.invoked.extend(demand.targets.invoked);
+        targets.listed.extend(demand.targets.listed);
+        targets.unwraps |= demand.targets.unwraps;
+        targets.template_casts |= demand.targets.template_casts;
+        targets.template_fields |= demand.targets.template_fields;
+        asks.extend(demand.asks);
     }
-    let mut queries = BTreeMap::<(whippy_evidence::Mode, PathBuf, Unit), Query>::new();
-    for (path, (digest, targets, asks)) in files {
-        for (ask, unit) in asks {
-            queries
-                .entry((unit.mode, path.clone(), unit.clone()))
-                .or_insert_with(|| Query {
-                    unit,
-                    path: path.clone(),
-                    digest,
-                    targets: targets.clone(),
-                    asks: Vec::new(),
-                })
-                .asks
-                .push(ask);
-        }
+    let mut queries = Vec::new();
+    for (path, (digest, units)) in files {
+        queries.extend(units.into_iter().map(|(unit, (targets, asks))| Query {
+            unit,
+            path: path.clone(),
+            digest,
+            targets,
+            asks: asks.into_iter().collect(),
+        }));
     }
-    Ok(queries.into_values().collect())
+    queries.sort_by(|a, b| (a.unit.mode, &a.path, &a.unit).cmp(&(b.unit.mode, &b.path, &b.unit)));
+    Ok(queries)
 }
 
 pub struct Session {
@@ -127,7 +142,7 @@ pub fn collect<'a>(
     let mut members = BTreeSet::new();
     let queries = plan(root, demands, &mut members)?;
     if queries.is_empty() {
-        return Ok((BTreeMap::new(), Expansions::default()));
+        return Ok((Observations::default(), Expansions::default()));
     }
     let executable = std::env::current_exe()
         .map_err(SetupError::Executable)?
@@ -136,7 +151,7 @@ pub fn collect<'a>(
         && !executable.try_exists().map_err(SetupError::Executable)?
     {
         gaps.insert(Gap::WorkerMissing);
-        return Ok((BTreeMap::new(), Expansions::default()));
+        return Ok((Observations::default(), Expansions::default()));
     }
     let mut temporary;
     let (cache, worker) = match session {
@@ -168,7 +183,7 @@ pub fn collect<'a>(
             &data,
         )?,
     };
-    let mut answered = BTreeMap::<PathBuf, Vec<Fact>>::new();
+    let mut observations = Observations::default();
     let mut expansions = Expansions::default();
     for (query, reply) in queries.into_iter().zip(replies) {
         match reply {
@@ -182,7 +197,11 @@ pub fn collect<'a>(
                         });
                     }
                 }
-                answered.entry(query.path).or_default().extend(facts);
+                observations
+                    .0
+                    .entry(query.path)
+                    .or_default()
+                    .insert(query.unit, facts.into_iter().collect());
             },
             Response::Unavailable { gap } => {
                 gaps.insert(Gap::Unavailable {
@@ -192,9 +211,5 @@ pub fn collect<'a>(
             },
         }
     }
-    let observations = answered
-        .into_iter()
-        .map(|(path, facts)| (path, facts.into_iter().collect()))
-        .collect();
     Ok((observations, expansions))
 }

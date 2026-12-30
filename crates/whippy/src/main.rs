@@ -250,12 +250,7 @@ fn scan(
     )?;
     let evidence = match check.mode {
         methods::Mode::Automatic => None,
-        methods::Mode::Observe => Some(
-            observations
-                .into_iter()
-                .map(|(path, facts)| (path, facts.into_vec()))
-                .collect(),
-        ),
+        methods::Mode::Observe => Some(observations.into_path_report()),
     };
     Ok(Scan {
         traversal: None,
