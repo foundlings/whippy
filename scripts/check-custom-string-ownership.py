@@ -61,6 +61,28 @@ fn scan(label: Label, view: View) {
     println!("{escaping}");
 }
 
+trait Erased {}
+struct Wrapper<T>(T);
+impl<T> Erased for Wrapper<T> {}
+
+fn wrap<T>(value: T) -> Wrapper<T>
+where
+    T: AsRef<str>,
+{
+    Wrapper(value)
+}
+
+fn erased(label: Label) -> Box<dyn Erased> {
+    Box::new(wrap(label.to_string())) // borrow
+}
+
+trait StringOnly {}
+impl StringOnly for Wrapper<String> {}
+
+fn constrained(label: Label) -> Box<dyn StringOnly> {
+    Box::new(wrap(label.to_string()))
+}
+
 fn main() {}
 """
 

@@ -100,6 +100,8 @@ mod default_equivalent_constructor;
 mod default_trait_access;
 mod borrow_deref_ref;
 mod explicit_auto_deref;
+mod boxed_string_argument;
+mod custom_string_ownership;
 mod slice_ownership_iteration;
 mod unnecessary_to_owned;
 mod utf8_ownership;
