@@ -1581,7 +1581,11 @@ fn resolved_candidates(
                     .iter()
                     .filter(|site| item.short_identifier(site))
                     .filter_map(|site| {
-                        site.check(facts, item.package.settings.min_ident_chars_threshold)
+                        site.check(
+                            facts,
+                            item.package.settings.min_ident_chars_threshold,
+                            item.package.settings.min_ident_chars_lint_trait_impl,
+                        )
                     }),
             )
             .chain(

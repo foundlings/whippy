@@ -7,14 +7,21 @@
   bindings and irrefutable unit-struct patterns. The served edit and reversal
   and focused Clippy check passed. The main integration adds exactly 53
   sites for 6,805 ordinary matches, with zero extras, wrong levels or failed
-  inputs. Both selected profiles retain every diagnostic. The public
-  fresh-clone gate is pending.
+  inputs. Both selected profiles retain every diagnostic. [PR #535](https://github.com/foundlings/whippy/pull/535)
+  merged as `a5be05d15199`. The merged tree passed the fresh-clone edit gate
+  and Qew `0473rgt1g` is complete.
 - Qew `0473rtjch` matched the five pinned trait implementation configuration
   sites and local and standard trait controls on the combined revision.
-  A targeted ordinary run matched all 54 identifier starts and levels,
-  including the trait rename. Both selected profiles retain every diagnostic.
-  Full integration verification is pending. Configured diagnostic wording
-  is tracked separately in Qew `0473ss5ez`.
+  On the branch base, the full ordinary replay adds only the trait rename
+  at 137:19 and exposes one unresolved declaration in the same fixture.
+  Main integration matches 6,806 ordinary sites with zero extras, wrong
+  levels or failed inputs. Both selected profiles retain every diagnostic.
+  [PR #536](https://github.com/foundlings/whippy/pull/536) merged as
+  `40431524e66b`, and the same-tree public fresh-clone gate passed.
+  Configured diagnostic wording matches at thresholds 1, 2 and 4 on
+  the integration head. The full ordinary replay and both selected
+  diagnostic reports are unchanged. Fresh-clone verification is pending
+  in Qew `0473ss5ez`.
 
 - [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
   `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone

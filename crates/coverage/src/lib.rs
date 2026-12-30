@@ -1975,7 +1975,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::min_ident_chars",
         status: Status::Partial {
-            gap: "Written names, explicit use aliases and resolved bindings, with configured threshold and allowlist. Trait implementation signatures, generated names and suggestions remain unchecked",
+            gap: "Written names, explicit use aliases and resolved bindings, with configured threshold and allowlist. Direct trait implementation names and positional parameters use resolved declaration evidence. Destructured trait signatures, generated names and suggestions remain unchecked",
         },
     },
     Lint {
