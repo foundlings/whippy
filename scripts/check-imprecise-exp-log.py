@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 import tempfile
 
-from rule_controls import check, driver, edits
+from rule_controls import check, driver, edits, package
 
 LINT = "clippy::imprecise_flops"
 SOURCE = """#![warn(clippy::imprecise_flops)]
@@ -38,6 +38,16 @@ fn work(x: f64, y: f32) {
 fn main() {}
 """
 
+NO_STD = """#![no_std]
+#![warn(clippy::imprecise_flops)]
+extern crate std;
+fn main() {
+    let x = std::hint::black_box(1.5_f64);
+    let _ = x.exp() - 1.0;
+    let _ = (x + 1.0).ln();
+}
+"""
+
 
 def observations(directory, source):
     expected = driver(directory, source, {LINT})
@@ -49,8 +59,6 @@ def observations(directory, source):
 
 
 def main():
-    from rule_controls import package
-
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
@@ -60,6 +68,10 @@ def main():
         edited_report = check(root, edited, {LINT}, observations(reference, edited),
                               messages=True, clippy=True)
         edits(root, (SOURCE, original_report), (edited, edited_report), clippy=True)
+        no_std = driver(reference, NO_STD, {LINT})
+        if no_std:
+            raise ValueError(no_std)
+        check(root, NO_STD, {LINT}, no_std, clippy=True)
     print("Pinned exponential and logarithm diagnostics and served reversal matched.")
 
 
