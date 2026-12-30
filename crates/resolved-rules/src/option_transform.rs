@@ -373,6 +373,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::MismatchedBitWidth
                 | Want::ManualMemcpy
                 | Want::InfiniteLoop
+                | Want::UseSelfSignatureType
                 | Want::UseSelfPattern
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant

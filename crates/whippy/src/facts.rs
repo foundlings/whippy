@@ -34,6 +34,7 @@ pub struct File {
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub duration_subsecs: Vec<whippy_resolved_rules::duration_subsec::Site>,
     pub duration_units: Vec<whippy_resolved_rules::duration_suboptimal_units::Site>,
+    pub duration_constructors: whippy_resolved_rules::duration_suboptimal_units::Constructors,
     pub const_is_empty: Vec<whippy_resolved_rules::const_is_empty::Site>,
     pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
     pub thread_local_initializers: Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
@@ -1137,6 +1138,10 @@ impl Extract for File {
             divisions,
             duration_subsecs,
             duration_units,
+            duration_constructors:
+                whippy_resolved_rules::duration_suboptimal_units::Constructors::from_crate_root(
+                    parsed.file.syntax(),
+                ),
             const_is_empty,
             manual_hash_ones,
             thread_local_initializers,

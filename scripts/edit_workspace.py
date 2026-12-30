@@ -57,8 +57,7 @@ def generate(root: Path, consumers: int, modules: int):
     (root / "Cargo.toml").write_text(
         '[workspace]\nresolver="3"\nmembers=["provider", "independent", "user*"]\n')
     base = member(root, "provider", PROVIDER)
-    # Shared source questions are coalesced. A test-only module guarantees a
-    # distinct semantic request without changing the dependent unwrap controls.
+    # A test-only module exercises independent cache invalidation inside its package.
     member(root, "independent", INDEPENDENT + "#[cfg(test)]\nmod checks;\n")
     (root / "independent/src/checks.rs").write_text(
         '#![deny(clippy::expect_used)]\npub fn check(x: Option<u8>) -> u8 { x.expect("unit") }\n')

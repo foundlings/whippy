@@ -119,6 +119,28 @@
   levels or failed inputs. Both selected profiles preserve all diagnostics.
   The gated unit follow-up `04744pe5w` depends on per-target shared source
   evidence in `047451nf1`.
+- Qew `047451nf1` distinguishes semantic queries for a module shared by
+  distinct named binary targets. The original control swaps the target types
+  and the warning moves with them. Same-target logical ambiguity remains
+  explicit. The cold shared control loaded two isolated views, the cold
+  single-target control loaded none, and the warm shared control reused the
+  semantic cache. One local run of
+  `python3 scripts/check-shared-source-ownership.py` measured 3.637 s cold and
+  0.499 s warm for the shared control, with 573,984 KiB worker RSS at the
+  end of the cold worker phase. The separate single-target control took 3.757 s and 599,232 KiB.
+  The same written call can resolve differently in normal and test mode.
+  In `python3 scripts/check-query-reuse.py`, the cold control goes from five
+  source queries to nine and the idle scan still performs zero source
+  lookups. A pinned `cfg(test)` control verifies why the four additional
+  queries need separate answers.
+  Ordinary replay and both selected reports preserve all prior diagnostics.
+- Qew `04744pe5w` recovers both remaining day and week sites in
+  `ui/duration_suboptimal_units_days_weeks.rs`. Original controls using two
+  crate roots and the same external module report only from the root
+  declaring the feature. The served feature edit and reversal match clean
+  scans. Both selected reports are unchanged. The ordinary replay adds
+  exactly the two expected diagnostics with zero extras, severity
+  mismatches, or failed inputs.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
@@ -377,6 +399,13 @@ and retains all prior findings. The ordinary replay reaches 7,112 exact
 matches and 3,326 misses, with zero extras, wrong levels or failed inputs.
 Both selected profiles preserve every diagnostic. Original controls and served
 reversal match pinned Clippy, including the Rust 1.37 boundary.
+
+Qew `04745oz0m` matches nine written inherent method signature sites in
+`ui/use_self.rs`. Original pinned controls cover the declared MSRV, matching
+and differing lifetimes, opaque capture and nearby syntax. The daemon
+signature edit and reversal match clean scans. Both selected profiles
+preserve their prior diagnostics and the ordinary replay adds exactly nine
+matches.
 
 Qew `04746hwen` covers written `transmute_ptr_to_ptr` diagnostics. Original
 controls match seven warnings including accessible wrapper fields and an

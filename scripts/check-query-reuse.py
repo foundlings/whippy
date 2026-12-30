@@ -30,6 +30,9 @@ def visit(root, store, custom, independent):
                             env=dict(os.environ, WHIPPY_CACHE_DIR=str(store), WHIPPY_METRICS="1",
                                      WHIPPY_TRACE="1", CARGO_NET_OFFLINE="true"),
                             capture_output=True, timeout=180)
+    if result.returncode != 1:
+        raise ValueError(("unexpected scan status", result.returncode,
+                          result.stdout.decode(), result.stderr.decode()))
     report = checked_report(result.stdout, status=result.returncode, consumers=2, custom=custom,
                             independent_unwrap=independent)
     log = result.stderr.decode()
@@ -59,9 +62,10 @@ def verify(directory):
             required[standalone] = branch_questions
         hits = {"normal": normal, "test": test}
         restored = {"normal": restored_normal, "test": restored_test}
-        requests = {"normal": required, "test": {harness: PUBLIC_CALL}}
+        # The same written query can resolve differently in the two graphs.
+        requests = {"normal": required, "test": {**required, harness: PUBLIC_CALL}}
         independent = branch_questions == PUBLIC_CALL
-        count = len(required) + 1
+        count = 2 * len(required) + 1
         if key not in clean:
             reference, metrics, sources = visit(root, "", custom, independent)
             if sources != count or any(m["access"] != "disabled" for m in metrics.values()):
@@ -79,8 +83,9 @@ def verify(directory):
             reused = row["reused"]
             expected = "miss" if not reused else "hit" if reused == total else "partial"
             observed = (row["access"], row["packages"], row["queries"], row["questions"])
-            if observed != (expected, size, size, total):
-                raise ValueError((label, mode, expected, size, total, observed))
+            packages = len({path.split("/", 1)[0] for path in files})
+            if observed != (expected, packages, size, total):
+                raise ValueError((label, mode, expected, packages, size, total, observed))
             # Restored content may still have a valid shard. Allow only whole
             # replies for named restored queries, and keep required hits exact.
             allowed = {
@@ -99,48 +104,50 @@ def verify(directory):
 
     provider_chain = (*consumers, origin)
     all_normal = (*provider_chain, standalone)
-    test = (harness,)
+    independent_test = (standalone, harness)
+    all_test = (*provider_chain, *independent_test)
     check("cold", (), ())
-    check("idle", all_normal, test)
+    check("idle", all_normal, all_test)
     for phase in ("whitespace", "private_body", "public_signature", "revert"):
         provider.write_text(STATES[phase])
-        check(phase, (standalone,), test, custom=phase == "public_signature",
-              restored_normal=provider_chain if phase == "revert" else ())
+        check(phase, (standalone,), independent_test, custom=phase == "public_signature",
+              restored_normal=provider_chain if phase == "revert" else (),
+              restored_test=provider_chain if phase == "revert" else ())
 
     branch.write_text(original.replace(INDEPENDENT, ""))
-    check("removed earlier query", provider_chain, (), branch_questions=())
+    check("removed earlier query", provider_chain, provider_chain, branch_questions=())
     # The reduced request is a full normal hit. It must preserve the earlier reply.
     branch.write_text(original)
-    check("restored byte-identical query", all_normal, (), restored_test=test)
+    check("restored byte-identical query", all_normal, provider_chain, restored_test=independent_test)
     branch.write_text(original.replace(INDEPENDENT, "pub fn read() -> u8 { 0 }\n"))
-    check("only documentation questions", provider_chain, (), branch_questions=PUBLIC_RETURN)
+    check("only documentation questions", provider_chain, provider_chain, branch_questions=PUBLIC_RETURN)
     branch.write_text(original)
-    check("restored call questions", provider_chain, (), restored_normal=(standalone,), restored_test=test)
+    check("restored call questions", provider_chain, provider_chain, restored_normal=(standalone,), restored_test=independent_test)
     branch.write_text(original.replace("x: Option", "y: Option").replace("x.unwrap", "y.unwrap"))
-    check("same-span edited binding", provider_chain, ())
+    check("same-span edited binding", provider_chain, provider_chain)
     branch.write_text(original)
-    check("restored earlier query", provider_chain, (), restored_normal=(standalone,), restored_test=test)
+    check("restored earlier query", provider_chain, provider_chain, restored_normal=(standalone,), restored_test=independent_test)
 
     # Macro reachability reads across source roots, even outside Cargo edges.
     provider.write_text(PROVIDER + "macro_rules! helper { () => { 1 } }\n")
     check("added global macro input", (), ())
     provider.write_text(PROVIDER)
-    check("removed global macro input", (), (), restored_normal=all_normal, restored_test=test)
+    check("removed global macro input", (), (), restored_normal=all_normal, restored_test=all_test)
 
     add_relay(root)
     check("added renamed edges", (), ())
-    check("idle through relay", all_normal, test)
+    check("idle through relay", all_normal, all_test)
     provider.write_text(CUSTOM)
-    check("direct and transitive signature", (standalone,), test, custom=True)
+    check("direct and transitive signature", (standalone,), independent_test, custom=True)
     provider.write_text(PROVIDER)
-    check("restored both consumers", (standalone,), test, restored_normal=provider_chain)
+    check("restored both consumers", (standalone,), independent_test, restored_normal=provider_chain, restored_test=provider_chain)
     entries = list(cache.glob("normal.*.answers"))
     if not entries:
         raise ValueError("no normal answer shards to damage")
     for entry in entries:
         entry.write_bytes(b"corrupt")
-    check("damaged normal", (), test)
-    check("repaired normal", all_normal, test)
+    check("damaged normal", (), all_test)
+    check("repaired normal", all_normal, all_test)
     if (root / "target").exists():
         raise ValueError("unexpected build artifacts")
 

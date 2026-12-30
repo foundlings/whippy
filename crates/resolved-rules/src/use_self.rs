@@ -1,4 +1,4 @@
-//! Match written constructor patterns to the receiver type of their impl.
+//! Match written patterns and signature types to their enclosing impl receiver.
 use crate::{
     ask,
     written_msrv::{self, Msrv},
@@ -14,9 +14,15 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-pub struct Pattern {
+enum SiteKind {
+    Pattern,
+    SignatureType,
+}
+
+pub struct Site {
     pub range: TextRange,
     written: Msrv,
+    kind: SiteKind,
 }
 
 fn inside_impl(node: &SyntaxNode) -> bool {
@@ -35,9 +41,44 @@ fn inside_impl(node: &SyntaxNode) -> bool {
     false
 }
 
-impl Pattern {
+impl Site {
     #[must_use]
-    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+    pub fn lower_signature(node: &SyntaxNode) -> Option<Self> {
+        let path = ast::PathType::cast(node.clone())?.path()?;
+        let name = path.segment()?.name_ref()?;
+        if name.text() == "Self" {
+            return None;
+        }
+        let mut signature_part = node.kind();
+        for ancestor in node.ancestors().skip(1) {
+            if let Some(function) = ast::Fn::cast(ancestor.clone()) {
+                if !matches!(
+                    signature_part,
+                    ra_ap_syntax::SyntaxKind::PARAM_LIST | ra_ap_syntax::SyntaxKind::RET_TYPE
+                ) {
+                    return None;
+                }
+                let items = ast::AssocItemList::cast(function.syntax().parent()?)?;
+                let owner = ast::Impl::cast(items.syntax().parent()?)?;
+                if owner.trait_().is_some() {
+                    return None;
+                }
+                return Some(Self {
+                    range: node.text_range(),
+                    written: written_msrv::inherited(node)?,
+                    kind: SiteKind::SignatureType,
+                });
+            }
+            if ast::Item::can_cast(ancestor.kind()) {
+                return None;
+            }
+            signature_part = ancestor.kind();
+        }
+        None
+    }
+
+    #[must_use]
+    pub fn lower_pattern(node: &SyntaxNode) -> Option<Self> {
         match ast::Pat::cast(node.clone())? {
             ast::Pat::PathPat(path) => {
                 path.path()?;
@@ -54,12 +95,17 @@ impl Pattern {
         inside_impl(node).then_some(Self {
             range: node.text_range(),
             written: written_msrv::inherited(node)?,
+            kind: SiteKind::Pattern,
         })
     }
 
     #[must_use]
     pub fn question(&self) -> Ask {
-        ask(self.range, Want::UseSelfPattern)
+        let want = match self.kind {
+            SiteKind::Pattern => Want::UseSelfPattern,
+            SiteKind::SignatureType => Want::UseSelfSignatureType,
+        };
+        ask(self.range, want)
     }
 
     #[must_use]

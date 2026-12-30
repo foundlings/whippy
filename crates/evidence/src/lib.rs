@@ -390,6 +390,7 @@ pub enum Want {
     ManualMemcpy,
     InfiniteLoop,
     UseSelfPattern,
+    UseSelfSignatureType,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -140,6 +140,7 @@ mod for_unbounded_range;
 mod while_let_on_iterator;
 mod subgraph;
 mod snapshot;
+mod target_views;
 mod session;
 mod revision;
 mod retention;

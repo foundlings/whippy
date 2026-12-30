@@ -1,4 +1,4 @@
-//! Prove a written pattern can use its enclosing impl's self type.
+//! Prove a written site can use its enclosing impl's self type.
 use crate::{answer::node, extraction::Sema};
 use ra_ap_hir::{Adt, ModuleDef, PathResolution};
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasName};
@@ -11,8 +11,8 @@ fn pattern_span(range: ra_ap_syntax::TextRange) -> Span {
     }
 }
 
-fn impl_owner(pat: &ast::Pat) -> Option<ast::Impl> {
-    for owner in pat.syntax().ancestors().skip(1) {
+fn impl_owner(node: &ra_ap_syntax::SyntaxNode) -> Option<ast::Impl> {
+    for owner in node.ancestors().skip(1) {
         if let Some(implementation) = ast::Impl::cast(owner.clone()) {
             return Some(implementation);
         }
@@ -66,7 +66,7 @@ pub(crate) fn pattern(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resul
     let Some((adt, replaced)) = constructor(sema, &pat) else {
         return Ok(Answer::Spans(Vec::new()));
     };
-    let impl_type = impl_owner(&pat)
+    let impl_type = impl_owner(pat.syntax())
         .and_then(|owner| owner.self_ty())
         .ok_or(Reason::NoNode)?;
     let receiver = sema.resolve_type(&impl_type).ok_or(Reason::UnknownType)?;
@@ -78,6 +78,67 @@ pub(crate) fn pattern(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resul
     Ok(Answer::Spans(
         (receiver.as_adt() == Some(adt) && receiver == matched)
             .then_some(replaced)
+            .into_iter()
+            .collect(),
+    ))
+}
+
+fn compatible_lifetimes(sema: &Sema<'_>, left: &ast::Type, right: &ast::Type) -> bool {
+    let lifetimes = |ty: &ast::Type| ty.syntax().descendants().filter_map(ast::Lifetime::cast);
+    let mut left = lifetimes(left);
+    let mut right = lifetimes(right);
+    loop {
+        match (left.next(), right.next()) {
+            (None, None) => return true,
+            (Some(a), Some(b)) if a.text() == b.text() => {
+                if a.text() != "'static" {
+                    let Some(parameter) = sema.resolve_lifetime_param(&a) else {
+                        return false;
+                    };
+                    if sema.resolve_lifetime_param(&b) != Some(parameter) {
+                        return false;
+                    }
+                }
+            },
+            _ => return false,
+        }
+    }
+}
+
+pub(crate) fn signature_type(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, span).ok_or(Reason::NoNode)?;
+    let owner = impl_owner(written.syntax()).ok_or(Reason::NoNode)?;
+    let impl_type = owner.self_ty().ok_or(Reason::NoNode)?;
+    if owner.trait_().is_some() || !compatible_lifetimes(sema, &written, &impl_type) {
+        return Ok(Answer::Spans(Vec::new()));
+    }
+    // An opaque return type captures its own lifetime parameters. A named
+    // region inside its bounds does not establish identity with the impl.
+    let opaque_capture = written
+        .syntax()
+        .ancestors()
+        .take_while(|node| !ast::Fn::can_cast(node.kind()))
+        .any(|node| ast::ImplTraitType::can_cast(node.kind()))
+        && written
+            .syntax()
+            .descendants()
+            .filter_map(ast::Lifetime::cast)
+            .any(|lifetime| lifetime.text() != "'static");
+    if opaque_capture {
+        return Ok(Answer::Spans(Vec::new()));
+    }
+    let written = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
+    let receiver = sema.resolve_type(&impl_type).ok_or(Reason::UnknownType)?;
+    if written.contains_unknown() || receiver.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Spans(
+        (receiver.as_adt().is_some() && receiver == written)
+            .then_some(span)
             .into_iter()
             .collect(),
     ))
