@@ -82,6 +82,14 @@
   served reversal pass. Both selected profiles preserve all diagnostics.
   The ordinary replay reaches 7,038 exact matches and 3,400 misses
   with zero extras, wrong levels or failed inputs.
+  [PR #571](https://github.com/foundlings/whippy/pull/571) merged as
+  `3107e45b3655` and passed the public fresh-clone edit gate. Qew is complete.
+- Qew `04742xx0m` matches all six targeted written predicate chains. The
+  combined build matches 36 of 38 sites in the pinned fixture. Original
+  positive and negative controls and served reversal match pinned Clippy.
+  Both selected profiles preserve all diagnostics.
+  The full ordinary replay reaches 7,044 exact matches and 3,394 misses
+  with zero extras, wrong levels or failed inputs.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

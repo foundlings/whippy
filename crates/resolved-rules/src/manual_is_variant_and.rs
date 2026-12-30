@@ -12,6 +12,103 @@ pub fn lower(call: &ast::MethodCallExpr) -> impl Iterator<Item = Site> {
     lower_inner(call).into_iter().flatten()
 }
 
+fn predicate(call: &ast::MethodCallExpr) -> Option<()> {
+    matches!(
+        one(call)?,
+        ast::Expr::PathExpr(_) | ast::Expr::ClosureExpr(_)
+    )
+    .then_some(())
+}
+
+fn method_receiver(call: &ast::MethodCallExpr, expected: &str) -> Option<ast::MethodCallExpr> {
+    let ast::Expr::MethodCallExpr(receiver) = crate::extraction::ungroup(call.receiver()?)? else {
+        return None;
+    };
+    (receiver.name_ref()?.text() == expected).then_some(receiver)
+}
+
+pub fn predicate_chain(call: &ast::MethodCallExpr) -> Option<Site> {
+    let name = call.name_ref()?;
+    match name.text() {
+        "is_some_and" => {
+            one(call)?;
+            let ok = method_receiver(call, "ok")?;
+            ok.arg_list()?.args().next().is_none().then_some(())?;
+            Some(Site::new(
+                call.syntax(),
+                &LINT,
+                "called `.ok().is_some_and(..)` on a `Result` value",
+                [
+                    Proof::named_method(&ok, Container::Result, "ok"),
+                    Proof::named_method(call, Container::Option, "is_some_and"),
+                ],
+            ))
+        },
+        "is_some" | "is_none" => {
+            call.arg_list()?.args().next().is_none().then_some(())?;
+            let filter = method_receiver(call, "filter")?;
+            predicate(&filter)?;
+            let (query, message) = if name.text() == "is_some" {
+                ("is_some", "manual implementation of `Option::is_some_and`")
+            } else {
+                ("is_none", "manual implementation of `Option::is_none_or`")
+            };
+            let site = Site::new(
+                call.syntax(),
+                &LINT,
+                message,
+                [
+                    Proof::named_method(&filter, Container::Option, "filter"),
+                    Proof::named_method(call, Container::Option, query),
+                ],
+            );
+            if query == "is_none" {
+                site.with_minimum(call.syntax(), (1, 82))
+            } else {
+                Some(site)
+            }
+        },
+        _ => None,
+    }
+}
+
+pub fn predicate_disjunction(none: &ast::MethodCallExpr) -> Option<Site> {
+    let owner = none
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .find(|node| !ast::ParenExpr::can_cast(node.kind()))?;
+    let disjunction = ast::BinExpr::cast(owner)?;
+    if disjunction.op_kind()? != ast::BinaryOp::LogicOp(ast::LogicOp::Or) {
+        return None;
+    }
+    let ast::Expr::MethodCallExpr(left) = crate::extraction::ungroup(disjunction.lhs()?)? else {
+        return None;
+    };
+    let ast::Expr::MethodCallExpr(right) = crate::extraction::ungroup(disjunction.rhs()?)? else {
+        return None;
+    };
+    let some = if &left == none { right } else { left };
+    if some.name_ref()?.text() != "is_some_and" {
+        return None;
+    }
+    none.arg_list()?.args().next().is_none().then_some(())?;
+    predicate(&some)?;
+    let first = crate::option_transform::path(none.receiver()?)?;
+    let second = crate::option_transform::path(some.receiver()?)?;
+    Site::new(
+        disjunction.syntax(),
+        &LINT,
+        "manual implementation of `Option::is_none_or`",
+        [
+            Proof::same_local(&first, &second),
+            Proof::named_method(none, Container::Option, "is_none"),
+            Proof::named_method(&some, Container::Option, "is_some_and"),
+        ],
+    )
+    .with_minimum(disjunction.syntax(), (1, 82))
+}
+
 fn lower_inner(call: &ast::MethodCallExpr) -> Option<[Site; 2]> {
     if call.name_ref()?.text() != "unwrap_or_default" || call.arg_list()?.args().next().is_some() {
         return None;

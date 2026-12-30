@@ -55,6 +55,14 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             sites.extend(obfuscated_if_else::lower(&call));
             sites.extend(whippy_resolved_rules::manual_is_variant_and::lower(&call));
         },
+        "is_some" | "is_none" | "is_some_and" => {
+            sites.extend(whippy_resolved_rules::manual_is_variant_and::predicate_chain(&call));
+            if method.text() == "is_none" {
+                sites.extend(
+                    whippy_resolved_rules::manual_is_variant_and::predicate_disjunction(&call),
+                );
+            }
+        },
         "map_err" => sites.extend(unnecessary_map_on_constructor::lower(&call)),
         "unwrap" => sites.extend(or_then_unwrap::lower(&call)),
         "zip" => sites.extend(option_zip_none::lower(node)),
