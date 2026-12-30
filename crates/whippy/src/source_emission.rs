@@ -411,6 +411,21 @@ pub(crate) fn append<'a>(
                     semantic.push(candidate);
                 }
             }
+            for site in &file.rotations {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_syntax_rules::manual_rotate::LINT)
+                    && let Some((candidate, replacement)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.counters {
                 if item.includes(site.range)
                     && item.enabled(

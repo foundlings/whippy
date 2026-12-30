@@ -1,15 +1,17 @@
 """Compare manual rotation rewrites and edit applicability with Clippy."""
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 
 from clippy_tree import CACHE
-from nagz_differential import Finding
+from nagz_differential import Finding, parse_whippy
 from project_edits import scan_groups
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import BINARY, check, driver, edits, locations, package, require
 
 LINT = "clippy::manual_rotate"
 SOURCE = """#![allow(unused)]
@@ -82,7 +84,29 @@ def pinned(report, level):
         raise ValueError("applied rotations differ from the pinned fixed source")
 
 
+def pinned_profiles():
+    # The selected replay does not include this ordinary UI fixture.
+    from replay_binaries import require_worker
+    from ui_scan import prepare
+
+    with tempfile.TemporaryDirectory(dir="scratch") as temp:
+        root = Path(temp).resolve()
+        prepare(CACHE, root, [PATH])
+        for flags in ([], ["--compat=clippy"], ["--compat=clippy", "-Dwarnings"]):
+            process = subprocess.run(
+                [BINARY, root, *flags, "--message-format=json"], capture_output=True, timeout=180,
+                env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true",
+                         CARGO_TARGET_DIR=str(root / "metadata")))
+            report = json.loads(process.stdout)
+            require_worker(report)
+            parse_whippy(process.returncode, process.stdout, profile="--compat=clippy" in flags)
+            pinned(report, "error" if "-Dwarnings" in flags else "warning")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--pinned"]:
+        pinned_profiles()
+        sys.exit(0)
     if len(sys.argv) > 1:
         pinned(json.loads(Path(sys.argv[1]).read_bytes()), sys.argv[2])
         sys.exit(0)
