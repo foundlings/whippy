@@ -415,6 +415,12 @@ recovers all 30 sites across four fixtures, while both selected profiles
 add only the two expected sites at `ui/transmutes_expressible_as_ptr_casts.rs`
 lines 22 and 29.
 
+Qew `047470u43` records the [pinned base comparison](docs/nagz-base.md).
+The release emits a whole warning group when its count grows for a path,
+lint and named function. Whippy's analysis modes produce different reports
+for shifted findings and orphan Rust files. Preserve the fixture for the
+compatibility work.
+
 Qew `04747mn17` recovers all 16 written `eq_op` sites. Constant folding
 checks integer widths, structural equality preserves nested diagnostics,
 and parenthesized sites match pinned starts. The pinned original
