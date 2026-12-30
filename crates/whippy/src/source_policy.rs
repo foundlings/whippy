@@ -20,6 +20,7 @@ pub(crate) struct Condition {
 
 pub(crate) struct Active<'a> {
     pub(crate) visit: &'a Visit<'a, Unit<'a>, File>,
+    pub(crate) evidence_unit: std::cell::OnceCell<whippy_evidence::Unit>,
     pub(crate) source: &'a whippy_modules::Occurrence<File>,
     pub(crate) package: &'a policy::Package,
     pub(crate) context: Context<'a>,
@@ -405,6 +406,7 @@ pub fn check(
             index,
             Active {
                 visit,
+                evidence_unit: std::cell::OnceCell::new(),
                 source,
                 package,
                 context,

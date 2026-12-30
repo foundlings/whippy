@@ -84,7 +84,7 @@ pub(crate) fn findings(
     let Ok(relative) = item.source.physical.strip_prefix(root) else {
         return Vec::new();
     };
-    let Some(facts) = observations.get(relative) else {
+    let Some(facts) = observations.get(relative, item.unit()) else {
         return Vec::new();
     };
     item.source.facts.trait_impls.iter()
