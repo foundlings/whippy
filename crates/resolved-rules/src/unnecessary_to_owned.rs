@@ -12,6 +12,26 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+fn iteration_target(node: &SyntaxNode, parent: &SyntaxNode) -> Option<SyntaxNode> {
+    let conversion = grouped(node);
+    if let Some(loop_) = ast::ForExpr::cast(parent.clone()) {
+        return (loop_.iterable()?.syntax() == &conversion).then_some(conversion);
+    }
+    if let Some(method) = ast::MethodCallExpr::cast(parent.clone()) {
+        return (method.name_ref()?.text() == "into_iter"
+            && method.receiver()?.syntax() == &conversion)
+            .then(|| method.syntax().clone());
+    }
+    let args = ast::ArgList::cast(parent.clone())?;
+    let call = args.syntax().parent().and_then(ast::CallExpr::cast)?;
+    let ast::Expr::PathExpr(callee) = call.expr()? else {
+        return None;
+    };
+    (callee.path()?.segment()?.name_ref()?.text() == "into_iter"
+        && args.args().any(|arg| arg.syntax() == &conversion))
+    .then(|| call.syntax().clone())
+}
+
 fn utf8_borrow(parent: &SyntaxNode) -> Option<ast::RefExpr> {
     let args = ast::ArgList::cast(parent.clone())?;
     let call = args.syntax().parent().and_then(ast::CallExpr::cast)?;
@@ -56,7 +76,14 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
             "allocating a new `String` only to create a temporary `&str` from it",
         ));
     }
-    let range = if ast::RefExpr::can_cast(target.kind()) {
+    let iteration = if matches!(name.text(), "to_owned" | "to_vec") {
+        iteration_target(node, &target)
+    } else {
+        None
+    };
+    let range = if let Some(iteration) = iteration {
+        iteration
+    } else if ast::RefExpr::can_cast(target.kind()) {
         grouped(&target)
     } else if let Some(split) = ast::MethodCallExpr::cast(target.clone()) {
         if matches!(name.text(), "to_owned" | "to_string" | "to_vec")
