@@ -79,3 +79,28 @@ fn breaks_are_relative_to_the_loop_being_checked() {
         ]
     );
 }
+
+#[test]
+fn deferred_queries_skip_iterators_closures_and_unreachable_calls() {
+    let source = "fn run() {
+        for _ in build(vec![1]) {
+            let _ = || other();
+            inspect();
+            continue;
+            unreachable_call();
+        }
+    }";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter(|n| ra_ap_syntax::ast::ForExpr::can_cast(n.kind()))
+        .find_map(|n| super::Site::lower(&n));
+    let spans: Vec<_> = site
+        .iter()
+        .flat_map(|s| &s.questions)
+        .filter_map(|q| source.get(q.span.start as usize..q.span.end as usize))
+        .collect();
+    assert_eq!(spans, ["inspect()"]);
+}
