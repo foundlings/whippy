@@ -261,3 +261,13 @@ Allow suppresses the default-category findings. Warn downgrades
 `needless_return`. Deny and forbid report errors. The aggregate selection
 leaves `unwrap_used` quiet, and an explicit lint selector can enable it.
 The quiet edit agrees with both drivers.
+
+## Group forbid precedence
+
+Run `python3 scripts/check-nagz-group-forbid.py PATH_TO_NAGZ` with the
+pinned executable. In the original controls an aggregate or restriction
+group forbid leaves the matched lint at error severity, but a later
+source-level allow can suppress it. A directly named forbid is sticky.
+When two equally strong forbids apply in sequence, the later one
+determines whether a source override can apply. The original controls
+check CLI, Cargo, and source attributes separately.

@@ -27,6 +27,10 @@ CASES = (
      ("-Fclippy::approx_constant", "-Fclippy::all"), 1),
     ("aggregate Cargo", AGGREGATE, "[lints.clippy]\nall='forbid'\n", "", (), 1),
     ("aggregate attribute", AGGREGATE, "", "#![forbid(clippy::all)]\n", (), 1),
+    ("nested group forbid", AGGREGATE, "",
+     "#![forbid(clippy::approx_constant)]\n#[forbid(clippy::all)]\npub mod nested {\n", (), 1),
+    ("nested named forbid", AGGREGATE, "",
+     "#![forbid(clippy::all)]\n#[forbid(clippy::approx_constant)]\npub mod nested {\n", (), 2),
     ("restriction CLI", RESTRICTION, "", "", ("-Fclippy::restriction",), 1),
     ("restriction Cargo", RESTRICTION, "[lints.clippy]\nrestriction='forbid'\n", "", (), 1),
     ("restriction attribute", RESTRICTION, "", "#![forbid(clippy::restriction)]\n", (), 1),
@@ -52,7 +56,8 @@ def verify(nagz, scanner):
         for name, source, config, prefix, options, count in CASES:
             lint = "clippy::approx_constant" if source == AGGREGATE else "clippy::print_stdout"
             (root / "Cargo.toml").write_text(PACKAGE + config)
-            (root / "src/lib.rs").write_text(prefix + source)
+            suffix = "}\n" if prefix.endswith("{\n") else ""
+            (root / "src/lib.rs").write_text(prefix + source + suffix)
             reference = subprocess.run([nagz, "--threads", "1", *options], cwd=root, env=env,
                                        capture_output=True, text=True, timeout=90)
             expected = only_lint(parse_nagz(reference.returncode, reference.stdout, reference.stderr), lint)
