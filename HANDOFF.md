@@ -565,3 +565,26 @@ line 297. The original callable controls passed, including quiet inferred
 closures and clean versus served reversal. The ordinary replay adds only
 13 sites, reaching 7,243 exact matches and 3,195 misses with zero extras,
 wrong levels or failed inputs. Both selected profiles add only those 13.
+
+
+[PR #628](https://github.com/foundlings/whippy/pull/628) merged as
+`ad08d18223d6`. The fresh public gate passed and Qew `0474g6qfm` is
+complete.
+
+Qew `0474gjp2p` extends explicit auto-dereference checking to tuple and
+record fields in struct and enum constructors. The pinned fixture adds all
+six planned sites without changing prior results. The original generic
+controls remain quiet, and served edit and reversal match clean scans.
+The ordinary replay adds only six sites, reaching 7,249 exact matches
+and 3,189 misses with zero extras, wrong levels or failed cases. Both
+selected profiles also add only those six sites.
+
+
+[PR #630](https://github.com/foundlings/whippy/pull/630) merged as
+`c55d7cd07648`. Qew `0474gusd3` adds all three pinned typed
+closure return sites in focused replay. Inferred and trait object
+controls stayed quiet, and served edit and reversal passed.
+The constructor fresh public gate passed and Qew `0474gjp2p` is complete.
+The closure-return ordinary replay reaches 7,252 exact matches and
+3,186 misses with zero extras, wrong levels or failed cases. Both selected
+profiles preserve prior results and add exactly the three intended sites.
