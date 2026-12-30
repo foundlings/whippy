@@ -103,6 +103,7 @@ mod explicit_auto_deref;
 mod slice_ownership_iteration;
 mod set_key_ownership;
 mod unnecessary_to_owned;
+mod utf8_ownership;
 mod cloned_ref_to_slice_refs;
 mod needless_question_mark;
 mod error_mapping;
