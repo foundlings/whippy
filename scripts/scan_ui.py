@@ -11,6 +11,7 @@ import time
 from clippy_index import load_index, validate
 from clippy_tree import CACHE, INDEX, decode, verify
 from replay_binaries import require_worker, scanner_pair
+from replay_directory import replay_directory
 from ui_measure import REPORT, RESULTS, decode_runs, encode, summarize
 from ui_scan import attempt, compare, isolate_auxiliary, prepare
 from ui_workspace import check_output
@@ -61,20 +62,19 @@ def scan(paths, root, binary):
     yield dict(receipt, requirements=dict(requirements))
 
 
-def run(sites):
+def run(sites, *, keep=False):
     verify(CACHE, decode(INDEX.read_text()))
     paths = sorted({s.path for s in sites})
-    root = Path(tempfile.mkdtemp(dir="scratch", prefix="scan."))
-    print(root, flush=True)
-    runs = []
-    with (scanner_pair(Path("target/release/whippy"), root) as (binary, digests),
-          (root / "observed.jsonl").open("w") as stream):
-        print("Replay binaries", json.dumps(digests, sort_keys=True), flush=True)
-        for start in range(0, len(paths), BATCH):
-            for group in isolate_auxiliary(CACHE, paths[start:start + BATCH]):
-                for row in scan(group, root, binary):
-                    runs.append(row)
-                    print(json.dumps(row, sort_keys=True, separators=(",", ":")), file=stream, flush=True)
+    with replay_directory("scan.", keep=keep) as root:
+        runs = []
+        with (scanner_pair(Path("target/release/whippy"), root) as (binary, digests),
+              (root / "observed.jsonl").open("w") as stream):
+            print("Replay binaries", json.dumps(digests, sort_keys=True), flush=True)
+            for start in range(0, len(paths), BATCH):
+                for group in isolate_auxiliary(CACHE, paths[start:start + BATCH]):
+                    for row in scan(group, root, binary):
+                        runs.append(row)
+                        print(json.dumps(row, sort_keys=True, separators=(",", ":")), file=stream, flush=True)
     return runs
 
 
@@ -83,9 +83,13 @@ def main():
     action = parser.add_mutually_exclusive_group(required=True)
     for name in ("scan", "write", "verify", "check"):
         action.add_argument(f"--{name}", action="store_true")
+    parser.add_argument("--keep-replay", action="store_true",
+                        help="print and retain the staged directory for inspection")
     args = parser.parse_args()
+    if args.check and args.keep_replay:
+        parser.error("--check reads saved observations and creates no replay")
     expected = references()
-    runs = decode_runs(RESULTS.read_text()) if args.check else run(expected)
+    runs = decode_runs(RESULTS.read_text()) if args.check else run(expected, keep=args.keep_replay)
     score = compare(expected, runs)
     print({key: value.total() for key, value in vars(score).items()})
     if args.scan:
