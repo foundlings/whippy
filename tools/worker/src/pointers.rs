@@ -79,9 +79,7 @@ pub fn answer(
             null_transmute(sema, &call, true)?
         },
         (PointerCheck::PointerReferenceTransmute, ast::Expr::CallExpr(call)) => {
-            transmute_types(sema, &call, |input, output| {
-                input.is_raw_ptr() && output.as_reference().is_some()
-            })?
+            return crate::wrapped_pointer::answer(sema, &call);
         },
         (PointerCheck::RawPointerPairTransmute, ast::Expr::CallExpr(call)) => {
             crate::pointer_pairs::raw(sema, &call)?

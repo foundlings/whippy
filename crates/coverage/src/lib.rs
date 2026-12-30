@@ -3367,7 +3367,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::transmute_ptr_to_ref",
         status: Status::Partial {
-            gap: "Resolved standard transmute calls whose adjusted input is a raw pointer and output is a reference. Suggestions, generic or unresolved types, renamed functions and macro expansion remain unchecked",
+            gap: "Standard raw pointer to reference transmutes and selected visible single-field wrappers with primitive, reference or slice pointees. Direct pointer fixes, generic types, renamed functions and expansion remain unchecked",
         },
     },
     Lint {

@@ -34,15 +34,23 @@ pub(crate) fn raw(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, Reason>
     if input.is_raw_ptr() {
         return Ok(true);
     }
+    Ok(visible_pointer(sema, call, &input)?.is_some())
+}
+
+pub(crate) fn visible_pointer<'db>(
+    sema: &Sema<'db>,
+    call: &ast::CallExpr,
+    input: &Type<'db>,
+) -> Result<Option<(ra_ap_hir::Field, Type<'db>)>, Reason> {
     if !matches!(input.as_adt(), Some(Adt::Struct(_))) {
-        return Ok(false);
+        return Ok(None);
     }
     let fields = input.fields(sema.db);
-    let [(field, ty)] = fields.as_slice() else {
-        return Ok(false);
+    let Ok([(field, ty)]) = <[_; 1]>::try_from(fields) else {
+        return Ok(None);
     };
     let scope = sema.scope(call.syntax()).ok_or(Reason::NoNode)?;
-    Ok(ty.is_raw_ptr() && field.is_visible_from(sema.db, scope.module()))
+    Ok((ty.is_raw_ptr() && field.is_visible_from(sema.db, scope.module())).then_some((field, ty)))
 }
 
 fn const_context(call: &ast::CallExpr) -> bool {

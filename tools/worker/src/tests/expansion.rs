@@ -81,6 +81,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)

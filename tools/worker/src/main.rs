@@ -3,6 +3,7 @@ mod regex_pattern;
 mod answer;
 mod ascii_receiver;
 mod pointer_pairs;
+mod wrapped_pointer;
 mod eager_transmute;
 mod pointers;
 mod ptr_as_ptr;

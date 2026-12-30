@@ -541,7 +541,7 @@ pub(crate) fn append<'a>(
                 {
                     let change = match edit {
                         Edit::Machine(text) => Site::SourceEdit(candidate.message, text),
-                        Edit::Review(text) => Site::ReviewEdit(text),
+                        Edit::Review(text) => Site::ReviewEdit(candidate.message, text),
                         Edit::Unspecified(text) => Site::UnspecifiedEdit(text),
                     };
                     emit(root, item, &candidate, change, diagnostics, &mut emitted);
@@ -567,7 +567,7 @@ pub(crate) fn append<'a>(
                 {
                     let change = match &edit {
                         Edit::Machine(text) => Site::SourceEdit(candidate.message, text),
-                        Edit::Review(text) => Site::ReviewEdit(text),
+                        Edit::Review(text) => Site::ReviewEdit(candidate.message, text),
                     };
                     emit(root, item, &candidate, change, diagnostics, &mut emitted);
                 }
@@ -599,6 +599,30 @@ pub(crate) fn append<'a>(
                         diagnostics,
                         &mut emitted,
                     );
+                }
+            }
+            for &site in &file.pointers {
+                use whippy_resolved_rules::transmute_ptr_to_ref::{self, Edit};
+                if site.lint.name == transmute_ptr_to_ref::LINT.name
+                    && item.includes(site.range)
+                    && item.pointer(site)
+                    && let Some((candidate, message, edit)) = transmute_ptr_to_ref::wrapped(
+                        site,
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        item.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|v| (v.major, v.minor)),
+                    )
+                {
+                    let change = match &edit {
+                        Edit::Machine(text) => Site::SourceEdit(&message, text),
+                        Edit::Review(text) => Site::ReviewEdit(&message, text),
+                    };
+                    emit(root, item, &candidate, change, diagnostics, &mut emitted);
                 }
             }
             for site in &file.counters {
@@ -700,7 +724,7 @@ pub(crate) fn append<'a>(
                         use whippy_resolved_rules::len_zero::Edit;
                         let edit = match &length.edit {
                             Edit::Machine(text) => Site::SourceEdit(candidate.message, text),
-                            Edit::Review(text) => Site::ReviewEdit(text),
+                            Edit::Review(text) => Site::ReviewEdit(candidate.message, text),
                         };
                         emit(root, item, &candidate, edit, diagnostics, &mut emitted);
                     } else if let crate::collection_checks::Site::MapEntry(entry) = site
@@ -964,7 +988,7 @@ enum Site<'a> {
     Source(Option<&'a str>),
     SourceMessage(&'a str),
     SourceEdit(&'a str, &'a str),
-    ReviewEdit(&'a str),
+    ReviewEdit(&'a str, &'a str),
     UnspecifiedEdit(&'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
@@ -1008,7 +1032,7 @@ fn emit<'a>(
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
-        | Site::ReviewEdit(_)
+        | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_)
         | Site::CrateMacro
@@ -1024,7 +1048,7 @@ fn emit<'a>(
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
-        | Site::ReviewEdit(_)
+        | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::SourceAt(_)
         | Site::CrateMacro
@@ -1039,15 +1063,17 @@ fn emit<'a>(
         _ => None,
     };
     let unspecified = matches!(&site, Site::UnspecifiedEdit(_));
-    let review_edit = matches!(&site, Site::ReviewEdit(_));
+    let review_edit = matches!(&site, Site::ReviewEdit(..));
     let replacement = match &site {
-        Site::SourceEdit(_, text) | Site::ReviewEdit(text) | Site::UnspecifiedEdit(text) => {
+        Site::SourceEdit(_, text) | Site::ReviewEdit(_, text) | Site::UnspecifiedEdit(text) => {
             Some(*text)
         },
         _ => None,
     };
     let custom_message = match &site {
-        Site::SourceMessage(message) | Site::SourceEdit(message, _) => Some(*message),
+        Site::SourceMessage(message)
+        | Site::ReviewEdit(message, _)
+        | Site::SourceEdit(message, _) => Some(*message),
         _ => None,
     };
     let (decision, reason, place) = match site {
@@ -1055,7 +1081,7 @@ fn emit<'a>(
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
-        | Site::ReviewEdit(_)
+        | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
