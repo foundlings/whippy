@@ -12,6 +12,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover six active constant product borrows across direct and
+  projected uses. Check separate source files and frozen siblings.
+  Qew `0474a455d`.
+
 - [x] Recover two borrows of selected trait constant values, preserving
   frozen overrides and checking served edits and both selected profiles.
   Qew `04749b292`.

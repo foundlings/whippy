@@ -458,3 +458,13 @@ served reversal agree. The ordinary replay matched 7,189 sites with
 3,249 misses and zero extras, severity mismatches or failed inputs. Both
 selected profiles gained exactly 128:17 and 145:21, with no other
 diagnostic changes. Aggregate value projections are tracked in `0474a455d`.
+
+Qew `0474a455d` follows active values in tuple structs, tuples, and arrays,
+including builtin index and field projections. Semantic source registration
+keeps cross-file initializer analysis working. The original pinned controls
+and served reversal pass. The ordinary replay reached 7,195 matches and
+3,243 misses, with zero extras, wrong levels or failed inputs. Both selected
+profiles add the same six sites without changing earlier diagnostics.
+Original itoa and arrayvec project replays retain their 5 and 17 primary
+matches and identical cold, warm and served reports. Three arrayvec
+suggested edits remain unmatched.

@@ -5,39 +5,18 @@ use ra_ap_hir::{
 };
 use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Constant, Reason, Span};
-use crate::{answer::node, definition::builtin_path, extraction::Sema};
+use crate::{
+    answer::node,
+    const_borrow_value::{Projection, definitely_mutable, product_value},
+    definition::builtin_path,
+    extraction::Sema,
+};
 
 fn ty<'db>(sema: &Sema<'db>, value: &ast::Expr) -> Result<Type<'db>, Reason> {
     Ok(sema
         .type_of_expr(value)
         .ok_or(Reason::UnknownType)?
         .original)
-}
-
-fn definitely_mutable(sema: &Sema<'_>, ty: &Type<'_>, remaining: &mut u16) -> bool {
-    let Some(next) = remaining.checked_sub(1) else {
-        return false;
-    };
-    *remaining = next;
-    if let Some((element, _)) = ty.as_array(sema.db) {
-        return definitely_mutable(sema, &element, remaining);
-    }
-    if ty.is_tuple() {
-        return ty
-            .tuple_fields(sema.db)
-            .iter()
-            .any(|field| definitely_mutable(sema, field, remaining));
-    }
-    let Some(adt @ Adt::Struct(_)) = ty.as_adt() else {
-        return false;
-    };
-    matches!(
-        builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref(),
-        Some("cell::Cell" | "cell::UnsafeCell")
-    ) || ty
-        .fields(sema.db)
-        .iter()
-        .any(|(_, field)| definitely_mutable(sema, field, remaining))
 }
 
 fn reference_context(expression: &ast::Expr) -> bool {
@@ -56,13 +35,12 @@ fn reference_context(expression: &ast::Expr) -> bool {
 }
 
 enum Place {
-    Constant(Const),
+    Constant(Const, Vec<Projection>),
     TraitConstant(Const),
-    Projected,
 }
 
 fn constant_place(sema: &Sema<'_>, mut place: ast::Expr) -> Result<Option<Place>, Reason> {
-    let mut direct = true;
+    let mut projections = Vec::new();
     loop {
         place = match place {
             ast::Expr::PathExpr(path) => {
@@ -72,12 +50,13 @@ fn constant_place(sema: &Sema<'_>, mut place: ast::Expr) -> Result<Option<Place>
                 else {
                     return Ok(None);
                 };
-                let origin = resolve_const(sema, item, substitution.as_ref(), direct)?;
+                let origin = resolve_const(sema, item, substitution.as_ref(), projections)?;
                 return Ok(Some(origin));
             },
             ast::Expr::ParenExpr(paren) => paren.expr().ok_or(Reason::NoNode)?,
             ast::Expr::FieldExpr(field) => {
-                direct = false;
+                let field_index = field.name_ref().and_then(|name| name.as_tuple_field());
+                projections.push(field_index.map_or(Projection::Unsupported, Projection::Field));
                 field.expr().ok_or(Reason::NoNode)?
             },
             ast::Expr::IndexExpr(index) => {
@@ -86,24 +65,25 @@ fn constant_place(sema: &Sema<'_>, mut place: ast::Expr) -> Result<Option<Place>
                     return Ok(None);
                 };
                 let index = index.index().ok_or(Reason::NoNode)?;
-                let valid = match crate::constant::direct(sema, &index)? {
-                    Constant::Integer(value) => {
-                        usize::try_from(value).is_ok_and(|value| value < length)
-                    },
-                    Constant::Runtime => length != 0,
-                    Constant::Unknown => false,
+                let projection = match crate::constant::direct(sema, &index)? {
+                    Constant::Integer(value) => usize::try_from(value)
+                        .ok()
+                        .filter(|&value| value < length)
+                        .map(Projection::Index),
+                    Constant::Runtime if length != 0 => Some(Projection::AnyIndex),
+                    Constant::Runtime | Constant::Unknown => None,
                 };
-                if !valid {
+                let Some(projection) = projection else {
                     return Ok(None);
-                }
-                direct = false;
+                };
+                projections.push(projection);
                 base
             },
             ast::Expr::PrefixExpr(prefix)
                 if prefix.op_kind() == Some(ast::UnaryOp::Deref)
                     && sema.resolve_prefix_expr(&prefix).is_some() =>
             {
-                direct = false;
+                projections.push(Projection::Unsupported);
                 prefix.expr().ok_or(Reason::NoNode)?
             },
             _ => return Ok(None),
@@ -119,20 +99,20 @@ fn resolve_const(
     sema: &Sema<'_>,
     item: Const,
     substitution: Option<&GenericSubstitution<'_>>,
-    direct: bool,
+    projections: Vec<Projection>,
 ) -> Result<Place, Reason> {
     if let Some(association) = item.as_assoc_item(sema.db) {
         match association.container(sema.db) {
             AssocItemContainer::Trait(trait_) => {
                 let name = item.name(sema.db).ok_or(Reason::UnknownConstValue)?;
                 let substitution = substitution.ok_or(Reason::UnknownConstValue)?;
-                if direct && default_selected(sema, trait_, &name, substitution) {
+                if projections.is_empty() && default_selected(sema, trait_, &name, substitution) {
                     return Ok(Place::TraitConstant(item));
                 }
                 return Err(Reason::UnknownConstValue);
             },
             AssocItemContainer::Impl(owner) if owner.trait_(sema.db).is_some() => {
-                return if direct {
+                return if projections.is_empty() {
                     Ok(Place::TraitConstant(item))
                 } else {
                     Err(Reason::UnknownConstValue)
@@ -141,11 +121,7 @@ fn resolve_const(
             AssocItemContainer::Impl(_) => {},
         }
     }
-    Ok(if direct {
-        Place::Constant(item)
-    } else {
-        Place::Projected
-    })
+    Ok(Place::Constant(item, projections))
 }
 
 /// An unresolved override can leave the declaration as the navigation target.
@@ -189,7 +165,8 @@ fn mutable_optional_payload(sema: &Sema<'_>, item: Const, ty: &Type<'_>) -> bool
     let Some(payload) = ty.type_arguments().next() else {
         return false;
     };
-    let Some(ast::Expr::CallExpr(call)) = item.value(sema.db) else {
+    let Some(ast::Expr::CallExpr(call)) = sema.source(item).and_then(|source| source.value.body())
+    else {
         return false;
     };
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
@@ -284,10 +261,11 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, asked: Span) -> Result<An
     let borrowed = ty(sema, &place)?;
     let mutable = match origin {
         Place::TraitConstant(item) => mutable_optional_payload(sema, item, &borrowed),
-        Place::Constant(item) => {
-            definitely_mutable(sema, &borrowed, &mut 64) || mutable_variant(sema, item, &borrowed)
+        Place::Constant(item, projections) => {
+            definitely_mutable(sema, &borrowed, &mut 64)
+                || (projections.is_empty() && mutable_variant(sema, item, &borrowed))
+                || product_value(sema, item, &projections)
         },
-        Place::Projected => definitely_mutable(sema, &borrowed, &mut 64),
     };
     Ok(Answer::Spans(
         mutable.then(|| span(range)).into_iter().collect(),
