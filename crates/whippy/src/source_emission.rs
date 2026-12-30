@@ -1028,17 +1028,22 @@ fn emit<'a>(
     let projection = (candidate.lint.name == whippy_resolved_rules::option_as_ref_deref::LINT.name)
         .then(|| file.option_projections.get(&candidate.range))
         .flatten();
-    let borrowed = (candidate.lint.name == whippy_syntax_rules::question_mark::LINT.name)
-        .then(|| file.maybe_flow.borrowed_question_edit(candidate.range))
+    use whippy_syntax_rules::question_mark::Edit as QuestionEdit;
+    let question = (candidate.lint.name == whippy_syntax_rules::question_mark::LINT.name)
+        .then(|| file.maybe_flow.question_edit(candidate.range))
         .flatten();
-    let suggestions = if let Some(text) = borrowed
+    let review_question = matches!(question, Some(QuestionEdit::Review(_)));
+    let suggestions = if let Some(text) = question
+        .map(|edit| match edit {
+            QuestionEdit::Review(text) | QuestionEdit::Machine(text) => text,
+        })
         .or(replacement)
         .or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {
         source_range(file, candidate.range, &site.path)
             .map(|source| diagnostic::Suggestion {
                 applicability: if review_edit
-                    || borrowed.is_some()
+                    || review_question
                     || candidate.lint.name
                         == whippy_resolved_rules::explicit_counter_loop::LINT.name
                 {

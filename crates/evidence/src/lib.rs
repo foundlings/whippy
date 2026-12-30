@@ -546,6 +546,7 @@ pub enum StandardItem {
     DefaultMethod,
     TryFrom,
     TryInto,
+    Into,
     SizeOf,
     OptionAsDeref,
     OptionAsDerefMut,

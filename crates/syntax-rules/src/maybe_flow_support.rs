@@ -338,3 +338,35 @@ pub(crate) fn has_control_transfer(expression: &ast::Expr) -> bool {
         })
     })
 }
+
+pub(crate) fn indentation(node: &ra_ap_syntax::SyntaxNode) -> String {
+    let mut previous = node.first_token().and_then(|t| t.prev_token());
+    let mut indent = String::new();
+    while let Some(token) = previous {
+        if let Some((_, line)) = token.text().rsplit_once('\n') {
+            indent = line.chars().take_while(|c| c.is_whitespace()).collect();
+            break;
+        }
+        previous = token.prev_token();
+    }
+    indent
+}
+
+pub(crate) fn reindent(indent: &str, text: &str) -> String {
+    let mut lines = text.split('\n');
+    let mut result = lines.next().unwrap_or_default().to_owned();
+    let common = lines
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.len() - s.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    for line in lines {
+        result.push('\n');
+        if !line.trim().is_empty() {
+            result.push_str(indent);
+            result.push_str(line.get(common..).unwrap_or(line));
+        }
+    }
+    result
+}

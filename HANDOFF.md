@@ -1317,3 +1317,17 @@ passed 703 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,845 sites
 with 2,593 misses and zero extras. All 9,116 unrelated rows were unchanged.
 Next is #742 for question_mark, Qew 0475h1f54.
+
+## Question mark propagation (#742)
+
+`python3 scripts/check-question-propagation.py` matched 11 driver warnings
+and 10 after an edit. Reversal restored the original served diagnostics.
+With `--pinned`, 47 primary and four companion sites matched, including
+14 new edits. General macro expansion remains partial.
+`python3 scripts/check-worker-session.py` passed recovery checks.
+`cargo test --locked -p whippy-syntax-rules -p whippy-resolved-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 703 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,537 sites and 6,546 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,859 sites
+with 2,579 misses and zero extras. All 9,099 unrelated rows were unchanged.
+Next is #744 for unnecessary_cast, Qew 0475hqj2t.

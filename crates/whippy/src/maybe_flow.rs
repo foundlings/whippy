@@ -93,12 +93,14 @@ impl Sites {
         })
     }
 
-    pub(crate) fn borrowed_question_edit(&self, range: ra_ap_syntax::TextRange) -> Option<&str> {
+    pub(crate) fn question_edit(
+        &self,
+        range: ra_ap_syntax::TextRange,
+    ) -> Option<question_mark::Edit<'_>> {
         self.question_marks
             .iter()
             .find(|site| site.range == range)?
-            .borrowed_edit
-            .as_deref()
+            .edit()
     }
 
     pub(crate) fn borrowed_unwrap(
