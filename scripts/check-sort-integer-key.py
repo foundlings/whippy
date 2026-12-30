@@ -33,7 +33,28 @@ impl Row {
     fn borrowed(&self) -> &str { &self.label }
 }
 
+struct Pair { first: i32, second: i32 }
+struct Wrap(i32);
+
 fn main() {
+    let mut tuples: Vec<(i32, &str)> = Vec::new();
+    tuples.sort_by(|(_, a), (_, b)| a.cmp(b)); // lint
+    let mut named: Vec<Pair> = Vec::new();
+    named.sort_by(|Pair { first: a, second: _ }, Pair { first: b, second: _ }| a.cmp(b)); // lint
+    named.sort_by(|Pair { first: a, second: _ }, Pair { second: b, first: _ }| a.cmp(b));
+    let mut wrapped: Vec<Wrap> = Vec::new();
+    wrapped.sort_unstable_by(|Wrap(a), Wrap(b)| a.cmp(b)); // lint
+    wrapped.sort_by(|&Wrap(a), &Wrap(b)| a.cmp(&b)); // lint
+    let mut refs: Vec<&i32> = Vec::new();
+    refs.sort_by(|&&a, &&b| a.cmp(&b)); // lint
+    let mut arrays: Vec<[i32; 2]> = Vec::new();
+    arrays.sort_by(|[a, _], [b, _]| a.cmp(b)); // lint
+    arrays.sort_by(|[a, c], [b, d]| (a + c).cmp(&(b + d))); // lint
+    arrays.sort_by(|[a, c], [b, d]| (a - c).cmp(&(d - b)));
+    let mut labels: Vec<(String,)> = Vec::new();
+    labels.sort_by(|(a,), (b,)| a.cmp(b));
+    let mut custom: Vec<(Record,)> = Vec::new();
+    custom.sort_by(|(a,), (b,)| a.cmp(b));
     let mut rows: Vec<Row> = Vec::new();
     rows.sort_by(|a, b| a.key.cmp(&b.key)); // lint
     rows.sort_by(|a, b| a.key.cmp(&b.other));
@@ -71,6 +92,7 @@ def expected_at(reference, source):
 def main():
     edited = SOURCE.replace("(right + 2).abs())); // lint", "(right + 3).abs()));", 1)
     edited = edited.replace("&b.key)); // lint", "&b.other));", 1)
+    edited = edited.replace("(b + d))); // lint", "(d + b)));", 1)
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         reference = Path(directory).resolve()
         root = package(reference)
