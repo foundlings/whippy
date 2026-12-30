@@ -3023,6 +3023,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::single_char_pattern",
+        status: Status::Partial {
+            gap: "Direct written single-byte ordinary and raw string patterns on resolved standard str methods. Generated calls, associated-function syntax and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::single_component_path_imports",
         status: Status::Partial {
             gap: "Bare private or visibility-restricted imports in root and inline module item lists from edition 2018, including direct leaves of unprefixed groups. Earlier declarative macro definitions in the same scope suppress their own re-exports. Written self-qualified paths in direct module imports and ordinary source expressions and types are checked in the same file. Block imports, deeper grouping, cross-file resolution, generated imports and references, and fixes are unchecked",

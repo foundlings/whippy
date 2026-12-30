@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 560 names are registered in this build
-and 189 are untracked. Untracked names account for 2,215
+749 distinct Clippy names. 561 names are registered in this build
+and 188 are untracked. Untracked names account for 2,180
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 6,690 | 0 | 3,748 | 0 | 0 |
+| 6,725 | 0 | 3,713 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,8 +81,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 259 |
-| `unchecked_expectation` | 207 |
+| `untracked` | 257 |
+| `unchecked_expectation` | 206 |
 | `unanswered` | 205 |
 | `unexpanded` | 68 |
 | `declared_features` | 30 |
@@ -665,7 +665,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::single_call_fn` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::single_char_add_str` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::single_char_lifetime_names` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::single_char_pattern` | no | 0 | 0 | 35 | 0 | 0 |
+| `clippy::single_char_pattern` | yes | 35 | 0 | 0 | 0 | 0 |
 | `clippy::single_component_path_imports` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::single_element_loop` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::single_match` | yes | 5 | 0 | 0 | 0 | 0 |

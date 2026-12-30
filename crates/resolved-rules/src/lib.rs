@@ -302,6 +302,7 @@ pub mod cloned_ref_to_slice_refs;
 pub mod needless_as_bytes;
 pub mod redundant_as_str;
 pub mod single_char_add_str;
+pub mod single_char_pattern;
 pub mod string_extend_chars;
 pub mod string_from_utf8_as_bytes;
 pub mod sliced_string_as_bytes;
