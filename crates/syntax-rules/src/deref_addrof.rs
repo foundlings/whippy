@@ -15,8 +15,7 @@ fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
     Some(expression)
 }
 
-#[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+fn borrowed(node: &SyntaxNode) -> Option<ast::Expr> {
     let deref = ast::PrefixExpr::cast(node.clone())?;
     if deref.op_kind()? != ast::UnaryOp::Deref {
         return None;
@@ -24,7 +23,31 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let ast::Expr::RefExpr(reference) = ungroup(deref.expr()?)? else {
         return None;
     };
-    let referent = ungroup(reference.expr()?)?;
+    ungroup(reference.expr()?)
+}
+
+#[must_use]
+pub fn projected(node: &SyntaxNode) -> Option<ast::Expr> {
+    let value = borrowed(node)?;
+    match &value {
+        ast::Expr::ArrayExpr(a) if matches!(a.kind(), ast::ArrayExprKind::Repeat { .. }) => {
+            Some(value)
+        },
+        ast::Expr::FieldExpr(_) => Some(value),
+        ast::Expr::IndexExpr(index) => {
+            let mut base = ungroup(index.base()?)?;
+            while let ast::Expr::IndexExpr(inner) = base {
+                base = ungroup(inner.base()?)?;
+            }
+            matches!(base, ast::Expr::FieldExpr(_)).then_some(value)
+        },
+        _ => None,
+    }
+}
+
+#[must_use]
+pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+    let referent = borrowed(node)?;
     // Arrays can be promoted by this expression. Field paths can cross unions.
     let mut place = referent;
     while let ast::Expr::IndexExpr(index) = place {

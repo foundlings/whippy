@@ -21,6 +21,10 @@ pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
         sites.extend(explicit_auto_deref::lower(node));
         sites.extend(cloned_ref_to_slice_refs::lower(node));
     } else if kind == SyntaxKind::PREFIX_EXPR {
+        use whippy_syntax_rules::deref_addrof;
+        if let Some(value) = deref_addrof::projected(node) {
+            sites.push(Site::projected(node, &value, &deref_addrof::LINT));
+        }
         sites.extend(explicit_auto_deref::lower(node));
     }
 }

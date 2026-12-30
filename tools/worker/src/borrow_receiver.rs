@@ -6,7 +6,7 @@ use whippy_evidence::{Answer, Reason};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
 
-fn union_field(sema: &Sema<'_>, field: &ast::FieldExpr) -> Result<bool, Reason> {
+pub(crate) fn union_field(sema: &Sema<'_>, field: &ast::FieldExpr) -> Result<bool, Reason> {
     let resolved = sema.resolve_field(field).ok_or(Reason::Unresolved)?;
     Ok(resolved
         .left()

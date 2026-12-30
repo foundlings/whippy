@@ -265,6 +265,7 @@ pub fn answer(
         },
         Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::ProjectedBorrow(value) => crate::projected_borrow::of(sema, source, ask.span, value),
         Want::OrderedProjection(bound) => {
             crate::ordered_projection::of(sema, source, ask.span, bound)
         },
