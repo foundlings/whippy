@@ -46,7 +46,12 @@ fn factory(value: bool) -> Option<bool> {
     Some(value)
 }
 
+macro_rules! receiver {
+    () => { Some(1u8) };
+}
+
 fn other(option: Option<u8>, flag: bool) {
+    let _ = receiver!().map(even) == Some(true);
     let _ = Custom.map(even) == Some(true);
     let _ = option.map(even) == factory(true);
     let _ = option.map(even) == Some(flag);
@@ -65,7 +70,7 @@ def expected_at(reference, source):
     actual = Counter()
     for site, count in locations(expected).items():
         actual[site.line, site.column] += count
-    require("pinned Boolean map locations", marked, actual)
+    require("pinned Boolean comparison locations", marked, actual)
     return expected
 
 
@@ -85,7 +90,7 @@ def main():
         initial = check(root, SOURCE, {LINT}, expected, messages=True, clippy=True)
         changed = check(root, edited, {LINT}, edited_expected, messages=True, clippy=True)
         edits(root, (SOURCE, initial), (edited, changed), clippy=True)
-    print("Pinned Boolean map and served reversal matched.")
+    print("Pinned Boolean comparisons and served reversal matched.")
 
 
 if __name__ == "__main__":

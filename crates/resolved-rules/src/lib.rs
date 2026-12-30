@@ -80,6 +80,7 @@ pub mod needless_update;
 pub mod default_numeric_fallback;
 pub mod map_err_ignore;
 pub mod map_unwrap_or;
+pub mod manual_is_variant_and;
 pub mod filter_map_identity;
 pub mod flat_map_identity;
 pub mod map_flatten;

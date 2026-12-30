@@ -350,6 +350,11 @@ impl Extract for File {
                             await_holding_refcell_ref.push(site);
                         }
                     }
+                    if ast::BinExpr::can_cast(node.kind()) {
+                        option_transforms.extend(
+                            whippy_resolved_rules::manual_is_variant_and::comparison(node),
+                        );
+                    }
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
