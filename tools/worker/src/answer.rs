@@ -98,6 +98,7 @@ pub fn answer(
         Want::UseSelfPattern => crate::use_self::pattern(sema, source, ask.span),
         Want::UseSelfSignatureType => crate::use_self::signature_type(sema, source, ask.span),
         Want::UseSelfExpression => crate::expression_use_self::of(sema, source, ask.span),
+        Want::UseSelfRecursiveType => crate::recursive_use_self::of(sema, source, ask.span),
         Want::ManualPopIf => crate::manual_pop_if::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
@@ -298,6 +299,7 @@ pub fn answer(
         Want::SharedMatchTail => crate::shared_match_tail::of(sema, source, ask.span),
         Want::NeedsDrop => crate::needs_drop::of(sema, source, ask.span),
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
+        Want::ZeroSizedMapValue => crate::zero_sized_map_values::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
             if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {

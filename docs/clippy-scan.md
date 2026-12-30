@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 571 names are registered in this build
-and 178 are untracked. Untracked names account for 1,726
+749 distinct Clippy names. 572 names are registered in this build
+and 177 are untracked. Untracked names account for 1,699
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,310 | 0 | 3,128 | 0 | 0 |
+| 7,349 | 0 | 3,089 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -82,8 +82,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 246 |
-| `unanswered` | 205 |
+| `untracked` | 245 |
+| `unanswered` | 207 |
 | `unchecked_expectation` | 204 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
@@ -803,7 +803,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unwrap_used` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::upper_case_acronyms` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::use_debug` | no | 0 | 0 | 3 | 0 | 0 |
-| `clippy::use_self` | yes | 44 | 0 | 26 | 0 | 0 |
+| `clippy::use_self` | yes | 56 | 0 | 14 | 0 | 0 |
 | `clippy::used_underscore_binding` | no | 0 | 0 | 24 | 0 | 0 |
 | `clippy::used_underscore_items` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::useless_asref` | yes | 23 | 0 | 0 | 0 | 0 |
@@ -839,6 +839,6 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::zero_prefixed_literal` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::zero_ptr` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::zero_repeat_side_effects` | yes | 12 | 0 | 4 | 0 | 0 |
-| `clippy::zero_sized_map_values` | no | 0 | 0 | 27 | 0 | 0 |
+| `clippy::zero_sized_map_values` | yes | 27 | 0 | 0 | 0 | 0 |
 | `clippy::zombie_processes` | yes | 7 | 0 | 5 | 0 | 0 |
 | `clippy::zst_offset` | yes | 11 | 0 | 0 | 0 | 0 |

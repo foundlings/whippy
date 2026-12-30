@@ -692,3 +692,44 @@ diagnostic and preserve every previous finding, reaching 6,833 native and
 The full ordinary replay with `python3 scripts/scan_ui.py --write` adds
 one site for 7,289 exact matches and 3,149 misses. It preserves every
 previous finding and has zero extras, wrong levels or failed cases.
+
+[PR #649](https://github.com/foundlings/whippy/pull/649) merged as
+`e38aa0093329` and passed the same-tree public main gate. Qew `0474k7e33`
+matches all 27 pinned zero-sized map sites, including both static types,
+inferred type annotations and constructor paths. Original controls and
+served reversal passed. The separate map-lint ordinary replay exposed
+one unresolved type coverage entry in each pinned fixture. The previous
+registry did not track this lint.
+
+The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 27 map sites, reaching 7,316 exact matches and 3,122 misses.
+Both selected profiles preserve the preceding diagnostic multisets. The
+ordinary run has zero wrong levels, extras or failed cases.
+
+[PR #651](https://github.com/foundlings/whippy/pull/651) merged as
+`f20481f667cc` and passed the same-tree fresh public main gate. Qew
+`0474kp0dn` matches all 12 pinned recursive use_self field diagnostics.
+Original positive and quiet cases and served source and configuration
+reversals passed.
+
+Both live selected recursive-field comparisons preserve all diagnostics
+from the integrated map baseline. The recursive field fixture remains
+covered by the ordinary replay.
+
+The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only those 12 sites and reaches 7,328 exact matches and 3,110
+misses, with zero extras, wrong levels or failed cases.
+
+[PR #653](https://github.com/foundlings/whippy/pull/653) merged as
+`5ecf3576461b`. Qew `0474m5m7u` matches all 18 targeted expression sites
+and three additional expressions in trait method bodies. Original controls
+and served reversal passed. The isolated ordinary replay preserved all
+prior diagnostics and added exactly those 21 sites.
+
+Both integrated selected expression comparisons preserve the entire
+preceding diagnostic multiset. The 21 additions belong to ordinary
+fixtures, including the three expressions in trait method bodies.
+
+The full integrated expression replay with `python3 scripts/scan_ui.py
+--write` adds exactly 21 sites and reaches 7,349 exact matches and 3,089
+misses, with zero extras, wrong levels or failed cases.

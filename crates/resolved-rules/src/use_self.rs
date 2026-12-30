@@ -18,6 +18,7 @@ enum SiteKind {
     Pattern,
     SignatureType,
     Expression,
+    RecursiveType,
 }
 
 pub struct Site {
@@ -79,6 +80,34 @@ impl Site {
     }
 
     #[must_use]
+    pub fn lower_recursive(node: &SyntaxNode) -> Option<Self> {
+        let path = ast::PathType::cast(node.clone())?.path()?;
+        let name = path.segment()?.name_ref()?;
+        if name.text() == "Self" {
+            return None;
+        }
+        let field = node.ancestors().find(|owner| {
+            ast::RecordField::can_cast(owner.kind())
+                || ast::TupleField::can_cast(owner.kind())
+                || ast::Item::can_cast(owner.kind())
+        })?;
+        if !ast::RecordField::can_cast(field.kind()) && !ast::TupleField::can_cast(field.kind()) {
+            return None;
+        }
+        let owner = field.ancestors().find_map(ast::Item::cast)?;
+        let enclosing = match owner {
+            ast::Item::Struct(owner) => owner.name()?,
+            ast::Item::Enum(owner) => owner.name()?,
+            _ => return None,
+        };
+        (enclosing.text() == name.text()).then_some(Self {
+            range: node.text_range(),
+            written: written_msrv::inherited(node)?,
+            kind: SiteKind::RecursiveType,
+        })
+    }
+
+    #[must_use]
     pub fn lower_expression(node: &SyntaxNode) -> Option<Self> {
         let path = match ast::Expr::cast(node.clone())? {
             ast::Expr::PathExpr(expression) => expression.path()?,
@@ -124,6 +153,7 @@ impl Site {
             SiteKind::Pattern => Want::UseSelfPattern,
             SiteKind::SignatureType => Want::UseSelfSignatureType,
             SiteKind::Expression => Want::UseSelfExpression,
+            SiteKind::RecursiveType => Want::UseSelfRecursiveType,
         };
         ask(self.range, want)
     }
@@ -134,7 +164,11 @@ impl Site {
         facts: &Facts,
         configured: Option<&str>,
         manifest: Option<(u64, u64)>,
+        recursive_types: bool,
     ) -> Option<Candidate> {
+        if matches!(self.kind, SiteKind::RecursiveType) && !recursive_types {
+            return None;
+        }
         let version = match self.written {
             Msrv::Explicit(major, minor) => Some((u64::from(major), u64::from(minor))),
             Msrv::Unspecified => match configured {

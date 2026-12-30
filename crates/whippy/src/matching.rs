@@ -27,6 +27,8 @@ impl Sites {
         if ast::PathType::can_cast(node.kind()) {
             self.use_self_sites
                 .extend(whippy_resolved_rules::use_self::Site::lower_signature(node));
+            self.use_self_sites
+                .extend(whippy_resolved_rules::use_self::Site::lower_recursive(node));
         }
         if matches!(
             node.kind(),
@@ -173,6 +175,7 @@ impl Sites {
                         .rust_version
                         .as_ref()
                         .map(|version| (version.major, version.minor)),
+                    active.package.settings.recursive_self_in_type_definitions,
                 )
             }))
             .chain(

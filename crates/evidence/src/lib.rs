@@ -331,6 +331,8 @@ pub enum Want {
     NeedsDrop,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
+    /// Whether a written standard map type has a zero-sized value.
+    ZeroSizedMapValue,
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Whether a written compound guard proves a subsequent Result unwrap succeeds.
@@ -397,6 +399,8 @@ pub enum Want {
     UseSelfSignatureType,
     /// Whether a written expression qualifier denotes the enclosing impl type.
     UseSelfExpression,
+    /// Whether a recursive field names the enclosing ADT with unchanged arguments.
+    UseSelfRecursiveType,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
