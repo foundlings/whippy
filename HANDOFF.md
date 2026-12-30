@@ -1443,3 +1443,18 @@ Two unchecked expectations cleared. Removing the default lint expectations
 from temporary copies exposed match_result_ok lines 7 and 12 and
 useless_conversion_try line 49.
 Next is #758 for option_map_unit_fn, Qew 0475nabac.
+
+## Discarded Option maps (#758)
+
+Qew 0475nabac. Red lulwpnql and green nxxwuvuv.
+`python3 scripts/check-option-unit.py` verified six warnings, five after
+using one result and six after reversal in both served modes. The
+`--pinned` run checked 29 diagnostics including twelve new statement
+edits against the driver. Existing unit closures still lack fixes.
+`python3 scripts/check-unit_calls.py` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,600 sites
+and 6,609 with `--compat clippy`, both with zero extras. All 7,348
+unrelated native rows and 7,357 compatible and denied rows were unchanged.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,947 sites
+with 2,491 misses and zero extras. All 9,209 unrelated rows were unchanged.
+Next is #760 for iter_out_of_bounds, Qew 0475ntd75.
