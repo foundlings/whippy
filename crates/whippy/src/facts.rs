@@ -101,6 +101,7 @@ pub struct File {
     pub records: Vec<crate::record::Record>,
     pub unit_patterns: Vec<whippy_syntax_rules::unneeded_struct_pattern::BracedVariant>,
     pub reference_matches: Vec<whippy_syntax_rules::match_ref_pats::ReferenceMatch>,
+    pub float_powers: Vec<whippy_syntax_rules::float_powf::Site>,
     pub imprecise_flops: Vec<whippy_syntax_rules::imprecise_flops::Site>,
     pub min_ident_chars: Vec<whippy_syntax_rules::min_ident_chars::Site>,
     pub snake_bindings: Vec<whippy_syntax_rules::non_snake_case::Binding>,
@@ -253,6 +254,7 @@ impl Extract for File {
         let mut matches = Vec::new();
         let mut unit_patterns = Vec::new();
         let mut reference_matches = Vec::new();
+        let mut float_powers = Vec::new();
         let mut imprecise_flops = Vec::new();
         let mut min_ident_chars = Vec::new();
         let mut snake_bindings = Vec::new();
@@ -769,6 +771,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::only_used_in_recursion::check(node));
                     candidates.extend(whippy_syntax_rules::mut_range_bound::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_closure_call::check(node));
+                    float_powers.extend(whippy_syntax_rules::float_powf::Site::lower(node));
                     imprecise_flops.extend(whippy_syntax_rules::imprecise_flops::Site::lower(node));
                     min_ident_chars.extend(whippy_syntax_rules::min_ident_chars::Site::lower(node));
                     if let Some(site) = whippy_syntax_rules::non_snake_case::lower(node) {
@@ -1186,6 +1189,7 @@ impl Extract for File {
             matches,
             unit_patterns,
             reference_matches,
+            float_powers,
             imprecise_flops,
             min_ident_chars,
             snake_bindings,
