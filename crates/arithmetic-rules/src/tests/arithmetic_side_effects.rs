@@ -61,6 +61,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::UseSelfTraitDeclaration
                         | Want::UseSelfExpression
                         | Want::UseSelfRecursiveType
+                        | Want::MapOr
                         | Want::AsciiReceiver
                         | Want::BoundedRangeIndex
                         | Want::ReusedNonCopyKey

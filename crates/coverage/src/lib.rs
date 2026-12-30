@@ -3541,7 +3541,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_map_or",
         status: Status::Partial {
-            gap: "Direct Option and Result map_or closures comparing their parameter with a literal under a matching Boolean fallback, excluding macro receivers. Resolved Result map_or and map_or_else queries with opposite Boolean constants and ignored payloads are also covered. Other predicates, paths, generated calls and fixes are unchecked",
+            gap: "Option and Result predicates, eligible literal comparisons, standard assertion operands and Result boolean queries. General eager operands, generated receivers and drop-sensitive variant fixes remain partial",
         },
     },
     Lint {
