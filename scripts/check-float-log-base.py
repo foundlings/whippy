@@ -8,6 +8,8 @@ from rule_controls import check, driver, edits, package
 LINT = "clippy::suboptimal_flops"
 SOURCE = """#![warn(clippy::suboptimal_flops)]
 #![allow(dead_code)]
+const TWO: f32 = 2.0;
+const EULER: f64 = std::f64::consts::E;
 struct Other;
 impl Other { fn log(&self, _: f64) -> f64 { 0.0 } }
 fn work(x: f32, y: f32, z: f64, a: f32, b: f32) {
@@ -23,6 +25,8 @@ fn work(x: f32, y: f32, z: f64, a: f32, b: f32) {
     let _ = x.log(5.0) / y.log(6.0);
     let _ = x.ln() / y.log2();
     let _ = x.log(a);
+    let _ = x.log(TWO);
+    let _ = z.log(EULER);
     let _ = Other.log(2.0);
 }
 fn main() {}
@@ -44,7 +48,7 @@ def expected_at(reference, source):
 
 def main():
     edited = SOURCE.replace("x.log(a) / y.log(a); // expect", "x.log(a) / y.log(b);", 1)
-    no_std = SOURCE.replace("struct Other;", "#![no_std]\nextern crate std;\nstruct Other;", 1)
+    no_std = SOURCE.replace("const TWO", "#![no_std]\nextern crate std;\nconst TWO", 1)
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)

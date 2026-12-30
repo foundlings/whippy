@@ -740,6 +740,9 @@ impl<'a> Active<'a> {
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_ref_pats::LINT))
                     .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
             )
+            .chain(file.float_log.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT))
+                .map(whippy_syntax_rules::float_log::Site::question))
             .chain(file.float_mul_add.iter()
                 .filter(|site| self.float_mul_add(site))
                 .map(whippy_syntax_rules::float_mul_add::Site::question))

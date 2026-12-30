@@ -6,7 +6,7 @@ use whippy_evidence::{Answer, FloatAccuracy, Reason, Span};
 
 pub(crate) type Sema<'db> = Semantics<'db, RootDatabase>;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Precision {
     Single,
     Double,
