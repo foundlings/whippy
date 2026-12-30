@@ -45,9 +45,16 @@ impl Flow {
 }
 
 #[derive(Clone, Copy)]
+enum Evidence<'a> {
+    Syntax,
+    Collect(&'a std::cell::RefCell<Vec<Ask>>),
+    Resolve(&'a Facts),
+}
+
+#[derive(Clone, Copy)]
 struct Target<'a> {
     label: Option<&'a str>,
-    facts: Option<&'a Facts>,
+    evidence: Evidence<'a>,
     offset: TextSize,
 }
 
@@ -59,21 +66,33 @@ fn span(node: &SyntaxNode, offset: TextSize) -> Span {
     }
 }
 
-impl Target<'_> {
+impl<'a> Target<'a> {
+    fn answer(self, node: &SyntaxNode, want: Want) -> Option<&'a Answer> {
+        let span = span(node, self.offset);
+        match self.evidence {
+            Evidence::Syntax => None,
+            Evidence::Collect(questions) => {
+                questions.borrow_mut().push(Ask { span, want });
+                None
+            },
+            Evidence::Resolve(facts) => facts.answer(span, want),
+        }
+    }
+
     fn diverges(self, node: &SyntaxNode) -> bool {
         matches!(
-            self.facts.and_then(|f| f.type_of(span(node, self.offset))),
-            Some(Type::Never)
+            self.answer(node, Want::Type),
+            Some(Answer::Type(Type::Never))
         )
     }
 
     fn expansion(self, node: &SyntaxNode) -> Flow {
-        match self
-            .facts
-            .and_then(|f| f.answer(span(node, self.offset), Want::LoopMacro))
-        {
+        match self.answer(node, Want::LoopMacro) {
             Some(Answer::Holds(true)) => Flow::Exit,
             Some(Answer::Holds(false)) => Flow::Next,
+            // Explore the fallthrough while collecting questions. During
+            // resolution an opaque expansion can still jump back to the loop.
+            None if matches!(self.evidence, Evidence::Collect(_)) => Flow::Next,
             _ => Flow::NextOrBack,
         }
     }
@@ -89,26 +108,9 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let questions: Vec<_> = node
-            .descendants()
-            .skip(1)
-            .filter_map(|n| {
-                let want = if ast::MacroCall::can_cast(n.kind()) {
-                    Want::LoopMacro
-                } else if ast::CallExpr::can_cast(n.kind())
-                    || ast::MethodCallExpr::can_cast(n.kind())
-                    || ast::LoopExpr::can_cast(n.kind())
-                {
-                    Want::Type
-                } else {
-                    return None;
-                };
-                Some(Ask {
-                    span: span(&n, TextSize::default()),
-                    want,
-                })
-            })
-            .collect();
+        let pending = std::cell::RefCell::new(Vec::new());
+        let _candidate = evaluate(node, Evidence::Collect(&pending), TextSize::default());
+        let questions = pending.into_inner();
         if questions.is_empty() {
             return None;
         }
@@ -132,16 +134,16 @@ impl Site {
         let node = root
             .covering_element(self.range - self.offset)
             .into_node()?;
-        evaluate(&node, Some(facts), self.offset)
+        evaluate(&node, Evidence::Resolve(facts), self.offset)
     }
 }
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
-    evaluate(node, None, TextSize::default())
+    evaluate(node, Evidence::Syntax, TextSize::default())
 }
 
-fn evaluate(node: &SyntaxNode, facts: Option<&Facts>, offset: TextSize) -> Option<Candidate> {
+fn evaluate(node: &SyntaxNode, evidence: Evidence<'_>, offset: TextSize) -> Option<Candidate> {
     let (body, label) = if let Some(looping) = ast::LoopExpr::cast(node.clone()) {
         (looping.loop_body()?, looping.label())
     } else if let Some(looping) = ast::ForExpr::cast(node.clone()) {
@@ -158,7 +160,7 @@ fn evaluate(node: &SyntaxNode, facts: Option<&Facts>, offset: TextSize) -> Optio
         &body,
         Target {
             label: target.as_deref(),
-            facts,
+            evidence,
             offset,
         },
     ) == Flow::Exit)

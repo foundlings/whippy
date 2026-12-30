@@ -1115,7 +1115,7 @@ and 6,352 with `--compat clippy`. Both had zero extras.
 `python3 scripts/check-worker-session.py` passed reuse, isolation and recovery.
 Next is #720 for never_loop, Qew 0475b3q1v.
 
-## #720 — never_loop (0475b3q1v, in progress)
+## #720 — never_loop (0475b3q1v)
 
 Red change `nuoplqkk` missed eight of nine original driver sites.
 `python3 scripts/check-loop-divergence.py` now passes the driver comparison,
@@ -1126,4 +1126,15 @@ sites in never_loop_fixable.rs are checked separately by the full replay.
 and `cargo test --locked -p whippy-syntax-rules --quiet` passed (334 Rust tests).
 The worker resolves macro identity and the rule uses the original expression
 type. Opaque transfers, general multipart fixes and other iterator reductions
-remain partial. Full replay comparisons and public verification are pending.
+remain partial. The query regression in `zwuuqnvt` requested five facts.
+After `mkzwuvmm` it requests one. All 335 syntax tests passed on rerun.
+
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,683 sites with
+2,755 misses and zero extras. All 42 never_loop sites matched. The new
+queries raised unanswered entries from 207 to 220 after a first pass of 230.
+Unchecked expectations fell from 201 to 199 in batches containing never_loop
+expectations. `python3 scripts/compare-ui.py --keep-replay` matched 6,361
+native and 6,370 with `--compat clippy`, with zero extras. Both profiles
+report nine more unresolved entries. Keep these coverage gaps visible.
+
+Next is #722 for eager_transmute, Qew 0475bu543.
