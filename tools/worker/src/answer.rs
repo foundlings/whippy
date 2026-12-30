@@ -265,6 +265,9 @@ pub fn answer(
         },
         Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
+        Want::OrderedProjection(bound) => {
+            crate::ordered_projection::of(sema, source, ask.span, bound)
+        },
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)

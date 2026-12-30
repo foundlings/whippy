@@ -1171,7 +1171,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::impossible_comparisons",
         status: Status::Partial {
-            gap: "Paired strict or inclusive integer comparisons in written conjunctions. Other scalar types, custom order, arbitrary expressions, macros and fixes are unchecked",
+            gap: "Opposing comparisons on a stable local with matching integer bound types, literal strings, chars, integer arrays or selected float constants. Complex expressions, expanded comparisons and other constant forms remain unchecked",
         },
     },
     Lint {

@@ -280,6 +280,7 @@ pub enum Want {
     /// A specific standard item used by a written expression.
     StandardItem(StandardItem),
     /// Whether a written conversion receiver and comparison operand support PartialEq.
+    OrderedProjection(Span),
     OwnedComparison(Span),
     /// Whether two expression types are identical after inference.
     SameType(Span),
