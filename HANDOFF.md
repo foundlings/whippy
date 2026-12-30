@@ -677,3 +677,18 @@ reaching 6,832 native and 6,841 Clippy-compatible diagnostics.
 The complete ordinary replay with `python3 scripts/scan_ui.py --write`
 adds only those four sites and reaches 7,288 exact matches and 3,150
 misses. There are zero extras, wrong levels or failed cases.
+
+[PR #647](https://github.com/foundlings/whippy/pull/647) merged as
+`532ffe557f98`. Qew `0474k0799` matches the pinned single opaque return
+at 460:12 with the exact message and severity. Original controls keep
+alternate and concrete return paths quiet and match clean output through
+a served edit and reversal.
+
+Both live selected profiles with `python3 scripts/compare-ui.py` and
+`python3 scripts/compare-ui.py --compat clippy` add only the opaque-return
+diagnostic and preserve every previous finding, reaching 6,833 native and
+6,842 Clippy-compatible diagnostics.
+
+The full ordinary replay with `python3 scripts/scan_ui.py --write` adds
+one site for 7,289 exact matches and 3,149 misses. It preserves every
+previous finding and has zero extras, wrong levels or failed cases.
