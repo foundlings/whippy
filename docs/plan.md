@@ -161,6 +161,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Compare concrete callable coercions with inferred closure controls in `python3 scripts/check-auto-deref-callables.py`. Qew `0474g6qfm` tracks the fixture delta.
 - [x] Compare concrete constructor field coercions with inferred tuple and record controls using `python3 scripts/check-auto-deref-constructors.py`. Qew `0474gjp2p` tracks the fixture delta.
 - [x] Compare written closure return coercions and inferred return controls using `python3 scripts/check-auto-deref-closure-returns.py`. Qew `0474gusd3` tracks the fixture delta.
+- [x] Compare nested borrows, generic Deref returns and typed match arms using `python3 scripts/check-auto-deref-contexts.py`. Qew `0474h3x64` tracks the final four pinned fixture sites.
 - [x] Classify every pinned stderr file and validate [reference locations](clippy-references.md) against the selected controls with `python3 scripts/clippy_index.py --verify`.
 - [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.
 - [ ] Verify every applicable Clippy UI case and compare nagz with original positive and negative controls. Check macros and type-dependent behavior without running project code.

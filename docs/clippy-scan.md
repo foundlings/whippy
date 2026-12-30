@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,252 | 0 | 3,186 | 0 | 0 |
+| 7,266 | 0 | 3,172 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -233,7 +233,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::expect_fun_call` | yes | 3 | 0 | 15 | 0 | 0 |
 | `clippy::expect_used` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::expl_impl_clone_on_copy` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::explicit_auto_deref` | yes | 42 | 0 | 4 | 0 | 0 |
+| `clippy::explicit_auto_deref` | yes | 46 | 0 | 0 | 0 | 0 |
 | `clippy::explicit_counter_loop` | yes | 1 | 0 | 17 | 0 | 0 |
 | `clippy::explicit_deref_methods` | no | 0 | 0 | 13 | 0 | 0 |
 | `clippy::explicit_into_iter_loop` | no | 0 | 0 | 7 | 0 | 0 |
@@ -746,7 +746,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unit_hash` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::unit_return_expecting_ord` | yes | 2 | 0 | 2 | 0 | 0 |
 | `clippy::unnecessary_box_returns` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::unnecessary_cast` | yes | 50 | 0 | 24 | 0 | 0 |
+| `clippy::unnecessary_cast` | yes | 60 | 0 | 14 | 0 | 0 |
 | `clippy::unnecessary_clippy_cfg` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_debug_formatting` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_fallible_conversions` | yes | 2 | 0 | 8 | 0 | 0 |
