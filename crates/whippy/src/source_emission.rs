@@ -411,6 +411,24 @@ pub(crate) fn append<'a>(
                     semantic.push(candidate);
                 }
             }
+            for site in &file.counters {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::explicit_counter_loop::LINT,
+                    )
+                    && let Some((candidate, message, replacement)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(&message, &replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.abs_casts {
                 if item.includes(site.cast.range)
                     && item.enabled(
@@ -873,7 +891,10 @@ fn emit<'a>(
     {
         source_range(file, candidate.range, &site.path)
             .map(|source| diagnostic::Suggestion {
-                applicability: if borrowed.is_some() {
+                applicability: if borrowed.is_some()
+                    || candidate.lint.name
+                        == whippy_resolved_rules::explicit_counter_loop::LINT.name
+                {
                     diagnostic::Applicability::MaybeIncorrect
                 } else {
                     diagnostic::Applicability::MachineApplicable

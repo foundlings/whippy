@@ -955,7 +955,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::explicit_counter_loop",
         status: Status::Partial {
-            gap: "A direct loop with one `+= 1` body update and a zero-initialized mutable binding in its enclosing block. Counter use, conditional increments, nested updates, shadowing and resets are unchecked",
+            gap: "Written for loops with one unconditional integer increment, direct initializers or resets and review-only enumerate, zip or take suggestions. Complex aliasing, macro expansion and arbitrary iterator implementations remain unchecked",
         },
     },
     Lint {

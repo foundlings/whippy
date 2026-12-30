@@ -1067,3 +1067,20 @@ diagnostics were the only changes, including under denied levels.
 Next queued delivery is Qew 047599x6a for explicit_counter_loop.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,615 sites
 with 2,823 misses and zero extras. All 8,901 unrelated records were unchanged.
+
+### Explicit loop counters (#714, Qew 047599x6a)
+
+`python3 scripts/check-explicit-counter.py` compared four positive and
+seven negative loops with the driver and verified served edit reversal.
+The first comparison found 12 extra warnings on 11 manual copies. Reusing
+the worker's contiguous copy answer removed them. The header suggestions
+remain MaybeIncorrect because they leave the increment in the body.
+`sh scripts/gate.sh --test whippy-resolved-rules` passed 353 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,325 native sites
+and 6,334 with `--compat clippy`, both with zero extras. All 18 headers
+matched pinned stderr including denied levels. Custom iterators, aliasing
+and macro expansion still need broader coverage.
+`python3 scripts/check-iter_loops.py` passed all nine controls.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,632 sites
+with 2,806 misses and zero extras. All 8,905 unrelated records were unchanged.
+Next is #716, manual_rotate, Qew 04759ygao.
