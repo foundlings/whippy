@@ -6,6 +6,7 @@ use serde::Deserialize;
 #[serde(default, rename_all = "kebab-case")]
 pub struct Settings {
     pub msrv: Option<String>,
+    pub recursive_self_in_type_definitions: bool,
     pub too_many_arguments_threshold: u64,
     pub max_fn_params_bools: u64,
     pub min_ident_chars_threshold: u64,
@@ -44,6 +45,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             msrv: None,
+            recursive_self_in_type_definitions: true,
             too_many_arguments_threshold: 7,
             max_fn_params_bools: 3,
             min_ident_chars_threshold: 1,
@@ -167,8 +169,10 @@ impl Settings {
             min_ident_chars_threshold: self.min_ident_chars_threshold,
             min_ident_chars_lint_trait_impl: self.min_ident_chars_lint_trait_impl,
             allowed_idents_below_min_chars: self.allowed_idents_below_min_chars.clone(),
-            policy_changed: self.min_ident_chars_lint_trait_impl
-                != base.min_ident_chars_lint_trait_impl
+            recursive_self_in_type_definitions: self.recursive_self_in_type_definitions,
+            policy_changed: self.recursive_self_in_type_definitions
+                != base.recursive_self_in_type_definitions
+                || self.min_ident_chars_lint_trait_impl != base.min_ident_chars_lint_trait_impl
                 || self.min_ident_chars_threshold != base.min_ident_chars_threshold
                 || self.allowed_idents_below_min_chars != base.allowed_idents_below_min_chars
                 || self.max_fn_params_bools != base.max_fn_params_bools

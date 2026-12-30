@@ -3,8 +3,9 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
+from edit_observations import compare_served
 from nagz_differential import require
-from rule_controls import check, driver, edits, locations, package
+from rule_controls import BINARY, check, driver, edits, locations, package
 
 LINT = "clippy::use_self"
 SOURCE = """#![warn(clippy::use_self)]
@@ -64,8 +65,12 @@ def main():
         original = check(root, SOURCE, {LINT}, expected, messages=True, clippy=True)
         replacement = check(root, edited, {LINT}, changed, messages=True, clippy=True)
         edits(root, (SOURCE, original), (edited, replacement), clippy=True)
-        (root / "clippy.toml").write_text(disabled)
-        check(root, SOURCE, {LINT}, quiet, messages=True, clippy=True)
+        config = root / "clippy.toml"
+        config.write_text(disabled)
+        quiet_report = check(root, SOURCE, {LINT}, quiet, messages=True, clippy=True)
+        compare_served(BINARY, root, reference / "config-cache", config,
+                       [("", original), (disabled, quiet_report), ("", original)],
+                       clippy=True)
 
 
 if __name__ == "__main__":
