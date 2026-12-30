@@ -1,4 +1,5 @@
 //! Warn when a direct standard variant check proves the following unwrap.
+pub mod checked;
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;

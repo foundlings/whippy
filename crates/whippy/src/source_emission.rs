@@ -552,6 +552,21 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.maybe_flow.checked {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_syntax_rules::unnecessary_unwrap::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceMessage(&site.message()),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.cast_edits {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unnecessary_cast::LINT)

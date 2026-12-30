@@ -137,6 +137,7 @@ mod shared_match_tail;
 mod extraction;
 mod future_check;
 mod literal_extraction;
+mod checked_unwrap;
 mod panicking_extraction;
 mod builtin_option_env;
 mod debug_discarded_variant;

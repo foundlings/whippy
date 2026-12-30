@@ -405,6 +405,7 @@ pub enum Want {
     RedundantMatchesPattern(MatchesPattern),
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
+    GuardedMacroUnwrap(Span),
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
