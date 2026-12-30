@@ -24,10 +24,7 @@ pub struct Site {
     minimum: (u32, u32),
 }
 
-pub struct Change {
-    pub range: TextRange,
-    pub replacement: String,
-}
+use crate::SourceEdit as Change;
 
 fn predicate(pattern: &str) -> Option<(AsciiScalar, &'static str)> {
     let mut ranges = Vec::new();

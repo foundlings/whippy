@@ -62,7 +62,8 @@
 - [x] Check ASCII range patterns across assertions, const contexts and borrowed closures. Qew `0475aiicg`.
 - [x] Resolve diverging expressions and nested transfers for never_loop. Qew `0475b3q1v`.
 - [x] Resolve eager_transmute guards, constrained types and lazy edits. Qew `0475bu543`.
-- [ ] Resolve unnecessary_map_or predicates and preserve comparison edits. Qew `0475cmcb8`.
+- [x] Resolve unnecessary_map_or predicates and preserve comparison edits. Qew `0475cmcb8`.
+- [ ] Compare swapped operands and renamed loop bindings in if_same_then_else. Qew `0475da100`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

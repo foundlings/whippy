@@ -339,6 +339,22 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in &file.map_or_predicates {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::unnecessary_map_or::LINT)
+                    && let Some((candidate, changes)) =
+                        site.check(facts, item.package.settings.msrv.as_deref(), manifest_msrv)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Changes(&changes),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.ascii_ranges {
                 if item.includes(site.range)
                     && item.enabled(
@@ -768,7 +784,7 @@ enum Site<'a> {
     Source(Option<&'a str>),
     SourceMessage(&'a str),
     SourceEdit(&'a str, &'a str),
-    Changes(&'a [whippy_resolved_rules::manual_is_ascii_check::Change]),
+    Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
     CrateMacro,

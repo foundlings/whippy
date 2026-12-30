@@ -39,3 +39,25 @@ fn lowers_positive_shape_and_rejects_negative_shape() {
         .count();
     assert_eq!(macro_count, 0);
 }
+
+#[test]
+fn comparison_edits_only_discard_inert_statements() {
+    let parsed = SourceFile::parse(
+        "fn f() {
+            v.map_or(false, |x| { let _ = 0; x == 4 });
+            v.map_or(false, |x| { let _ = record(); x == 4 });
+            v.map_or(false, |x| { let x = 1; x == 4 });
+            v.map_or(false, |x| { log(); x == 4 });
+        }",
+        Edition::CURRENT,
+    );
+    let shapes: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter(|call| call.name_ref().is_some_and(|name| name.text() == "map_or"))
+        .map(|call| super::lower(&call).is_some())
+        .collect();
+    assert_eq!(shapes, [true, false, false, false]);
+}

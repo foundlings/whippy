@@ -1155,3 +1155,21 @@ calls, complex indices and opaque expansions remain partial.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,699 sites with
 2,739 misses and zero extras. All 8,973 unrelated rows stayed unchanged.
 Next is #724 for unnecessary_map_or, Qew 0475cmcb8.
+
+## #724 — unnecessary_map_or (0475cmcb8)
+
+`python3 scripts/check-map-or-guards.py` reproduces seven original misses
+on `rukxyrkx`. The updated rule matches ten original controls and nine after
+an edit, including served reversal. With `--pinned`, all 30 changes reproduce
+the fixed file. `python3 scripts/check-closure_values.py`,
+`python3 scripts/check-result-map-or-bool.py`,
+`python3 scripts/check-ascii-ranges.py --pinned` and
+`python3 scripts/check-worker-session.py` passed.
+`sh scripts/gate.sh --test whippy-resolved-rules` passed 357 tests.
+Comparisons require matching operands, Copy, PartialEq and no receiver
+adjustment. General eager operands and generated receivers remain partial.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,396 native sites
+and 6,405 with `--compat clippy`. Both had zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,718 sites
+with 2,720 misses, zero extras and 8,979 unrelated rows unchanged.
+Next is #726 for if_same_then_else, Qew 0475da100.

@@ -6,6 +6,11 @@ use ra_ap_syntax::{
 use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
+pub struct SourceEdit {
+    pub range: TextRange,
+    pub replacement: String,
+}
+
 mod evaluation;
 mod synchronization_types;
 
