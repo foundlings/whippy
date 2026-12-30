@@ -1219,7 +1219,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::infinite_loop",
         status: Status::Partial {
-            gap: "Written synchronous loops checked for branch exits, nested label transfers and typed diverging calls. Async ownership, macro-bearing bodies and suggested edits remain unchecked",
+            gap: "Written loops in synchronous bodies, async functions and directly awaited async blocks. Checks branch exits, nested label transfers and typed diverging calls. Indirect async ownership, macro-bearing bodies and suggested edits remain unchecked",
         },
     },
     Lint {
@@ -1651,7 +1651,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_is_variant_and",
         status: Status::Partial {
-            gap: "Written Boolean map chains with default extraction or literal Some or Ok comparisons, Option filter followed by is_some or is_none, stable local Option predicate disjunctions, and Result ok followed by is_some_and. Macro expansion, more complex receiver expressions and fixes remain unchecked",
+            gap: "Written Boolean map chains with default extraction or literal Some or Ok comparisons, Option filter followed by is_some or is_none, stable local Option predicate disjunctions, and Result ok followed by is_some_and. Includes direct local declarative macro operands that expand to a Boolean Some or Ok. Other expansions, more complex receiver expressions and fixes remain unchecked",
         },
     },
     Lint {

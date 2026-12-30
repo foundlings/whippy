@@ -1,6 +1,6 @@
 use crate::{answer::node, definition, extraction::Sema};
-use ra_ap_hir::{AsAssocItem, AssocItemContainer, ModuleDef, PathResolution};
-use ra_ap_syntax::{SourceFile, ast};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, MacroKind, ModuleDef, PathResolution};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Definition, Origin, Owner, Reason, Span, StandardItem};
 
 pub fn of(
@@ -9,7 +9,13 @@ pub fn of(
     span: Span,
     expected: StandardItem,
 ) -> Result<Answer, Reason> {
-    let resolved = if let Some(call) = node::<ast::MethodCallExpr>(source, span) {
+    let resolved = if matches!(
+        expected,
+        StandardItem::OptionSomeBooleanMacro | StandardItem::ResultOkBooleanMacro
+    ) {
+        let call = node::<ast::MacroExpr>(source, span).ok_or(Reason::NoNode)?;
+        boolean_variant_expansion(sema, &call)
+    } else if let Some(call) = node::<ast::MethodCallExpr>(source, span) {
         Some(ModuleDef::Function(
             sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?,
         ))
@@ -188,8 +194,10 @@ pub fn of(
         StandardItem::ResultUnwrapErr => standard("result::Result", "unwrap_err"),
         StandardItem::ResultUnwrapUnchecked => standard("result::Result", "unwrap_unchecked"),
         StandardItem::OptionSome
+        | StandardItem::OptionSomeBooleanMacro
         | StandardItem::OptionNone
         | StandardItem::ResultOk
+        | StandardItem::ResultOkBooleanMacro
         | StandardItem::ResultErr => {
             let Some(ModuleDef::EnumVariant(variant)) = resolved else {
                 return Ok(Answer::Holds(false));
@@ -198,15 +206,54 @@ pub fn of(
             let path = definition::builtin_path(sema.db, parent);
             matches!(
                 (expected, path.as_deref(), variant.name(sema.db).as_str()),
-                (StandardItem::OptionSome, Some("option::Option"), "Some")
-                    | (StandardItem::OptionNone, Some("option::Option"), "None")
-                    | (StandardItem::ResultOk, Some("result::Result"), "Ok")
+                (
+                    StandardItem::OptionSome | StandardItem::OptionSomeBooleanMacro,
+                    Some("option::Option"),
+                    "Some"
+                ) | (StandardItem::OptionNone, Some("option::Option"), "None")
+                    | (
+                        StandardItem::ResultOk | StandardItem::ResultOkBooleanMacro,
+                        Some("result::Result"),
+                        "Ok"
+                    )
                     | (StandardItem::ResultErr, Some("result::Result"), "Err")
             )
         },
     };
 
     Ok(Answer::Holds(matches))
+}
+
+fn boolean_variant_expansion(sema: &Sema<'_>, expr: &ast::MacroExpr) -> Option<ModuleDef> {
+    let call = expr.macro_call()?;
+    let item = sema.resolve_macro_call(&call)?;
+    if item.kind(sema.db) != MacroKind::Declarative
+        || item.module(sema.db).krate(sema.db) != sema.scope(call.syntax())?.krate()
+    {
+        return None;
+    }
+    let expanded = sema.expand_macro_call(&call)?;
+    let ast::Expr::CallExpr(constructor) =
+        crate::extraction::ungroup(ast::Expr::cast(expanded.value)?)?
+    else {
+        return None;
+    };
+    let mut args = constructor.arg_list()?.args();
+    let ast::Expr::Literal(literal) = crate::extraction::ungroup(args.next()?)? else {
+        return None;
+    };
+    if args.next().is_some() || !matches!(literal.kind(), ast::LiteralKind::Bool(_)) {
+        return None;
+    }
+    let ast::Expr::PathExpr(callee) = constructor.expr()? else {
+        return None;
+    };
+    let PathResolution::Def(variant @ ModuleDef::EnumVariant(_)) =
+        sema.resolve_path(&callee.path()?)?
+    else {
+        return None;
+    };
+    Some(variant)
 }
 
 pub(crate) fn builtin_bool_then(

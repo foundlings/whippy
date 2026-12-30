@@ -153,10 +153,15 @@ pub fn comparison(node: &ra_ap_syntax::SyntaxNode) -> impl Iterator<Item = Site>
     compare_inner(node).into_iter().flatten()
 }
 
+enum Operand {
+    Written(ast::PathExpr),
+    Expanded(ast::MacroExpr),
+}
+
 fn comparison_order(
     mapped: &ast::Expr,
     variant: &ast::Expr,
-) -> Option<(ast::MethodCallExpr, ast::PathExpr)> {
+) -> Option<(ast::MethodCallExpr, Operand)> {
     let ast::Expr::MethodCallExpr(map) = crate::extraction::ungroup(mapped.clone())? else {
         return None;
     };
@@ -168,8 +173,10 @@ fn comparison_order(
     {
         return None;
     }
-    let ast::Expr::CallExpr(constructor) = crate::extraction::ungroup(variant.clone())? else {
-        return None;
+    let constructor = match crate::extraction::ungroup(variant.clone())? {
+        ast::Expr::CallExpr(constructor) => constructor,
+        ast::Expr::MacroExpr(call) => return Some((map, Operand::Expanded(call))),
+        _ => return None,
     };
     let ast::Expr::Literal(literal) = one(&constructor)? else {
         return None;
@@ -177,7 +184,10 @@ fn comparison_order(
     if !matches!(literal.kind(), ast::LiteralKind::Bool(_)) {
         return None;
     }
-    Some((map, crate::option_transform::path(constructor.expr()?)?))
+    Some((
+        map,
+        Operand::Written(crate::option_transform::path(constructor.expr()?)?),
+    ))
 }
 
 fn compare_inner(node: &ra_ap_syntax::SyntaxNode) -> Option<[Site; 2]> {
@@ -198,7 +208,7 @@ fn compare_inner(node: &ra_ap_syntax::SyntaxNode) -> Option<[Site; 2]> {
     ) {
         return None;
     }
-    let site = |container, constructor, message, minimum| {
+    let site = |container, written, expanded, message, minimum| {
         Site::new(
             node,
             &LINT,
@@ -206,7 +216,10 @@ fn compare_inner(node: &ra_ap_syntax::SyntaxNode) -> Option<[Site; 2]> {
             [
                 Proof::unadjusted(&receiver, container),
                 Proof::named_method(&map, container, "map"),
-                Proof::item(&variant, constructor),
+                match &variant {
+                    Operand::Written(path) => Proof::item(path, written),
+                    Operand::Expanded(call) => Proof::item(call, expanded),
+                },
             ],
         )
         .with_minimum(node, (1, minimum))
@@ -220,12 +233,14 @@ fn compare_inner(node: &ra_ap_syntax::SyntaxNode) -> Option<[Site; 2]> {
         site(
             Container::Option,
             StandardItem::OptionSome,
+            StandardItem::OptionSomeBooleanMacro,
             option_message,
             option_minimum,
         )?,
         site(
             Container::Result,
             StandardItem::ResultOk,
+            StandardItem::ResultOkBooleanMacro,
             result_message,
             70,
         )?,
