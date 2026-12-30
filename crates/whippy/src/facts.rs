@@ -22,6 +22,7 @@ pub struct File {
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
+    pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
     pub abs_casts: Vec<whippy_resolved_rules::cast_abs_to_unsigned::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub mismatched_bit_widths: Vec<whippy_resolved_rules::mismatched_bit_width_type::Site>,
@@ -188,6 +189,7 @@ impl Extract for File {
         let mut matching = crate::matching::Sites::default();
         let mut pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
+        let mut counters = Vec::new();
         let mut abs_casts = Vec::new();
         let mut lossless_casts = Vec::new();
         let mut cast_scopes = whippy_resolved_rules::cast_input::Scopes::default();
@@ -518,7 +520,7 @@ impl Extract for File {
                     }
                     lossless_casts.extend(cast);
                     candidates.extend(whippy_resolved_rules::needless_range_loop::check(node));
-                    candidates.extend(whippy_resolved_rules::explicit_counter_loop::check(node));
+                    counters.extend(whippy_resolved_rules::explicit_counter_loop::Site::lower(node));
                     candidates.extend(whippy_resolved_rules::manual_find::check(node));
                     candidates.extend(whippy_resolved_rules::manual_contains::check(node));
                     maybe_flow.observe(node);
@@ -1146,6 +1148,7 @@ impl Extract for File {
             booleans,
             pointers,
             strlen_on_c_strings,
+            counters,
             abs_casts,
             lossless_casts,
             mismatched_bit_widths,

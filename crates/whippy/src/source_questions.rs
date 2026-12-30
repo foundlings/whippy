@@ -945,6 +945,18 @@ impl<'a> Active<'a> {
                 )
                 .chain(casts)
                 .chain(
+                    file.counters
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::explicit_counter_loop::LINT,
+                                )
+                        })
+                        .flat_map(whippy_resolved_rules::explicit_counter_loop::Site::questions),
+                )
+                .chain(
                     file.abs_casts
                         .iter()
                         .filter(|site| {

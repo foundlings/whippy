@@ -57,7 +57,8 @@
 - [x] Move eligible if conditions into match guards. Qew `04756twdf`.
 - [x] Check nested match fallbacks, guarded arms and reference patterns. Qew `04757rw2q`.
 - [x] Preserve borrowed Option bindings in question_mark let-else edits. Qew `04758nkeg`.
-- [ ] Resolve explicit loop counters across shadowed bindings and iterator forms. Qew `047599x6a`.
+- [x] Resolve explicit loop counters across shadowed bindings and iterator forms. Qew `047599x6a`.
+- [ ] Resolve shift operand widths and edits for manual_rotate. Qew `04759ygao`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
