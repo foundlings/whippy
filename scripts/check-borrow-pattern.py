@@ -82,12 +82,29 @@ def verify(root, text, oracle, clippy):
     return text, report
 
 
+def generated_deref(root):
+    # The star is part of the template. There is no written use to rewrite.
+    text = """macro_rules! read { ($e:expr) => { take(*$e) }; }
+fn take(_: &u8) {}
+fn main() {
+    let n = &1u8;
+    let (ref x,) = (n,);
+    read!(x);
+}
+"""
+    baseline = check(root, text.replace("let (ref x,) = (n,);", "let x = &n;"), {LINT}, Counter())
+    report = check(root, text, {LINT}, Counter())
+    if baseline["configuration_gaps"] != report["configuration_gaps"]:
+        raise ValueError(("generated dereference", baseline["configuration_gaps"], report["configuration_gaps"]))
+
+
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
         initial = reference(folder, SOURCE, 7)
         changed = reference(folder, EDITED, 6)
         root = package(folder)
+        generated_deref(root)
         for clippy in (False, True):
             first = verify(root, SOURCE, initial, clippy)
             second = verify(root, EDITED, changed, clippy)
