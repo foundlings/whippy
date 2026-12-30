@@ -292,6 +292,8 @@ Run `python3 scripts/check-policy.py` to compare selection modes against fixed p
 
 ## Disk reuse
 
+Both `scripts/check-cache.py` and `scripts/check-cache-matrix.py` remove their temporary projects and caches on success or failure. Pass `--keep-replay` to print and retain the directory for inspection.
+
 Run `nice -n 15 python3 scripts/check-cache.py` after building. It creates a standalone project, verifies an Option unwrap, compares cold and warm reports, edits the provider to return a custom type and checks damaged and disabled caches. For a larger project, run the same command line twice with the same environment and an initially empty cache directory. Compare JSON and look for `semantic cache hit` in the second trace.
 
 The graph store has two replaceable slots of up to 64 MiB each. A collision requires a fresh graph when workspace identity differs. The worker stores one normal and one test batch of up to 16 MiB each. The 16 MiB includes the 32-byte tag. Serialization stops before a chunk would exceed the remaining body budget and leaves the previous entry intact. The reader rejects trailing bytes even after a valid full-size prefix. Older files and temporary writes are outside these limits.
