@@ -96,7 +96,7 @@
   fixture. The original Option and Result controls match pinned Clippy,
   including edit and reversal after changing the macro body.
   [PR #577](https://github.com/foundlings/whippy/pull/577) merged as
-  `abe9e9d1693e`. The ordinary replay adds just two sites, reaching 7,046
+  `abe9e9d1693e` and passed the public fresh-clone gate. Qew is complete. The ordinary replay adds just two sites, reaching 7,046
   exact matches, and both selected reports are unchanged.
 - Qew `04743g93t` and `04743yv9e` match all 26 targeted synchronous and three
   targeted async infinite loops. Original controls for labels, diverging
