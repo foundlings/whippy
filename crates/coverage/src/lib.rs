@@ -829,7 +829,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::duration_suboptimal_units",
         status: Status::Partial {
-            gap: "Written stable Duration constructor calls with exact integer conversions and MSRV-aware promotion. Nightly constructors, expansion and fixes remain unchecked",
+            gap: "Written Duration constructor calls with exact integer conversions and MSRV-aware promotion, including day and week units enabled by a direct crate feature. Conditional feature declarations, expansion and fixes remain unchecked",
         },
     },
     Lint {

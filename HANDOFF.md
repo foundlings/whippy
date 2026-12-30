@@ -134,6 +134,13 @@
   lookups. A pinned `cfg(test)` control verifies why the four additional
   queries need separate answers.
   Ordinary replay and both selected reports preserve all prior diagnostics.
+- Qew `04744pe5w` recovers both remaining day and week sites in
+  `ui/duration_suboptimal_units_days_weeks.rs`. Original controls using two
+  crate roots and the same external module report only from the root
+  declaring the feature. The served feature edit and reversal match clean
+  scans. Both selected reports are unchanged. The ordinary replay adds
+  exactly the two expected diagnostics with zero extras, severity
+  mismatches, or failed inputs.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

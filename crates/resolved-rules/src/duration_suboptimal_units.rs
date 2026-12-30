@@ -1,4 +1,4 @@
-//! Find exact promotions between stable Duration constructor units.
+//! Find exact promotions between available Duration constructor units.
 use crate::{
     ask, code_range,
     extraction::ungroup,
@@ -16,6 +16,37 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Constructors {
+    Stable,
+    Extended,
+}
+
+impl Constructors {
+    #[must_use]
+    pub fn from_crate_root(root: &SyntaxNode) -> Self {
+        let extended = root
+            .children()
+            .filter_map(ast::Attr::cast)
+            .any(|attribute| {
+                attribute.excl_token().is_some()
+                    && attribute.as_simple_call().is_some_and(|(name, arguments)| {
+                        name == "feature"
+                            && arguments.syntax().children_with_tokens().any(|element| {
+                                element
+                                    .into_token()
+                                    .is_some_and(|token| token.text() == "duration_constructors")
+                            })
+                    })
+            });
+        if extended {
+            Self::Extended
+        } else {
+            Self::Stable
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Unit {
     Nanos,
@@ -24,6 +55,8 @@ enum Unit {
     Seconds,
     Minutes,
     Hours,
+    Days,
+    Weeks,
 }
 
 impl Unit {
@@ -35,18 +68,25 @@ impl Unit {
             Self::Seconds => "from_secs",
             Self::Minutes => "from_mins",
             Self::Hours => "from_hours",
+            Self::Days => "from_days",
+            Self::Weeks => "from_weeks",
         }
     }
 
-    fn next(self) -> Option<(Self, u64, (u64, u64))> {
-        Some(match self {
+    fn next(self, constructors: Constructors, version: Option<(u64, u64)>) -> Option<(Self, u64)> {
+        let (unit, factor, minimum) = match self {
             Self::Nanos => (Self::Micros, 1_000, (1, 27)),
             Self::Micros => (Self::Millis, 1_000, (1, 3)),
             Self::Millis => (Self::Seconds, 1_000, (1, 3)),
             Self::Seconds => (Self::Minutes, 60, (1, 91)),
             Self::Minutes => (Self::Hours, 60, (1, 91)),
-            Self::Hours => return None,
-        })
+            Self::Hours if constructors == Constructors::Extended => return Some((Self::Days, 24)),
+            Self::Days if constructors == Constructors::Extended => return Some((Self::Weeks, 7)),
+            Self::Hours | Self::Days | Self::Weeks => return None,
+        };
+        version
+            .is_none_or(|version| version >= minimum)
+            .then_some((unit, factor))
     }
 }
 
@@ -75,6 +115,8 @@ impl Site {
             "from_millis" => Unit::Millis,
             "from_secs" => Unit::Seconds,
             "from_mins" => Unit::Minutes,
+            "from_hours" => Unit::Hours,
+            "from_days" => Unit::Days,
             _ => return None,
         };
         let argument = one(&call)?;
@@ -107,6 +149,7 @@ impl Site {
     pub fn check(
         &self,
         facts: &Facts,
+        constructors: Constructors,
         configured: Option<&str>,
         manifest: Option<(u64, u64)>,
     ) -> Option<Candidate> {
@@ -141,8 +184,8 @@ impl Site {
         };
         let mut unit = self.unit;
         let mut promoted = false;
-        while let Some((larger, factor, required)) = unit.next() {
-            if version.is_some_and(|version| version < required) || value % factor != 0 {
+        while let Some((larger, factor)) = unit.next(constructors, version) {
+            if value % factor != 0 {
                 break;
             }
             value /= factor;

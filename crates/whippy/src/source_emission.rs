@@ -1418,6 +1418,7 @@ fn resolved_candidates(
                 .then(|| {
                     site.check(
                         facts,
+                        item.duration_constructors,
                         item.package.settings.msrv.as_deref(),
                         item.visit
                             .target
