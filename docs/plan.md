@@ -55,7 +55,8 @@
 - [x] Preserve control flow in vacant map insertion fixes. Qew `047557de0`.
 - [x] Diagnose non-Copy key reuse without unsafe entry edits. Qew `04755szgc`.
 - [x] Move eligible if conditions into match guards. Qew `04756twdf`.
-- [ ] Check nested match fallbacks, guarded arms and reference patterns. Qew `04757rw2q`.
+- [x] Check nested match fallbacks, guarded arms and reference patterns. Qew `04757rw2q`.
+- [ ] Preserve borrowed Option bindings in question_mark let-else edits. Qew `04758nkeg`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

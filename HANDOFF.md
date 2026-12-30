@@ -1042,3 +1042,14 @@ passed 331 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 6,293 native and 6,302 with `--compat clippy`, each with zero extras.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,600 sites
 with 2,838 misses and zero extras. All 8,883 unrelated records were unchanged.
+
+Qew `04757rw2q` extends nested patterns to reference operators, independent
+guards, Option None and versioned or-patterns. `python3 scripts/check-collapse-patterns.py`
+matched seven positives and six negatives and verified served edit reversal.
+`python3 scripts/check-collapse-guards.py`, `python3 scripts/check-control_flow.py`
+and 331 tests via `sh scripts/gate.sh --test whippy-syntax-rules` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,303 native sites
+and 6,312 with `--compat clippy`, both with zero extras. The macro at
+collapsible_match2.rs line 31 remains outside the written-pattern check.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,610 sites
+with 2,828 misses and zero extras. All 8,891 unrelated records were unchanged.
