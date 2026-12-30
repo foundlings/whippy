@@ -501,6 +501,12 @@ pub(crate) fn append<'a>(
             }));
             semantic.extend(
                 file.method_sites
+                    .by_value
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
+            semantic.extend(
+                file.method_sites
                     .constructors
                     .iter()
                     .filter_map(|site| site.check(facts)),

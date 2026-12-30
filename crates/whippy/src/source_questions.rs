@@ -75,6 +75,19 @@ impl<'a> Active<'a> {
             );
             asks.extend(
                 file.method_sites
+                    .by_value
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_syntax_rules::wrong_self_convention::LINT,
+                            )
+                    })
+                    .map(whippy_syntax_rules::wrong_self_convention::ByValue::question),
+            );
+            asks.extend(
+                file.method_sites
                     .constructors
                     .iter()
                     .filter(|site| {

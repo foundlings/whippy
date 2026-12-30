@@ -3,6 +3,7 @@ use ra_ap_syntax::{
     ast::{self, HasName},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 use crate::method_signature::{Receiver, receiver};
 
@@ -74,6 +75,67 @@ pub fn check(function: &ast::Fn, context: Context) -> Option<Candidate> {
         range: parameter.syntax().text_range(),
         message,
     })
+}
+
+pub struct ByValue {
+    pub range: ra_ap_syntax::TextRange,
+    message: &'static str,
+}
+
+impl ByValue {
+    #[must_use]
+    pub fn lower(function: &ast::Fn, context: Context) -> Option<Self> {
+        if !matches!(
+            context,
+            Context::Trait | Context::Inherent(Ownership::Unknown)
+        ) {
+            return None;
+        }
+        let parameter = function.param_list()?.self_param()?;
+        if receiver(&parameter)? != Receiver::Value {
+            return None;
+        }
+        let name = function.name()?;
+        let name = name.text();
+        let message = if starts(name, "as_") {
+            "methods called `as_*` usually take `self` by reference or `self` by mutable reference"
+        } else if starts(name, "is_") {
+            "methods called `is_*` usually take `self` by mutable reference or `self` by reference or no `self`"
+        } else if matches!(context, Context::Inherent(_))
+            && starts(name, "to_")
+            && name != "to_mut"
+            && !name.ends_with("_mut")
+        {
+            "methods with the following characteristics: (`to_*` and `self` type is not `Copy`) usually take `self` by reference"
+        } else {
+            return None;
+        };
+        Some(Self {
+            range: parameter.syntax().text_range(),
+            message,
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: Span {
+                start: self.range.start().into(),
+                end: self.range.end().into(),
+            },
+            want: Want::CopyValue,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let Ask { span, want } = self.question();
+        (facts.answer(span, want) == Some(&Answer::Holds(false))).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: self.message,
+        })
+    }
 }
 
 fn starts(name: &str, prefix: &str) -> bool {

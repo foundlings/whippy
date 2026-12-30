@@ -16,6 +16,7 @@ use whippy_syntax_rules::{
 
 #[derive(Default)]
 pub(crate) struct Sites {
+    pub by_value: Vec<wrong_self_convention::ByValue>,
     pub lengths: Vec<LengthMethod>,
     pub constructors: Vec<new_without_default::Constructor>,
 }
@@ -91,6 +92,10 @@ impl Checks {
                     &self.types,
                 ));
                 candidates.extend(wrong_self_convention::check(function, Context::Trait));
+                sites.by_value.extend(wrong_self_convention::ByValue::lower(
+                    function,
+                    Context::Trait,
+                ));
             } else {
                 candidates.extend(double_must_use::check(
                     function,
@@ -150,6 +155,9 @@ impl Checks {
             Context::Inherent(ownership)
         };
         candidates.extend(wrong_self_convention::check(function, context));
+        sites
+            .by_value
+            .extend(wrong_self_convention::ByValue::lower(function, context));
         if declaration.is_some() {
             candidates.extend(new_ret_no_self::check(
                 function,

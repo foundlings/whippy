@@ -320,6 +320,25 @@ pub fn answer(
             crate::question_mark_if_let::movable_input(sema, source, ask.span, input)
         },
         Want::CopyValue => {
+            if let Some(parameter) = node::<ast::SelfParam>(source, ask.span) {
+                let function = parameter
+                    .syntax()
+                    .ancestors()
+                    .find_map(ast::Fn::cast)
+                    .ok_or(Reason::NoNode)?;
+                let receiver = sema
+                    .to_def(&function)
+                    .and_then(|f| f.self_param(sema.db))
+                    .ok_or(Reason::Unresolved)?;
+                let krate = receiver.parent_fn().module(sema.db).krate(sema.db);
+                let copy = ra_ap_hir::Trait::lang(sema.db, krate, ra_ap_hir::LangItem::Copy)
+                    .ok_or(Reason::Unresolved)?;
+                let ty = receiver.ty(sema.db);
+                if ty.contains_unknown() {
+                    return Err(Reason::UnknownType);
+                }
+                return Ok(Answer::Holds(ty.impls_trait(sema.db, copy, &[])));
+            }
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let ty = sema
                 .type_of_expr(&expr)
