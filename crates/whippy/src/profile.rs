@@ -15,6 +15,7 @@ impl Profile {
     pub(crate) fn configure_levels(self, levels: &mut whippy_levels::Levels) {
         if self == Self::Nagz {
             levels.restrict_defaults(nagz_recognizes);
+            levels.set_group_forbid(whippy_levels::GroupForbid::SourceOverridable);
             levels.restrict_groups(|group, name| {
                 !matches!(group, "clippy::pedantic" | "clippy::all") || nagz_recognizes(name)
             });

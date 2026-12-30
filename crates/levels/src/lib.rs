@@ -46,6 +46,7 @@ pub struct Levels {
     commands: Overrides,
     default_eligible: Option<fn(&str) -> bool>,
     group_eligible: Option<fn(&str, &str) -> bool>,
+    group_forbid: GroupForbid,
 }
 
 /// Ordered command-line settings shared by every package in one invocation.
@@ -126,10 +127,23 @@ impl Workspace {
                 commands: commands.clone(),
                 default_eligible: None,
                 group_eligible: None,
+                group_forbid: GroupForbid::Sticky,
             },
             conflicts,
         ))
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GroupForbid {
+    Sticky,
+    SourceOverridable,
+}
+
+#[derive(Clone, Copy)]
+enum ConfiguredLevel {
+    Set(Level),
+    GroupForbid,
 }
 
 pub struct Base {
@@ -156,6 +170,25 @@ impl Levels {
                     .is_none_or(|eligible| eligible(selector, lint.name)))
     }
 
+    pub fn set_group_forbid(&mut self, policy: GroupForbid) {
+        self.group_forbid = policy;
+    }
+
+    /// A fresh forbid can replace the origin of a prior forbid without lowering severity.
+    #[must_use]
+    pub fn replaces_forbid(&self, next: Level) -> bool {
+        self.group_forbid == GroupForbid::SourceOverridable && next == Level::Forbid
+    }
+
+    #[must_use]
+    pub fn source_forbid(&self, lint: &Lint<'_>, selector: &str) -> Level {
+        if self.group_forbid == GroupForbid::SourceOverridable && lint.name != selector {
+            Level::Deny
+        } else {
+            Level::Forbid
+        }
+    }
+
     /// Whether any manifest or command directive enabled the group.
     #[must_use]
     pub fn was_group_enabled(&self, group: &str) -> bool {
@@ -176,18 +209,26 @@ impl Levels {
 
     #[must_use]
     pub fn level(&self, lint: &Lint<'_>) -> Level {
-        let base = self.base(lint);
-        if base.lint == Level::Warn {
-            base.warnings
-        } else {
-            base.lint
+        match self.configured(lint) {
+            (ConfiguredLevel::Set(Level::Warn), warnings) => warnings,
+            (ConfiguredLevel::Set(level), _) => level,
+            (ConfiguredLevel::GroupForbid, _) => Level::Forbid,
         }
     }
 
     /// Source attributes can override warnings independently of the named lint.
     #[must_use]
     pub fn base(&self, lint: &Lint<'_>) -> Base {
-        let mut level = if self
+        let (configured, warnings) = self.configured(lint);
+        let lint = match configured {
+            ConfiguredLevel::Set(level) => level,
+            ConfiguredLevel::GroupForbid => Level::Deny,
+        };
+        Base { lint, warnings }
+    }
+
+    fn configured(&self, lint: &Lint<'_>) -> (ConfiguredLevel, Level) {
+        let initial = if self
             .default_eligible
             .is_none_or(|eligible| eligible(lint.name))
         {
@@ -195,20 +236,29 @@ impl Levels {
         } else {
             Level::Allow
         };
+        let mut level = ConfiguredLevel::Set(initial);
         let mut warnings = Level::Warn;
         for directive in self.manifest.ordered.iter().chain(self.commands.0.iter()) {
             if directive.name == "warnings" {
                 if warnings != Level::Forbid {
                     warnings = directive.level;
                 }
-            } else if level != Level::Forbid && self.matches_selector(lint, &directive.name) {
-                level = directive.level;
+            } else if self.matches_selector(lint, &directive.name)
+                && (!matches!(
+                    level,
+                    ConfiguredLevel::Set(Level::Forbid) | ConfiguredLevel::GroupForbid
+                ) || self.replaces_forbid(directive.level))
+            {
+                level = if directive.level == Level::Forbid
+                    && self.source_forbid(lint, &directive.name) == Level::Deny
+                {
+                    ConfiguredLevel::GroupForbid
+                } else {
+                    ConfiguredLevel::Set(directive.level)
+                };
             }
         }
-        Base {
-            lint: level,
-            warnings,
-        }
+        (level, warnings)
     }
 
     #[must_use]
