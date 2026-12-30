@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+- [Written identifier length](https://github.com/foundlings/whippy/issues/532),
+  Qew `0473rgt1g`, matches the pinned driver on threshold, allowlist, nested
+  bindings and irrefutable unit-struct patterns. The served edit and reversal
+  and focused Clippy check passed. The ordinary comparison adds exactly 53 sites and reaches 6,778 on the
+  branch base with no extras, wrong levels or failed inputs. Both selected
+  diagnostic multisets are identical to the pre-fix runs. Main integration
+  and fresh-clone verification are pending.
+- Qew `0473rtjch` matched the five pinned trait implementation configuration
+  sites and local and standard trait controls on the combined revision.
+  Ordinary and selected verification of the combined revision is pending.
+
 - [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
   `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone
   full gate. Native matched 5,602 and Clippy-compatible matched 5,611, both
