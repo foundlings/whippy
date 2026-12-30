@@ -1,18 +1,14 @@
 """Check scan-cache reuse and invalidation with small offline Rust workspaces."""
+import argparse
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 
+from replay_directory import replay_directory
 
 ROOT = Path.cwd()
-ARTIFACTS = Path(tempfile.mkdtemp(prefix="cache-matrix.", dir=ROOT / "scratch"))
-
-
-SCANNER = ARTIFACTS / "whippy"
-WORKER = ARTIFACTS / "whippy-worker"
 
 
 def require(condition, message):
@@ -43,6 +39,7 @@ def lock_workspace(directory):
 
 
 def scan(workspace, cache, label, changes=None, cached=True):
+    artifacts = workspace.parent
     environment = dict(
         os.environ,
         CARGO_NET_OFFLINE="true",
@@ -53,7 +50,7 @@ def scan(workspace, cache, label, changes=None, cached=True):
     if changes:
         environment.update(changes)
     process = subprocess.run(
-        [str(SCANNER), str(workspace), "--message-format=json"],
+        [str(artifacts / "whippy"), str(workspace), "--message-format=json"],
         cwd=ROOT,
         env=environment,
         stdout=subprocess.PIPE,
@@ -66,8 +63,8 @@ def scan(workspace, cache, label, changes=None, cached=True):
     except json.JSONDecodeError as error:
         raise ValueError(f"{label}: scanner did not return JSON: {trace}") from error
     require(process.returncode in (0, 1, 3), f"{label}: scanner failed: {trace}")
-    (ARTIFACTS / f"{label}.json").write_bytes(process.stdout)
-    (ARTIFACTS / f"{label}.stderr").write_text(trace)
+    (artifacts / f"{label}.json").write_bytes(process.stdout)
+    (artifacts / f"{label}.stderr").write_text(trace)
     return report, trace
 
 
@@ -102,23 +99,23 @@ def simple_workspace(directory, name="matrix-control"):
     lock_workspace(directory)
 
 
-def check_tool_identity():
-    project = ARTIFACTS / "tool-project"
+def check_tool_identity(artifacts):
+    project = artifacts / "tool-project"
     simple_workspace(project, "tool_identity")
-    cache = ARTIFACTS / "tool-cache"
+    cache = artifacts / "tool-cache"
     baseline = warm_pair(project, cache, "tool")
-    with WORKER.open("ab") as binary:
+    with (artifacts / "whippy-worker").open("ab") as binary:
         binary.write(b"\nwhippy-cache-matrix-identity\n")
     changed = changed_pair(project, cache, "tool-identity-changed")
-    shutil.copy2(ROOT / "target/release/whippy-worker", WORKER)
+    shutil.copy2(ROOT / "target/release/whippy-worker", artifacts / "whippy-worker")
     require(changed == baseline, "tool identity: report changed after an inert binary append")
     print("tool identity: reused identical answers, recomputed for a changed worker")
 
 
-def check_environment():
-    project = ARTIFACTS / "environment-project"
+def check_environment(artifacts):
+    project = artifacts / "environment-project"
     simple_workspace(project, "environment_control")
-    cache = ARTIFACTS / "environment-cache"
+    cache = artifacts / "environment-cache"
     before = {"WHIPPY_MATRIX_CONTEXT": "before"}
     baseline = warm_pair(project, cache, "environment", before)
     changed = changed_pair(
@@ -128,8 +125,8 @@ def check_environment():
     print("environment: changed context recomputed and matched a cache-disabled scan")
 
 
-def check_unsupported_glob():
-    project = ARTIFACTS / "glob-project"
+def check_unsupported_glob(artifacts):
+    project = artifacts / "glob-project"
     project.mkdir()
     (project / "Cargo.toml").write_text(
         '[workspace]\nmembers=["packages/first/nested"]\n'
@@ -144,9 +141,9 @@ def check_unsupported_glob():
     )
     make_package(project / "packages/second/nested", "glob_second", "pub fn get() -> Option<u8> { Some(1) }\n")
     lock_workspace(project)
-    cache = ARTIFACTS / "glob-cache"
-    trace = ARTIFACTS / "cargo.log"
-    proxy = ARTIFACTS / "cargo"
+    cache = artifacts / "glob-cache"
+    trace = artifacts / "cargo.log"
+    proxy = artifacts / "cargo"
     proxy.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TRACE"\nexec "$REAL_CARGO" "$@"\n')
     proxy.chmod(0o700)
     env = dict(CARGO=str(proxy), REAL_CARGO=shutil.which("cargo"), TRACE=str(trace))
@@ -167,10 +164,10 @@ def check_unsupported_glob():
     print("unsupported glob: membership was recomputed after a matching pattern change")
 
 
-def check_implicit_target():
-    project = ARTIFACTS / "target-project"
+def check_implicit_target(artifacts):
+    project = artifacts / "target-project"
     simple_workspace(project, "target_control")
-    cache = ARTIFACTS / "target-cache"
+    cache = artifacts / "target-cache"
     baseline = warm_pair(project, cache, "target")
     (project / "src/main.rs").write_text(option_source())
     changed = changed_pair(project, cache, "implicit-target-added")
@@ -181,8 +178,8 @@ def check_implicit_target():
     print("implicit target: target membership changed and matched a fresh scan")
 
 
-def check_dependency_source():
-    project = ARTIFACTS / "dependency-project"
+def check_dependency_source(artifacts):
+    project = artifacts / "dependency-project"
     project.mkdir()
     (project / "Cargo.toml").write_text('[workspace]\nmembers=["app"]\nresolver="3"\n')
     app = project / "app"
@@ -198,7 +195,7 @@ def check_dependency_source():
     provider = project / "provider"
     make_package(provider, "provider", "pub fn get() -> Option<u8> { Some(1) }\n")
     lock_workspace(project)
-    cache = ARTIFACTS / "dependency-cache"
+    cache = artifacts / "dependency-cache"
     baseline = warm_pair(project, cache, "dependency")
     require(
         any(item["code"] == "clippy::unwrap_used" for item in baseline["diagnostics"]),
@@ -217,17 +214,25 @@ def check_dependency_source():
     print("dependency source: changed diagnostic and matched a fresh cache-disabled scan")
 
 
-def main():
-    for binary in (SCANNER, WORKER):
+def run_checks(artifacts):
+    for binary in (artifacts / "whippy", artifacts / "whippy-worker"):
         shutil.copy2(ROOT / "target/release" / binary.name, binary)
-    require(SCANNER.is_file(), f"missing scanner binary: {SCANNER}")
-    require(WORKER.is_file(), f"missing worker binary: {WORKER}")
-    check_tool_identity()
-    check_environment()
-    check_unsupported_glob()
-    check_implicit_target()
-    check_dependency_source()
-    print(f"cache validity matrix passed; artifacts: {ARTIFACTS}")
+        require(binary.is_file(), f"missing binary {binary}")
+    check_tool_identity(artifacts)
+    check_environment(artifacts)
+    check_unsupported_glob(artifacts)
+    check_implicit_target(artifacts)
+    check_dependency_source(artifacts)
+    print("cache validity matrix passed")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--keep-replay", action="store_true",
+                        help="print and retain the temporary project and cache")
+    args = parser.parse_args(argv)
+    with replay_directory("cache-matrix.", keep=args.keep_replay) as directory:
+        run_checks(directory.resolve())
 
 
 if __name__ == "__main__":

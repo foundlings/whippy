@@ -881,3 +881,8 @@ The live `scripts/scan_ui.py --verify` run matched 7,494 sites across 943
 sources with 2,944 misses. `python3 scripts/compare-ui.py` matched 6,187
 sites and its `--compat clippy` run matched 6,196. All three had zero
 extras and left no staging directories.
+
+Qew `0474wyca5` applies the same cleanup to `python3 scripts/check-cache.py`
+and `python3 scripts/check-cache-matrix.py`. Both passed against the release
+pair and left no new scratch trees. The replay test suite passed 12 tests.
+Use `--keep-replay` to retain a failed run for diagnosis.
