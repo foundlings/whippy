@@ -1,5 +1,5 @@
 //! Resolve directly written pointer operations against standard item identities.
-use ra_ap_hir::{Adjust, AutoBorrow, ModuleDef, PathResolution, Semantics, Type};
+use ra_ap_hir::{Adjust, AutoBorrow, ModuleDef, Mutability, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
@@ -38,6 +38,20 @@ pub fn answer(
         (PointerCheck::ZeroSizedOffset, ast::Expr::MethodCallExpr(call)) => {
             zero_sized(sema, &call)?
         },
+        (PointerCheck::WrittenReferenceCast, ast::Expr::CastExpr(cast)) => {
+            let input = ty(sema, &cast.expr().ok_or(Reason::NoNode)?)?;
+            let output = ty(sema, &ast::Expr::CastExpr(cast))?;
+            match (input.as_reference(), output.remove_raw_ptr()) {
+                (Some((referent, _)), Some(pointee)) => referent == pointee,
+                _ => false,
+            }
+        },
+        (PointerCheck::ImplicitRawBorrow, expression @ ast::Expr::RefExpr(_)) => {
+            implicit_raw_pointer(sema, expression, Type::is_raw_ptr)?
+        },
+        (PointerCheck::SameMutabilityCast, ast::Expr::CastExpr(cast)) => {
+            crate::ptr_as_ptr::check(sema, cast)?
+        },
         (PointerCheck::RedundantCast, ast::Expr::CastExpr(cast)) => {
             crate::redundant_raw_pointer_cast::check(sema, cast)?
         },
@@ -68,6 +82,12 @@ pub fn answer(
             transmute_types(sema, &call, |input, output| {
                 input.is_raw_ptr() && output.as_reference().is_some()
             })?
+        },
+        (PointerCheck::RawPointerPairTransmute, ast::Expr::CallExpr(call)) => {
+            crate::pointer_pairs::raw(sema, &call)?
+        },
+        (PointerCheck::ReferencePairTransmute, ast::Expr::CallExpr(call)) => {
+            crate::pointer_pairs::reference(sema, &call)?
         },
         (PointerCheck::BytesStringTransmute, ast::Expr::CallExpr(call)) => {
             bytes_string(sema, &call)?
@@ -109,7 +129,7 @@ fn asm_macro_input(sema: &Semantic<'_>, source: &SourceFile, span: Span) -> Resu
     Ok(pointer == Some(true))
 }
 
-fn standard_transmute<'db>(
+pub(crate) fn standard_transmute<'db>(
     sema: &Semantic<'db>,
     call: &ast::CallExpr,
 ) -> Result<Option<(ast::Expr, Type<'db>)>, Reason> {
@@ -234,17 +254,21 @@ fn bytes_string(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reaso
         .type_of_expr(&argument)
         .ok_or(Reason::UnknownType)?
         .adjusted();
+    Ok(is_bytes_to_string(&input, &output))
+}
+
+pub(crate) fn is_bytes_to_string(input: &Type<'_>, output: &Type<'_>) -> bool {
     let Some((element, from_mutability)) = input.as_reference() else {
-        return Ok(false);
+        return false;
     };
     let Some((target, to_mutability)) = output.as_reference() else {
-        return Ok(false);
+        return false;
     };
-    Ok(element.as_slice().is_some_and(|item| {
+    element.as_slice().is_some_and(|item| {
         item.as_builtin()
             .is_some_and(|builtin| builtin.name().as_str() == "u8")
     }) && target.is_str()
-        && from_mutability == to_mutability)
+        && from_mutability == to_mutability
 }
 
 fn pointer_swap(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
@@ -273,7 +297,7 @@ fn pointer_swap(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reaso
     }))
 }
 
-fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
+pub(crate) fn ungroup(mut expression: ast::Expr) -> Option<ast::Expr> {
     while let ast::Expr::ParenExpr(group) = expression {
         expression = group.expr()?;
     }
@@ -319,6 +343,32 @@ fn is_null(sema: &Semantic<'_>, expression: ast::Expr) -> bool {
         builtin(sema, &call).as_deref(),
         Some("ptr::null" | "ptr::null_mut")
     )
+}
+
+pub(crate) fn inferred_null_mutability(
+    sema: &Semantic<'_>,
+    operand: ast::Expr,
+) -> Option<Mutability> {
+    let ast::Expr::CallExpr(call) = ungroup(operand)? else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    if let Some(arguments) = path(&call)?.segment()?.generic_arg_list() {
+        let mut args = arguments.generic_args();
+        let ast::GenericArg::TypeArg(argument) = args.next()? else {
+            return None;
+        };
+        if !matches!(argument.ty(), Some(ast::Type::InferType(_))) || args.next().is_some() {
+            return None;
+        }
+    }
+    match builtin(sema, &call)?.as_str() {
+        "ptr::null" => Some(Mutability::Shared),
+        "ptr::null_mut" => Some(Mutability::Mut),
+        _ => None,
+    }
 }
 
 fn integer(ty: &Type<'_>, expected: &str) -> bool {
@@ -440,14 +490,21 @@ fn implicit_slice(sema: &Semantic<'_>, call: ast::CallExpr) -> Result<bool, Reas
     if !slice_constructor(sema, &call) {
         return Ok(false);
     }
-    let mut expression = ast::Expr::CallExpr(call);
+    implicit_raw_pointer(sema, ast::Expr::CallExpr(call), raw_slice)
+}
+
+fn implicit_raw_pointer<'db>(
+    sema: &Semantic<'db>,
+    mut expression: ast::Expr,
+    accepts: impl Fn(&Type<'db>) -> bool,
+) -> Result<bool, Reason> {
     let mut coerced = false;
     loop {
         if let Some(adjustments) = sema.expr_adjustments(&expression)
             && let [deref, borrow] = adjustments.as_slice()
             && matches!(deref.kind, Adjust::Deref(_))
             && matches!(borrow.kind, Adjust::Borrow(AutoBorrow::RawPtr(_)))
-            && raw_slice(&borrow.target)
+            && accepts(&borrow.target)
         {
             coerced = true;
         }
@@ -501,7 +558,11 @@ fn reference_size(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Rea
 
 /// The worker's type equality erases regions. Decline equality when a
 /// reference or lifetime parameter could hide an actual conversion.
-fn has_lifetime(db: &RootDatabase, ty: &Type<'_>, fuel: &mut u8) -> Result<bool, Reason> {
+pub(crate) fn has_lifetime(
+    db: &RootDatabase,
+    ty: &Type<'_>,
+    fuel: &mut u8,
+) -> Result<bool, Reason> {
     *fuel = fuel.checked_sub(1).ok_or(Reason::UnknownType)?;
     if ty.is_unknown() {
         return Err(Reason::UnknownType);
@@ -679,10 +740,15 @@ fn transmute(
         | PointerCheck::SliceElementSizeTransmute
         | PointerCheck::NullReferenceTransmute
         | PointerCheck::NullFunctionTransmute
+        | PointerCheck::RawPointerPairTransmute
+        | PointerCheck::ReferencePairTransmute
         | PointerCheck::PointerReferenceTransmute
         | PointerCheck::BytesStringTransmute
         | PointerCheck::PointerCastTransmute
         | PointerCheck::RedundantCast
+        | PointerCheck::WrittenReferenceCast
+        | PointerCheck::ImplicitRawBorrow
+        | PointerCheck::SameMutabilityCast
         | PointerCheck::PointerDerivedSwap => false,
     };
     Ok(result)

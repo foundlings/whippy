@@ -1,4 +1,5 @@
-use super::check;
+use super::lower;
+use whippy_evidence::Facts;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 fn found(source: &str, edition_2024: bool) -> usize {
@@ -6,7 +7,7 @@ fn found(source: &str, edition_2024: bool) -> usize {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| check(&node, edition_2024))
+        .filter_map(|node| lower(&node, edition_2024)?.check(&Facts::default()))
         .count()
 }
 

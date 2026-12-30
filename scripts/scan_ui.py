@@ -10,8 +10,9 @@ import time
 
 from clippy_index import load_index, validate
 from clippy_tree import CACHE, INDEX, decode, verify
+from replay_binaries import require_worker, scanner_pair
 from ui_measure import REPORT, RESULTS, decode_runs, encode, summarize
-from ui_scan import attempt, compare, prepare
+from ui_scan import attempt, compare, isolate_auxiliary, prepare
 from ui_workspace import check_output
 
 BATCH = 32
@@ -49,7 +50,9 @@ def scan(paths, root, binary):
     if any(f.suffix in {".rlib", ".rmeta", ".o", ".dylib", ".so", ".dll"} for f in output.rglob("*")):
         raise ValueError(f"unexpected build products in {directory}")
     print(f"{directory.name} {len(paths)} cases from {paths[0]}, exit {status}", flush=True)
-    receipt = attempt(paths, status, json.loads((directory / "report.json").read_bytes()))
+    report = json.loads((directory / "report.json").read_bytes())
+    require_worker(report)
+    receipt = attempt(paths, status, report)
     if receipt["outcome"] == "failed" and len(paths) > 1:
         mid = len(paths) // 2
         yield from scan(paths[:mid], root, binary)
@@ -63,13 +66,15 @@ def run(sites):
     paths = sorted({s.path for s in sites})
     root = Path(tempfile.mkdtemp(dir="scratch", prefix="scan."))
     print(root, flush=True)
-    binary = Path("target/release/whippy").resolve(strict=True)
     runs = []
-    with (root / "observed.jsonl").open("w") as stream:
+    with (scanner_pair(Path("target/release/whippy"), root) as (binary, digests),
+          (root / "observed.jsonl").open("w") as stream):
+        print("Replay binaries", json.dumps(digests, sort_keys=True), flush=True)
         for start in range(0, len(paths), BATCH):
-            for row in scan(paths[start:start + BATCH], root, binary):
-                runs.append(row)
-                print(json.dumps(row, sort_keys=True, separators=(",", ":")), file=stream, flush=True)
+            for group in isolate_auxiliary(CACHE, paths[start:start + BATCH]):
+                for row in scan(group, root, binary):
+                    runs.append(row)
+                    print(json.dumps(row, sort_keys=True, separators=(",", ":")), file=stream, flush=True)
     return runs
 
 

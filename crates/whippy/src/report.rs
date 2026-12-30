@@ -35,6 +35,8 @@ pub struct Scan {
     pub expansion: Option<crate::methods::Expansions>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comparison: Option<crate::changes::Comparison>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagnostic_counts: Option<Vec<crate::nagz_base::GroupCount>>,
     pub scope: Scope,
     pub configuration_gaps: BTreeSet<Gap>,
     pub diagnostics: Vec<Diagnostic>,
@@ -104,6 +106,7 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
                     crate::changes::Strategy::Full => "full",
                     crate::changes::Strategy::Local => "local",
                     crate::changes::Strategy::Changed => "changed files",
+                    crate::changes::Strategy::DiagnosticCounts => "diagnostic counts",
                 };
                 writeln!(
                     out,
@@ -137,6 +140,19 @@ fn human(report: &Report, out: &mut impl Write) -> io::Result<()> {
                     Gap::DeclaredFeatures => writeln!(
                         out,
                         "using declared features without full dependency resolution"
+                    )?,
+                    Gap::NagzBaseUnsupported => writeln!(
+                        out,
+                        "diagnostic count comparison unavailable for this request; reporting affected targets"
+                    )?,
+                    Gap::NagzBaseWrittenOutput => writeln!(
+                        out,
+                        "base comparison covers written standard output macros in supported packages"
+                    )?,
+                    Gap::NagzBaseSource { path } => writeln!(
+                        out,
+                        "base comparison could not establish the written macro context in {}",
+                        path.display()
                     )?,
                     Gap::TraversalOnly => writeln!(out, "traversal only, lint evaluation skipped")?,
                     Gap::WorkerMissing => writeln!(
@@ -229,6 +245,7 @@ pub fn emit(
     profile: Profile,
     out: &mut impl Write,
 ) -> io::Result<ExitCode> {
+    let failed_base = matches!(&result, Err(SetupError::NagzBaseReference(_)));
     let outcome = match result {
         Err(error) => Outcome::Failed {
             diagnostics: [Diagnostic::setup(&error)],
@@ -264,7 +281,7 @@ pub fn emit(
                 ExitCode::SUCCESS
             }
         },
-        Outcome::Failed { .. } => ExitCode::from(2),
+        Outcome::Failed { .. } => ExitCode::from(if failed_base { 3 } else { 2 }),
         Outcome::Incomplete(_) => match profile {
             Profile::Native => ExitCode::from(3),
             Profile::Clippy | Profile::Nagz => ExitCode::SUCCESS,

@@ -20,11 +20,14 @@ pub(crate) struct Condition {
 
 pub(crate) struct Active<'a> {
     pub(crate) visit: &'a Visit<'a, Unit<'a>, File>,
+    pub(crate) evidence_unit: std::cell::OnceCell<whippy_evidence::Unit>,
     pub(crate) source: &'a whippy_modules::Occurrence<File>,
     pub(crate) package: &'a policy::Package,
     pub(crate) context: Context<'a>,
     pub(crate) written_context: Context<'a>,
     pub(crate) crate_context: std::rc::Rc<Context<'a>>,
+    pub(crate) duration_constructors:
+        whippy_resolved_rules::duration_suboptimal_units::Constructors,
     pub(crate) applied_attributes: HashSet<TextRange>,
     pub(crate) conditions: Vec<Condition>,
     pub(crate) excluded: Vec<TextRange>,
@@ -57,6 +60,15 @@ impl Active<'_> {
                 != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
     }
 
+    pub(crate) fn configured_restriction_notice(&self) -> Option<whippy_candidate::Candidate> {
+        (self.profile == crate::profile::Profile::Nagz
+            && matches!(self.source.origin, Origin::Root)
+            && self.visit.target.target.is_lib()
+            && self.visit.target.mode == whippy_targets::Mode::Normal
+            && self.package.levels.was_group_enabled("clippy::restriction"))
+        .then(whippy_syntax_rules::blanket_clippy_restriction_lints::configured_notice)
+    }
+
     pub(crate) fn compatible_matches(
         &self,
         invocation: &whippy_invocation_rules::Invocation,
@@ -77,6 +89,62 @@ impl Active<'_> {
                     .crate_context
                     .preview(range, &self.package.levels, lint)
                     != whippy_scopes::Decision::Set(whippy_levels::Level::Allow))
+    }
+
+    pub(crate) fn float_mul_add(&self, site: &whippy_syntax_rules::float_mul_add::Site) -> bool {
+        self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)
+            && site.available(
+                self.package.settings.msrv.as_deref(),
+                self.visit
+                    .target
+                    .package
+                    .rust_version
+                    .as_ref()
+                    .map(|version| (version.major, version.minor)),
+            )
+    }
+
+    pub(crate) fn short_identifier(
+        &self,
+        site: &whippy_syntax_rules::min_ident_chars::Site,
+    ) -> bool {
+        self.enabled(site.range, &whippy_syntax_rules::min_ident_chars::LINT)
+            && site.eligible(
+                self.package.settings.min_ident_chars_threshold,
+                &self.package.settings.allowed_idents_below_min_chars,
+                self.package.settings.min_ident_chars_lint_trait_impl,
+            )
+    }
+
+    pub(crate) fn pointer(&self, site: whippy_resolved_rules::pointer_site::Site) -> bool {
+        self.enabled(site.range, site.lint)
+            && !site
+                .competing_lint()
+                .is_some_and(|lint| self.enabled(site.range, lint))
+            && site.available(
+                self.package.settings.msrv.as_deref(),
+                self.visit
+                    .target
+                    .package
+                    .rust_version
+                    .as_ref()
+                    .map(|v| (v.major, v.minor)),
+            )
+    }
+
+    pub(crate) fn option_transform_available(
+        &self,
+        site: &whippy_resolved_rules::option_transform::Site,
+    ) -> bool {
+        site.available(
+            self.package.settings.msrv.as_deref(),
+            self.visit
+                .target
+                .package
+                .rust_version
+                .as_ref()
+                .map(|version| (version.major, version.minor)),
+        )
     }
 
     pub(crate) fn boolean(&self, site: &whippy_syntax_rules::boolean_expression::Site) -> bool {
@@ -106,6 +174,24 @@ impl Active<'_> {
                     .as_ref()
                     .map(|version| (version.major, version.minor)),
             )
+    }
+
+    pub(crate) fn macro_map_fallback(
+        &self,
+        site: &whippy_resolved_rules::map_unwrap_or::MacroFallback,
+    ) -> Option<whippy_evidence::Ask> {
+        self.enabled(site.range, &whippy_resolved_rules::map_unwrap_or::LINT)
+            .then(|| {
+                site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|version| (version.major, version.minor)),
+                )
+            })
     }
 
     pub(crate) fn raw_hashes(
@@ -294,23 +380,30 @@ pub fn check(
         if !selection.includes(visit.target) {
             continue;
         }
-        let (mut context, mut written_context, inherited_crate) = match source.origin {
-            Origin::Root => (Context::default(), Context::default(), None),
-            Origin::External { parent, range, .. } => {
-                let parent = contexts
-                    .get_mut(&parent.index())
-                    .ok_or_else(|| diagnostic::SetupError::MissingParent(visit.path.to_owned()))?;
-                parent.has_child_modules = true;
-                parent
-                    .child_units
-                    .attach(range, &source.facts.unit_calls.exports);
-                (
-                    parent.context.child(range),
-                    parent.written_context.child(range),
-                    Some(std::rc::Rc::clone(&parent.crate_context)),
-                )
-            },
-        };
+        let (mut context, mut written_context, inherited_crate, duration_constructors) =
+            match source.origin {
+                Origin::Root => (
+                    Context::default(),
+                    Context::default(),
+                    None,
+                    source.facts.duration_constructors,
+                ),
+                Origin::External { parent, range, .. } => {
+                    let parent = contexts.get_mut(&parent.index()).ok_or_else(|| {
+                        diagnostic::SetupError::MissingParent(visit.path.to_owned())
+                    })?;
+                    parent.has_child_modules = true;
+                    parent
+                        .child_units
+                        .attach(range, &source.facts.unit_calls.exports);
+                    (
+                        parent.context.child(range),
+                        parent.written_context.child(range),
+                        Some(std::rc::Rc::clone(&parent.crate_context)),
+                        parent.duration_constructors,
+                    )
+                },
+            };
         let manifest = visit.target.package.manifest_path.as_std_path();
         let package = policies
             .packages
@@ -331,11 +424,13 @@ pub fn check(
             index,
             Active {
                 visit,
+                evidence_unit: std::cell::OnceCell::new(),
                 source,
                 package,
                 context,
                 written_context,
                 crate_context,
+                duration_constructors,
                 excluded: configured.excluded,
                 conditions: configured.conditions,
                 applied_attributes: configured.applied_attributes,
@@ -355,6 +450,7 @@ pub fn check(
         root,
         contexts.values(),
         &observations,
+        check.occurrences,
         &mut policies.gaps,
         diagnostics,
     );
@@ -443,6 +539,8 @@ fn configure<'a>(
     let mut configured = Configuration::default();
     for (range, scope) in &file.scopes {
         let report = |error: &whippy_scopes::Error| Diagnostic {
+            suggestions: Vec::new(),
+            primary_spans: Vec::new(),
             code: Code::LintAttribute,
             message: error.to_string(),
             site: Some(diagnostic::site(

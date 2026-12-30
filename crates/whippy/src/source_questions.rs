@@ -78,7 +78,7 @@ impl<'a> Active<'a> {
         Some(Demand {
             file: self.source.physical.as_ref(),
             key: self.source.key,
-            unit: self.unit(),
+            unit: self.unit().clone(),
             targets: self.targets(every),
             member: match selection {
                 Selection::Full => None,
@@ -276,7 +276,17 @@ impl<'a> Active<'a> {
                         &whippy_resolved_rules::mismatched_bit_width_type::LINT,
                     )
             })
-            .flat_map(|site| site.asks());
+            .filter_map(|site| {
+                site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|v| (v.major, v.minor)),
+                )
+            });
         let unnecessary_fallible_conversions = file
             .unnecessary_fallible_conversions
             .iter()
@@ -381,6 +391,17 @@ impl<'a> Active<'a> {
                     )
             })
             .map(|assertion| assertion.question());
+        let duration_units = file
+            .duration_units
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::duration_suboptimal_units::LINT,
+                    )
+            })
+            .flat_map(whippy_resolved_rules::duration_suboptimal_units::Site::asks);
         let duration_subsecs = file
             .duration_subsecs
             .iter()
@@ -463,6 +484,7 @@ impl<'a> Active<'a> {
                         || enabled(&whippy_method_rules::expect_used::LINT)));
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
+                || enabled(&whippy_invocation_rules::todo::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT)
                 || whippy_invocation_rules::format_targets(invocation, enabled)
@@ -644,6 +666,7 @@ impl<'a> Active<'a> {
             .map(|site| whippy_invocation_rules::panic::question(site.range));
         let mut questions: Vec<Ask> = calls
             .chain(duration_subsecs)
+            .chain(duration_units)
             .chain(const_is_empty)
             .chain(manual_hash_ones)
             .chain(thread_local_initializers)
@@ -739,6 +762,27 @@ impl<'a> Active<'a> {
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_ref_pats::LINT))
                     .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
             )
+            .chain(file.square_addends.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT))
+                .map(whippy_syntax_rules::float_powi::Site::question))
+            .chain(file.float_log.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT))
+                .map(whippy_syntax_rules::float_log::Site::question))
+            .chain(file.float_mul_add.iter()
+                .filter(|site| self.float_mul_add(site))
+                .map(whippy_syntax_rules::float_mul_add::Site::question))
+            .chain(file.float_powers.iter()
+                .filter(|site| {
+                    self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)
+                        || self.enabled(site.range, &whippy_syntax_rules::imprecise_flops::LINT)
+                })
+                .map(whippy_syntax_rules::float_powf::Site::question))
+            .chain(file.imprecise_flops.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::imprecise_flops::LINT))
+                .map(whippy_syntax_rules::imprecise_flops::Site::question))
+            .chain(file.min_ident_chars.iter()
+                .filter(|site| self.short_identifier(site))
+                .filter_map(|site| site.question(self.package.settings.min_ident_chars_lint_trait_impl)))
             .chain(
                 file.snake_bindings
                     .iter()
@@ -756,6 +800,12 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::infallible_destructuring_match::LINT))
                     .map(whippy_syntax_rules::infallible_destructuring_match::Destructuring::question),
+            )
+            .chain(
+                file.let_returns
+                    .iter()
+                    .filter(|site| self.enabled(site.range(), &whippy_syntax_rules::let_and_return::LINT))
+                    .filter_map(whippy_syntax_rules::let_and_return::Site::question),
             )
             .chain(
                 file.boolean_matches
@@ -793,6 +843,7 @@ impl<'a> Active<'a> {
             .chain(borrows)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
+            .chain(file.macro_map_fallbacks.iter().filter_map(|site| self.macro_map_fallback(site)))
             .chain(
                 file.extractions
                     .iter()
@@ -823,6 +874,12 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|site| every || self.includes(site.range))
                     .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.public_underscore_fields
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::pub_underscore_fields::LINT))
+                    .map(|site| site.ask(self.profile.underscore_field_markers())),
             )
             .chain(
                 file.ref_option_ref
@@ -1015,15 +1072,25 @@ impl<'a> Active<'a> {
                             declaration.range,
                             &whippy_resolved_rules::declare_interior_mutable_const::LINT,
                         )
-                        || file.interior_const_borrows.iter().any(|borrow| {
-                            borrow.names_constant(&declaration.name)
-                                && self.enabled(
-                                    borrow.range,
-                                    &whippy_resolved_rules::borrow_interior_mutable_const::LINT,
-                                )
-                        })
                 })
                 .flat_map(whippy_resolved_rules::declare_interior_mutable_const::Site::questions),
+        );
+        questions.extend(
+            file.interior_const_borrows
+                .iter()
+                .filter(|site| {
+                    (site.likely_constant()
+                        || file
+                            .interior_const_declarations
+                            .iter()
+                            .any(|declaration| site.names_constant(&declaration.name)))
+                        && (every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::borrow_interior_mutable_const::LINT,
+                            ))
+                })
+                .map(whippy_resolved_rules::borrow_interior_mutable_const::Site::question),
         );
         questions.extend(
             file.large_result_errors
@@ -1163,7 +1230,11 @@ impl<'a> Active<'a> {
         questions.extend(
             file.option_transforms
                 .iter()
-                .filter(|site| every || self.enabled(site.range, site.lint))
+                .filter(|site| {
+                    every
+                        || (self.enabled(site.range, site.lint)
+                            && self.option_transform_available(site))
+                })
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
         questions.extend(
@@ -1173,6 +1244,18 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
         questions.extend(crate::ownership::questions(self, every));
+        questions.extend(
+            file.bounded_range_indexes
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::needless_range_loop::LINT,
+                        )
+                })
+                .map(whippy_resolved_rules::needless_range_loop::Bounded::question),
+        );
         for site in &file.collection_checks {
             let (range, lint) = site.target();
             if every || self.enabled(range, lint) {
@@ -1218,7 +1301,7 @@ impl<'a> Active<'a> {
             file.pointers
                 .iter()
                 .copied()
-                .filter(|site| every || self.enabled(site.range, site.lint))
+                .filter(|site| every || self.pointer(*site))
                 .map(whippy_resolved_rules::pointer_site::Site::question),
         );
         questions.extend(
@@ -1363,9 +1446,9 @@ impl<'a> Active<'a> {
         }
     }
 
-    fn unit(&self) -> whippy_evidence::Unit {
+    pub(crate) fn unit(&self) -> &whippy_evidence::Unit {
         let unit = self.visit.target;
-        whippy_evidence::Unit {
+        self.evidence_unit.get_or_init(|| whippy_evidence::Unit {
             package: unit.package.name.to_string(),
             target: unit.target.name.to_owned(),
             mode: match unit.mode {
@@ -1373,6 +1456,6 @@ impl<'a> Active<'a> {
                 whippy_targets::Mode::Test => whippy_evidence::Mode::Test,
             },
             cfg: *blake3::hash(format!("{:?}", unit.options).as_bytes()).as_bytes(),
-        }
+        })
     }
 }

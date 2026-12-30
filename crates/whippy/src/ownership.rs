@@ -9,6 +9,7 @@ use crate::source_policy::Active;
 
 pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
     let kind = node.kind();
+    sites.extend(whippy_resolved_rules::zero_sized_map_values::lower(node));
     if kind == SyntaxKind::METHOD_CALL_EXPR {
         sites.extend(implicit_clone::lower(node));
         sites.extend(suspicious_to_owned::lower(node));

@@ -150,18 +150,29 @@ fn decide(
     let base = levels.base(lint);
     let initial = Setting::Set(base.lint);
     let general = Setting::Set(base.warnings);
+    let overridable_forbid = Setting::Set(Level::Deny);
     let mut specific = &initial;
     let mut warnings = &general;
     for entry in frames.iter().flat_map(|frame| &frame.0) {
-        let slot = if entry.target.name == "warnings" {
-            &mut warnings
-        } else if lint.matches(&entry.target.name) {
-            &mut specific
+        let (slot, setting) = if entry.target.name == "warnings" {
+            (&mut warnings, &entry.setting)
+        } else if levels.matches_selector(lint, &entry.target.name) {
+            let setting = if matches!(entry.setting, Setting::Set(Level::Forbid))
+                && levels.source_forbid(lint, &entry.target.name) == Level::Deny
+            {
+                &overridable_forbid
+            } else {
+                &entry.setting
+            };
+            (&mut specific, setting)
         } else {
             continue;
         };
-        if !matches!(slot, Setting::Set(Level::Forbid)) {
-            *slot = &entry.setting;
+        if !matches!(slot, Setting::Set(Level::Forbid))
+            || (matches!(entry.setting, Setting::Set(Level::Forbid))
+                && levels.replaces_forbid(Level::Forbid))
+        {
+            *slot = setting;
         }
     }
     let effective = if matches!(specific, Setting::Set(Level::Warn)) {

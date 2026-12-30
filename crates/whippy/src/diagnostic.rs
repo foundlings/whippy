@@ -137,6 +137,37 @@ pub struct Diagnostic {
     pub message: String,
     #[serde(flatten)]
     pub site: Option<Site>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub suggestions: Vec<Suggestion>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub primary_spans: Vec<SourceRange>,
+}
+
+#[derive(Serialize)]
+pub struct Suggestion {
+    pub applicability: Applicability,
+    pub edits: Vec<Edit>,
+}
+
+#[derive(Serialize)]
+pub enum Applicability {
+    MachineApplicable,
+}
+
+#[derive(Serialize)]
+pub struct Edit {
+    #[serde(flatten)]
+    pub source: SourceRange,
+    pub replacement: String,
+}
+
+#[derive(Serialize)]
+pub struct SourceRange {
+    pub path: PathBuf,
+    #[serde(flatten)]
+    pub start: Position,
+    pub end_line: usize,
+    pub end_column: usize,
 }
 
 #[derive(Serialize)]
@@ -157,7 +188,7 @@ pub struct Position {
 }
 
 impl Position {
-    fn at(text: &str, offset: usize) -> Self {
+    pub(crate) fn at(text: &str, offset: usize) -> Self {
         let mut pos = Self { line: 1, column: 1 };
         for (_, c) in text.char_indices().take_while(|(i, _)| *i < offset) {
             if c == '\n' {
@@ -187,6 +218,18 @@ pub enum SetupError {
     Worker(#[from] whippy_evidence_client::Error),
     #[error(transparent)]
     Base(#[from] crate::changes::Error),
+    #[error(transparent)]
+    NagzBaseReference(crate::changes::Error),
+    #[error(transparent)]
+    NagzBasePrint(#[from] crate::nagz_print::Error),
+    #[error("cannot read current source {path}: {source}")]
+    NagzBaseRead {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("base comparison source is outside the supported tree: {path}")]
+    NagzBaseOutside { path: PathBuf },
     #[error(transparent)]
     Session(#[from] SourceError),
     #[error("cannot read Cargo manifest {path}: {source}")]
@@ -234,6 +277,17 @@ impl Diagnostic {
                 crate::changes::Error::Launch(_) => Code::BaseLaunch,
                 crate::changes::Error::Encoding(_) => Code::BaseEncoding,
             },
+            SetupError::NagzBaseReference(_) => Code::UnknownBase,
+            SetupError::NagzBasePrint(source) => match source {
+                crate::nagz_print::Error::Source(error) => match error {
+                    SourceError::CachePoisoned => Code::Cache,
+                    SourceError::Read(_) => Code::Read,
+                    SourceError::Parse { .. } => Code::Parse,
+                },
+                crate::nagz_print::Error::Scope(_) => Code::LintAttribute,
+            },
+            SetupError::NagzBaseRead { .. } => Code::Read,
+            SetupError::NagzBaseOutside { .. } => Code::InvalidPath,
             SetupError::Session(source) => match source {
                 SourceError::CachePoisoned => Code::Cache,
                 SourceError::Read(_) => Code::Read,
@@ -269,6 +323,8 @@ impl Diagnostic {
             code,
             message: error.to_string(),
             site: None,
+            suggestions: Vec::new(),
+            primary_spans: Vec::new(),
         }
     }
 }
@@ -312,6 +368,8 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
             for issue in std::iter::once(first).chain(remaining) {
                 diagnostics.push(Diagnostic {
                     code: Code::Parse,
+                    suggestions: Vec::new(),
+                    primary_spans: Vec::new(),
                     message: issue.to_string(),
                     site: Some(site(Some(Position::at(text, issue.range().start().into())))),
                 });
@@ -330,5 +388,7 @@ pub fn record<F>(root: &Path, visit: &Visit<'_, Unit<'_>, F>, diagnostics: &mut 
         code,
         message: error.to_string(),
         site: Some(site(None)),
+        suggestions: Vec::new(),
+        primary_spans: Vec::new(),
     });
 }

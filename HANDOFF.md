@@ -2,6 +2,202 @@
 
 ## Current checkpoint
 
+- Qew `0473vwc81` matches all 14 targeted squared-power sites. The
+  pinned original controls and served reversal preserve two simultaneous
+  warnings, quiet custom methods, and hypotenuse precedence. The full
+  ordinary replay reaches 6,921 exact locations with only those 14
+  additions. The selected diagnostic reports are unchanged. [PR #548](https://github.com/foundlings/whippy/pull/548)
+  merged as `673a80fc028c`, passed the same-tree public fresh-clone gate,
+  and Qew `0473vwc81` is complete.
+- Qew `0473wb84s` matches all 12 targeted logarithm warnings. Original
+  controls and served reversal passed. User-defined aliases remain quiet
+  for specialized bases. Both selected reports are unchanged. The full
+  ordinary replay reaches 6,933 exact locations. [PR #550](https://github.com/foundlings/whippy/pull/550)
+  merged as `df1ba2f6da9a`, passed the same-tree public fresh-clone gate,
+  and Qew `0473wb84s` is complete.
+- Qew `0473xrsd8` matches all seven targeted redundant casts after
+  inherent floating-point `powi` calls. Pinned original controls and
+  served reversal passed. The selected native and Clippy-compatible reports
+  each add exactly those seven diagnostics and preserve every prior diagnostic.
+  The full ordinary replay reaches 6,940 exact matches with only those
+  seven additions, zero extras and zero wrong levels. [PR #552](https://github.com/foundlings/whippy/pull/552)
+  merged as `d7d5f2cfc9bf`, passed the same-tree public fresh-clone gate,
+  and Qew `0473xrsd8` is complete.
+- Qew `0473yhwdi` matches all six targeted borrowed unwrap locations and
+  preserves the corresponding panic diagnostics. Pinned original controls,
+  including quiet mutation and custom methods, match locations, levels and
+  messages. Clean and served diagnostics agree through guard removal and
+  reversal. Both selected profiles add exactly six locations and update
+  six existing panic messages. The full ordinary replay reaches 6,946
+  exact matches with only those six additions. The three focused Rust
+  suites passed all 676 tests. [PR #555](https://github.com/foundlings/whippy/pull/555)
+  merged as `620eba8cf5cf`, passed the same-tree public fresh-clone gate,
+  and Qew `0473yhwdi` is complete.
+- Direct checked extraction in Qew `0473z5nau` passes pinned original
+  controls and served reversal. The targeted replay matches the ten
+  planned sites and an additional pinned immutable-borrow case. The
+  selected profiles preserve all prior sites and levels and each update
+  one previous message to match Clippy. The full ordinary replay reaches
+  6,957 exact locations with only those 11 additions and resolves one
+  unnecessary_unwrap expectation. [PR #560](https://github.com/foundlings/whippy/pull/560)
+  merged as `11ec3afda5d4` and passed the public fresh-clone gate.
+- Qew `0473zuo6c` matches all 24 targeted standard `NonZero` bit-width
+  locations and preserves the 16 existing primitive matches. Pinned
+  original controls pass for local, configured and manifest MSRV as
+  well as served edit and reversal. Independent scans with Rust 1.96.1
+  and 1.97.1 selected by the fixture report zero and one matching
+  diagnostics respectively, with no target artifacts.
+  Both selected profiles and the full ordinary replay add only the
+  expected 24 locations, reaching 6,981 ordinary matches with zero
+  extras, wrong levels or failed inputs. [PR #563](https://github.com/foundlings/whippy/pull/563)
+  merged as `f5094adbe0d2`.
+- Qew `047417y8s` matches all 16 targeted indexed-copy and clone
+  locations. Original controls and served reversal pass. The selected
+  profiles add only those 16 warnings and preserve all prior diagnostics.
+  The full ordinary replay reaches 6,997 exact matches with no other
+  additions or losses, zero extras and zero wrong levels.
+  [PR #565](https://github.com/foundlings/whippy/pull/565) merged as
+  `90d05ddc82c0` and passed the public fresh-clone edit gate. Qew is complete.
+- Qew `04741r2df` matches all 11 targeted indexed-copy loops with trailing
+  unit-step counters in the pinned fixture. Original positive and negative
+  controls and served reversal pass. Both selected profiles add only these
+  11 warnings while preserving all previous diagnostics.
+  The full ordinary replay reaches 7,008 exact matches and 3,430 misses
+  with zero extras, wrong levels or failed inputs.
+  [PR #566](https://github.com/foundlings/whippy/pull/566) merged as
+  `3ce0c7d23a40` and passed the public fresh-clone edit gate. Qew is complete.
+- Qew `04742a99b` matches all eight targeted Boolean `map(...).unwrap_or_default()`
+  locations in the pinned fixture. Original controls and served reversal match
+  the driver. Non-Boolean outputs, custom receivers, generated map calls and
+  versions below Rust 1.70 stay quiet.
+  Configured and manifest controls match the Rust 1.70 cutoff. The ordinary
+  replay reaches 7,016 matches with exactly the eight expected additions and
+  zero extras, wrong levels or failed inputs. The fixture uses the ordinary
+  replay route.
+  Both selected diagnostic sets are unchanged. [PR #569](https://github.com/foundlings/whippy/pull/569)
+  merged as `460e82df31ac` and passed the fresh public main gate. Qew is complete.
+- Qew `04742j7fe` matches the 22 written Boolean map comparisons in the
+  pinned fixture. The initial census omitted the equality at Rust 1.81.
+  Its adjacent inequality remains quiet, and original pinned controls and
+  served reversal pass. Both selected profiles preserve all diagnostics.
+  The ordinary replay reaches 7,038 exact matches and 3,400 misses
+  with zero extras, wrong levels or failed inputs.
+  [PR #571](https://github.com/foundlings/whippy/pull/571) merged as
+  `3107e45b3655` and passed the public fresh-clone edit gate. Qew is complete.
+- Qew `04742xx0m` matches all six targeted written predicate chains. The
+  combined build matches 36 of 38 sites in the pinned fixture. Original
+  positive and negative controls and served reversal match pinned Clippy.
+  Both selected profiles preserve all diagnostics.
+  The full ordinary replay reaches 7,044 exact matches and 3,394 misses
+  with zero extras, wrong levels or failed inputs.
+  [PR #574](https://github.com/foundlings/whippy/pull/574) merged as
+  `03ebedddc31b` and passed the public fresh-clone edit gate.
+- Qew `04743852z` matches both declarative macro operands in the pinned
+  fixture. The original Option and Result controls match pinned Clippy,
+  including edit and reversal after changing the macro body.
+  [PR #577](https://github.com/foundlings/whippy/pull/577) merged as
+  `abe9e9d1693e` and passed the public fresh-clone gate. Qew is complete. The ordinary replay adds just two sites, reaching 7,046
+  exact matches, and both selected reports are unchanged.
+- Qew `04743g93t` and `04743yv9e` match all 26 targeted synchronous and three
+  targeted async infinite loops. Original controls for labels, diverging
+  calls, immediate awaits and unawaited bodies pass. Served edit and reversal
+  match clean scans. Both selected reports preserve all diagnostics.
+  The ordinary replay adds only the 29 target sites, reaching 7,075 exact
+  matches and 3,363 misses with zero extras, wrong levels or failed inputs.
+  [PR #579](https://github.com/foundlings/whippy/pull/579) merged as
+  `26c26898080e` and passed the fresh public main gate. Both Qew items are complete.
+- Qew `047444b7f` matches all three macro-bearing infinite loops in the
+  pinned fixture and preserves all 29 prior locations. Original controls pass
+  for supported formatting and pattern macros, reachable exits, and daemon
+  macro edit and reversal. Both selected reports are unchanged. The ordinary replay
+  reaches 7,078 exact matches and 3,360 misses with zero extras, wrong levels or failed inputs.
+  [PR #581](https://github.com/foundlings/whippy/pull/581) merged as
+  `d563e19df752` and passed the public fresh-clone gate. Qew is complete.
+- Qew `04744dbe7` adds 18 stable fixture warnings and two exact matches in the
+  days and weeks fixture. Original controls and served reversal passed. The
+  ordinary replay reaches 7,098 matches, 3,340 misses, zero extras, wrong
+  levels or failed inputs. Both selected profiles preserve all diagnostics.
+  The gated unit follow-up `04744pe5w` depends on per-target shared source
+  evidence in `047451nf1`.
+- Qew `047451nf1` distinguishes semantic queries for a module shared by
+  distinct named binary targets. The original control swaps the target types
+  and the warning moves with them. Same-target logical ambiguity remains
+  explicit. The cold shared control loaded two isolated views, the cold
+  single-target control loaded none, and the warm shared control reused the
+  semantic cache. One local run of
+  `python3 scripts/check-shared-source-ownership.py` measured 3.637 s cold and
+  0.499 s warm for the shared control, with 573,984 KiB worker RSS at the
+  end of the cold worker phase. The separate single-target control took 3.757 s and 599,232 KiB.
+  The same written call can resolve differently in normal and test mode.
+  In `python3 scripts/check-query-reuse.py`, the cold control goes from five
+  source queries to nine and the idle scan still performs zero source
+  lookups. A pinned `cfg(test)` control verifies why the four additional
+  queries need separate answers.
+  Ordinary replay and both selected reports preserve all prior diagnostics.
+- Qew `04744pe5w` recovers both remaining day and week sites in
+  `ui/duration_suboptimal_units_days_weeks.rs`. Original controls using two
+  crate roots and the same external module report only from the root
+  declaring the feature. The served feature edit and reversal match clean
+  scans. Both selected reports are unchanged. The ordinary replay adds
+  exactly the two expected diagnostics with zero extras, severity
+  mismatches, or failed inputs.
+
+- The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
+  sites. Pinned controls passed for local and configured MSRV, crate-wide
+  `no_std`, custom operators and hypotenuse precedence. Both selected
+  reports are unchanged. The full ordinary replay reaches 6,907 exact
+  locations with only those 40 additions. [PR #546](https://github.com/foundlings/whippy/pull/546)
+  merged as `6b175cf8e6bb` and passed the same-tree fresh-clone gate.
+  Qew `0473v8ddn` is complete.
+
+- [Hypotenuse diagnostics](https://github.com/foundlings/whippy/issues/541),
+  Qew `0473upqfa`, reproduces four baseline misses with pinned original
+  controls. The implementation compares resolved stable places and primitive
+  operands. The pinned messages and served reversal passed, all four
+  targeted ordinary sites matched, and both selected reports are unchanged.
+  The full ordinary replay reaches 6,867 exact matches with only those
+  four additions. [PR #544](https://github.com/foundlings/whippy/pull/544)
+  merged as `b80972b780bd`. The same-tree fresh-clone gate passed and
+  Qew `0473upqfa` is complete.
+
+- [Floating-point accuracy](https://github.com/foundlings/whippy/issues/537),
+  Qew `0473tpy4k`, matches the pinned exponential subtraction and logarithm
+  controls and served reversal. The targeted ordinary run matched all 25
+  scoped locations with zero extras. Both written and cfg-gated `no_std`
+  negatives passed. The integration replay reaches 6,831 ordinary matches
+  with only the expected 25 additions. Both selected reports are unchanged.
+  [PR #540](https://github.com/foundlings/whippy/pull/540) merged as
+  `a21397174977`. The same-tree fresh-clone gate passed and Qew
+  `0473tpy4k` is complete.
+
+- Qew `0473u9ka9` matches all 32 targeted `powf` warnings, including
+  independent simultaneous findings. Original messages and served reversal
+  passed. Main integration reaches 6,863 ordinary matches and preserves
+  every selected diagnostic. [PR #542](https://github.com/foundlings/whippy/pull/542)
+  merged as `794c2bd2453c` and passed the fresh-clone edit gate.
+
+- [Written identifier length](https://github.com/foundlings/whippy/issues/532),
+  Qew `0473rgt1g`, matches the pinned driver on threshold, allowlist, nested
+  bindings and irrefutable unit-struct patterns. The served edit and reversal
+  and focused Clippy check passed. The main integration adds exactly 53
+  sites for 6,805 ordinary matches, with zero extras, wrong levels or failed
+  inputs. Both selected profiles retain every diagnostic. [PR #535](https://github.com/foundlings/whippy/pull/535)
+  merged as `a5be05d15199`. The merged tree passed the fresh-clone edit gate
+  and Qew `0473rgt1g` is complete.
+- Qew `0473rtjch` matched the five pinned trait implementation configuration
+  sites and local and standard trait controls on the combined revision.
+  On the branch base, the full ordinary replay adds only the trait rename
+  at 137:19 and exposes one unresolved declaration in the same fixture.
+  Main integration matches 6,806 ordinary sites with zero extras, wrong
+  levels or failed inputs. Both selected profiles retain every diagnostic.
+  [PR #536](https://github.com/foundlings/whippy/pull/536) merged as
+  `40431524e66b`, and the same-tree public fresh-clone gate passed.
+  Configured diagnostic wording matches at thresholds 1, 2 and 4 on
+  the integration head. The full ordinary replay and both selected
+  diagnostic reports are unchanged. [PR #538](https://github.com/foundlings/whippy/pull/538)
+  merged as `9cdd5bfa80ca`. The same-tree fresh-clone gate passed and
+  Qew `0473ss5ez` is complete.
+
 - [Checkpoint #345](https://github.com/foundlings/whippy/pull/345) at
   `9bf4a8f4be64` passed both selected comparisons in the current fresh-clone
   full gate. Native matched 5,602 and Clippy-compatible matched 5,611, both
@@ -197,3 +393,415 @@ Qew 046z3tjb0 checks typed reference initializers and direct match arms with `sc
 Qew 046z5gdf1 covers shared tuple fields in typed bindings and standard Option defaults. Run `python3 scripts/check-needless-borrow.py`. Qew 046z6ab6r extends this to declared tuple parameters, including custom methods. Generic by-value fields stay quiet.
 
 Qew 046zk77ch and 046zm4p5p check named and impl Trait inputs and argument-specific reference implementations in `scripts/check-generic-by-value.py`. Qew 046z74dgy checks a direct shared borrow in standard `dbg!` through `scripts/check-debug-borrows.py`. Other macro shapes still depend on expansion evidence. Move captures and consuming lookalikes stay quiet.
+
+Qew `04744ws0u` matches 14 written constructor patterns in `ui/use_self.rs`
+and retains all prior findings. The ordinary replay reaches 7,112 exact
+matches and 3,326 misses, with zero extras, wrong levels or failed inputs.
+Both selected profiles preserve every diagnostic. Original controls and served
+reversal match pinned Clippy, including the Rust 1.37 boundary.
+
+Qew `04745oz0m` matches nine written inherent method signature sites in
+`ui/use_self.rs`. Original pinned controls cover the declared MSRV, matching
+and differing lifetimes, opaque capture and nearby syntax. The daemon
+signature edit and reversal match clean scans. Both selected profiles
+preserve their prior diagnostics and the ordinary replay adds exactly nine
+matches.
+
+Qew `04746hwen` covers written `transmute_ptr_to_ptr` diagnostics. Original
+controls match seven warnings including accessible wrapper fields and an
+expanded argument. Const reference, same-type, inaccessible-field and
+byte-to-str cases retain their independent decisions. Targeted replay
+recovers all 30 sites across four fixtures, while both selected profiles
+add only the two expected sites at `ui/transmutes_expressible_as_ptr_casts.rs`
+lines 22 and 29.
+
+Qew `047470u43` records the [pinned base comparison](docs/nagz-base.md).
+The release emits a whole warning group when its count grows for a path,
+lint and named function. Whippy's analysis modes produce different reports
+for shifted findings and orphan Rust files. Preserve the fixture for the
+compatibility work.
+
+Qew `04747mn17` recovers all 16 written `eq_op` sites. Constant folding
+checks integer widths, structural equality preserves nested diagnostics,
+and parenthesized sites match pinned starts. The pinned original
+comparison and served reversal pass. Both selected reports are unchanged.
+The ordinary replay reaches 7,169 matches, with zero extras, severity
+mismatches or failed inputs. A previously unchecked `eq_op` expectation
+in the suspicious-operation batch is now satisfied.
+
+Qew `04747g7do` applies the count comparison in `--compat=nagz --base`
+for written standard output macros in supported locked packages. The
+pinned comparisons match increased groups, shifted locations, detached
+and renamed files, inline module and impl owners, lint levels and a
+divergent base. The served edit and reversal match clean reports.
+Native and Clippy selection remain distinct. Unsupported package and
+source contexts are reported as coverage gaps.
+
+Qew `04748xbfj` resolves the constant's identity at the written borrow and
+checks the selected subobject. Original pinned controls and served
+reversal agree. The targeted ordinary replay recovers 18 locations and
+preserves the existing enum warning. The full ordinary replay matched
+7,187 sites with 3,251 misses and zero extras, severity mismatches or failed
+inputs. Both selected profiles gained the same 18 sites and matched the
+pinned message on the existing enum warning. The ordinary report records
+one additional unanswered value query. Trait defaults and overrides are
+tracked in `04749b292`.
+
+The original `python3 scripts/check-replay.py` holdouts matched all five
+itoa and all 17 arrayvec primary diagnostics with identical cold, warm and
+served reports. Three arrayvec edit suggestions remain unmatched.
+
+Qew `04749b292` resolves written trait constant defaults for selected
+implementations. A standard `Some` with a proven mutable payload reports,
+and an overriding `None` stays quiet. The pinned original controls and
+served reversal agree. The ordinary replay matched 7,189 sites with
+3,249 misses and zero extras, severity mismatches or failed inputs. Both
+selected profiles gained exactly 128:17 and 145:21, with no other
+diagnostic changes. Aggregate value projections are tracked in `0474a455d`.
+
+Qew `0474a455d` follows active values in tuple structs, tuples, and arrays,
+including builtin index and field projections. Semantic source registration
+keeps cross-file initializer analysis working. The original pinned controls
+and served reversal pass. The ordinary replay reached 7,195 matches and
+3,243 misses, with zero extras, wrong levels or failed inputs. Both selected
+profiles add the same six sites without changing earlier diagnostics.
+Original itoa and arrayvec project replays retain their 5 and 17 primary
+matches and identical cold, warm and served reports. Three arrayvec
+suggested edits remain unmatched.
+
+Qew `0474axp3p` reports the implicit borrow of a written constant receiver
+by an overloaded Index operation. Original positives, quiet builtin
+elements and the served edit and reversal agree with pinned Clippy.
+Both selected diagnostic sets add only 173:18 of
+`ui/borrow_interior_mutable_const.rs`. The ordinary replay records 7,196 exact matches and 3,242 misses with
+zero extras, severity mismatches or failed inputs. Imported private variants are tracked
+in `0474b50e4` and shared match tails in `0474bcv0m`.
+
+Qew `0474bucgy` wires the pinned interior-mutable auxiliary library as an
+offline path dependency for its isolated ordinary case. The read-only
+workspace replay retains every one of the 7,196 diagnostics, reports no
+extras or severity mismatches, and removes the borrow fixture's unanswered
+type query. Splitting the package adds two declared-feature records and a
+second occurrence of the existing unchecked needless-borrow expectation
+in separate batches. The selected harness is unchanged.
+
+Qew `0474b50e4` checks the active private enum payload in imported
+constant products. Pinned original atomic, integer and frozen variants
+and the served dependency reversal agree. The ordinary and both selected
+profiles add only 198:17 of the interior-mutable borrow fixture.
+The full ordinary replay records 7,197 exact matches and 3,241 misses
+with zero extras, severity mismatches or failed inputs.
+
+Qew `0474bcv0m` registers the Clippy nursery check for tail-position
+matches with equal written arm tails and proven shared bindings.
+Arm-local Drop guards stay quiet. Pinned originals and served reversal
+agree on locations, wording and levels. The integrated ordinary replay
+adds exactly 17:5, 36:5, 120:5 and 143:5 of the shared match-tail fixture,
+bringing it to 7,201 matches and 3,237 misses with zero extras, wrong
+levels or failed inputs. Both selected diagnostic multisets are unchanged.
+Common if-branch code and multipart suggestions remain open.
+
+Qew `0474csnca` confines the Nagz pedantic selector to names recognized
+by the pinned executable. In the original shared control this removes
+17 `must_use_candidate` and one `missing_panics_doc` extra findings.
+Pinned warn and deny groups, the quiet control and explicit lint overrides
+agree. Native and Clippy pedantic selection retain their existing behavior.
+The existing independent Nagz comparison is unchanged.
+
+Qew `0474cmj5x` applies the aggregate Clippy selector to the default
+categories even when a rule declares only its canonical default
+metadata. Both pinned drivers agree on the original allow, warn, deny,
+forbid and explicit overrides. The Nagz profile limits aggregate
+expansion to the pinned inventory, so the Clippy-only `unit_arg`
+control remains quiet in that profile. Both selected diagnostic sets
+and the original Nagz comparison are unchanged.
+
+Qew `0474d7m63` reports the configured blanket restriction notice in
+Nagz library scans. The pinned original two-module package matches the
+root anchor, the notice's explicit level and suppression, and the
+distinct written-attribute anchor. The restriction group inventory
+and group-origin forbid precedence are tracked separately in
+`0474df3es` and `0474dxa0p`.
+
+Qew `0474dxa0p` distinguishes group-origin and directly named forbids
+in the Nagz profile. The original CLI, Cargo and written-attribute
+controls confirm that a later source allow can suppress a group
+forbid. An individual forbid is sticky. Reversing two equally strong
+forbids changes the controlling origin without downgrading severity.
+Native and Clippy retain their prior selector behavior.
+
+[PR #622](https://github.com/foundlings/whippy/pull/622) merged as
+`60c35c77214d`. The fresh public clone passed the edit gate and Qew
+`0474dxa0p` is complete. The live ordinary replay preserved 7,201 exact
+matches with zero extras or severity mismatches and 3,237 misses. Both
+selected diagnostic sets and the existing Nagz comparison were unchanged.
+
+Qew `0474df3es` reproduced 22 extra restriction-group findings across
+three lint names outside the pinned Nagz inventory. The failing control
+is `wlsmyuun`. The Nagz profile uses that inventory for restriction
+membership. The new control checks warn, deny and forbid against the
+pinned executable and independently checks explicit overrides and
+the native and Clippy profiles.
+[PR #623](https://github.com/foundlings/whippy/pull/623) merged as
+`66227fddbca0` and Qew `0474df3es` is complete. Each configured
+restriction level matches all 39 pinned diagnostic sites, with explicit
+overrides and other profiles preserved. The ordinary and selected
+replays preserved their prior evidence and the fresh public gate passed.
+
+Qew `0474fewa5` adds shared start and end checks for written if chains.
+The five pinned fixture files match all 39 target and precedence
+diagnostics including messages. The original controls and served
+reversal passed. The full ordinary replay adds exactly 29 diagnostics, for
+7,230 exact matches, 3,208 misses, and zero extras or severity mismatches.
+Both selected profiles preserve all prior diagnostics and each add seven.
+[PR #625](https://github.com/foundlings/whippy/pull/625) merged as
+`2a6a0afc8a84`, and the fresh public edit gate passed.
+
+
+Qew `0474g6qfm` checks concrete callable parameter types for
+`explicit_auto_deref`. The pinned fixture gains the 12 planned sites and
+one additional typed closure receiving a dereferenced nested reference at
+line 297. The original callable controls passed, including quiet inferred
+closures and clean versus served reversal. The ordinary replay adds only
+13 sites, reaching 7,243 exact matches and 3,195 misses with zero extras,
+wrong levels or failed inputs. Both selected profiles add only those 13.
+
+
+[PR #628](https://github.com/foundlings/whippy/pull/628) merged as
+`ad08d18223d6`. The fresh public gate passed and Qew `0474g6qfm` is
+complete.
+
+Qew `0474gjp2p` extends explicit auto-dereference checking to tuple and
+record fields in struct and enum constructors. The pinned fixture adds all
+six planned sites without changing prior results. The original generic
+controls remain quiet, and served edit and reversal match clean scans.
+The ordinary replay adds only six sites, reaching 7,249 exact matches
+and 3,189 misses with zero extras, wrong levels or failed cases. Both
+selected profiles also add only those six sites.
+
+
+[PR #630](https://github.com/foundlings/whippy/pull/630) merged as
+`c55d7cd07648`. Qew `0474gusd3` adds all three pinned typed
+closure return sites in focused replay. Inferred and trait object
+controls stayed quiet, and served edit and reversal passed.
+The constructor fresh public gate passed and Qew `0474gjp2p` is complete.
+The closure-return ordinary replay reaches 7,252 exact matches and
+3,186 misses with zero extras, wrong levels or failed cases. Both selected
+profiles preserve prior results and add exactly the three intended sites.
+
+
+[PR #632](https://github.com/foundlings/whippy/pull/632) merged as
+`cc30f2d5e5bd`. Qew `0474h3x64` captures the last four pinned
+`explicit_auto_deref` fixture misses. The fixed locations and original
+positive and quiet controls passed with exact diagnostic levels and no
+extras. Clean and served scans agreed after edit and reversal.
+The fresh public gate passed for PR #632 and its Qew item is complete.
+The full ordinary replay adds only those four sites, reaching 7,256
+exact matches and 3,182 misses with no extras, wrong levels or failed
+inputs. Both selected profiles add the same four and preserve every
+prior finding. The ordinary explicit_auto_deref fixture has no misses.
+
+[PR #634](https://github.com/foundlings/whippy/pull/634) merged as
+`8ec8fdfce2dd` and passed the fresh public gate. Qew `0474h3x64`
+is complete. Qew `0474hg5fg` targets ten casts of inference-stable
+trait results. The pinned fixture matches all ten sites without
+extras or lost matches. Original controls verify generic placeholders,
+forwarded locals, and clean versus served reversal.
+The ordinary replay adds only those ten sites, reaching 7,266 exact
+matches and 3,172 misses with zero extras, wrong levels or failed cases.
+Both selected profiles also add only the ten confirmed diagnostics.
+
+[PR #636](https://github.com/foundlings/whippy/pull/636) merged as
+`532a5e75be5f` and passed the fresh public gate. Qew `0474hg5fg`
+is complete. Qew `0474hx10b` covers immediate iteration over borrowed
+slices copied with standard ownership conversions. All five planned
+fixture locations and six original controls matched, including
+served edit and reversal.
+The ordinary replay adds exactly those five sites, reaching 7,271 exact
+matches and 3,167 misses with zero extras, wrong levels or failed cases.
+Both selected profiles add the same five sites and retain prior results.
+
+[PR #638](https://github.com/foundlings/whippy/pull/638) merged as
+`73129335ce63`. Qew `0474i9954` matches all three pinned temporary
+UTF-8 allocation diagnostics, including messages. The original unwrap
+and expect positives, quiet String and custom controls, and served
+reversal passed.
+The fresh public gate passed for PR #638 and Qew `0474hx10b` is complete.
+The UTF-8 ordinary replay adds only three sites to reach 7,274 exact
+matches and 3,164 misses with zero extras, wrong levels or failed cases.
+Both selected profiles add the same three sites.
+
+[PR #640](https://github.com/foundlings/whippy/pull/640) merged as
+`1e8274213dea` and passed the fresh public gate. Qew `0474ik77v`
+detects needless owned HashSet keys. Five exact pinned locations,
+messages and levels matched, and served reversal agreed with clean
+scans on original controls.
+
+The live selected HashSet replays with `python3 scripts/compare-ui.py`
+and `python3 scripts/compare-ui.py --compat clippy` each add exactly the
+five expected diagnostics and preserve every previous diagnostic. The
+reported totals are 6,823 native and 6,832 Clippy-compatible diagnostics.
+
+The full HashSet ordinary replay with `python3 scripts/scan_ui.py --write`
+adds the same five sites for 7,279 exact matches and 3,159 misses. It
+preserves prior findings and has zero extras, wrong levels or failed cases.
+
+[PR #643](https://github.com/foundlings/whippy/pull/643) merged as
+`2b205d4e1ebd` and passed the same-tree fresh public gate. Qew `0474iwne5`
+matches all five pinned copied and cloned loop diagnostics, including
+messages and levels. Original shared-read and quiet consumption, mutation
+and custom controls matched pinned Clippy, with served edit and reversal
+matching clean reports.
+
+Both integrated selected replays with `python3 scripts/compare-ui.py`
+and `python3 scripts/compare-ui.py --compat clippy` add only the five
+borrowed-loop diagnostics. They preserve every preceding diagnostic,
+reaching 6,828 native and 6,837 Clippy-compatible diagnostics.
+
+The live ordinary replay with `python3 scripts/scan_ui.py --write` adds the
+same five borrowed-loop sites, reaching 7,284 exact matches and 3,154
+misses with zero extras, wrong levels or failed cases.
+
+[PR #644](https://github.com/foundlings/whippy/pull/644) merged as
+`8751ba8ebab9` and passed the same-tree fresh public gate. Qew `0474jdr2a`
+matches four pinned custom ToString diagnostics, including an independent
+generic result boxed as a trait object. Original controls and served
+reversal matched pinned Clippy, including quiet cases with inherent
+methods, non-string AsRef targets and a boxed trait requiring String.
+
+Both live selected profiles with `python3 scripts/compare-ui.py` and
+`python3 scripts/compare-ui.py --compat clippy` preserve all preceding
+diagnostics and add only the four expected custom string findings,
+reaching 6,832 native and 6,841 Clippy-compatible diagnostics.
+
+The complete ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only those four sites and reaches 7,288 exact matches and 3,150
+misses. There are zero extras, wrong levels or failed cases.
+
+[PR #647](https://github.com/foundlings/whippy/pull/647) merged as
+`532ffe557f98`. Qew `0474k0799` matches the pinned single opaque return
+at 460:12 with the exact message and severity. Original controls keep
+alternate and concrete return paths quiet and match clean output through
+a served edit and reversal.
+
+Both live selected profiles with `python3 scripts/compare-ui.py` and
+`python3 scripts/compare-ui.py --compat clippy` add only the opaque-return
+diagnostic and preserve every previous finding, reaching 6,833 native and
+6,842 Clippy-compatible diagnostics.
+
+The full ordinary replay with `python3 scripts/scan_ui.py --write` adds
+one site for 7,289 exact matches and 3,149 misses. It preserves every
+previous finding and has zero extras, wrong levels or failed cases.
+
+[PR #649](https://github.com/foundlings/whippy/pull/649) merged as
+`e38aa0093329` and passed the same-tree public main gate. Qew `0474k7e33`
+matches all 27 pinned zero-sized map sites, including both static types,
+inferred type annotations and constructor paths. Original controls and
+served reversal passed. The separate map-lint ordinary replay exposed
+one unresolved type coverage entry in each pinned fixture. The previous
+registry did not track this lint.
+
+The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 27 map sites, reaching 7,316 exact matches and 3,122 misses.
+Both selected profiles preserve the preceding diagnostic multisets. The
+ordinary run has zero wrong levels, extras or failed cases.
+
+[PR #651](https://github.com/foundlings/whippy/pull/651) merged as
+`f20481f667cc` and passed the same-tree fresh public main gate. Qew
+`0474kp0dn` matches all 12 pinned recursive use_self field diagnostics.
+Original positive and quiet cases and served source and configuration
+reversals passed.
+
+Both live selected recursive-field comparisons preserve all diagnostics
+from the integrated map baseline. The recursive field fixture remains
+covered by the ordinary replay.
+
+The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only those 12 sites and reaches 7,328 exact matches and 3,110
+misses, with zero extras, wrong levels or failed cases.
+
+[PR #653](https://github.com/foundlings/whippy/pull/653) merged as
+`5ecf3576461b`. Qew `0474m5m7u` matches all 18 targeted expression sites
+and three additional expressions in trait method bodies. Original controls
+and served reversal passed. The isolated ordinary replay preserved all
+prior diagnostics and added exactly those 21 sites.
+
+Both integrated selected expression comparisons preserve the entire
+preceding diagnostic multiset. The 21 additions belong to ordinary
+fixtures, including the three expressions in trait method bodies.
+
+The full integrated expression replay with `python3 scripts/scan_ui.py
+--write` adds exactly 21 sites and reaches 7,349 exact matches and 3,089
+misses, with zero extras, wrong levels or failed cases.
+
+[PR #655](https://github.com/foundlings/whippy/pull/655) merged as
+`1833e3dbf705` and passed the same-tree fresh public gate. Qew
+`0474mhm6h` matches 14 pinned trait declaration diagnostics and preserves
+concretely named trait signature slots and generic receiver exclusions.
+The original controls and served reversal passed.
+
+The integrated selected trait-declaration replays preserve the full
+preceding diagnostic multisets in both profiles. The 14 additions are
+covered by the ordinary fixtures. [PR #656](https://github.com/foundlings/whippy/pull/656)
+merged as `f709a39495ef`. The same-tree fresh public edit gate passed
+and Qew `0474mhm6h` is complete.
+
+The full ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 14 trait declaration findings and reaches 7,363 exact
+matches and 3,075 misses, with zero extras, wrong levels or failed cases.
+
+Qew `0474mxg2v` covers direct indexing into one resolved array, slice or
+Vec from a bounded range. The original controls agree with pinned Clippy,
+including quiet copy and swap loops, and served edits agree with clean
+scans. Both selected profiles add exactly the same 11 pinned warnings
+without changing prior diagnostics. Qew `0474nt523` tracks nested indexing.
+The ordinary replay reaches 7,374 exact matches and 3,064 misses, with
+zero extras, level mismatches or failed cases.
+[PR #658](https://github.com/foundlings/whippy/pull/658) merged as
+`8dbdb231b5c5`. The same-tree public edit gate passed and Qew
+`0474mxg2v` is complete.
+
+Qew `0474nt523` covers nested standard array and vector indexing,
+including diagonal reads and writes. The four added sites match pinned
+Clippy messages and levels. The original controls and served reversal
+passed. Both selected reports add only these sites. The ordinary replay
+reaches 7,378 exact matches and 3,060 misses with zero extras, level
+mismatches or failed cases.
+[PR #659](https://github.com/foundlings/whippy/pull/659) merged as
+`d1dffac7ed4e`; the same-tree public edit gate passed. Qew `0474nt523`
+is complete.
+
+Qew `0474oc040` matches all 12 guarded None sites in written standard
+matches calls. The original pinned controls and served edit and reversal
+passed, including generic function tails and quiet qualified patterns,
+alternations, custom enums and the local macro control.
+Both selected replays add exactly the same 12 sites and preserve all
+other diagnostics. The ordinary replay reaches 7,390 exact matches and
+3,048 misses with zero extras, level mismatches or failed cases.
+Qew `0474owi9a` tracks the 12 other written matches invocations.
+[PR #662](https://github.com/foundlings/whippy/pull/662) merged as
+`6090225674d9` and passed the same-tree fresh public gate. Qew
+`0474oc040` is complete.
+
+Qew `0474owi9a` covers Boolean and discarded standard variant patterns
+in written matches calls. The 12 pinned primary sites match the driver
+in location, message and level. Original controls for all four enum
+families and both Boolean values passed, including served edits and the
+prior guarded None controls. Both selected profiles add only those
+12 locations.
+The ordinary replay reaches 7,402 exact matches and 3,036 misses.
+There are zero remaining ordinary misses for redundant_pattern_matching
+and three fewer unchecked expectations for that lint. The replay has
+zero extras, level mismatches or failed cases.
+[PR #663](https://github.com/foundlings/whippy/pull/663) merged as
+`8fa80090ef0d`. The same-tree fresh public edit gate passed and Qew
+`0474owi9a` is complete.
+
+Qew `0474pjhd9` adds the nine pinned standard sort comparator sites for
+direct unstable ordering and equivalent integer keys. Original controls
+for forward and reverse order passed, including quiet asymmetric and
+borrowing keys, custom sort and cmp methods, and served reversal.
+Both selected profiles add only the nine pinned sites and correct the
+message on the existing stable comparator.
+The ordinary replay reaches 7,411 exact matches and 3,027 misses,
+with zero extras, level mismatches or failed cases.

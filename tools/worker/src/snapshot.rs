@@ -1,13 +1,13 @@
 use std::io::Write;
 use std::{collections::BTreeMap, path::Path};
 use ra_ap_hir::Semantics;
-use ra_ap_ide_db::{ChangeWithProcMacros, RootDatabase};
+use ra_ap_ide_db::RootDatabase;
 use ra_ap_load_cargo::{LoadCargoConfig, ProcMacroServerChoice, load_workspace};
 use ra_ap_paths::AbsPathBuf;
 use ra_ap_project_model::{
     CargoConfig, ProjectManifest, ProjectWorkspace, ProjectWorkspaceKind, RustLibSource,
 };
-use ra_ap_base_db::{ProcMacroLoadingError, SourceDatabase};
+use ra_ap_base_db::{CrateGraphBuilder, CrateBuilderId, SourceDatabase};
 use crate::view::View;
 use crate::reach::Reach;
 use ra_ap_vfs::{FileExcluded, Vfs, VfsPath};
@@ -26,9 +26,9 @@ fn load_config() -> LoadCargoConfig {
 /// One semantic project; the loaded database follows the mode of the question.
 pub struct Snapshot {
     root: AbsPathBuf,
-    db: RootDatabase,
-    vfs: Vfs,
-    project: ProjectWorkspace,
+    pub(crate) db: RootDatabase,
+    pub(crate) vfs: Vfs,
+    pub(crate) project: ProjectWorkspace,
     environment: rustc_hash::FxHashMap<String, Option<String>>,
     seed: Option<crate::reuse::Seed>,
 }
@@ -129,22 +129,8 @@ impl Snapshot {
         }
         let start = std::time::Instant::now();
         self.project.set_test = set_test;
-        let (graph, proc_macros) = self.project.to_crate_graph(
-            &mut |path| match self.vfs.file_id(&VfsPath::from(path.to_path_buf())) {
-                Some((file, FileExcluded::No)) => Some(file),
-                Some((_, FileExcluded::Yes)) | None => None,
-            },
-            &self.environment,
-        );
-        let mut change = ChangeWithProcMacros::default();
-        change.set_crate_graph(graph);
-        change.set_proc_macros(
-            proc_macros
-                .into_keys()
-                .map(|id| (id, Err(ProcMacroLoadingError::Disabled)))
-                .collect(),
-        );
-        self.db.apply_change(change);
+        let (graph, proc_macros) = self.crate_graph();
+        crate::target_views::apply_graph(&mut self.db, graph, proc_macros.into_iter());
         crate::trace::phase(
             start,
             match mode {
@@ -152,6 +138,17 @@ impl Snapshot {
                 Mode::Test => "switched to test crate graph",
             },
         );
+    }
+
+    pub(crate) fn crate_graph(&self) -> (CrateGraphBuilder, Vec<CrateBuilderId>) {
+        let (graph, proc_macros) = self.project.to_crate_graph(
+            &mut |path| match self.vfs.file_id(&VfsPath::from(path.to_path_buf())) {
+                Some((file, FileExcluded::No)) => Some(file),
+                Some((_, FileExcluded::Yes)) | None => None,
+            },
+            &self.environment,
+        );
+        (graph, proc_macros.into_keys().collect())
     }
 
     pub fn infer(
@@ -208,7 +205,7 @@ impl Snapshot {
         Reach::build(targets, texts.iter().map(|text| &**text))
     }
 
-    fn view(&self) -> View<'_> {
+    pub(crate) fn view(&self) -> View<'_> {
         View {
             db: &self.db,
             vfs: &self.vfs,
@@ -291,6 +288,7 @@ impl Snapshot {
                         *slot = Some(reply);
                     }
                 }
+                crate::target_views::retry(self, reach, &work, &mut replies);
                 match batch {
                     Some(entry) => match entry.write(&replies) {
                         Ok(outcome) => outcome,

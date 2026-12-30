@@ -1,4 +1,5 @@
 //! Evidence requests and source spans shared by the pointer checks.
+use crate::written_msrv::{self, Msrv};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, PointerCheck, Want};
@@ -12,6 +13,15 @@ pub struct Site {
     question: TextRange,
     group: Option<TextRange>,
     message: &'static str,
+    minimum: Option<Minimum>,
+    competing_lint: Option<&'static Lint<'static>>,
+}
+
+#[derive(Clone, Copy)]
+struct Minimum {
+    required: (u32, u32),
+    before: Option<(u32, u32)>,
+    written: Msrv,
 }
 
 impl Site {
@@ -45,6 +55,8 @@ impl Site {
             question,
             group: None,
             message,
+            minimum: None,
+            competing_lint: None,
         }
     }
 
@@ -63,7 +75,73 @@ impl Site {
             question,
             group: Some(group),
             message,
+            minimum: None,
+            competing_lint: None,
         }
+    }
+
+    pub(crate) fn with_competing_lint(mut self, lint: &'static Lint<'static>) -> Self {
+        self.competing_lint = Some(lint);
+        self
+    }
+
+    #[must_use]
+    pub fn competing_lint(self) -> Option<&'static Lint<'static>> {
+        self.competing_lint
+    }
+
+    pub(crate) fn with_minimum(mut self, node: &SyntaxNode, required: (u32, u32)) -> Option<Self> {
+        let written = written_msrv::inherited(node)?;
+        self.minimum = Some(Minimum {
+            required,
+            before: None,
+            written,
+        });
+        Some(self)
+    }
+
+    pub(crate) fn with_versions(
+        mut self,
+        node: &SyntaxNode,
+        required: (u32, u32),
+        before: (u32, u32),
+    ) -> Option<Self> {
+        let written = written_msrv::inherited(node)?;
+        self.minimum = Some(Minimum {
+            required,
+            before: Some(before),
+            written,
+        });
+        Some(self)
+    }
+
+    #[must_use]
+    pub fn available(self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        let Some(Minimum {
+            required,
+            before,
+            written,
+        }) = self.minimum
+        else {
+            return true;
+        };
+        let version = match written {
+            Msrv::Explicit(major, minor) => Some((u64::from(major), u64::from(minor))),
+            Msrv::Unspecified => match configured {
+                Some(value) => {
+                    let Some((major, minor)) = written_msrv::parse(value) else {
+                        return false;
+                    };
+                    Some((u64::from(major), u64::from(minor)))
+                },
+                None => manifest,
+            },
+        };
+        version.map_or(before.is_none(), |version| {
+            version >= (u64::from(required.0), u64::from(required.1))
+                && before
+                    .is_none_or(|(major, minor)| version < (u64::from(major), u64::from(minor)))
+        })
     }
 
     #[must_use]
@@ -120,4 +198,24 @@ pub(crate) fn comparison(node: &SyntaxNode) -> Option<[ast::Expr; 2]> {
 pub(crate) fn slice_constructor(call: &ast::CallExpr) -> bool {
     call_name(call)
         .is_some_and(|name| matches!(name.text(), "from_raw_parts" | "from_raw_parts_mut"))
+}
+
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "Only known written place expressions qualify"
+)]
+pub(crate) fn is_written_place(operand: ast::Expr) -> bool {
+    match operand {
+        ast::Expr::PathExpr(_) => true,
+        ast::Expr::FieldExpr(field) => field.expr().and_then(ungroup).is_some_and(is_written_place),
+        ast::Expr::IndexExpr(index) => index.base().and_then(ungroup).is_some_and(is_written_place),
+        ast::Expr::PrefixExpr(prefix) => {
+            prefix.op_kind() == Some(ast::UnaryOp::Deref)
+                && prefix
+                    .expr()
+                    .and_then(ungroup)
+                    .is_some_and(is_written_place)
+        },
+        _ => false,
+    }
 }

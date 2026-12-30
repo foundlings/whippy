@@ -44,6 +44,18 @@ impl Proof {
         Self::Holds(ask(node.syntax().text_range(), Want::StandardItem(item)))
     }
 
+    pub(crate) fn boolean(node: &impl AstNode) -> Self {
+        Self::Holds(ask(node.syntax().text_range(), Want::Boolean))
+    }
+
+    pub(crate) fn same_local(first: &impl AstNode, second: &impl AstNode) -> Self {
+        let first_span = ask(first.syntax().text_range(), Want::Type).span;
+        Self::Holds(ask(
+            second.syntax().text_range(),
+            Want::SameLocal(first_span),
+        ))
+    }
+
     pub(crate) fn unchanged(node: &impl AstNode) -> Self {
         Self::Holds(ask(node.syntax().text_range(), Want::UnadjustedExpression))
     }
@@ -175,12 +187,18 @@ impl Proof {
     }
 }
 
+struct Minimum {
+    version: (u32, u32),
+    written: crate::written_msrv::Msrv,
+}
+
 pub struct Site {
     pub range: TextRange,
     pub lint: &'static Lint<'static>,
     message: &'static str,
     required: Vec<Proof>,
     alternatives: Vec<Proof>,
+    minimum: Option<Minimum>,
 }
 
 impl Site {
@@ -196,7 +214,34 @@ impl Site {
             message,
             required: required.into_iter().collect(),
             alternatives: Vec::new(),
+            minimum: None,
         }
+    }
+
+    pub(crate) fn with_minimum(mut self, node: &SyntaxNode, version: (u32, u32)) -> Option<Self> {
+        self.minimum = Some(Minimum {
+            version,
+            written: crate::written_msrv::inherited(node)?,
+        });
+        Some(self)
+    }
+
+    #[must_use]
+    pub fn available(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        use crate::written_msrv::{Msrv, parse};
+        self.minimum.as_ref().is_none_or(|minimum| {
+            let required = (u64::from(minimum.version.0), u64::from(minimum.version.1));
+            let effective = match minimum.written {
+                Msrv::Explicit(major, minor) => Some((u64::from(major), u64::from(minor))),
+                Msrv::Unspecified => match configured {
+                    Some(configured) => {
+                        return parse(configured).is_some_and(|version| version >= minimum.version);
+                    },
+                    None => manifest,
+                },
+            };
+            effective.is_none_or(|version| version >= required)
+        })
     }
 
     pub(crate) fn starting_at(mut self, start: &ast::NameRef) -> Self {
@@ -276,6 +321,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::Expansion
                 | Want::Listed
                 | Want::BuiltinTypePath
+                | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
@@ -295,6 +341,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
+                | Want::DefaultEquivalentConstructor
+                | Want::DefaultEquivalentBorrow
                 | Want::BorrowDerefRef
                 | Want::EagerDeref
                 | Want::ExplicitAutoDeref
@@ -314,11 +362,19 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PartialEqualityMethod
                 | Want::IgnoredErrors
                 | Want::MapFallback
+                | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
                 | Want::UnadjustedExpression
                 | Want::UnadjustedMapCall
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
+                | Want::BorrowedUnwrap
+                | Want::DirectGuardedExtraction
+                | Want::MismatchedBitWidth
+                | Want::ManualMemcpy
+                | Want::InfiniteLoop
+                | Want::UseSelfSignatureType
+                | Want::UseSelfPattern
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback
@@ -347,7 +403,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LifetimeFreeTrait
                 | Want::CompleteUpdate
                 | Want::Operator
-                | Want::SamePrimitiveOperands
+                | Want::BorrowInteriorMutableConst
+                | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
                 | Want::BooleanConstant(_)
@@ -356,14 +413,24 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::IrrefutableBindingPattern
                 | Want::Unit
                 | Want::ResultUnit
+                | Want::NonBorrowingCallOutputs
                 | Want::IdentityMatch
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
+                | Want::RedundantMatchesPattern(_)
                 | Want::ExhaustiveType
                 | Want::CompoundResultUnwrap
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
+                | Want::WrittenIdentifierBinding
+                | Want::FloatAccuracy(_)
+                | Want::FloatPower
+                | Want::FloatMulAdd
+                | Want::FloatLogBase
+                | Want::FloatLogDivision
+                | Want::FloatPowiAddend
+                | Want::RenamedTraitParameter
                 | Want::UnnecessaryCastSource => Answer::Holds(false),
             },
             provenance: Provenance::Source,

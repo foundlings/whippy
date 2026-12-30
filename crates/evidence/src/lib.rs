@@ -107,6 +107,13 @@ pub enum FormattingTrait {
     Debug,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapFallbackForm {
+    Explicit,
+    IncludeDefault,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum MacroOperand {
@@ -122,6 +129,21 @@ pub enum MacroOperand {
 pub enum InitTarget {
     Value,
     VectorElement,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum MarkerPolicy {
+    Resolved,
+    Written,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FloatAccuracy {
+    ExpMinusOne(Span),
+    LogOnePlus { left: Span, right: Span },
+    Hypotenuse,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -189,6 +211,8 @@ pub enum Want {
     Listed,
     /// Canonical path of an ADT defined by the standard library.
     BuiltinTypePath,
+    /// Whether a directly accessible public underscore field is eligible in the marker policy.
+    PublicUnderscoreField(MarkerPolicy),
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
@@ -225,6 +249,10 @@ pub enum Want {
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     DefaultTraitAccess,
+    /// Whether the written zero-argument call is equivalent to the type's Default method.
+    DefaultEquivalentConstructor,
+    /// Whether a written empty string or slice has a shared borrowed type with an empty default.
+    DefaultEquivalentBorrow,
     BorrowDerefRef,
     ExplicitAutoDeref,
     UnnecessaryToOwned,
@@ -247,6 +275,7 @@ pub enum Want {
     /// Whether a written core map chain admits a direct fallback.
     IgnoredErrors,
     MapFallback,
+    MacroMapFallback(MapFallbackForm),
     IteratorMap(IteratorMap),
     /// A specific standard item used by a written expression.
     StandardItem(StandardItem),
@@ -302,6 +331,8 @@ pub enum Want {
     NeedsDrop,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
+    /// Whether a written standard map type has a zero-sized value.
+    ZeroSizedMapValue,
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Whether a written compound guard proves a subsequent Result unwrap succeeds.
@@ -312,6 +343,9 @@ pub enum Want {
     SharedSlice,
     /// Where the mergeable arms of a `match` are reported.
     SameArms,
+    /// Whether written match tails share bindings and have no ordered arm-local drop.
+    SharedMatchTail,
+    SharedIfBranches,
     Wildcard,
     MissingFields,
     LifetimeFreeTrait,
@@ -319,7 +353,8 @@ pub enum Want {
     /// Whether this operator resolved to a trait method.
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
-    SamePrimitiveOperands,
+    EqualWrittenOperands,
+    BorrowInteriorMutableConst,
     /// Whether the resolved standard predicate and its arguments admit a direct inverse.
     NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
@@ -332,10 +367,20 @@ pub enum Want {
     InfallibleTuplePattern,
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
+    WrittenIdentifierBinding,
+    FloatAccuracy(FloatAccuracy),
+    FloatPower,
+    FloatMulAdd,
+    FloatLogBase,
+    FloatLogDivision,
+    FloatPowiAddend,
+    RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
     /// Whether a standard Result expression has unit as its success type.
     ResultUnit,
+    /// Whether the written initializer has no calls with a borrowing output.
+    NonBorrowingCallOutputs,
     /// Whether replacing a written match with its scrutinee preserves the type.
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.
@@ -343,8 +388,25 @@ pub enum Want {
     PointerCheck(PointerCheck),
     /// Whether a written pattern or constructor names the specified sysroot variant.
     StandardVariant(StandardVariant),
+    RedundantMatchesPattern(MatchesPattern),
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
+    BorrowedUnwrap,
+    DirectGuardedExtraction,
+    MismatchedBitWidth,
+    ManualMemcpy,
+    InfiniteLoop,
+    UseSelfPattern,
+    UseSelfSignatureType,
+    /// Whether a trait impl declaration can name its receiver as Self.
+    UseSelfTraitDeclaration,
+    /// Whether a written expression qualifier denotes the enclosing impl type.
+    UseSelfExpression,
+    /// Whether a recursive field names the enclosing ADT with unchanged arguments.
+    UseSelfRecursiveType,
+    /// Verify a direct single-collection index in a bounded loop.
+    BoundedRangeIndex,
+    EquivalentSortKeys,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -430,8 +492,10 @@ pub enum StandardItem {
     BoolThen,
     IntegerNextMultipleOf,
     OptionSome,
+    OptionSomeBooleanMacro,
     OptionNone,
     ResultOk,
+    ResultOkBooleanMacro,
     ResultErr,
     OptionIsSome,
     OptionIsNone,
@@ -518,11 +582,17 @@ pub enum PointerCheck {
     NullReferenceTransmute,
     NullFunctionTransmute,
     PointerReferenceTransmute,
+    RawPointerPairTransmute,
+    ReferencePairTransmute,
     BytesStringTransmute,
     PointerCastTransmute,
     PointerDerivedSwap,
     /// Whether a written raw pointer cast preserves mutability and pointee identity.
     RedundantCast,
+    WrittenReferenceCast,
+    ImplicitRawBorrow,
+    /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.
+    SameMutabilityCast,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -536,6 +606,13 @@ pub enum StandardVariant {
     PollPending,
     IpV4,
     IpV6,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum MatchesPattern {
+    Boolean,
+    Variant(StandardVariant),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -603,6 +680,8 @@ pub enum Reason {
     NoNode,
     Unresolved,
     UnknownType,
+    /// No value proof is available for this constant use.
+    UnknownConstValue,
     /// The literal's expected type or downstream constraints cannot be ruled out.
     UnknownNumericOrigin,
     /// A named pattern has no supported integer value.
@@ -660,12 +739,21 @@ pub enum ManualPopIf {
     BinaryHeap,
 }
 
+#[derive(Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RangeIndexUse {
+    #[default]
+    SingleAxis,
+    MultipleAxes,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
     Type(Type),
     Definition(Definition),
     ManualPopIf(Option<ManualPopIf>),
+    FloatPower(PowerFindings),
     Constant(Constant),
     UnsignedOperands(Option<UnsignedOperands>),
     Indexing(Option<Indexing>),
@@ -673,6 +761,13 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    BoundedRangeIndex {
+        binding: String,
+        collection: String,
+        #[serde(default)]
+        index_use: RangeIndexUse,
+    },
+    SharedIf(SharedIf),
     /// Which wildcard rule applies at the final arm, if any.
     Wildcard(Wildcard),
     CloneEffect(CloneEffect),
@@ -687,6 +782,36 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SharedIf {
+    None,
+    Prefix,
+    Suffix(Span),
+    Both,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PowerFindings {
+    pub base: Option<PowerBase>,
+    pub exponent: Option<PowerExponent>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PowerBase {
+    Two,
+    Euler,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PowerExponent {
+    SquareRoot,
+    CubeRoot,
+    Integer,
 }
 
 /// Whether formatting can use the original receiver or needs a borrow or dereference.
@@ -933,6 +1058,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -941,7 +1067,9 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -957,6 +1085,7 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -965,7 +1094,9 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -981,6 +1112,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -989,7 +1121,9 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1010,11 +1144,14 @@ impl Facts {
                 | Answer::Indexing(_)
                 | Answer::Expansion(_)
                 | Answer::Listed(_)
+                | Answer::SharedIf(_)
                 | Answer::Holds(_)
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::FloatPower(_)
                 | Answer::Sizes(_)
+                | Answer::BoundedRangeIndex { .. }
                 | Answer::Unavailable(_),
             )
             | None => &[],
@@ -1028,6 +1165,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Type(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
@@ -1036,11 +1174,13 @@ impl Facts {
             | Answer::Indexing(_)
             | Answer::Expansion(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1070,6 +1210,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Expansion(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1078,7 +1219,9 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1094,6 +1237,7 @@ impl Facts {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1102,7 +1246,9 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }

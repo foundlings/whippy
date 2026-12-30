@@ -3,6 +3,78 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, RangeIndexUse, Want};
+
+pub struct Bounded {
+    pub range: ra_ap_syntax::TextRange,
+    asked: ra_ap_syntax::TextRange,
+}
+
+impl Bounded {
+    #[must_use]
+    pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        let loop_ = ast::ForExpr::cast(node.clone())?;
+        let binding = loop_.pat()?.syntax().text().to_string();
+        let body = loop_.syntax().children().find_map(ast::BlockExpr::cast)?;
+        if copies_indexed_value(&body, &binding) {
+            return None;
+        }
+        let ast::Expr::RangeExpr(range) = loop_.iterable()? else {
+            return None;
+        };
+        let mut bounds = range.syntax().children().filter_map(ast::Expr::cast);
+        let start = bounds.next()?;
+        let end = bounds.next()?;
+        let simple =
+            |expr: &ast::Expr| matches!(expr, ast::Expr::Literal(_) | ast::Expr::PathExpr(_));
+        if !simple(&start) {
+            return None;
+        }
+        let supported = simple(&end)
+            || ast::BinExpr::cast(end.syntax().clone()).is_some_and(|end| {
+                end.op_token().is_some_and(|token| token.text() == "+")
+                    && end
+                        .lhs()
+                        .zip(end.rhs())
+                        .is_some_and(|(lhs, rhs)| simple(&lhs) && simple(&rhs))
+            });
+        supported.then_some(Self {
+            range: range.syntax().text_range(),
+            asked: node.text_range(),
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        crate::ask(self.asked, Want::BoundedRangeIndex)
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<(Candidate, String)> {
+        let ask = self.question();
+        let Answer::BoundedRangeIndex {
+            binding,
+            collection,
+            index_use,
+        } = facts.answer(ask.span, ask.want)?
+        else {
+            return None;
+        };
+        let emphasis = match index_use {
+            RangeIndexUse::SingleAxis => "only ",
+            RangeIndexUse::MultipleAxes => "",
+        };
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "the loop variable is used to index a collection",
+            },
+            format!("the loop variable `{binding}` is {emphasis}used to index `{collection}`"),
+        ))
+    }
+}
+
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -32,45 +104,12 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     if !matches!(end.receiver()?, ast::Expr::PathExpr(_)) {
         return None;
     }
-    if crate::manual_memcpy::check(node).is_some() {
-        return None;
-    }
     let body = loop_expr
         .syntax()
         .children()
         .filter_map(ast::BlockExpr::cast)
         .next()?;
-    if body
-        .syntax()
-        .descendants()
-        .filter_map(ast::BinExpr::cast)
-        .filter(|assignment| {
-            assignment
-                .op_token()
-                .is_some_and(|operator| operator.text() == "=")
-        })
-        .any(|assignment| {
-            let Some(left) = assignment
-                .lhs()
-                .and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone()))
-            else {
-                return false;
-            };
-            let Some(right) = assignment
-                .rhs()
-                .and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone()))
-            else {
-                return false;
-            };
-            let Some((_, left_index)) = index_parts(&left) else {
-                return false;
-            };
-            let Some((_, right_index)) = index_parts(&right) else {
-                return false;
-            };
-            uses_binding(&left_index, &pattern) || uses_binding(&right_index, &pattern)
-        })
-    {
+    if copies_indexed_value(&body, &pattern) {
         return None;
     }
     if body
@@ -102,6 +141,38 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         range: range.syntax().text_range(),
         message: "the loop variable is used to index a collection",
     })
+}
+
+fn copies_indexed_value(body: &ast::BlockExpr, binding: &str) -> bool {
+    body.syntax()
+        .descendants()
+        .filter_map(ast::BinExpr::cast)
+        .filter(|assignment| {
+            assignment
+                .op_token()
+                .is_some_and(|operator| operator.text() == "=")
+        })
+        .any(|assignment| {
+            let Some(left) = assignment
+                .lhs()
+                .and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone()))
+            else {
+                return false;
+            };
+            let Some(right) = assignment
+                .rhs()
+                .and_then(|expr| ast::IndexExpr::cast(expr.syntax().clone()))
+            else {
+                return false;
+            };
+            let Some((_, left_index)) = index_parts(&left) else {
+                return false;
+            };
+            let Some((_, right_index)) = index_parts(&right) else {
+                return false;
+            };
+            uses_binding(&left_index, binding) || uses_binding(&right_index, binding)
+        })
 }
 
 fn index_parts(index: &ast::IndexExpr) -> Option<(ast::Expr, ast::Expr)> {

@@ -6,7 +6,12 @@ use serde::Deserialize;
 #[serde(default, rename_all = "kebab-case")]
 pub struct Settings {
     pub msrv: Option<String>,
+    pub recursive_self_in_type_definitions: bool,
     pub too_many_arguments_threshold: u64,
+    pub max_fn_params_bools: u64,
+    pub min_ident_chars_threshold: u64,
+    pub min_ident_chars_lint_trait_impl: bool,
+    pub allowed_idents_below_min_chars: Vec<String>,
     pub too_many_lines_threshold: u64,
     pub type_complexity_threshold: u64,
     pub array_size_threshold: u64,
@@ -40,7 +45,15 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             msrv: None,
+            recursive_self_in_type_definitions: true,
             too_many_arguments_threshold: 7,
+            max_fn_params_bools: 3,
+            min_ident_chars_threshold: 1,
+            min_ident_chars_lint_trait_impl: false,
+            allowed_idents_below_min_chars: ["i", "j", "x", "y", "z", "w", "n"]
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             too_many_lines_threshold: 100,
             type_complexity_threshold: 250,
             array_size_threshold: 16 * 1024,
@@ -152,7 +165,18 @@ impl Settings {
                 .cloned()
                 .collect(),
             excessive_nesting_threshold: self.excessive_nesting_threshold,
-            policy_changed: self.allow_comparison_to_zero != base.allow_comparison_to_zero
+            max_fn_params_bools: self.max_fn_params_bools,
+            min_ident_chars_threshold: self.min_ident_chars_threshold,
+            min_ident_chars_lint_trait_impl: self.min_ident_chars_lint_trait_impl,
+            allowed_idents_below_min_chars: self.allowed_idents_below_min_chars.clone(),
+            recursive_self_in_type_definitions: self.recursive_self_in_type_definitions,
+            policy_changed: self.recursive_self_in_type_definitions
+                != base.recursive_self_in_type_definitions
+                || self.min_ident_chars_lint_trait_impl != base.min_ident_chars_lint_trait_impl
+                || self.min_ident_chars_threshold != base.min_ident_chars_threshold
+                || self.allowed_idents_below_min_chars != base.allowed_idents_below_min_chars
+                || self.max_fn_params_bools != base.max_fn_params_bools
+                || self.allow_comparison_to_zero != base.allow_comparison_to_zero
                 || self.excessive_nesting_threshold != base.excessive_nesting_threshold
                 || self.enforced_import_renames != base.enforced_import_renames
                 || !same_paths(&self.disallowed_fields, &base.disallowed_fields)

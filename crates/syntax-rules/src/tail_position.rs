@@ -26,6 +26,13 @@ pub(crate) fn unparenthesized(mut expression: ast::Expr) -> Option<ast::Expr> {
     Some(expression)
 }
 
+pub(crate) fn outer_parentheses(node: &SyntaxNode) -> SyntaxNode {
+    node.ancestors()
+        .take_while(|ancestor| ancestor == node || ast::ParenExpr::can_cast(ancestor.kind()))
+        .last()
+        .unwrap_or_else(|| node.clone())
+}
+
 pub(crate) fn lexical_block(block: &ast::BlockExpr) -> bool {
     block.modifier().is_none() || block.unsafe_token().is_some()
 }

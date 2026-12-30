@@ -20,6 +20,7 @@ import time
 
 from oracle import Site, compare, observations, require_ui_score, write_ui_baseline
 from rule_counts import counts as rule_counts, describe
+from replay_binaries import require_worker, scanner_pair
 from ui_cases import read_cases
 from ui_coverage_routes import load_routes
 from scan_ui import references as ordinary_references
@@ -43,20 +44,23 @@ if control not in cases:
 folder = Path(tempfile.mkdtemp(prefix="ui.", dir="scratch"))
 print(folder, flush=True)
 prepare(folder)
-with tempfile.TemporaryDirectory(dir="scratch") as output:
+with (scanner_pair(Path("target/release/whippy"), folder) as (binary, digests),
+      tempfile.TemporaryDirectory(dir="scratch") as output):
+    print("Replay binaries", json.dumps(digests, sort_keys=True), flush=True)
     # Metadata may restore already-built dependency libraries from the local cache.
     start = time.time_ns()
     flags = [f"--compat={args.compat}"] if args.compat else []
-    run = subprocess.run(["target/release/whippy", folder, "--message-format=json", *flags],
+    run = subprocess.run([binary, folder, "--message-format=json", *flags],
                          env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
                          stdout=subprocess.PIPE, check=False)
     if args.compat:
         denied = subprocess.run(
-            ["target/release/whippy", folder, "--message-format=json", *flags, "-Dwarnings"],
+            [binary, folder, "--message-format=json", *flags, "-Dwarnings"],
             env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
             stdout=subprocess.PIPE, check=False)
         (folder / "denied.json").write_bytes(denied.stdout)
         strict = json.loads(denied.stdout)
+        require_worker(strict)
         if denied.returncode != 1 or not strict["diagnostics"] or any(
                 d["severity"] != "error" for d in strict["diagnostics"]
                 if d.get("code", "").startswith("clippy::")):
@@ -66,6 +70,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as output:
     check_output(folder, Path(output), start)
 (folder / "report.json").write_bytes(run.stdout)
 report = json.loads(run.stdout)
+require_worker(report)
 actual = observations(report)
 status = {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]
 if args.compat:

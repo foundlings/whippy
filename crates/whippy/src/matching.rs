@@ -13,6 +13,7 @@ use whippy_syntax_rules::{
 #[derive(Default)]
 pub struct Sites {
     borrow_matches: Vec<match_as_ref::BorrowMatch>,
+    use_self_sites: Vec<whippy_resolved_rules::use_self::Site>,
     result_conditions: Vec<match_result_ok::ResultCondition>,
     variant_tests: Vec<redundant_pattern_matching::Test>,
     bindings: Vec<manual_let_else::Binding>,
@@ -23,7 +24,24 @@ pub struct Sites {
 
 impl Sites {
     pub fn collect(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
+        if ast::PathType::can_cast(node.kind()) {
+            self.use_self_sites
+                .extend(whippy_resolved_rules::use_self::Site::lower_signature(node));
+            self.use_self_sites
+                .extend(whippy_resolved_rules::use_self::Site::lower_recursive(node));
+        }
+        if matches!(
+            node.kind(),
+            ra_ap_syntax::SyntaxKind::PATH_EXPR | ra_ap_syntax::SyntaxKind::RECORD_EXPR
+        ) {
+            self.use_self_sites
+                .extend(whippy_resolved_rules::use_self::Site::lower_expression(
+                    node,
+                ));
+        }
         if ast::Pat::can_cast(node.kind()) {
+            self.use_self_sites
+                .extend(whippy_resolved_rules::use_self::Site::lower_pattern(node));
             candidates.extend(unnested_or_patterns::check(node));
             if let Some(site) = unneeded_wildcard_pattern::check(node, candidates) {
                 self.shadowed.push((
@@ -52,6 +70,10 @@ impl Sites {
                         .extend(redundant_pattern_matching::Test::lower(node));
                 }
             },
+            SyntaxKind::MACRO_CALL => {
+                self.variant_tests
+                    .extend(redundant_pattern_matching::Test::lower(node));
+            },
             SyntaxKind::LET_EXPR => {
                 self.result_conditions
                     .extend(match_result_ok::ResultCondition::lower(node));
@@ -74,6 +96,12 @@ impl Sites {
             .iter()
             .filter(move |site| enabled(site.range, &match_as_ref::LINT))
             .flat_map(match_as_ref::BorrowMatch::questions)
+            .chain(
+                self.use_self_sites
+                    .iter()
+                    .filter(move |site| enabled(site.range, &whippy_resolved_rules::use_self::LINT))
+                    .map(whippy_resolved_rules::use_self::Site::question),
+            )
             .chain(
                 self.result_conditions
                     .iter()
@@ -140,6 +168,20 @@ impl Sites {
         self.borrow_matches
             .iter()
             .filter_map(|site| site.check(facts))
+            .chain(self.use_self_sites.iter().filter_map(move |site| {
+                site.check(
+                    facts,
+                    active.package.settings.msrv.as_deref(),
+                    active
+                        .visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|version| (version.major, version.minor)),
+                    active.package.settings.recursive_self_in_type_definitions,
+                )
+            }))
             .chain(
                 self.result_conditions
                     .iter()

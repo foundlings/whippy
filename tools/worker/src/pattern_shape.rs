@@ -3,9 +3,9 @@ use ra_ap_hir::{Adt, EnumVariant, HasAttrs as _, ModuleDef, PathResolution, Sema
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
-    ast::{self, HasAttrs},
+    ast::{self, HasAttrs, HasName},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, MatchesPattern, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
@@ -223,6 +223,104 @@ pub fn single_binding(
     binds_or_discards(sema, &pat, PatternPolicy::Binding).map(Answer::Holds)
 }
 
+pub fn written_identifier_binding(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let pattern = crate::answer::node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
+    if sema.resolve_bind_pat_to_const(&pattern).is_some() {
+        return Ok(Answer::Holds(false));
+    }
+    if sema.to_def(&pattern).is_some() {
+        return single_binding(sema, source, span);
+    }
+    nested_written_binding(&pattern).map(Answer::Holds)
+}
+
+fn nested_written_binding(pattern: &ast::IdentPat) -> Result<bool, Reason> {
+    let is_direct_let = pattern
+        .syntax()
+        .parent()
+        .is_some_and(|parent| ast::LetStmt::can_cast(parent.kind()));
+    let in_parameter_type = pattern.syntax().ancestors().any(|ancestor| {
+        ast::ArrayType::can_cast(ancestor.kind())
+            && ancestor
+                .ancestors()
+                .any(|owner| ast::Param::can_cast(owner.kind()))
+    });
+    if !is_direct_let || !in_parameter_type || pattern.pat().is_some() {
+        return Ok(false);
+    }
+
+    let name = pattern.name().ok_or(Reason::NoNode)?;
+    let text = name.text();
+    let name = text.trim_start_matches("r#");
+    // This fallback is restricted to names outside the value prelude, and to
+    // scopes whose written items can be inspected in the current source file.
+    if !name
+        .bytes()
+        .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
+        || pattern
+            .syntax()
+            .ancestors()
+            .any(|ancestor| ast::Module::can_cast(ancestor.kind()))
+    {
+        return Err(Reason::Unresolved);
+    }
+    for scope in pattern.syntax().ancestors().filter(|ancestor| {
+        ast::StmtList::can_cast(ancestor.kind()) || ast::SourceFile::can_cast(ancestor.kind())
+    }) {
+        if scope
+            .children()
+            .any(|item| may_introduce_pattern_value(item, name))
+        {
+            return Err(Reason::Unresolved);
+        }
+    }
+    Ok(true)
+}
+
+fn may_introduce_pattern_value(item: SyntaxNode, name: &str) -> bool {
+    use ra_ap_syntax::SyntaxKind as Kind;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only value declarations and item-producing macros can change this pattern"
+    )]
+    match item.kind() {
+        Kind::CONST | Kind::STATIC | Kind::STRUCT => ast::AnyHasName::cast(item)
+            .and_then(|item| item.name())
+            .is_some_and(|declared| declared.text().trim_start_matches("r#") == name),
+        Kind::USE => ast::Use::cast(item)
+            .and_then(|item| item.use_tree())
+            .is_none_or(|tree| import_may_introduce(&tree, name)),
+        Kind::MACRO_CALL => true,
+        Kind::EXPR_STMT => ast::ExprStmt::cast(item)
+            .and_then(|stmt| stmt.expr())
+            .is_some_and(|expr| matches!(expr, ast::Expr::MacroExpr(_))),
+        _ => false,
+    }
+}
+
+fn import_may_introduce(tree: &ast::UseTree, name: &str) -> bool {
+    if tree.star_token().is_some() {
+        return true;
+    }
+    if let Some(list) = tree.use_tree_list() {
+        return list
+            .use_trees()
+            .any(|tree| import_may_introduce(&tree, name));
+    }
+    if let Some(rename) = tree.rename() {
+        return rename
+            .name()
+            .is_some_and(|alias| alias.text().trim_start_matches("r#") == name);
+    }
+    tree.path()
+        .and_then(|path| path.segment()?.name_ref())
+        .is_none_or(|segment| segment.text().trim_start_matches("r#") == name)
+}
+
 pub fn iterator_binding(sema: &Sema<'_>, pat: &ast::Pat) -> Result<bool, Reason> {
     binds_or_discards(sema, pat, PatternPolicy::Iterator)
 }
@@ -233,7 +331,6 @@ pub fn standard_variant(
     span: Span,
     expected: whippy_evidence::StandardVariant,
 ) -> Result<Answer, Reason> {
-    use whippy_evidence::StandardVariant;
     let definition = if let Some(pattern) = crate::answer::node::<ast::Pat>(source, span) {
         #[expect(
             clippy::wildcard_enum_match_arm,
@@ -255,6 +352,90 @@ pub fn standard_variant(
     } else {
         return Err(Reason::NoNode);
     };
+    is_standard_variant(sema, definition, expected)
+}
+
+pub fn redundant_matches_pattern(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+    expected: MatchesPattern,
+) -> Result<Answer, Reason> {
+    let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
+    let item = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
+    if item.name(sema.db).as_str() != "matches"
+        || !item.module(sema.db).krate(sema.db).is_builtin(sema.db)
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let expansion = sema.expand_macro_call(&call).ok_or(Reason::Unresolved)?;
+    let matching = if let Some(statements) = ast::MacroStmts::cast(expansion.value.clone()) {
+        let Some(ast::Expr::MatchExpr(matching)) = statements.expr() else {
+            return Err(Reason::NoNode);
+        };
+        matching
+    } else {
+        ast::MatchExpr::cast(expansion.value).ok_or(Reason::NoNode)?
+    };
+    let arm = matching
+        .match_arm_list()
+        .and_then(|list| list.arms().next())
+        .ok_or(Reason::NoNode)?;
+    let pattern = arm.pat().and_then(unparenthesized).ok_or(Reason::NoNode)?;
+    let MatchesPattern::Variant(expected) = expected else {
+        let is_bool = matches!(pattern, ast::Pat::LiteralPat(literal)
+            if literal.literal().is_some_and(|literal| matches!(literal.kind(), ast::LiteralKind::Bool(_))));
+        return Ok(Answer::Holds(is_bool));
+    };
+    if arm.guard().is_some_and(|guard| {
+        guard
+            .syntax()
+            .descendants()
+            .any(|node| ast::LetExpr::can_cast(node.kind()))
+    }) {
+        return Ok(Answer::Holds(false));
+    }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "other patterns are outside the supported shapes"
+    )]
+    let definition = match pattern {
+        ast::Pat::IdentPat(pattern) => sema.resolve_bind_pat_to_const(&pattern),
+        ast::Pat::TupleStructPat(pattern)
+            if pattern
+                .fields()
+                .next()
+                .and_then(unparenthesized)
+                .is_some_and(|field| matches!(field, ast::Pat::WildcardPat(_)))
+                && pattern.fields().count() == 1 =>
+        {
+            let path = pattern.path().ok_or(Reason::NoNode)?;
+            if path.as_single_name_ref().is_none() {
+                return Ok(Answer::Holds(false));
+            }
+            Some(constructor(sema, Some(path))?)
+        },
+        _ => None,
+    };
+    let Some(definition) = definition else {
+        return Ok(Answer::Holds(false));
+    };
+    is_standard_variant(sema, definition, expected)
+}
+
+fn unparenthesized(mut pattern: ast::Pat) -> Option<ast::Pat> {
+    while let ast::Pat::ParenPat(parentheses) = pattern {
+        pattern = parentheses.pat()?;
+    }
+    Some(pattern)
+}
+
+fn is_standard_variant(
+    sema: &Sema<'_>,
+    definition: ModuleDef,
+    expected: whippy_evidence::StandardVariant,
+) -> Result<Answer, Reason> {
+    use whippy_evidence::StandardVariant;
     let ModuleDef::EnumVariant(variant) = definition else {
         return Ok(Answer::Holds(false));
     };

@@ -12,6 +12,18 @@ pub enum Profile {
 }
 
 impl Profile {
+    pub(crate) fn configure_levels(self, levels: &mut whippy_levels::Levels) {
+        if self == Self::Nagz {
+            levels.restrict_defaults(nagz_recognizes);
+            levels.set_group_forbid(whippy_levels::GroupForbid::SourceOverridable);
+            levels.restrict_groups(|group, name| {
+                !matches!(
+                    group,
+                    "clippy::pedantic" | "clippy::restriction" | "clippy::all"
+                ) || nagz_recognizes(name)
+            });
+        }
+    }
     pub fn parse(argument: &std::ffi::OsStr) -> Option<Self> {
         match argument.to_str()? {
             "--compat=clippy" => Some(Self::Clippy),
@@ -57,6 +69,13 @@ impl Profile {
         }
     }
 
+    pub fn underscore_field_markers(self) -> whippy_evidence::MarkerPolicy {
+        match self {
+            Self::Native | Self::Clippy => whippy_evidence::MarkerPolicy::Resolved,
+            Self::Nagz => whippy_evidence::MarkerPolicy::Written,
+        }
+    }
+
     pub fn argument_anchor(self) -> Anchor {
         match self {
             Self::Native | Self::Clippy => Anchor::Declaration,
@@ -70,4 +89,9 @@ impl Profile {
             Self::Clippy | Self::Nagz => !matches!(code.lint_severity(), Some(Severity::Warning)),
         }
     }
+}
+
+fn nagz_recognizes(name: &str) -> bool {
+    const ELIGIBLE: &[&str] = include!("nagz_default_eligible.rs");
+    ELIGIBLE.binary_search(&name).is_ok()
 }

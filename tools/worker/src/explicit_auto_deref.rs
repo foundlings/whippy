@@ -1,4 +1,4 @@
-use ra_ap_hir::{Adt, AsAssocItem, CallableKind, Function, Mutability, Type};
+use ra_ap_hir::{Adt, AsAssocItem, CallableKind, Function, Mutability, PathResolution, Type};
 use ra_ap_syntax::{
     AstNode, SourceFile,
     ast::{self, HasArgList},
@@ -31,6 +31,111 @@ fn declaration(sema: &Sema<'_>, function: Function) -> Option<Function> {
     trait_.function(db, function.name(db))
 }
 
+fn closure_parameter<'db>(sema: &Sema<'db>, callee: ast::Expr, index: usize) -> Option<Type<'db>> {
+    let closure = match ungroup(callee)? {
+        ast::Expr::ClosureExpr(closure) => closure,
+        ast::Expr::PathExpr(path) => {
+            let PathResolution::Local(local) = sema.resolve_path(&path.path()?)? else {
+                return None;
+            };
+            let mut sources = local.sources(sema.db).into_iter();
+            let source = sources.next()?.into_ident_pat()?;
+            if sources.next().is_some() {
+                return None;
+            }
+            let binding = source.syntax().parent().and_then(ast::LetStmt::cast)?;
+            let ast::Expr::ClosureExpr(closure) = ungroup(binding.initializer()?)? else {
+                return None;
+            };
+            closure
+        },
+        _ => return None,
+    };
+    let parameter = closure.param_list()?.params().nth(index)?;
+    written_type(sema, &parameter.ty()?)
+}
+
+fn call_parameter<'db>(sema: &Sema<'db>, callee: ast::Expr, index: usize) -> Option<Type<'db>> {
+    let callable = sema.resolve_expr_as_callable(&callee)?;
+    let parameters = match callable.kind() {
+        CallableKind::Function(function) => declaration(sema, function)?.assoc_fn_params(sema.db),
+        CallableKind::Closure(_) => return closure_parameter(sema, callee, index),
+        CallableKind::FnPtr | CallableKind::FnImpl(_) => callable.params(sema.db),
+        CallableKind::TupleStruct(record) => {
+            stable_field(sema, record.fields(sema.db).get(index)?)?;
+            callable.params(sema.db)
+        },
+        CallableKind::TupleEnumVariant(variant) => {
+            stable_field(sema, variant.fields(sema.db).get(index)?)?;
+            callable.params(sema.db)
+        },
+    };
+    parameters
+        .into_iter()
+        .nth(index)
+        .map(|parameter| parameter.ty().clone())
+}
+
+fn stable_field(sema: &Sema<'_>, field: &ra_ap_hir::Field) -> Option<()> {
+    let declared = field.ty(sema.db);
+    let (target, _) = declared.as_reference()?;
+    (!target.contains_unknown() && target.generic_params(sema.db).is_empty()).then_some(())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CoercionContext {
+    Direct,
+    NestedShared,
+    TypedMatch,
+}
+
+fn context(expression: &ast::Expr) -> (ast::Expr, CoercionContext) {
+    let parent = expression.syntax().parent();
+    if let Some(outer) = parent.clone().and_then(ast::RefExpr::cast)
+        && outer.raw_token().is_none()
+        && outer.mut_token().is_none()
+        && matches!(expression, ast::Expr::RefExpr(inner) if inner.mut_token().is_none())
+        && outer
+            .syntax()
+            .parent()
+            .is_some_and(|node| ast::ArgList::can_cast(node.kind()))
+    {
+        return (ast::Expr::RefExpr(outer), CoercionContext::NestedShared);
+    }
+    if parent.and_then(ast::MatchArm::cast).is_some() {
+        return (expression.clone(), CoercionContext::TypedMatch);
+    }
+    (expression.clone(), CoercionContext::Direct)
+}
+
+fn generic_return<'db>(
+    sema: &Sema<'db>,
+    expression: &ast::Expr,
+    input: &Type<'db>,
+    target: &Type<'db>,
+) -> bool {
+    let Some(parent) = expression.syntax().parent() else {
+        return false;
+    };
+    let owner = if ast::ReturnExpr::can_cast(parent.kind()) {
+        parent
+            .ancestors()
+            .skip(1)
+            .find(|node| ast::Fn::can_cast(node.kind()) || ast::ClosureExpr::can_cast(node.kind()))
+    } else {
+        parent.parent().and_then(|block| block.parent())
+    };
+    owner.and_then(ast::Fn::cast).is_some()
+        && target
+            .try_rebase_into(sema.db, input)
+            .is_some_and(|target| {
+                input
+                    .autoderef(sema.db)
+                    .skip(1)
+                    .any(|candidate| candidate == target)
+            })
+}
+
 fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'db>> {
     let argument = expression
         .syntax()
@@ -38,23 +143,30 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
         .take_while(|node| node == expression.syntax() || ast::ParenExpr::can_cast(node.kind()))
         .last()?;
     let parent = argument.parent()?;
+    if let Some(arm) = ast::MatchArm::cast(parent.clone()) {
+        let arms = arm.syntax().parent().and_then(ast::MatchArmList::cast)?;
+        let match_expr = arms.syntax().parent().and_then(ast::MatchExpr::cast)?;
+        let binding = match_expr.syntax().parent().and_then(ast::LetStmt::cast)?;
+        return written_type(sema, &binding.ty()?);
+    }
     if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
         return written_type(sema, &binding.ty()?);
+    }
+    if let Some(field) = ast::RecordExprField::cast(parent.clone()) {
+        let (declared, _, target) = sema.resolve_record_field(&field)?;
+        stable_field(sema, &declared)?;
+        return Some(target);
     }
     if let Some(list) = ast::ArgList::cast(parent.clone()) {
         let index = list.args().position(|arg| arg.syntax() == &argument)?;
         let outer = list.syntax().parent()?;
-        let parameters = if let Some(call) = ast::CallExpr::cast(outer.clone()) {
-            let callable = sema.resolve_expr_as_callable(&call.expr()?)?;
-            let CallableKind::Function(function) = callable.kind() else {
-                return None;
-            };
-            declaration(sema, function)?.assoc_fn_params(sema.db)
-        } else {
-            let call = ast::MethodCallExpr::cast(outer)?;
-            call.arg_list()?;
-            declaration(sema, sema.resolve_method_call(&call)?)?.params_without_self(sema.db)
-        };
+        if let Some(call) = ast::CallExpr::cast(outer.clone()) {
+            return call_parameter(sema, call.expr()?, index);
+        }
+        let call = ast::MethodCallExpr::cast(outer)?;
+        call.arg_list()?;
+        let parameters =
+            declaration(sema, sema.resolve_method_call(&call)?)?.params_without_self(sema.db);
         return parameters
             .into_iter()
             .nth(index)
@@ -70,7 +182,12 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
             !ast::StmtList::can_cast(node.kind()) && !ast::BlockExpr::can_cast(node.kind())
         })?
     };
-    written_type(sema, &ast::Fn::cast(owner)?.ret_type()?.ty()?)
+    let output = if let Some(closure) = ast::ClosureExpr::cast(owner.clone()) {
+        closure.ret_type()?
+    } else {
+        ast::Fn::cast(owner)?.ret_type()?
+    };
+    written_type(sema, &output.ty()?)
 }
 
 fn coerces<'db>(sema: &Sema<'db>, source: &Type<'db>, target: &Type<'db>) -> bool {
@@ -176,7 +293,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 && field_access(sema, &field, &input, &output.original),
         ));
     }
-    let Some(expected) = expected_type(sema, &expression) else {
+    let (coercion_site, context) = context(&expression);
+    let Some(expected) = expected_type(sema, &coercion_site) else {
         return Ok(Answer::Holds(false));
     };
     let Some((target, mutability)) = expected.as_reference() else {
@@ -192,7 +310,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             | ast::Expr::MatchExpr(_)
     );
     if target.contains_unknown()
-        || !target.generic_params(sema.db).is_empty()
+        || (!target.generic_params(sema.db).is_empty()
+            && !generic_return(sema, &expression, &input, &target))
         || target.as_dyn_trait().is_some()
         || target.as_associated_type_parent_trait(sema.db).is_some()
         || !coerces(sema, &output.original, &expected)
@@ -209,8 +328,18 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     {
         return Ok(Answer::Holds(false));
     }
-    // A single built-in reference dereference forms a reborrow.
-    if borrow.is_some() && dereferences == 1 && input.is_reference() {
+    // A single built-in dereference normally forms a reborrow. In a
+    // typed match the arm can remove a reference layer on a nested binding.
+    let nested_match_binding = context == CoercionContext::TypedMatch
+        && input
+            .as_reference_inner()
+            .is_some_and(|referent| referent.is_reference());
+    if borrow.is_some()
+        && dereferences == 1
+        && input.is_reference()
+        && context != CoercionContext::NestedShared
+        && !nested_match_binding
+    {
         return Ok(Answer::Holds(false));
     }
     let replacement = if let Some(borrow) = borrow {

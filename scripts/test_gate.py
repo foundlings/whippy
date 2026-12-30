@@ -8,6 +8,7 @@ import unittest
 GATE = Path(__file__).with_name("gate.sh").resolve()
 SAVED = [
     "python3 scripts/clippy_suite.py --check",
+    "python3 scripts/check-nagz-default-inventory.py",
     "python3 scripts/clippy_index.py --check",
     "python3 scripts/scan_ui.py --check",
 ]

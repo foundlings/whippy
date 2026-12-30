@@ -68,7 +68,11 @@ pub(super) fn single_name(ty: &ast::Type) -> Option<ast::NameRef> {
     segment.name_ref()
 }
 
-fn named_bound(function: &ast::Fn, ty: &ast::Type) -> Option<ast::TypeBound> {
+pub(crate) fn named_bound(
+    function: &ast::Fn,
+    ty: &ast::Type,
+    returned: Option<&ast::NameRef>,
+) -> Option<ast::TypeBound> {
     let parameter = single_name(ty)?;
     let generics = function.generic_param_list()?;
     let named = generics.generic_params().find_map(|generic| {
@@ -79,6 +83,9 @@ fn named_bound(function: &ast::Fn, ty: &ast::Type) -> Option<ast::TypeBound> {
     })?;
 
     let mut allowed = vec![parameter.syntax().clone()];
+    if let Some(returned) = returned {
+        allowed.push(returned.syntax().clone());
+    }
     let mut bounds: Vec<_> = named
         .type_bound_list()
         .into_iter()
@@ -130,7 +137,7 @@ fn into_iter_bound(
         }
         bound
     } else {
-        named_bound(written, &ty)?
+        named_bound(written, &ty, None)?
     };
     standard_bound(sema, function, &bound)
 }

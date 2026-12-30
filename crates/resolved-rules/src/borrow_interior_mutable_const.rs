@@ -1,10 +1,10 @@
-use crate::declare_interior_mutable_const::Site as Declaration;
+use crate::ask;
 use ra_ap_syntax::{
     AstNode, TextRange,
     ast::{self, HasGenericParams, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::Facts;
+use whippy_evidence::{Answer, Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::borrow_interior_mutable_const",
@@ -15,29 +15,24 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub struct Site {
     pub range: TextRange,
     name: String,
+    expression: TextRange,
+    qualified: bool,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
-        let (expression, range) = if let Some(reference) = ast::RefExpr::cast(node.clone()) {
-            (reference.expr()?, reference.syntax().text_range())
-        } else {
-            let call = ast::MethodCallExpr::cast(node.clone())?;
-            let name_token = call.name_ref()?;
-            let name = name_token.text();
-            if !matches!(name, "get" | "set" | "swap") {
-                return None;
-            }
-            let receiver = call.receiver()?;
-            let range = receiver.syntax().text_range();
-            (receiver, range)
+        let (expression, range) = match ast::Expr::cast(node.clone())? {
+            ast::Expr::RefExpr(reference) => (reference.expr()?, node.text_range()),
+            ast::Expr::MethodCallExpr(call) => {
+                let receiver = call.receiver()?;
+                let range = receiver.syntax().text_range();
+                (receiver, range)
+            },
+            ast::Expr::IndexExpr(index) => (index.base()?, node.text_range()),
+            _ => return None,
         };
-        let path = expression
-            .syntax()
-            .descendants()
-            .filter_map(ast::PathExpr::cast)
-            .find_map(|path| path.path())?;
+        let path = place(expression)?;
         if let Some(qualifier) = path.qualifier()
             && let Some(name) = qualifier.segment()?.name_ref()
             && node.ancestors().any(|ancestor| {
@@ -60,21 +55,59 @@ impl Site {
             return None;
         }
         let name = path.segment()?.name_ref()?.text().to_string();
-        Some(Self { range, name })
+        Some(Self {
+            range,
+            name,
+            expression: node.text_range(),
+            qualified: path.qualifier().is_some(),
+        })
     }
+
+    #[must_use]
+    pub fn likely_constant(&self) -> bool {
+        self.qualified || self.name.chars().next().is_some_and(char::is_uppercase)
+    }
+
     #[must_use]
     pub fn names_constant(&self, name: &str) -> bool {
         self.name == name
     }
+
     #[must_use]
-    pub fn check(&self, declarations: &[Declaration], facts: &Facts) -> Option<Candidate> {
-        let mut matching = declarations.iter().filter(|item| item.name == self.name);
-        let declaration = matching.next()?;
-        (matching.next().is_none() && declaration.path_resolves(facts)).then_some(Candidate {
+    pub fn question(&self) -> Ask {
+        ask(self.expression, Want::BorrowInteriorMutableConst)
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let question = self.question();
+        let Answer::Spans(spans) = facts.answer(question.span, question.want)? else {
+            return None;
+        };
+        let [span] = spans.as_slice() else {
+            return None;
+        };
+        let range = TextRange::new(span.start.into(), span.end.into());
+        self.expression.contains_range(range).then_some(Candidate {
             lint: &LINT,
-            range: self.range,
-            message: "this borrows a copy of a constant with interior mutability",
+            range,
+            message: "borrow of a named constant with interior mutability",
         })
+    }
+}
+
+fn place(mut expr: ast::Expr) -> Option<ast::Path> {
+    loop {
+        expr = match expr {
+            ast::Expr::PathExpr(path) => return path.path(),
+            ast::Expr::ParenExpr(paren) => paren.expr()?,
+            ast::Expr::FieldExpr(field) => field.expr()?,
+            ast::Expr::IndexExpr(index) => index.base()?,
+            ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
+                prefix.expr()?
+            },
+            _ => return None,
+        };
     }
 }
 

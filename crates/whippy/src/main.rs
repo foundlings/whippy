@@ -11,6 +11,8 @@ mod record;
 mod changes;
 mod future_calls;
 mod methods;
+mod nagz_base;
+mod nagz_print;
 mod memory;
 mod iterator_steps;
 mod collection_checks;
@@ -65,6 +67,7 @@ fn main() -> io::Result<ExitCode> {
 struct Check {
     mode: methods::Mode,
     profile: Profile,
+    occurrences: source_emission::Occurrences,
 }
 
 enum Action {
@@ -104,6 +107,19 @@ fn scan(
         Some(cache) => cache.syntax(directory)?,
         None => std::rc::Rc::new(Resolution::syntax(directory)?),
     };
+    let mut gaps = std::collections::BTreeSet::new();
+    if let (Against::Units(reference), Action::Check(check, commands)) = (against, action)
+        && check.profile == Profile::Nagz
+    {
+        if matches!(check.mode, methods::Mode::Automatic)
+            && check.occurrences == source_emission::Occurrences::Compact
+            && let nagz_base::ComparisonOutcome::Counts(scan) =
+                nagz_base::compare(&workspace, reference, commands)?
+        {
+            return Ok(*scan);
+        }
+        gaps.insert(policy::Gap::NagzBaseUnsupported);
+    }
     let changes = match against {
         Against::Nothing => None,
         Against::Units(base) => Some(changes::Changes::read(&workspace.root, base)?),
@@ -111,7 +127,6 @@ fn scan(
             changes::Changes::read(&workspace.root, base).map_err(|error| error.naming(base))?,
         ),
     };
-    let mut gaps = std::collections::BTreeSet::new();
     if matches!(
         workspace.source,
         whippy_discovery::resolution::Features::Declared
@@ -224,13 +239,20 @@ fn scan(
             }),
             evidence: None,
             expansion: None,
+            diagnostic_counts: None,
             comparison,
             scope,
             diagnostics,
             configuration_gaps: gaps,
         });
     };
-    let mut policies = policy::load(&workspace, base_config, commands, &mut diagnostics)?;
+    let mut policies = policy::load(
+        &workspace,
+        base_config,
+        commands,
+        check.profile,
+        &mut diagnostics,
+    )?;
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
         &workspace.root,
@@ -243,17 +265,13 @@ fn scan(
     )?;
     let evidence = match check.mode {
         methods::Mode::Automatic => None,
-        methods::Mode::Observe => Some(
-            observations
-                .into_iter()
-                .map(|(path, facts)| (path, facts.into_vec()))
-                .collect(),
-        ),
+        methods::Mode::Observe => Some(observations.into_path_report()),
     };
     Ok(Scan {
         traversal: None,
         evidence,
         expansion: Some(expansions),
+        diagnostic_counts: None,
         comparison,
         scope,
         diagnostics,
@@ -279,7 +297,7 @@ fn run_with_input(
         if arg == "--help" {
             writeln!(
                 out,
-                "Usage: whippy [directory] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json]\n       whippy [directory] [--compat=clippy|nagz] --serve (send scan on each line for JSON)\n       whippy --lint-status"
+                "Usage: whippy [directory] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json] [--diagnostic-occurrences=target]\n       whippy [directory] [--compat=clippy|nagz] [--diagnostic-occurrences=target] --serve (send scan on each line for JSON)\n       whippy --lint-status"
             )?;
             return Ok(ExitCode::SUCCESS);
         }
@@ -296,6 +314,7 @@ fn run_with_input(
         Check {
             mode: methods::Mode::Automatic,
             profile: Profile::Native,
+            occurrences: source_emission::Occurrences::Compact,
         },
         whippy_levels::Overrides::default(),
     );
@@ -309,6 +328,10 @@ fn run_with_input(
                 },
                 Ok(None) => {},
                 Err(error) => return report::emit(Err(error), format, check.profile, out),
+            }
+            if arg == "--diagnostic-occurrences=target" {
+                check.occurrences = source_emission::Occurrences::Target;
+                continue;
             }
             if arg == "--evidence" {
                 check.mode = methods::Mode::Observe;
@@ -327,6 +350,7 @@ fn run_with_input(
                 Action::Check(check, commands) => {
                     matches!(check.mode, methods::Mode::Automatic)
                         && check.profile == Profile::Native
+                        && check.occurrences == source_emission::Occurrences::Compact
                         && commands.is_empty()
                 },
             }

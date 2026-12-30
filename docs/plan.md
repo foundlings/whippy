@@ -1,6 +1,75 @@
 # Plan
 
+## Changed diagnostics
+
+- [x] Compare Git base behavior with the pinned release on an original
+  locked package. Record count growth, changed owners and added files.
+  [Qew 047470u43](nagz-base.md).
+- [x] Compare counts for written standard output macros on changed sources.
+  Verify owner keys, exact emitted diagnostics, detached paths, and the
+  served edit and reversal. [Qew 04747g7do](nagz-base.md).
+
+
 ## Breadth for large Rust projects
+
+- [x] Verify ordinary ownership diagnostics for borrowed HashSet removal keys,
+  borrowed loop items, custom string conversions and the single opaque return.
+  Qew `0474ik77v`, `0474iwne5`, `0474jdr2a` and `0474k0799`.
+- [x] Verify all 27 pinned zero-sized map value diagnostics and reconcile
+  the full integrated comparison. Qew `0474k7e33`.
+- [x] Cover recursive structure and enum field names, honoring the pinned
+  setting and MSRV. Qew `0474kp0dn`.
+- [x] Verify constructor and associated-expression `use_self` diagnostics
+  in both ordinary fixtures. Qew `0474m5m7u`.
+- [x] Verify trait declaration `use_self` diagnostics while preserving
+  concretely named trait slots. Qew `0474mhm6h`.
+- [x] Check bounded index-only loops over one standard collection.
+  Qew `0474mxg2v`.
+- [x] Verify nested indexing in bounded loops, including diagonal access
+  and quiet cross-row operations. Qew `0474nt523`.
+- [x] Verify guarded standard matches invocations on Option::None.
+  Qew `0474oc040`.
+- [x] Verify written matches invocations for Boolean literals and other
+  standard variant patterns. Qew `0474owi9a`.
+- [ ] Verify equivalent owned integer sort keys and direct unstable
+  comparators. Qew `0474pjhd9`.
+
+- [x] Compare common written match arm tails with shared binding and
+  drop-order evidence. Check the four pinned ordinary sites and validate
+  both selected profiles. Qew `0474bcv0m`.
+
+- [x] Resolve the active private enum payload in borrowed imported
+  constants. Check frozen variants and served dependency reversal.
+  Qew `0474b50e4`.
+
+- [x] Recover the overloaded Index receiver borrow at 173:18. Preserve
+  builtin indexing results and compare served edits. Qew `0474axp3p`.
+
+- [x] Recover six active constant product borrows across direct and
+  projected uses. Check separate source files and frozen siblings.
+  Qew `0474a455d`.
+
+- [x] Recover two borrows of selected trait constant values, preserving
+  frozen overrides and checking served edits and both selected profiles.
+  Qew `04749b292`.
+
+- [x] Recover 18 written borrows of definitely interior-mutable constants.
+  Check both selected profiles, the ordinary replay and served edits.
+  Qew `04748xbfj`.
+
+- [x] Resolve typed queries for shared modules by binary target. Preserve
+  ambiguity within a target and verify cache hits and served edit reversal
+  in `scripts/check-shared-source-ownership.py`. [Qew 047451nf1](https://github.com/foundlings/whippy/issues/583).
+- [x] Recover the 16 written equal-operand cases and resolve the pinned
+  expectation. Verify both selected profiles in Qew `04747mn17`.
+- [x] Recover all 30 written pointer and reference transmute warnings.
+  Check the original and pinned UI cases in Qew `04746hwen`.
+- [x] Recover the nine written inherent `use_self` signature sites.
+  Verify explicit lifetime identity and the Rust 1.37 boundary.
+  Qew `04745oz0m`.
+- [x] Recover feature-gated day and week promotions in Qew `04744pe5w`.
+  Verify inherited crate feature state with two targets sharing a module.
+  [Issue #580](https://github.com/foundlings/whippy/issues/580).
 
 Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
 Develop independent families in parallel. Share builds and run checks centrally.
@@ -19,6 +88,27 @@ a token, query or configuration to a single group.
 - [x] Resolve bare pattern names, map components and direct retain assignments in issues #295 through #298. Keep the [measured comparisons](measurements.md#checking-the-expanded-rules) and the original quiet cases.
 - [x] Check direct unit constructors, numeric casts and scoped aliases against the pinned driver in [#300](https://github.com/foundlings/whippy/issues/300), [#301](https://github.com/foundlings/whippy/issues/301) and [#302](https://github.com/foundlings/whippy/issues/302). Preserve edit reversals and the original module and policy checks.
 - [ ] Validate the 121 proposed default Clippy checks in issues #273 through #292 against independent controls and the broad replay.
+- [x] Reconcile all 53 written `min_ident_chars` sites with the ordinary index and both selected profiles. Keep the independent trait implementation comparison and its five TOML sites in Qew `0473rtjch`. [Issue #532](https://github.com/foundlings/whippy/issues/532) and Qew `0473rgt1g`.
+- [x] Land the remaining trait implementation parameter and verify all five TOML sites. [Issue #533](https://github.com/foundlings/whippy/issues/533) and Qew `0473rtjch`.
+- [x] Recover the 25 primitive exponential and logarithm diagnostics and verify the crate-wide `no_std` exemption. [Issue #537](https://github.com/foundlings/whippy/issues/537) and Qew `0473tpy4k`.
+- [x] Land all 32 specialized primitive `powf` diagnostics and verify both selected profiles. Qew `0473u9ka9`.
+- [x] Recover the four remaining ordinary hypotenuse warnings in Qew `0473upqfa`.
+- [x] Recover all 40 ordinary multiply-add warnings with const MSRV and hypotenuse precedence. Qew `0473v8ddn`.
+- [x] Recover all 14 primitive squared-power warnings with preserved multiplicity. Qew `0473vwc81`.
+- [x] Recover all 12 ordinary logarithm warnings in Qew `0473wb84s`.
+- [x] Recover seven redundant casts after inherent floating-point `powi` calls and verify the complete replay in Qew `0473xrsd8`.
+- [x] Recover six guarded borrowed unwrap diagnostics and preserve the complementary panic diagnostics in Qew `0473yhwdi`.
+- [x] Recover ten direct guarded extraction diagnostics across both arms in Qew `0473z5nau`.
+- [x] Recover 24 mismatched bit-width diagnostics involving standard `NonZero` integers and verify the Rust 1.97 threshold in Qew `0473zuo6c`.
+- [x] Recover all 16 counter-free indexed-copy and clone diagnostics in Qew `047417y8s`.
+- [x] Recover 11 indexed copy loops with trailing unit-step counters in Qew `04741r2df`.
+- [x] Recover eight Boolean map and default extraction diagnostics in [issue #567](https://github.com/foundlings/whippy/issues/567) and Qew `04742a99b`.
+- [x] Recover 22 Boolean map comparisons to Some or Ok in Qew `04742j7fe`.
+- [x] Recover six written Boolean predicate chains in Qew `04742xx0m`.
+- [x] Recover two declarative macro comparison operands in Qew `04743852z`.
+- [x] Recover 26 synchronous infinite loops in Qew `04743g93t`.
+- [x] Recover three async infinite loops in Qew `04743yv9e`.
+- [ ] Recover three infinite loops with declarative macro bodies in Qew `047444b7f`.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.
@@ -89,6 +179,11 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Compare fourteen shared names with [original nagz controls](nagz-comparison.md) using `python3 scripts/compare-nagz.py PATH_TO_NAGZ --check`.
 - [x] Account for every file in the [pinned Clippy suite](clippy-suite.md) with `python3 scripts/clippy_suite.py --check`. Verify the complete download with `--verify`.
 - [x] Reconcile matches, wrong levels, missed locations, failed inputs and extras on the [ordinary indexed UI set](clippy-scan.md) with `python3 scripts/scan_ui.py --verify`.
+- [x] Compare shared start and end diagnostics for written if chains, preserve identical-block precedence, and verify served reversal with `python3 scripts/check-shared-if-branches.py`. Qew `0474fewa5` tracks the corpus delta.
+- [x] Compare concrete callable coercions with inferred closure controls in `python3 scripts/check-auto-deref-callables.py`. Qew `0474g6qfm` tracks the fixture delta.
+- [x] Compare concrete constructor field coercions with inferred tuple and record controls using `python3 scripts/check-auto-deref-constructors.py`. Qew `0474gjp2p` tracks the fixture delta.
+- [x] Compare written closure return coercions and inferred return controls using `python3 scripts/check-auto-deref-closure-returns.py`. Qew `0474gusd3` tracks the fixture delta.
+- [x] Compare nested borrows, generic Deref returns and typed match arms using `python3 scripts/check-auto-deref-contexts.py`. Qew `0474h3x64` tracks the final four pinned fixture sites.
 - [x] Classify every pinned stderr file and validate [reference locations](clippy-references.md) against the selected controls with `python3 scripts/clippy_index.py --verify`.
 - [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.
 - [ ] Verify every applicable Clippy UI case and compare nagz with original positive and negative controls. Check macros and type-dependent behavior without running project code.

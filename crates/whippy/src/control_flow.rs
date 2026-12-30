@@ -3,8 +3,8 @@ use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_syntax_rules::{
-    collapsible_match, if_same_then_else, ifs_same_cond, match_bool, needless_match, never_loop,
-    semicolon_if_nothing_returned, single_match, single_match_else,
+    branches_sharing_code, collapsible_match, if_same_then_else, ifs_same_cond, match_bool,
+    needless_match, never_loop, semicolon_if_nothing_returned, single_match, single_match_else,
 };
 
 #[derive(Default)]
@@ -12,6 +12,8 @@ pub(crate) struct Sites {
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
     rebuilt: Vec<needless_match::Rebuilt>,
+    shared_ifs: Vec<branches_sharing_code::IfBranches>,
+    shared_matches: Vec<branches_sharing_code::MatchTail>,
 }
 
 impl Sites {
@@ -29,9 +31,15 @@ impl Sites {
                 candidates.extend(collapsible_match::check(node));
                 self.rebuilt.extend(needless_match::Rebuilt::lower(node));
                 if let Some(branch) = ast::IfExpr::cast(node.clone()) {
+                    self.shared_ifs
+                        .extend(branches_sharing_code::IfBranches::lower(&branch));
                     candidates.extend(if_same_then_else::check(&branch));
                     ifs_same_cond::check(&branch, candidates);
                 } else {
+                    if let Some(expression) = ast::MatchExpr::cast(node.clone()) {
+                        self.shared_matches
+                            .extend(branches_sharing_code::MatchTail::lower(&expression));
+                    }
                     self.single_patterns
                         .extend(single_match::TwoArms::lower(node));
                 }
@@ -55,6 +63,24 @@ impl Sites {
             })
             .map(semicolon_if_nothing_returned::Tail::question)
             .chain(
+                self.shared_ifs
+                    .iter()
+                    .filter(move |site| {
+                        (every || item.enabled(site.range, &branches_sharing_code::LINT))
+                            && !(site.masks_identical
+                                && item.enabled(site.range, &if_same_then_else::LINT))
+                    })
+                    .map(branches_sharing_code::IfBranches::question),
+            )
+            .chain(
+                self.shared_matches
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.range, &branches_sharing_code::LINT)
+                    })
+                    .map(branches_sharing_code::MatchTail::question),
+            )
+            .chain(
                 self.rebuilt
                     .iter()
                     .filter(move |site| every || item.enabled(site.range, &needless_match::LINT))
@@ -76,6 +102,17 @@ impl Sites {
         self.tails
             .iter()
             .filter_map(move |site| site.check(facts?))
+            .chain(self.shared_ifs.iter().filter_map(move |site| {
+                if site.masks_identical && item.enabled(site.range, &if_same_then_else::LINT) {
+                    return None;
+                }
+                site.check(facts?)
+            }))
+            .chain(
+                self.shared_matches
+                    .iter()
+                    .filter_map(move |site| site.check(facts?)),
+            )
             .chain(
                 self.rebuilt
                     .iter()

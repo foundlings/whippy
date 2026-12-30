@@ -47,7 +47,16 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         Want::CompoundResultUnwrap
                         | Want::OptionIfLetExtraction
                         | Want::ResultIfLetPropagation => Answer::Holds(false),
-                        Want::UnnecessaryCastSource | Want::BooleanConstant(_) => {
+                        Want::WrittenIdentifierBinding
+                        | Want::FloatAccuracy(_)
+                        | Want::FloatPower
+                        | Want::FloatMulAdd
+                        | Want::FloatLogBase
+                        | Want::FloatLogDivision
+                        | Want::FloatPowiAddend
+                        | Want::RenamedTraitParameter
+                        | Want::UnnecessaryCastSource
+                        | Want::BooleanConstant(_) => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::Constant => Answer::Constant(if first { left } else { right }),
@@ -71,8 +80,16 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::NumericFallback
                         | Want::ClippyClosureOutputs
                         | Want::MapFallback
+                        | Want::MacroMapFallback(_)
                         | Want::LiteralExtraction
                         | Want::PanickingExtraction
+                        | Want::BorrowedUnwrap
+                        | Want::DirectGuardedExtraction
+                        | Want::MismatchedBitWidth
+                        | Want::ManualMemcpy
+                        | Want::InfiniteLoop
+                        | Want::UseSelfSignatureType
+                        | Want::UseSelfPattern
                         | Want::BuiltinOptionEnv
                         | Want::DebugDiscardedVariant
                         | Want::StandardDefaultFallback
@@ -87,12 +104,14 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::UnsignedOperands
                         | Want::EnumVariantCast
                         | Want::EnumValueCast
-                        | Want::SamePrimitiveOperands
+                        | Want::BorrowInteriorMutableConst
+                        | Want::EqualWrittenOperands
                         | Want::ClippyIntegerCastOperand
                         | Want::ClippyCastSignLoss
                         | Want::CastSignLoss
                         | Want::DirectIntegerCastOperand
                         | Want::BuiltinTypePath
+                        | Want::PublicUnderscoreField(_)
                         | Want::BorrowedBoxTarget
                         | Want::RequiresInitialization(_)
                         | Want::WrittenTypeSized
@@ -121,6 +140,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::CollectionUse(_)
                         | Want::NeedlessCollect(_)
                         | Want::DefaultTraitAccess
+                        | Want::DefaultEquivalentConstructor
+                        | Want::DefaultEquivalentBorrow
                         | Want::EmptyVector
                         | Want::ExhaustiveType
                         | Want::ExplicitAutoDeref
@@ -145,6 +166,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StandardItem(_)
                         | Want::StandardRepeat
                         | Want::StandardVariant(_)
+                        | Want::RedundantMatchesPattern(_)
                         | Want::StringFact(_)
                         | Want::TraitImplementation(_)
                         | Want::StringSlice
@@ -160,6 +182,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ForgetsReference
                         | Want::FormattingBorrow(_)
                         | Want::ResultUnit
+                        | Want::NonBorrowingCallOutputs
                         | Want::UnusedAllocation
                         | Want::CStringLength
                         | Want::FutureCheck(_)

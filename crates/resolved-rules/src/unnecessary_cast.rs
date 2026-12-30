@@ -59,10 +59,19 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
         (Type::Float(left), Type::Float(right)) if left == right => left,
         _ => return None,
     };
+    let message = if cast.is_method_float_cast() {
+        match target {
+            "f32" => "casting to the same type is unnecessary (`f32` -> `f32`)",
+            "f64" => "casting to the same type is unnecessary (`f64` -> `f64`)",
+            _ => return None,
+        }
+    } else {
+        "casting to the same type is unnecessary"
+    };
     (name == target).then_some(Candidate {
         lint: &LINT,
         range: cast.same_type_range(),
-        message: "casting to the same type is unnecessary",
+        message,
     })
 }
 

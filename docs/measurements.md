@@ -104,6 +104,8 @@ The UI check covers 21 standard indexing and slicing sites including both ranges
 
 The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison requires all 131 pinned arithmetic sites at their exact primary locations, including multiplicity. Run `cargo test --offline --release -p whippy-worker extended_float_widths` after creating scratch to check direct and borrowed f16 and f128 against f32 and f64. These typed controls use the worker without compiling the fixture. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
 
+Live ordinary and selected corpus runs copy the scanner and its sibling worker into a private directory and print both SHA-256 digests. Compare those digests when reproducing a report.
+
 UI scores use pinned Clippy stderr for selected names and preserve duplicate primary sites. A synthetic workspace cannot reproduce every auxiliary crate, feature or harness. The live comparison uses the current driver on corpus/control/main.rs. Read comparison.json in the printed directory. Never combine these populations or infer parity from a quiet run.
 
 The record update check compares ordinary, shorthand and aliased literals at the base expression. It also runs Whippy on unfinished code with duplicate and unresolved fields alongside a valid positive control.
@@ -341,6 +343,16 @@ python3 scripts/compare-nagz.py "$probe/nagz" --check
 ```
 
 The script verifies the executable and documentation hashes before launching any probes. The default test suite checks the parser on original examples without downloading anything. Reproducing the inventory separately exercises the real binary. A rejected name counts as negative evidence only with the specific unknown-selector response. A successful name lookup cannot tell whether a lint emits correct findings. The optional documentation checks require a feature absent from the binary and remain unverified.
+
+Run `python3 scripts/check-standard-todo.py PATH_TO_NAGZ` with the pinned
+executables and release Whippy binaries. The original single-package
+control has six exact `todo` findings on unshadowed standard macros,
+including a qualified path, an alias, a const context and a nested call.
+Both pinned drivers stay quiet when the input contains only a local
+lookalike. When a separate function declares a local `todo` macro in the
+same file, Nagz reports only the qualified and aliased calls. Clippy and
+both Whippy profiles retain all six standard macro findings. Served edit
+and reversal reports match their clean scans in both Whippy profiles.
 
 ## Full scans and a provider edit
 
@@ -585,3 +597,24 @@ All 54 requests matched their own clean references. Parsed reports for each phas
 Retaining the process alone did not improve edited scans here. With database retention, the median private edit took 983 ms and the median signature edit took 911 ms. Median user CPU for all six requests fell from 14.49 s to 6.36 s compared with the original worker. Median peak RSS rose from 598 to 818 MiB. The median idle scan took 846 ms, up from 676 ms. Keep the [admission limits](../tools/worker/README.md) in mind when running several sessions. Set `WHIPPY_SESSION_SCANS=1` to discard inference after each batch.
 
 Every warm request still loads current inputs for validation. Idle cost and memory growth across longer edit streams need further measurement. The small workspace and changing host load preclude a throughput or tail-latency claim for large projects.
+
+## Public underscore fields
+
+Run `python3 scripts/check-public-underscore-fields.py PATH_TO_NAGZ` with
+the pinned drivers. Both modes matched the original directly public
+field controls and their scoped levels. Pinned Clippy exempts an alias
+of the standard `PhantomData` marker. Pinned Nagz and Whippy's Nagz mode
+report that alias. In a separate re-export control, pinned Clippy
+reported an indirectly public field that pinned Nagz skipped. Whippy
+currently requires directly established public visibility. Generated
+fields and configured visibility variants remain outside this check.
+
+## Nagz default eligibility
+
+The default eligibility boundary uses the 184 names accepted by the
+pinned binary. Whippy applies its default levels within that boundary
+and honors explicit settings. Run
+`python3 scripts/check-nagz-default-surface.py PATH_TO_NAGZ` for two
+shared default findings, two excluded defaults, explicit overrides and
+served edit reversal. The inventory does not establish every upstream
+default level.

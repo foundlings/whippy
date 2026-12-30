@@ -17,6 +17,12 @@ class Differential(unittest.TestCase):
         self.assertEqual(parse_whippy(3, '{"outcome":"incomplete","diagnostics":[]}'), Counter())
         require("same", Counter([SITE, SITE]), Counter([SITE, SITE]))
 
+    def test_explicit_multi_file_count(self):
+        summary = SUMMARY.replace("files=1", "files=2")
+        self.assertEqual(parse_nagz(0, WARNING, summary, files=2), Counter([SITE]))
+        with self.assertRaises(ValueError):
+            parse_nagz(0, WARNING, summary)
+
     def test_diagnostic_drift_is_visible(self):
         for actual in ([], [SITE, SITE], [SITE, SITE._replace(line=4)], [SITE._replace(column=8)],
                        [SITE._replace(level="error")], [SITE._replace(path="src/main.rs")],

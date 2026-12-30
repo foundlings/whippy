@@ -54,6 +54,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::Expansion
                 | Want::Listed
                 | Want::BuiltinTypePath
+                | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
@@ -73,6 +74,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
                 | Want::DefaultTraitAccess
+                | Want::DefaultEquivalentConstructor
+                | Want::DefaultEquivalentBorrow
                 | Want::BorrowDerefRef
                 | Want::ExplicitAutoDeref
                 | Want::UnnecessaryToOwned
@@ -91,6 +94,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PartialEqualityMethod
                 | Want::IgnoredErrors
                 | Want::MapFallback
+                | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
@@ -101,6 +105,13 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::UnadjustedMapCall
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
+                | Want::BorrowedUnwrap
+                | Want::DirectGuardedExtraction
+                | Want::MismatchedBitWidth
+                | Want::ManualMemcpy
+                | Want::InfiniteLoop
+                | Want::UseSelfSignatureType
+                | Want::UseSelfPattern
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback
@@ -126,7 +137,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::LifetimeFreeTrait
                 | Want::CompleteUpdate
                 | Want::Operator
-                | Want::SamePrimitiveOperands
+                | Want::BorrowInteriorMutableConst
+                | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
                 | Want::UnitVariantPattern
@@ -134,14 +146,24 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::IrrefutableBindingPattern
                 | Want::Unit
                 | Want::ResultUnit
+                | Want::NonBorrowingCallOutputs
                 | Want::IdentityMatch
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
+                | Want::RedundantMatchesPattern(_)
                 | Want::ExhaustiveType
                 | Want::CompoundResultUnwrap
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
+                | Want::WrittenIdentifierBinding
+                | Want::FloatAccuracy(_)
+                | Want::FloatPower
+                | Want::FloatMulAdd
+                | Want::FloatLogBase
+                | Want::FloatLogDivision
+                | Want::FloatPowiAddend
+                | Want::RenamedTraitParameter
                 | Want::UnnecessaryCastSource
                 | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };

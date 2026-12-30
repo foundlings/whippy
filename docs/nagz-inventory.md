@@ -51,6 +51,25 @@ Probed the Clippy driver's group names, `clippy::all` and the special `warnings`
 | `clippy::suspicious` | yes |
 | `warnings` | yes |
 
+## Pedantic selector
+
+Run `python3 scripts/check-nagz-pedantic.py PATH_TO_NAGZ` with the
+pinned binary. The original shared package compares warn and deny group
+selection with exact locations, levels and multiplicity. In the Nagz
+profile this group selects lints from the pinned inventory. A directly
+named Whippy lint can still be enabled. The original quiet and explicit
+override controls check this distinction for `must_use_candidate`.
+
+## Configured restriction notice
+
+Run `python3 scripts/check-nagz-restriction-notice.py PATH_TO_NAGZ` on
+the original locked library with a child module. Nagz emits one notice
+at the library root for configured group enablement, including an
+enable followed by a group allow. The notice's individual level
+controls its emission and severity. A written group independently
+reports at its selector, including when configuration also enables
+the group. The notice control compares these sites and levels.
+
 ## Lint names
 
 Names absent from both columns are omitted.
@@ -241,3 +260,34 @@ Names absent from both columns are omitted.
 | `clippy::zero_prefixed_literal` | yes | yes |
 | `clippy::zero_ptr` | yes | yes |
 | `unsafe_code` | yes | yes |
+
+## Aggregate selector checks
+
+Run `python3 scripts/check-all-group.py PATH_TO_NAGZ` with the pinned
+Clippy driver and release Whippy binaries. The original locked package
+checks the aggregate selector independently against each driver.
+Allow suppresses the default-category findings. Warn downgrades
+`approx_constant` and `modulo_one` to warnings alongside
+`needless_return`. Deny and forbid report errors. The aggregate selection
+leaves `unwrap_used` quiet, and an explicit lint selector can enable it.
+The quiet edit agrees with both drivers.
+
+## Group forbid precedence
+
+Run `python3 scripts/check-nagz-group-forbid.py PATH_TO_NAGZ` with the
+pinned executable. In the original controls an aggregate or restriction
+group forbid leaves the matched lint at error severity, but a later
+source-level allow can suppress it. A directly named forbid is sticky.
+When two equally strong forbids apply in sequence, the later one
+determines whether a source override can apply. The original controls
+check CLI, Cargo, and source attributes separately.
+
+## Restriction selector checks
+
+Run `python3 scripts/check-nagz-restriction-group.py PATH_TO_NAGZ` with the
+pinned executable and release Whippy binaries. The original locked package
+checks exact sites, severities, multiplicity and exits for warn, deny and
+forbid, including the blanket restriction notice and a scoped quiet
+control. The Nagz profile limits group membership to names in the pinned
+inventory. An explicit selector can still enable a Whippy-only lint.
+Native and Clippy retain their full Whippy restriction membership.

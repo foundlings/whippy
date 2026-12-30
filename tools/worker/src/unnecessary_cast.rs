@@ -1,4 +1,4 @@
-//! Prove a local primitive value comes from a written primitive function return type.
+//! Prove the origin of a primitive value used in a same-type cast.
 use crate::{answer::node, constant::initializer};
 use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -47,8 +47,31 @@ fn written_primitive_return(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<boo
     ))
 }
 
+fn inherent_powi_cast(sema: &Sema<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
+    let operand = cast.expr().ok_or(Reason::NoNode)?;
+    let Some(ast::Expr::MethodCallExpr(call)) = crate::vector::unparen(operand) else {
+        return Ok(false);
+    };
+    if !call.name_ref().is_some_and(|name| name.text() == "powi") {
+        return Ok(false);
+    }
+    let target = cast.ty().ok_or(Reason::NoNode)?;
+    Ok(written_builtin_type(sema, target)?
+        && crate::float_accuracy::primitive_precision(sema, &call)?.is_some())
+}
+
 pub(crate) fn source(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
-    let Some(ast::Expr::PathExpr(path)) = node::<ast::Expr>(source, span) else {
+    let expression = node::<ast::Expr>(source, span);
+    if let Some(ast::Expr::CastExpr(cast)) = expression {
+        let target = cast.ty().ok_or(Reason::NoNode)?;
+        if !written_builtin_type(sema, target)? {
+            return Ok(Answer::Holds(false));
+        }
+        return Ok(Answer::Holds(
+            inherent_powi_cast(sema, &cast)? || crate::trait_result_cast::check(sema, &cast)?,
+        ));
+    }
+    let Some(ast::Expr::PathExpr(path)) = expression else {
         return Ok(Answer::Holds(false));
     };
     let path = path.path().ok_or(Reason::NoNode)?;

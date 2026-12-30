@@ -93,6 +93,15 @@ pub fn answer(
             ..Expansion::default()
         })),
         Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
+        Want::ManualMemcpy => crate::manual_memcpy::of(sema, source, ask.span),
+        Want::EquivalentSortKeys => crate::sort_keys::of(sema, source, ask.span),
+        Want::BoundedRangeIndex => crate::bounded_range_index::of(sema, source, ask.span),
+        Want::InfiniteLoop => crate::infinite_loop::of(sema, source, ask.span),
+        Want::UseSelfPattern => crate::use_self::pattern(sema, source, ask.span),
+        Want::UseSelfSignatureType => crate::use_self::signature_type(sema, source, ask.span),
+        Want::UseSelfTraitDeclaration => crate::trait_use_self::of(sema, source, ask.span),
+        Want::UseSelfExpression => crate::expression_use_self::of(sema, source, ask.span),
+        Want::UseSelfRecursiveType => crate::recursive_use_self::of(sema, source, ask.span),
         Want::ManualPopIf => crate::manual_pop_if::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
@@ -119,6 +128,7 @@ pub fn answer(
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
+        Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
         Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::Unit => {
@@ -133,9 +143,15 @@ pub fn answer(
                 Ok(Answer::Holds(ty.is_unit()))
             }
         },
+        Want::NonBorrowingCallOutputs => {
+            crate::non_borrowing_call_outputs::of(sema, source, ask.span)
+        },
         Want::ResultUnit => crate::unit_result::of(sema, source, ask.span),
         Want::StandardVariant(variant) => {
             crate::pattern_shape::standard_variant(sema, source, ask.span, variant)
+        },
+        Want::RedundantMatchesPattern(pattern) => {
+            crate::pattern_shape::redundant_matches_pattern(sema, source, ask.span, pattern)
         },
         Want::ExhaustiveType => crate::pattern_shape::exhaustive_type(sema, source, ask.span),
         Want::NegatablePredicate => crate::predicate_negation::of(sema, source, ask.span),
@@ -168,6 +184,9 @@ pub fn answer(
         Want::UselessAsRef => crate::useless_asref::of(sema, source, ask.span),
         Want::OptionAsRefClone => crate::useless_asref::option_as_ref_clone(sema, source, ask.span),
         Want::Listed => crate::resolved::listed(sema, source, ask.span, context.listed),
+        Want::PublicUnderscoreField(policy) => {
+            crate::public_underscore_field::of(sema, source, ask.span, policy)
+        },
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
@@ -200,6 +219,12 @@ pub fn answer(
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
+        Want::DefaultEquivalentBorrow => {
+            crate::default_equivalent_borrow::of(sema, source, ask.span)
+        },
+        Want::DefaultEquivalentConstructor => {
+            crate::default_equivalent_constructor::of(sema, source, ask.span)
+        },
         Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
         Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),
@@ -223,6 +248,10 @@ pub fn answer(
         Want::IgnoredErrors => crate::error_mapping::of(sema, source, ask.span),
         Want::IteratorMap(kind) => crate::iterator_maps::of(sema, source, ask.span, kind),
         Want::MapFallback => crate::map_fallback::of(sema, source, ask.span),
+        Want::MacroMapFallback(form) => crate::macro_map_fallback::of(sema, source, ask.span, form),
+        Want::DirectGuardedExtraction => {
+            crate::panicking_extraction::direct(sema, source, ask.span)
+        },
         Want::CompoundResultUnwrap => crate::compound_result_unwrap::of(sema, source, ask.span),
         Want::StandardItem(item) => crate::standard_item::of(sema, source, ask.span, item),
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
@@ -245,6 +274,7 @@ pub fn answer(
             Ok(Answer::Holds(!info.has_adjustment()))
         },
         Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
+        Want::BorrowedUnwrap => crate::panicking_extraction::borrowed(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
         Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
         Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
@@ -271,8 +301,11 @@ pub fn answer(
         Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
         Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
         Want::LocalFloatInfinities => crate::float_infinities::of(sema, source, ask.span),
+        Want::SharedIfBranches => crate::shared_if_branches::of(sema, source, ask.span),
+        Want::SharedMatchTail => crate::shared_match_tail::of(sema, source, ask.span),
         Want::NeedsDrop => crate::needs_drop::of(sema, source, ask.span),
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
+        Want::ZeroSizedMapValue => crate::zero_sized_map_values::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
             if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {
@@ -282,7 +315,8 @@ pub fn answer(
                 Ok(Answer::Holds(sema.resolve_prefix_expr(&unary).is_some()))
             }
         },
-        Want::SamePrimitiveOperands => crate::equal_operands::of(sema, source, ask.span),
+        Want::BorrowInteriorMutableConst => crate::const_borrow::of(sema, source, ask.span),
+        Want::EqualWrittenOperands => crate::equal_operands::of(sema, source, ask.span),
         Want::LifetimeFreeTrait => crate::resolved::lifetime_free_trait(sema, source, ask.span),
         Want::CompleteUpdate => crate::record_update::of(sema, source, ask.span),
         Want::MissingFields => {
@@ -319,6 +353,16 @@ pub fn answer(
         Want::IrrefutableBindingPattern => {
             crate::pattern_shape::single_binding(sema, source, ask.span)
         },
+        Want::RenamedTraitParameter => crate::trait_parameter_name::renamed(sema, source, ask.span),
+        Want::WrittenIdentifierBinding => {
+            crate::pattern_shape::written_identifier_binding(sema, source, ask.span)
+        },
+        Want::FloatPowiAddend => crate::float_powi::check(sema, source, ask.span),
+        Want::FloatLogBase => crate::float_log::specialized(sema, source, ask.span),
+        Want::FloatLogDivision => crate::float_log::division(sema, source, ask.span),
+        Want::FloatMulAdd => crate::float_mul_add::check(sema, source, ask.span),
+        Want::FloatPower => crate::float_power::check(sema, source, ask.span),
+        Want::FloatAccuracy(form) => crate::float_accuracy::check(sema, source, ask.span, form),
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
         },
