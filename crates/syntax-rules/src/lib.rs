@@ -56,6 +56,7 @@ pub mod redundant_closure_call;
 pub mod redundant_else;
 pub mod non_snake_case;
 pub mod min_ident_chars;
+pub mod imprecise_flops;
 pub mod non_camel_case_types;
 pub mod non_upper_case_globals;
 pub mod non_shorthand_field_patterns;

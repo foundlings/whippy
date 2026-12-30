@@ -740,6 +740,9 @@ impl<'a> Active<'a> {
                     .filter(|site| self.enabled(site.range, &whippy_syntax_rules::match_ref_pats::LINT))
                     .filter_map(whippy_syntax_rules::match_ref_pats::ReferenceMatch::question),
             )
+            .chain(file.imprecise_flops.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::imprecise_flops::LINT))
+                .map(whippy_syntax_rules::imprecise_flops::Site::question))
             .chain(file.min_ident_chars.iter()
                 .filter(|site| self.short_identifier(site))
                 .filter_map(|site| site.question(self.package.settings.min_ident_chars_lint_trait_impl)))

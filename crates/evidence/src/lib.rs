@@ -140,6 +140,13 @@ pub enum MarkerPolicy {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum FloatAccuracy {
+    ExpMinusOne(Span),
+    LogOnePlus { left: Span, right: Span },
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum Want {
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
@@ -354,6 +361,7 @@ pub enum Want {
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
     WrittenIdentifierBinding,
+    FloatAccuracy(FloatAccuracy),
     RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
