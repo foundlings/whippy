@@ -17,6 +17,7 @@ pub static LINT: Lint<'static> = Lint {
 enum SiteKind {
     Pattern,
     SignatureType,
+    TraitDeclaration,
 }
 
 pub struct Site {
@@ -60,13 +61,29 @@ impl Site {
                 }
                 let items = ast::AssocItemList::cast(function.syntax().parent()?)?;
                 let owner = ast::Impl::cast(items.syntax().parent()?)?;
-                if owner.trait_().is_some() {
-                    return None;
-                }
                 return Some(Self {
                     range: node.text_range(),
                     written: written_msrv::inherited(node)?,
-                    kind: SiteKind::SignatureType,
+                    kind: if owner.trait_().is_some() {
+                        SiteKind::TraitDeclaration
+                    } else {
+                        SiteKind::SignatureType
+                    },
+                });
+            }
+            if let Some(alias) = ast::TypeAlias::cast(ancestor.clone()) {
+                let items = ast::AssocItemList::cast(alias.syntax().parent()?)?;
+                let owner = ast::Impl::cast(items.syntax().parent()?)?;
+                return (owner.trait_().is_some()
+                    && alias
+                        .ty()?
+                        .syntax()
+                        .text_range()
+                        .contains_range(node.text_range()))
+                .then_some(Self {
+                    range: node.text_range(),
+                    written: written_msrv::inherited(node)?,
+                    kind: SiteKind::TraitDeclaration,
                 });
             }
             if ast::Item::can_cast(ancestor.kind()) {
@@ -104,6 +121,7 @@ impl Site {
         let want = match self.kind {
             SiteKind::Pattern => Want::UseSelfPattern,
             SiteKind::SignatureType => Want::UseSelfSignatureType,
+            SiteKind::TraitDeclaration => Want::UseSelfTraitDeclaration,
         };
         ask(self.range, want)
     }

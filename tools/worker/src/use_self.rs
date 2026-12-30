@@ -11,7 +11,7 @@ fn pattern_span(range: ra_ap_syntax::TextRange) -> Span {
     }
 }
 
-fn impl_owner(node: &ra_ap_syntax::SyntaxNode) -> Option<ast::Impl> {
+pub(crate) fn impl_owner(node: &ra_ap_syntax::SyntaxNode) -> Option<ast::Impl> {
     for owner in node.ancestors().skip(1) {
         if let Some(implementation) = ast::Impl::cast(owner.clone()) {
             return Some(implementation);
@@ -83,7 +83,7 @@ pub(crate) fn pattern(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resul
     ))
 }
 
-fn compatible_lifetimes(sema: &Sema<'_>, left: &ast::Type, right: &ast::Type) -> bool {
+pub(crate) fn compatible_lifetimes(sema: &Sema<'_>, left: &ast::Type, right: &ast::Type) -> bool {
     let lifetimes = |ty: &ast::Type| ty.syntax().descendants().filter_map(ast::Lifetime::cast);
     let mut left = lifetimes(left);
     let mut right = lifetimes(right);

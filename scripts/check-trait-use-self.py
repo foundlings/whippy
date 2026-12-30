@@ -50,6 +50,11 @@ macro_rules! generated {
 }
 generated!();
 
+trait GenericContract { type Output; }
+impl<T: Iterator> GenericContract for T {
+    type Output = T;
+}
+
 fn main() {}
 """
 

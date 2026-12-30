@@ -397,6 +397,8 @@ pub enum Want {
     InfiniteLoop,
     UseSelfPattern,
     UseSelfSignatureType,
+    /// Whether a trait impl declaration can name its receiver as Self.
+    UseSelfTraitDeclaration,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
