@@ -1223,6 +1223,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::infinite_loop",
+        status: Status::Partial {
+            gap: "Written loops in synchronous bodies, async functions and directly awaited async blocks. Checks branch exits, nested label transfers and typed diverging calls. Includes bounded expansion of supported standard and local declarative macros in written loops. Indirect async ownership, other macro contexts and suggested edits remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::inherent_to_string",
         status: Status::Partial {
             gap: "Safe inherent methods named to_string with an implicit self receiver, no explicit arguments or type parameters, and a resolved standard String return. Lifetime parameters, expanded methods and fixes are unchecked",

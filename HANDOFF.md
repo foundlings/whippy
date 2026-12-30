@@ -95,9 +95,30 @@
 - Qew `04743852z` matches both declarative macro operands in the pinned
   fixture. The original Option and Result controls match pinned Clippy,
   including edit and reversal after changing the macro body.
-  The ordinary replay adds only the two target sites and reaches 7,046
-  exact matches and 3,392 misses, with zero extras, wrong levels or failed
-  inputs. Both selected reports preserve every diagnostic.
+  [PR #577](https://github.com/foundlings/whippy/pull/577) merged as
+  `abe9e9d1693e` and passed the public fresh-clone gate. Qew is complete. The ordinary replay adds just two sites, reaching 7,046
+  exact matches, and both selected reports are unchanged.
+- Qew `04743g93t` and `04743yv9e` match all 26 targeted synchronous and three
+  targeted async infinite loops. Original controls for labels, diverging
+  calls, immediate awaits and unawaited bodies pass. Served edit and reversal
+  match clean scans. Both selected reports preserve all diagnostics.
+  The ordinary replay adds only the 29 target sites, reaching 7,075 exact
+  matches and 3,363 misses with zero extras, wrong levels or failed inputs.
+  [PR #579](https://github.com/foundlings/whippy/pull/579) merged as
+  `26c26898080e` and passed the fresh public main gate. Both Qew items are complete.
+- Qew `047444b7f` matches all three macro-bearing infinite loops in the
+  pinned fixture and preserves all 29 prior locations. Original controls pass
+  for supported formatting and pattern macros, reachable exits, and daemon
+  macro edit and reversal. Both selected reports are unchanged. The ordinary replay
+  reaches 7,078 exact matches and 3,360 misses with zero extras, wrong levels or failed inputs.
+  [PR #581](https://github.com/foundlings/whippy/pull/581) merged as
+  `d563e19df752` and passed the public fresh-clone gate. Qew is complete.
+- Qew `04744dbe7` adds 18 stable fixture warnings and two exact matches in the
+  days and weeks fixture. Original controls and served reversal passed. The
+  ordinary replay reaches 7,098 matches, 3,340 misses, zero extras, wrong
+  levels or failed inputs. Both selected profiles preserve all diagnostics.
+  The gated unit follow-up `04744pe5w` depends on per-target shared source
+  evidence in `047451nf1`.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

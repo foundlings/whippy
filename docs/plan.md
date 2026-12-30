@@ -36,7 +36,10 @@ a token, query or configuration to a single group.
 - [x] Recover eight Boolean map and default extraction diagnostics in [issue #567](https://github.com/foundlings/whippy/issues/567) and Qew `04742a99b`.
 - [x] Recover 22 Boolean map comparisons to Some or Ok in Qew `04742j7fe`.
 - [x] Recover six written Boolean predicate chains in Qew `04742xx0m`.
-- [ ] Recover two declarative macro comparison operands in Qew `04743852z`.
+- [x] Recover two declarative macro comparison operands in Qew `04743852z`.
+- [x] Recover 26 synchronous infinite loops in Qew `04743g93t`.
+- [x] Recover three async infinite loops in Qew `04743yv9e`.
+- [ ] Recover three infinite loops with declarative macro bodies in Qew `047444b7f`.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.

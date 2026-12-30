@@ -346,6 +346,7 @@ pub mod inherent_to_string_shadow_display;
 pub mod manual_pop_if;
 pub mod manual_retain;
 pub mod manual_memcpy;
+pub mod infinite_loop;
 pub mod needless_range_loop;
 pub mod into_iter_on_ref;
 pub mod explicit_counter_loop;

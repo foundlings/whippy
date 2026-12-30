@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 566 names are registered in this build
-and 183 are untracked. Untracked names account for 1,915
+749 distinct Clippy names. 568 names are registered in this build
+and 181 are untracked. Untracked names account for 1,859
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,046 | 0 | 3,392 | 0 | 0 |
+| 7,098 | 0 | 3,340 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 252 |
+| `untracked` | 250 |
 | `unanswered` | 206 |
 | `unchecked_expectation` | 205 |
 | `unexpanded` | 68 |
@@ -205,7 +205,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::drop_non_drop` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::duplicate_underscore_argument` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::duplicated_attributes` | yes | 3 | 0 | 0 | 0 | 0 |
-| `clippy::duration_suboptimal_units` | no | 0 | 0 | 24 | 0 | 0 |
+| `clippy::duration_suboptimal_units` | yes | 20 | 0 | 4 | 0 | 0 |
 | `clippy::duration_subsec` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::eager_transmute` | yes | 1 | 0 | 16 | 0 | 0 |
 | `clippy::elidable_lifetime_names` | no | 0 | 0 | 3 | 0 | 0 |
@@ -296,7 +296,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::infallible_destructuring_match` | yes | 3 | 0 | 1 | 0 | 0 |
 | `clippy::infallible_try_from` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::infinite_iter` | yes | 1 | 0 | 6 | 0 | 0 |
-| `clippy::infinite_loop` | no | 0 | 0 | 32 | 0 | 0 |
+| `clippy::infinite_loop` | yes | 32 | 0 | 0 | 0 | 0 |
 | `clippy::inherent_to_string` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::inherent_to_string_shadow_display` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::init_numbered_fields` | yes | 3 | 0 | 0 | 0 | 0 |
