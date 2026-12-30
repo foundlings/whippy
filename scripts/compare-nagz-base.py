@@ -19,7 +19,7 @@ SUMMARY = re.compile(
 )
 DIAGNOSTIC = re.compile(
     r"(warning|error): ([^\n]+)\n  --> (src/[a-z]+\.rs):(\d+):(\d+)\n"
-    r"  = note: `(clippy::[a-z_]+)`: (\d+) in `([a-z]+)`, (\d+) at the base\n\n"
+    r"  = note: `(clippy::[a-z_]+)`: (\d+) in `([a-zA-Z][a-zA-Z0-9_: ]*)`, (\d+) at the base\n\n"
 )
 LEFT = 'pub fn left() { println!("left"); }\n'
 RIGHT = 'pub fn right() { println!("right"); }\n'
@@ -34,10 +34,10 @@ class Delta(NamedTuple):
     previous: int
 
 
-def warning(file, line, column, owner, current=1, previous=0, *, stderr=False):
+def warning(file, line, column, owner, current=1, previous=0, *, stderr=False, severity="warning"):
     stream = "stderr" if stderr else "stdout"
     macro = "eprintln" if stderr else "println"
-    return Delta(Finding(f"clippy::print_{stream}", f"src/{file}.rs", line, column, "warning"),
+    return Delta(Finding(f"clippy::print_{stream}", f"src/{file}.rs", line, column, severity),
                  f"use of `{macro}!`", owner, current, previous)
 
 
@@ -84,7 +84,7 @@ def prepare(root):
     return git(root, "rev-parse", "HEAD")
 
 
-def compare(nagz, scanner):
+def compare(nagz, scanner, compatible=False):
     check_binary(nagz)
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         root = Path(directory).resolve()
@@ -97,16 +97,27 @@ def compare(nagz, scanner):
 
         rows = []
 
-        def scan(label, changed, expected):
-            result = run(nagz, "--threads", "1", *FLAGS, "--base", "HEAD")
+        def scan(label, changed, expected, *, flags=FLAGS, revision="HEAD"):
+            result = run(nagz, "--threads", "1", *flags, "--base", revision)
             change_count, delta = parse_base(result, commit)
             require(f"{label} changed paths", changed, change_count)
             require(f"{label} pinned release diagnostics", Counter(expected), delta)
             reference = Counter({row.finding: count for row, count in delta.items()})
             counts = []
-            for selection in ((), ("--changed", "HEAD"), ("--base", "HEAD")):
-                actual = run(scanner, "--compat=nagz", "--message-format=json", *FLAGS, *selection)
+            for selection in ((), ("--changed", revision), ("--base", revision)):
+                actual = run(scanner, "--compat=nagz", "--message-format=json", *flags, *selection)
                 observed = parse_whippy(actual.returncode, actual.stdout, profile=True)
+                if compatible and selection == ("--base", revision):
+                    require(f"{label} compatible exit", result.returncode, actual.returncode)
+                    require(f"{label} compatible diagnostics", reference, observed)
+                    details = json.loads(actual.stdout).get("diagnostic_counts", [])
+                    expected_counts = {(row.finding.path, row.finding.lint, row.owner, row.current, row.previous)
+                                       for row in delta}
+                    require(f"{label} typed count groups", expected_counts, {
+                        (row["path"], row["lint"], row["owner"], row["current"], row["previous"])
+                        for row in details
+                    })
+                    require(f"{label} count group multiplicity", len(expected_counts), len(details))
                 counts.append(f"{observed.total()} / {(reference & observed).total()}")
             rows.append(f"| {label} | {changed} | {reference.total()} | {' | '.join(counts)} |")
 
@@ -136,12 +147,49 @@ def compare(nagz, scanner):
         (root / "src/lib.rs").write_text("mod left;\nmod renamed;\n")
         scan("Renamed Rust file", 3, (warning("renamed", 1, 18, "right"),))
 
+        if compatible:
+            git(root, "reset", "-q", "--hard", commit)
+            right = root / "src/right.rs"
+            right.write_text(
+                'mod a { pub fn read() {} }\nmod b { pub fn read() { println!("b"); } }\n'
+            )
+            scan("Inline module owner", 1, (warning("right", 2, 25, "b::read"),))
+            right.write_text(
+                'pub struct A;\npub struct B;\nimpl A { pub fn read() {} }\n'
+                '#[deny(clippy::print_stdout)]\nimpl B { pub fn read() { println!("b"); } }\n'
+            )
+            scan("Denied inherent method", 1,
+                 (warning("right", 5, 26, "impl B::read", severity="error"),))
+            right.write_text(
+                'macro_rules! println { ($value:expr) => { drop($value) }; }\n'
+                'pub fn exposed() { println!(1); std::println!("real"); }\n'
+            )
+            scan("Shadowed macro", 1, (warning("right", 2, 33, "exposed"),))
+            right.write_text(RIGHT)
+
+            git(root, "switch", "-qc", "other")
+            left.write_text("pub fn left() {}\n")
+            git(root, "add", "src/left.rs")
+            git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "-qm", "other")
+            git(root, "switch", "-qc", "feature", commit)
+            right.write_text(RIGHT + "\n")
+            git(root, "add", "src/right.rs")
+            git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "-qm", "feature")
+            scan("Divergent base", 1, (), revision="other")
+            prior = git(root, "status", "--porcelain")
+            scan("Repeat divergent base", 1, (), revision="other")
+            require("unchanged Git status", prior, git(root, "status", "--porcelain"))
+
         invalid = run(nagz, "--threads", "1", *FLAGS, "--base", "no-such-revision")
         require("invalid reference", (3, "", "nagz --base: git merge-base no-such-revision HEAD: "
                 "fatal: Not a valid object name no-such-revision\n"),
                 (invalid.returncode, invalid.stdout, invalid.stderr))
         other = run(scanner, "--compat=nagz", "--message-format=json", *FLAGS, "--base", "no-such-revision")
         require("Whippy rejects an invalid base", "failed", json.loads(other.stdout)["outcome"])
+        if compatible:
+            require("compatible invalid base exit", invalid.returncode, other.returncode)
         require("Whippy creates no inspected build output", False, (root / "target").exists())
 
     return "\n".join([
@@ -170,8 +218,9 @@ if __name__ == "__main__":
     parser.add_argument("nagz", type=Path)
     parser.add_argument("--whippy", type=Path, default=Path("target/release/whippy"))
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--require-compat", action="store_true")
     args = parser.parse_args()
-    report = compare(args.nagz.resolve(strict=True), args.whippy.resolve(strict=True))
+    report = compare(args.nagz.resolve(strict=True), args.whippy.resolve(strict=True), args.require_compat)
     if args.check:
         require("recorded base comparison", OUTPUT.read_text(), report)
         print("Verified nagz base comparison.")
