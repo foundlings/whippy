@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from edit_observations import compare_served
+from project_edits import cargo_groups
 from nagz_differential import Finding, parse_whippy, require
 
 BINARY = Path("target/release/whippy").resolve()
@@ -21,7 +22,7 @@ def package(directory, *, edition=2024):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=()):
+def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
@@ -53,6 +54,9 @@ def driver(directory, text, names, *, paired_primary=None, companion_count=1, te
             site = Finding(code["code"], filename, primary["line_start"],
                            primary["column_start"], message["level"])
             findings[(site, message["message"])] += 1
+            if suggestions is not None:
+                for group in cargo_groups(message, lambda name: inputs[Path(name)]):
+                    suggestions[(site, group)] += 1
         elif message["level"] == "error" and not message["message"].startswith("aborting due to "):
             raise ValueError(message)
     if process.returncode != int(any(s.level == "error" for s, _ in findings)):
