@@ -12,10 +12,12 @@ pub enum Profile {
 }
 
 impl Profile {
-    pub(crate) fn restrict_defaults(self, levels: &mut whippy_levels::Levels) {
+    pub(crate) fn configure_levels(self, levels: &mut whippy_levels::Levels) {
         if self == Self::Nagz {
-            const ELIGIBLE: &[&str] = include!("nagz_default_eligible.rs");
-            levels.restrict_defaults(|name| ELIGIBLE.binary_search(&name).is_ok());
+            levels.restrict_defaults(nagz_recognizes);
+            levels.restrict_groups(|group, name| {
+                group != "clippy::pedantic" || nagz_recognizes(name)
+            });
         }
     }
     pub fn parse(argument: &std::ffi::OsStr) -> Option<Self> {
@@ -83,4 +85,9 @@ impl Profile {
             Self::Clippy | Self::Nagz => !matches!(code.lint_severity(), Some(Severity::Warning)),
         }
     }
+}
+
+fn nagz_recognizes(name: &str) -> bool {
+    const ELIGIBLE: &[&str] = include!("nagz_default_eligible.rs");
+    ELIGIBLE.binary_search(&name).is_ok()
 }
