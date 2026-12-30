@@ -47,6 +47,7 @@ fn inspect(r: Rank, other: Rank, name: &str, pair: [u8;2], ch: char, f: f32, nex
     const PI: u16 = 11;
     let _ = r < E && r > PI; // hit
     let _ = f < std::f32::consts::LN_2 && f > std::f32::consts::SQRT_2; // hit
+    let _ = f < 0.0 || f > 1.0; // NaN
 }
 fn main() {}
 """
@@ -66,6 +67,10 @@ def reference(folder, text, count):
 def verify(root, text, oracle, clippy):
     expected, fixes = oracle
     report = check(root, text, {LINT}, expected, messages=True, clippy=clippy)
+    nan_line = next(i for i, line in enumerate(text.splitlines(), 1) if line.endswith("// NaN"))
+    require("float disjunction", Counter(), Counter(d["line"] for d in report["diagnostics"]
+                                     if d["code"] == "clippy::manual_range_contains"
+                                     and d["line"] == nan_line))
     actual = Counter((Finding(LINT, d["path"], d["line"], d["column"], d["severity"]), group)
                      for d in report["diagnostics"] if d["code"] == LINT
                      for group in scan_groups(d, lambda name: name))
