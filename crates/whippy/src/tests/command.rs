@@ -146,6 +146,11 @@ fn table_has_a_status_for_each_lint_and_bad_options_fail() -> TestResult {
             lint.name
         );
     }
+    assert!(!text.contains('\0'));
+    assert!(text.lines().any(|line| {
+        line.starts_with("| `clippy::manual_c_str_literals` |")
+            && line.contains(r"`\0` or `\x00`")
+    }));
     let mut usage = Vec::new();
     assert_eq!(
         super::run(std::iter::once("--bad".into()), &mut usage)?,
