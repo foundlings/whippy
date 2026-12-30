@@ -805,3 +805,12 @@ Both selected profiles add only the nine pinned sites and correct the
 message on the existing stable comparator.
 The ordinary replay reaches 7,411 exact matches and 3,027 misses,
 with zero extras, level mismatches or failed cases.
+
+Qew `0474r0udi` covers copied integer fields and tuple projections,
+owned String accessors and clones. `python3 scripts/check-sort-integer-key.py`
+passed the original controls, edited projection and served reversal.
+Both runs of `python3 scripts/compare-ui.py` (default and `--compat clippy`)
+added only the seven expected warnings. Destructured closure parameters
+and automatic fixes remain open.
+`python3 scripts/scan_ui.py --write` recorded 7,418 matches and 3,020
+misses with no extras, level mismatches or failed cases.
