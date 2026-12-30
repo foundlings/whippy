@@ -364,6 +364,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
                 | Want::ManualMemcpy
+                | Want::InfiniteLoop
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback
