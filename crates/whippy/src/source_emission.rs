@@ -456,13 +456,13 @@ pub(crate) fn append<'a>(
                         site.check_with_msrv(facts, item.package.settings.msrv.as_deref())
                 {
                     if let crate::collection_checks::Site::MapEntry(entry) = site
-                        && let Some(text) = &entry.replacement
+                        && let Some(text) = entry.replacement(facts)
                     {
                         emit(
                             root,
                             item,
                             &candidate,
-                            Site::SourceEdit(candidate.message, text),
+                            Site::SourceEdit(candidate.message, &text),
                             diagnostics,
                             &mut emitted,
                         );

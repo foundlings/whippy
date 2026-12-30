@@ -17,7 +17,7 @@ fn distinguishes_direct_insertion_from_lazy_local_initialization() {
     assert_eq!(
         sites
             .iter()
-            .filter_map(|site| site.replacement.as_deref())
+            .filter_map(|site| site.replacement(&whippy_evidence::Facts::default()))
             .collect::<Vec<_>>(),
         [
             "map.entry(key).or_insert(1);",
@@ -44,7 +44,11 @@ fn entry_edit_requires_independent_insertions() {
         .syntax()
         .descendants()
         .filter_map(ast::IfExpr::cast)
-        .filter_map(|branch| Site::lower(&branch)?.replacement)
+        .filter_map(|branch| {
+            Site::lower(&branch)?
+                .replacement(&whippy_evidence::Facts::default())
+                .map(|text| text.into_owned())
+        })
         .collect::<Vec<_>>();
     assert_eq!(
         edits,

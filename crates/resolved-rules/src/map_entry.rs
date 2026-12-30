@@ -9,10 +9,20 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
+#[path = "map_entry_vacant.rs"]
+mod vacant;
+
+enum Edit {
+    Branches(String),
+    Value(String),
+    Vacant(String),
+    DiagnosticOnly,
+}
+
 pub struct Site {
     pub range: TextRange,
     receiver: TextRange,
-    pub replacement: Option<String>,
+    edit: Edit,
 }
 
 impl Site {
@@ -49,7 +59,22 @@ impl Site {
             return Some(Self {
                 range: code_range(branch.syntax()),
                 receiver: receiver.syntax().text_range(),
-                replacement: Some(replacement),
+                edit: Edit::Branches(replacement),
+            });
+        }
+        if let Some(map) = identifier(&receiver)
+            && let ast::Expr::RefExpr(reference) = &lookup_key
+            && let Some(key) = reference.expr()
+            && (identifier(&key).is_some() || matches!(key, ast::Expr::Literal(_)))
+            && !block
+                .syntax()
+                .descendants()
+                .any(|node| ast::MacroCall::can_cast(node.kind()))
+        {
+            return Some(Self {
+                range: code_range(branch.syntax()),
+                receiver: receiver.syntax().text_range(),
+                edit: vacant::lower(&map, &key.syntax().text().to_string(), &block)?,
             });
         }
         let statements = block.stmt_list()?.statements().collect::<Vec<_>>();
@@ -78,7 +103,7 @@ impl Site {
         Some(Self {
             range: code_range(branch.syntax()),
             receiver: receiver.syntax().text_range(),
-            replacement: None,
+            edit: Edit::DiagnosticOnly,
         })
     }
 
@@ -88,9 +113,33 @@ impl Site {
     }
 
     #[must_use]
+    fn is_tree(&self, facts: &Facts) -> bool {
+        container_type::is_builtin(
+            facts.answer(self.ask().span, Want::Type),
+            &["collections::btree::map::BTreeMap"],
+        )
+    }
+
+    #[must_use]
+    pub fn replacement(&self, facts: &Facts) -> Option<std::borrow::Cow<'_, str>> {
+        match &self.edit {
+            Edit::Branches(text) | Edit::Value(text) => Some(text.as_str().into()),
+            Edit::Vacant(body) => {
+                let module = if self.is_tree(facts) {
+                    "btree_map"
+                } else {
+                    "hash_map"
+                };
+                Some(format!("if let std::collections::{module}::Entry::Vacant(e) = {body}").into())
+            },
+            Edit::DiagnosticOnly => None,
+        }
+    }
+
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let ty = facts.answer(self.ask().span, Want::Type);
-        if self.replacement.is_some()
+        if matches!(self.edit, Edit::Branches(_))
             && !container_type::is_builtin(ty, &["collections::hash::map::HashMap"])
         {
             return None;
@@ -98,7 +147,11 @@ impl Site {
         container_type::is_map(ty).then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "usage of `contains_key` followed by `insert` on a `HashMap`",
+            message: if self.is_tree(facts) {
+                "usage of `contains_key` followed by `insert` on a `BTreeMap`"
+            } else {
+                "usage of `contains_key` followed by `insert` on a `HashMap`"
+            },
         })
     }
 }
