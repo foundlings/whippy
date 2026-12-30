@@ -12,6 +12,18 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover six active constant product borrows across direct and
+  projected uses. Check separate source files and frozen siblings.
+  Qew `0474a455d`.
+
+- [x] Recover two borrows of selected trait constant values, preserving
+  frozen overrides and checking served edits and both selected profiles.
+  Qew `04749b292`.
+
+- [x] Recover 18 written borrows of definitely interior-mutable constants.
+  Check both selected profiles, the ordinary replay and served edits.
+  Qew `04748xbfj`.
+
 - [x] Resolve typed queries for shared modules by binary target. Preserve
   ambiguity within a target and verify cache hits and served edit reversal
   in `scripts/check-shared-source-ownership.py`. [Qew 047451nf1](https://github.com/foundlings/whippy/issues/583).

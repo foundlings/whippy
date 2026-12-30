@@ -436,3 +436,35 @@ and renamed files, inline module and impl owners, lint levels and a
 divergent base. The served edit and reversal match clean reports.
 Native and Clippy selection remain distinct. Unsupported package and
 source contexts are reported as coverage gaps.
+
+Qew `04748xbfj` resolves the constant's identity at the written borrow and
+checks the selected subobject. Original pinned controls and served
+reversal agree. The targeted ordinary replay recovers 18 locations and
+preserves the existing enum warning. The full ordinary replay matched
+7,187 sites with 3,251 misses and zero extras, severity mismatches or failed
+inputs. Both selected profiles gained the same 18 sites and matched the
+pinned message on the existing enum warning. The ordinary report records
+one additional unanswered value query. Trait defaults and overrides are
+tracked in `04749b292`.
+
+The original `python3 scripts/check-replay.py` holdouts matched all five
+itoa and all 17 arrayvec primary diagnostics with identical cold, warm and
+served reports. Three arrayvec edit suggestions remain unmatched.
+
+Qew `04749b292` resolves written trait constant defaults for selected
+implementations. A standard `Some` with a proven mutable payload reports,
+and an overriding `None` stays quiet. The pinned original controls and
+served reversal agree. The ordinary replay matched 7,189 sites with
+3,249 misses and zero extras, severity mismatches or failed inputs. Both
+selected profiles gained exactly 128:17 and 145:21, with no other
+diagnostic changes. Aggregate value projections are tracked in `0474a455d`.
+
+Qew `0474a455d` follows active values in tuple structs, tuples, and arrays,
+including builtin index and field projections. Semantic source registration
+keeps cross-file initializer analysis working. The original pinned controls
+and served reversal pass. The ordinary replay reached 7,195 matches and
+3,243 misses, with zero extras, wrong levels or failed inputs. Both selected
+profiles add the same six sites without changing earlier diagnostics.
+Original itoa and arrayvec project replays retain their 5 and 17 primary
+matches and identical cold, warm and served reports. Three arrayvec
+suggested edits remain unmatched.
