@@ -29,8 +29,10 @@
   and quiet cross-row operations. Qew `0474nt523`.
 - [x] Verify guarded standard matches invocations on Option::None.
   Qew `0474oc040`.
-- [ ] Verify written matches invocations for Boolean literals and other
+- [x] Verify written matches invocations for Boolean literals and other
   standard variant patterns. Qew `0474owi9a`.
+- [ ] Verify equivalent owned integer sort keys and direct unstable
+  comparators. Qew `0474pjhd9`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

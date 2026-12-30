@@ -26,25 +26,6 @@ pub(crate) fn is_vector(answer: Option<&Answer>) -> bool {
     is_builtin(answer, &["vec::Vec"])
 }
 
-pub(crate) fn is_primitive_vector(answer: Option<&Answer>) -> bool {
-    let Some(Answer::Type(ty)) = answer else {
-        return false;
-    };
-    let mut current = ty;
-    while let Type::Reference(inner) = current {
-        current = inner;
-    }
-    let Type::Adt {
-        origin: Origin::Builtin,
-        path,
-        arguments,
-    } = current
-    else {
-        return false;
-    };
-    path == "vec::Vec" && matches!(arguments.first(), Some(Type::Integer(_)))
-}
-
 pub(crate) fn is_clearable(answer: Option<&Answer>) -> bool {
     is_builtin(
         answer,

@@ -3595,7 +3595,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_sort_by",
         status: Status::Partial {
-            gap: "A direct standard Vec.sort_by or sort_unstable_by closure over primitive integer elements that compares the left parameter with cmp on the right. Slice receivers, ordering reversals, field projections, custom Ord implementations and fixes are unchecked",
+            gap: "Standard stable and unstable sort closures using direct integer ordering or symmetric owned integer keys. Destructured parameters, field projections, non-integer keys and fixes remain incomplete",
         },
     },
     Lint {

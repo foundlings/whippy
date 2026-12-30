@@ -64,7 +64,7 @@ impl Site {
                     whippy_resolved_rules::manual_repeat_n::Site::lower(node)
                         .map(Self::ManualRepeatN),
                 ),
-                "sort_by" => sites.extend(
+                "sort_by" | "sort_unstable_by" => sites.extend(
                     whippy_resolved_rules::unnecessary_sort_by::Site::lower(&call)
                         .map(Self::SortBy),
                 ),

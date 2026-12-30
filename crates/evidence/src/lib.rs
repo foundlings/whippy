@@ -406,6 +406,7 @@ pub enum Want {
     UseSelfRecursiveType,
     /// Verify a direct single-collection index in a bounded loop.
     BoundedRangeIndex,
+    EquivalentSortKeys,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

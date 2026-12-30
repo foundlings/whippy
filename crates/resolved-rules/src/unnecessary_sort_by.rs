@@ -1,4 +1,4 @@
-use crate::{ask, code_range, container_type};
+use crate::{ask, code_range};
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
     ast::{HasArgList, HasName},
@@ -14,15 +14,24 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub struct Site {
     pub range: TextRange,
-    receiver: TextRange,
+    suggestion: Suggestion,
+}
+
+enum Suggestion {
+    Stable,
+    Unstable,
+    StableKey,
+    UnstableKey,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(call: &ast::MethodCallExpr) -> Option<Self> {
-        if !matches!(call.name_ref()?.text(), "sort_by" | "sort_unstable_by") {
-            return None;
-        }
+        let unstable = match call.name_ref()?.text() {
+            "sort_by" => false,
+            "sort_unstable_by" => true,
+            _ => return None,
+        };
         let ast::Expr::ClosureExpr(closure) = call.arg_list()?.args().next()? else {
             return None;
         };
@@ -41,37 +50,53 @@ impl Site {
         let ast::Expr::MethodCallExpr(compare) = closure.body()? else {
             return None;
         };
-        if compare.name_ref()?.text() != "cmp"
-            || compare.receiver()?.syntax().text() != left.name()?.syntax().text()
-        {
+        if compare.name_ref()?.text() != "cmp" {
             return None;
         }
-        let argument = compare.arg_list()?.args().next()?;
-        if argument.syntax().text() != right.name()?.syntax().text()
-            || compare.arg_list()?.args().count() != 1
+        let mut arguments = compare.arg_list()?.args();
+        let argument = arguments.next()?;
+        if arguments.next().is_some() {
+            return None;
+        }
+        let receiver = compare.receiver()?;
+        let left = left.name()?;
+        let right = right.name()?;
+        let direct = receiver.syntax().text() == left.syntax().text()
+            && argument.syntax().text() == right.syntax().text();
+        if receiver.syntax().text() == right.syntax().text()
+            && argument.syntax().text() == left.syntax().text()
         {
             return None;
         }
         Some(Self {
             range: code_range(call.syntax()),
-            receiver: call.receiver()?.syntax().text_range(),
+            suggestion: match (direct, unstable) {
+                (true, false) => Suggestion::Stable,
+                (true, true) => Suggestion::Unstable,
+                (false, false) => Suggestion::StableKey,
+                (false, true) => Suggestion::UnstableKey,
+            },
         })
     }
 
     #[must_use]
     pub fn ask(&self) -> whippy_evidence::Ask {
-        ask(self.receiver, Want::Type)
+        ask(self.range, Want::EquivalentSortKeys)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        container_type::is_primitive_vector(facts.answer(self.ask().span, Want::Type)).then_some(
-            Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "consider using `sort` instead of `sort_by`",
+        let ask = self.ask();
+        facts.holds(ask.span, ask.want).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: match self.suggestion {
+                Suggestion::Stable => "consider using `sort`",
+                Suggestion::Unstable => "consider using `sort_unstable`",
+                Suggestion::StableKey => "consider using `sort_by_key`",
+                Suggestion::UnstableKey => "consider using `sort_unstable_by_key`",
             },
-        )
+        })
     }
 }
 
