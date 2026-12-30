@@ -157,7 +157,15 @@ fn generic_argument(
         return Ok(false);
     };
     let Some(bound) = independent_borrow_bound(&written, index, &parameter) else {
-        return Ok(false);
+        return Ok(crate::opaque_tail_ownership::check(
+            sema,
+            conversion_call,
+            &parent,
+            &written,
+            &parameter,
+            conversion,
+        )
+        .is_some());
     };
     let Some(trait_type) = bound.ty().and_then(|ty| match ty {
         ast::Type::PathType(path) => path.path(),
