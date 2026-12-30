@@ -928,3 +928,16 @@ mode and 6,250 with `--compat clippy`, each with zero extras. Qew
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,548 sites
 with 2,890 misses, no extras, no level mismatches and no failed cases.
 All 8,822 unrelated ordinary diagnostics matched the previous replay.
+
+Qew `047509o43` covers both comparison operands of standard `assert_eq!`.
+`python3 scripts/check-abs-casts.py REPORT` verified all 18 replacements
+and the full fixed source. `python3 scripts/check-abs-casts-controls.py`
+matched pinned Clippy and served edit reversals including a shadowing
+declaration. `sh scripts/gate.sh --test whippy-resolved-rules` passed 350
+tests and `sh scripts/gate.sh --test whippy-invocation-rules` passed 26.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,242 sites and
+6,251 with `--compat clippy`, with no extras. Other macros, generated
+expressions and const contexts remain outside this check.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,549 sites
+with 2,889 misses. Only line 58 changed. The previous 17 fixes and all
+8,822 unrelated ordinary diagnostics were unchanged.

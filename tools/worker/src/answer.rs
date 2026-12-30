@@ -48,7 +48,12 @@ fn expression(
     adjusted: bool,
     listed: &crate::listed::Listed,
 ) -> Result<Answer, Reason> {
-    let expr = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let Some(expr) = node::<ast::Expr>(source, span)
+        .or_else(|| crate::macro_operand::assertion_expression(sema, source, span))
+    else {
+        return crate::macro_operand::before_local_assertion(sema, source, span)
+            .ok_or(Reason::NoNode);
+    };
     let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
     let ty = if adjusted {
         info.adjusted()

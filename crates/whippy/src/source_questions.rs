@@ -202,17 +202,9 @@ impl<'a> Active<'a> {
             let unnecessary =
                 every || self.enabled(cast.range, &whippy_resolved_rules::unnecessary_cast::LINT);
             let same_type = unnecessary && !cast.has_macro_tokens() && cast.may_be_same_primitive();
-            let unsigned_abs = !cast.has_macro_tokens()
-                && cast.is_abs_method()
-                && (every
-                    || self.enabled(
-                        cast.range,
-                        &whippy_resolved_rules::cast_abs_to_unsigned::LINT,
-                    ));
             let types = truncation
                 || widths
                 || same_type
-                || unsigned_abs
                 || (cast.is_runtime() && self.enabled(cast.range, &cast_lossless::LINT));
             let boolean = self
                 .enabled(cast.range, &cast_lossless::LINT)
@@ -952,6 +944,19 @@ impl<'a> Active<'a> {
                         .flat_map(whippy_syntax_rules::boolean_expression::Site::asks),
                 )
                 .chain(casts)
+                .chain(
+                    file.abs_casts
+                        .iter()
+                        .filter(|site| {
+                            !site.cast.has_macro_tokens()
+                                && (every
+                                    || self.enabled(
+                                        site.cast.range,
+                                        &whippy_resolved_rules::cast_abs_to_unsigned::LINT,
+                                    ))
+                        })
+                        .flat_map(|site| site.cast.asks()),
+                )
                 .chain(divisions)
                 .chain(
                     file.remainders

@@ -18,6 +18,24 @@ pub struct Site {
 
 impl Site {
     #[must_use]
+    pub fn assertion(
+        call: &SyntaxNode,
+        operand: ast::Expr,
+        source: &dyn Fn(ra_ap_syntax::TextRange) -> Option<ra_ap_syntax::TextRange>,
+    ) -> Option<Self> {
+        let mut expr = operand;
+        while let ast::Expr::ParenExpr(paren) = expr {
+            expr = paren.expr()?;
+        }
+        let node = expr.syntax();
+        let cast = Cast::lower(node)?;
+        if !cast.is_abs_method() {
+            return None;
+        }
+        Self::lower(node, cast.in_assertion(call, source)?)
+    }
+
+    #[must_use]
     pub fn lower(node: &SyntaxNode, cast: Cast) -> Option<Self> {
         if !cast.is_abs_method() {
             return None;
