@@ -7,6 +7,7 @@ mod eager_transmute;
 mod pointers;
 mod ptr_as_ptr;
 mod borrow_match;
+mod borrow_pattern;
 mod borrow_receiver;
 mod const_borrow;
 mod const_borrow_value;

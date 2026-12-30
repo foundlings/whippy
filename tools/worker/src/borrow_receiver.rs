@@ -1,5 +1,5 @@
 //! Built-in dereferencing at written method, field and callable-field receivers.
-use ra_ap_hir::{Adt, Adjust, Adjustment, AutoBorrow, Semantics, Variant};
+use ra_ap_hir::{AsAssocItem, Adt, Adjust, Adjustment, AutoBorrow, Semantics, Variant};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_evidence::{Answer, Reason};
@@ -151,7 +151,38 @@ pub fn of(
         return Ok(Answer::Holds(!reborrow && !union_field(sema, &field)?));
     }
     if let Some(call) = ast::MethodCallExpr::cast(parent.clone()) {
-        sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+        let method = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+        let db = sema.db;
+        if reborrow
+            && derefs.len() == 1
+            && borrow.mut_token().is_none()
+            // A by-value trait method on &T can switch implementations on T.
+            && method.self_param(db).is_some_and(|param| param.access(db)==ra_ap_hir::Access::Shared)
+            && matches!(operand, ast::Expr::PathExpr(_))
+            && let Some(owner) = method
+                .as_assoc_item(db)
+                .and_then(|item| item.container_or_implemented_trait(db))
+        {
+            let ty = sema
+                .type_of_expr(&operand)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            let scope = sema.scope(parent).ok_or(Reason::Unresolved)?;
+            if ty.as_adt().is_some()
+                && !ty.contains_unknown()
+                && ty
+                    .iterate_method_candidates(db, &scope, Some(&method.name(db)), Some)
+                    .and_then(|f| f.as_assoc_item(db))
+                    .and_then(|item| item.container_or_implemented_trait(db))
+                    == Some(owner)
+            {
+                let range = receiver.syntax().text_range();
+                return Ok(Answer::Spans(vec![whippy_evidence::Span {
+                    start: range.start().into(),
+                    end: range.end().into(),
+                }]));
+            }
+        }
         // A final autoref can recreate the written borrow. Require an additional
         // deref so removing the borrow preserves the method lookup.
         return Ok(Answer::Holds(derefs.len() > usize::from(reborrow)));

@@ -99,6 +99,14 @@ pub fn of(
     source: &SourceFile,
     span: Span,
 ) -> Result<Answer, Reason> {
+    if source
+        .syntax()
+        .token_at_offset(span.start.into())
+        .right_biased()
+        .is_some_and(|token| token.kind() == ra_ap_syntax::SyntaxKind::REF_KW)
+    {
+        return crate::borrow_pattern::of(sema, source, span);
+    }
     let argument = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let mut written = argument.clone();
     while let ast::Expr::ParenExpr(paren) = written {
