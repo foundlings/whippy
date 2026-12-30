@@ -47,7 +47,9 @@ impl Default for Settings {
             max_fn_params_bools: 3,
             min_ident_chars_threshold: 1,
             allowed_idents_below_min_chars: ["i", "j", "x", "y", "z", "w", "n"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             too_many_lines_threshold: 100,
             type_complexity_threshold: 250,
             array_size_threshold: 16 * 1024,

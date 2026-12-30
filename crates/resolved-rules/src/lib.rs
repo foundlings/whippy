@@ -259,6 +259,7 @@ pub mod implicit_saturating_add;
 pub mod implicit_saturating_sub;
 pub mod redundant_comparisons;
 pub mod impossible_comparisons;
+pub mod invalid_upcast_comparisons;
 pub mod manual_range_contains;
 pub mod duration_subsec;
 pub mod const_is_empty;

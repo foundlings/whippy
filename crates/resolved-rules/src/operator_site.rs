@@ -10,12 +10,14 @@ use whippy_levels::Lint;
 use crate::{manual_clamp::BoundOrder, operator_value::strip};
 use crate::{
     absurd_extreme_comparisons, implicit_saturating_add, implicit_saturating_sub,
-    impossible_comparisons, panicking_overflow_checks, redundant_comparisons,
+    impossible_comparisons, invalid_upcast_comparisons, panicking_overflow_checks,
+    redundant_comparisons,
 };
 
 pub enum Site {
     Arithmetic(crate::arithmetic_identity::Arithmetic),
     Extreme(absurd_extreme_comparisons::Comparison),
+    Widening(invalid_upcast_comparisons::Comparison),
     Overflow(panicking_overflow_checks::Comparison),
     Ordered(crate::ordered_comparisons::Conjunction),
     SaturatingAdd(implicit_saturating_add::Increment),
@@ -46,6 +48,12 @@ impl Site {
             && let Some(rhs) = bin.rhs().and_then(strip)
         {
             let range = location(node);
+            if let BinaryOp::CmpOp(comparison) = op {
+                questions.extend(
+                    invalid_upcast_comparisons::Comparison::lower(&lhs, &rhs, comparison, range)
+                        .map(Self::Widening),
+                );
+            }
             match op {
                 BinaryOp::ArithOp(op) => {
                     questions.extend(
@@ -152,6 +160,7 @@ impl Site {
         match self {
             Self::Arithmetic(site) => site.range,
             Self::Extreme(site) => site.range,
+            Self::Widening(site) => site.range,
             Self::Overflow(site) => site.range,
             Self::Ordered(site) => site.range,
             Self::SaturatingAdd(site) => site.range,
@@ -175,6 +184,7 @@ impl Site {
         match self {
             Self::Arithmetic(site) => site.asks(enabled),
             Self::Extreme(site) if enabled(&absurd_extreme_comparisons::LINT) => site.asks(),
+            Self::Widening(site) if enabled(&invalid_upcast_comparisons::LINT) => site.asks(),
             Self::Overflow(site) if enabled(&panicking_overflow_checks::LINT) => site.asks(),
             Self::Ordered(site)
                 if enabled(&redundant_comparisons::LINT)
@@ -206,6 +216,7 @@ impl Site {
             Self::FreeClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
             Self::ManualClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
             Self::Extreme(_)
+            | Self::Widening(_)
             | Self::Overflow(_)
             | Self::Ordered(_)
             | Self::SaturatingAdd(_)
@@ -235,6 +246,7 @@ impl Site {
         match self {
             Self::Arithmetic(site) => site.check(facts, &mut findings),
             Self::Extreme(site) => findings.extend(site.check(facts)),
+            Self::Widening(site) => findings.extend(site.check(facts)),
             Self::Overflow(site) => findings.extend(site.check(facts)),
             Self::Ordered(site) => {
                 if let Some(proof) = site.prove(facts) {
