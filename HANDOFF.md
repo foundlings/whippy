@@ -1473,3 +1473,19 @@ standard vec calls from a later local macro.
 with 2,480 misses and zero extras. All 14 pinned iterator warnings matched
 by primary start, message and level. All 9,235 unrelated rows were unchanged.
 Next is #762 for min_max, Qew 0475o8a77.
+
+## Constant min and max results (#762)
+
+Qew 0475o8a77. Initial red qvprtlop and implementation syyzksto.
+The native replay exposed one more miss for a float without a decimal
+point. Red yoruonsm and green syxprxkq cover that spelling.
+`python3 scripts/check-min-max-bounds.py` matched ten warnings, nine
+after edit and ten on reversal in both served profiles.
+`python3 scripts/check-range_math.py` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,622 sites
+and 6,631 with `--compat clippy`, both with zero extras. The two retained
+integer warnings now use the exact pinned message.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,969 sites
+with 2,469 misses and zero extras. All 13 pinned min_max warnings matched
+by start, level and message. All 9,247 unrelated rows were unchanged.
+Next is #764 for wrong_self_convention, Qew 0475opj2t.

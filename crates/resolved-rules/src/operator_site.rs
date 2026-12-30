@@ -152,6 +152,7 @@ impl Site {
                     .map(Self::ManualSaturatingArithmetic),
             );
         } else if let Some(call) = ast::CallExpr::cast(node.clone()) {
+            questions.extend(crate::min_max::Site::free(&call, node).map(Self::MinMax));
             questions.extend(crate::manual_clamp::FloatSite::calls(&call).map(Self::FloatClamp));
             questions.extend(
                 crate::manual_clamp::FreeCalls::lower(&call)
