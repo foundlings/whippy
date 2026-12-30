@@ -1,7 +1,7 @@
 use crate::{ask, code_range, container_type};
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Want};
+use whippy_evidence::{Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::map_entry",
@@ -157,10 +157,7 @@ impl Site {
         let ty = facts.answer(self.ask().span, Want::Type);
         if let Edit::ReusedKey(key) = self.edit {
             let query = ask(key, Want::ReusedNonCopyKey);
-            if !matches!(
-                facts.answer(query.span, query.want),
-                Some(Answer::Holds(true))
-            ) {
+            if !facts.holds(query.span, query.want) {
                 return None;
             }
         }
@@ -194,6 +191,12 @@ fn reused_key(
     {
         return false;
     }
+    let inserts_here = |call: &ast::MethodCallExpr| {
+        call.name_ref().is_some_and(|name| name.text() == "insert")
+            && call
+                .receiver()
+                .is_some_and(|map| map.syntax().text() == receiver.syntax().text())
+    };
     let inserts = |block: &ast::BlockExpr| {
         let Some(ast::Stmt::ExprStmt(stmt)) =
             block.stmt_list().and_then(|list| list.statements().next())
@@ -203,10 +206,7 @@ fn reused_key(
         let Some(ast::Expr::MethodCallExpr(call)) = stmt.expr() else {
             return false;
         };
-        call.name_ref().is_some_and(|name| name.text() == "insert")
-            && call
-                .receiver()
-                .is_some_and(|map| map.syntax().text() == receiver.syntax().text())
+        inserts_here(&call)
             && call
                 .arg_list()
                 .and_then(|args| args.args().next())
@@ -218,11 +218,21 @@ fn reused_key(
             .any(|path| path.syntax().text() == key)
     };
     let right_inserts = matches!(right, ast::ElseBranch::Block(block) if inserts(block));
-    match (inserts(left), right_inserts) {
-        (true, false) => uses(right.syntax()),
-        (false, true) => uses(left.syntax()),
-        _ => false,
-    }
+    let opposite = match (inserts(left), right_inserts) {
+        (true, false) => right.syntax(),
+        (false, true) => left.syntax(),
+        _ => return false,
+    };
+    uses(opposite)
+        && left
+            .syntax()
+            .descendants()
+            .chain(right.syntax().descendants())
+            .filter_map(ast::MethodCallExpr::cast)
+            .filter(inserts_here)
+            .take(2)
+            .count()
+            == 1
 }
 
 fn key_text(expression: &ast::Expr) -> String {
