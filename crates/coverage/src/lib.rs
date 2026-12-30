@@ -1561,7 +1561,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_clamp",
         status: Status::Partial {
-            gap: "Integer comparisons, guarded matches, adjacent assignments and standard min and max chains with proven ordered bounds. Floating-point bounds, NaN behavior, configurations outside the source file and fixes are unchecked",
+            gap: "Integer comparisons, guarded matches, adjacent assignments and standard min and max chains with proven ordered bounds. Checks ordered f32 and f64 bounds in value branches and nested primitive min/max calls. Floating method chains, configurations outside the source file and fixes remain incomplete",
         },
     },
     Lint {

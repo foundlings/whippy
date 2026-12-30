@@ -288,6 +288,81 @@ impl FreeCalls {
     }
 }
 
+pub struct FloatSite {
+    pub(crate) range: TextRange,
+    pub(crate) ask: Ask,
+}
+
+impl FloatSite {
+    pub(crate) fn branch(branch: &ast::IfExpr) -> Option<Self> {
+        let ElseBranch::IfExpr(inner) = branch.else_branch()? else {
+            return None;
+        };
+        let ElseBranch::Block(tail) = inner.else_branch()? else {
+            return None;
+        };
+        let first = branch_bound(branch, false)?;
+        let second = branch_bound(&inner, false)?;
+        if !same_place(&first.input, &second.input)
+            || !same_place(&first.input, &peel_tails(Expr::BlockExpr(tail))?)
+            || !available(branch.syntax())
+        {
+            return None;
+        }
+        let (lower, upper) = match (first.edge, second.edge) {
+            (Edge::Lower, Edge::Upper) => (first.limit, second.limit),
+            (Edge::Upper, Edge::Lower) => (second.limit, first.limit),
+            _ => return None,
+        };
+        let form = whippy_evidence::FloatClamp::Branch {
+            lower: crate::span(lower.syntax().text_range()),
+            upper: crate::span(upper.syntax().text_range()),
+        };
+        Some(Self {
+            range: location(branch.syntax()),
+            ask: crate::ask(first.input.syntax().text_range(), Want::FloatClamp(form)),
+        })
+    }
+
+    pub(crate) fn calls(call: &ast::CallExpr) -> Option<Self> {
+        let Expr::PathExpr(path) = call.expr()? else {
+            return None;
+        };
+        let path = path.path()?;
+        if !matches!(path.segment()?.name_ref()?.text(), "min" | "max")
+            || path.qualifier().is_none()
+        {
+            return None;
+        }
+        let (a, b) = arguments(call)?;
+        if !(matches!(a, Expr::CallExpr(_)) || matches!(b, Expr::CallExpr(_)))
+            || !available(call.syntax())
+        {
+            return None;
+        }
+        Some(Self {
+            range: location(call.syntax()),
+            ask: crate::ask(
+                call.syntax().text_range(),
+                Want::FloatClamp(whippy_evidence::FloatClamp::Calls),
+            ),
+        })
+    }
+
+    pub(crate) fn check(&self, facts: &Facts, order: BoundOrder) -> Option<Candidate> {
+        use whippy_evidence::ClampOrder;
+        let Answer::FloatClamp(result) = facts.answer(self.ask.span, self.ask.want)? else {
+            return None;
+        };
+        let ordering = match result {
+            ClampOrder::Increasing => std::cmp::Ordering::Less,
+            ClampOrder::Equal => std::cmp::Ordering::Equal,
+            ClampOrder::Rejected => return None,
+        };
+        finding(self.range, ordering, order)
+    }
+}
+
 fn arguments(call: &ast::CallExpr) -> Option<(Expr, Expr)> {
     if !matches!(call.expr()?, Expr::PathExpr(_)) {
         return None;
