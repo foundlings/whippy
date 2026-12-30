@@ -385,6 +385,24 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.ascii_comparisons {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::manual_ignore_case_cmp::LINT,
+                    )
+                    && let Some((candidate, text)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &text),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.ascii_ranges {
                 if item.includes(site.range)
                     && item.enabled(

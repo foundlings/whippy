@@ -103,6 +103,7 @@ pub fn answer(
         Want::EquivalentSortKeys => crate::sort_keys::of(sema, source, ask.span),
         Want::BoundedRangeIndex => crate::bounded_range_index::of(sema, source, ask.span),
         Want::MapOr => crate::map_or_predicate::of(sema, source, ask.span),
+        Want::AsciiComparison => crate::string_facts::ascii_comparison(sema, source, ask.span),
         Want::AsciiReceiver => crate::ascii_receiver::of(sema, source, ask.span),
         Want::LoopMacro => crate::loop_macro::of(sema, source, ask.span),
         Want::InfiniteLoop => crate::infinite_loop::of(sema, source, ask.span),

@@ -447,6 +447,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::UseSelfExpression
                 | Want::UseSelfRecursiveType
                 | Want::MapOr
+                | Want::AsciiComparison
                 | Want::AsciiReceiver
                 | Want::BoundedRangeIndex
                 | Want::ReusedNonCopyKey

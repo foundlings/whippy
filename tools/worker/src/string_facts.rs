@@ -225,3 +225,36 @@ pub fn answer(
     };
     Ok(Answer::Holds(result))
 }
+
+pub(crate) fn ascii_comparison(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    use whippy_evidence::AsciiArgument;
+    let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+    let db = sema.db;
+    if inherent_type(db, function).is_none() {
+        return Ok(Answer::AsciiComparison(None));
+    }
+    let ty = original(sema, &call.receiver().ok_or(Reason::NoNode)?)?;
+    let base = ty.strip_references();
+    let owned = base.is_char()
+        || base.as_builtin().is_some_and(|b| b.name().as_str() == "u8")
+        || string(db, &base)
+        || builtin_type(db, &base, "vec::Vec");
+    let mode = if owned && !ty.is_reference() {
+        Some(AsciiArgument::Borrow)
+    } else if owned
+        || base.is_str()
+        || base.is_slice()
+        || builtin_type(db, &base, "ffi::os_str::OsStr")
+        || builtin_type(db, &base, "ffi::os_str::OsString")
+    {
+        Some(AsciiArgument::Direct)
+    } else {
+        None
+    };
+    Ok(Answer::AsciiComparison(mode))
+}

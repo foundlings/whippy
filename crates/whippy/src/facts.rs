@@ -97,6 +97,7 @@ pub struct File {
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
     pub map_or_predicates: Vec<whippy_resolved_rules::unnecessary_map_or::Site>,
+    pub ascii_comparisons: Vec<whippy_resolved_rules::manual_ignore_case_cmp::Site>,
     pub ascii_ranges: Vec<whippy_resolved_rules::manual_is_ascii_check::Site>,
     pub string_sites: Vec<whippy_resolved_rules::string_sites::Site>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
@@ -268,6 +269,7 @@ impl Extract for File {
         let mut numeric_fallbacks = Vec::new();
         let mut iterator_maps = Vec::new();
         let mut map_or_predicates = Vec::new();
+        let mut ascii_comparisons = Vec::new();
         let mut ascii_ranges = Vec::new();
         let mut string_sites = Vec::new();
         let mut map_fallbacks = Vec::new();
@@ -721,6 +723,7 @@ impl Extract for File {
                     enumerations.extend(whippy_resolved_rules::Enumeration::lower(node));
                     declarations.extend(crate::held_types::Declaration::lower(node));
                     whippy_resolved_rules::unnecessary_map_or::Site::collect(node, parsed.key.edition, &mut map_or_predicates);
+                    ascii_comparisons.extend(whippy_resolved_rules::manual_ignore_case_cmp::Site::lower(node));
                     ascii_ranges.extend(whippy_resolved_rules::manual_is_ascii_check::Site::lower(node, parsed.key.edition));
                     string_sites.extend(
                         whippy_resolved_rules::string_sites::lower(node)
@@ -1243,6 +1246,7 @@ impl Extract for File {
             numeric_fallbacks,
             iterator_maps,
             map_or_predicates,
+            ascii_comparisons,
             ascii_ranges,
             string_sites,
             map_fallbacks,
