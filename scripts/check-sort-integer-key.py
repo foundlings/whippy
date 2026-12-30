@@ -1,4 +1,4 @@
-"""Compare owned integer sort keys with pinned Clippy."""
+"""Compare owned sort keys with pinned Clippy."""
 from collections import Counter
 from pathlib import Path
 import tempfile
@@ -26,7 +26,24 @@ impl Buffer {
 
 fn key(x: i32) -> i32 { x * 3 }
 
+struct Row { key: i32, other: i32, label: String }
+
+impl Row {
+    fn owned(&self) -> String { self.label.clone() }
+    fn borrowed(&self) -> &str { &self.label }
+}
+
 fn main() {
+    let mut rows: Vec<Row> = Vec::new();
+    rows.sort_by(|a, b| a.key.cmp(&b.key)); // lint
+    rows.sort_by(|a, b| a.key.cmp(&b.other));
+    rows.sort_unstable_by(|a, b| b.owned().cmp(&a.owned())); // lint
+    rows.sort_by(|a, b| a.label.clone().cmp(&b.label.clone())); // lint
+    rows.sort_by(|a, b| a.label.cmp(&b.label));
+    rows.sort_by(|a, b| a.borrowed().cmp(b.borrowed()));
+    let mut pairs: Vec<(i32, i32)> = Vec::new();
+    pairs.sort_by(|a, b| a.0.cmp(&b.0)); // lint
+    pairs.sort_by(|a, b| a.0.cmp(&b.1));
     let mut values = vec![4i32, 2, 7];
     values.sort_unstable_by(|left, right| left.cmp(right)); // lint
     values.sort_by(|left, right| (left + 2).abs().cmp(&(right + 2).abs())); // lint
@@ -53,6 +70,7 @@ def expected_at(reference, source):
 
 def main():
     edited = SOURCE.replace("(right + 2).abs())); // lint", "(right + 3).abs()));", 1)
+    edited = edited.replace("&b.key)); // lint", "&b.other));", 1)
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         reference = Path(directory).resolve()
         root = package(reference)
