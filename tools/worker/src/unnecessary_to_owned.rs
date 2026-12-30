@@ -29,6 +29,12 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     else {
         return Ok(Answer::Holds(false));
     };
+    if conversion == Conversion::String
+        && !function.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        && crate::custom_string_ownership::check(sema, &call, &parent)?
+    {
+        return Ok(Answer::Holds(true));
+    }
     if crate::utf8_ownership::check(sema, &call, &parent, conversion)? {
         return Ok(Answer::Holds(true));
     }
@@ -157,7 +163,15 @@ fn generic_argument(
         return Ok(false);
     };
     let Some(bound) = independent_borrow_bound(&written, index, &parameter) else {
-        return Ok(false);
+        return Ok(crate::opaque_tail_ownership::check(
+            sema,
+            conversion_call,
+            &parent,
+            &written,
+            &parameter,
+            conversion,
+        )
+        .is_some());
     };
     let Some(trait_type) = bound.ty().and_then(|ty| match ty {
         ast::Type::PathType(path) => path.path(),
@@ -336,7 +350,7 @@ fn independent_target_parameter(written: &ast::Fn, index: usize, target: &ast::T
     true
 }
 
-fn independent_borrow_bound(
+pub(crate) fn independent_borrow_bound(
     written: &ast::Fn,
     index: usize,
     parameter: &ast::Type,
@@ -401,12 +415,12 @@ fn independent_borrow_bound(
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum BorrowTrait {
+pub(crate) enum BorrowTrait {
     AsRef,
     Deref,
 }
 
-fn bound_target(bound: &ast::TypeBound, kind: BorrowTrait) -> Option<ast::Type> {
+pub(crate) fn bound_target(bound: &ast::TypeBound, kind: BorrowTrait) -> Option<ast::Type> {
     let ast::Type::PathType(path) = bound.ty()? else {
         return None;
     };

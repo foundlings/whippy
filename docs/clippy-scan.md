@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,311 | 0 | 3,127 | 0 | 0 |
+| 7,316 | 0 | 3,122 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -774,7 +774,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unnecessary_semicolon` | no | 0 | 0 | 1 | 0 | 0 |
 | `clippy::unnecessary_sort_by` | yes | 1 | 0 | 23 | 0 | 0 |
 | `clippy::unnecessary_struct_initialization` | no | 0 | 0 | 11 | 0 | 0 |
-| `clippy::unnecessary_to_owned` | yes | 87 | 0 | 5 | 0 | 0 |
+| `clippy::unnecessary_to_owned` | yes | 92 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_trailing_comma` | no | 0 | 0 | 20 | 0 | 0 |
 | `clippy::unnecessary_unwrap` | yes | 31 | 0 | 13 | 0 | 0 |
 | `clippy::unnecessary_unwrap_unchecked` | yes | 1 | 0 | 6 | 0 | 0 |
