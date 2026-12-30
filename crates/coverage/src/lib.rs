@@ -1117,7 +1117,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::if_same_then_else",
         status: Status::Partial {
-            gap: "Adjacent written if branches with identical tokens and matching comments between statements and before the tail. Let conditions, resolved equivalence, generated branches and secondary locations are unchecked",
+            gap: "Adjacent written blocks with matching gap comments, identical tokens, swapped path comparisons, primitive commutative path operations or renamed loop locals. Let conditions, general semantic equivalence, generated branches and secondary locations are unchecked",
         },
     },
     Lint {

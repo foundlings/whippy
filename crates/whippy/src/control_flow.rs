@@ -18,6 +18,7 @@ pub(crate) struct Sites {
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
     rebuilt: Vec<needless_match::Rebuilt>,
+    equivalent: Vec<if_same_then_else::Site>,
     shared_ifs: Vec<branches_sharing_code::IfBranches>,
     shared_matches: Vec<branches_sharing_code::MatchTail>,
 }
@@ -39,7 +40,12 @@ impl Sites {
                 if let Some(branch) = ast::IfExpr::cast(node.clone()) {
                     self.shared_ifs
                         .extend(branches_sharing_code::IfBranches::lower(&branch));
-                    candidates.extend(if_same_then_else::check(&branch));
+                    if let Some(hit) = if_same_then_else::check(&branch) {
+                        candidates.push(hit);
+                    } else {
+                        self.equivalent
+                            .extend(if_same_then_else::Site::lower(&branch));
+                    }
                     ifs_same_cond::check(&branch, candidates);
                 } else {
                     if let Some(expression) = ast::MatchExpr::cast(node.clone()) {
@@ -101,6 +107,12 @@ impl Sites {
                     .map(semicolon_if_nothing_returned::Tail::question),
             )
             .chain(
+                self.equivalent
+                    .iter()
+                    .filter(move |s| every || item.enabled(s.range, &if_same_then_else::LINT))
+                    .map(|s| s.ask),
+            )
+            .chain(
                 self.shared_ifs
                     .iter()
                     .filter(move |site| {
@@ -151,6 +163,11 @@ impl Sites {
                     .filter_map(move |site| site.resolve(facts?)),
             )
             .chain(self.tails.iter().filter_map(move |site| site.check(facts?)))
+            .chain(
+                self.equivalent
+                    .iter()
+                    .filter_map(move |s| s.resolve(facts?)),
+            )
             .chain(self.shared_ifs.iter().filter_map(move |site| {
                 if site.masks_identical && item.enabled(site.range, &if_same_then_else::LINT) {
                     return None;

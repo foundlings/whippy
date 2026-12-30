@@ -1173,3 +1173,20 @@ and 6,405 with `--compat clippy`. Both had zero extras.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,718 sites
 with 2,720 misses, zero extras and 8,979 unrelated rows unchanged.
 Next is #726 for if_same_then_else, Qew 0475da100.
+
+## Equivalent adjacent blocks (#726)
+
+`python3 scripts/check-swapped-branches.py` reproduced six missing warnings
+on `nlpkuwut`. The updated rule matches all six and five after an edit,
+including served reversal. Swapped arithmetic requires primitive operands.
+Loop comparisons pair local definitions and uses. General equivalence,
+generated branches and secondary locations remain partial.
+`python3 scripts/check-branches.py`, `python3 scripts/check-control_flow.py`
+and `python3 scripts/check-worker-session.py` passed.
+`cargo test --locked -p whippy-syntax-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 342 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,414 native sites and 6,423 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,736 sites
+with 2,702 misses and zero extras. All 35 if_same_then_else sites matched.
+The two fixtures gained 18 exact diagnostics. The other 8,998 rows were
+unchanged. Next is #728 for needless_late_init, Qew 0475dsv2j.
