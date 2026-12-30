@@ -127,13 +127,70 @@ def vacant(report, level):
         equal("vacant fixes", fixed, "".join(source))
 
 
-def verify(folder, root, source, options=()):
+REUSED = """#![allow(dead_code)]
+use std::collections::HashMap;
+fn consume(_: String) {}
+struct Table { values: HashMap<String, usize>, spare: Option<Box<Table>> }
+impl Table {
+    fn assign(&mut self, k: String) {
+        if !self.values.contains_key(&k) { self.values.insert(k, 1); } else if let Some(t) = &mut self.spare { t.assign(k); } // hit
+    }
+    fn reject(&mut self, k: String) -> Result<(), String> {
+        if self.values.contains_key(&k) { self.values.insert(k, 2); } else { return Err(k); } // hit
+        Ok(())
+    }
+}
+fn update(m: &mut HashMap<String, usize>, k: String) {
+    if m.contains_key(&k) { *m.get_mut(&k).unwrap() += 1; } else { m.insert(k, 3); } // hit
+}
+#[derive(PartialEq, Eq, Hash)]
+struct Label(String);
+fn keep(m: &mut HashMap<Label, usize>, k: Label) {
+    if !m.contains_key(&k) { m.insert(k, 4); } else { drop(k); } // hit
+}
+struct Other;
+impl Other {
+    fn contains_key(&self, _: &String) -> bool { false }
+    fn insert(&mut self, _: String, _: usize) {}
+}
+fn quiet(m: &mut HashMap<String, usize>, fake: &mut Other, j: String) {
+    let k = String::new();
+    if !fake.contains_key(&k) { fake.insert(k, 1); } else { consume(k); }
+    let k = String::new();
+    if !m.contains_key(&k) { m.insert(j, 2); } else { consume(k); }
+    let k = String::new();
+    if !m.contains_key(&k) { let k = String::new(); m.insert(k, 3); } else { consume(k); }
+    let k = String::new();
+    if !m.contains_key(&k) { m.clear(); m.insert(k, 4); } else { consume(k); }
+}
+fn main() {}
+"""
+
+
+def reused(report, level):
+    path = "ui/entry_unfixable.rs"
+    stderr = (CACHE / path).with_suffix(".stderr").read_text()
+    sites = {(int(i), int(j)): msg for msg, i, j in re.findall(
+        rf"^error: (.+)\n +--> tests/{re.escape(path)}:(\d+):(\d+)", stderr, re.M)}
+    equal("reused key lines", [26, 41, 79], sorted(i for i, _ in sites))
+    rows = [r for r in report["diagnostics"] if r["code"] == LINT and r["path"] == path]
+    require(path, Counter(sites.keys()), Counter((r["line"], r["column"]) for r in rows))
+    for row in rows:
+        equal("message", sites[row["line"], row["column"]], row["message"])
+        equal("level", level, row["severity"])
+        equal("no key move", [], row["suggestions"])
+
+
+def verify(folder, root, source, options=(), *, diagnostic_only=False):
     fixes = Counter()
     expected = driver(folder, source, {LINT}, suggestions=fixes, options=options)
     marked = Counter(i for i, line in enumerate(source.splitlines(), 1) if line.endswith("// hit"))
     require("driver controls", marked, Counter(s.line for s in locations(expected).elements()))
-    require("machine edits", locations(expected), Counter(site for site, group in fixes.elements()
-            if len(group) == 1 and group[0][-1] == "MachineApplicable"))
+    if diagnostic_only:
+        require("no driver edits", Counter(), fixes)
+    else:
+        require("machine edits", locations(expected), Counter(site for site, group in fixes.elements()
+                if len(group) == 1 and group[0][-1] == "MachineApplicable"))
     report = check(root, source, {LINT}, expected, messages=True, clippy=True, options=options)
     actual = Counter((Finding(LINT, row["path"], row["line"], row["column"], row["severity"]), group)
                      for row in report["diagnostics"] if row["code"] == LINT
@@ -147,10 +204,14 @@ if __name__ == "__main__":
         report = json.loads(Path(sys.argv[1]).read_bytes())
         pinned(report, sys.argv[2])
         vacant(report, sys.argv[2])
+        reused(report, sys.argv[2])
     else:
         with tempfile.TemporaryDirectory(dir="scratch") as temp:
             folder = Path(temp).resolve()
             root = package(folder)
+            mismatch = REUSED.replace("m.insert(k, 3); } // hit", "m.insert(String::new(), 3); }")
+            edits(root, verify(folder, root, REUSED, diagnostic_only=True),
+                  verify(folder, root, mismatch, diagnostic_only=True), clippy=True)
             other_key = VACANT.replace("m.insert(k, compute()); } // hit", "m.insert(j, compute()); }")
             edits(root, verify(folder, root, VACANT), verify(folder, root, other_key), clippy=True)
             changed = SOURCE.replace("a.insert(k, 4); } else { log(); } // hit",
