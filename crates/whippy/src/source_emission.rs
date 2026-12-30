@@ -1298,7 +1298,18 @@ fn resolved_candidates(
                     site.range,
                     &whippy_resolved_rules::mismatched_bit_width_type::LINT,
                 )
-                .then(|| site.check(facts))
+                .then(|| {
+                    site.check(
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        item.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|v| (v.major, v.minor)),
+                    )
+                })
                 .flatten()
             }))
             .chain(

@@ -18,6 +18,7 @@ fn copies(src: &[u16], dst: &mut [u16], other: &mut [u16], offset: usize) {
         dst[index] = src[index + offset];
         other[index] = src[index];
     }
+    #[allow(clippy::identity_op)]
     for index in 0..0 { // warn
         dst[index] = src[index];
     }

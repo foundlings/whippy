@@ -83,9 +83,15 @@ fn indexed_value(sema: &Sema<'_>, expr: ast::Expr) -> Option<ast::IndexExpr> {
         if !crate::definition::builtin_trait_method(sema.db, method, "clone::Clone") {
             return None;
         }
-        return ast::IndexExpr::cast(extraction::ungroup(call.receiver()?)?.syntax().clone());
+        return match extraction::ungroup(call.receiver()?)? {
+            ast::Expr::IndexExpr(index) => Some(index),
+            _ => None,
+        };
     }
-    ast::IndexExpr::cast(expr.syntax().clone())
+    match expr {
+        ast::Expr::IndexExpr(index) => Some(index),
+        _ => None,
+    }
 }
 
 fn copies(sema: &Sema<'_>, expr: ast::Expr, binding: Local<'_>) -> Option<bool> {

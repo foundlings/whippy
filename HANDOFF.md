@@ -39,7 +39,23 @@
   selected profiles preserve all prior sites and levels and each update
   one previous message to match Clippy. The full ordinary replay reaches
   6,957 exact locations with only those 11 additions and resolves one
-  unnecessary_unwrap expectation.
+  unnecessary_unwrap expectation. [PR #560](https://github.com/foundlings/whippy/pull/560)
+  merged as `11ec3afda5d4` and passed the public fresh-clone gate.
+- Qew `0473zuo6c` matches all 24 targeted standard `NonZero` bit-width
+  locations and preserves the 16 existing primitive matches. Pinned
+  original controls pass for local, configured and manifest MSRV as
+  well as served edit and reversal. Independent scans with Rust 1.96.1
+  and 1.97.1 selected by the fixture report zero and one matching
+  diagnostics respectively, with no target artifacts.
+  Both selected profiles and the full ordinary replay add only the
+  expected 24 locations, reaching 6,981 ordinary matches with zero
+  extras, wrong levels or failed inputs. [PR #563](https://github.com/foundlings/whippy/pull/563)
+  merged as `f5094adbe0d2`.
+- Qew `047417y8s` matches all 16 targeted indexed-copy and clone
+  locations. Original controls and served reversal pass. The selected
+  profiles add only those 16 warnings and preserve all prior diagnostics.
+  The full ordinary replay reaches 6,997 exact matches with no other
+  additions or losses, zero extras and zero wrong levels.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

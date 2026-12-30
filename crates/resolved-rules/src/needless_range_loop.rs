@@ -32,9 +32,6 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
     if !matches!(end.receiver()?, ast::Expr::PathExpr(_)) {
         return None;
     }
-    if crate::manual_memcpy::check(node).is_some() {
-        return None;
-    }
     let body = loop_expr
         .syntax()
         .children()

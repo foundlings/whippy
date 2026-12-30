@@ -1,4 +1,4 @@
-use crate::{ask, extraction::ungroup};
+use crate::{ask, code_range, extraction::ungroup};
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
     ast::{HasLoopBody, RangeItem},
@@ -15,6 +15,7 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
+    expression: TextRange,
 }
 
 impl Site {
@@ -54,13 +55,14 @@ impl Site {
             return None;
         }
         Some(Self {
-            range: loop_.syntax().text_range(),
+            range: code_range(loop_.syntax()),
+            expression: loop_.syntax().text_range(),
         })
     }
 
     #[must_use]
     pub fn ask(&self) -> Ask {
-        ask(self.range, Want::ManualMemcpy)
+        ask(self.expression, Want::ManualMemcpy)
     }
 
     #[must_use]

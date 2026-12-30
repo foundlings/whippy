@@ -386,6 +386,7 @@ pub enum Want {
     ExhaustiveType,
     BorrowedUnwrap,
     DirectGuardedExtraction,
+    MismatchedBitWidth,
     ManualMemcpy,
 }
 
