@@ -1520,3 +1520,19 @@ including Rust 1.37 casts and the wide pointer requiring review.
 2,447 misses and zero extras. The 30 existing pointer diagnostics and
 9,241 unrelated rows stayed unchanged. Private field line 86 stayed quiet.
 Next is #768 for impossible_comparisons, Qew 0475pmp5a.
+
+## Ordered bounds (#768)
+
+Qew 0475pmp5a. Controls oxtwolyv and luytlnom, implementation zoxvwswy.
+The first replay produced four extra range warnings on float disjunctions.
+Control pqrmtkwk and fix vqtswymp keep that rule on integer bounds.
+`python3 scripts/check-impossible-bounds.py` matched 11 warnings, 10 after
+relaxing a bound, then 11 on reversal in both served profiles.
+`python3 scripts/check-operators.py` matched 38 and 29 diagnostics.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,654 sites and
+6,663 with `--compat clippy`, both with zero extras. Native, compatible
+and denied reports preserved every unrelated diagnostic.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 8,001 sites,
+2,437 misses and zero extras. All 19 impossible comparison sites matched,
+including ten new warnings with pinned messages and no suggestions.
+The remaining 9,273 diagnostic rows stayed unchanged.
