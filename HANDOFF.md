@@ -1536,3 +1536,20 @@ and denied reports preserved every unrelated diagnostic.
 2,437 misses and zero extras. All 19 impossible comparison sites matched,
 including ten new warnings with pinned messages and no suggestions.
 The remaining 9,273 diagnostic rows stayed unchanged.
+
+## Projected borrows (#771)
+
+Qew 0475qkv0k. Controls yptznomw and kxnqvtom, implementation klxuqzlo.
+`python3 scripts/check-projected-borrows.py` matched eight warnings and
+edits, seven after removing one borrow and eight on reversal in both
+profiles. A shared union read keeps the field. An immediate mutable
+adjustment requires an explicit dereference. Delayed mutable access stays
+quiet. `python3 scripts/check-ownership.py` matched 17 and eight.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,664 sites and
+6,673 with `--compat clippy`, both with zero extras. All ten new edits
+matched pinned ranges, replacement text and applicability. The 7,423
+unrelated native rows and 7,432 compatible and denied rows stayed unchanged.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 8,011 sites,
+2,427 misses and zero extras. All 18 starts in deref_addrof.rs matched,
+with eight existing and 9,284 unrelated diagnostics unchanged.
+Next is #772 for unsigned NonZero operators, Qew 0475qvc47.

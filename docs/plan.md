@@ -85,7 +85,9 @@
 - [x] Resolve eleven wrong_self_convention warnings for by-value receivers. Qew `0475opj2t`.
 - [x] Resolve eleven transmute_ptr_to_ref diagnostics on pointer wrappers. Qew `0475p6020`.
 - [x] Resolve ten impossible_comparisons warnings across ordered bounds. Qew `0475pmp5a`.
+- [x] Resolve ten deref_addrof warnings and edits on repeat arrays and projected borrows. Qew `0475qkv0k`.
 - [ ] Resolve ten impossible_comparisons diagnostics. Qew `0475pmp5a`.
+- [x] Resolve ten deref_addrof warnings and edits on repeat arrays and projected borrows. Qew `0475qkv0k`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
