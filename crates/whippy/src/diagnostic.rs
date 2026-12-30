@@ -152,6 +152,7 @@ pub struct Suggestion {
 #[derive(Serialize)]
 pub enum Applicability {
     MachineApplicable,
+    MaybeIncorrect,
 }
 
 #[derive(Serialize)]

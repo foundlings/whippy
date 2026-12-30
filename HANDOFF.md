@@ -1053,3 +1053,17 @@ and 6,312 with `--compat clippy`, both with zero extras. The macro at
 collapsible_match2.rs line 31 remains outside the written-pattern check.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,610 sites
 with 2,828 misses and zero extras. All 8,891 unrelated records were unchanged.
+
+### Borrowed Option bindings (#712, Qew 04758nkeg)
+
+`python3 scripts/check-borrowed-question.py` matched five driver warnings,
+four quiet controls and all five MaybeIncorrect replacements through a served
+borrow edit and reversal. The pinned fixed source includes these changes,
+but the driver requires review. `python3 scripts/check-maybe_flow.py` and
+332 tests via `sh scripts/gate.sh --test whippy-syntax-rules` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,308 native sites
+and 6,317 with `--compat clippy`, both with zero extras. The five new
+diagnostics were the only changes, including under denied levels.
+Next queued delivery is Qew 047599x6a for explicit_counter_loop.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,615 sites
+with 2,823 misses and zero extras. All 8,901 unrelated records were unchanged.

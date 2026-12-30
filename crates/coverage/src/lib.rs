@@ -2725,7 +2725,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::question_mark",
         status: Status::Partial {
-            gap: "Direct Option early returns and let-else or if-let extraction, plus if-let Result branches that return the same error. Match simplifications, other ownership and reference forms, try blocks, macros and fixes are unchecked",
+            gap: "Direct Option early returns and let-else or if-let extraction, plus if-let Result branches that return the same error. Borrowed Option let-else bindings include MaybeIncorrect edits for ref, ref mut and irrefutable @ patterns. Other fixes, some match and reference forms, try blocks and macros remain unchecked",
         },
     },
     Lint {

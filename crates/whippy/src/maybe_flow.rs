@@ -74,6 +74,14 @@ impl Sites {
         })
     }
 
+    pub(crate) fn borrowed_question_edit(&self, range: ra_ap_syntax::TextRange) -> Option<&str> {
+        self.question_marks
+            .iter()
+            .find(|site| site.range == range)?
+            .borrowed_edit
+            .as_deref()
+    }
+
     pub(crate) fn borrowed_unwrap(
         &self,
         range: ra_ap_syntax::TextRange,

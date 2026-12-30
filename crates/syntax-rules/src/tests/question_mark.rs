@@ -21,3 +21,24 @@ fn requires_a_standard_option_failure_return() {
         "fn f(x: Option<i32>) -> Option<i32> { let Some(v) = x else { panic!(); }; Some(v) }"
     ));
 }
+
+#[test]
+fn borrowed_payload_edits_preserve_aliases_and_mutability() {
+    for (pattern, replacement) in [
+        ("ref x", "let x = f.opt.as_ref()?;"),
+        ("ref mut x", "let x = f.opt.as_mut()?;"),
+        ("ref x @ ref y", "let x @ y = f.opt.as_ref()?;"),
+        ("ref x @ W(_)", "let x @ &W(_) = f.opt.as_ref()?;"),
+        ("ref mut x @ W(_)", "let x @ &mut W(_) = f.opt.as_mut()?;"),
+    ] {
+        let source =
+            format!("fn test() {{ let Some({pattern}) = f.opt else {{ return None; }}; }}");
+        let tree = SourceFile::parse(&source, Edition::Edition2024).tree();
+        let edits: Vec<_> = tree
+            .syntax()
+            .descendants()
+            .filter_map(|node| Site::lower(&node)?.borrowed_edit)
+            .collect();
+        assert_eq!(edits, [replacement]);
+    }
+}
