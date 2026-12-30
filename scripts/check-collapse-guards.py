@@ -20,6 +20,12 @@ fn run(v: Option<i32>, a: i32, b: bool) {
     let _ = match v { Some(x) if x > 0 || b => if x > 2 || b { x } else { 0 }, _ => 0 }; // hit
     match a { 0 | 2 => if b { black_box(1); }, _ => () } // hit
     match v { Some(x) => { (if x > 0 { black_box(x); }) }, _ => {} } // hit
+    let _ = match v {
+        Some(x) => {
+            if x == 9 { x } else { 0 } // hit
+        },
+        _ => 0,
+    };
     let _ = match v { Some(x) => if x > 0 { x } else { 1 }, _ => 0 };
     let _ = match a { 1 => if b { 1 } else { 0 }, 2 => 3, _ => 0 };
     let _ = match a { 1 => { black_box(1); if b { 1 } else { 0 } }, _ => 0 };
