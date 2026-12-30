@@ -104,7 +104,12 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
             !ast::StmtList::can_cast(node.kind()) && !ast::BlockExpr::can_cast(node.kind())
         })?
     };
-    written_type(sema, &ast::Fn::cast(owner)?.ret_type()?.ty()?)
+    let output = if let Some(closure) = ast::ClosureExpr::cast(owner.clone()) {
+        closure.ret_type()?
+    } else {
+        ast::Fn::cast(owner)?.ret_type()?
+    };
+    written_type(sema, &output.ty()?)
 }
 
 fn coerces<'db>(sema: &Sema<'db>, source: &Type<'db>, target: &Type<'db>) -> bool {
