@@ -30,6 +30,7 @@ fn sample(mut s: Store, p: Point) {
         (*&mut s.lanes[0])[1] = 6; // hit
         (*&mut s.pair).1 = 4; // hit
         (*&mut s.pair).0.x = 1;
+        let _ = (*&s.point).x; // hit
     }
 }
 fn main() {}
@@ -60,8 +61,8 @@ def verify(root, text, oracle, clippy):
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
-        initial = reference(folder, SOURCE, 7)
-        changed = reference(folder, EDITED, 6)
+        initial = reference(folder, SOURCE, 8)
+        changed = reference(folder, EDITED, 7)
         root = package(folder)
         for clippy in (False, True):
             first = verify(root, SOURCE, initial, clippy)
