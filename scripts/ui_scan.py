@@ -10,6 +10,40 @@ from ui_targets import compiler_flags, test_target
 from oracle import Site, observations
 
 PACKAGE = "whippy-ui-scan"
+INTERIOR_MUTABLE_AUX = "interior_mutable_const"
+INTERIOR_MUTABLE_AUX_PATH = f"auxiliary/{INTERIOR_MUTABLE_AUX}"
+INTERIOR_MUTABLE_DIRECTIVE = re.compile(
+    r"(?m)^[ 	]*//@[ 	]*aux-build:[ 	]*interior_mutable_const\.rs[ 	]*$"
+)
+
+
+def isolate_auxiliary(source, paths):
+    """Keep auxiliary dependencies out of neighboring fixtures' crate graphs."""
+    standalone = []
+    for name in paths:
+        check_path(name)
+        if INTERIOR_MUTABLE_DIRECTIVE.search((source / name).read_text()):
+            if standalone:
+                yield standalone
+                standalone = []
+            yield [name]
+        else:
+            standalone.append(name)
+    if standalone:
+        yield standalone
+
+
+def attach_interior_mutable_aux(source, root, manifest):
+    dependency = root / INTERIOR_MUTABLE_AUX_PATH
+    dependency.mkdir(parents=True)
+    shutil.copyfile(source / f"ui/auxiliary/{INTERIOR_MUTABLE_AUX}.rs", dependency / "lib.rs")
+    (dependency / "Cargo.toml").write_text(
+        f'[package]\nname = "{INTERIOR_MUTABLE_AUX}"\nversion = "0.1.0"\n'
+        'edition = "2024"\nbuild = false\n[lib]\npath = "lib.rs"\ntest = false\n'
+    )
+    manifest.insert(1, f'exclude = ["{INTERIOR_MUTABLE_AUX_PATH}"]')
+    manifest.extend(["", "[dependencies]",
+                     f'{INTERIOR_MUTABLE_AUX} = {{ path = "{INTERIOR_MUTABLE_AUX_PATH}" }}'])
 
 
 def prepare(source, root, paths):
@@ -17,6 +51,7 @@ def prepare(source, root, paths):
                 'version = "0.1.0"', "autobins = false", "autotests = false",
                 "autoexamples = false", "autobenches = false", "build = false"]
     requirements = Counter()
+    auxiliary = False
     for index, name in enumerate(paths):
         check_path(name)
         if not name.startswith("ui/") or not name.endswith(".rs"):
@@ -25,6 +60,10 @@ def prepare(source, root, paths):
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / name, path)
         text = path.read_text()
+        if INTERIOR_MUTABLE_DIRECTIVE.search(text):
+            if len(paths) != 1:
+                raise ValueError(f"auxiliary importer must be replayed separately: {name}")
+            auxiliary = True
         edition = re.search(r"(?m)^\s*//@\s*edition:\s*(2015|2018|2021|2024)\s*$", text)
         flags = compiler_flags(text)
         harness = test_target(text, flags)
@@ -37,9 +76,13 @@ def prepare(source, root, paths):
         manifest.extend(["", "[[test]]" if harness else "[[bin]]", f'name = "case_{index}"',
                          f'path = {json.dumps(name)}', f'edition = "{edition[1] if edition else "2024"}"',
                          "test = true" if harness else "test = false"])
+    lock = f'version = 4\n\n[[package]]\nname = "{PACKAGE}"\nversion = "0.1.0"\n'
+    if auxiliary:
+        attach_interior_mutable_aux(source, root, manifest)
+        lock += (f'dependencies = ["{INTERIOR_MUTABLE_AUX}"]\n\n'
+                 f'[[package]]\nname = "{INTERIOR_MUTABLE_AUX}"\nversion = "0.1.0"\n')
     (root / "Cargo.toml").write_text("\n".join(manifest) + "\n")
-    (root / "Cargo.lock").write_text(
-        f'version = 4\n\n[[package]]\nname = "{PACKAGE}"\nversion = "0.1.0"\n')
+    (root / "Cargo.lock").write_text(lock)
     return requirements
 
 

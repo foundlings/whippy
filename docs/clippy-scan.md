@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,195 | 0 | 3,243 | 0 | 0 |
+| 7,197 | 0 | 3,241 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -26,10 +26,11 @@ an auxiliary module remains visible under other diagnostics.
 
 Scan the ordinary indexed `ui/` cases in sorted groups of at most 32 using
 `whippy --compat=clippy -Dwarnings --message-format=json`. Each file is a target
-in a disposable offline locked package with no dependencies. Use edition 2024
-unless overridden. Use a test target for an explicit `--test` or a line whose
-trimmed text is `#[test]`. This approximates test inputs. Keep other compiler
-flags, auxiliary crates, additional modules, revision selection, target filters
+in a disposable offline locked package. The importer of the pinned
+`interior_mutable_const.rs` auxiliary runs separately with that path dependency.
+Use edition 2024 unless overridden. Use a test target for an explicit
+`--test` or a line whose trimmed text is `#[test]`. This approximates test inputs.
+Keep other compiler flags, auxiliary crates, additional modules, revision selection, target filters
 and specialized Cargo or TOML projects outside the model. No build scripts,
 procedural macros, driver or upstream test commands run on these sources.
 
@@ -42,7 +43,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `1 findings` | 30 |
+| `1 findings` | 32 |
 
 ## Sources with omitted requirements
 
@@ -82,10 +83,10 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `untracked` | 248 |
-| `unanswered` | 206 |
-| `unchecked_expectation` | 204 |
+| `unanswered` | 205 |
+| `unchecked_expectation` | 205 |
 | `unexpanded` | 68 |
-| `declared_features` | 30 |
+| `declared_features` | 32 |
 | `unavailable` | 1 |
 
 ## Occurrences by lint
@@ -118,7 +119,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::bool_to_int_with_if` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::borrow_as_ptr` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::borrow_deref_ref` | yes | 8 | 0 | 2 | 0 | 0 |
-| `clippy::borrow_interior_mutable_const` | yes | 27 | 0 | 2 | 0 | 0 |
+| `clippy::borrow_interior_mutable_const` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::borrowed_box` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::box_collection` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::box_default` | yes | 9 | 0 | 1 | 0 | 0 |
