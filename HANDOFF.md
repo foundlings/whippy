@@ -399,3 +399,9 @@ and retains all prior findings. The ordinary replay reaches 7,112 exact
 matches and 3,326 misses, with zero extras, wrong levels or failed inputs.
 Both selected profiles preserve every diagnostic. Original controls and served
 reversal match pinned Clippy, including the Rust 1.37 boundary.
+
+Qew `047470u43` records the [pinned base comparison](docs/nagz-base.md).
+The release emits a whole warning group when its count grows for a path,
+lint and named function. Whippy's analysis modes produce different reports
+for shifted findings and orphan Rust files. Preserve the fixture for the
+compatibility work.
