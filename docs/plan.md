@@ -12,6 +12,9 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover the overloaded Index receiver borrow at 173:18. Preserve
+  builtin indexing results and compare served edits. Qew `0474axp3p`.
+
 - [x] Recover six active constant product borrows across direct and
   projected uses. Check separate source files and frozen siblings.
   Qew `0474a455d`.
