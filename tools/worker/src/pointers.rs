@@ -83,6 +83,12 @@ pub fn answer(
                 input.is_raw_ptr() && output.as_reference().is_some()
             })?
         },
+        (PointerCheck::RawPointerPairTransmute, ast::Expr::CallExpr(call)) => {
+            crate::pointer_pairs::raw(sema, &call)?
+        },
+        (PointerCheck::ReferencePairTransmute, ast::Expr::CallExpr(call)) => {
+            crate::pointer_pairs::reference(sema, &call)?
+        },
         (PointerCheck::BytesStringTransmute, ast::Expr::CallExpr(call)) => {
             bytes_string(sema, &call)?
         },
@@ -123,7 +129,7 @@ fn asm_macro_input(sema: &Semantic<'_>, source: &SourceFile, span: Span) -> Resu
     Ok(pointer == Some(true))
 }
 
-fn standard_transmute<'db>(
+pub(crate) fn standard_transmute<'db>(
     sema: &Semantic<'db>,
     call: &ast::CallExpr,
 ) -> Result<Option<(ast::Expr, Type<'db>)>, Reason> {
@@ -248,17 +254,21 @@ fn bytes_string(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reaso
         .type_of_expr(&argument)
         .ok_or(Reason::UnknownType)?
         .adjusted();
+    Ok(is_bytes_to_string(&input, &output))
+}
+
+pub(crate) fn is_bytes_to_string(input: &Type<'_>, output: &Type<'_>) -> bool {
     let Some((element, from_mutability)) = input.as_reference() else {
-        return Ok(false);
+        return false;
     };
     let Some((target, to_mutability)) = output.as_reference() else {
-        return Ok(false);
+        return false;
     };
-    Ok(element.as_slice().is_some_and(|item| {
+    element.as_slice().is_some_and(|item| {
         item.as_builtin()
             .is_some_and(|builtin| builtin.name().as_str() == "u8")
     }) && target.is_str()
-        && from_mutability == to_mutability)
+        && from_mutability == to_mutability
 }
 
 fn pointer_swap(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Reason> {
@@ -548,7 +558,11 @@ fn reference_size(sema: &Semantic<'_>, call: &ast::CallExpr) -> Result<bool, Rea
 
 /// The worker's type equality erases regions. Decline equality when a
 /// reference or lifetime parameter could hide an actual conversion.
-fn has_lifetime(db: &RootDatabase, ty: &Type<'_>, fuel: &mut u8) -> Result<bool, Reason> {
+pub(crate) fn has_lifetime(
+    db: &RootDatabase,
+    ty: &Type<'_>,
+    fuel: &mut u8,
+) -> Result<bool, Reason> {
     *fuel = fuel.checked_sub(1).ok_or(Reason::UnknownType)?;
     if ty.is_unknown() {
         return Err(Reason::UnknownType);
@@ -726,6 +740,8 @@ fn transmute(
         | PointerCheck::SliceElementSizeTransmute
         | PointerCheck::NullReferenceTransmute
         | PointerCheck::NullFunctionTransmute
+        | PointerCheck::RawPointerPairTransmute
+        | PointerCheck::ReferencePairTransmute
         | PointerCheck::PointerReferenceTransmute
         | PointerCheck::BytesStringTransmute
         | PointerCheck::PointerCastTransmute
