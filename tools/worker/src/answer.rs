@@ -94,6 +94,7 @@ pub fn answer(
         })),
         Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
         Want::ManualMemcpy => crate::manual_memcpy::of(sema, source, ask.span),
+        Want::InfiniteLoop => crate::infinite_loop::of(sema, source, ask.span),
         Want::ManualPopIf => crate::manual_pop_if::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
