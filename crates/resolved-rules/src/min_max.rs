@@ -3,10 +3,10 @@ use ra_ap_syntax::{
     ast::{self, HasArgList},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Facts, Type, Want};
+use whippy_evidence::{Answer, Ask, ClampOrder, Constant, Facts, FloatClamp, StandardItem, Type, Want};
 use whippy_levels::{Level, Lint};
 
-use crate::operator_value::literal_integer;
+use crate::operator_value::{IntegerType, Value, strip, literal_integer};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::min_max",
@@ -14,114 +14,229 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Deny,
 };
 
-pub struct Site {
-    pub range: TextRange,
-    outer: TextRange,
-    inner: TextRange,
-    outer_value: TextRange,
-    inner_value: TextRange,
-    outer_method: String,
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Operation {
+    Min,
+    Max,
 }
 
-fn argument(call: &ast::MethodCallExpr) -> Option<ast::Expr> {
-    let mut args = call.arg_list()?.args();
-    let value = args.next()?;
-    args.next().is_none().then_some(value)
+#[derive(Clone, Copy)]
+enum Call {
+    Method(Operation),
+    Free,
+}
+
+struct Pair {
+    call: Call,
+    range: TextRange,
+    bound: ast::Expr,
+    input: ast::Expr,
+}
+
+fn bound(expr: &ast::Expr) -> bool {
+    matches!(expr, ast::Expr::Literal(_)) || Value::local(expr).is_some()
+}
+
+impl Pair {
+    fn new(call: Call, range: TextRange, left: ast::Expr, right: ast::Expr) -> Option<Self> {
+        let left = strip(left)?;
+        let right = strip(right)?;
+        let (bound, input) = match (bound(&left), bound(&right)) {
+            (true, false) => (left, right),
+            (false, true) => (right, left),
+            _ => return None,
+        };
+        Some(Self {
+            call,
+            range,
+            bound,
+            input,
+        })
+    }
+    fn method(call: &ast::MethodCallExpr) -> Option<Self> {
+        let op = match &*call.name_ref()?.text() {
+            "min" => Operation::Min,
+            "max" => Operation::Max,
+            _ => return None,
+        };
+        let mut args = call.arg_list()?.args();
+        let arg = args.next()?;
+        args.next().is_none().then_some(())?;
+        Self::new(
+            Call::Method(op),
+            call.syntax().text_range(),
+            call.receiver()?,
+            arg,
+        )
+    }
+    fn free(call: &ast::CallExpr) -> Option<Self> {
+        if !matches!(call.expr()?, ast::Expr::PathExpr(_)) {
+            return None;
+        }
+        let mut args = call.arg_list()?.args();
+        let (left, right) = (args.next()?, args.next()?);
+        args.next().is_none().then_some(())?;
+        Self::new(Call::Free, call.syntax().text_range(), left, right)
+    }
+    fn question(&self, op: Operation) -> Option<Ask> {
+        let want = match self.call {
+            Call::Method(actual) if actual == op => Want::OrdMinMax,
+            Call::Method(_) => return None,
+            Call::Free => Want::StandardItem(match op {
+                Operation::Min => StandardItem::ComparisonMin,
+                Operation::Max => StandardItem::ComparisonMax,
+            }),
+        };
+        Some(crate::ask(self.range, want))
+    }
+}
+
+enum Bounds {
+    Integer(Value, Value),
+    Text(std::cmp::Ordering),
+    Float(Ask),
+}
+struct Case {
+    outer: Operation,
+    proof: [Ask; 2],
+}
+pub struct Site {
+    pub range: TextRange,
+    input: TextRange,
+    cases: Vec<Case>,
+    bounds: Bounds,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(call: &ast::MethodCallExpr, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
-        let receiver = call.receiver()?;
-        let ast::Expr::MethodCallExpr(inner) = receiver else {
-            return None;
+        Self::nested(Pair::method(call)?, node)
+    }
+    pub(crate) fn free(call: &ast::CallExpr, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        Self::nested(Pair::free(call)?, node)
+    }
+    fn nested(outer: Pair, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        use Operation::{Min, Max};
+        let inner = match &outer.input {
+            ast::Expr::MethodCallExpr(call) => Pair::method(call)?,
+            ast::Expr::CallExpr(call) => Pair::free(call)?,
+            _ => return None,
         };
-        let outer_method = call.name_ref()?.text().to_string();
-        let inner_method = inner.name_ref()?.text().to_string();
-        if !matches!(
-            (outer_method.as_str(), inner_method.as_str()),
-            ("min", "max") | ("max", "min")
-        ) {
+        let cases: Vec<_> = [(Min, Max), (Max, Min)]
+            .into_iter()
+            .filter_map(|(a, b)| {
+                Some(Case {
+                    outer: a,
+                    proof: [outer.question(a)?, inner.question(b)?],
+                })
+            })
+            .collect();
+        if cases.is_empty() {
             return None;
         }
-        let outer_value = argument(call)?;
-        let inner_value = argument(&inner)?;
-        if let (Some((outer, _)), Some((inside, _))) = (
-            literal_integer(outer_value.clone()),
-            literal_integer(inner_value.clone()),
-        ) {
-            let constant_result = match outer_method.as_str() {
-                "min" => outer <= inside,
-                "max" => outer >= inside,
-                _ => false,
+        let bounds = if let (ast::Expr::Literal(a), ast::Expr::Literal(b)) =
+            (&outer.bound, &inner.bound)
+            && let (ast::LiteralKind::String(a), ast::LiteralKind::String(b)) = (a.kind(), b.kind())
+        {
+            Bounds::Text(a.value().ok()?.cmp(&b.value().ok()?))
+        } else if let (Call::Method(op), Call::Method(_)) = (outer.call, inner.call)
+            && matches!(&outer.bound,ast::Expr::Literal(l) if matches!(l.kind(),ast::LiteralKind::FloatNumber(_)))
+            && matches!(&inner.bound,ast::Expr::Literal(l) if matches!(l.kind(),ast::LiteralKind::FloatNumber(_)))
+        {
+            let a = crate::span(outer.bound.syntax().text_range());
+            let b = crate::span(inner.bound.syntax().text_range());
+            // A constant result requires the min bound to be at most the max bound.
+            let (lower, upper) = match op {
+                Min => (a, b),
+                Max => (b, a),
             };
-            if !constant_result {
+            Bounds::Float(crate::ask(
+                outer.range,
+                Want::FloatClamp(FloatClamp::Branch { lower, upper }),
+            ))
+        } else {
+            if let Call::Method(op) = outer.call
+                && let (Some((a, _)), Some((b, _))) = (
+                    literal_integer(outer.bound.clone()),
+                    literal_integer(inner.bound.clone()),
+                )
+                && !constant(op, a.cmp(&b))
+            {
                 return None;
             }
-        }
+            Bounds::Integer(Value::local(&outer.bound)?, Value::local(&inner.bound)?)
+        };
         Some(Self {
             range: crate::operator_site::location(node),
-            outer: call.syntax().text_range(),
-            inner: inner.syntax().text_range(),
-            outer_value: outer_value.syntax().text_range(),
-            inner_value: inner_value.syntax().text_range(),
-            outer_method,
+            input: inner.input.syntax().text_range(),
+            cases,
+            bounds,
         })
     }
-
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        vec![
-            crate::ask(self.outer, Want::OrdMinMax),
-            crate::ask(self.inner, Want::OrdMinMax),
-            crate::ask(self.outer_value, Want::Type),
-            crate::ask(self.inner_value, Want::Type),
-            crate::ask(self.outer_value, Want::DirectConstant),
-            crate::ask(self.inner_value, Want::DirectConstant),
-        ]
+        let mut asks = vec![
+            crate::ask(self.input, Want::DirectConstant),
+            crate::ask(self.input, Want::Type),
+        ];
+        if let Bounds::Float(ask) = self.bounds {
+            asks.push(ask);
+            return asks;
+        }
+        for case in &self.cases {
+            asks.extend(case.proof);
+        }
+        if let Bounds::Integer(a, b) = &self.bounds {
+            a.asks(&mut asks);
+            b.asks(&mut asks);
+        }
+        asks
     }
-
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !facts.holds(
-            crate::ask(self.outer, Want::OrdMinMax).span,
-            Want::OrdMinMax,
-        ) || !facts.holds(
-            crate::ask(self.inner, Want::OrdMinMax).span,
-            Want::OrdMinMax,
-        ) {
+        let input = crate::span(self.input);
+        if facts.answer(input, Want::DirectConstant) != Some(&Answer::Constant(Constant::Runtime)) {
             return None;
         }
-        let ty = facts.type_of(crate::ask(self.outer_value, Want::Type).span)?;
-        if facts.type_of(crate::ask(self.inner_value, Want::Type).span)? != ty {
-            return None;
-        }
-        let Type::Integer(_) = ty else { return None };
-        let value = |range| {
-            let Answer::Constant(Constant::Integer(value)) = facts.answer(
-                crate::ask(range, Want::DirectConstant).span,
-                Want::DirectConstant,
-            )?
-            else {
-                return None;
-            };
-            Some(*value)
+        let ty = facts.type_of(input)?;
+        let hit = match &self.bounds {
+            Bounds::Float(ask) => {
+                matches!(ty, Type::Float(_))
+                    && matches!(
+                        facts.answer(ask.span, ask.want),
+                        Some(Answer::FloatClamp(
+                            ClampOrder::Increasing | ClampOrder::Equal
+                        ))
+                    )
+            },
+            other => {
+                let op = self
+                    .cases
+                    .iter()
+                    .find(|case| case.proof.iter().all(|q| facts.holds(q.span, q.want)))?
+                    .outer;
+                let order = match other {
+                    Bounds::Integer(a, b) => {
+                        let ty = IntegerType::from_type(ty)?;
+                        a.integer(ty, facts)?.compare(b.integer(ty, facts)?)?
+                    },
+                    Bounds::Text(order) => *order,
+                    Bounds::Float(_) => return None,
+                };
+                constant(op, order)
+            },
         };
-        let outer = value(self.outer_value)?;
-        let inner = value(self.inner_value)?;
-        let constant = matches!(
-            (self.outer_method.as_str(), outer.cmp(&inner)),
-            ("min", std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
-                | (
-                    "max",
-                    std::cmp::Ordering::Greater | std::cmp::Ordering::Equal
-                )
-        );
-        constant.then_some(Candidate {
+        hit.then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "this `min`/`max` combination leads to a constant result",
+            message: "this `min`/`max` combination leads to constant result",
         })
+    }
+}
+fn constant(op: Operation, order: std::cmp::Ordering) -> bool {
+    match op {
+        Operation::Min => order.is_le(),
+        Operation::Max => order.is_ge(),
     }
 }
 
