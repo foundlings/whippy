@@ -55,7 +55,8 @@ fn every_workspace_lint_and_log_family_has_an_unambiguous_status()
         match lint.status {
             Status::Exact => {},
             Status::Partial { gap } | Status::Unsupported { gap } => {
-                assert!(!gap.trim().is_empty(), "{}", lint.name)
+                assert!(!gap.trim().is_empty(), "{}", lint.name);
+                assert!(!gap.contains('\0'), "{} contains a NUL byte", lint.name);
             },
         }
     }
