@@ -1687,7 +1687,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_map",
         status: Status::Partial {
-            gap: "Two unguarded standard Option match arms with a direct mapped value. Rejects known result adjustments. Conditions, destructuring, complex generic coercions, expansion and fixes remain unchecked",
+            gap: "Direct Option matches and if let branches with selected reference, tuple and array patterns. Complex captures, coercions, macros, unit lint interactions and some fixes remain unchecked",
         },
     },
     Lint {

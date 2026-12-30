@@ -26,6 +26,7 @@ pub(crate) struct Sites {
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode) {
         if ast::IfExpr::can_cast(node.kind()) {
+            self.maps.extend(manual_map::Site::lower(node));
             self.question_marks.extend(question_mark::Site::lower(node));
             self.unwraps.extend(unnecessary_unwrap::Site::lower(node));
             self.direct_unwraps
@@ -52,6 +53,13 @@ impl Sites {
                 .extend(unnecessary_unwrap_unchecked::Site::lower(node));
             self.ok_or.extend(manual_ok_or::Site::lower(node));
         }
+    }
+
+    pub(crate) fn map_edit(&self, range: ra_ap_syntax::TextRange) -> Option<&str> {
+        self.maps
+            .iter()
+            .find(|site| site.range == range)?
+            .replacement()
     }
 
     pub(crate) fn borrowed_unwrap(

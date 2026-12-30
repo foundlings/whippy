@@ -834,6 +834,11 @@ fn emit<'a>(
     let projection = (candidate.lint.name == whippy_resolved_rules::option_as_ref_deref::LINT.name)
         .then(|| file.option_projections.get(&candidate.range))
         .flatten();
+    let replacement = replacement.or_else(|| {
+        (candidate.lint.name == whippy_syntax_rules::manual_map::LINT.name)
+            .then(|| file.maybe_flow.map_edit(candidate.range))
+            .flatten()
+    });
     let suggestions = if let Some(text) =
         replacement.or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {
