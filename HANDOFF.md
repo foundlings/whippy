@@ -757,3 +757,13 @@ scans. Both selected profiles add exactly the same 11 pinned warnings
 without changing prior diagnostics. Qew `0474nt523` tracks nested indexing.
 The ordinary replay reaches 7,374 exact matches and 3,064 misses, with
 zero extras, level mismatches or failed cases.
+[PR #658](https://github.com/foundlings/whippy/pull/658) merged as
+`8dbdb231b5c5`. The same-tree public edit gate passed and Qew
+`0474mxg2v` is complete.
+
+Qew `0474nt523` covers nested standard array and vector indexing,
+including diagonal reads and writes. The four added sites match pinned
+Clippy messages and levels. The original controls and served reversal
+passed. Both selected reports add only these sites. The ordinary replay
+reaches 7,378 exact matches and 3,060 misses with zero extras, level
+mismatches or failed cases.

@@ -730,6 +730,14 @@ pub enum ManualPopIf {
     BinaryHeap,
 }
 
+#[derive(Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RangeIndexUse {
+    #[default]
+    SingleAxis,
+    MultipleAxes,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
@@ -747,6 +755,8 @@ pub enum Answer {
     BoundedRangeIndex {
         binding: String,
         collection: String,
+        #[serde(default)]
+        index_use: RangeIndexUse,
     },
     SharedIf(SharedIf),
     /// Which wildcard rule applies at the final arm, if any.

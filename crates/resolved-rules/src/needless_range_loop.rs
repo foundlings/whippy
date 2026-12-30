@@ -3,7 +3,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Want};
+use whippy_evidence::{Answer, Ask, Facts, RangeIndexUse, Want};
 
 pub struct Bounded {
     pub range: ra_ap_syntax::TextRange,
@@ -55,9 +55,14 @@ impl Bounded {
         let Answer::BoundedRangeIndex {
             binding,
             collection,
+            index_use,
         } = facts.answer(ask.span, ask.want)?
         else {
             return None;
+        };
+        let emphasis = match index_use {
+            RangeIndexUse::SingleAxis => "only ",
+            RangeIndexUse::MultipleAxes => "",
         };
         Some((
             Candidate {
@@ -65,7 +70,7 @@ impl Bounded {
                 range: self.range,
                 message: "the loop variable is used to index a collection",
             },
-            format!("the loop variable `{binding}` is only used to index `{collection}`"),
+            format!("the loop variable `{binding}` is {emphasis}used to index `{collection}`"),
         ))
     }
 }
