@@ -645,3 +645,19 @@ reported totals are 6,823 native and 6,832 Clippy-compatible diagnostics.
 The full HashSet ordinary replay with `python3 scripts/scan_ui.py --write`
 adds the same five sites for 7,279 exact matches and 3,159 misses. It
 preserves prior findings and has zero extras, wrong levels or failed cases.
+
+[PR #643](https://github.com/foundlings/whippy/pull/643) merged as
+`2b205d4e1ebd` and passed the same-tree fresh public gate. Qew `0474iwne5`
+matches all five pinned copied and cloned loop diagnostics, including
+messages and levels. Original shared-read and quiet consumption, mutation
+and custom controls matched pinned Clippy, with served edit and reversal
+matching clean reports.
+
+Both integrated selected replays with `python3 scripts/compare-ui.py`
+and `python3 scripts/compare-ui.py --compat clippy` add only the five
+borrowed-loop diagnostics. They preserve every preceding diagnostic,
+reaching 6,828 native and 6,837 Clippy-compatible diagnostics.
+
+The live ordinary replay with `python3 scripts/scan_ui.py --write` adds the
+same five borrowed-loop sites, reaching 7,284 exact matches and 3,154
+misses with zero extras, wrong levels or failed cases.
