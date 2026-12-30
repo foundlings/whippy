@@ -1564,6 +1564,14 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.min_ident_chars
+                    .iter()
+                    .filter(|site| item.short_identifier(site))
+                    .filter_map(|site| {
+                        site.check(facts, item.package.settings.min_ident_chars_threshold)
+                    }),
+            )
+            .chain(
                 file.snake_bindings
                     .iter()
                     .filter_map(|site| site.check(facts)),

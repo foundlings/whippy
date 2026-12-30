@@ -1967,6 +1967,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::min_ident_chars",
+        status: Status::Partial {
+            gap: "Written names, explicit use aliases and resolved bindings, with configured threshold and allowlist. Trait implementation signatures, generated names and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::min_max",
         status: Status::Partial {
             gap: "Opposed standard integer min and max method calls with direct integer constants. Free functions, named constants, float types, macro expansion and fixes are unchecked",

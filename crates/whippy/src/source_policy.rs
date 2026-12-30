@@ -79,6 +79,17 @@ impl Active<'_> {
                     != whippy_scopes::Decision::Set(whippy_levels::Level::Allow))
     }
 
+    pub(crate) fn short_identifier(
+        &self,
+        site: &whippy_syntax_rules::min_ident_chars::Site,
+    ) -> bool {
+        self.enabled(site.range, &whippy_syntax_rules::min_ident_chars::LINT)
+            && site.eligible(
+                self.package.settings.min_ident_chars_threshold,
+                &self.package.settings.allowed_idents_below_min_chars,
+            )
+    }
+
     pub(crate) fn pointer(&self, site: whippy_resolved_rules::pointer_site::Site) -> bool {
         self.enabled(site.range, site.lint)
             && !site
