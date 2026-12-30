@@ -136,7 +136,7 @@ pub fn load<'a>(
                     path: path.to_owned(),
                     source: Box::new(source),
                 })?;
-        profile.restrict_defaults(&mut levels);
+        profile.configure_levels(&mut levels);
         crate::cargo::append(
             &workspace.root,
             path,

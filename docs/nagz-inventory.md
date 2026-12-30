@@ -51,6 +51,15 @@ Probed the Clippy driver's group names, `clippy::all` and the special `warnings`
 | `clippy::suspicious` | yes |
 | `warnings` | yes |
 
+## Pedantic selector
+
+Run `python3 scripts/check-nagz-pedantic.py PATH_TO_NAGZ` with the
+pinned binary. The original shared package compares warn and deny group
+selection with exact locations, levels and multiplicity. In the Nagz
+profile this group selects lints from the pinned inventory. A directly
+named Whippy lint can still be enabled. The original quiet and explicit
+override controls check this distinction for `must_use_candidate`.
+
 ## Lint names
 
 Names absent from both columns are omitted.
