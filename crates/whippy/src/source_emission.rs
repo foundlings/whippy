@@ -552,6 +552,21 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.cast_edits {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::unnecessary_cast::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(&site.message, &site.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.abs_casts {
                 if item.includes(site.cast.range)
                     && item.enabled(
@@ -1170,6 +1185,10 @@ fn emit<'a>(
         edit.message.clone()
     } else if let Some(message) = custom_message {
         message.to_owned()
+    } else if candidate.lint.name == whippy_resolved_rules::unnecessary_cast::LINT.name
+        && let Some(description) = file.cast_descriptions.get(&candidate.range)
+    {
+        description.message()
     } else if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
         && let Some(site) = file.maybe_flow.direct_unwrap(candidate.range)
     {

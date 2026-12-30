@@ -102,6 +102,18 @@ impl Invocation {
                 .get_or_init(|| output_format::parse_arguments(&call.token_tree()?, edition))
                 .as_ref()
         };
+        if tokens.iter().any(|token| token.text() == "as")
+            && call
+                .path()
+                .and_then(|path| path.segment()?.name_ref())
+                .is_some_and(|name| name.text() == "assert")
+            && let Some(parsed) = parse()
+            && let Some(condition) = parsed.arguments.template()
+        {
+            visit(condition, &|range| {
+                format_template::translated(range, parsed.prefix, parsed.start)
+            });
+        }
         if call
             .path()
             .and_then(|path| path.segment()?.name_ref())
