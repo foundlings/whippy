@@ -886,3 +886,12 @@ Qew `0474wyca5` applies the same cleanup to `python3 scripts/check-cache.py`
 and `python3 scripts/check-cache-matrix.py`. Both passed against the release
 pair and left no new scratch trees. The replay test suite passed 12 tests.
 Use `--keep-replay` to retain a failed run for diagnosis.
+
+Qew `0474vjoao` covers contiguous integer alternatives in standard
+`matches!` and fixed patterns in invoked local macro arms.
+`python3 scripts/check-matches-ranges.py` passed the pinned driver and
+served edit comparisons. `python3 scripts/scan_ui.py --write --keep-replay`
+matched 7,512 sites with 2,926 misses and no extras or level differences.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,205 sites in
+native mode and 6,214 with `--compat clippy`. All three gained exactly 18
+sites. Generated pattern fragments and fixes remain unchecked.

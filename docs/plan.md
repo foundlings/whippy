@@ -42,6 +42,7 @@
 - [x] Restore exhaustive evidence matches in rule test helpers. Qew `0474u8va1`.
 - [x] Verify automatic UI replay cleanup and explicit retention. Qew `0474w6och`.
 - [x] Clean temporary cache projects and copied binaries after each check. Qew `0474wyca5`.
+- [x] Resolve integer range patterns in standard matches calls and invoked local macro arms. Qew `0474vjoao`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
