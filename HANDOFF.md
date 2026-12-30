@@ -733,3 +733,17 @@ fixtures, including the three expressions in trait method bodies.
 The full integrated expression replay with `python3 scripts/scan_ui.py
 --write` adds exactly 21 sites and reaches 7,349 exact matches and 3,089
 misses, with zero extras, wrong levels or failed cases.
+
+[PR #655](https://github.com/foundlings/whippy/pull/655) merged as
+`1833e3dbf705` and passed the same-tree fresh public gate. Qew
+`0474mhm6h` matches 14 pinned trait declaration diagnostics and preserves
+concretely named trait signature slots and generic receiver exclusions.
+The original controls and served reversal passed.
+
+The integrated selected trait-declaration replays preserve the full
+preceding diagnostic multisets in both profiles. The 14 additions are
+covered by the ordinary fixtures.
+
+The full ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 14 trait declaration findings and reaches 7,363 exact
+matches and 3,075 misses, with zero extras, wrong levels or failed cases.

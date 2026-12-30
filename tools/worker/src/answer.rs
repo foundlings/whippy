@@ -97,6 +97,7 @@ pub fn answer(
         Want::InfiniteLoop => crate::infinite_loop::of(sema, source, ask.span),
         Want::UseSelfPattern => crate::use_self::pattern(sema, source, ask.span),
         Want::UseSelfSignatureType => crate::use_self::signature_type(sema, source, ask.span),
+        Want::UseSelfTraitDeclaration => crate::trait_use_self::of(sema, source, ask.span),
         Want::UseSelfExpression => crate::expression_use_self::of(sema, source, ask.span),
         Want::UseSelfRecursiveType => crate::recursive_use_self::of(sema, source, ask.span),
         Want::ManualPopIf => crate::manual_pop_if::of(sema, source, ask.span),

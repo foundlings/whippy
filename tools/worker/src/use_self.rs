@@ -83,7 +83,7 @@ pub(crate) fn pattern(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resul
     ))
 }
 
-fn compatible_lifetimes(sema: &Sema<'_>, left: &ast::Type, right: &ast::Type) -> bool {
+pub(crate) fn compatible_lifetimes(sema: &Sema<'_>, left: &ast::Type, right: &ast::Type) -> bool {
     let lifetimes = |ty: &ast::Type| ty.syntax().descendants().filter_map(ast::Lifetime::cast);
     let mut left = lifetimes(left);
     let mut right = lifetimes(right);
