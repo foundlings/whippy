@@ -20,7 +20,12 @@
   served reversal passed. The selected native and Clippy-compatible reports
   each add exactly those seven diagnostics and preserve every prior diagnostic.
   The full ordinary replay reaches 6,940 exact matches with only those
-  seven additions, zero extras and zero wrong levels.
+  seven additions, zero extras and zero wrong levels. [PR #552](https://github.com/foundlings/whippy/pull/552)
+  merged as `d7d5f2cfc9bf`, passed the same-tree public fresh-clone gate,
+  and Qew `0473xrsd8` is complete.
+- Qew `0473yhwdi` reproduces four guarded borrowed unwrap misses with
+  original pinned controls. The ordinary baseline misses six locations
+  and already matches the six corresponding panic diagnostics.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

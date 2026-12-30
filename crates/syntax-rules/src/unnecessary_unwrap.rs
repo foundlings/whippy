@@ -147,6 +147,109 @@ impl CompoundSite {
     }
 }
 
+pub struct BorrowedSite {
+    pub range: TextRange,
+    receiver: String,
+    guard: &'static str,
+}
+
+impl BorrowedSite {
+    pub fn lower(node: &SyntaxNode) -> impl Iterator<Item = Self> {
+        Self::branches(node).into_iter().flatten()
+    }
+
+    fn branches(node: &SyntaxNode) -> Option<impl Iterator<Item = Self>> {
+        let branch = ast::IfExpr::cast(node.clone())?;
+        let ast::Expr::MethodCallExpr(test) = support::plain_expr(branch.condition()?)? else {
+            return None;
+        };
+        let guard = match test.name_ref()?.text() {
+            "is_some" => "is_some",
+            "is_ok" => "is_ok",
+            _ => return None,
+        };
+        let ast::Expr::PathExpr(receiver) = support::plain_expr(test.receiver()?)? else {
+            return None;
+        };
+        let name = receiver.path()?.as_single_name_ref()?;
+        let otherwise = match branch.else_branch() {
+            Some(ast::ElseBranch::Block(block)) => Some(block),
+            _ => None,
+        };
+        Some(
+            branch
+                .then_branch()
+                .into_iter()
+                .chain(otherwise)
+                .filter_map(move |block| Self::in_branch(block, name.text(), guard)),
+        )
+    }
+
+    fn in_branch(block: ast::BlockExpr, name: &str, guard: &'static str) -> Option<Self> {
+        let body = block.stmt_list()?;
+        let first = body.statements().find(|stmt| {
+            !matches!(stmt, ast::Stmt::LetStmt(local)
+                if matches!(local.initializer(), Some(ast::Expr::Literal(_))))
+        });
+        let expression = match first {
+            Some(ast::Stmt::ExprStmt(stmt)) => stmt.expr()?,
+            Some(ast::Stmt::LetStmt(stmt)) => stmt.initializer()?,
+            Some(ast::Stmt::Item(_)) => return None,
+            None => body.tail_expr()?,
+        };
+        let ast::Expr::MethodCallExpr(unwrap) = support::plain_expr(expression)? else {
+            return None;
+        };
+        if unwrap.name_ref()?.text() != "unwrap" || unwrap.arg_list()?.args().next().is_some() {
+            return None;
+        }
+        let ast::Expr::MethodCallExpr(adapter) = support::plain_expr(unwrap.receiver()?)? else {
+            return None;
+        };
+        if !matches!(adapter.name_ref()?.text(), "as_ref" | "as_mut")
+            || adapter.arg_list()?.args().next().is_some()
+        {
+            return None;
+        }
+        let ast::Expr::PathExpr(receiver) = support::plain_expr(adapter.receiver()?)? else {
+            return None;
+        };
+        if receiver.path()?.as_single_name_ref()?.text() != name {
+            return None;
+        }
+        Some(Self {
+            range: unwrap.syntax().text_range(),
+            receiver: name.to_owned(),
+            guard,
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: crate::pattern_sites::span(self.range),
+            want: Want::BorrowedUnwrap,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        holds(facts, self.question()).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "called `unwrap` after checking the value's variant",
+        })
+    }
+
+    #[must_use]
+    pub fn message(&self) -> String {
+        format!(
+            "called `unwrap` on `{}` after checking its variant with `{}`",
+            self.receiver, self.guard
+        )
+    }
+}
+
 fn branch_value(block: ast::BlockExpr) -> Option<ast::Expr> {
     let statements = block.stmt_list()?;
     let mut values = statements.statements();

@@ -258,6 +258,7 @@ pub fn answer(
             Ok(Answer::Holds(!info.has_adjustment()))
         },
         Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
+        Want::BorrowedUnwrap => crate::panicking_extraction::borrowed(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
         Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
         Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
