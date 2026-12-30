@@ -364,6 +364,7 @@ pub enum Want {
     WrittenIdentifierBinding,
     FloatAccuracy(FloatAccuracy),
     FloatPower,
+    FloatMulAdd,
     RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,

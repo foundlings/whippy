@@ -1577,6 +1577,11 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
+            .chain(
+                file.float_mul_add
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
             .chain(file.float_powers.iter().flat_map(|site| site.check(facts)))
             .chain(
                 file.imprecise_flops
