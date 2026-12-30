@@ -339,6 +339,21 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in &file.legacy_numeric {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_syntax_rules::legacy_numeric_constants::LINT,
+                    )
+                    && let Some((candidate, replacement)) =
+                        site.check(facts, item.package.settings.msrv.as_deref(), manifest_msrv)
+                {
+                    let edit = replacement.as_deref().map_or(Site::Source(None), |text| {
+                        Site::SourceEdit(candidate.message, text)
+                    });
+                    emit(root, item, &candidate, edit, diagnostics, &mut emitted);
+                }
+            }
             for site in &file.map_or_predicates {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unnecessary_map_or::LINT)

@@ -438,6 +438,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ImpliedBy
                 | Want::ZeroSizedMapValue
                 | Want::SharedMatchTail
+                | Want::LegacyNumeric
                 | Want::OrderedDrop
                 | Want::EquivalentIfBranches
                 | Want::SharedIfBranches

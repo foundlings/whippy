@@ -26,7 +26,14 @@ mod shadow {
     pub mod std { pub mod u32 { pub const MAX: u32 = 8; } }
     pub fn value() -> u32 { std::u32::MAX }
 }
+macro_rules! sample_bound {
+    () => { std::u16::MIN }; // hit
+}
+macro_rules! unused_bound {
+    () => { std::u64::MAX };
+}
 fn sample() {
+    let _ = sample_bound!();
     let _ = LIMIT; // hit
     let _ = ::std::u16::MIN; // hit
     let _ = core::f32::EPSILON; // hit
@@ -118,5 +125,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir="scratch") as temp:
         folder = Path(temp).resolve()
         root = package(folder)
-        changed = SOURCE.replace("let _ = LIMIT; // hit", "let _ = u32::MAX;")
+        changed = SOURCE.replace("core::u32::MAX as LIMIT; // hit", "local::MAX as LIMIT;").replace(
+            "type Word", "mod local { pub const MAX: u32 = 3; }\ntype Word").replace(
+            "let _ = LIMIT; // hit", "let _ = LIMIT;")
         edits(root, verify(folder, root, SOURCE), verify(folder, root, changed), clippy=True)

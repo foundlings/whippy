@@ -22,6 +22,7 @@ mod assertion_emptiness;
 mod predicate_negation;
 mod collection_use;
 mod integer_bound;
+mod legacy_numeric;
 mod constant;
 mod integer_boundary;
 mod consumption;
