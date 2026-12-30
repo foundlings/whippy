@@ -34,7 +34,31 @@ fn process(input: u32) {
 fn main() {}
 '''
 
-NESTED = '#![warn(clippy::min_ident_chars)]\n#![allow(dead_code, unused_variables)]\ntrait Sample {\n    fn count(input: [u8; 0]);\n}\nimpl Sample for () {\n    fn count(input: [u8; {\n        impl Sample for i32 {\n            fn count(input: [u8; 0]) {\n                let h = 0;\n            }\n        }\n        let h = 0;\n        0\n    }]) {\n        let h = 0;\n    }\n}\nfn main() {}\n'
+NESTED = '''#![warn(clippy::min_ident_chars)]
+#![allow(dead_code, unused_variables)]
+trait Sample {
+    fn count(input: [u8; 0]);
+}
+impl Sample for () {
+    fn count(input: [u8; {
+        impl Sample for i32 {
+            fn count(input: [u8; 0]) {
+                let h = 0;
+            }
+        }
+        let h = 0;
+        0
+    }]) {
+        let h = 0;
+    }
+}
+fn main() {}
+'''
+
+NESTED_UNIT_PATTERN = NESTED.replace(
+    "                let h = 0;",
+    "                #[allow(non_camel_case_types)] struct h;\n                let h = h;",
+)
 
 
 def default_sites(text):
@@ -82,6 +106,12 @@ def main():
         }:
             raise ValueError(nested)
         check(root, NESTED, {LINT}, nested, clippy=True)
+        unit_pattern = driver(reference, NESTED_UNIT_PATTERN, {LINT})
+        if {(s.line, s.column, s.level) for s, _ in unit_pattern} != {
+            (10, 55, "warning"), (14, 13, "warning"), (17, 13, "warning")
+        }:
+            raise ValueError(unit_pattern)
+        check(root, NESTED_UNIT_PATTERN, {LINT}, unit_pattern, clippy=True)
     print("Pinned identifier length, configuration and served reversal matched.")
 
 
