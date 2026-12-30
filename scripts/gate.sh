@@ -112,6 +112,7 @@ nice -n 15 python3 scripts/check-format-impls.py
 nice -n 15 python3 scripts/check-iter_loops.py
 nice -n 15 python3 scripts/check_manual_pop_if.py
 nice -n 15 python3 scripts/check-iter_streams.py
+nice -n 15 python3 scripts/check-eager-clone.py
 nice -n 15 python3 scripts/check-iter-kv-map.py
 nice -n 15 python3 scripts/check-search-position.py
 nice -n 15 python3 scripts/check-search-find-none.py
