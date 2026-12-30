@@ -25,8 +25,10 @@
   concretely named trait slots. Qew `0474mhm6h`.
 - [x] Check bounded index-only loops over one standard collection.
   Qew `0474mxg2v`.
-- [ ] Verify nested indexing in bounded loops, including diagonal access
+- [x] Verify nested indexing in bounded loops, including diagonal access
   and quiet cross-row operations. Qew `0474nt523`.
+- [ ] Verify guarded standard matches invocations on Option::None.
+  Qew `0474oc040`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

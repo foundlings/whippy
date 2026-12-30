@@ -20,6 +20,10 @@ fn standard(value: Option<u8>, a: bool, b: bool) -> (bool, bool, bool) {
     (plain, disjunction || qualified, nested)
 }
 
+fn tail<T>(value: Option<T>, guard: bool) -> bool {
+    matches!(value, None if !guard) // lint
+}
+
 fn quiet(value: Option<u8>, other: Other, guard: bool) -> bool {
     let custom = matches!(other, Other::None if guard);
     let alternate = matches!(value, None | Some(1) if guard);

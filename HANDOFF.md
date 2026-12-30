@@ -767,3 +767,6 @@ Clippy messages and levels. The original controls and served reversal
 passed. Both selected reports add only these sites. The ordinary replay
 reaches 7,378 exact matches and 3,060 misses with zero extras, level
 mismatches or failed cases.
+[PR #659](https://github.com/foundlings/whippy/pull/659) merged as
+`d1dffac7ed4e`; the same-tree public edit gate passed. Qew `0474nt523`
+is complete.

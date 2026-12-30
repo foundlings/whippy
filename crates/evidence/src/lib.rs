@@ -388,6 +388,7 @@ pub enum Want {
     PointerCheck(PointerCheck),
     /// Whether a written pattern or constructor names the specified sysroot variant.
     StandardVariant(StandardVariant),
+    GuardedMatchesNone,
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
     BorrowedUnwrap,

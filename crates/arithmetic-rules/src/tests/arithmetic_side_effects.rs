@@ -166,6 +166,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StandardItem(_)
                         | Want::StandardRepeat
                         | Want::StandardVariant(_)
+                        | Want::GuardedMatchesNone
                         | Want::StringFact(_)
                         | Want::TraitImplementation(_)
                         | Want::StringSlice

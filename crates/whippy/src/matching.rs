@@ -70,6 +70,10 @@ impl Sites {
                         .extend(redundant_pattern_matching::Test::lower(node));
                 }
             },
+            SyntaxKind::MACRO_CALL => {
+                self.variant_tests
+                    .extend(redundant_pattern_matching::Test::lower(node));
+            },
             SyntaxKind::LET_EXPR => {
                 self.result_conditions
                     .extend(match_result_ok::ResultCondition::lower(node));
