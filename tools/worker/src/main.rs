@@ -102,6 +102,7 @@ mod borrow_deref_ref;
 mod explicit_auto_deref;
 mod borrowed_loop_adapter;
 mod slice_ownership_iteration;
+mod set_key_ownership;
 mod unnecessary_to_owned;
 mod utf8_ownership;
 mod cloned_ref_to_slice_refs;

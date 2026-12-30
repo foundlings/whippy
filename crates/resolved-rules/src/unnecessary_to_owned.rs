@@ -67,7 +67,13 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         } else {
             "unnecessary use of `cloned`"
         };
-        return Some(Site::new(node, node, &LINT, Want::UnnecessaryToOwned, message));
+        return Some(Site::new(
+            node,
+            node,
+            &LINT,
+            Want::UnnecessaryToOwned,
+            message,
+        ));
     }
     let message = match name.text() {
         "to_owned" => "unnecessary use of `to_owned`",
