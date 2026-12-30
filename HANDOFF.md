@@ -1138,3 +1138,20 @@ native and 6,370 with `--compat clippy`, with zero extras. Both profiles
 report nine more unresolved entries. Keep these coverage gaps visible.
 
 Next is #722 for eager_transmute, Qew 0475bu543.
+
+## #722 — eager_transmute (0475bu543)
+
+Red `vlqssrvk` missed four driver sites and matched an unrelated binding.
+`python3 scripts/check-eager-transmute.py` verifies exact driver diagnostics,
+two-part lazy edits and served reversal. With `--pinned` all 17 edits produce
+the reference lines. `python3 scripts/check-move_bits.py` and 356 tests via
+`sh scripts/gate.sh --test whippy-resolved-rules` passed.
+The worker compares local projections and layout constraints. Equal counts
+of excluded values can hide different ranges. The single-value check covers
+NonZero and supported pattern wrappers. General validity ranges, renamed
+calls, complex indices and opaque expansions remain partial.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,377 native sites and
+6,386 with `--compat clippy`. Both had zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,699 sites with
+2,739 misses and zero extras. All 8,973 unrelated rows stayed unchanged.
+Next is #724 for unnecessary_map_or, Qew 0475cmcb8.

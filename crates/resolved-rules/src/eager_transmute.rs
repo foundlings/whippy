@@ -7,7 +7,7 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 pub const MESSAGE: &str =
-    "eagerly evaluates a transmute passed to then_some after an integer validity check";
+    "this transmute is always evaluated eagerly, even if the condition is false";
 
 use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasArgList};
 use whippy_evidence::PointerCheck;
@@ -26,3 +26,38 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
 #[path = "tests/eager_transmute.rs"]
 #[cfg(test)]
 mod tests;
+
+pub struct LazyEdit {
+    pub call: ra_ap_syntax::TextRange,
+    pub method: ra_ap_syntax::TextRange,
+    pub insertion: ra_ap_syntax::TextRange,
+}
+
+#[must_use]
+pub fn lazy_edit(node: &SyntaxNode) -> Option<LazyEdit> {
+    let method = ast::MethodCallExpr::cast(node.clone())?;
+    let name = method.name_ref()?;
+    if name.text() != "then_some" {
+        return None;
+    }
+    let mut args = method.arg_list()?.args();
+    let mut arg = args.next()?;
+    if args.next().is_some() {
+        return None;
+    }
+    let insertion = ra_ap_syntax::TextRange::empty(arg.syntax().text_range().start());
+    loop {
+        arg = match arg {
+            ast::Expr::BlockExpr(block) => block.stmt_list()?.tail_expr()?,
+            ast::Expr::ParenExpr(group) => group.expr()?,
+            ast::Expr::CallExpr(call) if call_name(&call)?.text() == "transmute" => {
+                return Some(LazyEdit {
+                    call: call.syntax().text_range(),
+                    method: name.syntax().text_range(),
+                    insertion,
+                });
+            },
+            _ => return None,
+        };
+    }
+}

@@ -847,7 +847,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::eager_transmute",
         status: Status::Partial {
-            gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros, unresolved layouts and fixes remain unchecked",
+            gap: "Guarded local projections, range contains checks and lazy edits on standard transmute calls. Renamed functions, complex indexes, opaque macros and incomplete validity ranges remain partial",
         },
     },
     Lint {
