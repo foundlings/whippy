@@ -1,4 +1,4 @@
-//! Check equivalence of written integer sort keys in one closure scope.
+//! Check equivalence of written owned sort keys in one closure scope.
 use ra_ap_hir::{AsAssocItem, AssocItemContainer};
 use ra_ap_syntax::{
     AstNode, SourceFile, SyntaxKind, ast,
@@ -68,7 +68,12 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     };
     for expression in [&receiver, &rhs] {
         let ty = sema.type_of_expr(expression).ok_or(Reason::UnknownType)?;
-        if !ty.original.is_int_or_uint() {
+        let owned_string =
+            matches!(
+                expression,
+                ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)
+            ) && crate::collection_use::standard(sema, &ty.original, &["string::String"]);
+        if !ty.original.is_int_or_uint() && !owned_string {
             return Ok(Answer::Holds(false));
         }
     }
@@ -100,6 +105,7 @@ fn key(expression: &ast::Expr, parameter: &str, other: &str) -> Option<Vec<Part>
         if !matches!(
             expr,
             ast::Expr::PathExpr(_)
+                | ast::Expr::FieldExpr(_)
                 | ast::Expr::Literal(_)
                 | ast::Expr::ParenExpr(_)
                 | ast::Expr::PrefixExpr(_)

@@ -3595,7 +3595,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_sort_by",
         status: Status::Partial {
-            gap: "Standard stable and unstable sort closures using direct integer ordering or symmetric owned integer keys. Destructured parameters, field projections, non-integer keys and fixes remain incomplete",
+            gap: "Standard stable and unstable sort closures using direct integer ordering or symmetric integer keys, including copied fields, or calls returning owned String. Destructured parameters, other key types and fixes remain incomplete",
         },
     },
     Lint {
