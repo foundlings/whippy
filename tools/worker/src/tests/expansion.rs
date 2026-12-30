@@ -72,6 +72,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::UnsignedOperands(_)
             | Answer::Indexing(_)
             | Answer::Listed(_)
+            | Answer::SharedIf(_)
             | Answer::Holds(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)

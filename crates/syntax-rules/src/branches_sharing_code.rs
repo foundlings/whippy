@@ -1,7 +1,7 @@
-//! Shared written tail expressions in the arms of a tail-position match.
+//! Candidate lowering for shared written code in if and match branches.
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Span, Want};
+use whippy_evidence::{Answer, Ask, Facts, SharedIf, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -72,6 +72,126 @@ impl MatchTail {
             lint: &LINT,
             range: self.range,
             message: "all match arms end with the same expression",
+        })
+    }
+}
+
+/// A complete written if chain with a syntactically shared prefix or suffix.
+pub struct IfBranches {
+    pub range: TextRange,
+    pub masks_identical: bool,
+    start: ra_ap_syntax::TextSize,
+}
+
+impl IfBranches {
+    #[must_use]
+    pub fn lower(expression: &ast::IfExpr) -> Option<Self> {
+        if expression
+            .syntax()
+            .parent()
+            .and_then(ast::IfExpr::cast)
+            .and_then(|parent| parent.else_branch())
+            .is_some_and(|branch| {
+                matches!(branch,
+                ast::ElseBranch::IfExpr(other) if other == *expression)
+            })
+        {
+            return None;
+        }
+
+        let mut branches = Vec::new();
+        let mut current = expression.clone();
+        let mut masks_identical = false;
+        loop {
+            masks_identical |= crate::if_same_then_else::check(&current).is_some();
+            branches.push(current.then_branch()?.stmt_list()?);
+            match current.else_branch()? {
+                ast::ElseBranch::IfExpr(next) => current = next,
+                ast::ElseBranch::Block(last) => {
+                    branches.push(last.stmt_list()?);
+                    break;
+                },
+            }
+        }
+        let (first, rest) = branches.split_first()?;
+        let has_prefix = first.statements().next().is_some_and(|statement| {
+            rest.iter().all(|block| {
+                block.statements().next().is_some_and(|other| {
+                    crate::if_same_then_else::same_tokens(statement.syntax(), other.syntax())
+                })
+            })
+        });
+        let has_suffix = match first.tail_expr() {
+            Some(tail) => rest.iter().all(|block| {
+                block.tail_expr().is_some_and(|other| {
+                    crate::if_same_then_else::same_tokens(tail.syntax(), other.syntax())
+                })
+            }),
+            None => first.statements().last().is_some_and(|statement| {
+                rest.iter().all(|block| {
+                    block.tail_expr().is_none()
+                        && block.statements().last().is_some_and(|other| {
+                            crate::if_same_then_else::same_tokens(
+                                statement.syntax(),
+                                other.syntax(),
+                            )
+                        })
+                })
+            }),
+        };
+        let mut first = expression.if_token()?;
+        let mut previous = first.prev_token();
+        while let Some(token) = previous {
+            if token.text().contains('\n') {
+                break;
+            }
+            previous = token.prev_token();
+            if !token.kind().is_trivia() {
+                first = token;
+            }
+        }
+        (has_prefix || has_suffix).then_some(Self {
+            start: first.text_range().start(),
+            range: expression.syntax().text_range(),
+            masks_identical,
+        })
+    }
+}
+
+impl IfBranches {
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: Span {
+                start: self.range.start().into(),
+                end: self.range.end().into(),
+            },
+            want: Want::SharedIfBranches,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let ask = self.question();
+        let (range, message) = match facts.answer(ask.span, ask.want)? {
+            Answer::SharedIf(SharedIf::Prefix) => (
+                TextRange::new(self.start, self.range.end()),
+                "all if blocks contain the same code at the start",
+            ),
+            Answer::SharedIf(SharedIf::Both) => (
+                TextRange::new(self.start, self.range.end()),
+                "all if blocks contain the same code at both the start and the end",
+            ),
+            Answer::SharedIf(SharedIf::Suffix(span)) => (
+                TextRange::new(span.start.into(), span.end.into()),
+                "all if blocks contain the same code at the end",
+            ),
+            _ => return None,
+        };
+        Some(Candidate {
+            lint: &LINT,
+            range,
+            message,
         })
     }
 }
