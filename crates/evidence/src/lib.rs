@@ -823,8 +823,33 @@ pub enum ReferenceKind {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct WrappedPointer {
+    pub projection: String,
+    pub source: String,
+    pub target: String,
+    pub reference: ReferenceKind,
+    pub conversion: PointerConversion,
+}
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum PointerConversion {
+    Direct,
+    Cast(String),
+    Sized {
+        pointee: String,
+        regions: PointerRegions,
+    },
+    WideWithRegions(String),
+}
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum PointerRegions {
+    Erased,
+    Absent,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    WrappedPointer(Box<WrappedPointer>),
     Type(Type),
     Definition(Definition),
     ManualPopIf(Option<ManualPopIf>),
@@ -1146,6 +1171,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
@@ -1177,6 +1203,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
@@ -1208,6 +1235,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
@@ -1240,6 +1268,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::WrappedPointer(_)
                 | Answer::FloatClamp(_)
                 | Answer::FloatPower(_)
                 | Answer::Sizes(_)
@@ -1260,6 +1289,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Type(_)
@@ -1318,6 +1348,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
@@ -1349,6 +1380,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)

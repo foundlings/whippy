@@ -116,6 +116,20 @@ impl Site {
     }
 
     #[must_use]
+    pub(crate) fn supports(
+        mut self,
+        required: (u32, u32),
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> bool {
+        let Some(minimum) = self.minimum.as_mut() else {
+            return false;
+        };
+        minimum.required = required;
+        self.available(configured, manifest)
+    }
+
+    #[must_use]
     pub fn available(self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
         let Some(Minimum {
             required,
