@@ -414,3 +414,11 @@ byte-to-str cases retain their independent decisions. Targeted replay
 recovers all 30 sites across four fixtures, while both selected profiles
 add only the two expected sites at `ui/transmutes_expressible_as_ptr_casts.rs`
 lines 22 and 29.
+
+Qew `04747mn17` recovers all 16 written `eq_op` sites. Constant folding
+checks integer widths, structural equality preserves nested diagnostics,
+and parenthesized sites match pinned starts. The pinned original
+comparison and served reversal pass. Both selected reports are unchanged.
+The ordinary replay reaches 7,169 matches, with zero extras, severity
+mismatches or failed inputs. A previously unchecked `eq_op` expectation
+in the suspicious-operation batch is now satisfied.
