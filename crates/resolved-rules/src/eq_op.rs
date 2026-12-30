@@ -14,7 +14,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 enum Proof {
     WrittenScalar,
-    PathIdentity(TextRange),
+    Resolved(TextRange),
 }
 
 pub struct Operation {
@@ -43,28 +43,27 @@ impl Operation {
         }
         let lhs = strip(binary.lhs()?)?;
         let rhs = strip(binary.rhs()?)?;
-        let proof = match (lhs, rhs) {
-            (Expr::PathExpr(lhs), Expr::PathExpr(rhs))
-                if same_spelling(&lhs.path()?, &rhs.path()?) =>
-            {
-                Proof::PathIdentity(node.text_range())
-            },
-            (Expr::Literal(lhs), Expr::Literal(rhs)) if same_scalar(&lhs, &rhs, operator) => {
+        let proof = match (&lhs, &rhs) {
+            (Expr::Literal(lhs), Expr::Literal(rhs)) if same_scalar(lhs, rhs, operator) => {
                 Proof::WrittenScalar
             },
+            _ if plausible(&lhs, &rhs, 8) => Proof::Resolved(node.text_range()),
             _ => return None,
         };
-        Some(Self {
-            range: code_range(node),
-            proof,
-        })
+        let outer = node
+            .ancestors()
+            .skip(1)
+            .take_while(|ancestor| ast::ParenExpr::can_cast(ancestor.kind()))
+            .last();
+        let range = outer.as_ref().map_or_else(|| code_range(node), code_range);
+        Some(Self { range, proof })
     }
 
     #[must_use]
     pub fn ask(&self) -> Option<Ask> {
         match self.proof {
             Proof::WrittenScalar => None,
-            Proof::PathIdentity(expression) => Some(ask(expression, Want::SamePrimitiveOperands)),
+            Proof::Resolved(expression) => Some(ask(expression, Want::EqualWrittenOperands)),
         }
     }
 
@@ -80,6 +79,56 @@ impl Operation {
             range: self.range,
             message: "this operation has equal operands",
         })
+    }
+}
+
+fn numeric_shape(value: &Expr) -> bool {
+    match value {
+        Expr::Literal(value) => matches!(value.kind(), ast::LiteralKind::IntNumber(_)),
+        Expr::BinExpr(value) => matches!(value.op_kind(), Some(BinaryOp::ArithOp(_))),
+        Expr::PrefixExpr(value) => value.op_kind() == Some(ast::UnaryOp::Neg),
+        Expr::CastExpr(_) => true,
+        _ => false,
+    }
+}
+
+fn plausible(lhs: &Expr, rhs: &Expr, budget: u8) -> bool {
+    let Some(next) = budget.checked_sub(1) else {
+        return false;
+    };
+    match (lhs, rhs) {
+        (Expr::PathExpr(lhs), Expr::PathExpr(rhs)) => lhs
+            .path()
+            .zip(rhs.path())
+            .is_some_and(|(lhs, rhs)| same_spelling(&lhs, &rhs)),
+        (Expr::FieldExpr(lhs), Expr::FieldExpr(rhs)) => {
+            lhs.name_ref()
+                .zip(rhs.name_ref())
+                .is_some_and(|(lhs, rhs)| lhs.text() == rhs.text())
+                && lhs
+                    .expr()
+                    .and_then(strip)
+                    .zip(rhs.expr().and_then(strip))
+                    .is_some_and(|(lhs, rhs)| plausible(&lhs, &rhs, next))
+        },
+        (Expr::BinExpr(lhs), Expr::BinExpr(rhs))
+            if matches!(
+                (lhs.op_kind(), rhs.op_kind()),
+                (Some(BinaryOp::CmpOp(_)), Some(BinaryOp::CmpOp(_)))
+            ) =>
+        {
+            lhs.lhs()
+                .and_then(strip)
+                .zip(rhs.lhs().and_then(strip))
+                .is_some_and(|(lhs, rhs)| plausible(&lhs, &rhs, next))
+                || lhs
+                    .lhs()
+                    .and_then(strip)
+                    .zip(rhs.rhs().and_then(strip))
+                    .is_some_and(|(lhs, rhs)| plausible(&lhs, &rhs, next))
+        },
+        (Expr::ArrayExpr(_), Expr::ArrayExpr(_)) | (Expr::TupleExpr(_), Expr::TupleExpr(_)) => true,
+        _ => numeric_shape(lhs) && numeric_shape(rhs),
     }
 }
 

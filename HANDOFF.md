@@ -420,3 +420,11 @@ The release emits a whole warning group when its count grows for a path,
 lint and named function. Whippy's analysis modes produce different reports
 for shifted findings and orphan Rust files. Preserve the fixture for the
 compatibility work.
+
+Qew `04747mn17` recovers all 16 written `eq_op` sites. Constant folding
+checks integer widths, structural equality preserves nested diagnostics,
+and parenthesized sites match pinned starts. The pinned original
+comparison and served reversal pass. Both selected reports are unchanged.
+The ordinary replay reaches 7,169 matches, with zero extras, severity
+mismatches or failed inputs. A previously unchecked `eq_op` expectation
+in the suspicious-operation batch is now satisfied.
