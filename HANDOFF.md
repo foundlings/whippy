@@ -450,3 +450,11 @@ tracked in `04749b292`.
 The original `python3 scripts/check-replay.py` holdouts matched all five
 itoa and all 17 arrayvec primary diagnostics with identical cold, warm and
 served reports. Three arrayvec edit suggestions remain unmatched.
+
+Qew `04749b292` resolves written trait constant defaults for selected
+implementations. A standard `Some` with a proven mutable payload reports,
+and an overriding `None` stays quiet. The pinned original controls and
+served reversal agree. The ordinary replay matched 7,189 sites with
+3,249 misses and zero extras, severity mismatches or failed inputs. Both
+selected profiles gained exactly 128:17 and 145:21, with no other
+diagnostic changes. Aggregate value projections are tracked in `0474a455d`.

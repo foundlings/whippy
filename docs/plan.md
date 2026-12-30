@@ -12,6 +12,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover two borrows of selected trait constant values, preserving
+  frozen overrides and checking served edits and both selected profiles.
+  Qew `04749b292`.
+
 - [x] Recover 18 written borrows of definitely interior-mutable constants.
   Check both selected profiles, the ordinary replay and served edits.
   Qew `04748xbfj`.
