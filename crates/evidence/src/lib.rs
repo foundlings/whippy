@@ -389,6 +389,7 @@ pub enum Want {
     MismatchedBitWidth,
     ManualMemcpy,
     InfiniteLoop,
+    UseSelfPattern,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
