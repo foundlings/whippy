@@ -3727,7 +3727,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::use_self",
         status: Status::Partial {
-            gap: "Written constructor patterns, inherent impl signatures, and recursive struct and enum fields with unchanged generic arguments. Recursive fields honor the Clippy setting and MSRV. Trait impl signatures, other type and expression positions, expansions and fixes remain unchecked",
+            gap: "Written constructor patterns, constructor and associated expression paths, inherent impl signatures, and recursive struct and enum fields with unchanged generic arguments. Recursive fields honor the Clippy setting and MSRV. Trait impl signatures, other type and expression positions, expansions and fixes remain unchecked",
         },
     },
     Lint {

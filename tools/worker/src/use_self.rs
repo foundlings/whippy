@@ -11,7 +11,7 @@ fn pattern_span(range: ra_ap_syntax::TextRange) -> Span {
     }
 }
 
-fn impl_owner(node: &ra_ap_syntax::SyntaxNode) -> Option<ast::Impl> {
+pub(crate) fn impl_owner(node: &ra_ap_syntax::SyntaxNode) -> Option<ast::Impl> {
     for owner in node.ancestors().skip(1) {
         if let Some(implementation) = ast::Impl::cast(owner.clone()) {
             return Some(implementation);

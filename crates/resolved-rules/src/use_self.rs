@@ -17,6 +17,7 @@ pub static LINT: Lint<'static> = Lint {
 enum SiteKind {
     Pattern,
     SignatureType,
+    Expression,
     RecursiveType,
 }
 
@@ -107,6 +108,24 @@ impl Site {
     }
 
     #[must_use]
+    pub fn lower_expression(node: &SyntaxNode) -> Option<Self> {
+        let path = match ast::Expr::cast(node.clone())? {
+            ast::Expr::PathExpr(expression) => expression.path()?,
+            ast::Expr::RecordExpr(expression) => expression.path()?,
+            _ => return None,
+        };
+        let first = path.segments().next()?.name_ref()?;
+        if first.text() == "Self" || !inside_impl(node) {
+            return None;
+        }
+        Some(Self {
+            range: node.text_range(),
+            written: written_msrv::inherited(node)?,
+            kind: SiteKind::Expression,
+        })
+    }
+
+    #[must_use]
     pub fn lower_pattern(node: &SyntaxNode) -> Option<Self> {
         match ast::Pat::cast(node.clone())? {
             ast::Pat::PathPat(path) => {
@@ -133,6 +152,7 @@ impl Site {
         let want = match self.kind {
             SiteKind::Pattern => Want::UseSelfPattern,
             SiteKind::SignatureType => Want::UseSelfSignatureType,
+            SiteKind::Expression => Want::UseSelfExpression,
             SiteKind::RecursiveType => Want::UseSelfRecursiveType,
         };
         ask(self.range, want)

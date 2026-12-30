@@ -719,3 +719,17 @@ covered by the ordinary replay.
 The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
 adds only those 12 sites and reaches 7,328 exact matches and 3,110
 misses, with zero extras, wrong levels or failed cases.
+
+[PR #653](https://github.com/foundlings/whippy/pull/653) merged as
+`5ecf3576461b`. Qew `0474m5m7u` matches all 18 targeted expression sites
+and three additional expressions in trait method bodies. Original controls
+and served reversal passed. The isolated ordinary replay preserved all
+prior diagnostics and added exactly those 21 sites.
+
+Both integrated selected expression comparisons preserve the entire
+preceding diagnostic multiset. The 21 additions belong to ordinary
+fixtures, including the three expressions in trait method bodies.
+
+The full integrated expression replay with `python3 scripts/scan_ui.py
+--write` adds exactly 21 sites and reaches 7,349 exact matches and 3,089
+misses, with zero extras, wrong levels or failed cases.
