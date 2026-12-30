@@ -82,6 +82,7 @@ fn run(m: &mut HashMap<i32,i32>, tree: &mut BTreeMap<i32,i32>, fake: &mut Other,
     if !tree.contains_key(&k) { tree.insert(k, 5); compute(); } // hit
     if !m.contains_key(&k) { let pair = (String::new(), 7); let _s = pair.0; m.insert(k, pair.1); } // hit
     if !m.contains_key(&k) { let v = compute(); m.insert(k, v); } // hit
+    if !m.contains_key(&k) { if j > 0 { m.insert(k, 1) } else { None }; } // hit
     if !m.contains_key(&k) { m.insert(j, 8); }
     if !m.contains_key(&k) { tree.insert(k, 9); }
     if !m.contains_key(&k) { let k = j; m.insert(k, 10); }
