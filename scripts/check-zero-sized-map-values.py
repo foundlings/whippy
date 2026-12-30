@@ -15,6 +15,8 @@ struct Marker;
 struct Byte(u8);
 type Nested = Option<BTreeMap<u8, Marker>>; // map
 type Nonzero = BTreeMap<u8, Byte>;
+static STATIC_MARKERS: Option<HashMap<u8, Marker>> = None; // map
+static STATIC_BYTES: Option<HashMap<u8, Byte>> = None;
 type Alias<K, V> = HashMap<K, V>;
 type UnitAlias = Alias<u8, ()>; // map
 

@@ -177,6 +177,7 @@ pub mod declare_interior_mutable_const;
 pub mod implied_bounds_in_impls;
 pub mod result_large_err;
 pub mod mutable_key_type;
+pub mod zero_sized_map_values;
 pub mod result_unit_err;
 pub mod extra_unused_type_parameters;
 pub mod large_const_arrays;
