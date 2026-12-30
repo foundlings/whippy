@@ -45,6 +45,7 @@ pub struct Levels {
     manifest: Arc<Directives>,
     commands: Overrides,
     default_eligible: Option<fn(&str) -> bool>,
+    group_eligible: Option<fn(&str, &str) -> bool>,
 }
 
 /// Ordered command-line settings shared by every package in one invocation.
@@ -124,6 +125,7 @@ impl Workspace {
                 manifest,
                 commands: commands.clone(),
                 default_eligible: None,
+                group_eligible: None,
             },
             conflicts,
         ))
@@ -138,6 +140,20 @@ pub struct Base {
 impl Levels {
     pub fn restrict_defaults(&mut self, eligible: fn(&str) -> bool) {
         self.default_eligible = Some(eligible);
+    }
+
+    pub fn restrict_groups(&mut self, eligible: fn(&str, &str) -> bool) {
+        self.group_eligible = Some(eligible);
+    }
+
+    /// Match an explicit lint or a group member eligible in the active profile.
+    #[must_use]
+    pub fn matches_selector(&self, lint: &Lint<'_>, selector: &str) -> bool {
+        lint.matches(selector)
+            && (lint.name == selector
+                || self
+                    .group_eligible
+                    .is_none_or(|eligible| eligible(selector, lint.name)))
     }
 
     /// Whether any manifest or command directive enabled the group.
@@ -185,7 +201,7 @@ impl Levels {
                 if warnings != Level::Forbid {
                     warnings = directive.level;
                 }
-            } else if level != Level::Forbid && lint.matches(&directive.name) {
+            } else if level != Level::Forbid && self.matches_selector(lint, &directive.name) {
                 level = directive.level;
             }
         }
@@ -204,7 +220,9 @@ impl Levels {
 impl Lint<'_> {
     #[must_use]
     pub fn matches(&self, name: &str) -> bool {
-        self.name == name || self.groups.contains(&name)
+        self.name == name
+            || self.groups.contains(&name)
+            || (name == "clippy::all" && self.groups.contains(&"clippy::default"))
     }
 }
 

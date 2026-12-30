@@ -155,7 +155,7 @@ fn decide(
     for entry in frames.iter().flat_map(|frame| &frame.0) {
         let slot = if entry.target.name == "warnings" {
             &mut warnings
-        } else if lint.matches(&entry.target.name) {
+        } else if levels.matches_selector(lint, &entry.target.name) {
             &mut specific
         } else {
             continue;

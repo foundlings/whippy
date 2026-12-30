@@ -120,3 +120,24 @@ fn ordered_commands_do_not_mutate_inherited_manifests() -> Result<(), PolicyErro
     assert_eq!(protected.level(&ARGUMENTS), Forbid);
     Ok(())
 }
+
+#[test]
+fn all_includes_default_metadata_without_explicit_all() -> Result<(), PolicyError> {
+    let lint = Lint {
+        name: "clippy::approx_constant",
+        groups: &["clippy::default", "clippy::correctness"],
+        default: Deny,
+    };
+    let restriction = Lint {
+        name: "clippy::unwrap_used",
+        groups: &["clippy::restriction"],
+        default: Allow,
+    };
+    let workspace = Workspace::parse("")?;
+    let levels = workspace.package("[lints.clippy]\nall='warn'")?;
+    assert_eq!(levels.level(&lint), Warn);
+    assert_eq!(levels.level(&ARGUMENTS), Warn);
+    assert_eq!(levels.level(&restriction), Allow);
+    assert_eq!(levels.level(&UNUSED), Warn);
+    Ok(())
+}
