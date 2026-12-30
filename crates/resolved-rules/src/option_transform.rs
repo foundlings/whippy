@@ -48,6 +48,14 @@ impl Proof {
         Self::Holds(ask(node.syntax().text_range(), Want::Boolean))
     }
 
+    pub(crate) fn same_local(first: &impl AstNode, second: &impl AstNode) -> Self {
+        let first_span = ask(first.syntax().text_range(), Want::Type).span;
+        Self::Holds(ask(
+            second.syntax().text_range(),
+            Want::SameLocal(first_span),
+        ))
+    }
+
     pub(crate) fn unchanged(node: &impl AstNode) -> Self {
         Self::Holds(ask(node.syntax().text_range(), Want::UnadjustedExpression))
     }
