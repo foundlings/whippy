@@ -33,6 +33,7 @@ pub struct File {
     pub useless_nonzero: Vec<whippy_syntax_rules::useless_nonzero_new_unchecked::Site>,
     pub manual_finite: Vec<whippy_syntax_rules::manual_is_finite::Site>,
     pub manual_infinite: Vec<whippy_syntax_rules::manual_is_infinite::Site>,
+    pub rotations: Vec<whippy_syntax_rules::manual_rotate::Site>,
     pub manual_isolate: Vec<whippy_syntax_rules::manual_isolate_lowest_one::Site>,
     pub remainders: Vec<whippy_resolved_rules::modulo_one::Remainder>,
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
@@ -200,6 +201,7 @@ impl Extract for File {
         let mut useless_nonzero = Vec::new();
         let mut manual_finite = Vec::new();
         let mut manual_infinite = Vec::new();
+        let mut rotations = Vec::new();
         let mut manual_isolate = Vec::new();
         let mut remainders = Vec::new();
         let mut adjusted_comparisons = Vec::new();
@@ -483,7 +485,7 @@ impl Extract for File {
                         useless_nonzero.extend(whippy_syntax_rules::useless_nonzero_new_unchecked::Site::lower(node));
                     }
                     manual_isolate.extend(whippy_syntax_rules::manual_isolate_lowest_one::Site::lower(node));
-                    candidates.extend(whippy_syntax_rules::manual_rotate::check(node));
+                    rotations.extend(whippy_syntax_rules::manual_rotate::Site::lower(node));
                     manual_finite.extend(whippy_syntax_rules::manual_is_finite::Site::lower(node));
                     manual_infinite.extend(whippy_syntax_rules::manual_is_infinite::Site::lower(node));
                     candidates.extend(whippy_syntax_rules::manual_checked_ops::check(node));
@@ -1158,6 +1160,7 @@ impl Extract for File {
             useless_nonzero,
             manual_finite,
             manual_infinite,
+            rotations,
             manual_isolate,
             remainders,
             adjusted_comparisons,

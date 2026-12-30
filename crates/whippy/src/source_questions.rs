@@ -1025,6 +1025,16 @@ impl<'a> Active<'a> {
                 .chain(manual_finite)
                 .chain(manual_infinite)
                 .chain(manual_isolate)
+                .chain(
+                    file.rotations
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self
+                                    .enabled(site.range, &whippy_syntax_rules::manual_rotate::LINT)
+                        })
+                        .flat_map(whippy_syntax_rules::manual_rotate::Site::questions),
+                )
                 .chain(enum_casts)
                 .chain(
                     file.question_mark_wrappings

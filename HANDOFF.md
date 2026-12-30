@@ -1084,3 +1084,17 @@ and macro expansion still need broader coverage.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,632 sites
 with 2,806 misses and zero extras. All 8,905 unrelated records were unchanged.
 Next is #716, manual_rotate, Qew 04759ygao.
+
+### Manual rotations (#716, Qew 04759ygao)
+
+`python3 scripts/check-manual-rotate.py --pinned` matched all 17 edits and
+the fixed source in native, Clippy compatibility and denied profiles.
+The selected replay omits this file. `python3 scripts/compare-ui.py --keep-replay`
+and its `--compat clippy` run left all selected records unchanged.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,647 sites with
+2,791 misses, zero extras and 8,921 unchanged unrelated records.
+`python3 scripts/check-manual-rotate.py` matched eight driver positives,
+five negatives and a served width edit and reversal. Numeric regressions via
+`python3 scripts/check-numeric_patterns.py` and 334 tests via
+`sh scripts/gate.sh --test whippy-syntax-rules` passed. Macro support is
+limited to simple visible field projections.

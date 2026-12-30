@@ -1783,7 +1783,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_rotate",
         status: Status::Partial {
-            gap: "Direct complementary constant shifts of one explicitly typed fixed-width integer parameter joined by bitwise OR. Reversed direction, XOR, aliases, pointer widths and expansion are unchecked",
+            gap: "Fixed-width integer rotations joined by OR or addition, with constant, subtraction or XOR shift pairs and edits. Supports direct field projection macros. General expansion and more complex operand equivalence remain unchecked",
         },
     },
     Lint {
