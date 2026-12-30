@@ -115,6 +115,7 @@ nice -n 15 python3 scripts/check-iter_streams.py
 nice -n 15 python3 scripts/check-eager-clone.py
 nice -n 15 python3 scripts/check-unwrap-default.py
 nice -n 15 python3 scripts/check-option-unit.py
+nice -n 15 python3 scripts/check-iter-bounds.py
 nice -n 15 python3 scripts/check-iter-kv-map.py
 nice -n 15 python3 scripts/check-search-position.py
 nice -n 15 python3 scripts/check-search-find-none.py
