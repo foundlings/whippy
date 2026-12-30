@@ -100,6 +100,7 @@ mod default_equivalent_constructor;
 mod default_trait_access;
 mod borrow_deref_ref;
 mod explicit_auto_deref;
+mod slice_ownership_iteration;
 mod unnecessary_to_owned;
 mod cloned_ref_to_slice_refs;
 mod needless_question_mark;

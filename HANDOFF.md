@@ -610,3 +610,13 @@ forwarded locals, and clean versus served reversal.
 The ordinary replay adds only those ten sites, reaching 7,266 exact
 matches and 3,172 misses with zero extras, wrong levels or failed cases.
 Both selected profiles also add only the ten confirmed diagnostics.
+
+[PR #636](https://github.com/foundlings/whippy/pull/636) merged as
+`532a5e75be5f` and passed the fresh public gate. Qew `0474hg5fg`
+is complete. Qew `0474hx10b` covers immediate iteration over borrowed
+slices copied with standard ownership conversions. All five planned
+fixture locations and six original controls matched, including
+served edit and reversal.
+The ordinary replay adds exactly those five sites, reaching 7,271 exact
+matches and 3,167 misses with zero extras, wrong levels or failed cases.
+Both selected profiles add the same five sites and retain prior results.
