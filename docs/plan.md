@@ -84,6 +84,7 @@
 - [x] Resolve eleven min_max warnings on reversed bounds. Qew `0475o8a77`.
 - [x] Resolve eleven wrong_self_convention warnings for by-value receivers. Qew `0475opj2t`.
 - [x] Resolve eleven transmute_ptr_to_ref diagnostics on pointer wrappers. Qew `0475p6020`.
+- [x] Resolve ten impossible_comparisons warnings across ordered bounds. Qew `0475pmp5a`.
 - [ ] Resolve ten impossible_comparisons diagnostics. Qew `0475pmp5a`.
 
 - [x] Compare common written match arm tails with shared binding and

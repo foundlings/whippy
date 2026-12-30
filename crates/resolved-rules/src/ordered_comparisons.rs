@@ -1,9 +1,9 @@
-//! A conjunction of two comparisons over one stable primitive value.
+//! A conjunction of two comparisons over one stable input.
 use ra_ap_syntax::{
     AstNode, TextRange,
-    ast::{BinaryOp, CmpOp, Expr, Ordering},
+    ast::{self, BinaryOp, CmpOp, Expr, Ordering},
 };
-use whippy_evidence::{Answer, Ask, Constant, Facts, Want};
+use whippy_evidence::{Answer, Ask, Constant, Facts, Want, ClampOrder, FloatClamp};
 
 use crate::operator_site::{reverse, same_place};
 use crate::operator_value::{IntegerType, Value, read_type, strip};
@@ -12,12 +12,108 @@ pub struct Conjunction {
     pub(crate) range: TextRange,
     left: Bound,
     right: Bound,
+    bounds: Bounds,
+}
+
+enum Bounds {
+    Integers(Value, Value),
+    Literal(std::cmp::Ordering),
+    Float {
+        question: Ask,
+        reversed: bool,
+        integers: Option<(Value, Value)>,
+    },
+}
+
+fn array(expr: &ast::ArrayExpr) -> Option<Vec<u128>> {
+    let ast::ArrayExprKind::ElementList(items) = expr.kind() else {
+        return None;
+    };
+    items
+        .map(|item| crate::operator_value::literal_integer(item).map(|(n, _)| n))
+        .collect()
+}
+
+fn float_candidate(expr: &Expr) -> bool {
+    match expr {
+        Expr::Literal(value) => matches!(value.kind(), ast::LiteralKind::FloatNumber(_)),
+        Expr::PathExpr(_) => true,
+        _ => false,
+    }
+}
+
+impl Bounds {
+    fn lower(left: &Expr, right: &Expr, a: &Bound, b: &Bound) -> Option<Self> {
+        let integers = Value::with_names(left).zip(Value::with_names(right));
+        if a.direction != b.direction && float_candidate(left) && float_candidate(right) {
+            // Ask whether the upper limit is at or below the lower limit.
+            let reversed = a.direction == Ordering::Greater;
+            let (upper, lower) = if reversed { (b, a) } else { (a, b) };
+            let form = FloatClamp::Branch {
+                lower: crate::span(upper.constant),
+                upper: crate::span(lower.constant),
+            };
+            return Some(Self::Float {
+                question: crate::ask(a.constant, Want::FloatClamp(form)),
+                reversed,
+                integers,
+            });
+        }
+        if let Some((l, r)) = integers {
+            return Some(Self::Integers(l, r));
+        }
+        if a.direction == b.direction {
+            return None;
+        }
+        let order = match (left, right) {
+            (Expr::Literal(l), Expr::Literal(r)) => match (l.kind(), r.kind()) {
+                (ast::LiteralKind::String(l), ast::LiteralKind::String(r)) => {
+                    l.value().ok()?.cmp(&r.value().ok()?)
+                },
+                (ast::LiteralKind::Char(l), ast::LiteralKind::Char(r)) => {
+                    l.value().ok()?.cmp(&r.value().ok()?)
+                },
+                _ => return None,
+            },
+            (Expr::ArrayExpr(l), Expr::ArrayExpr(r)) => array(l)?.cmp(&array(r)?),
+            _ => return None,
+        };
+        Some(Self::Literal(order))
+    }
+
+    fn order(&self, ty: &whippy_evidence::Type, facts: &Facts) -> Option<std::cmp::Ordering> {
+        match self {
+            Self::Integers(l, r) => {
+                let ty = IntegerType::from_type(ty)?;
+                l.integer(ty, facts)?.compare(r.integer(ty, facts)?)
+            },
+            Self::Literal(order) => Some(*order),
+            Self::Float {
+                question,
+                reversed,
+                integers,
+            } => {
+                if let Some(ty) = IntegerType::from_type(ty) {
+                    let (l, r) = integers.as_ref()?;
+                    return l.integer(ty, facts)?.compare(r.integer(ty, facts)?);
+                }
+                match facts.answer(question.span, question.want)? {
+                    Answer::FloatClamp(ClampOrder::Equal) => Some(std::cmp::Ordering::Equal),
+                    Answer::FloatClamp(ClampOrder::Increasing) => Some(if *reversed {
+                        std::cmp::Ordering::Greater
+                    } else {
+                        std::cmp::Ordering::Less
+                    }),
+                    _ => None,
+                }
+            },
+        }
+    }
 }
 
 struct Bound {
     subject: TextRange,
     constant: TextRange,
-    value: Value,
     runtime: Option<Ask>,
     direction: Ordering,
     strict: bool,
@@ -42,7 +138,6 @@ impl Bound {
         Some(Self {
             subject: span,
             constant: constant.syntax().text_range(),
-            value: Value::with_names(constant)?,
             runtime: matches!(subject, Expr::PathExpr(_))
                 .then(|| crate::ask(span, Want::DirectConstant)),
             direction: ordering,
@@ -50,11 +145,16 @@ impl Bound {
         })
     }
 
+    fn projection(&self) -> Ask {
+        crate::ask(
+            self.subject,
+            Want::OrderedProjection(crate::span(self.constant)),
+        )
+    }
     fn asks(&self, questions: &mut Vec<Ask>) {
         questions.push(crate::ask(self.subject, Want::Type));
         questions.push(crate::ask(self.constant, Want::Type));
         questions.extend(self.runtime);
-        self.value.asks(questions);
     }
 }
 
@@ -79,8 +179,14 @@ impl Conjunction {
                 if same_place(&left_subject, right_subject)
                     && let Some(left) = Bound::lower(&left_subject, &left_const, left_op)
                     && let Some(right) = Bound::lower(right_subject, right_const, *right_op)
+                    && let Some(bounds) = Bounds::lower(&left_const, right_const, &left, &right)
                 {
-                    return Some(Self { range, left, right });
+                    return Some(Self {
+                        range,
+                        left,
+                        right,
+                        bounds,
+                    });
                 }
             }
         }
@@ -91,16 +197,54 @@ impl Conjunction {
         let mut questions = Vec::new();
         self.left.asks(&mut questions);
         self.right.asks(&mut questions);
+        if self.left.direction != self.right.direction {
+            questions.extend([self.left.projection(), self.right.projection()]);
+        }
+        match &self.bounds {
+            Bounds::Integers(l, r) => {
+                l.asks(&mut questions);
+                r.asks(&mut questions);
+            },
+            Bounds::Float {
+                question, integers, ..
+            } => {
+                questions.push(*question);
+                if let Some((l, r)) = integers {
+                    l.asks(&mut questions);
+                    r.asks(&mut questions);
+                }
+            },
+            Bounds::Literal(_) => {},
+        }
         questions
+    }
+
+    pub(crate) fn prove_integer_range(&self, facts: &Facts) -> Option<Comparison> {
+        let ty = read_type(facts, self.left.subject)?;
+        IntegerType::from_type(ty)?;
+        if read_type(facts, self.left.constant)? != ty {
+            return None;
+        }
+        self.prove(facts)
     }
 
     pub(crate) fn prove(&self, facts: &Facts) -> Option<Comparison> {
         let subject_type = read_type(facts, self.left.subject)?;
+        let bound_type = read_type(facts, self.left.constant)?;
+        if self.left.direction == self.right.direction && bound_type != subject_type {
+            return None;
+        }
         for bound in [&self.left, &self.right] {
             if read_type(facts, bound.subject)? != subject_type
-                || read_type(facts, bound.constant)? != subject_type
+                || read_type(facts, bound.constant)? != bound_type
             {
                 return None;
+            }
+            if subject_type != bound_type {
+                let projection = bound.projection();
+                if !facts.holds(projection.span, projection.want) {
+                    return None;
+                }
             }
             if let Some(question) = bound.runtime
                 && facts.answer(question.span, question.want)
@@ -109,12 +253,7 @@ impl Conjunction {
                 return None;
             }
         }
-        let ty = IntegerType::from_type(subject_type)?;
-        let constants = self
-            .left
-            .value
-            .integer(ty, facts)?
-            .compare(self.right.value.integer(ty, facts)?)?;
+        let constants = self.bounds.order(bound_type, facts)?;
         if constants.is_eq() && !self.left.strict && !self.right.strict {
             return None;
         }

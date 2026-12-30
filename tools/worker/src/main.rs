@@ -130,6 +130,7 @@ mod map_key;
 mod map_result;
 mod standard_item;
 mod compound_result_unwrap;
+mod ordered_projection;
 mod owned_comparison;
 mod expression_relation;
 mod useless_asref;
