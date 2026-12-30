@@ -143,6 +143,7 @@ pub enum MarkerPolicy {
 pub enum FloatAccuracy {
     ExpMinusOne(Span),
     LogOnePlus { left: Span, right: Span },
+    Hypotenuse,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

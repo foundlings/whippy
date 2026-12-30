@@ -33,16 +33,7 @@ pub fn of(
     }
     let lhs = path(expression.lhs().ok_or(Reason::NoNode)?)?;
     let rhs = path(expression.rhs().ok_or(Reason::NoNode)?)?;
-    let left = sema
-        .resolve_path(&lhs.path().ok_or(Reason::NoNode)?)
-        .ok_or(Reason::Unresolved)?;
-    let right = sema
-        .resolve_path(&rhs.path().ok_or(Reason::NoNode)?)
-        .ok_or(Reason::Unresolved)?;
-    let same = matches!((&left, &right), (PathResolution::Local(a), PathResolution::Local(b)) if a == b)
-        || matches!((&left, &right), (PathResolution::Def(ModuleDef::Const(a)), PathResolution::Def(ModuleDef::Const(b))) if a == b)
-        || matches!((&left, &right), (PathResolution::Def(ModuleDef::Static(a)), PathResolution::Def(ModuleDef::Static(b))) if a == b && !a.is_mut(sema.db));
-    if !same {
+    if !same_place(sema, &lhs, &rhs)? {
         return Ok(Answer::Holds(false));
     }
 
@@ -70,4 +61,22 @@ pub fn of(
         ) => false,
     };
     Ok(Answer::Holds(supported))
+}
+
+pub(crate) fn same_place(
+    sema: &Semantics<'_, RootDatabase>,
+    lhs: &ast::PathExpr,
+    rhs: &ast::PathExpr,
+) -> Result<bool, Reason> {
+    let left = sema
+        .resolve_path(&lhs.path().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::Unresolved)?;
+    let right = sema
+        .resolve_path(&rhs.path().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::Unresolved)?;
+    Ok(
+        matches!((&left, &right), (PathResolution::Local(a), PathResolution::Local(b)) if a == b)
+            || matches!((&left, &right), (PathResolution::Def(ModuleDef::Const(a)), PathResolution::Def(ModuleDef::Const(b))) if a == b)
+            || matches!((&left, &right), (PathResolution::Def(ModuleDef::Static(a)), PathResolution::Def(ModuleDef::Static(b))) if a == b && !a.is_mut(sema.db)),
+    )
 }

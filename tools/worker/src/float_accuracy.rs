@@ -29,6 +29,7 @@ pub fn check(
     let valid = match form {
         FloatAccuracy::ExpMinusOne(operand) => at(operand)?,
         FloatAccuracy::LogOnePlus { left, right } => at(left)? || at(right)?,
+        FloatAccuracy::Hypotenuse => crate::float_hypot::check(sema, &call)?,
     };
     Ok(Answer::Holds(valid))
 }
