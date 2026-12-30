@@ -101,6 +101,7 @@ pub struct File {
     pub records: Vec<crate::record::Record>,
     pub unit_patterns: Vec<whippy_syntax_rules::unneeded_struct_pattern::BracedVariant>,
     pub reference_matches: Vec<whippy_syntax_rules::match_ref_pats::ReferenceMatch>,
+    pub float_log: Vec<whippy_syntax_rules::float_log::Site>,
     pub float_mul_add: Vec<whippy_syntax_rules::float_mul_add::Site>,
     pub square_addends: Vec<whippy_syntax_rules::float_powi::Site>,
     pub float_powers: Vec<whippy_syntax_rules::float_powf::Site>,
@@ -256,6 +257,7 @@ impl Extract for File {
         let mut matches = Vec::new();
         let mut unit_patterns = Vec::new();
         let mut reference_matches = Vec::new();
+        let mut float_log = Vec::new();
         let mut float_mul_add = Vec::new();
         let mut square_addends = Vec::new();
         let mut float_powers = Vec::new();
@@ -775,6 +777,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::only_used_in_recursion::check(node));
                     candidates.extend(whippy_syntax_rules::mut_range_bound::check(node));
                     candidates.extend(whippy_syntax_rules::redundant_closure_call::check(node));
+                    float_log.extend(whippy_syntax_rules::float_log::Site::lower(node));
                     float_mul_add.extend(whippy_syntax_rules::float_mul_add::Site::lower(node));
                     square_addends.extend(whippy_syntax_rules::float_powi::Site::lower(node));
                     float_powers.extend(whippy_syntax_rules::float_powf::Site::lower(node));
@@ -1195,6 +1198,7 @@ impl Extract for File {
             matches,
             unit_patterns,
             reference_matches,
+            float_log,
             float_mul_add,
             square_addends,
             float_powers,

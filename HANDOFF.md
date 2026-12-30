@@ -6,8 +6,14 @@
   pinned original controls and served reversal preserve two simultaneous
   warnings, quiet custom methods, and hypotenuse precedence. The full
   ordinary replay reaches 6,921 exact locations with only those 14
-  additions. The selected diagnostic reports are unchanged. The public
-  fresh-clone gate is pending.
+  additions. The selected diagnostic reports are unchanged. [PR #548](https://github.com/foundlings/whippy/pull/548)
+  merged as `673a80fc028c`, passed the same-tree public fresh-clone gate,
+  and Qew `0473vwc81` is complete.
+- The logarithm check in Qew `0473wb84s` matches all 12 targeted ordinary
+  warnings and original messages with served reversal. Named user-defined
+  constants remain quiet for specialized bases. The full ordinary replay
+  reaches 6,933 exact locations with only those 12 additions. Both selected
+  reports retain every diagnostic.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

@@ -1594,6 +1594,7 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
+            .chain(file.float_log.iter().filter_map(|site| site.check(facts)))
             .chain(
                 file.float_mul_add
                     .iter()

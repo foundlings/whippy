@@ -8,14 +8,14 @@ use whippy_evidence::{Answer, PowerBase, PowerExponent, PowerFindings, Reason, S
 use crate::float_accuracy::{Number, Precision, Sema, literal_number, primitive_precision};
 
 impl Number {
-    fn value(&self) -> f64 {
+    pub(crate) fn value(&self) -> f64 {
         match *self {
             Self::Single(value) => f64::from(value),
             Self::Double(value) => value,
         }
     }
 
-    fn base(&self) -> Option<PowerBase> {
+    pub(crate) fn base(&self) -> Option<PowerBase> {
         if self.value().to_bits() == 2.0_f64.to_bits() {
             return Some(PowerBase::Two);
         }
@@ -58,15 +58,24 @@ pub fn check(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer,
     let receiver = call.receiver().ok_or(Reason::NoNode)?;
     let arguments = call.arg_list().ok_or(Reason::NoNode)?;
     let argument = arguments.args().next().ok_or(Reason::NoNode)?;
-    let base = number(sema, receiver, precision, 8)?.and_then(|value| value.base());
-    let exponent = number(sema, argument, precision, 8)?.and_then(|value| value.exponent());
+    let base = number(sema, receiver, precision, ConstantSources::Resolved, 8)?
+        .and_then(|value| value.base());
+    let exponent = number(sema, argument, precision, ConstantSources::Resolved, 8)?
+        .and_then(|value| value.exponent());
     Ok(Answer::FloatPower(PowerFindings { base, exponent }))
 }
 
-fn number(
+#[derive(Clone, Copy)]
+pub(crate) enum ConstantSources {
+    WrittenAndStandard,
+    Resolved,
+}
+
+pub(crate) fn number(
     sema: &Sema<'_>,
     expression: ast::Expr,
     precision: Precision,
+    sources: ConstantSources,
     depth: u8,
 ) -> Result<Option<Number>, Reason> {
     let Some(next) = depth.checked_sub(1) else {
@@ -100,23 +109,38 @@ fn number(
                     return Ok(standard);
                 }
             }
+            if matches!(sources, ConstantSources::WrittenAndStandard) {
+                return Ok(None);
+            }
             let Some(body) = sema.source(constant).and_then(|source| source.value.body()) else {
                 return Ok(None);
             };
-            number(sema, body, precision, next)
+            number(sema, body, precision, sources, next)
         },
         ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(UnaryOp::Neg) => {
             let operand = prefix.expr().ok_or(Reason::NoNode)?;
             Ok(
-                number(sema, operand, precision, next)?.map(|value| match value {
+                number(sema, operand, precision, sources, next)?.map(|value| match value {
                     Number::Single(value) => Number::Single(-value),
                     Number::Double(value) => Number::Double(-value),
                 }),
             )
         },
         ast::Expr::BinExpr(binary) if binary.op_kind() == Some(BinaryOp::ArithOp(ArithOp::Div)) => {
-            let left = number(sema, binary.lhs().ok_or(Reason::NoNode)?, precision, next)?;
-            let right = number(sema, binary.rhs().ok_or(Reason::NoNode)?, precision, next)?;
+            let left = number(
+                sema,
+                binary.lhs().ok_or(Reason::NoNode)?,
+                precision,
+                sources,
+                next,
+            )?;
+            let right = number(
+                sema,
+                binary.rhs().ok_or(Reason::NoNode)?,
+                precision,
+                sources,
+                next,
+            )?;
             Ok(match (left, right) {
                 (Some(Number::Single(left)), Some(Number::Single(right))) => {
                     Some(Number::Single(left / right))
