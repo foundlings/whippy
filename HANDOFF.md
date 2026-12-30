@@ -1098,3 +1098,19 @@ five negatives and a served width edit and reversal. Numeric regressions via
 `python3 scripts/check-numeric_patterns.py` and 334 tests via
 `sh scripts/gate.sh --test whippy-syntax-rules` passed. Macro support is
 limited to simple visible field projections.
+
+### ASCII ranges (#718, Qew 0475aiicg)
+
+`python3 scripts/check-ascii-ranges.py --pinned` matched all 31 sites and
+reproduced the fixed source for native, compatibility and denied runs.
+`python3 scripts/check-ascii-ranges.py` matched eight driver positives and
+eight quiet cases through a served edit and reversal. Inferred closure
+parameter edits use reference layers from the worker. Arbitrary expansion
+and complex patterns remain partial. `python3 scripts/check-text_patterns.py`
+and 355 tests via `sh scripts/gate.sh --test whippy-resolved-rules` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,343 native sites
+and 6,352 with `--compat clippy`. Both had zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,665 sites with
+2,773 misses and zero extras. All 8,925 unrelated rows stayed unchanged.
+`python3 scripts/check-worker-session.py` passed reuse, isolation and recovery.
+Next is #720 for never_loop, Qew 0475b3q1v.

@@ -1639,7 +1639,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_is_ascii_check",
         status: Status::Partial {
-            gap: "Standard RangeInclusive contains calls with direct ASCII lowercase, uppercase or digit character endpoints and a proven character argument. matches! patterns, byte ranges, alphabetic and hexadecimal unions, configuration MSRV and expansion are unchecked",
+            gap: "Character and byte ranges in contains and standard matches!, including nested assertions, alphabetic and hexadecimal unions, inferred closure parameter edits and MSRV checks. Arbitrary expansion and complex pattern forms remain unchecked",
         },
     },
     Lint {

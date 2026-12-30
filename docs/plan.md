@@ -59,7 +59,8 @@
 - [x] Preserve borrowed Option bindings in question_mark let-else edits. Qew `04758nkeg`.
 - [x] Resolve explicit loop counters across shadowed bindings and iterator forms. Qew `047599x6a`.
 - [x] Resolve shift operand widths and edits for manual_rotate. Qew `04759ygao`.
-- [ ] Check ASCII range patterns across assertions, const contexts and borrowed closures. Qew `0475aiicg`.
+- [x] Check ASCII range patterns across assertions, const contexts and borrowed closures. Qew `0475aiicg`.
+- [ ] Resolve diverging expressions and nested transfers for never_loop. Qew `0475b3q1v`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

@@ -171,6 +171,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::UseSelfTraitDeclaration
                 | Want::UseSelfExpression
                 | Want::UseSelfRecursiveType
+                | Want::AsciiReceiver
                 | Want::BoundedRangeIndex
                 | Want::ReusedNonCopyKey
                 | Want::EquivalentSortKeys

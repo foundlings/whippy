@@ -163,7 +163,6 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
                 crate::needless_splitn::lower(node),
             ]
             .into(),
-            "contains" => vec![crate::manual_is_ascii_check::lower(node), None],
             "as_bytes" => vec![
                 crate::redundant_as_str::lower(&call),
                 crate::sliced_string_as_bytes::lower(&call),
