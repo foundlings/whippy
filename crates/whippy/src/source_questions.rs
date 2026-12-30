@@ -1026,6 +1026,18 @@ impl<'a> Active<'a> {
                         })
                         .flat_map(|site| site.cast.asks()),
                 )
+                .chain(
+                    file.cast_edits
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::unnecessary_cast::LINT,
+                                )
+                        })
+                        .map(|site| site.question),
+                )
                 .chain(divisions)
                 .chain(
                     file.remainders

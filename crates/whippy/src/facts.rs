@@ -24,6 +24,7 @@ pub struct File {
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
+    pub cast_edits: Vec<whippy_resolved_rules::unnecessary_cast::Edit>,
     pub abs_casts: Vec<whippy_resolved_rules::cast_abs_to_unsigned::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
     pub mismatched_bit_widths: Vec<whippy_resolved_rules::mismatched_bit_width_type::Site>,
@@ -198,6 +199,7 @@ impl Extract for File {
         let mut pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
         let mut counters = Vec::new();
+        let mut cast_edits = Vec::new();
         let mut abs_casts = Vec::new();
         let mut lossless_casts = Vec::new();
         let mut cast_scopes = whippy_resolved_rules::cast_input::Scopes::default();
@@ -532,6 +534,7 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
                     }
                     if let Some(value) = cast {
+                        cast_edits.extend(whippy_resolved_rules::unnecessary_cast::Edit::written(node));
                         abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::lower(node,value));
                     }
                     lossless_casts.extend(cast);
@@ -617,6 +620,7 @@ impl Extract for File {
                     }
                     if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_assertion(
                         node, parsed.key.edition, |expr, source| {
+                            whippy_resolved_rules::unnecessary_cast::Edit::assertion(&expr, source, &mut cast_edits);
                             abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::assertion(node, expr, source));
                         },
                     ) {
@@ -1168,6 +1172,7 @@ impl Extract for File {
             pointers,
             strlen_on_c_strings,
             counters,
+            cast_edits,
             abs_casts,
             lossless_casts,
             mismatched_bit_widths,

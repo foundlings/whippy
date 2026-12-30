@@ -1,5 +1,5 @@
 //! Prove the origin of a primitive value used in a same-type cast.
-use crate::{answer::node, constant::initializer};
+use crate::constant::initializer;
 use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast};
@@ -61,14 +61,16 @@ fn inherent_powi_cast(sema: &Sema<'_>, cast: &ast::CastExpr) -> Result<bool, Rea
 }
 
 pub(crate) fn source(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
-    let expression = node::<ast::Expr>(source, span);
+    let expression = crate::macro_operand::written_operand(sema, source, span, Some);
     if let Some(ast::Expr::CastExpr(cast)) = expression {
         let target = cast.ty().ok_or(Reason::NoNode)?;
         if !written_builtin_type(sema, target)? {
             return Ok(Answer::Holds(false));
         }
         return Ok(Answer::Holds(
-            inherent_powi_cast(sema, &cast)? || crate::trait_result_cast::check(sema, &cast)?,
+            inherent_powi_cast(sema, &cast)?
+                || crate::trait_result_cast::check(sema, &cast)?
+                || removable(sema, &cast)?,
         ));
     }
     let Some(ast::Expr::PathExpr(path)) = expression else {
@@ -94,4 +96,58 @@ pub(crate) fn source(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result
         return Ok(Answer::Holds(false));
     };
     written_primitive_return(sema, &call).map(Answer::Holds)
+}
+
+fn removable(sema: &Sema<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
+    let operand = cast.expr().ok_or(Reason::NoNode)?;
+    let target = sema
+        .type_of_expr(&ast::Expr::CastExpr(cast.clone()))
+        .ok_or(Reason::Unresolved)?
+        .original;
+    let from = sema
+        .type_of_expr(&operand)
+        .ok_or(Reason::Unresolved)?
+        .original;
+    let expr = crate::vector::unparen(operand).ok_or(Reason::NoNode)?;
+    if let ast::Expr::Literal(l) = &expr
+        && matches!(l.kind(),ast::LiteralKind::IntNumber(ref n) if n.suffix().is_none())
+    {
+        return Ok(target.is_int_or_uint());
+    }
+    if let ast::Expr::PrefixExpr(prefix) = &expr
+        && matches!(
+            prefix.op_kind(),
+            Some(ast::UnaryOp::Neg | ast::UnaryOp::Not)
+        )
+        && let Some(ast::Expr::Literal(l)) = prefix.expr().and_then(crate::vector::unparen)
+        && matches!(l.kind(),ast::LiteralKind::IntNumber(ref n) if n.suffix().is_none())
+    {
+        return Ok(target.is_int_or_uint());
+    }
+    if from != target || from.as_builtin().is_none() {
+        return Ok(false);
+    }
+    match expr {
+        ast::Expr::Literal(_) => Ok(true),
+        ast::Expr::PrefixExpr(prefix) => Ok(prefix.op_kind() != Some(ast::UnaryOp::Deref)
+            || prefix
+                .expr()
+                .and_then(|e| sema.type_of_expr(&e))
+                .is_some_and(|t| t.original.is_reference())),
+        ast::Expr::BinExpr(binary) => Ok(binary
+            .lhs()
+            .and_then(|e| sema.type_of_expr(&e))
+            .is_some_and(|t| t.original.as_adt().is_some())),
+        ast::Expr::PathExpr(p) => {
+            let Some(PathResolution::Local(local)) =
+                p.path().and_then(|path| sema.resolve_path(&path))
+            else {
+                return Ok(false);
+            };
+            Ok(
+                matches!(initializer(sema,local),Some(ast::Expr::Literal(l)) if matches!(l.kind(),ast::LiteralKind::IntNumber(n) if n.suffix().is_some())),
+            )
+        },
+        _ => Ok(false),
+    }
 }
