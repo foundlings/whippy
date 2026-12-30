@@ -1,8 +1,14 @@
-//! Replace a direct zero fallback match with `Option::unwrap_or_default`.
-use crate::{maybe_flow_support as support, pattern_sites::holds};
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+//! Recognize direct identity branches with a standard default fallback.
+use crate::{
+    maybe_flow_support as support,
+    pattern_sites::{ask, holds},
+};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasGenericArgs},
+};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Origin, StandardVariant, Type, Want};
+use whippy_evidence::{Ask, Facts, Origin, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -13,9 +19,54 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    some: Ask,
-    none: Ask,
-    default: Option<Ask>,
+    required: Vec<Ask>,
+    fallback: Fallback,
+    message: &'static str,
+    pub edit: Option<Edit>,
+}
+
+pub enum Edit {
+    Machine(String),
+    Review(String),
+    Unspecified(String),
+}
+
+enum Fallback {
+    Literal,
+    Collection(Ask),
+    Integer(Ask, String),
+}
+
+impl Fallback {
+    fn lower(expr: &ast::Expr) -> Option<Self> {
+        if support::simple_default_literal(expr) {
+            return Some(Self::Literal);
+        }
+        let ast::Expr::CallExpr(call) = expr else {
+            return None;
+        };
+        if call.arg_list()?.args().next().is_some() {
+            return None;
+        }
+        let ast::Expr::PathExpr(callee) = call.expr()? else {
+            return None;
+        };
+        let path = callee.path()?;
+        let name = path.segment()?.name_ref()?;
+        let qualifier = path.qualifier()?.to_string();
+        let ty = ask(expr, Want::Type);
+        match (name.text(), qualifier.as_str()) {
+            ("new" | "default", "Vec" | "String" | "std::vec::Vec" | "std::string::String") => {
+                Some(Self::Collection(ty))
+            },
+            (
+                "default",
+                "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "u8" | "u16" | "u32" | "u64"
+                | "u128" | "usize",
+            ) => Some(Self::Integer(ty, qualifier)),
+            _ => None,
+        }
+    }
 }
 
 impl Site {
@@ -24,95 +75,118 @@ impl Site {
         if crate::constant_context::contains(node) {
             return None;
         }
-        let matching = ast::MatchExpr::cast(node.clone())?;
-        let (first, second) = support::two_arms(&matching)?;
-        let first_pattern = first.pat()?;
-        let second_pattern = second.pat()?;
-        let first_body = support::plain_expr(first.expr()?)?;
-        let second_body = support::plain_expr(second.expr()?)?;
-        let (some_pattern, some_body, none_pattern, none_body) =
-            if support::is_variant_name(&first_pattern, "Some")
-                && support::is_variant_name(&second_pattern, "None")
-            {
-                (first_pattern, first_body, second_pattern, second_body)
-            } else if support::is_variant_name(&second_pattern, "Some")
-                && support::is_variant_name(&first_pattern, "None")
-            {
-                (second_pattern, second_body, first_pattern, first_body)
-            } else {
+        let expression = ast::Expr::cast(node.clone())?;
+        let branch = support::Branch::lower(&expression)?;
+        if branch.borrowed_fallback || branch.braces {
+            return None;
+        }
+        let result = support::is_variant_name(&branch.pattern, "Ok");
+        let (name, success) =
+            support::unwrapped_binding(&branch.pattern, if result { "Ok" } else { "Some" })?;
+        let value = support::plain_expr(branch.success)?;
+        if !support::same_written_name(&value, &name) {
+            return None;
+        }
+        let failure = support::plain_expr(branch.failure)?;
+        let fallback = Fallback::lower(&failure)?;
+        let mut required = vec![success];
+        required.extend(branch.fallback);
+        let matching = matches!(expression, ast::Expr::MatchExpr(_));
+        // Keep the existing explicit Some/None diagnostics unchanged.
+        if matching
+            && !result
+            && branch.fallback.is_some()
+            && !matches!(fallback, Fallback::Integer(..))
+        {
+            return Some(Self {
+                range: branch.range,
+                required,
+                fallback,
+                message: "this pattern can be simplified with `Option::unwrap_or_default`",
+                edit: None,
+            });
+        }
+        let input = ask(&branch.input, Want::Type).span;
+        required.extend([
+            ask(&expression, Want::MovableFallbackInput(input)),
+            ask(&value, Want::UnadjustedExpression),
+            ask(&value, Want::SameType(ask(&failure, Want::Type).span)),
+        ]);
+        let receiver = if let Some(none) = support::unit_variant_ask(&branch.input, "None") {
+            required.push(none);
+            let Fallback::Integer(_, ty) = &fallback else {
                 return None;
             };
-        let (name, some) = support::unwrapped_binding(&some_pattern, "Some")?;
-        if !support::same_written_name(&some_body, &name) {
-            return None;
-        }
-        let default = default_fallback(&none_body);
-        if !support::simple_default_literal(&none_body) && default.is_none() {
-            return None;
-        }
+            format!("{}::<{ty}>", branch.input)
+        } else if matches!(
+            branch.input,
+            ast::Expr::PrefixExpr(_) | ast::Expr::CastExpr(_) | ast::Expr::BinExpr(_)
+        ) {
+            format!("({})", branch.input)
+        } else {
+            branch.input.to_string()
+        };
+        let text = format!("{receiver}.unwrap_or_default()");
+        let inferred = branch
+            .input
+            .syntax()
+            .descendants()
+            .filter_map(ast::MethodCallExpr::cast)
+            .any(|call| {
+                call.name_ref().is_some_and(|name| name.text() == "parse")
+                    && call.generic_arg_list().is_none()
+            });
+        let edit = if inferred {
+            Edit::Unspecified(text)
+        } else if node
+            .descendants_with_tokens()
+            .any(|t| t.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+        {
+            Edit::Review(text)
+        } else {
+            Edit::Machine(text)
+        };
+        let message = if matching {
+            "match can be simplified with `.unwrap_or_default()`"
+        } else {
+            "if let can be simplified with `.unwrap_or_default()`"
+        };
         Some(Self {
-            range: support::match_range(&matching)?,
-            some,
-            none: support::variant(&none_pattern, StandardVariant::OptionNone),
-            default,
+            range: branch.range,
+            required,
+            fallback,
+            message,
+            edit: Some(edit),
         })
     }
 
-    pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [Some(self.some), Some(self.none), self.default]
-            .into_iter()
-            .flatten()
+    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
+        self.required.iter().copied().chain(match self.fallback {
+            Fallback::Literal => None,
+            Fallback::Integer(q, _) | Fallback::Collection(q) => Some(q),
+        })
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if ![self.some, self.none]
-            .into_iter()
-            .all(|ask| holds(facts, ask))
-            || self.default.is_some_and(|ask| !default_type(facts, ask))
-        {
+        if !self.required.iter().all(|q| holds(facts, *q)) {
             return None;
         }
-        Some(Candidate {
+        let valid = match &self.fallback {
+            Fallback::Literal => true,
+            Fallback::Integer(q, expected) => {
+                matches!(facts.type_of(q.span)?,Type::Integer(name) if name==expected)
+            },
+            Fallback::Collection(q) => {
+                matches!(facts.type_of(q.span)?,Type::Adt{origin:Origin::Builtin,path,..} if matches!(path.as_str(),"vec::Vec"|"string::String"))
+            },
+        };
+        valid.then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "this pattern can be simplified with `Option::unwrap_or_default`",
+            message: self.message,
         })
     }
-}
-
-fn default_fallback(expression: &ast::Expr) -> Option<Ask> {
-    let ast::Expr::CallExpr(call) = expression else {
-        return None;
-    };
-    let ast::Expr::PathExpr(callee) = call.expr()? else {
-        return None;
-    };
-    let name_token = callee.path()?.segment()?.name_ref()?;
-    let name = name_token.text();
-    let qualifier = callee.path()?.qualifier()?.syntax().text().to_string();
-    matches!(
-        (name, qualifier.as_str()),
-        (
-            "default",
-            "Vec" | "String" | "std::vec::Vec" | "std::string::String"
-        ) | (
-            "new",
-            "Vec" | "String" | "std::vec::Vec" | "std::string::String"
-        )
-    )
-    .then(|| crate::pattern_sites::ask(expression, Want::Type))
-}
-
-fn default_type(facts: &Facts, ask: Ask) -> bool {
-    matches!(
-        facts.answer(ask.span, ask.want),
-        Some(Answer::Type(Type::Adt {
-            origin: Origin::Builtin,
-            path,
-            ..
-        })) if matches!(path.as_str(), "vec::Vec" | "string::String")
-    )
 }
 
 #[cfg(test)]

@@ -511,6 +511,21 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.maybe_flow.unwrap_or_default {
+                use whippy_syntax_rules::manual_unwrap_or_default::{Edit, LINT};
+                if item.includes(site.range)
+                    && item.enabled(site.range, &LINT)
+                    && let Some(edit) = &site.edit
+                    && let Some(candidate) = site.check(facts)
+                {
+                    let change = match edit {
+                        Edit::Machine(text) => Site::SourceEdit(candidate.message, text),
+                        Edit::Review(text) => Site::ReviewEdit(text),
+                        Edit::Unspecified(text) => Site::UnspecifiedEdit(text),
+                    };
+                    emit(root, item, &candidate, change, diagnostics, &mut emitted);
+                }
+            }
             for (candidate, text) in file.maybe_flow.fallbacks(item, facts) {
                 if item.includes(candidate.range) {
                     emit(
@@ -929,6 +944,7 @@ enum Site<'a> {
     SourceMessage(&'a str),
     SourceEdit(&'a str, &'a str),
     ReviewEdit(&'a str),
+    UnspecifiedEdit(&'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
@@ -970,6 +986,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(_)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_)
@@ -985,6 +1002,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(_)
         | Site::Changes(_)
         | Site::SourceAt(_)
@@ -999,9 +1017,12 @@ fn emit<'a>(
         Site::Changes(changes) => Some(*changes),
         _ => None,
     };
+    let unspecified = matches!(&site, Site::UnspecifiedEdit(_));
     let review_edit = matches!(&site, Site::ReviewEdit(_));
     let replacement = match &site {
-        Site::SourceEdit(_, text) | Site::ReviewEdit(text) => Some(*text),
+        Site::SourceEdit(_, text) | Site::ReviewEdit(text) | Site::UnspecifiedEdit(text) => {
+            Some(*text)
+        },
         _ => None,
     };
     let custom_message = match &site {
@@ -1012,6 +1033,7 @@ fn emit<'a>(
         Site::SourceAt(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(_)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
@@ -1103,7 +1125,9 @@ fn emit<'a>(
     {
         source_range(file, candidate.range, &site.path)
             .map(|source| diagnostic::Suggestion {
-                applicability: if review_edit
+                applicability: if unspecified {
+                    diagnostic::Applicability::Unspecified
+                } else if review_edit
                     || review_question
                     || candidate.lint.name
                         == whippy_resolved_rules::explicit_counter_loop::LINT.name

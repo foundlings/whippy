@@ -1849,7 +1849,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_unwrap_or_default",
         status: Status::Partial {
-            gap: "Two unguarded match arms on standard Option Some and None where Some returns its direct binding and None is the literal zero. Other Default-equivalent values, Result matches, type-sensitive defaults, macros and fixes are unchecked",
+            gap: "Direct Option and Result identity branches with literal, integer or standard collection defaults. Wildcard matches and if let support edits with move checks and selected inference guards. Explicit Some/None matches lack fixes. Other default equivalents, inference contexts and expansions remain partial",
         },
     },
     Lint {
