@@ -376,6 +376,22 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for (candidate, message) in file
+                .implied_bounds
+                .iter()
+                .flat_map(|site| site.check(facts))
+            {
+                if item.includes(candidate.range) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceMessage(&message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.bounded_range_indexes {
                 if item.includes(site.range)
                     && let Some((candidate, message)) = site.check(facts)

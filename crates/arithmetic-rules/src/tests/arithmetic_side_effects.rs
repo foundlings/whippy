@@ -53,6 +53,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FloatMulAdd
                         | Want::FloatLogBase
                         | Want::FloatClamp(_)
+                        | Want::ImpliedBy
                         | Want::FloatLogDivision
                         | Want::FloatPowiAddend
                         | Want::RenamedTraitParameter

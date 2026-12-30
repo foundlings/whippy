@@ -373,6 +373,8 @@ pub enum Want {
     FloatMulAdd,
     FloatLogBase,
     FloatLogDivision,
+    /// The other bound that directly implies this written trait bound.
+    ImpliedBy,
     FloatClamp(FloatClamp),
     FloatPowiAddend,
     RenamedTraitParameter,

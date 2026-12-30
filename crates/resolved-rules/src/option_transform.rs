@@ -432,6 +432,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FloatMulAdd
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)
+                | Want::ImpliedBy
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter

@@ -162,6 +162,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FloatMulAdd
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)
+                | Want::ImpliedBy
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter

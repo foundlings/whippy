@@ -14,6 +14,7 @@ pub struct File {
     pub(crate) maybe_flow: crate::maybe_flow::Sites,
     pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
+    pub implied_bounds: Vec<whippy_resolved_rules::implied_bounds_in_impls::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
@@ -207,6 +208,7 @@ impl Extract for File {
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut collection_checks = Vec::new();
+        let mut implied_bounds = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
         let mut float_literals = Vec::new();
@@ -669,9 +671,7 @@ impl Extract for File {
                     if let Some(site) = whippy_resolved_rules::result_unit_err::Site::lower(node) {
                         unit_result_errors.push(site);
                     }
-                    if let Some(site) = whippy_resolved_rules::implied_bounds_in_impls::Site::lower(node, parsed.file.syntax()) {
-                        candidates.push(site.check());
-                    }
+                    implied_bounds.extend(whippy_resolved_rules::implied_bounds_in_impls::Site::lower(node));
                     candidates.extend(whippy_resolved_rules::extra_unused_type_parameters::check(node));
                     crate::iterator_steps::lower(node, &mut iterator_steps);
                     identity_conversions
@@ -1156,6 +1156,7 @@ impl Extract for File {
             error_mappings,
             division_assertions,
             collection_checks,
+            implied_bounds,
             bounded_range_indexes,
             equal_operands,
             float_literals,
