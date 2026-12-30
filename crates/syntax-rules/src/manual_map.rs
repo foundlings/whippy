@@ -65,15 +65,25 @@ impl Site {
         let field =
             crate::pattern_sites::unparenthesized(crate::pattern_sites::tuple_field(&tuple)?)?;
         let some_body = crate::pattern_sites::peel_body(branch.success.clone(), false)?;
+        let (some_body, constructor) = unsafe_tail(some_body)?;
         let none_body = crate::pattern_sites::peel_body(branch.failure.clone(), false)?;
         let mapped = support::constructor_argument(&some_body, "Some")?;
+        let (mapped, payload) = unsafe_tail(mapped)?;
+        let context = match (constructor, payload) {
+            (Block::Unsafe, _) | (_, Block::Unsafe) => Context::Wrap,
+            _ if matches!(mapped, ast::Expr::CallExpr(_)) && in_unsafe_block(node) => {
+                Context::Enclosing
+            },
+            _ => Context::Plain,
+        };
         let destructured = matches!(field, ast::Pat::TuplePat(_) | ast::Pat::SlicePat(_));
         if !(simple_map_value(&mapped) || destructured && matches!(mapped, ast::Expr::TupleExpr(_)))
             || has_control_transfer(&mapped)
         {
             return None;
         }
-        let extended = depth != 0
+        let extended = context != Context::Plain
+            || depth != 0
             || branch.fallback.is_none()
             || branch.borrowed_fallback
             || some_body != branch.success
@@ -87,6 +97,7 @@ impl Site {
                 &mapped,
                 branch.fallback.is_none(),
                 branch.braces,
+                context,
             );
             if extended {
                 Mapping::Extended(edit?)
@@ -131,7 +142,7 @@ impl Site {
             self.rewrite
                 .rewrite(policy)
                 .into_iter()
-                .flat_map(|r| r.questions.iter().copied()),
+                .flat_map(|r| r.questions.iter().copied().chain(r.edit.question())),
         )
     }
 
@@ -165,7 +176,7 @@ impl Site {
                 range: self.range,
                 message: "manual implementation of `Option::map`",
             },
-            edit.map(|r| r.text.as_str()),
+            edit.and_then(|r| r.edit.text(facts)),
         ))
     }
 }
@@ -255,9 +266,76 @@ impl Branch {
     }
 }
 
+enum Block {
+    Plain,
+    Unsafe,
+}
+
+#[derive(PartialEq, Eq)]
+enum Context {
+    Plain,
+    Enclosing,
+    Wrap,
+}
+
+fn unsafe_tail(expr: ast::Expr) -> Option<(ast::Expr, Block)> {
+    if let ast::Expr::BlockExpr(block) = &expr
+        && block.unsafe_token().is_some()
+    {
+        let body = block.stmt_list()?;
+        if block.label().is_some() || body.statements().next().is_some() {
+            return None;
+        }
+        return Some((body.tail_expr()?, Block::Unsafe));
+    }
+    Some((expr, Block::Plain))
+}
+
+fn in_unsafe_block(node: &SyntaxNode) -> bool {
+    node.ancestors()
+        .skip(1)
+        .take_while(|parent| !ast::Fn::can_cast(parent.kind()))
+        .filter_map(ast::BlockExpr::cast)
+        .any(|block| block.unsafe_token().is_some())
+}
+
+enum Edit {
+    Fixed(String),
+    Forward {
+        question: Ask,
+        function: String,
+        closure: String,
+    },
+}
+
+impl Edit {
+    fn question(&self) -> Option<Ask> {
+        match self {
+            Self::Fixed(_) => None,
+            Self::Forward { question, .. } => Some(*question),
+        }
+    }
+
+    fn text(&self, facts: &Facts) -> Option<&str> {
+        match self {
+            Self::Fixed(text) => Some(text),
+            Self::Forward {
+                question,
+                function,
+                closure,
+            } => {
+                let Answer::Holds(available) = facts.answer(question.span, question.want)? else {
+                    return None;
+                };
+                Some(if *available { function } else { closure })
+            },
+        }
+    }
+}
+
 struct Rewrite {
     questions: Vec<Ask>,
-    text: String,
+    edit: Edit,
 }
 
 impl Rewrite {
@@ -268,6 +346,7 @@ impl Rewrite {
         mapped: &ast::Expr,
         wild: bool,
         braces: bool,
+        context: Context,
     ) -> Option<Self> {
         let mut references = Vec::new();
         while let ast::Expr::RefExpr(reference) = input {
@@ -337,26 +416,40 @@ impl Rewrite {
         } else {
             format!("({})", input.syntax())
         };
-        let body = if let ast::Expr::CallExpr(call) = mapped
-            && let Some(arg) = call.arg_list()?.args().next()
-            && support::same_written_name(&arg, &parameter)
-            && call.arg_list()?.args().count() == 1
-        {
-            let callee = call.expr()?;
-            questions.push(support::item(&callee, StandardItem::Identity));
-            callee.syntax().to_string()
-        } else {
-            format!("|{parameter}| {}", mapped.syntax())
-        };
-        let text = format!("{receiver}{projection}.map({body})");
-        Some(Self {
-            questions,
-            text: if braces {
+        let render = |body: &str| {
+            let text = format!("{receiver}{projection}.map({body})");
+            if braces {
                 format!("{{ {text} }}")
             } else {
                 text
-            },
-        })
+            }
+        };
+        let edit = if context == Context::Wrap {
+            Edit::Fixed(render(&format!(
+                "|{parameter}| unsafe {{ {} }}",
+                mapped.syntax()
+            )))
+        } else if let ast::Expr::CallExpr(call) = mapped
+            && let Some(arg) = call.arg_list()?.args().next()
+            && matches!(&arg, ast::Expr::PathExpr(path) if path.syntax().text() == parameter.as_str())
+            && call.arg_list()?.args().count() == 1
+        {
+            let callee = call.expr()?;
+            let function = render(&callee.syntax().to_string());
+            if context == Context::Enclosing {
+                Edit::Forward {
+                    question: crate::pattern_sites::ask(call, Want::MapFunctionItem),
+                    function,
+                    closure: render(&format!("|{parameter}| {}", mapped.syntax())),
+                }
+            } else {
+                questions.push(support::item(&callee, StandardItem::Identity));
+                Edit::Fixed(function)
+            }
+        } else {
+            Edit::Fixed(render(&format!("|{parameter}| {}", mapped.syntax())))
+        };
+        Some(Self { questions, edit })
     }
 
     fn valid(&self, facts: &Facts) -> bool {

@@ -269,6 +269,7 @@ pub fn answer(
         Want::SameReferent(other) => {
             crate::expression_relation::same_referent(sema, source, ask.span, other)
         },
+        Want::MapFunctionItem => crate::map_result::function_item(sema, source, ask.span),
         Want::UnadjustedMapCall => crate::map_result::of(sema, source, ask.span),
         Want::UnadjustedExpression => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;

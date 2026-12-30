@@ -293,6 +293,8 @@ pub enum Want {
     UnadjustedExpression,
     /// Whether mapping this call preserves the type of its inferred return value.
     UnadjustedMapCall,
+    /// Whether the single argument is unadjusted and the function can be passed to Option::map.
+    MapFunctionItem,
     LiteralExtraction,
     PanickingExtraction,
     BuiltinOptionEnv,
