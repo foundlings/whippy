@@ -72,7 +72,8 @@
 - [x] Resolve manual ASCII comparisons and preserve receiver borrowing. Qew `0475g4m3t`.
 - [x] Resolve manual unwrap_or fallbacks on Option and Result. Qew `0475gimbs`.
 - [x] Resolve the remaining question_mark sites in the primary UI file. Qew `0475h1f54`.
-- [ ] Resolve the remaining unnecessary_cast sites in the primary UI file. Qew `0475hqj2t`.
+- [x] Resolve the remaining unnecessary_cast sites in the primary UI file. Qew `0475hqj2t`.
+- [ ] Resolve 13 checked unwrap gaps across four pinned inputs. Qew `0475ivqcx`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

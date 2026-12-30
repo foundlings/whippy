@@ -1331,3 +1331,20 @@ passed 703 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,859 sites
 with 2,579 misses and zero extras. All 9,099 unrelated rows were unchanged.
 Next is #744 for unnecessary_cast, Qew 0475hqj2t.
+
+## Cast receivers (#744)
+
+`python3 scripts/check-cast-receivers.py` matched 14 original and 13
+edited driver sites and their correction groups. Native and compatible
+served scans agreed with clean scans through reversal. With `--pinned`,
+72 primary sites and two companion sites matched by location, message
+and severity in three profiles. Applying the 14 new edits matched the
+fixed lines. A block preserves a borrowed temporary. Dereference and
+unary receivers keep grouping. General expansion and pointer fixes
+remain partial.
+`cargo test --locked -p whippy-resolved-rules -p whippy-invocation-rules --quiet`
+passed 385 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,551 sites and 6,560 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,873 sites
+with 2,565 misses and zero extras. All 9,090 unrelated rows were unchanged.
+Next is #746 for checked unwraps, Qew 0475ivqcx.

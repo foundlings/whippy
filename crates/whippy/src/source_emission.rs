@@ -1185,6 +1185,10 @@ fn emit<'a>(
         edit.message.clone()
     } else if let Some(message) = custom_message {
         message.to_owned()
+    } else if candidate.lint.name == whippy_resolved_rules::unnecessary_cast::LINT.name
+        && let Some(description) = file.cast_descriptions.get(&candidate.range)
+    {
+        description.message()
     } else if candidate.lint.name == whippy_syntax_rules::unnecessary_unwrap::LINT.name
         && let Some(site) = file.maybe_flow.direct_unwrap(candidate.range)
     {
