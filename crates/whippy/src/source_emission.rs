@@ -397,6 +397,20 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for (candidate, replacement) in file.maybe_flow.mappings(item, facts) {
+                if let Some(text) = replacement {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, text),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else {
+                    semantic.push(candidate);
+                }
+            }
             for site in &file.abs_casts {
                 if item.includes(site.cast.range)
                     && item.enabled(
@@ -834,11 +848,6 @@ fn emit<'a>(
     let projection = (candidate.lint.name == whippy_resolved_rules::option_as_ref_deref::LINT.name)
         .then(|| file.option_projections.get(&candidate.range))
         .flatten();
-    let replacement = replacement.or_else(|| {
-        (candidate.lint.name == whippy_syntax_rules::manual_map::LINT.name)
-            .then(|| file.maybe_flow.map_edit(candidate.range))
-            .flatten()
-    });
     let suggestions = if let Some(text) =
         replacement.or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {

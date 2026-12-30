@@ -955,3 +955,16 @@ misses concern unit results, unsafe blocks, captures and coercions.
 with 2,874 misses. All 15 additions matched the intended branches.
 The other 8,836 diagnostics and the four previous sites in that fixture
 were unchanged.
+
+Qew `04751r87a` checks the effective option_map_unit_fn level before
+suggesting a unit-returning method in manual_map.
+`python3 scripts/check-manual-map.py REPORT` verified the mutable
+projection at line 87 and silence at line 80.
+`python3 scripts/check-manual-map-controls.py` compared scoped and CLI
+levels with pinned Clippy and checked a served edit and reversal.
+`sh scripts/gate.sh --test whippy-syntax-rules` passed 329 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,258 native
+sites and 6,267 with `--compat clippy`, with no extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,565 sites
+with 2,873 misses. Only line 87 changed. The previous 19 manual_map
+diagnostics in that fixture and all 8,836 other records were unchanged.

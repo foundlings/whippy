@@ -34,7 +34,7 @@ fn reports(source: &str, adjusted: Option<Span>) -> Option<bool> {
             }
         );
     }
-    let facts = site.questions().map(|ask| {
+    let facts = site.questions(super::UnitPolicy::SuppressMap).map(|ask| {
         let answer = if ask.want == Want::Unit {
             Answer::Holds(false)
         } else if matches!(ask.want, Want::Type | Want::Receiver) {
@@ -44,7 +44,10 @@ fn reports(source: &str, adjusted: Option<Span>) -> Option<bool> {
         };
         fact(ask, answer)
     });
-    Some(site.check(&Facts::from_iter(facts)).is_some())
+    Some(
+        site.check(&Facts::from_iter(facts), super::UnitPolicy::SuppressMap)
+            .is_some(),
+    )
 }
 
 fn lowered(source: &str) -> bool {
@@ -82,4 +85,52 @@ fn requires_unadjusted_values_in_the_some_arm() {
     let coercing = "fn f(value: &String) { let _: Option<&str> = match Some(value) { Some(item) => Some(item), None => None }; }";
     let result = span_for(coercing, "item").and_then(|span| reports(coercing, Some(span)));
     assert_eq!(result, Some(false));
+}
+
+#[test]
+fn unit_methods_require_policy_and_complete_evidence() -> Result<(), &'static str> {
+    use super::UnitPolicy::{AllowMap, SuppressMap};
+    let source = "fn f(mut v: Option<String>) { match &mut v { Some(x) => Some(x.clear()), None => None }; }";
+    let file = SourceFile::parse(source, Edition::Edition2024);
+    let site = file
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| Site::lower(&node))
+        .ok_or("missing method mapping")?;
+    let enabled = site.questions(AllowMap).collect::<Vec<_>>();
+    assert!(enabled.len() > site.questions(SuppressMap).count());
+    let facts = |skip: Option<Ask>| {
+        Facts::from_iter(
+            enabled
+                .iter()
+                .copied()
+                .filter(|ask| Some(*ask) != skip)
+                .map(|ask| {
+                    let answer = if matches!(ask.want, Want::Type | Want::Receiver) {
+                        Answer::Type(Type::Adt {
+                            origin: whippy_evidence::Origin::Builtin,
+                            path: "option::Option".to_owned(),
+                            arguments: Vec::new(),
+                        })
+                    } else {
+                        Answer::Holds(true)
+                    };
+                    fact(ask, answer)
+                }),
+        )
+    };
+    assert!(site.check(&facts(None), SuppressMap).is_none());
+    assert_eq!(
+        site.check(&facts(None), AllowMap)
+            .and_then(|(_, edit)| edit),
+        Some("v.as_mut().map(|x| x.clear())")
+    );
+    for ask in &enabled {
+        assert!(
+            site.check(&facts(Some(*ask)), AllowMap).is_none(),
+            "{ask:?}"
+        );
+    }
+    Ok(())
 }
