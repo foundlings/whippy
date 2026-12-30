@@ -219,6 +219,15 @@ impl Conjunction {
         questions
     }
 
+    pub(crate) fn prove_integer_range(&self, facts: &Facts) -> Option<Comparison> {
+        let ty = read_type(facts, self.left.subject)?;
+        IntegerType::from_type(ty)?;
+        if read_type(facts, self.left.constant)? != ty {
+            return None;
+        }
+        self.prove(facts)
+    }
+
     pub(crate) fn prove(&self, facts: &Facts) -> Option<Comparison> {
         let subject_type = read_type(facts, self.left.subject)?;
         let bound_type = read_type(facts, self.left.constant)?;

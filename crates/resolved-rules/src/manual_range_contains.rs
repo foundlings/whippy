@@ -42,7 +42,7 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let proof = self.comparison.prove(facts)?;
+        let proof = self.comparison.prove_integer_range(facts)?;
         if proof.lhs == proof.rhs {
             return None;
         }
