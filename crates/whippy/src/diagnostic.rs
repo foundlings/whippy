@@ -188,7 +188,7 @@ pub struct Position {
 }
 
 impl Position {
-    fn at(text: &str, offset: usize) -> Self {
+    pub(crate) fn at(text: &str, offset: usize) -> Self {
         let mut pos = Self { line: 1, column: 1 };
         for (_, c) in text.char_indices().take_while(|(i, _)| *i < offset) {
             if c == '\n' {
@@ -218,6 +218,18 @@ pub enum SetupError {
     Worker(#[from] whippy_evidence_client::Error),
     #[error(transparent)]
     Base(#[from] crate::changes::Error),
+    #[error(transparent)]
+    NagzBaseReference(crate::changes::Error),
+    #[error(transparent)]
+    NagzBasePrint(#[from] crate::nagz_print::Error),
+    #[error("cannot read current source {path}: {source}")]
+    NagzBaseRead {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("base comparison source is outside the supported tree: {path}")]
+    NagzBaseOutside { path: PathBuf },
     #[error(transparent)]
     Session(#[from] SourceError),
     #[error("cannot read Cargo manifest {path}: {source}")]
@@ -265,6 +277,17 @@ impl Diagnostic {
                 crate::changes::Error::Launch(_) => Code::BaseLaunch,
                 crate::changes::Error::Encoding(_) => Code::BaseEncoding,
             },
+            SetupError::NagzBaseReference(_) => Code::UnknownBase,
+            SetupError::NagzBasePrint(source) => match source {
+                crate::nagz_print::Error::Source(error) => match error {
+                    SourceError::CachePoisoned => Code::Cache,
+                    SourceError::Read(_) => Code::Read,
+                    SourceError::Parse { .. } => Code::Parse,
+                },
+                crate::nagz_print::Error::Scope(_) => Code::LintAttribute,
+            },
+            SetupError::NagzBaseRead { .. } => Code::Read,
+            SetupError::NagzBaseOutside { .. } => Code::InvalidPath,
             SetupError::Session(source) => match source {
                 SourceError::CachePoisoned => Code::Cache,
                 SourceError::Read(_) => Code::Read,

@@ -420,3 +420,11 @@ The release emits a whole warning group when its count grows for a path,
 lint and named function. Whippy's analysis modes produce different reports
 for shifted findings and orphan Rust files. Preserve the fixture for the
 compatibility work.
+
+Qew `04747g7do` applies the count comparison in `--compat=nagz --base`
+for written standard output macros in supported locked packages. The
+pinned comparisons match increased groups, shifted locations, detached
+and renamed files, inline module and impl owners, lint levels and a
+divergent base. The served edit and reversal match clean reports.
+Native and Clippy selection remain distinct. Unsupported package and
+source contexts are reported as coverage gaps.
