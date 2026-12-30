@@ -134,3 +134,39 @@ fn unit_methods_require_policy_and_complete_evidence() -> Result<(), &'static st
     }
     Ok(())
 }
+
+#[test]
+fn only_resolved_safe_functions_replace_forwarding_closures() -> Result<(), &'static str> {
+    use super::UnitPolicy::SuppressMap;
+    let source = "fn example(input: Option<i32>) { unsafe { match input { Some(x) => Some(f(x)), None => None }; } }";
+    let file = SourceFile::parse(source, Edition::Edition2024);
+    let site = file
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| Site::lower(&node))
+        .ok_or("missing unsafe context")?;
+    for (forward, expected) in [
+        (None, None),
+        (Some(false), Some("input.map(|x| f(x))")),
+        (Some(true), Some("input.map(f)")),
+    ] {
+        let facts = Facts::from_iter(site.questions(SuppressMap).filter_map(|ask| {
+            let answer = if ask.want == Want::MapFunctionItem {
+                Answer::Holds(forward?)
+            } else if matches!(ask.want, Want::Type | Want::Receiver) {
+                Answer::Type(Type::Adt {
+                    origin: whippy_evidence::Origin::Builtin,
+                    path: "option::Option".to_owned(),
+                    arguments: Vec::new(),
+                })
+            } else {
+                Answer::Holds(ask.want != Want::Unit)
+            };
+            Some(fact(ask, answer))
+        }));
+        let (_, edit) = site.check(&facts, SuppressMap).ok_or("missing mapping")?;
+        assert_eq!(edit, expected);
+    }
+    Ok(())
+}

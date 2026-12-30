@@ -41,3 +41,31 @@ pub fn of(
     }
     Ok(Answer::Holds(true))
 }
+
+pub fn function_item(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let call = crate::answer::node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
+    let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
+        return Ok(Answer::Holds(false));
+    };
+    let path = callee.path().ok_or(Reason::NoNode)?;
+    let PathResolution::Def(ModuleDef::Function(function)) =
+        sema.resolve_path(&path).ok_or(Reason::Unresolved)?
+    else {
+        return Ok(Answer::Holds(false));
+    };
+    let mut args = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let arg = args.next().ok_or(Reason::NoNode)?;
+    let info = sema.type_of_expr(&arg).ok_or(Reason::UnknownType)?;
+    if info.original.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Holds(
+        args.next().is_none()
+            && !info.has_adjustment()
+            && crate::forwarding::safe_function(sema, function)?.is_some(),
+    ))
+}

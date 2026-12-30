@@ -968,3 +968,15 @@ sites and 6,267 with `--compat clippy`, with no extras.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,565 sites
 with 2,873 misses. Only line 87 changed. The previous 19 manual_map
 diagnostics in that fixture and all 8,836 other records were unchanged.
+
+Qew `04751rh22` preserves unsafe contexts in manual_map fixes.
+`python3 scripts/check-manual-map.py REPORT` verified lines 65, 71 and 76
+of manual_map_option_2.rs. `python3 scripts/check-manual-map-controls.py`
+matched the pinned driver and served reversal for safe and unsafe calls.
+`sh scripts/gate.sh --test PACKAGE` passed 330 whippy-syntax-rules,
+350 whippy-resolved-rules and 2 whippy-arithmetic-rules tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,260 native sites
+and 6,269 with `--compat clippy`, each with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,567 sites
+with 2,871 misses. Lines 71 and 76 gained diagnostics and line 65 gained
+only its edit. All 8,854 unrelated records were unchanged.

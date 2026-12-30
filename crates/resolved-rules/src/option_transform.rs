@@ -369,6 +369,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::IteratorMap(_)
                 | Want::UnadjustedExpression
                 | Want::UnadjustedMapCall
+                | Want::MapFunctionItem
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
                 | Want::BorrowedUnwrap
