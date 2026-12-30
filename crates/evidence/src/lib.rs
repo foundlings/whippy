@@ -397,6 +397,10 @@ pub enum Want {
     InfiniteLoop,
     UseSelfPattern,
     UseSelfSignatureType,
+    /// Whether a trait impl declaration can name its receiver as Self.
+    UseSelfTraitDeclaration,
+    /// Whether a written expression qualifier denotes the enclosing impl type.
+    UseSelfExpression,
     /// Whether a recursive field names the enclosing ADT with unchanged arguments.
     UseSelfRecursiveType,
     /// Verify a direct single-collection index in a bounded loop.

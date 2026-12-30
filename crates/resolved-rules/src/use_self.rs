@@ -17,6 +17,8 @@ pub static LINT: Lint<'static> = Lint {
 enum SiteKind {
     Pattern,
     SignatureType,
+    TraitDeclaration,
+    Expression,
     RecursiveType,
 }
 
@@ -61,13 +63,29 @@ impl Site {
                 }
                 let items = ast::AssocItemList::cast(function.syntax().parent()?)?;
                 let owner = ast::Impl::cast(items.syntax().parent()?)?;
-                if owner.trait_().is_some() {
-                    return None;
-                }
                 return Some(Self {
                     range: node.text_range(),
                     written: written_msrv::inherited(node)?,
-                    kind: SiteKind::SignatureType,
+                    kind: if owner.trait_().is_some() {
+                        SiteKind::TraitDeclaration
+                    } else {
+                        SiteKind::SignatureType
+                    },
+                });
+            }
+            if let Some(alias) = ast::TypeAlias::cast(ancestor.clone()) {
+                let items = ast::AssocItemList::cast(alias.syntax().parent()?)?;
+                let owner = ast::Impl::cast(items.syntax().parent()?)?;
+                return (owner.trait_().is_some()
+                    && alias
+                        .ty()?
+                        .syntax()
+                        .text_range()
+                        .contains_range(node.text_range()))
+                .then_some(Self {
+                    range: node.text_range(),
+                    written: written_msrv::inherited(node)?,
+                    kind: SiteKind::TraitDeclaration,
                 });
             }
             if ast::Item::can_cast(ancestor.kind()) {
@@ -107,6 +125,24 @@ impl Site {
     }
 
     #[must_use]
+    pub fn lower_expression(node: &SyntaxNode) -> Option<Self> {
+        let path = match ast::Expr::cast(node.clone())? {
+            ast::Expr::PathExpr(expression) => expression.path()?,
+            ast::Expr::RecordExpr(expression) => expression.path()?,
+            _ => return None,
+        };
+        let first = path.segments().next()?.name_ref()?;
+        if first.text() == "Self" || !inside_impl(node) {
+            return None;
+        }
+        Some(Self {
+            range: node.text_range(),
+            written: written_msrv::inherited(node)?,
+            kind: SiteKind::Expression,
+        })
+    }
+
+    #[must_use]
     pub fn lower_pattern(node: &SyntaxNode) -> Option<Self> {
         match ast::Pat::cast(node.clone())? {
             ast::Pat::PathPat(path) => {
@@ -133,6 +169,8 @@ impl Site {
         let want = match self.kind {
             SiteKind::Pattern => Want::UseSelfPattern,
             SiteKind::SignatureType => Want::UseSelfSignatureType,
+            SiteKind::TraitDeclaration => Want::UseSelfTraitDeclaration,
+            SiteKind::Expression => Want::UseSelfExpression,
             SiteKind::RecursiveType => Want::UseSelfRecursiveType,
         };
         ask(self.range, want)

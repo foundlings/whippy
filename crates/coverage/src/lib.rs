@@ -2323,7 +2323,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_range_loop",
         status: Status::Partial {
-            gap: "A written range beginning at zero and ending in `.len()` whose body indexes a place with its binding, excluding recognized direct copies. Collection identity, borrow semantics, useful index uses and fixes are unchecked",
+            gap: "Written zero-to-length loops and bounded loops that directly index one resolved array, slice or Vec, including standard formatting calls. Recognized direct copies stay quiet. General expansions, useful index uses and fixes remain incomplete",
         },
     },
     Lint {
@@ -3727,7 +3727,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::use_self",
         status: Status::Partial {
-            gap: "Written constructor patterns, inherent impl signatures, and recursive struct and enum fields with unchanged generic arguments. Recursive fields honor the Clippy setting and MSRV. Trait impl signatures, other type and expression positions, expansions and fixes remain unchecked",
+            gap: "Written constructor patterns, constructor and associated expression paths, inherent and trait impl declarations, and recursive struct and enum fields with unchanged generic arguments. Recursive fields honor the Clippy setting and MSRV. Other type and expression positions, expansions and fixes remain unchecked",
         },
     },
     Lint {

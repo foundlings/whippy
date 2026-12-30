@@ -137,6 +137,8 @@ mod manual_memcpy;
 mod bounded_range_index;
 mod infinite_loop;
 mod use_self;
+mod trait_use_self;
+mod expression_use_self;
 mod recursive_use_self;
 mod indexing;
 mod iterator_argument;

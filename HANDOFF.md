@@ -719,3 +719,41 @@ covered by the ordinary replay.
 The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
 adds only those 12 sites and reaches 7,328 exact matches and 3,110
 misses, with zero extras, wrong levels or failed cases.
+
+[PR #653](https://github.com/foundlings/whippy/pull/653) merged as
+`5ecf3576461b`. Qew `0474m5m7u` matches all 18 targeted expression sites
+and three additional expressions in trait method bodies. Original controls
+and served reversal passed. The isolated ordinary replay preserved all
+prior diagnostics and added exactly those 21 sites.
+
+Both integrated selected expression comparisons preserve the entire
+preceding diagnostic multiset. The 21 additions belong to ordinary
+fixtures, including the three expressions in trait method bodies.
+
+The full integrated expression replay with `python3 scripts/scan_ui.py
+--write` adds exactly 21 sites and reaches 7,349 exact matches and 3,089
+misses, with zero extras, wrong levels or failed cases.
+
+[PR #655](https://github.com/foundlings/whippy/pull/655) merged as
+`1833e3dbf705` and passed the same-tree fresh public gate. Qew
+`0474mhm6h` matches 14 pinned trait declaration diagnostics and preserves
+concretely named trait signature slots and generic receiver exclusions.
+The original controls and served reversal passed.
+
+The integrated selected trait-declaration replays preserve the full
+preceding diagnostic multisets in both profiles. The 14 additions are
+covered by the ordinary fixtures. [PR #656](https://github.com/foundlings/whippy/pull/656)
+merged as `f709a39495ef`. The same-tree fresh public edit gate passed
+and Qew `0474mhm6h` is complete.
+
+The full ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 14 trait declaration findings and reaches 7,363 exact
+matches and 3,075 misses, with zero extras, wrong levels or failed cases.
+
+Qew `0474mxg2v` covers direct indexing into one resolved array, slice or
+Vec from a bounded range. The original controls agree with pinned Clippy,
+including quiet copy and swap loops, and served edits agree with clean
+scans. Both selected profiles add exactly the same 11 pinned warnings
+without changing prior diagnostics. Qew `0474nt523` tracks nested indexing.
+The ordinary replay reaches 7,374 exact matches and 3,064 misses, with
+zero extras, level mismatches or failed cases.

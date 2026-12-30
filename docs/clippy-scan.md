@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,328 | 0 | 3,110 | 0 | 0 |
+| 7,374 | 0 | 3,064 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -514,7 +514,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_pass_by_value` | yes | 28 | 0 | 0 | 0 | 0 |
 | `clippy::needless_pub_self` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::needless_question_mark` | yes | 14 | 0 | 1 | 0 | 0 |
-| `clippy::needless_range_loop` | yes | 4 | 0 | 24 | 0 | 0 |
+| `clippy::needless_range_loop` | yes | 15 | 0 | 13 | 0 | 0 |
 | `clippy::needless_raw_string_hashes` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::needless_raw_strings` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::needless_return` | yes | 64 | 0 | 0 | 0 | 0 |
@@ -803,7 +803,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unwrap_used` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::upper_case_acronyms` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::use_debug` | no | 0 | 0 | 3 | 0 | 0 |
-| `clippy::use_self` | yes | 35 | 0 | 35 | 0 | 0 |
+| `clippy::use_self` | yes | 70 | 0 | 0 | 0 | 0 |
 | `clippy::used_underscore_binding` | no | 0 | 0 | 24 | 0 | 0 |
 | `clippy::used_underscore_items` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::useless_asref` | yes | 23 | 0 | 0 | 0 | 0 |
