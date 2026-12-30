@@ -56,8 +56,8 @@ impl Site {
         if crate::constant_context::contains(node) {
             return None;
         }
-        let branch = Branch::lower(&expression)?;
-        let (pattern, depth) = peel_refs(branch.pattern)?;
+        let branch = support::Branch::lower(&expression)?;
+        let (pattern, depth) = support::peel_refs(branch.pattern)?;
         let some_pattern = support::single_variant(&pattern, "Some", StandardVariant::OptionSome)?;
         let ast::Pat::TupleStructPat(tuple) = pattern else {
             return None;
@@ -85,7 +85,7 @@ impl Site {
         if !(composite
             || simple_map_value(&mapped)
             || destructured && matches!(mapped, ast::Expr::TupleExpr(_)))
-            || has_control_transfer(&mapped)
+            || support::has_control_transfer(&mapped)
         {
             return None;
         }
@@ -194,84 +194,6 @@ fn same_adjusted_type(facts: &Facts, before: Ask, after: Ask) -> bool {
         (facts.answer(before.span, before.want), facts.answer(after.span, after.want)),
         (Some(Answer::Type(before)), Some(Answer::Type(after))) if before == after
     )
-}
-
-struct Branch {
-    range: TextRange,
-    input: ast::Expr,
-    pattern: ast::Pat,
-    success: ast::Expr,
-    failure: ast::Expr,
-    fallback: Option<Ask>,
-    borrowed_fallback: bool,
-    braces: bool,
-}
-
-fn peel_refs(mut pattern: ast::Pat) -> Option<(ast::Pat, usize)> {
-    let mut count = 0;
-    while let ast::Pat::RefPat(reference) = pattern {
-        pattern = reference.pat()?;
-        count += 1;
-    }
-    Some((pattern, count))
-}
-
-impl Branch {
-    fn lower(expression: &ast::Expr) -> Option<Self> {
-        if let ast::Expr::IfExpr(branch) = expression {
-            let ast::Expr::LetExpr(condition) = branch.condition()? else {
-                return None;
-            };
-            let ast::ElseBranch::Block(otherwise) = branch.else_branch()? else {
-                return None;
-            };
-            return Some(Self {
-                range: TextRange::new(
-                    branch.if_token()?.text_range().start(),
-                    branch.syntax().text_range().end(),
-                ),
-                input: condition.expr()?,
-                pattern: condition.pat()?,
-                success: ast::Expr::BlockExpr(branch.then_branch()?),
-                failure: ast::Expr::BlockExpr(otherwise),
-                fallback: None,
-                borrowed_fallback: false,
-                braces: branch
-                    .syntax()
-                    .parent()
-                    .is_some_and(|node| ast::IfExpr::can_cast(node.kind())),
-            });
-        }
-        let ast::Expr::MatchExpr(matching) = expression else {
-            return None;
-        };
-        let (first, second) = support::two_arms(matching)?;
-        let (success, failure) = if support::is_variant_name(&peel_refs(first.pat()?)?.0, "Some") {
-            (first, second)
-        } else {
-            (second, first)
-        };
-        let (fallback, depth) = peel_refs(failure.pat()?)?;
-        let fallback = if support::is_variant_name(&fallback, "None") {
-            Some(support::variant(&fallback, StandardVariant::OptionNone))
-        } else if matches!(fallback, ast::Pat::WildcardPat(_))
-            && success.syntax().text_range().start() < failure.syntax().text_range().start()
-        {
-            None
-        } else {
-            return None;
-        };
-        Some(Self {
-            range: support::match_range(matching)?,
-            input: matching.expr()?,
-            pattern: success.pat()?,
-            success: success.expr()?,
-            failure: failure.expr()?,
-            fallback,
-            borrowed_fallback: depth != 0,
-            braces: false,
-        })
-    }
 }
 
 enum Block {
@@ -490,21 +412,6 @@ fn simple_map_value(expression: &ast::Expr) -> bool {
             | ast::Expr::MethodCallExpr(_)
             | ast::Expr::IndexExpr(_)
     )
-}
-
-fn has_control_transfer(expression: &ast::Expr) -> bool {
-    expression.syntax().descendants().any(|node| {
-        ast::Expr::cast(node).is_some_and(|expression| {
-            matches!(
-                expression,
-                ast::Expr::TryExpr(_)
-                    | ast::Expr::ReturnExpr(_)
-                    | ast::Expr::BreakExpr(_)
-                    | ast::Expr::ContinueExpr(_)
-                    | ast::Expr::AwaitExpr(_)
-            )
-        })
-    })
 }
 
 #[cfg(test)]

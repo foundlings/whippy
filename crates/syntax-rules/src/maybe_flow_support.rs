@@ -239,3 +239,96 @@ pub(crate) fn two_arms(matching: &ast::MatchExpr) -> Option<(ast::MatchArm, ast:
 pub(crate) fn match_range(matching: &ast::MatchExpr) -> Option<TextRange> {
     crate::pattern_sites::match_range(matching)
 }
+
+pub(crate) struct Branch {
+    pub(crate) range: TextRange,
+    pub(crate) input: ast::Expr,
+    pub(crate) pattern: ast::Pat,
+    pub(crate) success: ast::Expr,
+    pub(crate) failure: ast::Expr,
+    pub(crate) fallback: Option<Ask>,
+    pub(crate) borrowed_fallback: bool,
+    pub(crate) braces: bool,
+}
+
+pub(crate) fn peel_refs(mut pattern: ast::Pat) -> Option<(ast::Pat, usize)> {
+    let mut count = 0;
+    while let ast::Pat::RefPat(reference) = pattern {
+        pattern = reference.pat()?;
+        count += 1;
+    }
+    Some((pattern, count))
+}
+
+impl Branch {
+    pub(crate) fn lower(expression: &ast::Expr) -> Option<Self> {
+        if let ast::Expr::IfExpr(branch) = expression {
+            let ast::Expr::LetExpr(condition) = branch.condition()? else {
+                return None;
+            };
+            let ast::ElseBranch::Block(otherwise) = branch.else_branch()? else {
+                return None;
+            };
+            return Some(Self {
+                range: TextRange::new(
+                    branch.if_token()?.text_range().start(),
+                    branch.syntax().text_range().end(),
+                ),
+                input: condition.expr()?,
+                pattern: condition.pat()?,
+                success: ast::Expr::BlockExpr(branch.then_branch()?),
+                failure: ast::Expr::BlockExpr(otherwise),
+                fallback: None,
+                borrowed_fallback: false,
+                braces: branch
+                    .syntax()
+                    .parent()
+                    .is_some_and(|node| ast::IfExpr::can_cast(node.kind())),
+            });
+        }
+        let ast::Expr::MatchExpr(matching) = expression else {
+            return None;
+        };
+        let (first, second) = two_arms(matching)?;
+        let (success, failure) = if is_variant_name(&peel_refs(first.pat()?)?.0, "Some") {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        let (fallback, depth) = peel_refs(failure.pat()?)?;
+        let fallback = if is_variant_name(&fallback, "None") {
+            Some(variant(&fallback, StandardVariant::OptionNone))
+        } else if matches!(fallback, ast::Pat::WildcardPat(_))
+            && success.syntax().text_range().start() < failure.syntax().text_range().start()
+        {
+            None
+        } else {
+            return None;
+        };
+        Some(Self {
+            range: match_range(matching)?,
+            input: matching.expr()?,
+            pattern: success.pat()?,
+            success: success.expr()?,
+            failure: failure.expr()?,
+            fallback,
+            borrowed_fallback: depth != 0,
+            braces: false,
+        })
+    }
+}
+
+pub(crate) fn has_control_transfer(expression: &ast::Expr) -> bool {
+    expression.syntax().descendants().any(|node| {
+        ast::Expr::cast(node).is_some_and(|expression| {
+            matches!(
+                expression,
+                ast::Expr::TryExpr(_)
+                    | ast::Expr::ReturnExpr(_)
+                    | ast::Expr::BreakExpr(_)
+                    | ast::Expr::ContinueExpr(_)
+                    | ast::Expr::AwaitExpr(_)
+            )
+        })
+    })
+}

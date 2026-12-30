@@ -311,6 +311,17 @@ pub fn answer(
         Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
         Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
         Want::LocalFloatInfinities => crate::float_infinities::of(sema, source, ask.span),
+        Want::CopyValue => {
+            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let ty = sema
+                .type_of_expr(&expr)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            if ty.is_unknown() {
+                return Err(Reason::UnknownType);
+            }
+            Ok(Answer::Holds(ty.is_copy(sema.db)))
+        },
         Want::LegacyNumeric => crate::legacy_numeric::of(sema, source, ask.span, context.file),
         Want::OrderedDrop => crate::needs_drop::pattern(sema, source, ask.span),
         Want::EquivalentIfBranches => crate::equivalent_if_branches::of(sema, source, ask.span),

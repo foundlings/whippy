@@ -15,7 +15,7 @@ pub(crate) struct Sites {
     direct_unwraps: Vec<unnecessary_unwrap::DirectSite>,
     compound_unwraps: Vec<unnecessary_unwrap::CompoundSite>,
     maps: Vec<manual_map::Site>,
-    filters: Vec<manual_filter::Site>,
+    pub(crate) filters: Vec<manual_filter::Site>,
     unwrap_or: Vec<manual_unwrap_or::Site>,
     unwrap_or_default: Vec<manual_unwrap_or_default::Site>,
     ok_err: Vec<manual_ok_err::Site>,
@@ -26,6 +26,7 @@ pub(crate) struct Sites {
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode) {
         if ast::IfExpr::can_cast(node.kind()) {
+            self.filters.extend(manual_filter::Site::lower(node));
             self.maps.extend(manual_map::Site::lower(node));
             self.question_marks.extend(question_mark::Site::lower(node));
             self.unwraps.extend(unnecessary_unwrap::Site::lower(node));
@@ -38,6 +39,7 @@ impl Sites {
             self.question_marks.extend(question_mark::Site::lower(node));
         }
         if ast::MatchExpr::can_cast(node.kind()) {
+            self.filters.extend(manual_filter::Site::lower(node));
             self.question_marks.extend(question_mark::Site::lower(node));
             self.maps.extend(manual_map::Site::lower(node));
             self.unwrap_or.extend(manual_unwrap_or::Site::lower(node));
@@ -206,11 +208,6 @@ impl Sites {
         }
         for site in &self.compound_unwraps {
             if active.enabled(site.range, &unnecessary_unwrap::LINT) {
-                candidates.extend(site.check(facts));
-            }
-        }
-        for site in &self.filters {
-            if active.enabled(site.range, &manual_filter::LINT) {
                 candidates.extend(site.check(facts));
             }
         }
