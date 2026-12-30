@@ -77,6 +77,8 @@
 - [x] Resolve 12 needless_borrow patterns and one trait receiver. Qew `0475jkudp`.
 - [x] Resolve twelve eq_op diagnostics in standard assertion macros. Qew `0475k9i62`.
 - [x] Require all 17 pinned diagnostics in the typed eq_op check. Qew `0475m9j6k`.
+- [x] Resolve twelve iter_overeager_cloned diagnostics and edits. Qew `0475movgk`.
+- [ ] Resolve twelve manual_unwrap_or_default sites in two inputs. Qew `0475mwveu`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
