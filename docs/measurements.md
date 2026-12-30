@@ -104,6 +104,8 @@ The UI check covers 21 standard indexing and slicing sites including both ranges
 
 The arithmetic control `python3 scripts/check-lint.py arithmetic_side_effects` compares nine primary locations and quiet counterparts. The UI comparison requires all 131 pinned arithmetic sites at their exact primary locations, including multiplicity. Run `cargo test --offline --release -p whippy-worker extended_float_widths` after creating scratch to check direct and borrowed f16 and f128 against f32 and f64. These typed controls use the worker without compiling the fixture. The integer method control compares location multisets from a single binary target. It distinguishes direct constants from local bindings and checks custom methods with the same names.
 
+Live ordinary and selected corpus runs copy the scanner and its sibling worker into a private directory and print both SHA-256 digests. Compare those digests when reproducing a report.
+
 UI scores use pinned Clippy stderr for selected names and preserve duplicate primary sites. A synthetic workspace cannot reproduce every auxiliary crate, feature or harness. The live comparison uses the current driver on corpus/control/main.rs. Read comparison.json in the printed directory. Never combine these populations or infer parity from a quiet run.
 
 The record update check compares ordinary, shorthand and aliased literals at the base expression. It also runs Whippy on unfinished code with duplicate and unresolved fields alongside a valid positive control.
