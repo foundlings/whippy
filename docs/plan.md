@@ -158,6 +158,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Account for every file in the [pinned Clippy suite](clippy-suite.md) with `python3 scripts/clippy_suite.py --check`. Verify the complete download with `--verify`.
 - [x] Reconcile matches, wrong levels, missed locations, failed inputs and extras on the [ordinary indexed UI set](clippy-scan.md) with `python3 scripts/scan_ui.py --verify`.
 - [x] Compare shared start and end diagnostics for written if chains, preserve identical-block precedence, and verify served reversal with `python3 scripts/check-shared-if-branches.py`. Qew `0474fewa5` tracks the corpus delta.
+- [x] Compare concrete callable coercions with inferred closure controls in `python3 scripts/check-auto-deref-callables.py`. Qew `0474g6qfm` tracks the fixture delta.
 - [x] Classify every pinned stderr file and validate [reference locations](clippy-references.md) against the selected controls with `python3 scripts/clippy_index.py --verify`.
 - [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.
 - [ ] Verify every applicable Clippy UI case and compare nagz with original positive and negative controls. Check macros and type-dependent behavior without running project code.

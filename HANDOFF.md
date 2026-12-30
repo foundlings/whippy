@@ -554,4 +554,14 @@ diagnostics including messages. The original controls and served
 reversal passed. The full ordinary replay adds exactly 29 diagnostics, for
 7,230 exact matches, 3,208 misses, and zero extras or severity mismatches.
 Both selected profiles preserve all prior diagnostics and each add seven.
-Publication is pending.
+[PR #625](https://github.com/foundlings/whippy/pull/625) merged as
+`2a6a0afc8a84`, and the fresh public edit gate passed.
+
+
+Qew `0474g6qfm` checks concrete callable parameter types for
+`explicit_auto_deref`. The pinned fixture gains the 12 planned sites and
+one additional typed closure receiving a dereferenced nested reference at
+line 297. The original callable controls passed, including quiet inferred
+closures and clean versus served reversal. The ordinary replay adds only
+13 sites, reaching 7,243 exact matches and 3,195 misses with zero extras,
+wrong levels or failed inputs. Both selected profiles add only those 13.
