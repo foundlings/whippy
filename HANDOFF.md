@@ -916,3 +916,15 @@ passed 349 tests. `python3 scripts/scan_ui.py --write --keep-replay` matched
 `python3 scripts/compare-ui.py --keep-replay` matched 6,226 sites in native
 mode and 6,235 with `--compat clippy`. Generated expressions and unresolved
 receiver adjustments remain outside the rule.
+
+Qew `0474zefde` covers the 17 written signed abs casts.
+`python3 scripts/check-abs-casts.py REPORT` checks the exact replacements
+and fixed main function. `python3 scripts/check-abs-casts-controls.py`
+compares clean and served scans at Rust 1.50 and 1.51 with pinned Clippy.
+`sh scripts/gate.sh --test whippy-resolved-rules` passed 350 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,241 sites in native
+mode and 6,250 with `--compat clippy`, each with zero extras. Qew
+`047509o43` tracks the remaining `assert_eq!` argument on line 58.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,548 sites
+with 2,890 misses, no extras, no level mismatches and no failed cases.
+All 8,822 unrelated ordinary diagnostics matched the previous replay.

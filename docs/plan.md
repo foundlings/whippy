@@ -45,6 +45,8 @@
 - [x] Resolve integer range patterns in standard matches calls and invoked local macro arms. Qew `0474vjoao`.
 - [x] Distinguish labeled loop exits from local block exits. Qew `0474wk59r`.
 - [x] Check shared and mutable Option dereference mappings and their fixes. Qew `0474x6ud9`.
+- [x] Match written signed abs casts and preserve necessary conversions. Qew `0474zefde`.
+- [ ] Check signed abs casts inside standard `assert_eq!` arguments. Qew `047509o43`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
