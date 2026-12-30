@@ -895,3 +895,13 @@ matched 7,512 sites with 2,926 misses and no extras or level differences.
 `python3 scripts/compare-ui.py --keep-replay` matched 6,205 sites in
 native mode and 6,214 with `--compat clippy`. All three gained exactly 18
 sites. Generated pattern fragments and fixes remain unchecked.
+
+Qew `0474wk59r` resolves labeled breaks relative to the checked loop.
+`python3 scripts/check-loop-labels.py` matched pinned Clippy and clean
+reports through a label edit and restore. `sh scripts/gate.sh --test whippy-syntax-rules`
+passed 326 tests on the isolated change. `python3 scripts/scan_ui.py --write --keep-replay`
+matched 7,516 sites with 2,922 misses and zero extras or level changes.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,209 sites in native
+mode and 6,218 with `--compat clippy`. All gained the same four diagnostics.
+The remaining 18 ordinary never_loop misses include macros, inferred
+divergence and iterator reductions.
