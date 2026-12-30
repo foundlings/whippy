@@ -38,7 +38,7 @@ pub(crate) fn definitely_mutable(sema: &Sema<'_>, ty: &Type<'_>, remaining: &mut
 }
 
 pub(crate) fn product_value(sema: &Sema<'_>, item: Const, projections: &[Projection]) -> bool {
-    let Some(value) = item.value(sema.db) else {
+    let Some(value) = sema.source(item).and_then(|source| source.value.body()) else {
         return false;
     };
     let Some(ty) = sema.type_of_expr(&value).map(|info| info.original) else {

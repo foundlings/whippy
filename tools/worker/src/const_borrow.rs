@@ -165,7 +165,8 @@ fn mutable_optional_payload(sema: &Sema<'_>, item: Const, ty: &Type<'_>) -> bool
     let Some(payload) = ty.type_arguments().next() else {
         return false;
     };
-    let Some(ast::Expr::CallExpr(call)) = item.value(sema.db) else {
+    let Some(ast::Expr::CallExpr(call)) = sema.source(item).and_then(|source| source.value.body())
+    else {
         return false;
     };
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
