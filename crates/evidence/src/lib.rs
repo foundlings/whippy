@@ -395,6 +395,8 @@ pub enum Want {
     InfiniteLoop,
     UseSelfPattern,
     UseSelfSignatureType,
+    /// Whether a written expression qualifier denotes the enclosing impl type.
+    UseSelfExpression,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

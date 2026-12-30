@@ -135,6 +135,7 @@ mod manual_pop_if;
 mod manual_memcpy;
 mod infinite_loop;
 mod use_self;
+mod expression_use_self;
 mod indexing;
 mod iterator_argument;
 mod iterator_obligation;
