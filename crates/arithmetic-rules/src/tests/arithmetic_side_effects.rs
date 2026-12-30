@@ -198,6 +198,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::UnadjustedExpression
                         | Want::UnadjustedMapCall
                         | Want::MapFunctionItem
+                        | Want::UnitMapCallback
                         | Want::Unit
                         | Want::UnnecessaryToOwned
                         | Want::DropsReference

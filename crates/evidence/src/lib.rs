@@ -391,6 +391,7 @@ pub enum Want {
     RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
+    UnitMapCallback,
     /// Whether a standard Result expression has unit as its success type.
     ResultUnit,
     /// Whether the written initializer has no calls with a borrowing output.

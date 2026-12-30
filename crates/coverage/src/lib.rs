@@ -2527,7 +2527,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_map_unit_fn",
         status: Status::Partial {
-            gap: "Direct standard Option::map calls with a written closure whose output has worker-proven unit type. Function-item callbacks, never-returning closures, expanded code and fixes are unchecked",
+            gap: "Discarded standard Option::map calls with unit closures, unit or diverging function items and selected diverging closures. Expanded code, complex callbacks and fixes for ordinary unit closures remain unchecked",
         },
     },
     Lint {

@@ -141,6 +141,7 @@ pub fn answer(
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
         Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
+        Want::UnitMapCallback => crate::option_map_unit_fn::of(sema, source, ask.span),
         Want::Unit => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let ty = sema

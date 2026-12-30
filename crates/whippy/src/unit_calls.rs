@@ -16,7 +16,7 @@ pub(crate) struct Sites {
     arguments: Vec<unit_arg::Site>,
     bindings: Vec<(let_unit_value::Site, Value)>,
     pub(crate) exports: Exports,
-    option_maps: Vec<option_map_unit_fn::Site>,
+    pub(crate) option_maps: Vec<option_map_unit_fn::Site>,
     result_maps: Vec<result_map_unit_fn::Site>,
     map_collects: Vec<map_collect_result_unit::Site>,
 }
