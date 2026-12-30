@@ -22,13 +22,15 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
-        let (expression, range) = if let Some(reference) = ast::RefExpr::cast(node.clone()) {
-            (reference.expr()?, reference.syntax().text_range())
-        } else {
-            let call = ast::MethodCallExpr::cast(node.clone())?;
-            let receiver = call.receiver()?;
-            let range = receiver.syntax().text_range();
-            (receiver, range)
+        let (expression, range) = match ast::Expr::cast(node.clone())? {
+            ast::Expr::RefExpr(reference) => (reference.expr()?, node.text_range()),
+            ast::Expr::MethodCallExpr(call) => {
+                let receiver = call.receiver()?;
+                let range = receiver.syntax().text_range();
+                (receiver, range)
+            },
+            ast::Expr::IndexExpr(index) => (index.base()?, node.text_range()),
+            _ => return None,
         };
         let path = place(expression)?;
         if let Some(qualifier) = path.qualifier()

@@ -5,7 +5,7 @@ import tomllib
 import unittest
 
 from oracle import Site
-from ui_scan import attempt, compare, prepare
+from ui_scan import attempt, compare, isolate_auxiliary, prepare
 
 NAME = "clippy::unwrap_used"
 PATH = "ui/example.rs"
@@ -41,6 +41,43 @@ class BroadScan(unittest.TestCase):
             data = tomllib.loads((root / "Cargo.toml").read_text())
             self.assertEqual({row["path"] for row in data["test"]}, {"ui/manual.rs", "ui/nested.rs"})
             self.assertEqual({row["path"] for row in data["bin"]}, {"ui/plain.rs", "ui/flag.rs"})
+
+    def test_known_auxiliary_supplies_only_the_importer(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "source"
+            (source / "ui/auxiliary").mkdir(parents=True)
+            helper = source / "ui/auxiliary/interior_mutable_const.rs"
+            payload = b"pub const VALUE: u32 = 7;\n"
+            helper.write_bytes(payload)
+            inputs = {
+                "ui/plain.rs": "fn main() {}",
+                "ui/importer.rs": "//@aux-build:interior_mutable_const.rs\nfn main() {}",
+                "ui/other.rs": "//@aux-build:other.rs\nfn main() {}",
+            }
+            for path, text in inputs.items():
+                (source / path).write_text(text)
+            self.assertEqual(list(isolate_auxiliary(source, list(inputs))),
+                             [["ui/plain.rs"], ["ui/importer.rs"], ["ui/other.rs"]])
+            for path in inputs:
+                root = directory / Path(path).stem
+                root.mkdir()
+                prepare(source, root, [path])
+                manifest = tomllib.loads((root / "Cargo.toml").read_text())
+                lock = tomllib.loads((root / "Cargo.lock").read_text())
+                if path != "ui/importer.rs":
+                    self.assertNotIn("dependencies", manifest)
+                    self.assertEqual(len(lock["package"]), 1)
+                    continue
+                dep = manifest["dependencies"]["interior_mutable_const"]["path"]
+                dep_root = root / dep
+                self.assertIn(dep, manifest["workspace"]["exclude"])
+                library = tomllib.loads((dep_root / "Cargo.toml").read_text())
+                self.assertFalse(library["package"]["build"])
+                self.assertEqual((dep_root / library["lib"]["path"]).read_bytes(), payload)
+                self.assertEqual([row["path"] for row in manifest["bin"]], [path])
+                self.assertEqual({row["name"] for row in lock["package"]},
+                                 {"interior_mutable_const", "whippy-ui-scan"})
 
     def test_multiplicity_levels_columns_and_unregistered_expectations(self):
         run = attempt([PATH], 1, report(finding(), finding(25), finding(severity="warning"),
