@@ -236,6 +236,7 @@ impl Extract for File {
         let mut implied_bounds = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
+        let mut equal_assertions = whippy_resolved_rules::eq_op::Assertions::default();
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
         let mut float_comparisons = Vec::new();
@@ -600,6 +601,9 @@ impl Extract for File {
  division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
                     );
+                    if ast::MacroCall::can_cast(kind) || ast::MacroRules::can_cast(kind) {
+                        equal_assertions.collect(node, parsed.key.edition, &mut equal_operands);
+                    }
                     equal_operands.extend(whippy_resolved_rules::eq_op::Operation::lower(node));
                     match whippy_resolved_rules::float_literal::check(
                         node,
@@ -1157,6 +1161,7 @@ impl Extract for File {
                 Scope::lower(owner.children().filter_map(ast::Attr::cast)),
             ));
         }
+        equal_assertions.finish(parsed.file.syntax(), &mut equal_operands);
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());
         let method_sites = trait_methods.finish(&mut candidates);

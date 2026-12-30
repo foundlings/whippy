@@ -907,7 +907,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::eq_op",
         status: Status::Partial {
-            gap: "Written scalar and structural equality, including bounded integer folding, repeated field and collection operands, and mirrored Boolean comparisons. Assertion macros, generated expressions and checks requiring arbitrary equivalence or fixes remain unchecked",
+            gap: "Written scalar and structural equality, including bounded integer folding, repeated field and collection operands, and mirrored Boolean comparisons. Standard equality and inequality assertions include debug variants and fixed operands in selected local templates. Other generated expressions, arbitrary equivalence and fixes remain unchecked",
         },
     },
     Lint {

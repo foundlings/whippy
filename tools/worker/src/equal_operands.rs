@@ -18,6 +18,9 @@ pub fn of(
     source: &SourceFile,
     span: Span,
 ) -> Result<Answer, Reason> {
+    if let Some(call) = crate::answer::node::<ast::MacroCall>(source, span) {
+        return crate::equal_assertions::of(sema, &call);
+    }
     let expression = crate::answer::node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
     if expression
         .syntax()
@@ -86,7 +89,7 @@ fn integer_syntax(expr: &Expr, depth: u8) -> bool {
     }
 }
 
-fn equivalent(
+pub(crate) fn equivalent(
     sema: &Semantics<'_, RootDatabase>,
     lhs: Expr,
     rhs: Expr,
