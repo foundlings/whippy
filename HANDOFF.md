@@ -630,3 +630,50 @@ The fresh public gate passed for PR #638 and Qew `0474hx10b` is complete.
 The UTF-8 ordinary replay adds only three sites to reach 7,274 exact
 matches and 3,164 misses with zero extras, wrong levels or failed cases.
 Both selected profiles add the same three sites.
+
+[PR #640](https://github.com/foundlings/whippy/pull/640) merged as
+`1e8274213dea` and passed the fresh public gate. Qew `0474ik77v`
+detects needless owned HashSet keys. Five exact pinned locations,
+messages and levels matched, and served reversal agreed with clean
+scans on original controls.
+
+The live selected HashSet replays with `python3 scripts/compare-ui.py`
+and `python3 scripts/compare-ui.py --compat clippy` each add exactly the
+five expected diagnostics and preserve every previous diagnostic. The
+reported totals are 6,823 native and 6,832 Clippy-compatible diagnostics.
+
+The full HashSet ordinary replay with `python3 scripts/scan_ui.py --write`
+adds the same five sites for 7,279 exact matches and 3,159 misses. It
+preserves prior findings and has zero extras, wrong levels or failed cases.
+
+[PR #643](https://github.com/foundlings/whippy/pull/643) merged as
+`2b205d4e1ebd` and passed the same-tree fresh public gate. Qew `0474iwne5`
+matches all five pinned copied and cloned loop diagnostics, including
+messages and levels. Original shared-read and quiet consumption, mutation
+and custom controls matched pinned Clippy, with served edit and reversal
+matching clean reports.
+
+Both integrated selected replays with `python3 scripts/compare-ui.py`
+and `python3 scripts/compare-ui.py --compat clippy` add only the five
+borrowed-loop diagnostics. They preserve every preceding diagnostic,
+reaching 6,828 native and 6,837 Clippy-compatible diagnostics.
+
+The live ordinary replay with `python3 scripts/scan_ui.py --write` adds the
+same five borrowed-loop sites, reaching 7,284 exact matches and 3,154
+misses with zero extras, wrong levels or failed cases.
+
+[PR #644](https://github.com/foundlings/whippy/pull/644) merged as
+`8751ba8ebab9` and passed the same-tree fresh public gate. Qew `0474jdr2a`
+matches four pinned custom ToString diagnostics, including an independent
+generic result boxed as a trait object. Original controls and served
+reversal matched pinned Clippy, including quiet cases with inherent
+methods, non-string AsRef targets and a boxed trait requiring String.
+
+Both live selected profiles with `python3 scripts/compare-ui.py` and
+`python3 scripts/compare-ui.py --compat clippy` preserve all preceding
+diagnostics and add only the four expected custom string findings,
+reaching 6,832 native and 6,841 Clippy-compatible diagnostics.
+
+The complete ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only those four sites and reaches 7,288 exact matches and 3,150
+misses. There are zero extras, wrong levels or failed cases.
