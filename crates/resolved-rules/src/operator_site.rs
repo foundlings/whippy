@@ -125,6 +125,8 @@ impl Site {
                 },
                 BinaryOp::Assignment { .. } => {},
             }
+        } else if let Some(value) = ast::MatchExpr::cast(node.clone()) {
+            questions.extend(crate::manual_clamp::Site::guarded(&value).map(Self::ManualClamp));
         } else if let Some(branch) = ast::IfExpr::cast(node.clone()) {
             questions.extend(
                 implicit_saturating_add::Increment::lower(&branch).map(Self::SaturatingAdd),
