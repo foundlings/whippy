@@ -1,5 +1,10 @@
-use ra_ap_syntax::{AstNode, ast, ast::HasArgList, ast::HasName};
+use crate::{ask, extraction::ungroup};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasLoopBody, RangeItem},
+};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -8,137 +13,67 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
-    let loop_expr = ast::ForExpr::cast(node.clone())?;
-    let pattern = loop_expr.pat()?.syntax().text().to_string();
-    let range = loop_expr
-        .syntax()
-        .children()
-        .filter_map(ast::RangeExpr::cast)
-        .next()?;
-    let mut range_parts = range.syntax().children().filter_map(ast::Expr::cast);
-    if range_parts.next()?.syntax().text() != "0" {
-        return None;
-    }
-    let ast::Expr::MethodCallExpr(end) = range_parts.next()? else {
-        return None;
-    };
-    if end.name_ref()?.text() != "len" || end.arg_list()?.args().next().is_some() {
-        return None;
-    }
-    let range_collection = end.receiver()?.syntax().text().to_string();
-    let body = loop_expr
-        .syntax()
-        .children()
-        .filter_map(ast::BlockExpr::cast)
-        .next()?;
-    if body.syntax().descendants().any(|node| {
-        ast::BreakExpr::can_cast(node.kind())
-            || ast::ContinueExpr::can_cast(node.kind())
-            || ast::ReturnExpr::can_cast(node.kind())
-            || ast::IfExpr::can_cast(node.kind())
-    }) {
-        return None;
-    }
-    let mut statements = body.statements();
-    let statement = ast::ExprStmt::cast(statements.next()?.syntax().clone())?;
-    if statements.next().is_some() || body.tail_expr().is_some() {
-        return None;
-    }
-    let assignment = ast::BinExpr::cast(statement.expr()?.syntax().clone())?;
-    if assignment.op_token()?.text() != "=" {
-        return None;
-    }
-    let lhs = ast::IndexExpr::cast(assignment.lhs()?.syntax().clone())?;
-    let rhs = ast::IndexExpr::cast(assignment.rhs()?.syntax().clone())?;
-    let (left_base, left_index) = index_parts(&lhs)?;
-    let (right_base, right_index) = index_parts(&rhs)?;
-    if local_shadow_is_vec_deque(&loop_expr, &left_base)
-        || local_shadow_is_vec_deque(&loop_expr, &right_base)
-    {
-        return None;
-    }
-    let copies = left_index == pattern
-        && right_index == pattern
-        && left_base != right_base
-        && (left_base == range_collection || right_base == range_collection);
-    let function = loop_expr.syntax().ancestors().find_map(ast::Fn::cast)?;
-    let slice_parameter = |name: &str| {
-        function.param_list().is_some_and(|parameters| {
-            parameters.params().any(|parameter| {
-                parameter.pat().is_some_and(|pat| {
-                    ast::IdentPat::cast(pat.syntax().clone())
-                        .and_then(|binding| binding.name())
-                        .is_some_and(|binding| binding.text() == name)
-                }) && parameter
-                    .ty()
-                    .is_some_and(|ty| ty.syntax().text().to_string().contains('['))
-            })
-        })
-    };
-    let known_slices = slice_parameter(&left_base) && slice_parameter(&right_base);
-    (copies && known_slices).then_some(Candidate {
-        lint: &LINT,
-        range: loop_expr.syntax().text_range(),
-        message: "it looks like you're manually copying between slices",
-    })
+pub struct Site {
+    pub range: TextRange,
 }
 
-fn local_shadow_is_vec_deque(loop_expr: &ast::ForExpr, name: &str) -> bool {
-    let Some(block) = loop_expr
-        .syntax()
-        .ancestors()
-        .find_map(ast::BlockExpr::cast)
-    else {
-        return false;
-    };
-    let loop_start = loop_expr.syntax().text_range().start();
-    let mut latest = None;
-    for statement in block.statements() {
-        if statement.syntax().text_range().start() >= loop_start {
-            break;
+impl Site {
+    #[must_use]
+    pub fn lower(loop_: &ast::ForExpr) -> Option<Self> {
+        let ast::Pat::IdentPat(binding) = loop_.pat()? else {
+            return None;
+        };
+        if binding.pat().is_some() || binding.ref_token().is_some() {
+            return None;
         }
-        let ast::Stmt::LetStmt(local) = statement else {
-            continue;
+        let ast::Expr::RangeExpr(range) = ungroup(loop_.iterable()?)? else {
+            return None;
         };
-        let Some(pattern) = local.pat() else {
-            continue;
+        range.start()?;
+        range.end()?;
+        let statements = loop_.loop_body()?.stmt_list()?;
+        let first = match statements.statements().next() {
+            Some(ast::Stmt::ExprStmt(statement)) => statement.expr()?,
+            Some(_) => return None,
+            None => statements.tail_expr()?,
         };
-        let Some(binding) = ast::IdentPat::cast(pattern.syntax().clone()) else {
-            continue;
+        let ast::Expr::BinExpr(assignment) = ungroup(first)? else {
+            return None;
         };
-        if !binding.name().is_some_and(|binding| binding.text() == name) {
-            continue;
-        }
-        let declared_type_is_vec_deque = local
-            .ty()
-            .is_some_and(|ty| ty.syntax().text().to_string().contains("VecDeque"));
-        let initializer_is_vec_deque = local.initializer().is_some_and(|initializer| {
-            initializer
+        if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None })
+            || !matches!(ungroup(assignment.lhs()?), Some(ast::Expr::IndexExpr(_)))
+            || !matches!(
+                ungroup(assignment.rhs()?),
+                Some(ast::Expr::IndexExpr(_) | ast::Expr::MethodCallExpr(_))
+            )
+            || loop_
                 .syntax()
                 .descendants()
-                .filter_map(ast::PathExpr::cast)
-                .any(|path| {
-                    path.path().is_some_and(|path| {
-                        path.syntax()
-                            .text()
-                            .to_string()
-                            .split("::")
-                            .any(|segment| segment == "VecDeque")
-                    })
-                })
-        });
-        latest = Some(declared_type_is_vec_deque || initializer_is_vec_deque);
+                .any(|node| ast::MacroCall::can_cast(node.kind()))
+        {
+            return None;
+        }
+        Some(Self {
+            range: loop_.syntax().text_range(),
+        })
     }
-    latest.unwrap_or(false)
-}
 
-fn index_parts(index: &ast::IndexExpr) -> Option<(String, String)> {
-    let mut expressions = index.syntax().children().filter_map(ast::Expr::cast);
-    Some((
-        expressions.next()?.syntax().text().to_string(),
-        expressions.next()?.syntax().text().to_string(),
-    ))
+    #[must_use]
+    pub fn ask(&self) -> Ask {
+        ask(self.range, Want::ManualMemcpy)
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let question = self.ask();
+        facts
+            .holds(question.span, question.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "it looks like you're manually copying between slices",
+            })
+    }
 }
 
 #[cfg(test)]

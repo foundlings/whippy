@@ -386,6 +386,7 @@ pub enum Want {
     ExhaustiveType,
     BorrowedUnwrap,
     DirectGuardedExtraction,
+    ManualMemcpy,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
