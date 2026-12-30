@@ -243,14 +243,14 @@ impl Site {
         }
     }
 
-    pub fn ask(&self, asks: &mut Vec<Ask>) {
+    pub fn ask(&self, asks: &mut Vec<Ask>, configured: Option<&str>, manifest: Option<(u64, u64)>) {
         match self {
             Self::Assertion(site) => asks.push(site.ask()),
             Self::EmptyComparison(site) => asks.extend(site.asks()),
             Self::First(site) => asks.push(site.ask()),
             Self::Sort(site) => asks.push(site.ask()),
             Self::Last(site) => asks.extend(site.asks()),
-            Self::Length(site) => asks.push(site.ask()),
+            Self::Length(site) => asks.extend(site.asks(configured, manifest)),
             Self::FirstThenCheck(site) => asks.extend(site.asks()),
             Self::GetThenCheck(site) => asks.extend(site.asks()),
             Self::MinMax(site) => asks.extend(site.asks()),
@@ -280,7 +280,12 @@ impl Site {
         }
     }
 
-    pub fn check_with_msrv(&self, facts: &Facts, configured: Option<&str>) -> Option<Candidate> {
+    pub fn check_with_msrv(
+        &self,
+        facts: &Facts,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Candidate> {
         match self {
             Self::ManualPopIf(site) => site.check_with_msrv(facts, configured),
             Self::Assertion(site) => site.check(facts),
@@ -288,7 +293,7 @@ impl Site {
             Self::First(site) => site.check(facts),
             Self::Sort(site) => site.check(facts),
             Self::Last(site) => site.check(facts),
-            Self::Length(site) => site.check(facts),
+            Self::Length(site) => site.check(facts, configured, manifest),
             Self::FirstThenCheck(site) => site.check(facts),
             Self::GetThenCheck(site) => site.check(facts),
             Self::MinMax(site) => site.check(facts),

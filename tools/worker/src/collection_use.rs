@@ -18,6 +18,20 @@ pub fn of(
     kind: CollectionUse,
 ) -> Result<Answer, Reason> {
     let matches = match kind {
+        CollectionUse::HasIsEmpty | CollectionUse::HasIsEmptyBefore147 => {
+            crate::length_comparison::available(
+                sema,
+                source,
+                span,
+                kind == CollectionUse::HasIsEmpty,
+            )?
+        },
+        CollectionUse::MacroZero | CollectionUse::MacroOne => crate::length_comparison::literal(
+            sema,
+            source,
+            span,
+            u128::from(kind == CollectionUse::MacroOne),
+        )?,
         CollectionUse::EmptyArrayComparison => {
             let ty = receiver_type(sema, source, span)?;
             ty.is_slice() || ty.is_array() || standard(sema, &ty, &["vec::Vec"])
@@ -160,7 +174,12 @@ fn method_matches(
                 "collections::hash::set::HashSet",
             ],
         ),
-        CollectionUse::EmptyArrayComparison | CollectionUse::EmptyStringComparison => false,
+        CollectionUse::HasIsEmpty
+        | CollectionUse::HasIsEmptyBefore147
+        | CollectionUse::MacroZero
+        | CollectionUse::MacroOne
+        | CollectionUse::EmptyArrayComparison
+        | CollectionUse::EmptyStringComparison => false,
     })
 }
 

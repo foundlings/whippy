@@ -535,10 +535,20 @@ pub(crate) fn append<'a>(
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
-                    && let Some(candidate) =
-                        site.check_with_msrv(facts, item.package.settings.msrv.as_deref())
+                    && let Some(candidate) = site.check_with_msrv(
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        manifest_msrv,
+                    )
                 {
-                    if let crate::collection_checks::Site::MapEntry(entry) = site
+                    if let crate::collection_checks::Site::Length(length) = site {
+                        use whippy_resolved_rules::len_zero::Edit;
+                        let edit = match &length.edit {
+                            Edit::Machine(text) => Site::SourceEdit(candidate.message, text),
+                            Edit::Review(text) => Site::ReviewEdit(text),
+                        };
+                        emit(root, item, &candidate, edit, diagnostics, &mut emitted);
+                    } else if let crate::collection_checks::Site::MapEntry(entry) = site
                         && let Some(text) = entry.replacement(facts)
                     {
                         emit(
@@ -799,6 +809,7 @@ enum Site<'a> {
     Source(Option<&'a str>),
     SourceMessage(&'a str),
     SourceEdit(&'a str, &'a str),
+    ReviewEdit(&'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
@@ -840,6 +851,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::ReviewEdit(_)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_)
         | Site::CrateMacro
@@ -854,6 +866,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::ReviewEdit(_)
         | Site::Changes(_)
         | Site::SourceAt(_)
         | Site::CrateMacro
@@ -867,8 +880,9 @@ fn emit<'a>(
         Site::Changes(changes) => Some(*changes),
         _ => None,
     };
+    let review_edit = matches!(&site, Site::ReviewEdit(_));
     let replacement = match &site {
-        Site::SourceEdit(_, text) => Some(*text),
+        Site::SourceEdit(_, text) | Site::ReviewEdit(text) => Some(*text),
         _ => None,
     };
     let custom_message = match &site {
@@ -879,6 +893,7 @@ fn emit<'a>(
         Site::SourceAt(_)
         | Site::SourceMessage(_)
         | Site::SourceEdit(_, _)
+        | Site::ReviewEdit(_)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
@@ -964,7 +979,8 @@ fn emit<'a>(
     {
         source_range(file, candidate.range, &site.path)
             .map(|source| diagnostic::Suggestion {
-                applicability: if borrowed.is_some()
+                applicability: if review_edit
+                    || borrowed.is_some()
                     || candidate.lint.name
                         == whippy_resolved_rules::explicit_counter_loop::LINT.name
                 {

@@ -1230,3 +1230,21 @@ with 2,669 misses, zero extras and 9,037 unrelated rows unchanged.
 Three unchecked expectations cleared in the legacy numeric constants,
 checked conversions and suspicious arithmetic fixtures. Next is #732
 for len_zero, Qew 0475etofn.
+
+## Length comparisons (#732)
+
+`python3 scripts/check-len-zero.py` reproduced seven misses and one extra
+under MSRV 1.46 on `volyqklr`. Eight original driver findings and two after
+method removal matched clean and served scans through reversal. With
+`--pinned`, all 21 edits reproduce the length comparison changes in the two
+fixed files. Both literal range edits require review. Nested macro expansion
+and general method stability history remain partial.
+`python3 scripts/check-lengths.py` and `python3 scripts/check-worker-session.py`
+passed. `cargo test --locked -p whippy-resolved-rules -p whippy-evidence --quiet`
+passed 364 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,463 sites and 6,472 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,785 sites
+with 2,653 misses and zero extras. All 21 length comparisons matched
+and 9,055 unrelated diagnostic rows were unchanged. The original controls
+also check incomplete input with a recursive Deref target, without running
+the driver on invalid Rust. Next is #734 for expect_fun_call, Qew 0475f9uaf.

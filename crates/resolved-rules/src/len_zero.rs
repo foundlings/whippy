@@ -12,10 +12,23 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
-#[derive(Clone, Copy)]
+use crate::{
+    collection_expression::ungroup,
+    written_msrv::{self, Msrv},
+};
+
+pub enum Edit {
+    Machine(String),
+    Review(String),
+}
+
 pub struct Site {
     pub range: TextRange,
     call: TextRange,
+    bound: SmallInteger,
+    expansion: Option<Ask>,
+    version: Msrv,
+    pub edit: Edit,
 }
 
 impl Site {
@@ -71,10 +84,28 @@ impl Site {
                 _ => return None,
             };
             let call = method(length, "len")?;
-            (call.arg_list()?.args().next().is_none() && small_integer(limit) == Some(allowed))
-                .then_some(call)
+            if call.arg_list()?.args().next().is_some() {
+                return None;
+            }
+            let expansion = match ungroup(limit)? {
+                ast::Expr::MacroExpr(expr) => Some(crate::ask(
+                    expr.macro_call()?.syntax().text_range(),
+                    Want::CollectionUse(match allowed {
+                        SmallInteger::Zero => CollectionUse::MacroZero,
+                        SmallInteger::One => CollectionUse::MacroOne,
+                    }),
+                )),
+                value => {
+                    if small_integer(value)? != allowed {
+                        return None;
+                    }
+                    None
+                },
+            };
+            Some((call, allowed, expansion))
         };
-        let call = find(left.clone(), right.clone(), false).or_else(|| find(right, left, true))?;
+        let (call, bound, expansion) =
+            find(left.clone(), right.clone(), false).or_else(|| find(right, left, true))?;
         if node
             .ancestors()
             .find_map(ast::Fn::cast)
@@ -83,24 +114,83 @@ impl Site {
         {
             return None;
         }
+        let receiver = call.receiver()?;
+        let negate = match op {
+            BinaryOp::CmpOp(CmpOp::Eq { negated }) => negated,
+            BinaryOp::CmpOp(CmpOp::Ord { strict, .. }) => bound == SmallInteger::Zero || !strict,
+            _ => return None,
+        };
+        let prefix = if negate { "!" } else { "" };
+        let replacement = format!("{prefix}{}.is_empty()", receiver.syntax().text());
+        let edit = if matches!(ungroup(receiver)?, ast::Expr::RangeExpr(_)) {
+            Edit::Review(replacement)
+        } else {
+            Edit::Machine(replacement)
+        };
         Some(Self {
+            bound,
+            expansion,
+            edit,
+            version: written_msrv::inherited(node)?,
             range: crate::code_range(node),
             call: call.syntax().text_range(),
         })
     }
 
-    #[must_use]
-    pub fn ask(self) -> Ask {
-        crate::ask(self.call, Want::CollectionUse(CollectionUse::Length))
+    fn method_question(
+        &self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Ask> {
+        let version = match self.version {
+            Msrv::Explicit(a, b) => Some((u64::from(a), u64::from(b))),
+            Msrv::Unspecified => {
+                if let Some(value) = configured {
+                    let (a, b) = written_msrv::parse(value)?;
+                    Some((u64::from(a), u64::from(b)))
+                } else {
+                    manifest
+                }
+            },
+        };
+        let kind = if version.is_some_and(|v| v < (1, 47)) {
+            CollectionUse::HasIsEmptyBefore147
+        } else {
+            CollectionUse::HasIsEmpty
+        };
+        Some(crate::ask(self.call, Want::CollectionUse(kind)))
+    }
+
+    pub fn asks(
+        &self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> impl Iterator<Item = Ask> + use<> {
+        self.method_question(configured, manifest)
+            .into_iter()
+            .chain(self.expansion)
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        let ask = self.ask();
-        facts.holds(ask.span, ask.want).then_some(Candidate {
+    pub fn check(
+        &self,
+        facts: &Facts,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Candidate> {
+        let ask = self.method_question(configured, manifest)?;
+        if !facts.holds(ask.span, ask.want)
+            || self.expansion.is_some_and(|q| !facts.holds(q.span, q.want))
+        {
+            return None;
+        }
+        Some(Candidate {
             range: self.range,
             lint: &LINT,
-            message: "checking the collection length to test emptiness",
+            message: match self.bound {
+                SmallInteger::Zero => "length comparison to zero",
+                SmallInteger::One => "length comparison to one",
+            },
         })
     }
 }

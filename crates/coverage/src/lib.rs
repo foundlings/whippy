@@ -1453,7 +1453,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::len_zero",
         status: Status::Partial {
-            gap: "Written length comparisons with literal zero or one on selected standard types. Custom length semantics, configured MSRV, expanded comparisons and fixes are unchecked",
+            gap: "Written length comparisons on standard and custom receivers with inherent or dynamic trait methods, local literal macro bounds, range MSRV and is_empty edits. Nested macro expansions and general stability history remain partial",
         },
     },
     Lint {
