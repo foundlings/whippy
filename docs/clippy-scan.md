@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,899 | 0 | 2,539 | 0 | 0 |
+| 7,911 | 0 | 2,527 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -84,7 +84,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `untracked` | 245 |
 | `unanswered` | 221 |
-| `unchecked_expectation` | 195 |
+| `unchecked_expectation` | 192 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
 | `unavailable` | 1 |
@@ -222,7 +222,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::enum_clike_unportable_variant` | yes | 7 | 0 | 2 | 0 | 0 |
 | `clippy::enum_glob_use` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::enum_variant_names` | yes | 17 | 0 | 0 | 0 | 0 |
-| `clippy::eq_op` | yes | 30 | 0 | 12 | 0 | 0 |
+| `clippy::eq_op` | yes | 42 | 0 | 0 | 0 | 0 |
 | `clippy::erasing_op` | yes | 3 | 0 | 2 | 0 | 0 |
 | `clippy::err_expect` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::error_impl_error` | no | 0 | 0 | 4 | 0 | 0 |
