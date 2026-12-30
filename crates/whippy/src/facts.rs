@@ -677,6 +677,9 @@ impl Extract for File {
                     forwarding.extend(whippy_resolved_rules::redundant_closure::Forwarding::lower(
                         node,
                     ));
+                    if ast::MacroCall::can_cast(kind) {
+                        borrows.extend(whippy_resolved_rules::needless_borrow::Borrow::macro_patterns(node));
+                    }
                     borrows.extend(
                         whippy_resolved_rules::needless_borrow::Borrow::lower(node),
                     );

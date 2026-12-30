@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{ast::HasName, AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
 
@@ -9,15 +9,65 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 /// A written borrow in a supported coercion or receiver position.
-#[derive(Clone, Copy)]
+#[derive(Clone, Debug)]
 pub struct Borrow {
     pub range: TextRange,
     asked: TextRange,
+    edit: Edit,
+}
+
+#[derive(Clone, Debug)]
+enum Edit {
+    None,
+    Pattern(String),
+    Receiver(String),
 }
 
 impl Borrow {
+    pub fn macro_patterns(node: &SyntaxNode) -> Vec<Self> {
+        let Some(call) = ast::MacroCall::cast(node.clone()) else {
+            return Vec::new();
+        };
+        let Some(tree) = call.token_tree() else {
+            return Vec::new();
+        };
+        let mut sites = Vec::new();
+        for token in tree
+            .syntax()
+            .descendants_with_tokens()
+            .filter_map(|it| it.into_token())
+        {
+            if token.kind() != ra_ap_syntax::SyntaxKind::REF_KW {
+                continue;
+            }
+            if let Some(name) = ra_ap_syntax::algo::next_non_trivia_token(token.clone())
+                && name.kind() == ra_ap_syntax::SyntaxKind::IDENT
+            {
+                let range = token.text_range().cover(name.text_range());
+                sites.push(Self {
+                    range,
+                    asked: range,
+                    edit: Edit::Pattern(name.text().to_owned()),
+                });
+            }
+        }
+        sites
+    }
+
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(pat) = ast::IdentPat::cast(node.clone()) {
+            pat.ref_token()?;
+            if pat.mut_token().is_some() || pat.pat().is_some() {
+                return None;
+            }
+            let range = node.text_range();
+            return Some(Self {
+                range,
+                asked: range,
+                edit: Edit::Pattern(pat.name()?.to_string()),
+            });
+        }
         let borrow = ast::RefExpr::cast(node.clone())?;
         if borrow.raw_token().is_some() {
             return None;
@@ -83,16 +133,53 @@ impl Borrow {
         eligible.then(|| Self {
             range: crate::code_range(&argument),
             asked: argument.text_range(),
+            edit: match borrow.expr() {
+                Some(ast::Expr::PathExpr(path)) if ast::MethodCallExpr::can_cast(parent.kind()) => {
+                    Edit::Receiver(path.to_string())
+                },
+                _ => Edit::None,
+            },
         })
     }
 
     #[must_use]
-    pub fn question(self) -> Ask {
+    pub fn question(&self) -> Ask {
         crate::ask(self.asked, Want::NeedlessBorrow)
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+    pub fn changes(&self, facts: &Facts) -> Option<(Candidate, Vec<crate::SourceEdit>)> {
+        let ask = self.question();
+        let whippy_evidence::Answer::Spans(spans) = facts.answer(ask.span, ask.want)? else {
+            return None;
+        };
+        let (message, replacement) = match &self.edit {
+            Edit::None => return None,
+            Edit::Pattern(name) => ("this pattern creates a reference to a reference", name),
+            Edit::Receiver(name) => (
+                "this expression borrows a value the compiler would automatically borrow",
+                name,
+            ),
+        };
+        let changes = spans
+            .iter()
+            .map(|span| crate::SourceEdit {
+                range: TextRange::new(span.start.into(), span.end.into()),
+                replacement: replacement.clone(),
+            })
+            .collect();
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message,
+            },
+            changes,
+        ))
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let asked = self.question();
         facts.holds(asked.span, asked.want).then_some(Candidate {
             lint: &LINT,
