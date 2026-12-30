@@ -15,10 +15,16 @@
 - [x] Verify ordinary ownership diagnostics for borrowed HashSet removal keys,
   borrowed loop items, custom string conversions and the single opaque return.
   Qew `0474ik77v`, `0474iwne5`, `0474jdr2a` and `0474k0799`.
-- [ ] Verify all 27 pinned zero-sized map value diagnostics and reconcile
+- [x] Verify all 27 pinned zero-sized map value diagnostics and reconcile
   the full integrated comparison. Qew `0474k7e33`.
-- [ ] Cover recursive structure and enum field names, honoring the pinned
+- [x] Cover recursive structure and enum field names, honoring the pinned
   setting and MSRV. Qew `0474kp0dn`.
+- [x] Verify constructor and associated-expression `use_self` diagnostics
+  in both ordinary fixtures. Qew `0474m5m7u`.
+- [ ] Verify trait declaration `use_self` diagnostics while preserving
+  concretely named trait slots. Qew `0474mhm6h`.
+- [ ] Check bounded index-only loops over one standard collection.
+  Qew `0474mxg2v`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

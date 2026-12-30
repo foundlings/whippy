@@ -705,3 +705,45 @@ The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
 adds only the 27 map sites, reaching 7,316 exact matches and 3,122 misses.
 Both selected profiles preserve the preceding diagnostic multisets. The
 ordinary run has zero wrong levels, extras or failed cases.
+
+[PR #651](https://github.com/foundlings/whippy/pull/651) merged as
+`f20481f667cc` and passed the same-tree fresh public main gate. Qew
+`0474kp0dn` matches all 12 pinned recursive use_self field diagnostics.
+Original positive and quiet cases and served source and configuration
+reversals passed.
+
+Both live selected recursive-field comparisons preserve all diagnostics
+from the integrated map baseline. The recursive field fixture remains
+covered by the ordinary replay.
+
+The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only those 12 sites and reaches 7,328 exact matches and 3,110
+misses, with zero extras, wrong levels or failed cases.
+
+[PR #653](https://github.com/foundlings/whippy/pull/653) merged as
+`5ecf3576461b`. Qew `0474m5m7u` matches all 18 targeted expression sites
+and three additional expressions in trait method bodies. Original controls
+and served reversal passed. The isolated ordinary replay preserved all
+prior diagnostics and added exactly those 21 sites.
+
+Both integrated selected expression comparisons preserve the entire
+preceding diagnostic multiset. The 21 additions belong to ordinary
+fixtures, including the three expressions in trait method bodies.
+
+The full integrated expression replay with `python3 scripts/scan_ui.py
+--write` adds exactly 21 sites and reaches 7,349 exact matches and 3,089
+misses, with zero extras, wrong levels or failed cases.
+
+[PR #655](https://github.com/foundlings/whippy/pull/655) merged as
+`1833e3dbf705` and passed the same-tree fresh public gate. Qew
+`0474mhm6h` matches 14 pinned trait declaration diagnostics and preserves
+concretely named trait signature slots and generic receiver exclusions.
+The original controls and served reversal passed.
+
+The integrated selected trait-declaration replays preserve the full
+preceding diagnostic multisets in both profiles. The 14 additions are
+covered by the ordinary fixtures.
+
+The full ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 14 trait declaration findings and reaches 7,363 exact
+matches and 3,075 misses, with zero extras, wrong levels or failed cases.

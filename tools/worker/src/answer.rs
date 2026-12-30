@@ -98,6 +98,8 @@ pub fn answer(
         Want::UseSelfPattern => crate::use_self::pattern(sema, source, ask.span),
         Want::UseSelfSignatureType => crate::use_self::signature_type(sema, source, ask.span),
         Want::UseSelfTraitDeclaration => crate::trait_use_self::of(sema, source, ask.span),
+        Want::UseSelfExpression => crate::expression_use_self::of(sema, source, ask.span),
+        Want::UseSelfRecursiveType => crate::recursive_use_self::of(sema, source, ask.span),
         Want::ManualPopIf => crate::manual_pop_if::of(sema, source, ask.span),
         Want::Definition => match node::<ast::MacroCall>(source, ask.span) {
             Some(call) => crate::expansion::named(sema, &call, context.listed)
