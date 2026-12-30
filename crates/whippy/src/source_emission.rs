@@ -1803,6 +1803,7 @@ fn resolved_candidates(
     candidates.extend(
         file.option_transforms
             .iter()
+            .filter(|site| item.option_transform_available(site))
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(file.owned_views.iter().filter_map(|site| site.check(facts)));

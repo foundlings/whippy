@@ -50,7 +50,11 @@ pub(super) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
             sites.extend(unnecessary_lazy_evaluations::lower(&call));
         },
         "expect" => sites.extend(expect_fun_call::lower(&call)),
-        "unwrap_or" | "unwrap_or_default" => sites.extend(obfuscated_if_else::lower(&call)),
+        "unwrap_or" => sites.extend(obfuscated_if_else::lower(&call)),
+        "unwrap_or_default" => {
+            sites.extend(obfuscated_if_else::lower(&call));
+            sites.extend(whippy_resolved_rules::manual_is_variant_and::lower(&call));
+        },
         "map_err" => sites.extend(unnecessary_map_on_constructor::lower(&call)),
         "unwrap" => sites.extend(or_then_unwrap::lower(&call)),
         "zip" => sites.extend(option_zip_none::lower(node)),

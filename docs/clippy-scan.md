@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 565 names are registered in this build
-and 184 are untracked. Untracked names account for 1,953
+749 distinct Clippy names. 566 names are registered in this build
+and 183 are untracked. Untracked names account for 1,915
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,008 | 0 | 3,430 | 0 | 0 |
+| 7,016 | 0 | 3,422 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -81,7 +81,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 253 |
+| `untracked` | 252 |
 | `unanswered` | 206 |
 | `unchecked_expectation` | 205 |
 | `unexpanded` | 68 |
@@ -388,7 +388,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_is_infinite` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_multiple_of` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_power_of_two` | no | 0 | 0 | 10 | 0 | 0 |
-| `clippy::manual_is_variant_and` | no | 0 | 0 | 38 | 0 | 0 |
+| `clippy::manual_is_variant_and` | yes | 8 | 0 | 30 | 0 | 0 |
 | `clippy::manual_isolate_lowest_one` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::manual_let_else` | yes | 47 | 0 | 13 | 0 | 0 |
 | `clippy::manual_main_separator_str` | yes | 3 | 0 | 1 | 0 | 0 |

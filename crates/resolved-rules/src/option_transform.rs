@@ -44,6 +44,10 @@ impl Proof {
         Self::Holds(ask(node.syntax().text_range(), Want::StandardItem(item)))
     }
 
+    pub(crate) fn boolean(node: &impl AstNode) -> Self {
+        Self::Holds(ask(node.syntax().text_range(), Want::Boolean))
+    }
+
     pub(crate) fn unchanged(node: &impl AstNode) -> Self {
         Self::Holds(ask(node.syntax().text_range(), Want::UnadjustedExpression))
     }
@@ -175,12 +179,18 @@ impl Proof {
     }
 }
 
+struct Minimum {
+    version: (u32, u32),
+    written: crate::written_msrv::Msrv,
+}
+
 pub struct Site {
     pub range: TextRange,
     pub lint: &'static Lint<'static>,
     message: &'static str,
     required: Vec<Proof>,
     alternatives: Vec<Proof>,
+    minimum: Option<Minimum>,
 }
 
 impl Site {
@@ -196,7 +206,34 @@ impl Site {
             message,
             required: required.into_iter().collect(),
             alternatives: Vec::new(),
+            minimum: None,
         }
+    }
+
+    pub(crate) fn with_minimum(mut self, node: &SyntaxNode, version: (u32, u32)) -> Option<Self> {
+        self.minimum = Some(Minimum {
+            version,
+            written: crate::written_msrv::inherited(node)?,
+        });
+        Some(self)
+    }
+
+    #[must_use]
+    pub fn available(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        use crate::written_msrv::{Msrv, parse};
+        self.minimum.as_ref().is_none_or(|minimum| {
+            let required = (u64::from(minimum.version.0), u64::from(minimum.version.1));
+            let effective = match minimum.written {
+                Msrv::Explicit(major, minor) => Some((u64::from(major), u64::from(minor))),
+                Msrv::Unspecified => match configured {
+                    Some(configured) => {
+                        return parse(configured).is_some_and(|version| version >= minimum.version);
+                    },
+                    None => manifest,
+                },
+            };
+            effective.is_none_or(|version| version >= required)
+        })
     }
 
     pub(crate) fn starting_at(mut self, start: &ast::NameRef) -> Self {
