@@ -1265,6 +1265,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::invalid_upcast_comparisons",
+        status: Status::Partial {
+            gap: "Written comparisons against typed constants after value-preserving fixed-width integer widening. Wrapping, narrowing, pointer-width and generated or macro-owned operands are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::invalid_regex",
         status: Status::Partial {
             gap: "Direct literal strings passed to a dependency-resolved regex::Regex::new. Escaped cooked strings, Unicode character classes, constants, RegexBuilder, RegexSet, bytes regex constructors, translation errors and macro expansion are unchecked",
