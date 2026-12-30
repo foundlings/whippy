@@ -194,7 +194,9 @@ impl Levels {
 impl Lint<'_> {
     #[must_use]
     pub fn matches(&self, name: &str) -> bool {
-        self.name == name || self.groups.contains(&name)
+        self.name == name
+            || self.groups.contains(&name)
+            || (name == "clippy::all" && self.groups.contains(&"clippy::default"))
     }
 }
 
