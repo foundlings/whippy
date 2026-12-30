@@ -578,3 +578,13 @@ controls remain quiet, and served edit and reversal match clean scans.
 The ordinary replay adds only six sites, reaching 7,249 exact matches
 and 3,189 misses with zero extras, wrong levels or failed cases. Both
 selected profiles also add only those six sites.
+
+
+[PR #630](https://github.com/foundlings/whippy/pull/630) merged as
+`c55d7cd07648`. Qew `0474gusd3` adds all three pinned typed
+closure return sites in focused replay. Inferred and trait object
+controls stayed quiet, and served edit and reversal passed.
+The constructor fresh public gate passed and Qew `0474gjp2p` is complete.
+The closure-return ordinary replay reaches 7,252 exact matches and
+3,186 misses with zero extras, wrong levels or failed cases. Both selected
+profiles preserve prior results and add exactly the three intended sites.
