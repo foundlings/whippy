@@ -110,6 +110,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MismatchedBitWidth
                 | Want::ManualMemcpy
                 | Want::InfiniteLoop
+                | Want::UseSelfPattern
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback

@@ -88,6 +88,39 @@ def verify_cache(reference, root):
 
 
 
+
+def compare_modes(reference):
+    root = package(reference)
+    manifest = root / "Cargo.toml"
+    manifest.write_text(manifest.read_text().replace("test=false", "test=true"))
+    source = """#![warn(clippy::duration_subsec)]
+#![allow(dead_code)]
+
+#[cfg(test)]
+fn current() -> std::time::Duration { std::time::Duration::from_secs(1) }
+#[cfg(not(test))]
+struct Span;
+#[cfg(not(test))]
+impl Span { fn subsec_nanos(&self) -> u32 { 42 } }
+#[cfg(not(test))]
+fn current() -> Span { Span }
+
+pub fn observed() -> u32 { current().subsec_nanos() / 1_000 }
+fn main() {}
+"""
+    normal = driver(reference, source, {LINT})
+    test = driver(reference, source, {LINT}, test_target="main.rs")
+    require("normal mode resolves the custom method", Counter(), normal)
+    require("test mode resolves the standard method", 1, sum(test.values()))
+    (root / "main.rs").write_text(source)
+    report, _, _ = scanned(root, reference / "mode-cache")
+    required = Counter((site.path, site.line, site.column, site.level, "test")
+                       for site in locations(test))
+    observed = Counter((row["path"], row["line"], row["column"], row["severity"], row["mode"])
+                       for row in report["diagnostics"] if row["code"] == LINT)
+    require("same written call keeps distinct normal and test answers", required, observed)
+
+
 def main():
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
@@ -107,6 +140,9 @@ def main():
         changed = check(root, LOOKALIKE, {LINT}, quiet, clippy=True)
         edits(root, (DURATION, initial), (LOOKALIKE, changed), clippy=True)
         verify_cache(reference, root)
+        modes = reference / "modes"
+        modes.mkdir()
+        compare_modes(modes)
     print("Shared module semantic evidence is isolated by target.")
 
 
