@@ -16,7 +16,7 @@ fn nested_patterns_need_the_same_fallback_and_unused_outer_binding() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| super::check(&node))
+        .filter_map(|node| super::lower(&node)?.check(None, None))
         .map(|candidate| {
             parsed
                 .tree()

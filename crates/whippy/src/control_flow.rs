@@ -11,6 +11,7 @@ use whippy_syntax_rules::{
 pub(crate) struct Sites {
     pub(crate) guards:
         std::collections::HashMap<ra_ap_syntax::TextRange, Vec<collapsible_match::GuardEdit>>,
+    nested: Vec<collapsible_match::Nested>,
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
     rebuilt: Vec<needless_match::Rebuilt>,
@@ -30,7 +31,7 @@ impl Sites {
                     .extend(semicolon_if_nothing_returned::Tail::lower(node));
             },
             SyntaxKind::MATCH_EXPR | SyntaxKind::IF_EXPR => {
-                candidates.extend(collapsible_match::check(node));
+                self.nested.extend(collapsible_match::lower(node));
                 self.rebuilt.extend(needless_match::Rebuilt::lower(node));
                 if let Some(branch) = ast::IfExpr::cast(node.clone()) {
                     self.shared_ifs
@@ -62,12 +63,20 @@ impl Sites {
         item: &'a crate::source_policy::Active<'_>,
         every: bool,
     ) -> impl Iterator<Item = Ask> + 'a {
-        self.tails
+        self.nested
             .iter()
             .filter(move |site| {
-                every || item.enabled(site.range, &semicolon_if_nothing_returned::LINT)
+                every || item.enabled(site.candidate.range, &collapsible_match::LINT)
             })
-            .map(semicolon_if_nothing_returned::Tail::question)
+            .flat_map(|site| site.questions.iter().copied())
+            .chain(
+                self.tails
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.range, &semicolon_if_nothing_returned::LINT)
+                    })
+                    .map(semicolon_if_nothing_returned::Tail::question),
+            )
             .chain(
                 self.shared_ifs
                     .iter()
@@ -105,9 +114,10 @@ impl Sites {
         item: &'a crate::source_policy::Active<'_>,
         facts: Option<&'a Facts>,
     ) -> impl Iterator<Item = Candidate> + 'a {
-        self.tails
+        self.nested
             .iter()
-            .filter_map(move |site| site.check(facts?))
+            .filter_map(move |site| site.check(facts, item.package.settings.msrv.as_deref()))
+            .chain(self.tails.iter().filter_map(move |site| site.check(facts?)))
             .chain(self.shared_ifs.iter().filter_map(move |site| {
                 if site.masks_identical && item.enabled(site.range, &if_same_then_else::LINT) {
                     return None;
