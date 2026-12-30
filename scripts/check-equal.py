@@ -9,9 +9,9 @@ source = Path("corpus/typed/equal_operands.rs")
 lint = "clippy::eq_op"
 driver = Counter((site, level) for site, level in reference_levels(source, test=True)
                  if site.lint == lint)
-pinned = Counter([(line, 13, "error") for line in range(6, 21)] + [(31, 13, "warning")])
+pinned = Counter([(line, 13, "error") for line in range(6, 21)] + [(31, 13, "warning"), (51, 13, "error")])
 excluded = Counter({(51, 13, "error"): 1})
-if Counter((site.line, site.column, level) for site, level in driver.elements()) != pinned + excluded:
+if Counter((site.line, site.column, level) for site, level in driver.elements()) != pinned:
     raise ValueError(f"unexpected Clippy controls {driver}")
 expected = Counter({(site, level): count for (site, level), count in driver.items()
                     if (site.line, site.column, level) not in excluded})
