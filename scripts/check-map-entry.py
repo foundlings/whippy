@@ -162,6 +162,8 @@ fn quiet(m: &mut HashMap<String, usize>, fake: &mut Other, j: String) {
     if !m.contains_key(&k) { let k = String::new(); m.insert(k, 3); } else { consume(k); }
     let k = String::new();
     if !m.contains_key(&k) { m.clear(); m.insert(k, 4); } else { consume(k); }
+    let k = String::new();
+    if m.contains_key(&k) { m.insert(k, 5); } else { consume(k); m.insert(String::new(), 6); }
 }
 fn main() {}
 """
