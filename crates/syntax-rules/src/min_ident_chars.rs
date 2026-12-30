@@ -15,7 +15,14 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     name: Box<str>,
-    binding: Option<TextRange>,
+    origin: Origin,
+}
+
+enum Origin {
+    Declaration,
+    Binding(TextRange),
+    TraitName,
+    TraitParameter(TextRange),
 }
 
 impl Site {
@@ -26,12 +33,26 @@ impl Site {
             clippy::wildcard_enum_match_arm,
             reason = "Only written declarations and bindings introduce names here"
         )]
-        let (name, binding) = match node.kind() {
-            Kind::IDENT_PAT if !trait_parameter(node) => {
+        let (name, origin) = match node.kind() {
+            Kind::IDENT_PAT => {
                 let pattern = ast::IdentPat::cast(node.clone())?;
-                (pattern.name()?, Some(node.text_range()))
+                let origin = if trait_parameter(node) {
+                    if !node
+                        .parent()
+                        .is_some_and(|parent| ast::Param::can_cast(parent.kind()))
+                    {
+                        return None;
+                    }
+                    Origin::TraitParameter(node.text_range())
+                } else {
+                    Origin::Binding(node.text_range())
+                };
+                (pattern.name()?, origin)
             },
-            Kind::USE_TREE => (ast::UseTree::cast(node.clone())?.rename()?.name()?, None),
+            Kind::USE_TREE => (
+                ast::UseTree::cast(node.clone())?.rename()?.name()?,
+                Origin::Declaration,
+            ),
             Kind::FN
             | Kind::CONST
             | Kind::ENUM
@@ -45,17 +66,22 @@ impl Site {
             | Kind::UNION
             | Kind::RECORD_FIELD
             | Kind::VARIANT => {
-                if trait_item(node)
-                    || ast::Fn::cast(node.clone()).is_some_and(|function| {
-                        externally_named(&function)
-                            || node
-                                .parent()
-                                .is_some_and(|parent| ast::ExternItemList::can_cast(parent.kind()))
-                    })
-                {
+                if ast::Fn::cast(node.clone()).is_some_and(|function| {
+                    externally_named(&function)
+                        || node
+                            .parent()
+                            .is_some_and(|parent| ast::ExternItemList::can_cast(parent.kind()))
+                }) {
                     return None;
                 }
-                (ast::AnyHasName::cast(node.clone())?.name()?, None)
+                (
+                    ast::AnyHasName::cast(node.clone())?.name()?,
+                    if trait_item(node) {
+                        Origin::TraitName
+                    } else {
+                        Origin::Declaration
+                    },
+                )
             },
             _ => return None,
         };
@@ -64,31 +90,38 @@ impl Site {
         (!spelling.starts_with('_')).then(|| Self {
             range: name.syntax().text_range(),
             name: spelling.into(),
-            binding,
+            origin,
         })
     }
 
     #[must_use]
-    pub fn eligible(&self, threshold: u64, allowed: &[String]) -> bool {
-        u64::try_from(self.name.chars().count()).is_ok_and(|count| count <= threshold)
+    pub fn eligible(&self, threshold: u64, allowed: &[String], lint_trait_impl: bool) -> bool {
+        (lint_trait_impl || !matches!(self.origin, Origin::TraitName))
+            && u64::try_from(self.name.chars().count()).is_ok_and(|count| count <= threshold)
             && !allowed.iter().any(|name| name == self.name.as_ref())
     }
 
     #[must_use]
-    pub fn question(&self) -> Option<Ask> {
-        let pattern = self.binding?;
+    pub fn question(&self, lint_trait_impl: bool) -> Option<Ask> {
+        let (pattern, want) = match self.origin {
+            Origin::Binding(pattern) => (pattern, Want::WrittenIdentifierBinding),
+            Origin::TraitParameter(pattern) if !lint_trait_impl => {
+                (pattern, Want::RenamedTraitParameter)
+            },
+            Origin::Declaration | Origin::TraitName | Origin::TraitParameter(_) => return None,
+        };
         Some(Ask {
             span: Span {
                 start: pattern.start().into(),
                 end: pattern.end().into(),
             },
-            want: Want::WrittenIdentifierBinding,
+            want,
         })
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts, threshold: u64) -> Option<Candidate> {
-        self.question()
+    pub fn check(&self, facts: &Facts, threshold: u64, lint_trait_impl: bool) -> Option<Candidate> {
+        self.question(lint_trait_impl)
             .is_none_or(|ask| facts.holds(ask.span, ask.want))
             .then_some(Candidate {
                 lint: &LINT,

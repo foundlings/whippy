@@ -354,6 +354,7 @@ pub enum Want {
     /// Whether the written pattern binds or discards each component without tests.
     IrrefutableBindingPattern,
     WrittenIdentifierBinding,
+    RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
     /// Whether a standard Result expression has unit as its success type.

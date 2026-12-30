@@ -742,7 +742,7 @@ impl<'a> Active<'a> {
             )
             .chain(file.min_ident_chars.iter()
                 .filter(|site| self.short_identifier(site))
-                .filter_map(whippy_syntax_rules::min_ident_chars::Site::question))
+                .filter_map(|site| site.question(self.package.settings.min_ident_chars_lint_trait_impl)))
             .chain(
                 file.snake_bindings
                     .iter()

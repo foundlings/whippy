@@ -9,6 +9,7 @@ pub struct Settings {
     pub too_many_arguments_threshold: u64,
     pub max_fn_params_bools: u64,
     pub min_ident_chars_threshold: u64,
+    pub min_ident_chars_lint_trait_impl: bool,
     pub allowed_idents_below_min_chars: Vec<String>,
     pub too_many_lines_threshold: u64,
     pub type_complexity_threshold: u64,
@@ -46,6 +47,7 @@ impl Default for Settings {
             too_many_arguments_threshold: 7,
             max_fn_params_bools: 3,
             min_ident_chars_threshold: 1,
+            min_ident_chars_lint_trait_impl: false,
             allowed_idents_below_min_chars: ["i", "j", "x", "y", "z", "w", "n"]
                 .into_iter()
                 .map(str::to_owned)
@@ -163,8 +165,11 @@ impl Settings {
             excessive_nesting_threshold: self.excessive_nesting_threshold,
             max_fn_params_bools: self.max_fn_params_bools,
             min_ident_chars_threshold: self.min_ident_chars_threshold,
+            min_ident_chars_lint_trait_impl: self.min_ident_chars_lint_trait_impl,
             allowed_idents_below_min_chars: self.allowed_idents_below_min_chars.clone(),
-            policy_changed: self.min_ident_chars_threshold != base.min_ident_chars_threshold
+            policy_changed: self.min_ident_chars_lint_trait_impl
+                != base.min_ident_chars_lint_trait_impl
+                || self.min_ident_chars_threshold != base.min_ident_chars_threshold
                 || self.allowed_idents_below_min_chars != base.allowed_idents_below_min_chars
                 || self.max_fn_params_bools != base.max_fn_params_bools
                 || self.allow_comparison_to_zero != base.allow_comparison_to_zero
