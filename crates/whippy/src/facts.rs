@@ -94,6 +94,10 @@ pub struct File {
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub macro_map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MacroFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
+    pub option_projections: std::collections::HashMap<
+        TextRange,
+        whippy_resolved_rules::option_as_ref_deref::Projection,
+    >,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
@@ -252,6 +256,7 @@ impl Extract for File {
         let mut map_fallbacks = Vec::new();
         let mut macro_map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
+        let mut option_projections = std::collections::HashMap::new();
         let mut option_transforms = Vec::new();
         let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
@@ -393,7 +398,7 @@ impl Extract for File {
                         }));
                         requests.extend(whippy_method_rules::Request::lower(node));
                         explicit_writes.extend(whippy_invocation_rules::explicit_write::lower(node));
-                        crate::option_transforms::collect(node, &mut option_transforms);
+                        crate::option_transforms::collect(node, &mut option_transforms, &mut option_projections);
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                             extractions.extend(whippy_resolved_rules::unnecessary_literal_unwrap::lower(&call));
                             extractions.extend(whippy_resolved_rules::panicking_unwrap::lower(&call));
@@ -1204,6 +1209,7 @@ impl Extract for File {
             map_fallbacks,
             macro_map_fallbacks,
             extractions,
+            option_projections,
             option_transforms,
             owned_views,
             identity_conversions,
