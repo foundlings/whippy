@@ -373,6 +373,7 @@ pub enum Want {
     FloatMulAdd,
     FloatLogBase,
     FloatLogDivision,
+    FloatClamp(FloatClamp),
     FloatPowiAddend,
     RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
@@ -747,6 +748,21 @@ pub enum RangeIndexUse {
     MultipleAxes,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum FloatClamp {
+    Branch { lower: Span, upper: Span },
+    Calls,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ClampOrder {
+    Increasing,
+    Equal,
+    Rejected,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
@@ -754,6 +770,7 @@ pub enum Answer {
     Definition(Definition),
     ManualPopIf(Option<ManualPopIf>),
     FloatPower(PowerFindings),
+    FloatClamp(ClampOrder),
     Constant(Constant),
     UnsignedOperands(Option<UnsignedOperands>),
     Indexing(Option<Indexing>),
@@ -1067,6 +1084,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::BoundedRangeIndex { .. }
@@ -1094,6 +1112,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::BoundedRangeIndex { .. }
@@ -1121,6 +1140,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::BoundedRangeIndex { .. }
@@ -1149,6 +1169,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::FloatClamp(_)
                 | Answer::FloatPower(_)
                 | Answer::Sizes(_)
                 | Answer::BoundedRangeIndex { .. }
@@ -1165,6 +1186,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Type(_)
             | Answer::Definition(_)
@@ -1219,6 +1241,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::BoundedRangeIndex { .. }
@@ -1246,6 +1269,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::BoundedRangeIndex { .. }

@@ -40,6 +40,7 @@ mod wildcard;
 mod pattern_shape;
 mod trait_parameter_name;
 mod float_accuracy;
+mod float_clamp;
 mod float_hypot;
 mod float_log;
 mod float_mul_add;

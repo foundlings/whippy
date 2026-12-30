@@ -359,6 +359,7 @@ pub fn answer(
         },
         Want::FloatPowiAddend => crate::float_powi::check(sema, source, ask.span),
         Want::FloatLogBase => crate::float_log::specialized(sema, source, ask.span),
+        Want::FloatClamp(form) => crate::float_clamp::check(sema, source, ask.span, form),
         Want::FloatLogDivision => crate::float_log::division(sema, source, ask.span),
         Want::FloatMulAdd => crate::float_mul_add::check(sema, source, ask.span),
         Want::FloatPower => crate::float_power::check(sema, source, ask.span),

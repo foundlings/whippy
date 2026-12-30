@@ -33,6 +33,7 @@ pub enum Site {
     InvertedSaturatingSub(crate::inverted_saturating_sub::Site),
     ManualClamp(crate::manual_clamp::Site),
     FreeClamp(crate::manual_clamp::FreeCalls),
+    FloatClamp(crate::manual_clamp::FloatSite),
 }
 
 impl Site {
@@ -132,6 +133,7 @@ impl Site {
                 implicit_saturating_add::Increment::lower(&branch).map(Self::SaturatingAdd),
             );
             questions.extend(crate::manual_abs_diff::Site::lower(&branch).map(Self::ManualAbsDiff));
+            questions.extend(crate::manual_clamp::FloatSite::branch(&branch).map(Self::FloatClamp));
             questions.extend(crate::manual_clamp::Site::lower(&branch).map(Self::ManualClamp));
             questions.extend(
                 crate::inverted_saturating_sub::Site::lower(&branch)
@@ -150,6 +152,7 @@ impl Site {
                     .map(Self::ManualSaturatingArithmetic),
             );
         } else if let Some(call) = ast::CallExpr::cast(node.clone()) {
+            questions.extend(crate::manual_clamp::FloatSite::calls(&call).map(Self::FloatClamp));
             questions.extend(
                 crate::manual_clamp::FreeCalls::lower(&call)
                     .into_iter()
@@ -177,6 +180,7 @@ impl Site {
             Self::ManualAbsDiff(site) => site.range,
             Self::InvertedSaturatingSub(site) => site.range,
             Self::ManualClamp(site) => site.range,
+            Self::FloatClamp(site) => site.range,
             Self::FreeClamp(site) => site.range,
         }
     }
@@ -215,6 +219,7 @@ impl Site {
             Self::InvertedSaturatingSub(site) if enabled(&crate::inverted_saturating_sub::LINT) => {
                 site.asks()
             },
+            Self::FloatClamp(site) if enabled(&crate::manual_clamp::LINT) => vec![site.ask],
             Self::FreeClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
             Self::ManualClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
             Self::Extreme(_)
@@ -233,6 +238,7 @@ impl Site {
             | Self::ManualAbsDiff(_)
             | Self::InvertedSaturatingSub(_)
             | Self::ManualClamp(_)
+            | Self::FloatClamp(_)
             | Self::FreeClamp(_) => Vec::new(),
         }
     }
@@ -272,6 +278,7 @@ impl Site {
             Self::ManualAbsDiff(site) => findings.extend(site.check(facts)),
             Self::InvertedSaturatingSub(site) => findings.extend(site.check(facts)),
             Self::ManualClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
+            Self::FloatClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
             Self::FreeClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
         }
         findings.into_iter()
