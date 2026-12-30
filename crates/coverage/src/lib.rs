@@ -395,6 +395,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::branches_sharing_code",
+        status: Status::Partial {
+            gap: "Written tail-position matches with equal block tails, shared bindings and verified arm-local drop order. Shared if branches, expanded code and multipart suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::builtin_type_shadow",
         status: Status::Partial {
             gap: "Direct generic type parameters matching primitive spellings. Const parameters, raw identifiers, resolved aliases and generated declarations are unchecked",
