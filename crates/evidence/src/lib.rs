@@ -385,6 +385,7 @@ pub enum Want {
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
     BorrowedUnwrap,
+    MismatchedBitWidth,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

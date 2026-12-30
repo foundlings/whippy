@@ -276,7 +276,17 @@ impl<'a> Active<'a> {
                         &whippy_resolved_rules::mismatched_bit_width_type::LINT,
                     )
             })
-            .flat_map(|site| site.asks());
+            .filter_map(|site| {
+                site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|v| (v.major, v.minor)),
+                )
+            });
         let unnecessary_fallible_conversions = file
             .unnecessary_fallible_conversions
             .iter()
