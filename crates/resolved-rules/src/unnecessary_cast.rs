@@ -59,7 +59,7 @@ pub fn check(cast: &Cast, facts: &Facts) -> Option<Candidate> {
         (Type::Float(left), Type::Float(right)) if left == right => left,
         _ => return None,
     };
-    let message = if cast.is_powi_float_cast() {
+    let message = if cast.is_method_float_cast() {
         match target {
             "f32" => "casting to the same type is unnecessary (`f32` -> `f32`)",
             "f64" => "casting to the same type is unnecessary (`f64` -> `f64`)",

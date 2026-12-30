@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 7,256 | 0 | 3,182 | 0 | 0 |
+| 7,271 | 0 | 3,167 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -746,7 +746,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unit_hash` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::unit_return_expecting_ord` | yes | 2 | 0 | 2 | 0 | 0 |
 | `clippy::unnecessary_box_returns` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::unnecessary_cast` | yes | 50 | 0 | 24 | 0 | 0 |
+| `clippy::unnecessary_cast` | yes | 60 | 0 | 14 | 0 | 0 |
 | `clippy::unnecessary_clippy_cfg` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_debug_formatting` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_fallible_conversions` | yes | 2 | 0 | 8 | 0 | 0 |
@@ -774,7 +774,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unnecessary_semicolon` | no | 0 | 0 | 1 | 0 | 0 |
 | `clippy::unnecessary_sort_by` | yes | 1 | 0 | 23 | 0 | 0 |
 | `clippy::unnecessary_struct_initialization` | no | 0 | 0 | 11 | 0 | 0 |
-| `clippy::unnecessary_to_owned` | yes | 69 | 0 | 23 | 0 | 0 |
+| `clippy::unnecessary_to_owned` | yes | 74 | 0 | 18 | 0 | 0 |
 | `clippy::unnecessary_trailing_comma` | no | 0 | 0 | 20 | 0 | 0 |
 | `clippy::unnecessary_unwrap` | yes | 31 | 0 | 13 | 0 | 0 |
 | `clippy::unnecessary_unwrap_unchecked` | yes | 1 | 0 | 6 | 0 | 0 |
