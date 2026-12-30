@@ -13,6 +13,11 @@ use crate::{
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = extraction::call(source, span)?;
     let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+    if matches!(function.name(sema.db).as_str(), "copied" | "cloned") {
+        return Ok(Answer::Holds(crate::borrowed_loop_adapter::check(
+            sema, &call, function,
+        )?));
+    }
     let Some(conversion) = conversion(sema, function) else {
         return Ok(Answer::Holds(false));
     };

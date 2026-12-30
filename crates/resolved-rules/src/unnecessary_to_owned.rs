@@ -52,6 +52,23 @@ fn utf8_borrow(parent: &SyntaxNode) -> Option<ast::RefExpr> {
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let call = ast::MethodCallExpr::cast(node.clone())?;
     let name = call.name_ref()?;
+    if matches!(name.text(), "copied" | "cloned") {
+        let parent = outside_group(node).and_then(ast::ForExpr::cast)?;
+        let iterable = parent.iterable()?;
+        if iterable.syntax() != &grouped(node)
+            || call.arg_list()?.args().next().is_some()
+            || !matches!(call.receiver()?, ast::Expr::MethodCallExpr(iter)
+                if iter.name_ref().is_some_and(|name| name.text() == "iter"))
+        {
+            return None;
+        }
+        let message = if name.text() == "copied" {
+            "unnecessary use of `copied`"
+        } else {
+            "unnecessary use of `cloned`"
+        };
+        return Some(Site::new(node, node, &LINT, Want::UnnecessaryToOwned, message));
+    }
     let message = match name.text() {
         "to_owned" => "unnecessary use of `to_owned`",
         "to_string" => "unnecessary use of `to_string`",
