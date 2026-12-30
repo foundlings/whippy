@@ -118,6 +118,7 @@ nice -n 15 python3 scripts/check-search-find-none.py
 nice -n 15 python3 scripts/check-search-string.py
 nice -n 15 python3 scripts/check-maybe_flow.py
 nice -n 15 python3 scripts/check-manual-filter.py
+nice -n 15 python3 scripts/check-unwrap-fallbacks.py
 nice -n 15 python3 scripts/check-memory_init.py
 nice -n 15 python3 scripts/check-move_bits.py
 nice -n 15 python3 scripts/check-number_types.py

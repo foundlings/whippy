@@ -335,6 +335,8 @@ pub enum Want {
     LegacyNumeric,
     /// Whether the unadjusted expression type implements Copy.
     CopyValue,
+    /// Can the branch consume this Option or Result scrutinee?
+    MovableFallbackInput(Span),
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
     /// Whether a written standard map type has a zero-sized value.

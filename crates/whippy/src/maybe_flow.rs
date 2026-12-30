@@ -26,6 +26,7 @@ pub(crate) struct Sites {
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode) {
         if ast::IfExpr::can_cast(node.kind()) {
+            self.unwrap_or.extend(manual_unwrap_or::Site::lower(node));
             self.filters.extend(manual_filter::Site::lower(node));
             self.maps.extend(manual_map::Site::lower(node));
             self.question_marks.extend(question_mark::Site::lower(node));
@@ -55,6 +56,22 @@ impl Sites {
                 .extend(unnecessary_unwrap_unchecked::Site::lower(node));
             self.ok_or.extend(manual_ok_or::Site::lower(node));
         }
+    }
+
+    pub(crate) fn fallbacks<'a>(
+        &'a self,
+        active: &'a crate::source_policy::Active<'_>,
+        facts: &'a Facts,
+    ) -> impl Iterator<Item = (Candidate, &'a str)> {
+        self.unwrap_or.iter().filter_map(move |site| {
+            if !active.enabled(site.range, &manual_unwrap_or::LINT) {
+                return None;
+            }
+            site.check(
+                facts,
+                active.enabled(site.range, &manual_unwrap_or_default::LINT),
+            )
+        })
     }
 
     pub(crate) fn mappings<'a>(
@@ -209,14 +226,6 @@ impl Sites {
         for site in &self.compound_unwraps {
             if active.enabled(site.range, &unnecessary_unwrap::LINT) {
                 candidates.extend(site.check(facts));
-            }
-        }
-        for site in &self.unwrap_or {
-            if active.enabled(site.range, &manual_unwrap_or::LINT) {
-                candidates.extend(site.check(
-                    facts,
-                    active.enabled(site.range, &manual_unwrap_or_default::LINT),
-                ));
             }
         }
         for site in &self.unwrap_or_default {

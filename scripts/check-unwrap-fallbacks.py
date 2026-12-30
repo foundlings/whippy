@@ -33,7 +33,17 @@ fn sample(opt: Option<i32>, result: Result<i32, String>, copy: Result<i32, ()>, 
     let _ = copy;
     let _ = match other { Custom::Ok(n) => n, Custom::Err(_) => 7 };
 }
+fn borrowed(x: Option<&str>) -> &str {
+    let _ = match x { Some(s) => s, None => "missing" }; // hit
+    let _: &str = match x { Some(s) => s, None => "missing" };
+    match x { Some(s) => s, None => "missing" }
+}
+fn nested<'a>(x: Option<&'a &'a str>) -> &'a str {
+    let _ = match x { Some(s) => s, None => "missing" };
+    match x { Some(s) => s, None => "missing" }
+}
 fn coerce(x: Option<&String>) -> &str {
+    let _ = match x { Some(s) => s, None => "missing" };
     match x { Some(s) => s, None => "missing" }
 }
 #[allow(clippy::manual_unwrap_or_default)]

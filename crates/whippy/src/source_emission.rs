@@ -480,6 +480,18 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for (candidate, text) in file.maybe_flow.fallbacks(item, facts) {
+                if item.includes(candidate.range) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, text),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.maybe_flow.filters {
                 use whippy_syntax_rules::manual_filter::{Edit, LINT};
                 if item.includes(site.range)

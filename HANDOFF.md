@@ -1298,3 +1298,22 @@ passed 366 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,830 sites
 with 2,608 misses and zero extras. All 9,070 unrelated rows were unchanged.
 Next is #740 for manual_unwrap_or, Qew 0475gimbs.
+
+## Option and Result fallbacks (#740)
+
+`python3 scripts/check-unwrap-fallbacks.py` reproduced six misses on
+`twvoqqxp`. On `nmyzntpw` the expanded controls match seven driver
+warnings and six after adding a later use of a non-Copy Result. Reversing
+the edit restores the warning in the served scan. Inferred string bindings
+and explicitly typed reference contexts have separate controls.
+With `--pinned`, all nine Option and 11 Result edits reproduce the fixed
+file. Complex constants, indirect ownership and expanded branches remain
+partial.
+`python3 scripts/check-maybe_flow.py`, `python3 scripts/check-manual-filter.py`
+and `python3 scripts/check-worker-session.py` passed.
+`cargo test --locked -p whippy-syntax-rules -p whippy-resolved-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 703 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,523 sites and 6,532 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,845 sites
+with 2,593 misses and zero extras. All 9,116 unrelated rows were unchanged.
+Next is #742 for question_mark, Qew 0475h1f54.
