@@ -137,15 +137,9 @@ fn constructor(
             tuple_values(sema, args.args(), projections, remaining)
         },
         Some(PathResolution::Def(ModuleDef::EnumVariant(variant)))
-            if projections.is_empty()
-                && variant.name(sema.db).as_str() == "Some"
-                && Adt::Enum(variant.parent_enum(sema.db)) == adt
-                && builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
-                    == Some("option::Option") =>
+            if projections.is_empty() && Adt::Enum(variant.parent_enum(sema.db)) == adt =>
         {
-            args.args()
-                .next()
-                .is_some_and(|value| active_value(sema, value, &[], remaining))
+            tuple_values(sema, args.args(), projections, remaining)
         },
         _ => false,
     }
