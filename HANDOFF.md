@@ -1364,3 +1364,23 @@ passed 703 tests. `python3 scripts/check-worker-session.py` passed.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,886 sites,
 with 2,552 misses and zero extras. All 9,133 unrelated rows were unchanged.
 Next is #748 for needless_borrow, Qew 0475jkudp.
+
+## Shared reference patterns and trait receivers
+
+For #748 (Qew 0475jkudp), `python3 scripts/check-borrow-pattern.py`
+matched seven initial and six edited driver warnings, including grouped
+fixes, in clean and served scans through reversal. With `--pinned`, all
+44 sites matched across three profiles. The 13 new fixes reproduced the
+pinned source edits. A shared receiver check excludes by-value conversions
+that can switch trait implementations. General expansion remains partial.
+`python3 scripts/check-needless-borrow.py`,
+`python3 scripts/check-borrow-receivers.py` and
+`python3 scripts/check-worker-session.py` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,564 sites and
+6,573 with `--compat clippy`, both with zero extras. This narrower suite
+contains 28 of the 31 previous borrow sites.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,899 sites,
+with 2,539 misses and zero extras. All 9,146 unrelated rows and the
+762 coverage gaps were unchanged. The worker skips edits when a macro
+supplies a dereference without a corresponding written source range.
+Next is #750 for assertion macros in eq_op, Qew 0475k9i62.

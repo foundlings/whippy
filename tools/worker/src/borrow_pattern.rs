@@ -89,6 +89,13 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             if let Some(prefix) = ast::PrefixExpr::cast(outer.clone())
                 && prefix.op_kind() == Some(ast::UnaryOp::Deref)
             {
+                // A macro can supply the star around a captured argument.
+                // The caller cannot remove that star by editing the binding.
+                if sema.hir_file_for(prefix.syntax()).is_macro()
+                    && sema.original_range_opt(prefix.syntax()).is_none()
+                {
+                    return Ok(Answer::Holds(false));
+                }
                 add(prefix.syntax())?;
                 continue;
             }
