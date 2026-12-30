@@ -60,6 +60,15 @@ impl Active<'_> {
                 != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
     }
 
+    pub(crate) fn configured_restriction_notice(&self) -> Option<whippy_candidate::Candidate> {
+        (self.profile == crate::profile::Profile::Nagz
+            && matches!(self.source.origin, Origin::Root)
+            && self.visit.target.target.is_lib()
+            && self.visit.target.mode == whippy_targets::Mode::Normal
+            && self.package.levels.was_group_enabled("clippy::restriction"))
+        .then(whippy_syntax_rules::blanket_clippy_restriction_lints::configured_notice)
+    }
+
     pub(crate) fn compatible_matches(
         &self,
         invocation: &whippy_invocation_rules::Invocation,

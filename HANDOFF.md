@@ -515,3 +515,17 @@ forbid and explicit overrides. The Nagz profile limits aggregate
 expansion to the pinned inventory, so the Clippy-only `unit_arg`
 control remains quiet in that profile. Both selected diagnostic sets
 and the original Nagz comparison are unchanged.
+
+Qew `0474d7m63` reports the configured blanket restriction notice in
+Nagz library scans. The pinned original two-module package matches the
+root anchor, the notice's explicit level and suppression, and the
+distinct written-attribute anchor. The restriction group inventory
+and group-origin forbid precedence are tracked separately in
+`0474df3es` and `0474dxa0p`.
+
+Qew `0474dxa0p` distinguishes group-origin and directly named forbids
+in the Nagz profile. The original CLI, Cargo and written-attribute
+controls confirm that a later source allow can suppress a group
+forbid. An individual forbid is sticky. Reversing two equally strong
+forbids changes the controlling origin without downgrading severity.
+Native and Clippy retain their prior selector behavior.

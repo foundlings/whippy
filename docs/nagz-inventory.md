@@ -60,6 +60,16 @@ profile this group selects lints from the pinned inventory. A directly
 named Whippy lint can still be enabled. The original quiet and explicit
 override controls check this distinction for `must_use_candidate`.
 
+## Configured restriction notice
+
+Run `python3 scripts/check-nagz-restriction-notice.py PATH_TO_NAGZ` on
+the original locked library with a child module. Nagz emits one notice
+at the library root for configured group enablement, including an
+enable followed by a group allow. The notice's individual level
+controls its emission and severity. A written group independently
+reports at its selector, including when configuration also enables
+the group. The notice control compares these sites and levels.
+
 ## Lint names
 
 Names absent from both columns are omitted.

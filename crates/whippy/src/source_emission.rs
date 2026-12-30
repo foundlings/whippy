@@ -496,9 +496,11 @@ pub(crate) fn append<'a>(
                 );
                 (candidate, site)
             });
+        let configured_notice = item.configured_restriction_notice();
         let other = semantic
             .iter()
             .chain(attributes)
+            .chain(configured_notice.iter())
             .map(|candidate| (candidate, source_site(candidate)));
         for (candidate, site) in written.chain(other) {
             if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
