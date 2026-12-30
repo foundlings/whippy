@@ -3353,6 +3353,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::transmute_ptr_to_ptr",
+        status: Status::Partial {
+            gap: "Written standard transmutes between raw pointer types or distinct non-const reference types. Suggestions, generated calls and some unresolved type relations remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::transmute_ptr_to_ref",
         status: Status::Partial {
             gap: "Resolved standard transmute calls whose adjusted input is a raw pointer and output is a reference. Suggestions, generic or unresolved types, renamed functions and macro expansion remain unchecked",
