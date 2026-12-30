@@ -796,3 +796,12 @@ zero extras, level mismatches or failed cases.
 [PR #663](https://github.com/foundlings/whippy/pull/663) merged as
 `8fa80090ef0d`. The same-tree fresh public edit gate passed and Qew
 `0474owi9a` is complete.
+
+Qew `0474pjhd9` adds the nine pinned standard sort comparator sites for
+direct unstable ordering and equivalent integer keys. Original controls
+for forward and reverse order passed, including quiet asymmetric and
+borrowing keys, custom sort and cmp methods, and served reversal.
+Both selected profiles add only the nine pinned sites and correct the
+message on the existing stable comparator.
+The ordinary replay reaches 7,411 exact matches and 3,027 misses,
+with zero extras, level mismatches or failed cases.
