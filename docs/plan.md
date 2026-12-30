@@ -2,6 +2,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Recover the nine written inherent `use_self` signature sites.
+  Verify explicit lifetime identity and the Rust 1.37 boundary.
+  Qew `04745oz0m`.
+
 Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
 Develop independent families in parallel. Share builds and run checks centrally.
 Share typed evidence through the existing scanner. Rules overlap in the signals
