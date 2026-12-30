@@ -61,12 +61,3 @@ The [original controls](../corpus/black-box) use one locked package and explicit
 | `clippy::println_empty_string` | 88:23 | 88:23 |
 
 For `too_many_arguments`, nagz points at the function name and Whippy at the start of the declaration. nagz returns success for warnings and quiet scans. Whippy returns 1 for findings and 3 for an otherwise quiet scan with incomplete coverage. The `--compat=nagz` column and exit conventions match the reference in these controls. The profile keeps Whippy coverage and gap reporting.
-
-## Pedantic selector
-
-Run `python3 scripts/check-nagz-pedantic.py PATH_TO_NAGZ` with the same
-pinned binary. The original shared package compares warn and deny group
-selection with exact locations, levels and multiplicity. In the Nagz
-profile this group selects lints from the pinned inventory. A directly
-named Whippy lint can still be enabled. The original quiet and explicit
-override controls check this distinction for `must_use_candidate`.
