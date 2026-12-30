@@ -43,10 +43,25 @@ fn main() {
 """
 
 
-def verify(reference, root, source, *, selected=None):
+SHADOW = """#![warn(clippy::manual_range_patterns)]
+#![allow(unused_macros)]
+fn main() {
+    let _ = matches!(2, 1 | 2 | 3); // hit
+    macro_rules! matches { ($v:expr, $p:pat) => { false }; }
+    macro_rules! nested {
+        () => { matches!(2, 4 | 5 | 6) };
+    }
+    let _ = matches!(2, 7 | 8 | 9);
+    let _ = nested!();
+    let _ = core::matches!(2, 10 | 11 | 12); // hit
+}
+"""
+
+
+def verify(reference, root, source, *, selected=()):
     expected = driver(reference, source, {LINT})
     marked = Counter(i for i, line in enumerate(source.splitlines(), 1)
-                     if line.endswith("// hit") or i == selected)
+                     if line.endswith("// hit") or i in selected)
     require("pinned sites", marked, Counter(s.line for s in locations(expected).elements()))
     return source, check(root, source, {LINT}, expected, messages=True, clippy=True)
 
@@ -59,8 +74,13 @@ def main():
         edits(root, verify(reference, root, SOURCE), verify(reference, root, changed), clippy=True)
         # An equal-length edit changes the active arm while both patterns stay put.
         switched = ARMS.replace("pick!(a)", "pick!(b)")
-        edits(root, verify(reference, root, ARMS, selected=3),
-              verify(reference, root, switched, selected=4), clippy=True)
+        edits(root, verify(reference, root, ARMS, selected=(3,)),
+              verify(reference, root, switched, selected=(4,)), clippy=True)
+
+        # Only the definition name changes. Calls and their byte offsets stay fixed.
+        unshadowed = SHADOW.replace("macro_rules! matches", "macro_rules! ignored")
+        edits(root, verify(reference, root, SHADOW),
+              verify(reference, root, unshadowed, selected=(7, 9)), clippy=True)
 
 
 if __name__ == "__main__":
