@@ -994,3 +994,14 @@ under denied levels.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,571 sites
 with 2,867 misses. Only the four targeted sites changed. All 8,834
 unrelated records were unchanged.
+
+Qew `04754mj8n` adds occupied and vacant HashMap branch edits.
+`python3 scripts/check-map-entry.py` matched four independent Clippy
+positives and five negatives, then verified served edit and reversal.
+`sh scripts/gate.sh --test whippy-resolved-rules` passed 351 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,271 native sites
+and 6,280 with `--compat clippy`, each with zero extras.
+`python3 scripts/check-map-entry.py REPORT LEVEL` verified seven new
+edits against pinned fixed source, including under denied levels.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,578 sites
+with 2,860 misses and zero extras. All 8,862 unrelated records were unchanged.

@@ -36,6 +36,9 @@ def pinned(report, level):
         group, = scan_groups(row, lambda name: name)
         (path, begin, end, replacement, applicability), = group
         equal("edit", (PATH, start, "MachineApplicable"), (path, begin, applicability))
+        closing = next(i for i in range(start[0], len(source))
+                       if source[i].rstrip() in ("    }", "    };"))
+        equal("edit end", (closing + 1, 6), end)
         first, last = begin[0] - 1, end[0] - 1
         source[first:last + 1] = [source[first][:begin[1]-1] + replacement + source[last][end[1]-1:]]
     equal("fixed source", fixture.with_suffix(".fixed").read_text(), "".join(source))

@@ -449,12 +449,28 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
-            semantic.extend(file.collection_checks.iter().filter_map(|site| {
+            for site in &file.collection_checks {
                 let (range, lint) = site.target();
-                item.enabled(range, lint)
-                    .then(|| site.check_with_msrv(facts, item.package.settings.msrv.as_deref()))
-                    .flatten()
-            }));
+                if item.enabled(range, lint)
+                    && let Some(candidate) =
+                        site.check_with_msrv(facts, item.package.settings.msrv.as_deref())
+                {
+                    if let crate::collection_checks::Site::MapEntry(entry) = site
+                        && let Some(text) = &entry.replacement
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::SourceEdit(candidate.message, text),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
             for format in file
                 .format_literals
                 .iter()

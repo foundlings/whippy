@@ -51,7 +51,8 @@
 - [x] Check unit-valued mappings against option_map_unit_fn levels. Qew `04751r87a`.
 - [x] Preserve unsafe blocks in Option map edits. Qew `04751rh22`.
 - [x] Check mapped block captures, vec expressions and nested coercions. Qew `04751rr3x`.
-- [ ] Check occupied and vacant map entry branches and their edits. Qew `04754mj8n`.
+- [x] Check occupied and vacant map entry branches and their edits. Qew `04754mj8n`.
+- [ ] Preserve control flow in vacant map insertion fixes. Qew `047557de0`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

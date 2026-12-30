@@ -1885,7 +1885,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_entry",
         status: Status::Partial {
-            gap: "A direct negative contains_key check followed immediately by one matching insert on a standard HashMap or BTreeMap. Else branches, multiple statements, borrowed receiver aliases, mutation ordering and fixes are unchecked",
+            gap: "Direct negative checks on standard maps and simple HashMap else branches with occupied and vacant edits. Complex bindings, aliases, mutation order and no-else fixes remain partial",
         },
     },
     Lint {
