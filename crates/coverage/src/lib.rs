@@ -1645,7 +1645,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_is_variant_and",
         status: Status::Partial {
-            gap: "Written Boolean Option and Result map chains followed by unwrap_or_default. Comparison variants, other method chains, macro expansion and fixes remain unchecked",
+            gap: "Written Boolean map chains with default extraction or literal Some or Ok comparisons, Option filter followed by is_some or is_none, stable local Option predicate disjunctions, and Result ok followed by is_some_and. Macro expansion, more complex receiver expressions and fixes remain unchecked",
         },
     },
     Lint {
