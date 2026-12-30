@@ -134,7 +134,7 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
         let Some(name) = call.name_ref() else {
             return vec![None];
         };
-        return match name.text() {
+        let mut sites = match name.text() {
             "is_some" => vec![crate::to_digit_is_some::lower(&call)],
             "is_digit" => vec![crate::is_digit_ascii_radix::lower(&call)],
             "count" => vec![crate::bytes_count_to_len::lower(&call)],
@@ -180,6 +180,10 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
             "collect" => vec![crate::manual_str_repeat::lower(&call), None],
             _ => vec![None, None],
         };
+        if let Some(site) = crate::single_char_pattern::lower(&call, name.text()) {
+            sites.push(Some(site));
+        }
+        return sites;
     }
     if ast::MatchExpr::can_cast(node.kind()) {
         return vec![crate::match_str_case_mismatch::lower(node), None];

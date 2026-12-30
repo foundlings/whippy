@@ -46,6 +46,9 @@ pub fn answer(
                 _ => false,
             }
         },
+        (PointerCheck::ImplicitRawBorrow, expression @ ast::Expr::RefExpr(_)) => {
+            implicit_raw_pointer(sema, expression, Type::is_raw_ptr)?
+        },
         (PointerCheck::SameMutabilityCast, ast::Expr::CastExpr(cast)) => {
             crate::ptr_as_ptr::check(sema, cast)?
         },
@@ -477,14 +480,21 @@ fn implicit_slice(sema: &Semantic<'_>, call: ast::CallExpr) -> Result<bool, Reas
     if !slice_constructor(sema, &call) {
         return Ok(false);
     }
-    let mut expression = ast::Expr::CallExpr(call);
+    implicit_raw_pointer(sema, ast::Expr::CallExpr(call), raw_slice)
+}
+
+fn implicit_raw_pointer<'db>(
+    sema: &Semantic<'db>,
+    mut expression: ast::Expr,
+    accepts: impl Fn(&Type<'db>) -> bool,
+) -> Result<bool, Reason> {
     let mut coerced = false;
     loop {
         if let Some(adjustments) = sema.expr_adjustments(&expression)
             && let [deref, borrow] = adjustments.as_slice()
             && matches!(deref.kind, Adjust::Deref(_))
             && matches!(borrow.kind, Adjust::Borrow(AutoBorrow::RawPtr(_)))
-            && raw_slice(&borrow.target)
+            && accepts(&borrow.target)
         {
             coerced = true;
         }
@@ -721,6 +731,7 @@ fn transmute(
         | PointerCheck::PointerCastTransmute
         | PointerCheck::RedundantCast
         | PointerCheck::WrittenReferenceCast
+        | PointerCheck::ImplicitRawBorrow
         | PointerCheck::SameMutabilityCast
         | PointerCheck::PointerDerivedSwap => false,
     };
