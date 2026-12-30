@@ -32,6 +32,22 @@ fn iteration_target(node: &SyntaxNode, parent: &SyntaxNode) -> Option<SyntaxNode
     .then(|| call.syntax().clone())
 }
 
+fn utf8_borrow(parent: &SyntaxNode) -> Option<ast::RefExpr> {
+    let args = ast::ArgList::cast(parent.clone())?;
+    let call = args.syntax().parent().and_then(ast::CallExpr::cast)?;
+    let ast::Expr::PathExpr(function) = call.expr()? else {
+        return None;
+    };
+    if function.path()?.segment()?.name_ref()?.text() != "from_utf8" {
+        return None;
+    }
+    let extracted = outside_group(call.syntax()).and_then(ast::MethodCallExpr::cast)?;
+    if !matches!(extracted.name_ref()?.text(), "unwrap" | "expect") {
+        return None;
+    }
+    outside_group(extracted.syntax()).and_then(ast::RefExpr::cast)
+}
+
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let call = ast::MethodCallExpr::cast(node.clone())?;
@@ -49,6 +65,17 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         return None;
     }
     let target = outside_group(node)?;
+    if matches!(name.text(), "to_owned" | "to_vec")
+        && let Some(borrow) = utf8_borrow(&target)
+    {
+        return Some(Site::new(
+            node,
+            borrow.syntax(),
+            &LINT,
+            Want::UnnecessaryToOwned,
+            "allocating a new `String` only to create a temporary `&str` from it",
+        ));
+    }
     let iteration = if matches!(name.text(), "to_owned" | "to_vec") {
         iteration_target(node, &target)
     } else {

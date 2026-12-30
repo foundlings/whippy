@@ -620,3 +620,13 @@ served edit and reversal.
 The ordinary replay adds exactly those five sites, reaching 7,271 exact
 matches and 3,167 misses with zero extras, wrong levels or failed cases.
 Both selected profiles add the same five sites and retain prior results.
+
+[PR #638](https://github.com/foundlings/whippy/pull/638) merged as
+`73129335ce63`. Qew `0474i9954` matches all three pinned temporary
+UTF-8 allocation diagnostics, including messages. The original unwrap
+and expect positives, quiet String and custom controls, and served
+reversal passed.
+The fresh public gate passed for PR #638 and Qew `0474hx10b` is complete.
+The UTF-8 ordinary replay adds only three sites to reach 7,274 exact
+matches and 3,164 misses with zero extras, wrong levels or failed cases.
+Both selected profiles add the same three sites.
