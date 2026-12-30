@@ -870,3 +870,14 @@ fixture failures.
 Qew `0474u8va1` restored eight missing evidence variants in three test
 helpers. `sh scripts/gate.sh --test whippy-resolved-rules` passed 348
 tests and `sh scripts/gate.sh --test whippy-arithmetic-rules` passed two.
+
+Qew `0474w6och` changes ordinary and selected UI staging. Default runs
+remove the temporary tree on normal return and exceptions. Pass
+`--keep-replay` for inspection, then remove the printed directory after
+saving the necessary evidence. Forced process termination can leave a
+tree behind. `python3 -m unittest discover -s scripts -p 'test_replay*.py'`
+passed 11 tests, including cleanup and retention in both selected profiles.
+The live `scripts/scan_ui.py --verify` run matched 7,494 sites across 943
+sources with 2,944 misses. `python3 scripts/compare-ui.py` matched 6,187
+sites and its `--compat clippy` run matched 6,196. All three had zero
+extras and left no staging directories.
