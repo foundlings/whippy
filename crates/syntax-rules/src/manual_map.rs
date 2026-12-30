@@ -77,12 +77,20 @@ impl Site {
             _ => Context::Plain,
         };
         let destructured = matches!(field, ast::Pat::TuplePat(_) | ast::Pat::SlicePat(_));
-        if !(simple_map_value(&mapped) || destructured && matches!(mapped, ast::Expr::TupleExpr(_)))
+        let composite = matches!(expression, ast::Expr::MatchExpr(_))
+            && context == Context::Plain
+            && (matches!(&mapped, ast::Expr::BlockExpr(block) if block.modifier().is_none() && block.label().is_none())
+                || matches!(mapped, ast::Expr::MatchExpr(_))
+                || matches!(&mapped, ast::Expr::MacroExpr(mac) if mac.macro_call().and_then(|call| call.path()?.segment()?.name_ref()).is_some_and(|name| name.text() == "vec")));
+        if !(composite
+            || simple_map_value(&mapped)
+            || destructured && matches!(mapped, ast::Expr::TupleExpr(_)))
             || has_control_transfer(&mapped)
         {
             return None;
         }
-        let extended = context != Context::Plain
+        let extended = composite
+            || context != Context::Plain
             || depth != 0
             || branch.fallback.is_none()
             || branch.borrowed_fallback
@@ -107,7 +115,7 @@ impl Site {
         } else {
             Mapping::Direct
         };
-        let want = if matches!(mapped, ast::Expr::CallExpr(_)) {
+        let want = if composite || matches!(mapped, ast::Expr::CallExpr(_)) {
             Want::UnadjustedMapCall
         } else {
             Want::UnadjustedExpression

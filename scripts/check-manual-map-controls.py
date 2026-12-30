@@ -35,6 +35,33 @@ fn main() {}
 """
 
 
+CAPTURES = """#![warn(clippy::manual_map)]
+#![allow(dead_code, unused_variables)]
+fn examples(value: Option<i32>) {
+    let _ = match value { Some(n) => Some(vec![n]), None => None }; // hit
+    let _ = match value { Some(n) => Some({ let pair = (n, String::new()); pair.1 }), None => None }; // hit
+    let text = Some(String::new());
+    let _ = match &text { Some(x) => Some({ if let Some(ref t) = text { (x.clone(), t) } else { panic!() } }), None => None }; // hit
+    let _: Option<(String, &str)> = match &text { Some(x) => Some({ if let Some(ref t) = text { (x.clone(), t) } else { panic!() } }), None => None };
+    let _ = match &text { Some(x) => Some({ let a = x.clone(); (a, text) }), None => None };
+    let mut text = Some(String::new());
+    let _ = match &text { Some(x) => Some({ let a = x.clone(); let ref mut t = text; (a, t) }), None => None };
+    let _: Option<Vec<&[u8]>> = match value { Some(_) => Some(vec![b"abc"]), None => None };
+    let _ = match value { Some(_) => Some(match value { Some(n) => Ok(Box::new(n)), _ => Err(()) }), None => None }; // hit
+    let _: Option<Result<Box<dyn std::fmt::Debug>, ()>> = match value { Some(_) => Some(match value { Some(n) => Ok(Box::new(n)), _ => Err(()) }), None => None };
+}
+fn adjusted(v: &Option<String>) -> Option<(String, &str)> {
+    match v { Some(x) => Some({ if let Some(t) = v { (x.clone(), t) } else { panic!() } }), None => None }
+}
+fn assigned(v: &Option<String>) -> Option<(String, &str)> {
+    let output: Option<(String, &str)>;
+    output = match v { Some(x) => Some({ if let Some(t) = v { (x.clone(), t) } else { panic!() } }), None => None };
+    output
+}
+fn main() {}
+"""
+
+
 UNSAFE = """#![warn(clippy::manual_map)]
 #![allow(dead_code, unused_unsafe)]
 unsafe fn extract(x: i32) -> i32 { x + 1 }
@@ -93,6 +120,9 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as temp:
         folder = Path(temp).resolve()
         root = package(folder)
+        adjusted = CAPTURES.replace("let _ = match &text", "let _: Option<(String, &str)> = match &text", 1).replace(
+            "panic!() } }), None => None }; // hit", "panic!() } }), None => None };")
+        edits(root, verify(folder, root, CAPTURES), verify(folder, root, adjusted), clippy=True)
         guarded = UNSAFE.replace("Some(n) => unsafe { Some(extract(n)) }, None => None }; // hit",
                                  "Some(n) if flag => unsafe { Some(extract(n)) }, _ => None };")
         edits(root, verify(folder, root, UNSAFE), verify(folder, root, guarded), clippy=True)

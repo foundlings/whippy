@@ -980,3 +980,17 @@ and 6,269 with `--compat clippy`, each with zero extras.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,567 sites
 with 2,871 misses. Lines 71 and 76 gained diagnostics and line 65 gained
 only its edit. All 8,854 unrelated records were unchanged.
+
+Qew `04751rr3x` checks captures and result adjustments in mapped blocks,
+nested matches and simple vec expressions. `python3 scripts/check-manual-map.py REPORT`
+verified all 28 pinned locations and the four new edits in both selected modes.
+`python3 scripts/check-manual-map-controls.py` and
+`python3 scripts/check-maybe_flow.py` passed driver and served edit controls.
+`sh scripts/gate.sh --test whippy-syntax-rules` passed 330 tests.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,264 native sites
+and 6,273 with `--compat clippy`, each with zero extras. The 24 previous
+manual_map records and unrelated diagnostics stayed unchanged, including
+under denied levels.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,571 sites
+with 2,867 misses. Only the four targeted sites changed. All 8,834
+unrelated records were unchanged.
