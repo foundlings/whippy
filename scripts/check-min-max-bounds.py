@@ -22,6 +22,7 @@ fn check(x: i32, s: &str, f: f32) {
     higher(7, lower(3, x)); // hit
     min(x.max(8), 4); // hit
     x.min(2).max(6); // hit
+    f.max(5f32).min(2f32); // hit
     f.max(4.0f32).min(1.25f32); // hit
     min("ant", max("wolf", s)); // hit
     s.min("ant").max("wolf"); // hit
@@ -67,8 +68,8 @@ def verify(root, text, oracle, clippy):
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
-        initial = reference(folder, SOURCE, 9)
-        changed = reference(folder, EDITED, 8)
+        initial = reference(folder, SOURCE, 10)
+        changed = reference(folder, EDITED, 9)
         root = package(folder)
         for clippy in (False, True):
             first = verify(root, SOURCE, initial, clippy)
