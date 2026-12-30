@@ -827,6 +827,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::duration_suboptimal_units",
+        status: Status::Partial {
+            gap: "Written stable Duration constructor calls with exact integer conversions and MSRV-aware promotion. Nightly constructors, expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::duration_subsec",
         status: Status::Partial {
             gap: "Written division by an accepted subsecond accessor on a resolved standard Duration with the corresponding constant divisor. Other Duration calculations, aliases without resolved type evidence and expansions remain unchecked",
