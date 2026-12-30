@@ -417,6 +417,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
                 | Want::IrrefutableBindingPattern
+                | Want::UnitMapCallback
                 | Want::Unit
                 | Want::ResultUnit
                 | Want::NonBorrowingCallOutputs

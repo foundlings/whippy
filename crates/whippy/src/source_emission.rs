@@ -339,6 +339,21 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.matching.resolved(item, facts));
+            for site in &file.unit_calls.option_maps {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::option_map_unit_fn::LINT)
+                    && let Some((candidate, edit)) = site.change(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Changes(std::slice::from_ref(edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for delayed in &file.delayed_clones {
                 let site = delayed.site;
                 if item.includes(site.range)

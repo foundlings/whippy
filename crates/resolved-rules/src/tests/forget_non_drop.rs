@@ -147,6 +147,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
                 | Want::IrrefutableBindingPattern
+                | Want::UnitMapCallback
                 | Want::Unit
                 | Want::ResultUnit
                 | Want::NonBorrowingCallOutputs

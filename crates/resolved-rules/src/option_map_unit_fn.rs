@@ -11,7 +11,30 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     receiver: TextRange,
-    output: TextRange,
+    callback: Callback,
+}
+enum Callback {
+    Function(crate::SourceEdit),
+    Closure(Option<crate::SourceEdit>),
+}
+fn reduce(expr: ast::Expr) -> Option<String> {
+    match expr {
+        ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => Some(expr.to_string()),
+        ast::Expr::BlockExpr(block) if block.modifier().is_none() => {
+            let list = block.stmt_list()?;
+            let mut statements = list.statements();
+            match (statements.next(), statements.next(), list.tail_expr()) {
+                (None, None, Some(inner)) => reduce(inner),
+                (Some(ast::Stmt::ExprStmt(stmt)), None, None)
+                    if stmt.semicolon_token().is_some() =>
+                {
+                    Some(stmt.to_string())
+                },
+                _ => None,
+            }
+        },
+        _ => None,
+    }
 }
 impl Site {
     #[must_use]
@@ -22,15 +45,36 @@ impl Site {
         }
         let statement = ast::ExprStmt::cast(node.parent()?)?;
         statement.semicolon_token()?;
-        let callback = call.arg_list()?.args().next()?;
-        let ast::Expr::ClosureExpr(closure) = callback else {
+        let receiver = call.receiver()?;
+        let mut args = call.arg_list()?.args();
+        let callback = args.next()?;
+        if args.next().is_some() {
             return None;
+        }
+        let edit = |name: String, body: String| crate::SourceEdit {
+            range: statement.syntax().text_range(),
+            replacement: format!("if let Some({name}) = {receiver} {{ {body} }}"),
         };
-        let body = closure.body()?;
+        let callback = match callback {
+            ast::Expr::ClosureExpr(closure) => {
+                let pat = closure.param_list()?.params().next()?.pat()?;
+                Callback::Closure(reduce(closure.body()?).map(|body| edit(pat.to_string(), body)))
+            },
+            ast::Expr::PathExpr(path) => {
+                let name = match &receiver {
+                    ast::Expr::FieldExpr(_) => receiver.to_string().replace('.', "_"),
+                    ast::Expr::PathExpr(_) => format!("_{receiver}"),
+                    _ => "a".to_owned(),
+                };
+                let body = format!("{path}({name})");
+                Callback::Function(edit(name, body))
+            },
+            _ => return None,
+        };
         Some(Self {
             range: node.text_range(),
-            receiver: call.receiver()?.syntax().text_range(),
-            output: body.syntax().text_range(),
+            receiver: receiver.syntax().text_range(),
+            callback,
         })
     }
     #[must_use]
@@ -45,23 +89,53 @@ impl Site {
             },
             Ask {
                 span: Span {
-                    start: self.output.start().into(),
-                    end: self.output.end().into(),
+                    start: self.range.start().into(),
+                    end: self.range.end().into(),
                 },
-                want: Want::Unit,
+                want: Want::UnitMapCallback,
             },
         ]
     }
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    fn output<'a>(&self, facts: &'a Facts) -> Option<&'a Answer> {
         let [receiver, output] = self.asks();
         let standard_option = matches!(facts.answer(receiver.span, receiver.want), Some(Answer::Type(Type::Adt { origin: whippy_evidence::Origin::Builtin, path, .. })) if path.ends_with("::Option"));
-        (standard_option && facts.answer(output.span, output.want) == Some(&Answer::Holds(true)))
-            .then_some(Candidate {
+        if !standard_option {
+            return None;
+        }
+        facts.answer(output.span, output.want)
+    }
+    #[must_use]
+    pub fn change(&self, facts: &Facts) -> Option<(Candidate, &crate::SourceEdit)> {
+        let (message, edit) = match (&self.callback, self.output(facts)?) {
+            (Callback::Function(edit), Answer::Holds(true)) => (
+                "called `map(f)` on an `Option` value where `f` is a function that returns the unit type `()`",
+                edit,
+            ),
+            (Callback::Closure(Some(edit)), Answer::Type(Type::Never)) => (
+                "called `map(f)` on an `Option` value where `f` is a closure that returns the unit type `()`",
+                edit,
+            ),
+            _ => return None,
+        };
+        Some((
+            Candidate {
                 lint: &LINT,
                 range: self.range,
-                message: "`Option::map` callback returns unit",
-            })
+                message,
+            },
+            edit,
+        ))
+    }
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        (matches!(self.callback, Callback::Closure(_))
+            && self.output(facts) == Some(&Answer::Holds(true)))
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "`Option::map` callback returns unit",
+        })
     }
 }
 #[cfg(test)]
