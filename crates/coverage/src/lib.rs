@@ -1151,6 +1151,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::imprecise_flops",
+        status: Status::Partial {
+            gap: "Written primitive exponential subtraction and logarithms of sums with literal one or named literal constants. Hypotenuse, cube root, computed constants, macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::impossible_comparisons",
         status: Status::Partial {
             gap: "Paired strict or inclusive integer comparisons in written conjunctions. Other scalar types, custom order, arbitrary expressions, macros and fixes are unchecked",

@@ -1564,6 +1564,11 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.imprecise_flops
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.min_ident_chars
                     .iter()
                     .filter(|site| item.short_identifier(site))
