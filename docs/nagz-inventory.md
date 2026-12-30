@@ -250,3 +250,14 @@ Names absent from both columns are omitted.
 | `clippy::zero_prefixed_literal` | yes | yes |
 | `clippy::zero_ptr` | yes | yes |
 | `unsafe_code` | yes | yes |
+
+## Aggregate selector checks
+
+Run `python3 scripts/check-all-group.py PATH_TO_NAGZ` with the pinned
+Clippy driver and release Whippy binaries. The original locked package
+checks the aggregate selector independently against each driver.
+Allow suppresses the default-category findings. Warn downgrades
+`approx_constant` and `modulo_one` to warnings alongside
+`needless_return`. Deny and forbid report errors. The aggregate selection
+leaves `unwrap_used` quiet, and an explicit lint selector can enable it.
+The quiet edit agrees with both drivers.

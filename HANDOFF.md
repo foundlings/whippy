@@ -507,3 +507,11 @@ by the pinned executable. In the original shared control this removes
 Pinned warn and deny groups, the quiet control and explicit lint overrides
 agree. Native and Clippy pedantic selection retain their existing behavior.
 The existing independent Nagz comparison is unchanged.
+
+Qew `0474cmj5x` applies the aggregate Clippy selector to the default
+categories even when a rule declares only its canonical default
+metadata. Both pinned drivers agree on the original allow, warn, deny,
+forbid and explicit overrides. The Nagz profile limits aggregate
+expansion to the pinned inventory, so the Clippy-only `unit_arg`
+control remains quiet in that profile. Both selected diagnostic sets
+and the original Nagz comparison are unchanged.

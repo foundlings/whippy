@@ -16,7 +16,7 @@ impl Profile {
         if self == Self::Nagz {
             levels.restrict_defaults(nagz_recognizes);
             levels.restrict_groups(|group, name| {
-                group != "clippy::pedantic" || nagz_recognizes(name)
+                !matches!(group, "clippy::pedantic" | "clippy::all") || nagz_recognizes(name)
             });
         }
     }
