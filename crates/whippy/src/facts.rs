@@ -20,6 +20,7 @@ pub struct File {
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
+    pub eager_edits: Vec<whippy_resolved_rules::eager_transmute::LazyEdit>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
@@ -189,6 +190,7 @@ impl Extract for File {
         let mut constructor_scope = crate::unit_constructors::Scope::default();
         let mut literal_results = whippy_resolved_rules::unit_arg::LiteralResults::default();
         let mut matching = crate::matching::Sites::default();
+        let mut eager_edits = Vec::new();
         let mut pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
         let mut counters = Vec::new();
@@ -499,6 +501,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::type_id_on_box::check(node));
                     candidates.extend(whippy_syntax_rules::confusing_method_to_numeric_cast::check(node));
                     let cast = whippy_resolved_rules::cast_lossless::Cast::lower_in(node, &mut cast_scopes);
+                    eager_edits.extend(whippy_resolved_rules::eager_transmute::lazy_edit(node));
                     crate::pointers::collect(node, cast.as_ref(), &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
@@ -1151,6 +1154,7 @@ impl Extract for File {
             matching,
             unreferenced: functions.finish(&words),
             booleans,
+            eager_edits,
             pointers,
             strlen_on_c_strings,
             counters,

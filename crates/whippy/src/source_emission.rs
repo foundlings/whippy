@@ -964,6 +964,27 @@ fn emit<'a>(
             })
             .into_iter()
             .collect()
+    } else if candidate.lint.name == whippy_resolved_rules::eager_transmute::LINT.name {
+        file.eager_edits
+            .iter()
+            .find(|edit| edit.call == candidate.range)
+            .and_then(|edit| {
+                Some(diagnostic::Suggestion {
+                    applicability: diagnostic::Applicability::MaybeIncorrect,
+                    edits: vec![
+                        diagnostic::Edit {
+                            source: source_range(file, edit.method, &site.path)?,
+                            replacement: "then".into(),
+                        },
+                        diagnostic::Edit {
+                            source: source_range(file, edit.insertion, &site.path)?,
+                            replacement: "|| ".into(),
+                        },
+                    ],
+                })
+            })
+            .into_iter()
+            .collect()
     } else if candidate.lint.name == whippy_syntax_rules::never_loop::LINT.name {
         let flow = &file.control_flow;
         flow.reductions

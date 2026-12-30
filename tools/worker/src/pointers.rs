@@ -612,32 +612,11 @@ fn transmute(
         path.segment()
             .and_then(|segment| segment.generic_arg_list())
     });
-    let eager_parent = call
-        .syntax()
-        .ancestors()
-        .skip(1)
-        .find_map(ast::MethodCallExpr::cast)
-        .filter(|parent| {
-            builtin_method(sema, parent)
-                && parent
-                    .name_ref()
-                    .is_some_and(|name| name.text() == "then_some")
-        })
-        .is_some_and(|parent| {
-            let argument_text = argument.syntax().text().to_string();
-            parent.receiver().is_some_and(|condition| {
-                condition
-                    .syntax()
-                    .text()
-                    .to_string()
-                    .contains(&argument_text)
-            })
-        });
     let input = sema
         .type_of_expr(&argument)
         .ok_or(Reason::UnknownType)?
         .adjusted();
-    let output = ty(sema, &call.into())?;
+    let output = ty(sema, &call.clone().into())?;
     if input.contains_unknown() {
         return Err(Reason::UnknownType);
     }
@@ -727,7 +706,9 @@ fn transmute(
                     .is_some_and(|builtin| matches!(builtin.name().as_str(), "i8" | "u8"))
         },
         PointerCheck::UnsoundCollectionTransmute => collection_layout_differs,
-        PointerCheck::EagerTransmute => eager_parent && integer && non_zero,
+        PointerCheck::EagerTransmute => {
+            crate::eager_transmute::check(sema, &call, &argument, &input, &output)?
+        },
         PointerCheck::NullComparison
         | PointerCheck::PointerEquality
         | PointerCheck::AnyPointerOperand
