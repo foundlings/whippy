@@ -73,6 +73,15 @@ fn constant(node: &SyntaxNode) -> bool {
 impl Invocation {
     #[must_use]
     pub fn lower(node: &SyntaxNode, edition: Edition) -> Option<Self> {
+        Self::lower_with_assertion(node, edition, |_, _| {})
+    }
+
+    /// Visit written comparison operands while the shared argument parse is alive.
+    pub fn lower_with_assertion(
+        node: &SyntaxNode,
+        edition: Edition,
+        mut visit: impl FnMut(ast::Expr, &dyn Fn(TextRange) -> Option<TextRange>),
+    ) -> Option<Self> {
         let call = ast::MacroCall::cast(node.clone())?;
         let tokens = call
             .token_tree()
@@ -93,6 +102,18 @@ impl Invocation {
                 .get_or_init(|| output_format::parse_arguments(&call.token_tree()?, edition))
                 .as_ref()
         };
+        if call
+            .path()
+            .and_then(|path| path.segment()?.name_ref())
+            .is_some_and(|name| name.text() == "assert_eq")
+            && let Some(parsed) = parse()
+            && let Some(left) = parsed.arguments.template()
+            && let Some(right) = parsed.arguments.args().next().and_then(|arg| arg.expr())
+        {
+            let source = |range| format_template::translated(range, parsed.prefix, parsed.start);
+            visit(left, &source);
+            visit(right, &source);
+        }
         Some(Self {
             range: node.text_range(),
             constant: constant(node),

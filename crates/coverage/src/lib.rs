@@ -433,7 +433,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_abs_to_unsigned",
         status: Status::Partial {
-            gap: "Direct runtime abs calls with resolved signed results and unsigned targets respect Rust 1.51. Constant contexts, generated expressions and macro arguments remain unchecked",
+            gap: "Direct runtime abs casts and standard assert_eq operands respect Rust 1.51. Constant contexts, generated expressions and other macro arguments remain unchecked",
         },
     },
     Lint {

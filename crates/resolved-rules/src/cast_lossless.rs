@@ -267,6 +267,20 @@ impl Cast {
         ]
     }
 
+    pub(crate) fn in_assertion(
+        mut self,
+        call: &SyntaxNode,
+        source: &dyn Fn(TextRange) -> Option<TextRange>,
+    ) -> Option<Self> {
+        self.range = source(self.range)?;
+        self.expression = source(self.expression)?;
+        self.operand = source(self.operand)?;
+        self.same_type_range = source(self.same_type_range)?;
+        self.context = Evaluation::of(call);
+        self.msrv = written_msrv::inherited(call);
+        Some(self)
+    }
+
     pub(crate) fn operand_range(&self) -> TextRange {
         self.operand
     }

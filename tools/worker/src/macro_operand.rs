@@ -71,6 +71,77 @@ pub(crate) fn written_operand<T>(
     find(sema, &enclosing(source, range)?, range, 5, &read)
 }
 
+/// Only accept an exact written operand or subexpression of core's assertion.
+pub(crate) fn assertion_expression(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Option<ast::Expr> {
+    let range = TextRange::new(span.start.into(), span.end.into());
+    let call = enclosing(source, range)?;
+    if !crate::assertion_division::core_macro(sema, &call, "assert_eq")? {
+        return None;
+    }
+    find(sema, &call, range, 1, &Some)
+}
+
+/// A later block-local macro_rules item can hide the prelude expansion in
+/// rust-analyzer. Recover only directly resolvable integer types in that case.
+pub(crate) fn before_local_assertion(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Option<Answer> {
+    use ra_ap_syntax::ast::HasArgList;
+    let range = TextRange::new(span.start.into(), span.end.into());
+    let call = enclosing(source, range)?;
+    let resolved = sema.resolve_macro_call(&call)?;
+    let visible = crate::macro_scope::visible(sema, &call, resolved)?;
+    if visible == resolved
+        || visible.name(sema.db).as_str() != "assert_eq"
+        || !visible.module(sema.db).krate(sema.db).is_builtin(sema.db)
+    {
+        return None;
+    }
+    let scope = sema.scope(call.syntax())?;
+    let text = source.syntax().text().slice(range).to_string();
+    let parsed = ast::Expr::parse(&text, Edition::CURRENT);
+    if !parsed.errors().is_empty() {
+        return None;
+    }
+    let ty = match parsed.tree() {
+        ast::Expr::CastExpr(cast) => {
+            let ast::Type::PathType(path) = cast.ty()? else {
+                return None;
+            };
+            let PathResolution::Def(ModuleDef::BuiltinType(primitive)) =
+                scope.speculative_resolve(&path.path()?)?
+            else {
+                return None;
+            };
+            primitive.ty(sema.db)
+        },
+        ast::Expr::MethodCallExpr(method)
+            if method.name_ref()?.text() == "abs" && method.arg_list()?.args().next().is_none() =>
+        {
+            let ast::Expr::PathExpr(receiver) = method.receiver()? else {
+                return None;
+            };
+            let PathResolution::Local(local) = scope.speculative_resolve(&receiver.path()?)? else {
+                return None;
+            };
+            let ty = local.ty(sema.db);
+            if !ty.is_int_or_uint() || !ty.as_builtin()?.name().as_str().starts_with('i') {
+                return None;
+            }
+            ty
+        },
+        _ => return None,
+    };
+    ty.is_int_or_uint()
+        .then(|| Answer::Type(crate::types::convert(sema.db, &ty, 4)))
+}
+
 fn has_type(
     sema: &Sema<'_>,
     ty: &Type<'_>,

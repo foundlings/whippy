@@ -37,6 +37,22 @@ fn older(x: i32) {
 fn newer(x: i32) {
     let _ = x.abs() as u32; // always
 }
+#[clippy::msrv = "1.50"]
+fn old_assert(x: i32) {
+    assert_eq!(0u32, x.abs() as u32);
+}
+#[clippy::msrv = "1.51"]
+fn new_assert(x: i32) {
+    assert_eq!(0u32, x.abs() as u32); // always
+}
+fn compare(x: i32, y: i64) {
+    assert_eq!(x.abs() as u32, 0u32); // hit
+    std::assert_eq!(0u64, (x - 1).abs() as u64); // hit
+    assert_eq!(0i64, x.abs() as i64);
+    assert_eq!(y.abs() as u8, x.abs() as u8); // pair
+    macro_rules! assert_eq { ($a:expr, $b:expr) => { () } }
+    assert_eq!(0u32, x.abs() as u32);
+}
 fn main() {}
 """
 
@@ -47,6 +63,10 @@ def verify(folder, root, version, env, source=SOURCE):
         expected = driver(folder, source, {LINT}, edition=2018, suggestions=fixes)
     marked = Counter(i for i, line in enumerate(source.splitlines(), 1)
                      if line.endswith("// always") or version == "1.51" and line.endswith("// hit"))
+    if version == "1.51":
+        for i, line in enumerate(source.splitlines(), 1):
+            if line.endswith("// pair"):
+                marked[i] += 2
     require("driver sites", marked, Counter(s.line for s in locations(expected).elements()))
     require("one machine edit per primary", locations(expected),
             Counter(site for site, group in fixes.elements()
@@ -84,6 +104,7 @@ def main():
         # The served reversal leaves the manifest at 1.50.
         manifest.write_text(edits[-1][0])
         changed = SOURCE.replace("as Output; // hit", "as i64;")
+        changed = changed.replace("assert_eq!(x.abs() as u32, 0u32); // hit", "assert_eq!(x.abs() as i64, 0i64);")
         edits = [(text, verify(folder, root, "1.51", env, text)) for text in (SOURCE, changed)]
         compare_served(BINARY, root, folder / "cache", root / "main.rs",
                        [*edits, edits[0]], clippy=True)

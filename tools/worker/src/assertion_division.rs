@@ -7,7 +7,7 @@ use whippy_evidence::{Answer, Origin, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
-fn core_macro(sema: &Sema<'_>, call: &ast::MacroCall, name: &str) -> Option<bool> {
+pub(crate) fn core_macro(sema: &Sema<'_>, call: &ast::MacroCall, name: &str) -> Option<bool> {
     let item = sema.resolve_macro_call(call)?;
     let krate = item.module(sema.db).krate(sema.db);
     Some(

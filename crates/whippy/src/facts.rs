@@ -597,7 +597,11 @@ impl Extract for File {
                             token.as_token().is_some_and(|token| token.text() == "as")
                         });
                     }
-                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower(node, parsed.key.edition) {
+                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_assertion(
+                        node, parsed.key.edition, |expr, source| {
+                            abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::assertion(node, expr, source));
+                        },
+                    ) {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
                         if invocation.mentions_map_fallback {
                             macro_map_fallbacks.push(whippy_resolved_rules::map_unwrap_or::MacroFallback::lower(node));
