@@ -49,7 +49,9 @@ impl Default for Settings {
             min_ident_chars_threshold: 1,
             min_ident_chars_lint_trait_impl: false,
             allowed_idents_below_min_chars: ["i", "j", "x", "y", "z", "w", "n"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             too_many_lines_threshold: 100,
             type_complexity_threshold: 250,
             array_size_threshold: 16 * 1024,
@@ -165,7 +167,8 @@ impl Settings {
             min_ident_chars_threshold: self.min_ident_chars_threshold,
             min_ident_chars_lint_trait_impl: self.min_ident_chars_lint_trait_impl,
             allowed_idents_below_min_chars: self.allowed_idents_below_min_chars.clone(),
-            policy_changed: self.min_ident_chars_lint_trait_impl != base.min_ident_chars_lint_trait_impl
+            policy_changed: self.min_ident_chars_lint_trait_impl
+                != base.min_ident_chars_lint_trait_impl
                 || self.min_ident_chars_threshold != base.min_ident_chars_threshold
                 || self.allowed_idents_below_min_chars != base.allowed_idents_below_min_chars
                 || self.max_fn_params_bools != base.max_fn_params_bools
