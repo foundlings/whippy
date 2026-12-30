@@ -692,3 +692,16 @@ diagnostic and preserve every previous finding, reaching 6,833 native and
 The full ordinary replay with `python3 scripts/scan_ui.py --write` adds
 one site for 7,289 exact matches and 3,149 misses. It preserves every
 previous finding and has zero extras, wrong levels or failed cases.
+
+[PR #649](https://github.com/foundlings/whippy/pull/649) merged as
+`e38aa0093329` and passed the same-tree public main gate. Qew `0474k7e33`
+matches all 27 pinned zero-sized map sites, including both static types,
+inferred type annotations and constructor paths. Original controls and
+served reversal passed. The separate map-lint ordinary replay exposed
+one unresolved type coverage entry in each pinned fixture. The previous
+registry did not track this lint.
+
+The integrated ordinary replay with `python3 scripts/scan_ui.py --write`
+adds only the 27 map sites, reaching 7,316 exact matches and 3,122 misses.
+Both selected profiles preserve the preceding diagnostic multisets. The
+ordinary run has zero wrong levels, extras or failed cases.

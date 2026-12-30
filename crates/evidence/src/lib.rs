@@ -331,6 +331,8 @@ pub enum Want {
     NeedsDrop,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
+    /// Whether a written standard map type has a zero-sized value.
+    ZeroSizedMapValue,
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Whether a written compound guard proves a subsequent Result unwrap succeeds.
