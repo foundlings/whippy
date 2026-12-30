@@ -336,6 +336,7 @@ pub fn answer(
         Want::WrittenIdentifierBinding => {
             crate::pattern_shape::written_identifier_binding(sema, source, ask.span)
         },
+        Want::FloatPowiAddend => crate::float_powi::check(sema, source, ask.span),
         Want::FloatLogBase => crate::float_log::specialized(sema, source, ask.span),
         Want::FloatLogDivision => crate::float_log::division(sema, source, ask.span),
         Want::FloatMulAdd => crate::float_mul_add::check(sema, source, ask.span),

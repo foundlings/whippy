@@ -367,6 +367,7 @@ pub enum Want {
     FloatMulAdd,
     FloatLogBase,
     FloatLogDivision,
+    FloatPowiAddend,
     RenamedTraitParameter,
     /// Whether a tail expression has the unit type before coercions.
     Unit,
