@@ -1,5 +1,11 @@
 # Plan
 
+## Changed diagnostics
+
+- [x] Compare Git base behavior with the pinned release on an original
+  locked package. Record count growth, changed owners and added files.
+  [Qew 047470u43](nagz-base.md).
+
 ## Breadth for large Rust projects
 
 - [x] Resolve typed queries for shared modules by binary target. Preserve
