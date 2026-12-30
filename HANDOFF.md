@@ -1384,3 +1384,22 @@ with 2,539 misses and zero extras. All 9,146 unrelated rows and the
 762 coverage gaps were unchanged. The worker skips edits when a macro
 supplies a dereference without a corresponding written source range.
 Next is #750 for assertion macros in eq_op, Qew 0475k9i62.
+
+## Equal arguments in standard assertions
+
+For #750 (Qew 0475k9i62), `python3 scripts/check-equal-assertions.py`
+matched 12 initial warnings and 11 after an edit. Clean and served scans
+agreed through reversal in native and compatible modes. With `--pinned`,
+all 12 sites matched in three profiles including local template positions.
+`python3 scripts/check-eq-op-written.py` and
+`python3 scripts/check-scalar-equal.py` passed. The separate
+`python3 scripts/check-equal.py` excludes the driver finding on line 51
+even though Whippy reports it. Track that correction in #752, Qew 0475m9j6k.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,564 sites and
+6,573 with `--compat clippy`, both with zero extras. The smaller comparison
+suite does not include the assertion fixture.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,911 sites
+with 2,527 misses and zero extras. All 9,190 unrelated rows were unchanged.
+Three unchecked expectations cleared in double_parens, format_args and
+format_in_format_args_unfixable. Removing only the eq_op expectations
+from temporary copies exposed five findings across the three files.

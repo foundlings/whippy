@@ -237,6 +237,7 @@ nice -n 15 python3 scripts/check-iterator.py
 nice -n 15 python3 scripts/check-float-casts.py
 nice -n 15 python3 scripts/check-unnecessary-cast-float.py
 nice -n 15 python3 scripts/check-borrow-pattern.py
+nice -n 15 python3 scripts/check-equal-assertions.py
 nice -n 15 python3 scripts/check-cast-receivers.py
 nice -n 15 python3 scripts/check-template-casts.py
 nice -n 15 python3 scripts/check-custom-index.py

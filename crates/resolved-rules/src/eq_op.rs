@@ -12,7 +12,12 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Deny,
 };
 
+#[path = "equal_assertions.rs"]
+mod assertions;
+pub use assertions::Assertions;
+
 enum Proof {
+    Assertion(TextRange, assertions::Assertion),
     WrittenScalar,
     Resolved(TextRange),
 }
@@ -63,21 +68,40 @@ impl Operation {
     pub fn ask(&self) -> Option<Ask> {
         match self.proof {
             Proof::WrittenScalar => None,
-            Proof::Resolved(expression) => Some(ask(expression, Want::EqualWrittenOperands)),
+            Proof::Assertion(expression, _) | Proof::Resolved(expression) => {
+                Some(ask(expression, Want::EqualWrittenOperands))
+            },
         }
     }
 
     #[must_use]
     pub fn check(&self, facts: Option<&Facts>) -> Option<Candidate> {
-        if let Some(asked) = self.ask()
-            && !facts?.holds(asked.span, asked.want)
-        {
-            return None;
-        }
+        let message = match self.proof {
+            Proof::Assertion(call, site) => {
+                let query = ask(call, Want::EqualWrittenOperands);
+                let whippy_evidence::Answer::Spans(found) =
+                    facts?.answer(query.span, query.want)?
+                else {
+                    return None;
+                };
+                if !found.contains(&site.bang) {
+                    return None;
+                }
+                site.message
+            },
+            Proof::Resolved(range) => {
+                let query = ask(range, Want::EqualWrittenOperands);
+                if !facts?.holds(query.span, query.want) {
+                    return None;
+                }
+                "this operation has equal operands"
+            },
+            Proof::WrittenScalar => "this operation has equal operands",
+        };
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "this operation has equal operands",
+            message,
         })
     }
 }

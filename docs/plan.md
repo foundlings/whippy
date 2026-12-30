@@ -75,7 +75,8 @@
 - [x] Resolve the remaining unnecessary_cast sites in the primary UI file. Qew `0475hqj2t`.
 - [x] Resolve 13 checked unwrap gaps across four pinned inputs. Qew `0475ivqcx`.
 - [x] Resolve 12 needless_borrow patterns and one trait receiver. Qew `0475jkudp`.
-- [ ] Resolve twelve eq_op diagnostics in standard assertion macros. Qew `0475k9i62`.
+- [x] Resolve twelve eq_op diagnostics in standard assertion macros. Qew `0475k9i62`.
+- [ ] Require all 17 pinned diagnostics in the typed eq_op check. Qew `0475m9j6k`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
