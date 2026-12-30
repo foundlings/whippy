@@ -31,6 +31,9 @@ impl Test {
         if let Some(binding) = ast::LetExpr::cast(node.clone()) {
             return condition(node, &binding);
         }
+        if let Some(call) = ast::MacroCall::cast(node.clone()) {
+            return guarded_matches(&call);
+        }
         matching(&ast::MatchExpr::cast(node.clone())?)
     }
 
@@ -58,6 +61,29 @@ impl Test {
             },
         })
     }
+}
+
+fn guarded_matches(call: &ast::MacroCall) -> Option<Test> {
+    if call.path()?.segment()?.name_ref()?.text() != "matches" {
+        return None;
+    }
+    let tree = call.token_tree()?;
+    let mut after_none = false;
+    for part in tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|part| !part.kind().is_trivia())
+    {
+        let token = part.into_token();
+        if after_none && token.as_ref().is_some_and(|token| token.text() == "if") {
+            return Some(Test {
+                range: call.syntax().text_range(),
+                kind: TestKind::Variant(ask(call, Want::GuardedMatchesNone)),
+            });
+        }
+        after_none = token.is_some_and(|token| token.text() == "None");
+    }
+    None
 }
 
 fn condition(node: &SyntaxNode, binding: &ast::LetExpr) -> Option<Test> {

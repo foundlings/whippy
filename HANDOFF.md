@@ -767,3 +767,15 @@ Clippy messages and levels. The original controls and served reversal
 passed. Both selected reports add only these sites. The ordinary replay
 reaches 7,378 exact matches and 3,060 misses with zero extras, level
 mismatches or failed cases.
+[PR #659](https://github.com/foundlings/whippy/pull/659) merged as
+`d1dffac7ed4e`; the same-tree public edit gate passed. Qew `0474nt523`
+is complete.
+
+Qew `0474oc040` matches all 12 guarded None sites in written standard
+matches calls. The original pinned controls and served edit and reversal
+passed, including generic function tails and quiet qualified patterns,
+alternations, custom enums and the local macro control.
+Both selected replays add exactly the same 12 sites and preserve all
+other diagnostics. The ordinary replay reaches 7,390 exact matches and
+3,048 misses with zero extras, level mismatches or failed cases.
+Qew `0474owi9a` tracks the 12 other written matches invocations.

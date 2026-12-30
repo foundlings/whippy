@@ -331,7 +331,6 @@ pub fn standard_variant(
     span: Span,
     expected: whippy_evidence::StandardVariant,
 ) -> Result<Answer, Reason> {
-    use whippy_evidence::StandardVariant;
     let definition = if let Some(pattern) = crate::answer::node::<ast::Pat>(source, span) {
         #[expect(
             clippy::wildcard_enum_match_arm,
@@ -353,6 +352,63 @@ pub fn standard_variant(
     } else {
         return Err(Reason::NoNode);
     };
+    is_standard_variant(sema, definition, expected)
+}
+
+pub fn guarded_matches_none(
+    sema: &Sema<'_>,
+    source: &ast::SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
+    let item = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
+    if item.name(sema.db).as_str() != "matches"
+        || !item.module(sema.db).krate(sema.db).is_builtin(sema.db)
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let expansion = sema.expand_macro_call(&call).ok_or(Reason::Unresolved)?;
+    let matching = if let Some(statements) = ast::MacroStmts::cast(expansion.value.clone()) {
+        let Some(ast::Expr::MatchExpr(matching)) = statements.expr() else {
+            return Err(Reason::NoNode);
+        };
+        matching
+    } else {
+        ast::MatchExpr::cast(expansion.value).ok_or(Reason::NoNode)?
+    };
+    let arm = matching
+        .match_arm_list()
+        .and_then(|list| list.arms().next())
+        .ok_or(Reason::NoNode)?;
+    let Some(ast::Pat::IdentPat(pattern)) = arm.pat() else {
+        return Ok(Answer::Holds(false));
+    };
+    let Some(guard) = arm.guard() else {
+        return Ok(Answer::Holds(false));
+    };
+    if guard
+        .syntax()
+        .descendants()
+        .any(|node| ast::LetExpr::can_cast(node.kind()))
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let Some(definition) = sema.resolve_bind_pat_to_const(&pattern) else {
+        return Ok(Answer::Holds(false));
+    };
+    is_standard_variant(
+        sema,
+        definition,
+        whippy_evidence::StandardVariant::OptionNone,
+    )
+}
+
+fn is_standard_variant(
+    sema: &Sema<'_>,
+    definition: ModuleDef,
+    expected: whippy_evidence::StandardVariant,
+) -> Result<Answer, Reason> {
+    use whippy_evidence::StandardVariant;
     let ModuleDef::EnumVariant(variant) = definition else {
         return Ok(Answer::Holds(false));
     };
