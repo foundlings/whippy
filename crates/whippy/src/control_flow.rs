@@ -4,7 +4,8 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_syntax_rules::{
     branches_sharing_code, collapsible_match, if_same_then_else, ifs_same_cond, match_bool,
-    needless_match, never_loop, semicolon_if_nothing_returned, single_match, single_match_else,
+    needless_late_init, needless_match, never_loop, semicolon_if_nothing_returned, single_match,
+    single_match_else,
 };
 
 #[derive(Default)]
@@ -18,6 +19,7 @@ pub(crate) struct Sites {
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
     rebuilt: Vec<needless_match::Rebuilt>,
+    late: Vec<needless_late_init::Site>,
     equivalent: Vec<if_same_then_else::Site>,
     shared_ifs: Vec<branches_sharing_code::IfBranches>,
     shared_matches: Vec<branches_sharing_code::MatchTail>,
@@ -30,6 +32,7 @@ impl Sites {
             reason = "other syntax does not begin a control-flow check"
         )]
         match node.kind() {
+            SyntaxKind::LET_STMT => self.late.extend(needless_late_init::Site::lower(node)),
             SyntaxKind::BLOCK_EXPR => {
                 self.tails
                     .extend(semicolon_if_nothing_returned::Tail::lower(node));
@@ -107,6 +110,12 @@ impl Sites {
                     .map(semicolon_if_nothing_returned::Tail::question),
             )
             .chain(
+                self.late
+                    .iter()
+                    .filter(move |s| every || item.enabled(s.range, &needless_late_init::LINT))
+                    .flat_map(needless_late_init::Site::asks),
+            )
+            .chain(
                 self.equivalent
                     .iter()
                     .filter(move |s| every || item.enabled(s.range, &if_same_then_else::LINT))
@@ -162,6 +171,7 @@ impl Sites {
                     .iter()
                     .filter_map(move |site| site.resolve(facts?)),
             )
+            .chain(self.late.iter().filter_map(move |s| s.resolve(facts)))
             .chain(self.tails.iter().filter_map(move |site| site.check(facts?)))
             .chain(
                 self.equivalent

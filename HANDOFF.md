@@ -1190,3 +1190,24 @@ passed 342 tests. `python3 scripts/compare-ui.py --keep-replay` matched
 with 2,702 misses and zero extras. All 35 if_same_then_else sites matched.
 The two fixtures gained 18 exact diagnostics. The other 8,998 rows were
 unchanged. Next is #728 for needless_late_init, Qew 0475dsv2j.
+
+## Late initialization (#728)
+
+`python3 scripts/check-late-init.py` reproduced five misses on `psxtksyz`.
+Clean and served scans now match five driver warnings, four after an edit
+and five on reversal. Grouped assignments must agree in order. A later
+read excludes the earlier assignment from the group. The worker checks
+intervening drop order and terminating macros. General name resolution,
+secondary spans and fixes remain partial.
+`python3 scripts/check-control_paths.py`, `python3 scripts/check-operation-guards.py`
+and `python3 scripts/check-worker-session.py` passed.
+`cargo test --locked -p whippy-syntax-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 343 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,431 sites and 6,440 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,753 sites
+with 2,685 misses, zero extras and 9,019 unrelated diagnostic rows unchanged.
+All 25 primary sites matched. A previously unchecked expectation for this
+lint is now satisfied. The worker cannot prove divergence of `inline!` in
+the procedural macro fixture. Substituting its written assignments removed
+the new unresolved query in an isolated scan. No procedural macro ran.
+Next is #730 for legacy_numeric_constants, Qew 0475e7r9j.

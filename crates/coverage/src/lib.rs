@@ -2257,7 +2257,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_late_init",
         status: Status::Partial {
-            gap: "Unannotated identifier locals followed immediately by a simple if or match assigning that name in multiple branches. Branch completeness, drop order, macros and fixes are unchecked",
+            gap: "Direct assignments and parallel assignment suffixes across complete written branches with ordered drop checks for intervening declarations. General name resolution, divergence, macro expansions, secondary locations and fixes remain partial",
         },
     },
     Lint {

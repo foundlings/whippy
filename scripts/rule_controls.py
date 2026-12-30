@@ -41,7 +41,11 @@ def driver(directory, text, names, *, paired_primary=None, companion_count=1, te
             primary_spans = [s for s in message["spans"] if s["is_primary"]]
             if paired_primary is not None and code["code"] == paired_primary[0]:
                 primary, *companions = primary_spans
-                require("paired primary count", companion_count, len(companions))
+                if isinstance(companion_count, set):
+                    if len(companions) not in companion_count:
+                        raise ValueError(primary_spans)
+                else:
+                    require("paired primary count", companion_count, len(companions))
                 for companion in companions:
                     if Path(companion["file_name"]) != source:
                         raise ValueError(companion)
