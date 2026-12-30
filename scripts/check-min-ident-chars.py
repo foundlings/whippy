@@ -34,6 +34,32 @@ fn process(input: u32) {
 fn main() {}
 '''
 
+NESTED = '''#![warn(clippy::min_ident_chars)]
+#![allow(dead_code, unused_variables)]
+trait Sample {
+    fn count(input: [u8; 0]);
+}
+impl Sample for () {
+    fn count(input: [u8; {
+        impl Sample for i32 {
+            fn count(input: [u8; 0]) {
+                let h = 0;
+            }
+        }
+        let h = 0;
+        0
+    }]) {
+        let h = 0;
+    }
+}
+fn main() {}
+'''
+
+NESTED_UNIT_PATTERN = NESTED.replace(
+    "                let h = 0;",
+    "                #[allow(non_camel_case_types)] struct h;\n                let h = h;",
+)
+
 
 def default_sites(text):
     result = Counter()
@@ -72,6 +98,20 @@ def main():
             original = check(root, SOURCE, {LINT}, expected, clippy=True)
             edited = check(root, changed, {LINT}, driver(reference, changed, {LINT}), clippy=True)
             edits(root, (SOURCE, original), (changed, edited), clippy=True)
+        for workspace in (reference, root):
+            (workspace / "clippy.toml").write_text("")
+        nested = driver(reference, NESTED, {LINT})
+        if {(s.line, s.column, s.level) for s, _ in nested} != {
+            (10, 21, "warning"), (13, 13, "warning"), (16, 13, "warning")
+        }:
+            raise ValueError(nested)
+        check(root, NESTED, {LINT}, nested, clippy=True)
+        unit_pattern = driver(reference, NESTED_UNIT_PATTERN, {LINT})
+        if {(s.line, s.column, s.level) for s, _ in unit_pattern} != {
+            (10, 55, "warning"), (14, 13, "warning"), (17, 13, "warning")
+        }:
+            raise ValueError(unit_pattern)
+        check(root, NESTED_UNIT_PATTERN, {LINT}, unit_pattern, clippy=True)
     print("Pinned identifier length, configuration and served reversal matched.")
 
 

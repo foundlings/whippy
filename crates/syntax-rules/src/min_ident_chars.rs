@@ -104,7 +104,7 @@ impl Site {
     #[must_use]
     pub fn question(&self, lint_trait_impl: bool) -> Option<Ask> {
         let (pattern, want) = match self.origin {
-            Origin::Binding(pattern) => (pattern, Want::IrrefutableBindingPattern),
+            Origin::Binding(pattern) => (pattern, Want::WrittenIdentifierBinding),
             Origin::TraitParameter(pattern) if !lint_trait_impl => {
                 (pattern, Want::RenamedTraitParameter)
             },

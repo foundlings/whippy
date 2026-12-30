@@ -333,6 +333,9 @@ pub fn answer(
             crate::pattern_shape::single_binding(sema, source, ask.span)
         },
         Want::RenamedTraitParameter => crate::trait_parameter_name::renamed(sema, source, ask.span),
+        Want::WrittenIdentifierBinding => {
+            crate::pattern_shape::written_identifier_binding(sema, source, ask.span)
+        },
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)
         },
