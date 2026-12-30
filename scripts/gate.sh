@@ -196,6 +196,7 @@ nice -n 15 python3 scripts/check-nfc.py
 nice -n 15 python3 scripts/check-types.py
 nice -n 15 python3 scripts/check-unwraps.py
 nice -n 15 python3 scripts/check-compound-result-unwrap.py
+nice -n 15 python3 scripts/check-question-propagation.py
 nice -n 15 python3 scripts/check-question-mark-tail.py
 nice -n 15 python3 scripts/check-question-mark-iflet.py
 nice -n 15 python3 scripts/check-question-mark-result.py

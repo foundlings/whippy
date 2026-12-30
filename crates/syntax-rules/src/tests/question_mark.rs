@@ -37,7 +37,10 @@ fn borrowed_payload_edits_preserve_aliases_and_mutability() {
         let edits: Vec<_> = tree
             .syntax()
             .descendants()
-            .filter_map(|node| Site::lower(&node)?.borrowed_edit)
+            .filter_map(|node| match Site::lower(&node)?.edit()? {
+                super::Edit::Review(text) => Some(text.to_owned()),
+                super::Edit::Machine(_) => None,
+            })
             .collect();
         assert_eq!(edits, [replacement]);
     }

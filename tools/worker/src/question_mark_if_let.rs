@@ -92,19 +92,18 @@ fn prove(
     {
         return Ok(Answer::Holds(false));
     }
-    let binding = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
-    let success = branch.then_branch().ok_or(Reason::NoNode)?;
-    let statements = success.stmt_list().ok_or(Reason::NoNode)?;
-    let result = match container {
-        Container::Option if statements.statements().next().is_none() => statements.tail_expr(),
-        Container::Option => None,
-        Container::Result => returned_argument(&statements),
-    };
-    let Some(result) = result else {
-        return Ok(Answer::Holds(false));
-    };
-    if local_of(sema, &result)? != Some(binding) {
-        return Ok(Answer::Holds(false));
+    // Option success bodies are retained in the rewrite. Result failures
+    // must forward exactly the bound error.
+    if container == Container::Result {
+        let binding = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+        let success = branch.then_branch().ok_or(Reason::NoNode)?;
+        let statements = success.stmt_list().ok_or(Reason::NoNode)?;
+        let Some(result) = returned_argument(&statements) else {
+            return Ok(Answer::Holds(false));
+        };
+        if local_of(sema, &result)? != Some(binding) {
+            return Ok(Answer::Holds(false));
+        }
     }
     let input = condition.expr().ok_or(Reason::NoNode)?;
     let ty = sema

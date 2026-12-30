@@ -141,6 +141,9 @@ pub fn of(
             Some(ModuleDef::Function(function))
                 if definition::builtin_trait_method(sema.db, function, "hash::Hasher")
         ),
+        StandardItem::Into => {
+            matches!(resolved,Some(ModuleDef::Function(function)) if definition::builtin_trait_method(sema.db,function,"convert::Into"))
+        },
         StandardItem::TryFrom | StandardItem::TryInto => {
             let Some(ModuleDef::Function(function)) = resolved else {
                 return Ok(Answer::Holds(false));

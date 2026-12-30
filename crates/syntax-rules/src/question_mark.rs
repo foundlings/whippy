@@ -1,5 +1,8 @@
 //! Recognize direct Option and Result control flow that can use `?`.
-use crate::{maybe_flow_support as support, pattern_sites::holds};
+use crate::{
+    maybe_flow_support as support,
+    pattern_sites::{holds, ask},
+};
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange, ast,
     ast::{HasArgList, HasName},
@@ -20,7 +23,18 @@ pub struct Site {
     pub range: TextRange,
     checks: Vec<Ask>,
     input_type: Option<Ask>,
-    pub borrowed_edit: Option<String>,
+    form: Form,
+}
+
+enum Form {
+    LetElse(Option<String>),
+    Match(Option<String>),
+    Block(Option<String>),
+}
+
+pub enum Edit<'a> {
+    Review(&'a str),
+    Machine(&'a str),
 }
 
 impl Site {
@@ -28,7 +42,7 @@ impl Site {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         if crate::constant_context::contains(node)
             || !crate::msrv::supports_at(node, (1, 13))
-            || inside_try_block(node)
+            || try_context(node) == TryContext::Inside
         {
             return None;
         }
@@ -60,7 +74,7 @@ impl Site {
             };
             let none = support::unit_variant_ask(&returned, "None")?;
             return Some(Self {
-                borrowed_edit,
+                form: Form::LetElse(borrowed_edit),
                 range: crate::pattern_sites::local_range(&local)?,
                 checks: vec![option_pattern, binding_pattern, none],
                 input_type: Some(crate::pattern_sites::ask(&initializer, Want::Type)),
@@ -75,22 +89,50 @@ impl Site {
             return Self::if_let_option(&branch, &condition)
                 .or_else(|| Self::if_let_result(&branch, &condition));
         }
-        if branch.else_branch().is_some() {
-            return None;
-        }
         let ast::Expr::MethodCallExpr(call) = condition else {
             return None;
         };
-        if call.name_ref()?.text() != "is_none" || call.arg_list()?.args().next().is_some() {
+        let receiver = call.receiver()?;
+        if call.arg_list()?.args().next().is_some() {
             return None;
         }
         let returned = direct_return(branch.then_branch()?)?;
-        let none = support::unit_variant_ask(&returned, "None")?;
+        let mut checks = Vec::new();
+        let edit = match call.name_ref()?.text() {
+            "is_none" => {
+                checks.push(support::item(&call, StandardItem::OptionIsNone));
+                checks.push(support::unit_variant_ask(&returned, "None")?);
+                match branch.else_branch() {
+                    Some(ast::ElseBranch::Block(other)) => {
+                        let value = support::plain_expr(other.into())?;
+                        if !matches!(receiver, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_))
+                            || receiver.syntax().text() != value.syntax().text()
+                        {
+                            return None;
+                        }
+                        Some(format!("Some({receiver}?)"))
+                    },
+                    Some(ast::ElseBranch::IfExpr(_)) => return None,
+                    None if try_context(node) == TryContext::NestedBody => {
+                        checks.push(ask(&receiver, Want::CopyValue));
+                        Some(format!("{receiver}?;"))
+                    },
+                    None => None,
+                }
+            },
+            "is_err" if branch.else_branch().is_none() => {
+                checks.push(support::item(&call, StandardItem::ResultIsErr));
+                checks.push(same_local(&receiver, &returned));
+                checks.push(ask(&receiver, Want::CopyValue));
+                Some(format!("{receiver}?;"))
+            },
+            _ => return None,
+        };
         Some(Self {
             range: branch.syntax().text_range(),
-            checks: vec![support::item(&call, StandardItem::OptionIsNone), none],
+            checks,
             input_type: None,
-            borrowed_edit: None,
+            form: Form::Block(edit),
         })
     }
 
@@ -104,11 +146,6 @@ impl Site {
                 .ancestors()
                 .filter_map(ast::ClosureExpr::cast)
                 .any(|closure| inferred_closure_output(&closure))
-            || ast::MacroExpr::can_cast(
-                crate::tail_position::unparenthesized(matching.expr()?)?
-                    .syntax()
-                    .kind(),
-            )
         {
             return None;
         }
@@ -124,7 +161,7 @@ impl Site {
         };
         let success_pattern = crate::pattern_sites::unparenthesized(success.pat()?)?;
         let failure_pattern = crate::pattern_sites::unparenthesized(failure.pat()?)?;
-        let value = crate::pattern_sites::plain_block_value(success.expr()?)?;
+        let body = success.expr()?;
         let failure_value = crate::tail_position::unparenthesized(failure.expr()?)?;
         let returned = if let ast::Expr::BlockExpr(block) = failure_value {
             direct_return(block)?
@@ -132,30 +169,57 @@ impl Site {
             return_value(failure_value)?
         };
 
-        let checks = if support::is_variant_name(&failure_pattern, "None") {
-            vec![
+        let input = matching.expr()?;
+        let binding = payload(&success_pattern)?;
+        let mut checks = vec![ask(&binding, Want::IrrefutableBindingPattern)];
+        let mut direct_edit = matches!(input, ast::Expr::MacroExpr(_));
+        if support::is_variant_name(&failure_pattern, "None") {
+            checks.extend([
                 support::variant(&success_pattern, StandardVariant::OptionSome),
-                direct_match_binding(&success_pattern, value)?,
                 support::variant(&failure_pattern, StandardVariant::OptionNone),
                 support::unit_variant_ask(&returned, "None")?,
-            ]
+            ]);
         } else {
-            vec![
+            let argument = support::constructor_argument(&returned, "Err")?;
+            let forwarded = match &argument {
+                ast::Expr::MethodCallExpr(call) if call.arg_list()?.args().next().is_none() => {
+                    Some(call.receiver()?)
+                },
+                ast::Expr::CallExpr(call) if call.arg_list()?.args().count() == 1 => {
+                    Some(call.arg_list()?.args().next()?)
+                },
+                _ => None,
+            };
+            let error = if let Some(inner) = forwarded {
+                checks.push(support::item(&argument, StandardItem::Into));
+                direct_edit = true;
+                inner
+            } else {
+                argument
+            };
+            checks.extend([
                 support::variant(&success_pattern, StandardVariant::ResultOk),
-                direct_match_binding(&success_pattern, value)?,
                 support::variant(&failure_pattern, StandardVariant::ResultErr),
-                direct_match_binding(
-                    &failure_pattern,
-                    support::constructor_argument(&returned, "Err")?,
-                )?,
+                direct_match_binding(&failure_pattern, error)?,
                 support::constructor_ask(&returned, "Err")?,
-            ]
+            ]);
+        }
+        let edit = if identity(&binding, &body) {
+            direct_edit.then(|| format!("{input}?"))
+        } else {
+            Some(extract_block(
+                matching.syntax(),
+                &binding,
+                &input,
+                &body,
+                true,
+            ))
         };
         Some(Self {
             range: support::match_range(matching)?,
             checks,
             input_type: None,
-            borrowed_edit: None,
+            form: Form::Match(edit),
         })
     }
 
@@ -168,6 +232,11 @@ impl Site {
             return None;
         };
         let returned = direct_return(failure)?;
+        let body = ast::Expr::BlockExpr(branch.then_branch()?);
+        let binding = payload(&pattern)?;
+        let input = condition.expr()?;
+        let edit = (!identity(&binding, &body))
+            .then(|| extract_block(branch.syntax(), &binding, &input, &body, false));
         Some(Self {
             range: branch.syntax().text_range(),
             checks: vec![
@@ -176,13 +245,43 @@ impl Site {
                 crate::pattern_sites::ask(branch, Want::OptionIfLetExtraction),
             ],
             input_type: None,
-            borrowed_edit: None,
+            form: Form::Block(edit),
         })
     }
 
     fn if_let_result(branch: &ast::IfExpr, condition: &ast::LetExpr) -> Option<Self> {
-        if branch.else_branch().is_some() {
-            return None;
+        if let Some(other) = branch.else_branch() {
+            let ast::ElseBranch::Block(failure) = other else {
+                return None;
+            };
+            let pattern = condition.pat()?;
+            let input = condition.expr()?;
+            let returned = direct_return(failure)?;
+            let value = support::plain_expr(branch.then_branch()?.into())?;
+            let checks = vec![
+                support::single_variant(&pattern, "Ok", StandardVariant::ResultOk)?,
+                direct_match_binding(&pattern, value)?,
+                same_local(&input, &returned),
+                ask(
+                    branch,
+                    Want::MovableFallbackInput(ask(&input, Want::Type).span),
+                ),
+            ];
+            let semi = if branch
+                .syntax()
+                .parent()
+                .is_some_and(|parent| ast::ExprStmt::can_cast(parent.kind()))
+            {
+                ";"
+            } else {
+                ""
+            };
+            return Some(Self {
+                range: branch.syntax().text_range(),
+                checks,
+                input_type: None,
+                form: Form::Block(Some(format!("{input}?{semi}"))),
+            });
         }
         let pattern =
             support::single_variant(&condition.pat()?, "Err", StandardVariant::ResultErr)?;
@@ -195,8 +294,16 @@ impl Site {
                 crate::pattern_sites::ask(branch, Want::ResultIfLetPropagation),
             ],
             input_type: None,
-            borrowed_edit: None,
+            form: Form::Block(None),
         })
+    }
+
+    #[must_use]
+    pub fn edit(&self) -> Option<Edit<'_>> {
+        match &self.form {
+            Form::LetElse(text) => text.as_deref().map(Edit::Review),
+            Form::Match(text) | Form::Block(text) => text.as_deref().map(Edit::Machine),
+        }
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -222,10 +329,10 @@ impl Site {
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: if self.borrowed_edit.is_some() {
-                "this `let...else` may be rewritten with the `?` operator"
-            } else {
-                "this can be simplified with the `?` operator"
+            message: match self.form {
+                Form::LetElse(_) => "this `let...else` may be rewritten with the `?` operator",
+                Form::Match(_) => "this `match` expression can be replaced with `?`",
+                Form::Block(_) => "this block may be rewritten with the `?` operator",
             },
         })
     }
@@ -321,18 +428,73 @@ fn some_payload(pattern: ast::Pat, initializer: &ast::Expr) -> Option<(Ask, Ask,
     ))
 }
 
-fn inside_try_block(node: &SyntaxNode) -> bool {
-    node.ancestors().any(|ancestor| {
-        ancestor
-            .first_token()
-            .is_some_and(|token| token.text() == "try")
-            && ancestor
-                .text()
-                .to_string()
-                .trim_start()
-                .strip_prefix("try")
-                .is_some_and(|rest| rest.trim_start().starts_with('{'))
+#[derive(PartialEq, Eq)]
+enum TryContext {
+    Outside,
+    Inside,
+    NestedBody,
+}
+
+fn try_context(node: &SyntaxNode) -> TryContext {
+    let mut boundary = false;
+    for parent in node.ancestors().skip(1) {
+        if ast::Fn::can_cast(parent.kind()) || ast::ClosureExpr::can_cast(parent.kind()) {
+            boundary = true;
+        }
+        if ast::BlockExpr::cast(parent).is_some_and(|block| block.try_block_modifier().is_some()) {
+            return if boundary {
+                TryContext::NestedBody
+            } else {
+                TryContext::Inside
+            };
+        }
+    }
+    TryContext::Outside
+}
+
+fn same_local(first: &ast::Expr, second: &ast::Expr) -> Ask {
+    ask(second, Want::SameLocal(ask(first, Want::Type).span))
+}
+
+fn payload(pattern: &ast::Pat) -> Option<ast::IdentPat> {
+    let ast::Pat::TupleStructPat(tuple) = pattern else {
+        return None;
+    };
+    let ast::Pat::IdentPat(binding) =
+        crate::pattern_sites::unparenthesized(crate::pattern_sites::tuple_field(tuple)?)?
+    else {
+        return None;
+    };
+    binding.pat().is_none().then_some(binding)
+}
+
+fn identity(binding: &ast::IdentPat, body: &ast::Expr) -> bool {
+    binding.name().is_some_and(|name| {
+        support::plain_expr(body.clone())
+            .is_some_and(|value| support::same_written_name(&value, &name.text()))
     })
+}
+
+fn extract_block(
+    node: &SyntaxNode,
+    binding: &ast::IdentPat,
+    input: &ast::Expr,
+    body: &ast::Expr,
+    reindent: bool,
+) -> String {
+    let indent = support::indentation(node);
+    let text = body.to_string();
+    let text = if reindent {
+        support::reindent(&indent, &text)
+    } else {
+        text
+    };
+    let statement = format!("{indent}    let {binding} = {input}?;");
+    if let Some(rest) = text.strip_prefix('{') {
+        format!("{{\n{statement}{rest}")
+    } else {
+        format!("{{\n{statement}\n{indent}    {text}\n{indent}}}")
+    }
 }
 
 fn direct_return(block: ast::BlockExpr) -> Option<ast::Expr> {
