@@ -33,6 +33,7 @@ pub struct File {
     pub adjusted_comparisons: Vec<whippy_resolved_rules::int_plus_one::Comparison>,
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub duration_subsecs: Vec<whippy_resolved_rules::duration_subsec::Site>,
+    pub duration_units: Vec<whippy_resolved_rules::duration_suboptimal_units::Site>,
     pub const_is_empty: Vec<whippy_resolved_rules::const_is_empty::Site>,
     pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
     pub thread_local_initializers: Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
@@ -192,6 +193,7 @@ impl Extract for File {
         let mut adjusted_comparisons = Vec::new();
         let mut divisions = Vec::new();
         let mut duration_subsecs = Vec::new();
+        let mut duration_units = Vec::new();
         let mut const_is_empty = Vec::new();
         let mut manual_hash_ones = Vec::new();
         let mut thread_local_initializers = Vec::new();
@@ -483,6 +485,7 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::mut_from_ref::check(node));
                     }
                     if ast::CallExpr::can_cast(kind) {
+                        duration_units.extend(whippy_resolved_rules::duration_suboptimal_units::Site::lower(node));
                         strlen_on_c_strings.extend(
                             whippy_resolved_rules::strlen_on_c_strings::Site::lower(node),
                         );
@@ -1133,6 +1136,7 @@ impl Extract for File {
             adjusted_comparisons,
             divisions,
             duration_subsecs,
+            duration_units,
             const_is_empty,
             manual_hash_ones,
             thread_local_initializers,

@@ -111,6 +111,14 @@
   for supported formatting and pattern macros, reachable exits, and daemon
   macro edit and reversal. Both selected reports are unchanged. The ordinary replay
   reaches 7,078 exact matches and 3,360 misses with zero extras, wrong levels or failed inputs.
+  [PR #581](https://github.com/foundlings/whippy/pull/581) merged as
+  `d563e19df752` and passed the public fresh-clone gate. Qew is complete.
+- Qew `04744dbe7` adds 18 stable fixture warnings and two exact matches in the
+  days and weeks fixture. Original controls and served reversal passed. The
+  ordinary replay reaches 7,098 matches, 3,340 misses, zero extras, wrong
+  levels or failed inputs. Both selected profiles preserve all diagnostics.
+  The gated unit follow-up `04744pe5w` depends on per-target shared source
+  evidence in `047451nf1`.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide

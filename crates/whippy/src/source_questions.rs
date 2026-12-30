@@ -391,6 +391,17 @@ impl<'a> Active<'a> {
                     )
             })
             .map(|assertion| assertion.question());
+        let duration_units = file
+            .duration_units
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::duration_suboptimal_units::LINT,
+                    )
+            })
+            .flat_map(whippy_resolved_rules::duration_suboptimal_units::Site::asks);
         let duration_subsecs = file
             .duration_subsecs
             .iter()
@@ -655,6 +666,7 @@ impl<'a> Active<'a> {
             .map(|site| whippy_invocation_rules::panic::question(site.range));
         let mut questions: Vec<Ask> = calls
             .chain(duration_subsecs)
+            .chain(duration_units)
             .chain(const_is_empty)
             .chain(manual_hash_ones)
             .chain(thread_local_initializers)
