@@ -32,6 +32,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             sema, &call, &split, conversion,
         )?));
     }
+    if crate::set_key_ownership::check(sema, &call, &parent, conversion)? {
+        return Ok(Answer::Holds(true));
+    }
     if generic_argument(sema, &call, conversion)? {
         return Ok(Answer::Holds(true));
     }
