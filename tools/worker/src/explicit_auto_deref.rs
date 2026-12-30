@@ -1,4 +1,4 @@
-use ra_ap_hir::{Adt, AsAssocItem, CallableKind, Function, Mutability, Type};
+use ra_ap_hir::{Adt, AsAssocItem, CallableKind, Function, Mutability, PathResolution, Type};
 use ra_ap_syntax::{
     AstNode, SourceFile,
     ast::{self, HasArgList},
@@ -31,6 +31,44 @@ fn declaration(sema: &Sema<'_>, function: Function) -> Option<Function> {
     trait_.function(db, function.name(db))
 }
 
+fn closure_parameter<'db>(sema: &Sema<'db>, callee: ast::Expr, index: usize) -> Option<Type<'db>> {
+    let closure = match ungroup(callee)? {
+        ast::Expr::ClosureExpr(closure) => closure,
+        ast::Expr::PathExpr(path) => {
+            let PathResolution::Local(local) = sema.resolve_path(&path.path()?)? else {
+                return None;
+            };
+            let mut sources = local.sources(sema.db).into_iter();
+            let source = sources.next()?.into_ident_pat()?;
+            if sources.next().is_some() {
+                return None;
+            }
+            let binding = source.syntax().parent().and_then(ast::LetStmt::cast)?;
+            let ast::Expr::ClosureExpr(closure) = ungroup(binding.initializer()?)? else {
+                return None;
+            };
+            closure
+        },
+        _ => return None,
+    };
+    let parameter = closure.param_list()?.params().nth(index)?;
+    written_type(sema, &parameter.ty()?)
+}
+
+fn call_parameter<'db>(sema: &Sema<'db>, callee: ast::Expr, index: usize) -> Option<Type<'db>> {
+    let callable = sema.resolve_expr_as_callable(&callee)?;
+    let parameters = match callable.kind() {
+        CallableKind::Function(function) => declaration(sema, function)?.assoc_fn_params(sema.db),
+        CallableKind::Closure(_) => return closure_parameter(sema, callee, index),
+        CallableKind::FnPtr | CallableKind::FnImpl(_) => callable.params(sema.db),
+        CallableKind::TupleStruct(_) | CallableKind::TupleEnumVariant(_) => return None,
+    };
+    parameters
+        .into_iter()
+        .nth(index)
+        .map(|parameter| parameter.ty().clone())
+}
+
 fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'db>> {
     let argument = expression
         .syntax()
@@ -44,17 +82,13 @@ fn expected_type<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Option<Type<'
     if let Some(list) = ast::ArgList::cast(parent.clone()) {
         let index = list.args().position(|arg| arg.syntax() == &argument)?;
         let outer = list.syntax().parent()?;
-        let parameters = if let Some(call) = ast::CallExpr::cast(outer.clone()) {
-            let callable = sema.resolve_expr_as_callable(&call.expr()?)?;
-            let CallableKind::Function(function) = callable.kind() else {
-                return None;
-            };
-            declaration(sema, function)?.assoc_fn_params(sema.db)
-        } else {
-            let call = ast::MethodCallExpr::cast(outer)?;
-            call.arg_list()?;
-            declaration(sema, sema.resolve_method_call(&call)?)?.params_without_self(sema.db)
-        };
+        if let Some(call) = ast::CallExpr::cast(outer.clone()) {
+            return call_parameter(sema, call.expr()?, index);
+        }
+        let call = ast::MethodCallExpr::cast(outer)?;
+        call.arg_list()?;
+        let parameters =
+            declaration(sema, sema.resolve_method_call(&call)?)?.params_without_self(sema.db);
         return parameters
             .into_iter()
             .nth(index)
