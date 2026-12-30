@@ -12,6 +12,18 @@ impl<'a> Active<'a> {
         let every = matches!(mode, Mode::Observe);
         if matches!(self.checked, Checked::Whole) {
             let file = &self.source.facts;
+            asks.extend(
+                file.legacy_numeric
+                    .iter()
+                    .filter(|s| {
+                        every
+                            || self.enabled(
+                                s.range,
+                                &whippy_syntax_rules::legacy_numeric_constants::LINT,
+                            )
+                    })
+                    .map(|s| s.ask),
+            );
             asks.extend(file.unit_calls.asks(self, every));
             if !self.package.settings.disallowed_fields.is_empty() {
                 asks.extend(

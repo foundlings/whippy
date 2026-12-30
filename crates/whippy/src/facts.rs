@@ -30,6 +30,7 @@ pub struct File {
     pub unnecessary_fallible_conversions:
         Vec<whippy_resolved_rules::unnecessary_fallible_conversions::Site>,
     pub needless_nonzero_get: Vec<whippy_resolved_rules::needless_nonzero_get::Site>,
+    pub legacy_numeric: Vec<whippy_syntax_rules::legacy_numeric_constants::Site>,
     pub manual_bits: Vec<whippy_syntax_rules::manual_bits::Site>,
     pub useless_nonzero: Vec<whippy_syntax_rules::useless_nonzero_new_unchecked::Site>,
     pub manual_finite: Vec<whippy_syntax_rules::manual_is_finite::Site>,
@@ -201,6 +202,7 @@ impl Extract for File {
         let mut mismatched_bit_widths = Vec::new();
         let mut unnecessary_fallible_conversions = Vec::new();
         let mut needless_nonzero_get = Vec::new();
+        let mut legacy_numeric = whippy_syntax_rules::legacy_numeric_constants::Sites::default();
         let mut manual_bits = Vec::new();
         let mut useless_nonzero = Vec::new();
         let mut manual_finite = Vec::new();
@@ -570,7 +572,7 @@ impl Extract for File {
                         );
                     }
                     candidates.extend(whippy_syntax_rules::from_str_radix_10::check(node));
-                    candidates.extend(whippy_syntax_rules::legacy_numeric_constants::check(node));
+                    legacy_numeric.observe(node, parsed.key.edition);
                     candidates.extend(
                         whippy_syntax_rules::enum_clike_unportable_variant::check(node),
                     );
@@ -1165,6 +1167,7 @@ impl Extract for File {
             mismatched_bit_widths,
             unnecessary_fallible_conversions,
             needless_nonzero_get,
+            legacy_numeric: legacy_numeric.finish(parsed.file.syntax()),
             manual_bits,
             useless_nonzero,
             manual_finite,

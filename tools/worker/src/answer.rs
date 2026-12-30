@@ -311,6 +311,7 @@ pub fn answer(
         Want::ForgetsCopy => crate::forgetting_copy_types::of(sema, source, ask.span),
         Want::ForgetsReference => crate::forgetting_references::of(sema, source, ask.span),
         Want::LocalFloatInfinities => crate::float_infinities::of(sema, source, ask.span),
+        Want::LegacyNumeric => crate::legacy_numeric::of(sema, source, ask.span, context.file),
         Want::OrderedDrop => crate::needs_drop::pattern(sema, source, ask.span),
         Want::EquivalentIfBranches => crate::equivalent_if_branches::of(sema, source, ask.span),
         Want::SharedIfBranches => crate::shared_if_branches::of(sema, source, ask.span),

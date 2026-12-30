@@ -1211,3 +1211,22 @@ lint is now satisfied. The worker cannot prove divergence of `inline!` in
 the procedural macro fixture. Substituting its written assignments removed
 the new unresolved query in an isolated scan. No procedural macro ran.
 Next is #730 for legacy_numeric_constants, Qew 0475e7r9j.
+
+## Legacy numeric constants (#730)
+
+`python3 scripts/check-legacy-numeric.py` reproduced eight misses and
+a false positive on a shadowed standard module on `kmoyvkro`. The updated
+rule matches nine driver warnings, seven after changing an import to a local
+constant, and nine on reversal. With `--pinned`, applying all 23 edits
+reproduced the fixed file in native, compatibility and denied scans.
+Cross-file aliases and generated expressions remain partial.
+`python3 scripts/check-number_types.py` and
+`python3 scripts/check-worker-session.py` passed.
+`cargo test --locked -p whippy-syntax-rules -p whippy-evidence -p whippy-arithmetic-rules --quiet`
+passed 344 tests. `python3 scripts/compare-ui.py --keep-replay` matched
+6,447 sites and 6,456 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,769 sites
+with 2,669 misses, zero extras and 9,037 unrelated rows unchanged.
+Three unchecked expectations cleared in the legacy numeric constants,
+checked conversions and suspicious arithmetic fixtures. Next is #732
+for len_zero, Qew 0475etofn.

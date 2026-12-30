@@ -1441,7 +1441,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::legacy_numeric_constants",
         status: Status::Partial {
-            gap: "Direct std-qualified primitive numeric constants. Imports, aliases, core-qualified names, generated paths and module-level glob imports are unchecked",
+            gap: "Resolved legacy constants, imports and integer bound methods with MSRV guards and associated constant edits. General generated paths, cross-file aliases and glob imports remain partial",
         },
     },
     Lint {

@@ -332,6 +332,7 @@ pub enum Want {
     /// Whether a resolved expression has drop glue, when its written type is supported.
     NeedsDrop,
     OrderedDrop,
+    LegacyNumeric,
     /// Whether a standard Box::new allocation is implicitly borrowed outside Box.
     UnusedAllocation,
     /// Whether a written standard map type has a zero-sized value.

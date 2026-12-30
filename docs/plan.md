@@ -65,7 +65,8 @@
 - [x] Resolve unnecessary_map_or predicates and preserve comparison edits. Qew `0475cmcb8`.
 - [x] Compare swapped operands and renamed loop bindings in if_same_then_else. Qew `0475da100`.
 - [x] Recognize direct and branch assignments in needless_late_init. Qew `0475dsv2j`.
-- [ ] Resolve legacy numeric constants and verify all pinned fixes. Qew `0475e7r9j`.
+- [x] Resolve legacy numeric constants and verify all pinned fixes. Qew `0475e7r9j`.
+- [ ] Resolve len_zero on custom receivers and verified macro constants. Qew `0475etofn`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
