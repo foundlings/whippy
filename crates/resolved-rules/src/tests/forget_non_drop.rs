@@ -137,7 +137,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::LifetimeFreeTrait
                 | Want::CompleteUpdate
                 | Want::Operator
-                | Want::SamePrimitiveOperands
+                | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
                 | Want::UnitVariantPattern

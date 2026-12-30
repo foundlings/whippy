@@ -901,7 +901,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::eq_op",
         status: Status::Partial {
-            gap: "Direct primitive operations on matching paths, including grouped paths. Calls, fields, generated expressions, overloaded operators, arbitrary equivalence and fixes are unchecked",
+            gap: "Written scalar and structural equality, including bounded integer folding, repeated field and collection operands, and mirrored Boolean comparisons. Assertion macros, generated expressions and checks requiring arbitrary equivalence or fixes remain unchecked",
         },
     },
     Lint {

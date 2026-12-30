@@ -128,6 +128,80 @@ pub fn of(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, R
     value(sema, expr, 16, Reading::Operand)
 }
 
+/// Evaluate closed integer syntax and check the Rust width at every operation.
+pub(crate) fn closed_integer(
+    sema: &Semantics<'_, RootDatabase>,
+    expr: &Expr,
+    depth: u8,
+) -> Result<Option<i128>, Reason> {
+    let Some(next) = depth.checked_sub(1) else {
+        return Ok(None);
+    };
+    let number = match expr {
+        Expr::Literal(literal) => match literal.kind() {
+            LiteralKind::IntNumber(number) => number
+                .value()
+                .map_err(|_invalid| Reason::InvalidLiteral)
+                .map(|value| i128::try_from(value).ok())?,
+            _ => None,
+        },
+        Expr::ParenExpr(paren) => {
+            return closed_integer(sema, &paren.expr().ok_or(Reason::NoNode)?, next);
+        },
+        Expr::CastExpr(cast) => closed_integer(sema, &cast.expr().ok_or(Reason::NoNode)?, next)?,
+        Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(UnaryOp::Neg) => {
+            closed_integer(sema, &prefix.expr().ok_or(Reason::NoNode)?, next)?
+                .and_then(i128::checked_neg)
+        },
+        Expr::BinExpr(binary) => {
+            let Some(BinaryOp::ArithOp(op)) = binary.op_kind() else {
+                return Ok(None);
+            };
+            let left = binary.lhs().ok_or(Reason::NoNode)?;
+            let right = binary.rhs().ok_or(Reason::NoNode)?;
+            let (Some(left_value), Some(right_value)) = (
+                closed_integer(sema, &left, next)?,
+                closed_integer(sema, &right, next)?,
+            ) else {
+                return Ok(None);
+            };
+            let shift = if matches!(op, ArithOp::Shl | ArithOp::Shr) {
+                shift_type(sema, &left)?
+            } else {
+                None
+            };
+            match evaluate(op, left_value, right_value, shift) {
+                Constant::Integer(value) => Some(value),
+                Constant::Unknown | Constant::Runtime => None,
+            }
+        },
+        _ => None,
+    };
+    let Some(number) = number else {
+        return Ok(None);
+    };
+    let Some(width) = shift_type(sema, expr)? else {
+        return Ok(None);
+    };
+    Ok(fits(number, width).then_some(number))
+}
+
+fn fits(number: i128, width: IntegerBytes) -> bool {
+    match width {
+        IntegerBytes::Signed(1) => i8::try_from(number).is_ok(),
+        IntegerBytes::Signed(2) => i16::try_from(number).is_ok(),
+        IntegerBytes::Signed(4) => i32::try_from(number).is_ok(),
+        IntegerBytes::Signed(8) => i64::try_from(number).is_ok(),
+        IntegerBytes::Signed(16) => true,
+        IntegerBytes::Unsigned(1) => u8::try_from(number).is_ok(),
+        IntegerBytes::Unsigned(2) => u16::try_from(number).is_ok(),
+        IntegerBytes::Unsigned(4) => u32::try_from(number).is_ok(),
+        IntegerBytes::Unsigned(8) => u64::try_from(number).is_ok(),
+        IntegerBytes::Unsigned(16) => number >= 0,
+        IntegerBytes::Signed(_) | IntegerBytes::Unsigned(_) => false,
+    }
+}
+
 pub fn direct(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, Reason> {
     if let Expr::PrefixExpr(prefix) = expr
         && prefix.op_kind() == Some(UnaryOp::Deref)

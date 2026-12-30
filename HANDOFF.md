@@ -421,6 +421,14 @@ lint and named function. Whippy's analysis modes produce different reports
 for shifted findings and orphan Rust files. Preserve the fixture for the
 compatibility work.
 
+Qew `04747mn17` recovers all 16 written `eq_op` sites. Constant folding
+checks integer widths, structural equality preserves nested diagnostics,
+and parenthesized sites match pinned starts. The pinned original
+comparison and served reversal pass. Both selected reports are unchanged.
+The ordinary replay reaches 7,169 matches, with zero extras, severity
+mismatches or failed inputs. A previously unchecked `eq_op` expectation
+in the suspicious-operation batch is now satisfied.
+
 Qew `04747g7do` applies the count comparison in `--compat=nagz --base`
 for written standard output macros in supported locked packages. The
 pinned comparisons match increased groups, shifted locations, detached

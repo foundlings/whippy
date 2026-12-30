@@ -403,7 +403,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LifetimeFreeTrait
                 | Want::CompleteUpdate
                 | Want::Operator
-                | Want::SamePrimitiveOperands
+                | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
                 | Want::BooleanConstant(_)
