@@ -53,6 +53,30 @@ def expected_at(reference, source):
     return expected
 
 
+def check_configured_msrv(reference, root, original_expected):
+    for folder in (reference, root):
+        (folder / "clippy.toml").write_text('msrv = "1.96.0"\n')
+    check(root, SOURCE, {LINT}, original_expected, messages=True, clippy=True)
+    unannotated = "\n".join(line for line in SOURCE.splitlines() if "#[clippy::msrv" not in line) + "\n"
+    quiet = driver(reference, unannotated, {LINT})
+    require("configured MSRV suppression", Counter(), quiet)
+    check(root, unannotated, {LINT}, quiet, messages=True, clippy=True)
+
+
+def check_manifest_msrv(reference, root):
+    source = """#![warn(clippy::mismatched_bit_width_type)]
+fn main() {
+    let value = 3u8;
+    let _ = u32::BITS - value.leading_zeros(); // mismatch
+}
+"""
+    expected = expected_at(reference, source)
+    manifest = root / "Cargo.toml"
+    original = manifest.read_text()
+    for version, wanted in (("1.96", Counter()), ("1.97", expected)):
+        manifest.write_text(original.replace('edition="2024"', f'edition="2024"\nrust-version="{version}"'))
+        check(root, source, {LINT}, wanted, messages=True, clippy=True)
+
 def main():
     edited = SOURCE.replace("Word::BITS - small.leading_zeros(); // mismatch",
                             "NonZeroU16::BITS - small.leading_zeros();", 1)
@@ -64,6 +88,10 @@ def main():
         original = check(root, SOURCE, {LINT}, original_expected, messages=True, clippy=True)
         changed = check(root, edited, {LINT}, edited_expected, messages=True, clippy=True)
         edits(root, (SOURCE, original), (edited, changed), clippy=True)
+        check_configured_msrv(reference, root, original_expected)
+    with tempfile.TemporaryDirectory(dir="scratch") as folder:
+        reference = Path(folder).resolve()
+        check_manifest_msrv(reference, package(reference))
     print("Pinned NonZero width mismatches, MSRV and served reversal matched.")
 
 
