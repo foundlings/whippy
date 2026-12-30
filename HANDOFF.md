@@ -823,3 +823,13 @@ Rest patterns and automatic replacements remain open.
 Both profiles of `python3 scripts/compare-ui.py` gained only those
 seven warnings. `python3 scripts/scan_ui.py --write` reached 7,425
 matches and 3,013 misses with zero extras, level mismatches or failures.
+
+Qew `0474rx62v` covers primitive arithmetic inside `bool::then`.
+`python3 scripts/check-lazy-arithmetic.py` compared nine warnings and
+quiet cases with pinned Clippy and checked served operand edits and
+reversal. The focused replay gained all 23 arithmetic sites in
+`ui/unnecessary_lazy_eval.rs`. Constant overflow cases follow Clippy's
+diagnostic behavior. No automatic replacements are emitted.
+Both profiles of `python3 scripts/compare-ui.py` added exactly these
+23 warnings. `python3 scripts/scan_ui.py --write` recorded 7,448 matches
+and 2,990 misses with no extras, level mismatches or failed cases.
