@@ -35,6 +35,25 @@ fn main() {}
 """
 
 
+UNSAFE = """#![warn(clippy::manual_map)]
+#![allow(dead_code, unused_unsafe)]
+unsafe fn extract(x: i32) -> i32 { x + 1 }
+fn safe(x: i32) -> i32 { x - 1 }
+fn example(value: Option<i32>, flag: bool) {
+    unsafe {
+        let _ = match value { Some(n) => Some(extract(n)), None => None }; // hit
+        let _ = match value { Some(n) => Some(safe(n)), None => None }; // hit
+    }
+    let _ = match value { Some(n) => unsafe { Some(extract(n)) }, None => None }; // hit
+    let _ = match value { Some(n) => Some(unsafe { extract(n) }), None => None }; // hit
+    let _ = match value { Some(n) if flag => unsafe { Some(extract(n)) }, _ => None };
+    let _ = match value { Some(n) => unsafe { let y = extract(n); Some(y) }, None => None };
+    let _ = match value { Some(n) => Some(unsafe { if flag { return } extract(n) }), None => None };
+}
+fn main() {}
+"""
+
+
 UNIT = """#![allow(dead_code, clippy::unit_arg)]
 fn inherited(mut value: Option<String>) {
     match &mut value { Some(s) => Some(s.clear()), None => None };
@@ -74,6 +93,9 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as temp:
         folder = Path(temp).resolve()
         root = package(folder)
+        guarded = UNSAFE.replace("Some(n) => unsafe { Some(extract(n)) }, None => None }; // hit",
+                                 "Some(n) if flag => unsafe { Some(extract(n)) }, _ => None };")
+        edits(root, verify(folder, root, UNSAFE), verify(folder, root, guarded), clippy=True)
         restored = UNIT.replace("#[warn(clippy::option_map_unit_fn)]", "#[allow(clippy::option_map_unit_fn)]").replace(
             "None => None };\n    #[deny(clippy::option_map_unit_fn)]", "None => None }; // hit\n    #[deny(clippy::option_map_unit_fn)]")
         edits(root, verify(folder, root, UNIT), verify(folder, root, restored), clippy=True)
