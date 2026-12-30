@@ -1005,3 +1005,17 @@ and 6,280 with `--compat clippy`, each with zero extras.
 edits against pinned fixed source, including under denied levels.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,578 sites
 with 2,860 misses and zero extras. All 8,862 unrelated records were unchanged.
+
+Qew `047557de0` covers direct and conditional vacant insertions.
+`python3 scripts/check-map-entry.py` checked seven vacant and four
+occupied/else positives plus eleven negatives against the driver and
+verified clean versus served reports after key edits and restoration.
+The mixed branch control requires None after a vacant insertion when
+its sibling produces an Option. `sh scripts/gate.sh --test whippy-resolved-rules`
+passed 351 tests. The macro at entry.rs line 126 still lacks an edit.
+`python3 scripts/check-map-entry.py REPORT LEVEL` verified twelve vacant
+edits. `python3 scripts/compare-ui.py --keep-replay` matched 6,282 native
+sites and 6,291 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,589 sites
+with 2,849 misses. Eleven sites gained diagnostics and one gained its edit.
+All 8,868 unrelated records were unchanged.

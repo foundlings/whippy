@@ -6,7 +6,7 @@ use ra_ap_syntax::{
 };
 
 struct Insertion {
-    range: TextRange,
+    call: ast::MethodCallExpr,
     value: ast::Expr,
 }
 
@@ -93,10 +93,7 @@ impl Search<'_> {
                 if args.next().is_some() {
                     return None;
                 }
-                self.calls.push(Insertion {
-                    range: call.syntax().text_range(),
-                    value,
-                });
+                self.calls.push(Insertion { call, value });
                 Some(Exit::Value)
             },
             _ => Some(Exit::Other),
@@ -155,7 +152,7 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
         && list.statements().count() == 1
         && list.tail_expr().is_none()
         && let Some(ast::Stmt::ExprStmt(stmt)) = list.statements().next()
-        && stmt.expr()?.syntax().text_range() == call.range
+        && stmt.expr()?.syntax().text_range() == call.call.syntax().text_range()
     {
         let value = call.value.syntax().text();
         return Some(Edit::Value(match call.value {
@@ -171,13 +168,22 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
     } else if captures_entry {
         return None;
     }
-    for call in search.calls {
-        let value = call.value.syntax().text();
+    for Insertion { call, value } in search.calls {
+        let value = value.syntax().text();
         let replacement = match exit {
             Exit::Value => value.to_string(),
-            Exit::Other => format!("e.insert({value})"),
+            // A vacant entry yields a mutable reference. The original
+            // insertion returned None, which sibling arms may require.
+            Exit::Other => match call.syntax().parent()?.kind() {
+                ra_ap_syntax::SyntaxKind::EXPR_STMT => format!("e.insert({value})"),
+                ra_ap_syntax::SyntaxKind::STMT_LIST => {
+                    format!("e.insert({value});\n{}None", super::indent(call.syntax()))
+                },
+                ra_ap_syntax::SyntaxKind::MATCH_ARM => format!("{{ e.insert({value}); None }}"),
+                _ => return None,
+            },
         };
-        edits.push((call.range, replacement));
+        edits.push((call.syntax().text_range(), replacement));
     }
     edits.sort_by_key(|(range, _)| range.start());
     let mut body = block.syntax().text().to_string();
