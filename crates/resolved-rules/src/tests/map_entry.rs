@@ -15,3 +15,31 @@ fn requires_one_matching_insert_on_the_miss_branch() {
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
 }
+
+#[test]
+fn entry_edit_requires_independent_insertions() {
+    let source = SourceFile::parse(
+        r#"fn run() {
+            if m.contains_key(&k) { m.insert(k, v); } else { log(); }
+            if m.contains_key(&k) { m.insert(k, v); m.insert(k, w); } else { log(); }
+            if m.contains_key(&k) { m.insert(k, m.len()); } else { log(); }
+            if m.contains_key(&k) { m.insert(k, e); } else { log(); }
+            if m.contains_key(&k) { m.insert(k, v); } else { inspect(k); }
+            if m.contains_key(&k) { let m = other; m.insert(k, v); } else { log(); }
+        }"#,
+        Edition::Edition2024,
+    );
+    let edits = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+        .filter_map(|branch| Site::lower(&branch)?.replacement)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edits,
+        [
+            "if let std::collections::hash_map::Entry::Occupied(mut e) = m.entry(k) { e.insert(v); } else { log(); }"
+        ]
+    );
+}
