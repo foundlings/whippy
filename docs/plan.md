@@ -27,7 +27,7 @@
   Qew `0474mxg2v`.
 - [x] Verify nested indexing in bounded loops, including diagonal access
   and quiet cross-row operations. Qew `0474nt523`.
-- [ ] Verify guarded standard matches invocations on Option::None.
+- [x] Verify guarded standard matches invocations on Option::None.
   Qew `0474oc040`.
 - [ ] Verify written matches invocations for Boolean literals and other
   standard variant patterns. Qew `0474owi9a`.

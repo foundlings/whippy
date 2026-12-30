@@ -149,8 +149,8 @@ pub fn answer(
         Want::StandardVariant(variant) => {
             crate::pattern_shape::standard_variant(sema, source, ask.span, variant)
         },
-        Want::GuardedMatchesNone => {
-            crate::pattern_shape::guarded_matches_none(sema, source, ask.span)
+        Want::RedundantMatchesPattern(pattern) => {
+            crate::pattern_shape::redundant_matches_pattern(sema, source, ask.span, pattern)
         },
         Want::ExhaustiveType => crate::pattern_shape::exhaustive_type(sema, source, ask.span),
         Want::NegatablePredicate => crate::predicate_negation::of(sema, source, ask.span),

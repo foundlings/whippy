@@ -418,7 +418,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::StringFact(_)
                 | Want::PointerCheck(_)
                 | Want::StandardVariant(_)
-                | Want::GuardedMatchesNone
+                | Want::RedundantMatchesPattern(_)
                 | Want::ExhaustiveType
                 | Want::CompoundResultUnwrap
                 | Want::OptionIfLetExtraction

@@ -779,3 +779,6 @@ Both selected replays add exactly the same 12 sites and preserve all
 other diagnostics. The ordinary replay reaches 7,390 exact matches and
 3,048 misses with zero extras, level mismatches or failed cases.
 Qew `0474owi9a` tracks the 12 other written matches invocations.
+[PR #662](https://github.com/foundlings/whippy/pull/662) merged as
+`6090225674d9` and passed the same-tree fresh public gate. Qew
+`0474oc040` is complete.
