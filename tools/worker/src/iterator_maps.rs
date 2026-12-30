@@ -761,29 +761,22 @@ fn eager_clone(
     {
         return Ok(false);
     }
-    let Some(iter) = receiver_call(&cloned)? else {
+    let source = cloned.receiver().ok_or(Reason::NoNode)?;
+    let item = resolved_type(sema, &source)?
+        .iterator_item(sema.db)
+        .ok_or(Reason::UnknownType)?;
+    let Some(inner) = item.as_reference_inner() else {
         return Ok(false);
     };
-    if !iter
-        .name_ref()
-        .is_some_and(|name| matches!(name.text(), "iter" | "values"))
-    {
+    if inner.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if inner.is_copy(sema.db) {
         return Ok(false);
     }
-    let source = iter.receiver().ok_or(Reason::NoNode)?;
-    let ty = resolved_type(sema, &source)?;
-    let Some(adt) = ty.as_adt() else {
-        return Ok(false);
-    };
-    if !matches!(
-        definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref(),
-        Some("vec::Vec" | "collections::hash::map::HashMap" | "collections::btree::map::BTreeMap")
-    ) {
-        return Ok(false);
-    }
-    Ok(ty
-        .type_arguments()
-        .any(|item| canonical_type(sema, &item, "string::String")))
+    // Flattening before cloning needs IntoIterator on the borrowed item.
+    Ok(call.name_ref().ok_or(Reason::NoNode)?.text() != "flatten"
+        || item.into_iterator_iter(sema.db).is_some())
 }
 
 fn local_for_pattern<'db>(

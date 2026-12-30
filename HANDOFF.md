@@ -1410,3 +1410,17 @@ For #752 (Qew 0475m9j6k), `python3 scripts/check-equal.py` now compares
 all 17 pinned driver diagnostics directly with zero misses or extras.
 Isolated copies that removed line 51 or changed its severity to warning
 both exited 1 naming line 51. The Rust implementation and fixture are unchanged.
+
+## Delayed iterator cloning
+
+For #755 (Qew 0475movgk), `python3 scripts/check-eager-clone.py`
+matched eight initial and seven edited warnings including machine edits.
+Clean and served diagnostics agreed through reversal in both modes.
+With `--pinned`, all 14 sites matched across three profiles and the 12
+new edits reproduced pinned fixed source. Take and skip still have no edits.
+`python3 scripts/check-iter_streams.py` matched ten iterator findings.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,576 sites and
+6,585 with `--compat clippy`, both with zero extras.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,923 sites
+with 2,515 misses and zero extras. All 9,200 unrelated rows were unchanged.
+Next is #756 for manual_unwrap_or_default, Qew 0475mwveu.

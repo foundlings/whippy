@@ -98,6 +98,7 @@ pub struct File {
     pub forwarding: Vec<whippy_resolved_rules::redundant_closure::Forwarding>,
     pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
+    pub delayed_clones: Vec<whippy_resolved_rules::iter_overeager_cloned::Delayed>,
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
     pub map_or_predicates: Vec<whippy_resolved_rules::unnecessary_map_or::Site>,
     pub ascii_comparisons: Vec<whippy_resolved_rules::manual_ignore_case_cmp::Site>,
@@ -273,6 +274,7 @@ impl Extract for File {
         let mut forwarding = Vec::new();
         let mut borrows = Vec::new();
         let mut numeric_fallbacks = Vec::new();
+        let mut delayed_clones = Vec::new();
         let mut iterator_maps = Vec::new();
         let mut map_or_predicates = Vec::new();
         let mut ascii_comparisons = Vec::new();
@@ -692,7 +694,7 @@ impl Extract for File {
                             node,
                         ),
                     );
-                    crate::iterator_maps::collect(node, &mut iterator_maps);
+                    crate::iterator_maps::collect(node, &mut iterator_maps, &mut delayed_clones);
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
                     ));
@@ -1264,6 +1266,7 @@ impl Extract for File {
             forwarding,
             borrows,
             numeric_fallbacks,
+            delayed_clones,
             iterator_maps,
             map_or_predicates,
             ascii_comparisons,

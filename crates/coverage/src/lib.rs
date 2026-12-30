@@ -1387,7 +1387,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_overeager_cloned",
         status: Status::Partial {
-            gap: "Vec<String>::iter().cloned().take/skip(...) calls. Predicate adapters, other non-Copy item types, last and other downstream methods are unchecked",
+            gap: "Resolved iterators over references to non-Copy items. Delayed cloning edits cover last, next, nth, flatten, filter and find. Take and skip have diagnostics only. Parenthesized clone calls and other adapters remain partial",
         },
     },
     Lint {

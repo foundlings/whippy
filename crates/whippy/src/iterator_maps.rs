@@ -2,11 +2,16 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_resolved_rules::{self as rules, iterator_map_site::Site};
 
-pub(crate) fn collect(node: &SyntaxNode, sites: &mut Vec<Site>) {
+pub(crate) fn collect(
+    node: &SyntaxNode,
+    sites: &mut Vec<Site>,
+    delayed: &mut Vec<rules::iter_overeager_cloned::Delayed>,
+) {
     if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
         let Some(name) = call.name_ref() else {
             return;
         };
+        delayed.extend(rules::iter_overeager_cloned::Delayed::lower(&call));
         match name.text() {
             "count" => sites.extend(
                 rules::infinite_iter::lower(&call)

@@ -1331,6 +1331,12 @@ impl<'a> Active<'a> {
         );
         questions.extend(iterator_maps);
         questions.extend(
+            file.delayed_clones
+                .iter()
+                .filter(|clone| self.enabled(clone.site.range, clone.site.lint))
+                .map(|clone| clone.site.question()),
+        );
+        questions.extend(
             file.option_transforms
                 .iter()
                 .filter(|site| {
