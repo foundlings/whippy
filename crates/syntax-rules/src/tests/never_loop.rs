@@ -33,3 +33,39 @@ fn loops_need_every_reachable_path_to_leave() {
         ]
     );
 }
+
+#[test]
+fn breaks_are_relative_to_the_loop_being_checked() {
+    let source = "fn f(ready: bool) {
+        'scope: { for _ in 0..2 { break 'scope; } }
+        'block: { 'inner: loop { if ready { break 'inner; } else { break 'block; } } }
+        'outer: for _ in 0..2 { loop { break 'outer; } return; }
+        for _ in 0..2 { 'local: loop { break 'local; } return; }
+        loop { 'inside: { break 'inside; } }
+        'same: { loop { 'same: { break 'same; } } }
+        'again: loop { loop { continue 'again; } return; }
+        'end: { loop { if ready { break 'end; } } }
+        loop { break 'unknown; }
+    }";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    assert!(parsed.errors().is_empty());
+    let tree = parsed.tree();
+    let spans: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::check(&node))
+        .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            "for _ in 0..2 { break 'scope; }",
+            "'inner: loop { if ready { break 'inner; } else { break 'block; } }",
+            "'outer: for _ in 0..2 { loop { break 'outer; } return; }",
+            "loop { break 'outer; }",
+            "for _ in 0..2 { 'local: loop { break 'local; } return; }",
+            "'local: loop { break 'local; }",
+            "loop { continue 'again; }",
+        ]
+    );
+}
