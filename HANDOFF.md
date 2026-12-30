@@ -484,3 +484,10 @@ extras or severity mismatches, and removes the borrow fixture's unanswered
 type query. Splitting the package adds two declared-feature records and a
 second occurrence of the existing unchecked needless-borrow expectation
 in separate batches. The selected harness is unchanged.
+
+Qew `0474b50e4` checks the active private enum payload in imported
+constant products. Pinned original atomic, integer and frozen variants
+and the served dependency reversal agree. The ordinary and both selected
+profiles add only 198:17 of the interior-mutable borrow fixture.
+The full ordinary replay records 7,197 exact matches and 3,241 misses
+with zero extras, severity mismatches or failed inputs.
