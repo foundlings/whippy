@@ -834,31 +834,6 @@ fn borrowed_into_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<boo
     ))
 }
 
-fn out_of_bounds_skip(
-    sema: &Sema<'_>,
-    call: &ast::MethodCallExpr,
-    owner: Option<Container>,
-) -> Result<bool, Reason> {
-    if owner != Some(Container::Iterator) {
-        return Ok(false);
-    }
-    let Some(iter) = receiver_call(call)? else {
-        return Ok(false);
-    };
-    if iter.name_ref().is_none_or(|name| name.text() != "iter") {
-        return Ok(false);
-    }
-    let source = iter.receiver().ok_or(Reason::NoNode)?;
-    let ast::Expr::ArrayExpr(array) = bare(source)? else {
-        return Ok(false);
-    };
-    let length = array.exprs().count();
-    Ok(
-        matches!(crate::constant::direct(sema, &argument(call)?)?, whippy_evidence::Constant::Integer(value)
-        if value > i128::try_from(length).map_err(|_overflow| Reason::UnknownType)?),
-    )
-}
-
 fn search_is_some(
     sema: &Sema<'_>,
     call: &ast::MethodCallExpr,
@@ -891,7 +866,12 @@ pub fn of(
         return crate::enumerate_discard::of(sema, source, span);
     }
     let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    let owner = method_owner(sema, &call)?;
+    let owner = match method_owner(sema, &call) {
+        Err(Reason::Unresolved) if kind == IteratorMap::OutOfBounds => {
+            return crate::iter_out_of_bounds::recovered_vector(sema, &call);
+        },
+        result => result?,
+    };
     match kind {
         IteratorMap::MapFlatten => {
             let Some(map) = mapped_receiver(&call)? else {
@@ -987,6 +967,6 @@ pub fn of(
             owner == Some(Container::Iterator) && fold_shape(sema, &call)?,
         )),
         IteratorMap::EagerClone => Ok(Answer::Holds(eager_clone(sema, &call, owner)?)),
-        IteratorMap::OutOfBoundsSkip => Ok(Answer::Holds(out_of_bounds_skip(sema, &call, owner)?)),
+        IteratorMap::OutOfBounds => crate::iter_out_of_bounds::check(sema, &call, owner),
     }
 }

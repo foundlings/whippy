@@ -496,7 +496,7 @@ pub enum IteratorMap {
     EagerClone,
     PredicateMap,
     BorrowedIntoIter,
-    OutOfBoundsSkip,
+    OutOfBounds,
     SearchIsSome,
     MapIdentity,
     LinesFilterMapOk,
