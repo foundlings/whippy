@@ -172,6 +172,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::UseSelfExpression
                 | Want::UseSelfRecursiveType
                 | Want::BoundedRangeIndex
+                | Want::ReusedNonCopyKey
                 | Want::EquivalentSortKeys
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend

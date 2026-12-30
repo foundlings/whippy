@@ -1019,3 +1019,16 @@ sites and 6,291 with `--compat clippy`, both with zero extras.
 `python3 scripts/scan_ui.py --write --keep-replay` matched 7,589 sites
 with 2,849 misses. Eleven sites gained diagnostics and one gained its edit.
 All 8,868 unrelated records were unchanged.
+
+Qew `04755szgc` reports reused non-Copy keys without proposing a move.
+`python3 scripts/check-map-entry.py` matched four new independent positives
+and five negatives, including a competing insertion. Served scans matched
+clean reports after key edits and restoration. `sh scripts/gate.sh --test PACKAGE`
+passed 351 whippy-resolved-rules, 2 whippy-arithmetic-rules and 5 whippy-evidence
+tests. `python3 scripts/compare-ui.py --keep-replay` matched 6,285 native
+and 6,294 with `--compat clippy`, both with zero extras.
+`python3 scripts/check-map-entry.py REPORT LEVEL` verified the three new
+diagnostics and preserved 19 existing edits, including under denied levels.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,592 sites
+with 2,846 misses and zero extras. All 23 map_entry sites matched and
+8,880 unrelated records stayed unchanged. Macro edits remain partial.

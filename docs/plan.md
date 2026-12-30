@@ -53,7 +53,8 @@
 - [x] Check mapped block captures, vec expressions and nested coercions. Qew `04751rr3x`.
 - [x] Check occupied and vacant map entry branches and their edits. Qew `04754mj8n`.
 - [x] Preserve control flow in vacant map insertion fixes. Qew `047557de0`.
-- [ ] Diagnose non-Copy key reuse without unsafe entry edits. Qew `04755szgc`.
+- [x] Diagnose non-Copy key reuse without unsafe entry edits. Qew `04755szgc`.
+- [ ] Move eligible if conditions into match guards. Qew `04756twdf`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

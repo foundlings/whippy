@@ -99,6 +99,7 @@ pub fn answer(
         })),
         Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
         Want::ManualMemcpy => crate::manual_memcpy::of(sema, source, ask.span),
+        Want::ReusedNonCopyKey => crate::map_key::reused(sema, source, ask.span),
         Want::EquivalentSortKeys => crate::sort_keys::of(sema, source, ask.span),
         Want::BoundedRangeIndex => crate::bounded_range_index::of(sema, source, ask.span),
         Want::InfiniteLoop => crate::infinite_loop::of(sema, source, ask.span),
