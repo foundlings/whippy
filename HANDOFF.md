@@ -400,6 +400,13 @@ matches and 3,326 misses, with zero extras, wrong levels or failed inputs.
 Both selected profiles preserve every diagnostic. Original controls and served
 reversal match pinned Clippy, including the Rust 1.37 boundary.
 
+Qew `04745oz0m` matches nine written inherent method signature sites in
+`ui/use_self.rs`. Original pinned controls cover the declared MSRV, matching
+and differing lifetimes, opaque capture and nearby syntax. The daemon
+signature edit and reversal match clean scans. Both selected profiles
+preserve their prior diagnostics and the ordinary replay adds exactly nine
+matches.
+
 Qew `047470u43` records the [pinned base comparison](docs/nagz-base.md).
 The release emits a whole warning group when its count grows for a path,
 lint and named function. Whippy's analysis modes produce different reports
