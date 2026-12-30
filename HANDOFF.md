@@ -1505,3 +1505,18 @@ unrelated rows stayed unchanged. One unchecked expectation cleared.
 Removing just the wrong_self_convention expectation in a temporary
 copy of ui/as_ptr_cast_mut.rs exposed the receiver on line 13.
 Next is #766 for transmute_ptr_to_ref, Qew 0475p6020.
+
+## Pointer wrappers (#766)
+
+Qew 0475p6020. Red ovsktotv and green msvvzptz.
+`python3 scripts/check-wrapped-pointer.py` matched eight warnings and
+edits, seven after hiding one field and eight on reversal in both profiles.
+`python3 scripts/check-transmute_refs.py` passed.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,644 sites and
+6,653 with `--compat clippy`, both with zero extras. All eleven new
+suggestions matched pinned driver ranges, text and applicability,
+including Rust 1.37 casts and the wide pointer requiring review.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 7,991 sites,
+2,447 misses and zero extras. The 30 existing pointer diagnostics and
+9,241 unrelated rows stayed unchanged. Private field line 86 stayed quiet.
+Next is #768 for impossible_comparisons, Qew 0475pmp5a.
