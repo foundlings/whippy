@@ -47,7 +47,16 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         Want::CompoundResultUnwrap
                         | Want::OptionIfLetExtraction
                         | Want::ResultIfLetPropagation => Answer::Holds(false),
-                        Want::UnnecessaryCastSource | Want::BooleanConstant(_) => {
+                        Want::WrittenIdentifierBinding
+                        | Want::FloatAccuracy(_)
+                        | Want::FloatPower
+                        | Want::FloatMulAdd
+                        | Want::FloatLogBase
+                        | Want::FloatLogDivision
+                        | Want::FloatPowiAddend
+                        | Want::RenamedTraitParameter
+                        | Want::UnnecessaryCastSource
+                        | Want::BooleanConstant(_) => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::Constant => Answer::Constant(if first { left } else { right }),
@@ -74,6 +83,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::MacroMapFallback(_)
                         | Want::LiteralExtraction
                         | Want::PanickingExtraction
+                        | Want::BorrowedUnwrap
                         | Want::DirectGuardedExtraction
                         | Want::BuiltinOptionEnv
                         | Want::DebugDiscardedVariant

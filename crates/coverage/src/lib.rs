@@ -3577,7 +3577,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_unwrap",
         status: Status::Partial {
-            gap: "A direct standard Option or Result success predicate and an unwrap of the same written receiver in its then branch. Compound conditions, checked unwrap_err branches, let chains, aliases, nested control flow and fixes are unchecked",
+            gap: "Direct standard Option and Result guards with a checked unwrap of the same receiver. Includes standard as_ref and as_mut on a checked local in a direct success arm. Some compound Result guards also match. Let chains, projected borrow receivers, many nested branches, expansions and fixes remain unchecked",
         },
     },
     Lint {

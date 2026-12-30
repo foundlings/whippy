@@ -384,6 +384,7 @@ pub enum Want {
     StandardVariant(StandardVariant),
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
+    BorrowedUnwrap,
     DirectGuardedExtraction,
 }
 

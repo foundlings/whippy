@@ -323,6 +323,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::UnadjustedMapCall
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
+                | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
@@ -370,6 +371,14 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::CompoundResultUnwrap
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
+                | Want::WrittenIdentifierBinding
+                | Want::FloatAccuracy(_)
+                | Want::FloatPower
+                | Want::FloatMulAdd
+                | Want::FloatLogBase
+                | Want::FloatLogDivision
+                | Want::FloatPowiAddend
+                | Want::RenamedTraitParameter
                 | Want::UnnecessaryCastSource => Answer::Holds(false),
             },
             provenance: Provenance::Source,

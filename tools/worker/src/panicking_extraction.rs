@@ -210,6 +210,32 @@ fn check(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
     Some(false)
 }
 
+fn borrowed_succeeds(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
+    let owner = extraction::container(sema, call)?;
+    let local = receiver(sema, owner, call)?;
+    let block = call
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .find_map(ast::BlockExpr::cast)?;
+    let guard = block.syntax().parent().and_then(ast::IfExpr::cast)?;
+    if guard.then_branch()? != block {
+        return Some(false);
+    }
+    let ast::Expr::MethodCallExpr(test) = extraction::ungroup(guard.condition()?)? else {
+        return Some(false);
+    };
+    Some(
+        test_side(sema, &test, local, owner, true) == Some(Side::Value)
+            && untouched(sema, block.syntax(), local, owner),
+    )
+}
+
+pub fn borrowed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let call = extraction::call(source, span)?;
+    Ok(Answer::Holds(borrowed_succeeds(sema, &call) == Some(true)))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     Ok(Answer::Holds(
         check(sema, &extraction::call(source, span)?) == Some(true),
