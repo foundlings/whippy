@@ -86,6 +86,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::BorrowedUnwrap
                         | Want::DirectGuardedExtraction
                         | Want::MismatchedBitWidth
+                        | Want::ManualMemcpy
                         | Want::BuiltinOptionEnv
                         | Want::DebugDiscardedVariant
                         | Want::StandardDefaultFallback

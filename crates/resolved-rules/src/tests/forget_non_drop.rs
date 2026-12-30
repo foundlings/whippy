@@ -108,6 +108,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
+                | Want::ManualMemcpy
                 | Want::BuiltinOptionEnv
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback

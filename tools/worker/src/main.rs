@@ -119,6 +119,7 @@ mod debug_discarded_variant;
 mod default_fallback;
 mod written_msrv;
 mod manual_pop_if;
+mod manual_memcpy;
 mod indexing;
 mod iterator_argument;
 mod iterator_obligation;

@@ -1669,7 +1669,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_memcpy",
         status: Status::Partial {
-            gap: "Direct indexed assignments with identical loop indexes in a written range starting at zero. Slice-like types, continuous offsets, extra side effects, branches and aliasing are unchecked",
+            gap: "Bounded written loops with contiguous indexed copies or standard Clone calls on slices, arrays and Vec. Includes offsets, fixed nested projections and multiple assignments. Extra loop counters, generated code, custom collection types and fixes remain unchecked",
         },
     },
     Lint {
