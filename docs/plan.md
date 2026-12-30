@@ -34,6 +34,7 @@
 - [x] Verify equivalent owned integer sort keys and direct unstable
   comparators. Qew `0474pjhd9`.
 - [x] Verify copied integer projections and owned String sort keys. Qew `0474r0udi`.
+- [x] Verify destructured sort comparator bindings. Qew `0474rhfao`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
