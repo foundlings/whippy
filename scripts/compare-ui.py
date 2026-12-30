@@ -21,6 +21,7 @@ import time
 from oracle import Site, compare, observations, require_ui_score, write_ui_baseline
 from rule_counts import counts as rule_counts, describe
 from replay_binaries import require_worker, scanner_pair
+from replay_directory import replay_directory
 from ui_cases import read_cases
 from ui_coverage_routes import load_routes
 from scan_ui import references as ordinary_references
@@ -30,6 +31,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--write-baseline", type=Path, metavar="NEW_FILE",
                     help="write a candidate baseline after all checks pass")
 parser.add_argument("--compat", choices=["clippy"], help="check the explicit Clippy profile")
+parser.add_argument("--keep-replay", action="store_true",
+                    help="print and retain the staged directory for inspection")
 args = parser.parse_args()
 if args.compat and args.write_baseline:
     parser.error("the retained UI baseline tracks native behavior")
@@ -41,60 +44,59 @@ cases = read_cases()
 control = Site("clippy::unwrap_used", "ui/unwrap_expect_used.rs", 26, 5)
 if control not in cases:
     raise ValueError("missing positive control")
-folder = Path(tempfile.mkdtemp(prefix="ui.", dir="scratch"))
-print(folder, flush=True)
-prepare(folder)
-with (scanner_pair(Path("target/release/whippy"), folder) as (binary, digests),
-      tempfile.TemporaryDirectory(dir="scratch") as output):
-    print("Replay binaries", json.dumps(digests, sort_keys=True), flush=True)
-    # Metadata may restore already-built dependency libraries from the local cache.
-    start = time.time_ns()
-    flags = [f"--compat={args.compat}"] if args.compat else []
-    run = subprocess.run([binary, folder, "--message-format=json", *flags],
-                         env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
-                         stdout=subprocess.PIPE, check=False)
+with replay_directory("ui.", keep=args.keep_replay) as folder:
+    prepare(folder)
+    with (scanner_pair(Path("target/release/whippy"), folder) as (binary, digests),
+          tempfile.TemporaryDirectory(dir="scratch") as output):
+        print("Replay binaries", json.dumps(digests, sort_keys=True), flush=True)
+        # Metadata may restore already-built dependency libraries from the local cache.
+        start = time.time_ns()
+        flags = [f"--compat={args.compat}"] if args.compat else []
+        run = subprocess.run([binary, folder, "--message-format=json", *flags],
+                             env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
+                             stdout=subprocess.PIPE, check=False)
+        if args.compat:
+            denied = subprocess.run(
+                [binary, folder, "--message-format=json", *flags, "-Dwarnings"],
+                env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
+                stdout=subprocess.PIPE, check=False)
+            (folder / "denied.json").write_bytes(denied.stdout)
+            strict = json.loads(denied.stdout)
+            require_worker(strict)
+            if denied.returncode != 1 or not strict["diagnostics"] or any(
+                    d["severity"] != "error" for d in strict["diagnostics"]
+                    if d.get("code", "").startswith("clippy::")):
+                raise ValueError(("expected all Clippy sites at error level", denied.returncode))
+            if Counter(observations(strict)) != Counter(observations(json.loads(run.stdout))):
+                raise ValueError("denied warnings changed diagnostic sites")
+        check_output(folder, Path(output), start)
+    (folder / "report.json").write_bytes(run.stdout)
+    report = json.loads(run.stdout)
+    require_worker(report)
+    actual = observations(report)
+    status = {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]
     if args.compat:
-        denied = subprocess.run(
-            [binary, folder, "--message-format=json", *flags, "-Dwarnings"],
-            env=dict(os.environ, CARGO_TARGET_DIR=str(Path(output).resolve())),
-            stdout=subprocess.PIPE, check=False)
-        (folder / "denied.json").write_bytes(denied.stdout)
-        strict = json.loads(denied.stdout)
-        require_worker(strict)
-        if denied.returncode != 1 or not strict["diagnostics"] or any(
-                d["severity"] != "error" for d in strict["diagnostics"]
-                if d.get("code", "").startswith("clippy::")):
-            raise ValueError(("expected all Clippy sites at error level", denied.returncode))
-        if Counter(observations(strict)) != Counter(observations(json.loads(run.stdout))):
-            raise ValueError("denied warnings changed diagnostic sites")
-    check_output(folder, Path(output), start)
-(folder / "report.json").write_bytes(run.stdout)
-report = json.loads(run.stdout)
-require_worker(report)
-actual = observations(report)
-status = {"clean": 0, "findings": 1, "incomplete": 3}[report["outcome"]]
-if args.compat:
-    status = int(any(d.get("severity") != "warning" for d in report["diagnostics"]))
-if run.returncode != status:
-    raise ValueError("exit mismatch")
-registry = {row["name"]: row for row in report["coverage"]}
-names = {name for name in registry if name.startswith("clippy::")}
-routes = load_routes(names, cases, ordinary_references())
-print("verification routes:", len(routes.selected), "selected,",
-      len(routes.ordinary), "ordinary only,", len(routes.independent), "independent driver only")
-# Only score the selected Clippy names. Rustc lints require independent controls.
-left = Counter(site for site in cases if site.lint in names)
-right = Counter(site for site in actual if site.lint in names)
-result = {
-    "scope": report["scope"], "outcome": report["outcome"],
-    "coverage": registry, "lints": compare(left, right, names),
-    "missed": [vars(site) for site in sorted((left - right).elements())],
-    "false": [vars(site) for site in sorted((right - left).elements())],
-    "unscored_reference": [vars(site) for site in cases if site.lint not in names],
-    "outside_set": [vars(site) for site in actual if site.lint not in names],
-}
-result["summary"] = {"clippy": rule_counts(result["lints"], "clippy")}
-(folder / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
+        status = int(any(d.get("severity") != "warning" for d in report["diagnostics"]))
+    if run.returncode != status:
+        raise ValueError("exit mismatch")
+    registry = {row["name"]: row for row in report["coverage"]}
+    names = {name for name in registry if name.startswith("clippy::")}
+    routes = load_routes(names, cases, ordinary_references())
+    print("verification routes:", len(routes.selected), "selected,",
+          len(routes.ordinary), "ordinary only,", len(routes.independent), "independent driver only")
+    # Only score the selected Clippy names. Rustc lints require independent controls.
+    left = Counter(site for site in cases if site.lint in names)
+    right = Counter(site for site in actual if site.lint in names)
+    result = {
+        "scope": report["scope"], "outcome": report["outcome"],
+        "coverage": registry, "lints": compare(left, right, names),
+        "missed": [vars(site) for site in sorted((left - right).elements())],
+        "false": [vars(site) for site in sorted((right - left).elements())],
+        "unscored_reference": [vars(site) for site in cases if site.lint not in names],
+        "outside_set": [vars(site) for site in actual if site.lint not in names],
+    }
+    result["summary"] = {"clippy": rule_counts(result["lints"], "clippy")}
+    (folder / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
 print(describe("clippy", result["summary"]["clippy"]))
 print(report["scope"], report["outcome"], len(names), "Clippy names")
 unscored = Counter(site["lint"] for site in result["unscored_reference"])

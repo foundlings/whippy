@@ -375,6 +375,8 @@ pub enum Want {
     FloatLogDivision,
     /// The other bound that directly implies this written trait bound.
     ImpliedBy,
+    /// Bang token spans for resolved standard matches invocations.
+    MatchesCalls,
     FloatClamp(FloatClamp),
     FloatPowiAddend,
     RenamedTraitParameter,

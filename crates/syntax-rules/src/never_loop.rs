@@ -95,17 +95,18 @@ fn sequence(exprs: impl Iterator<Item = ast::Expr>, target: Option<&str>) -> Flo
 }
 
 fn nested_loop(node: &SyntaxNode) -> Flow {
-    // A labeled transfer in a nested loop or its generated code can reach the
-    // surrounding loop. Treat that possibility as a reachable back edge.
+    // A break to a loop either stays inside this nested loop or exits the
+    // checked loop. A block exit can bypass a later return and allow repetition.
     if node.descendants().any(|child| {
         ast::MacroExpr::can_cast(child.kind())
             || ast::MacroCall::can_cast(child.kind())
             || ast::ContinueExpr::cast(child.clone())
                 .and_then(|expr| expr.lifetime())
                 .is_some()
-            || ast::BreakExpr::cast(child)
-                .and_then(|expr| expr.lifetime())
-                .is_some()
+            || ast::BreakExpr::cast(child).is_some_and(|jump| {
+                jump.lifetime()
+                    .is_some_and(|label| !matches!(break_target(&jump, &label), BreakTarget::Loop))
+            })
     }) {
         Flow::NextOrBack
     } else {
@@ -113,28 +114,43 @@ fn nested_loop(node: &SyntaxNode) -> Flow {
     }
 }
 
-fn exits_block(jump: &ast::BreakExpr, label: &ast::Lifetime) -> bool {
-    jump.syntax()
-        .ancestors()
-        .find_map(|node| {
-            if let Some(block) = ast::BlockExpr::cast(node.clone())
-                && block
-                    .label()
-                    .and_then(|label| label.lifetime())
-                    .is_some_and(|candidate| candidate.syntax().text() == label.syntax().text())
-            {
-                return Some(true);
+enum BreakTarget {
+    Loop,
+    LocalBlock,
+    EnclosingBlock,
+    Unknown,
+}
+
+fn break_target(jump: &ast::BreakExpr, label: &ast::Lifetime) -> BreakTarget {
+    let matches_label = |candidate: ast::Label| {
+        candidate
+            .lifetime()
+            .is_some_and(|name| name.syntax().text() == label.syntax().text())
+    };
+    // Walk outwards so the closest declaration wins even with shadowing.
+    let mut block_target = BreakTarget::LocalBlock;
+    for node in jump.syntax().ancestors() {
+        if let Some(block) = ast::BlockExpr::cast(node.clone()) {
+            if block.label().is_some_and(matches_label) {
+                return block_target;
             }
-            let loop_label = ast::LoopExpr::cast(node.clone())
-                .and_then(|looping| looping.label())
-                .or_else(|| ast::ForExpr::cast(node.clone()).and_then(|looping| looping.label()))
-                .or_else(|| ast::WhileExpr::cast(node).and_then(|looping| looping.label()));
-            loop_label
-                .and_then(|label| label.lifetime())
-                .filter(|candidate| candidate.syntax().text() == label.syntax().text())
-                .map(|_| false)
-        })
-        .unwrap_or(true)
+            continue;
+        }
+        let loop_label = if let Some(looping) = ast::LoopExpr::cast(node.clone()) {
+            looping.label()
+        } else if let Some(looping) = ast::ForExpr::cast(node.clone()) {
+            looping.label()
+        } else if let Some(looping) = ast::WhileExpr::cast(node) {
+            looping.label()
+        } else {
+            continue;
+        };
+        if loop_label.is_some_and(matches_label) {
+            return BreakTarget::Loop;
+        }
+        block_target = BreakTarget::EnclosingBlock;
+    }
+    BreakTarget::Unknown
 }
 
 fn expression(expr: ast::Expr, target: Option<&str>) -> Flow {
@@ -158,13 +174,9 @@ fn expression(expr: ast::Expr, target: Option<&str>) -> Flow {
             }
         },
         Expr::BreakExpr(jump) => optional(jump.expr(), target).then(|| {
-            if jump
-                .lifetime()
-                .is_some_and(|label| exits_block(&jump, &label))
-            {
-                Flow::NextOrBack
-            } else {
-                Flow::Exit
+            match jump.lifetime().map(|label| break_target(&jump, &label)) {
+                None | Some(BreakTarget::Loop | BreakTarget::EnclosingBlock) => Flow::Exit,
+                Some(BreakTarget::LocalBlock | BreakTarget::Unknown) => Flow::NextOrBack,
             }
         }),
         Expr::ReturnExpr(jump) => optional(jump.expr(), target).then(|| Flow::Exit),

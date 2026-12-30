@@ -1759,7 +1759,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_range_patterns",
         status: Status::Partial {
-            gap: "Written alternatives of integer literals and bounded literal ranges with a contiguous union. Macros, named constants, open ends and fixes remain unchecked",
+            gap: "Contiguous integer alternatives in written patterns, standard matches! calls and fixed patterns in invoked local macro arms. Generated fragments, nested wrappers, named constants, open ends and fixes remain unchecked",
         },
     },
     Lint {

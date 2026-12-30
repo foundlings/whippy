@@ -14,6 +14,7 @@ pub struct File {
     pub(crate) maybe_flow: crate::maybe_flow::Sites,
     pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
+    pub macro_ranges: Vec<whippy_syntax_rules::manual_range_patterns::MacroSite>,
     pub implied_bounds: Vec<whippy_resolved_rules::implied_bounds_in_impls::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -212,6 +213,7 @@ impl Extract for File {
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut collection_checks = Vec::new();
+        let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut implied_bounds = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -832,6 +834,9 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::almost_complete_range::check(node));
                     candidates.extend(whippy_syntax_rules::manual_range_patterns::check(node));
+                    if ast::MacroRules::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind()) {
+                        macro_ranges.collect(node, parsed.key.edition);
+                    }
                     candidates.extend(whippy_syntax_rules::single_element_loop::check(node));
                     if ast::RangeExpr::can_cast(node.kind()) {
                         if let Some(site) = whippy_syntax_rules::reversed_empty_ranges::Range::lower(node) {
@@ -1161,6 +1166,7 @@ impl Extract for File {
             error_mappings,
             division_assertions,
             collection_checks,
+            macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             implied_bounds,
             bounded_range_indexes,
             equal_operands,

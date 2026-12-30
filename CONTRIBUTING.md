@@ -24,6 +24,11 @@ as `python3 scripts/check-bools.py` against the matching release build.
 The full check can compile independent reference controls. Whippy itself
 must never compile the inspected package.
 
+The ordinary and selected UI commands remove their staged files on exit,
+including on a failed comparison. For diagnosis, add `--keep-replay` to
+`python3 scripts/scan_ui.py --scan` or `python3 scripts/compare-ui.py`.
+Save the evidence you need and remove the printed directory after review.
+
 Rust tests use Cargo’s built-in harness with four test threads in each
 test executable. Keep related tests in modules of the existing target so
 they share one process. Avoid a separate integration executable per lint.

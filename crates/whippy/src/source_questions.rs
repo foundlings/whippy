@@ -1245,6 +1245,16 @@ impl<'a> Active<'a> {
         );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
+            file.macro_ranges
+                .iter()
+                .filter(|site| {
+                    every
+                        || self
+                            .enabled(site.call, &whippy_syntax_rules::manual_range_patterns::LINT)
+                })
+                .map(whippy_syntax_rules::manual_range_patterns::MacroSite::question),
+        );
+        questions.extend(
             file.implied_bounds
                 .iter()
                 .filter(|site| {

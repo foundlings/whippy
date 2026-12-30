@@ -376,6 +376,11 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            semantic.extend(
+                file.macro_ranges
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            );
             for (candidate, message) in file
                 .implied_bounds
                 .iter()
