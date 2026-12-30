@@ -36,6 +36,7 @@
 - [x] Verify copied integer projections and owned String sort keys. Qew `0474r0udi`.
 - [x] Verify destructured sort comparator bindings. Qew `0474rhfao`.
 - [x] Verify primitive arithmetic inside bool::then. Qew `0474rx62v`.
+- [x] Verify guarded integer matches, clamp assignments and unsigned zero guards. Qew `0474sc2fc`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate
