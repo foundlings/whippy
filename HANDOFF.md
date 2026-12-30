@@ -8,7 +8,14 @@
   scoped locations with zero extras. Both written and cfg-gated `no_std`
   negatives passed. The integration replay reaches 6,831 ordinary matches
   with only the expected 25 additions. Both selected reports are unchanged.
-  Public fresh-clone verification is pending.
+  [PR #540](https://github.com/foundlings/whippy/pull/540) merged as
+  `a21397174977`. The same-tree fresh-clone gate passed and Qew
+  `0473tpy4k` is complete.
+
+- Qew `0473u9ka9` matches all 32 targeted `powf` warnings, including
+  independent simultaneous findings. Original messages and served reversal
+  passed. Main integration reaches 6,863 ordinary matches and preserves
+  every selected diagnostic. Public fresh-clone verification is pending.
 
 - [Written identifier length](https://github.com/foundlings/whippy/issues/532),
   Qew `0473rgt1g`, matches the pinned driver on threshold, allowlist, nested

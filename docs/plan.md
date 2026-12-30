@@ -21,7 +21,8 @@ a token, query or configuration to a single group.
 - [ ] Validate the 121 proposed default Clippy checks in issues #273 through #292 against independent controls and the broad replay.
 - [x] Reconcile all 53 written `min_ident_chars` sites with the ordinary index and both selected profiles. Keep the independent trait implementation comparison and its five TOML sites in Qew `0473rtjch`. [Issue #532](https://github.com/foundlings/whippy/issues/532) and Qew `0473rgt1g`.
 - [x] Land the remaining trait implementation parameter and verify all five TOML sites. [Issue #533](https://github.com/foundlings/whippy/issues/533) and Qew `0473rtjch`.
-- [ ] Recover the 25 primitive exponential and logarithm diagnostics and verify the crate-wide `no_std` exemption. [Issue #537](https://github.com/foundlings/whippy/issues/537) and Qew `0473tpy4k`.
+- [x] Recover the 25 primitive exponential and logarithm diagnostics and verify the crate-wide `no_std` exemption. [Issue #537](https://github.com/foundlings/whippy/issues/537) and Qew `0473tpy4k`.
+- [ ] Land all 32 specialized primitive `powf` diagnostics and verify both selected profiles. Qew `0473u9ka9`.
 - [ ] Account for rules outside the selected fixtures and preserve every retained match. Verify the selected, ordinary and original-driver evidence separately in [issue #325](https://github.com/foundlings/whippy/issues/325) and Qew `0471u1n2z`.
 - [ ] Cover the two unobserved sites in `redundant_closure_call_early.rs` and check a malformed control. [Qew 04715cpnj](https://github.com/foundlings/whippy/issues/251).
 - [ ] Land the iterator search diagnostics for [position predicates](https://github.com/foundlings/whippy/issues/327) and [find followed by is_none](https://github.com/foundlings/whippy/issues/328). Both selected profiles, the ordinary replay, original driver controls and served reversals passed locally. Keep string receivers and suggested edits as separate coverage gaps.

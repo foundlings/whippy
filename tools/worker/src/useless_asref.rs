@@ -140,6 +140,7 @@ pub fn option_as_ref_clone(
         | Answer::Offsets(_)
         | Answer::Sizes(_)
         | Answer::EnumCast(_)
+        | Answer::FloatPower(_)
         | Answer::DisplayReceiver(_)
         | Answer::IteratorArgument
         | Answer::Unavailable(_) => false,

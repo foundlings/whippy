@@ -1153,7 +1153,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::imprecise_flops",
         status: Status::Partial {
-            gap: "Written primitive exponential subtraction and logarithms of sums with literal one or named literal constants. Hypotenuse, cube root, computed constants, macro expansions and fixes are unchecked",
+            gap: "Written primitive exponential subtraction and logarithms of sums with literal one or named literal constants. Also checks primitive cube-root powf exponents. Hypotenuse, general computed constants, macro expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -3152,6 +3152,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::struct_field_names",
         status: Status::Partial {
             gap: "Names and common affixes on private written structs with at least three unconditional named fields. Exported visibility, custom settings, generated items, aliases for the all-Boolean check and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::suboptimal_flops",
+        status: Status::Partial {
+            gap: "Written primitive powf calls with bases two and e, square-root exponents or bounded integer exponents. Other operations, general constant evaluation, macro expansions and fixes are unchecked",
         },
     },
     Lint {

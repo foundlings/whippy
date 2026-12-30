@@ -336,6 +336,7 @@ pub fn answer(
         Want::WrittenIdentifierBinding => {
             crate::pattern_shape::written_identifier_binding(sema, source, ask.span)
         },
+        Want::FloatPower => crate::float_power::check(sema, source, ask.span),
         Want::FloatAccuracy(form) => crate::float_accuracy::check(sema, source, ask.span, form),
         Want::PatternInteger => {
             crate::constant::pattern(sema, source, ask.span).map(Answer::Constant)

@@ -4,10 +4,10 @@ use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::LiteralKind};
 use whippy_evidence::{Answer, FloatAccuracy, Reason, Span};
 
-type Sema<'db> = Semantics<'db, RootDatabase>;
+pub(crate) type Sema<'db> = Semantics<'db, RootDatabase>;
 
 #[derive(Clone, Copy)]
-enum Precision {
+pub(crate) enum Precision {
     Single,
     Double,
 }
@@ -19,30 +19,9 @@ pub fn check(
     form: FloatAccuracy,
 ) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::MethodCallExpr>(source, method).ok_or(Reason::NoNode)?;
-    let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
-    let receiver = call.receiver().ok_or(Reason::NoNode)?;
-    let ty = sema
-        .type_of_expr(&receiver)
-        .ok_or(Reason::UnknownType)?
-        .original;
-    let Some(owner) = crate::string_facts::inherent_type(sema.db, function) else {
+    let Some(precision) = primitive_precision(sema, &call)? else {
         return Ok(Answer::Holds(false));
     };
-    if owner != ty {
-        return Ok(Answer::Holds(false));
-    }
-    let Some(builtin) = owner.as_builtin() else {
-        return Ok(Answer::Holds(false));
-    };
-    let precision = match builtin.name().as_str() {
-        "f32" => Precision::Single,
-        "f64" => Precision::Double,
-        _ => return Ok(Answer::Holds(false)),
-    };
-    let scope = sema.scope(call.syntax()).ok_or(Reason::Unresolved)?;
-    if crate_def_map(sema.db, scope.krate().base()).is_no_std() {
-        return Ok(Answer::Holds(false));
-    }
     let at = |span| {
         let operand = crate::answer::node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
         is_one(sema, operand, precision, 8)
@@ -52,6 +31,37 @@ pub fn check(
         FloatAccuracy::LogOnePlus { left, right } => at(left)? || at(right)?,
     };
     Ok(Answer::Holds(valid))
+}
+
+pub(crate) fn primitive_precision(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+) -> Result<Option<Precision>, Reason> {
+    let function = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let Some(owner) = crate::string_facts::inherent_type(sema.db, function) else {
+        return Ok(None);
+    };
+    if owner != ty {
+        return Ok(None);
+    }
+    let Some(builtin) = owner.as_builtin() else {
+        return Ok(None);
+    };
+    let precision = match builtin.name().as_str() {
+        "f32" => Precision::Single,
+        "f64" => Precision::Double,
+        _ => return Ok(None),
+    };
+    let scope = sema.scope(call.syntax()).ok_or(Reason::Unresolved)?;
+    if crate_def_map(sema.db, scope.krate().base()).is_no_std() {
+        return Ok(None);
+    }
+    Ok(Some(precision))
 }
 
 fn is_one(
@@ -75,9 +85,25 @@ fn is_one(
     let ast::Expr::Literal(literal) = operand else {
         return Ok(false);
     };
+    Ok(match literal_number(&literal, precision)? {
+        Some(Number::Single(value)) => value.to_bits() == 1.0_f32.to_bits(),
+        Some(Number::Double(value)) => value.to_bits() == 1.0_f64.to_bits(),
+        None => false,
+    })
+}
+
+pub(crate) enum Number {
+    Single(f32),
+    Double(f64),
+}
+
+pub(crate) fn literal_number(
+    literal: &ast::Literal,
+    precision: Precision,
+) -> Result<Option<Number>, Reason> {
     #[expect(
         clippy::wildcard_enum_match_arm,
-        reason = "Only decimal floating-point spellings can represent the required operand"
+        reason = "Only decimal floating-point spellings can represent the operand"
     )]
     let text = match literal.kind() {
         LiteralKind::FloatNumber(number) => number.value_string(),
@@ -89,15 +115,12 @@ fn is_one(
         {
             number.value_string()
         },
-        _ => return Ok(false),
+        _ => return Ok(None),
     };
     match precision {
-        Precision::Single => text
-            .parse::<f32>()
-            .map(|value| value.to_bits() == 1.0_f32.to_bits()),
-        Precision::Double => text
-            .parse::<f64>()
-            .map(|value| value.to_bits() == 1.0_f64.to_bits()),
+        Precision::Single => text.parse::<f32>().map(Number::Single),
+        Precision::Double => text.parse::<f64>().map(Number::Double),
     }
+    .map(Some)
     .map_err(|_invalid| Reason::InvalidLiteral)
 }
