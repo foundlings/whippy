@@ -237,6 +237,20 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, asked: Span) -> Result<An
             };
             (operand, range)
         },
+        ast::Expr::IndexExpr(index) => {
+            let receiver = index.base().ok_or(Reason::NoNode)?;
+            if ty(sema, &receiver)?.as_adt().is_none()
+                || sema.resolve_index_expr(&index).is_none()
+                || sema.expr_adjustments(&receiver).is_some_and(|adjustments| {
+                    adjustments
+                        .iter()
+                        .any(|step| matches!(step.kind, Adjust::Deref(_)))
+                })
+            {
+                return Ok(none());
+            }
+            (receiver, index.syntax().text_range())
+        },
         ast::Expr::MethodCallExpr(call) => {
             let receiver = call.receiver().ok_or(Reason::NoNode)?;
             let Some(adjustments) = sema.expr_adjustments(&receiver) else {

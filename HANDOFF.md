@@ -468,3 +468,11 @@ profiles add the same six sites without changing earlier diagnostics.
 Original itoa and arrayvec project replays retain their 5 and 17 primary
 matches and identical cold, warm and served reports. Three arrayvec
 suggested edits remain unmatched.
+
+Qew `0474axp3p` reports the implicit borrow of a written constant receiver
+by an overloaded Index operation. Original positives, quiet builtin
+elements and the served edit and reversal agree with pinned Clippy.
+Both selected diagnostic sets add only 173:18 of
+`ui/borrow_interior_mutable_const.rs`. The ordinary replay records 7,196 exact matches and 3,242 misses with
+zero extras, severity mismatches or failed inputs. Imported private variants are tracked
+in `0474b50e4` and shared match tails in `0474bcv0m`.
