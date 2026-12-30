@@ -23,9 +23,14 @@
   seven additions, zero extras and zero wrong levels. [PR #552](https://github.com/foundlings/whippy/pull/552)
   merged as `d7d5f2cfc9bf`, passed the same-tree public fresh-clone gate,
   and Qew `0473xrsd8` is complete.
-- Qew `0473yhwdi` reproduces four guarded borrowed unwrap misses with
-  original pinned controls. The ordinary baseline misses six locations
-  and already matches the six corresponding panic diagnostics.
+- Qew `0473yhwdi` matches all six targeted borrowed unwrap locations and
+  preserves the corresponding panic diagnostics. Pinned original controls,
+  including quiet mutation and custom methods, match locations, levels and
+  messages. Clean and served diagnostics agree through guard removal and
+  reversal. Both selected profiles add exactly six locations and update
+  six existing panic messages. The full ordinary replay reaches 6,946
+  exact matches with only those six additions. The three focused Rust
+  suites passed all 676 tests.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
