@@ -403,6 +403,8 @@ pub enum Want {
     UseSelfExpression,
     /// Whether a recursive field names the enclosing ADT with unchanged arguments.
     UseSelfRecursiveType,
+    /// Verify a direct single-collection index in a bounded loop.
+    BoundedRangeIndex,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -742,6 +744,10 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    BoundedRangeIndex {
+        binding: String,
+        collection: String,
+    },
     SharedIf(SharedIf),
     /// Which wildcard rule applies at the final arm, if any.
     Wildcard(Wildcard),
@@ -1044,6 +1050,7 @@ impl Facts {
             | Answer::EnumCast(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1070,6 +1077,7 @@ impl Facts {
             | Answer::EnumCast(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1096,6 +1104,7 @@ impl Facts {
             | Answer::EnumCast(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1123,6 +1132,7 @@ impl Facts {
                 | Answer::EnumCast(_)
                 | Answer::FloatPower(_)
                 | Answer::Sizes(_)
+                | Answer::BoundedRangeIndex { .. }
                 | Answer::Unavailable(_),
             )
             | None => &[],
@@ -1151,6 +1161,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1191,6 +1202,7 @@ impl Facts {
             | Answer::EnumCast(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1217,6 +1229,7 @@ impl Facts {
             | Answer::EnumCast(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::BoundedRangeIndex { .. }
             | Answer::Unavailable(_) => None,
         }
     }

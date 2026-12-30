@@ -21,10 +21,12 @@
   setting and MSRV. Qew `0474kp0dn`.
 - [x] Verify constructor and associated-expression `use_self` diagnostics
   in both ordinary fixtures. Qew `0474m5m7u`.
-- [ ] Verify trait declaration `use_self` diagnostics while preserving
+- [x] Verify trait declaration `use_self` diagnostics while preserving
   concretely named trait slots. Qew `0474mhm6h`.
 - [ ] Check bounded index-only loops over one standard collection.
   Qew `0474mxg2v`.
+- [ ] Verify nested indexing in bounded loops, including diagonal access
+  and quiet cross-row operations. Qew `0474nt523`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

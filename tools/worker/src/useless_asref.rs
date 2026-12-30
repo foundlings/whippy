@@ -144,6 +144,7 @@ pub fn option_as_ref_clone(
         | Answer::DisplayReceiver(_)
         | Answer::IteratorArgument
         | Answer::SharedIf(_)
+        | Answer::BoundedRangeIndex { .. }
         | Answer::Unavailable(_) => false,
     };
     Ok(Answer::Holds(holds))

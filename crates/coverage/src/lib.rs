@@ -2323,7 +2323,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_range_loop",
         status: Status::Partial {
-            gap: "A written range beginning at zero and ending in `.len()` whose body indexes a place with its binding, excluding recognized direct copies. Collection identity, borrow semantics, useful index uses and fixes are unchecked",
+            gap: "Written zero-to-length loops and bounded loops that directly index one resolved array, slice or Vec, including standard formatting calls. Recognized direct copies stay quiet. General expansions, useful index uses and fixes remain incomplete",
         },
     },
     Lint {

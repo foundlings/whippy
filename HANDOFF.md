@@ -742,8 +742,18 @@ The original controls and served reversal passed.
 
 The integrated selected trait-declaration replays preserve the full
 preceding diagnostic multisets in both profiles. The 14 additions are
-covered by the ordinary fixtures.
+covered by the ordinary fixtures. [PR #656](https://github.com/foundlings/whippy/pull/656)
+merged as `f709a39495ef`. The same-tree fresh public edit gate passed
+and Qew `0474mhm6h` is complete.
 
 The full ordinary replay with `python3 scripts/scan_ui.py --write`
 adds only the 14 trait declaration findings and reaches 7,363 exact
 matches and 3,075 misses, with zero extras, wrong levels or failed cases.
+
+Qew `0474mxg2v` covers direct indexing into one resolved array, slice or
+Vec from a bounded range. The original controls agree with pinned Clippy,
+including quiet copy and swap loops, and served edits agree with clean
+scans. Both selected profiles add exactly the same 11 pinned warnings
+without changing prior diagnostics. Qew `0474nt523` tracks nested indexing.
+The ordinary replay reaches 7,374 exact matches and 3,064 misses, with
+zero extras, level mismatches or failed cases.
