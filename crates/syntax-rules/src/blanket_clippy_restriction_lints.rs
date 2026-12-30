@@ -37,11 +37,20 @@ pub fn check(attr: &ast::Attr) -> Option<Candidate> {
             last.text_range().end(),
         ))
     })?;
-    Some(Candidate {
+    Some(notice(range))
+}
+
+#[must_use]
+pub fn configured_notice() -> Candidate {
+    notice(TextRange::empty(0.into()))
+}
+
+fn notice(range: TextRange) -> Candidate {
+    Candidate {
         lint: &LINT,
         range,
         message: "`clippy::restriction` is not meant to be enabled as a group",
-    })
+    }
 }
 
 #[cfg(test)]
