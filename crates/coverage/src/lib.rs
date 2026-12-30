@@ -3707,6 +3707,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::use_self",
+        status: Status::Partial {
+            gap: "Written struct and enum constructor patterns resolved against their enclosing impl self type. Type and expression positions, generated patterns and edits remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::useless_asref",
         status: Status::Partial {
             gap: "Resolved standard AsRef and AsMut calls whose receiver and result have the same referent type and the receiver has at least as many references. Option and Result map-clone cases, generic and closure exceptions, macro expansions and suggestions are unchecked",

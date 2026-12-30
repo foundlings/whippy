@@ -2,6 +2,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Resolve typed queries for shared modules by binary target. Preserve
+  ambiguity within a target and verify cache hits and served edit reversal
+  in `scripts/check-shared-source-ownership.py`. [Qew 047451nf1](https://github.com/foundlings/whippy/issues/583).
+
 Qew epic C prioritizes useful coverage of default-on and project-enabled checks.
 Develop independent families in parallel. Share builds and run checks centrally.
 Share typed evidence through the existing scanner. Rules overlap in the signals

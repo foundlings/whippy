@@ -119,6 +119,16 @@
   levels or failed inputs. Both selected profiles preserve all diagnostics.
   The gated unit follow-up `04744pe5w` depends on per-target shared source
   evidence in `047451nf1`.
+- Qew `047451nf1` distinguishes semantic queries for a module shared by
+  distinct named binary targets. The original control swaps the target types
+  and the warning moves with them. Same-target logical ambiguity remains
+  explicit. The cold shared control loaded two isolated views, the cold
+  single-target control loaded none, and the warm shared control reused the
+  semantic cache. One local run of
+  `python3 scripts/check-shared-source-ownership.py` measured 3.637 s cold and
+  0.499 s warm for the shared control, with 573,984 KiB worker peak RSS in the
+  cold scan. The separate single-target control took 3.757 s and 599,232 KiB.
+  Ordinary replay and both selected reports preserve all prior diagnostics.
 
 - The multiply-add check in Qew `0473v8ddn` matches all 40 targeted ordinary
   sites. Pinned controls passed for local and configured MSRV, crate-wide
@@ -371,3 +381,9 @@ Qew 046z3tjb0 checks typed reference initializers and direct match arms with `sc
 Qew 046z5gdf1 covers shared tuple fields in typed bindings and standard Option defaults. Run `python3 scripts/check-needless-borrow.py`. Qew 046z6ab6r extends this to declared tuple parameters, including custom methods. Generic by-value fields stay quiet.
 
 Qew 046zk77ch and 046zm4p5p check named and impl Trait inputs and argument-specific reference implementations in `scripts/check-generic-by-value.py`. Qew 046z74dgy checks a direct shared borrow in standard `dbg!` through `scripts/check-debug-borrows.py`. Other macro shapes still depend on expansion evidence. Move captures and consuming lookalikes stay quiet.
+
+Qew `04744ws0u` matches 14 written constructor patterns in `ui/use_self.rs`
+and retains all prior findings. The ordinary replay reaches 7,112 exact
+matches and 3,326 misses, with zero extras, wrong levels or failed inputs.
+Both selected profiles preserve every diagnostic. Original controls and served
+reversal match pinned Clippy, including the Rust 1.37 boundary.
