@@ -255,7 +255,7 @@ impl Site {
             Self::GetThenCheck(site) => asks.extend(site.asks()),
             Self::MinMax(site) => asks.extend(site.asks()),
             Self::SortBy(site) => asks.push(site.ask()),
-            Self::MapEntry(site) => asks.push(site.ask()),
+            Self::MapEntry(site) => site.asks(asks),
             Self::FieldDefault(site) => asks.push(site.ask()),
             Self::Retain(site) => asks.push(site.ask()),
             Self::ForMap(site) => asks.push(site.ask()),

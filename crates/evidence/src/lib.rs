@@ -414,6 +414,8 @@ pub enum Want {
     /// Verify a direct single-collection index in a bounded loop.
     BoundedRangeIndex,
     EquivalentSortKeys,
+    /// The lookup key is a non-Copy local referenced in both arms.
+    ReusedNonCopyKey,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

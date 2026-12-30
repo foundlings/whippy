@@ -1,7 +1,7 @@
 use crate::{ask, code_range, container_type};
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Facts, Want};
+use whippy_evidence::{Answer, Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::map_entry",
@@ -17,6 +17,7 @@ enum Edit {
     Value(String),
     Vacant(String),
     DiagnosticOnly,
+    ReusedKey(TextRange),
 }
 
 pub struct Site {
@@ -45,14 +46,22 @@ impl Site {
         let lookup_key = contains.arg_list()?.args().next()?;
         let block = branch.then_branch()?;
         if let Some(other) = branch.else_branch() {
-            let ast::ElseBranch::Block(other) = other else {
-                return None;
-            };
             let ast::Expr::RefExpr(reference) = lookup_key else {
                 return None;
             };
+            let lookup = reference.expr()?;
+            let key = identifier(&lookup)?;
+            if reused_key(&receiver, &key, &block, &other) {
+                return Some(Self {
+                    range: code_range(branch.syntax()),
+                    receiver: receiver.syntax().text_range(),
+                    edit: Edit::ReusedKey(lookup.syntax().text_range()),
+                });
+            }
+            let ast::ElseBranch::Block(other) = other else {
+                return None;
+            };
             let map = identifier(&receiver)?;
-            let key = identifier(&reference.expr()?)?;
             let first = Arm::parse(block, hit, &map, &key)?;
             let second = Arm::parse(other, hit.reverse(), &map, &key)?;
             let replacement = render(&map, &key, first, second, &indent(branch.syntax()))?;
@@ -108,8 +117,15 @@ impl Site {
     }
 
     #[must_use]
-    pub fn ask(&self) -> whippy_evidence::Ask {
+    fn ask(&self) -> Ask {
         ask(self.receiver, Want::Type)
+    }
+
+    pub fn asks(&self, asks: &mut Vec<Ask>) {
+        asks.push(self.ask());
+        if let Edit::ReusedKey(key) = self.edit {
+            asks.push(ask(key, Want::ReusedNonCopyKey));
+        }
     }
 
     #[must_use]
@@ -132,14 +148,23 @@ impl Site {
                 };
                 Some(format!("if let std::collections::{module}::Entry::Vacant(e) = {body}").into())
             },
-            Edit::DiagnosticOnly => None,
+            Edit::DiagnosticOnly | Edit::ReusedKey(_) => None,
         }
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let ty = facts.answer(self.ask().span, Want::Type);
-        if matches!(self.edit, Edit::Branches(_))
+        if let Edit::ReusedKey(key) = self.edit {
+            let query = ask(key, Want::ReusedNonCopyKey);
+            if !matches!(
+                facts.answer(query.span, query.want),
+                Some(Answer::Holds(true))
+            ) {
+                return None;
+            }
+        }
+        if matches!(self.edit, Edit::Branches(_) | Edit::ReusedKey(_))
             && !container_type::is_builtin(ty, &["collections::hash::map::HashMap"])
         {
             return None;
@@ -153,6 +178,50 @@ impl Site {
                 "usage of `contains_key` followed by `insert` on a `HashMap`"
             },
         })
+    }
+}
+
+// Require a direct first insertion so no earlier operation or binding can
+// invalidate the receiver. The worker checks binding identity across arms.
+fn reused_key(
+    receiver: &ast::Expr,
+    key: &str,
+    left: &ast::BlockExpr,
+    right: &ast::ElseBranch,
+) -> bool {
+    if identifier(receiver).is_none()
+        && !matches!(receiver, ast::Expr::FieldExpr(field) if field.expr().is_some_and(|base| base.syntax().text() == "self"))
+    {
+        return false;
+    }
+    let inserts = |block: &ast::BlockExpr| {
+        let Some(ast::Stmt::ExprStmt(stmt)) =
+            block.stmt_list().and_then(|list| list.statements().next())
+        else {
+            return false;
+        };
+        let Some(ast::Expr::MethodCallExpr(call)) = stmt.expr() else {
+            return false;
+        };
+        call.name_ref().is_some_and(|name| name.text() == "insert")
+            && call
+                .receiver()
+                .is_some_and(|map| map.syntax().text() == receiver.syntax().text())
+            && call
+                .arg_list()
+                .and_then(|args| args.args().next())
+                .is_some_and(|arg| arg.syntax().text() == key)
+    };
+    let uses = |node: &ra_ap_syntax::SyntaxNode| {
+        node.descendants()
+            .filter_map(ast::PathExpr::cast)
+            .any(|path| path.syntax().text() == key)
+    };
+    let right_inserts = matches!(right, ast::ElseBranch::Block(block) if inserts(block));
+    match (inserts(left), right_inserts) {
+        (true, false) => uses(right.syntax()),
+        (false, true) => uses(left.syntax()),
+        _ => false,
     }
 }
 

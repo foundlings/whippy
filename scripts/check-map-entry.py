@@ -178,7 +178,7 @@ def reused(report, level):
     for row in rows:
         equal("message", sites[row["line"], row["column"]], row["message"])
         equal("level", level, row["severity"])
-        equal("no key move", [], row["suggestions"])
+        equal("no key move", [], row.get("suggestions", []))
 
 
 def verify(folder, root, source, options=(), *, diagnostic_only=False):
