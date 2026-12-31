@@ -137,6 +137,9 @@ fn formatted(
     };
     let predicate = test.name_ref()?;
     let Some(owner) = extraction::container(sema, &test) else {
+        if direct_only && sema.resolve_method_call(&test).is_none() {
+            return None;
+        }
         let ty = sema.type_of_expr(&test.receiver()?)?.original;
         return (!ty.contains_unknown()).then_some(FormattedUnwrap::Unrelated);
     };

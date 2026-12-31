@@ -95,6 +95,24 @@ pub(crate) fn append<'a>(
                     ));
                 }
             }
+            for site in &file.extractions {
+                let ask = site.question();
+                if matches!(ask.want, Want::PanickingMacroUnwrap(_))
+                    && item.includes(site.range)
+                    && item.enabled(site.range, site.lint)
+                    && matches!(
+                        facts.answer(ask.span, ask.want),
+                        Some(Answer::Unavailable(_))
+                    )
+                {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        site.range.start().into(),
+                        site.lint.name.to_owned(),
+                    ));
+                }
+            }
             for site in &file.debug_assertions {
                 let ask = site.question();
                 if matches!(
