@@ -26,6 +26,7 @@ pub fn of(
         .filter(|nested| nested.unsafe_token().is_some() && nested.syntax() != block.syntax())
         .map(|nested| nested.syntax().text_range())
         .collect::<Vec<_>>();
+    let mut referenced_calls = HashSet::new();
     for node in block.syntax().descendants() {
         if nested_blocks
             .iter()
@@ -35,6 +36,10 @@ pub fn of(
         }
         if let Some(call) = ast::CallExpr::cast(node.clone()) {
             let callee = call.expr().ok_or(Reason::NoNode)?;
+            if referenced_unsafe_parameter(sema, &callee) {
+                referenced_calls.insert(call.syntax().text_range());
+                continue;
+            }
             if sema.resolve_expr_as_callable(&callee).is_none() {
                 sema.type_of_expr(&callee)
                     .ok_or(Reason::UnknownType)?
@@ -67,7 +72,39 @@ pub fn of(
                 .any(|nested| nested.contains_range(range))
         })
         .map(|operation| operation.value.text_range())
+        .chain(referenced_calls)
         .collect::<HashSet<_>>()
         .len();
     Ok(Answer::UnsafeOperations(count))
+}
+
+// HIR may omit the call when a function pointer requires a reference adjustment.
+fn referenced_unsafe_parameter(sema: &Semantics<'_, RootDatabase>, callee: &ast::Expr) -> bool {
+    let ast::Expr::PathExpr(path) = callee else {
+        return false;
+    };
+    let Some(ra_ap_hir::PathResolution::Local(local)) =
+        path.path().and_then(|path| sema.resolve_path(&path))
+    else {
+        return false;
+    };
+    if !local.is_param(sema.db) {
+        return false;
+    }
+    let mut sources = local.sources(sema.db).into_iter();
+    let Some(binding) = sources.next().and_then(|source| source.into_ident_pat()) else {
+        return false;
+    };
+    if sources.next().is_some() {
+        return false;
+    }
+    let Some(ast::Type::RefType(reference)) = binding
+        .syntax()
+        .parent()
+        .and_then(ast::Param::cast)
+        .and_then(|param| param.ty())
+    else {
+        return false;
+    };
+    matches!(reference.ty(), Some(ast::Type::FnPtrType(pointer)) if pointer.unsafe_token().is_some())
 }
