@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-### Mutable calls in debug assertions (#914, Qew `0476ive2j`)
+### Mutable calls in debug assertions (#914, PR #923, Qew `0476ive2j`)
 
 Run `python3 scripts/check-debug-assert-with-mut-call.py` for 12 original
 findings, 11 after repair and 12 on reversal at warn and deny in both
@@ -11,7 +11,14 @@ profiles. An unresolved receiver has its own coverage gap. Run
 eight prelude calls before a local macro declaration. Later invocations
 of the local macro must stay quiet. The fallback resolves direct calls
 and local receivers at the invocation offset. It cannot recover arbitrary
-expansions or infer every receiver type.
+expansions or infer every receiver type. In the shadowing fixture both
+profiles match Clippy's eight starts and retain an unresolved gap for
+the outer closure call.
+
+The [ordinary replay](docs/clippy-scan.md) gained all 28 pinned starts
+and kept 8,374 earlier matches. Run `python3 scripts/scan_ui.py --verify`
+to reproduce 8,402 matches and 2,036 misses with no extras, failed inputs
+or wrong levels.
 
 ### Implicit reference patterns (#913, PR #919)
 

@@ -1,18 +1,18 @@
 # Plan
 
-## Debug assertion mutable calls (Qew `0476ive2j`)
+## Debug assertion mutable calls (#914, PR #923, Qew `0476ive2j`)
 
-- [ ] Match all 28 pinned primary starts in
+- [x] Match all 28 pinned primary starts in
   `ui/debug_assert_with_mut_call.rs`, with no lost ordinary UI matches,
   extras, duplicates, failures or severity differences.
-- [ ] Compare explicit borrows, mutable locals, mutable receivers, nested
+- [x] Compare explicit borrows, mutable locals, mutable receivers, nested
   calls and closure bodies against Rust 1.100 Clippy at warn and deny in both
   profiles. Require silence for shared-only calls, indexing, format-only
   mutations, shadowed macros and calls outside assertions. Report unresolved
   answers separately.
-- [ ] Repair a mutable receiver call and revert it, comparing every served
+- [x] Repair a mutable receiver call and revert it, comparing every served
   report with clean output in both profiles.
-- [ ] Regenerate coverage and run `sh scripts/gate.sh`.
+- [x] Regenerate coverage and run `sh scripts/gate.sh`.
 
 ## Implicit reference patterns (#913, PR #919, Qew `0476i7358`)
 

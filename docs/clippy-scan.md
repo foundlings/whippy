@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 591 names are registered in this build
-and 158 are untracked. Untracked names account for 1,435
+749 distinct Clippy names. 592 names are registered in this build
+and 157 are untracked. Untracked names account for 1,407
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,374 | 0 | 2,064 | 0 | 0 |
+| 8,402 | 0 | 2,036 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,7 +83,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 222 |
-| `untracked` | 221 |
+| `untracked` | 220 |
 | `unchecked_expectation` | 187 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
@@ -172,7 +172,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::create_dir` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::crosspointer_transmute` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::dbg_macro` | yes | 14 | 0 | 6 | 0 | 0 |
-| `clippy::debug_assert_with_mut_call` | no | 0 | 0 | 28 | 0 | 0 |
+| `clippy::debug_assert_with_mut_call` | yes | 28 | 0 | 0 | 0 | 0 |
 | `clippy::decimal_bitwise_operands` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::decimal_literal_representation` | no | 0 | 0 | 7 | 0 | 0 |
 | `clippy::declare_interior_mutable_const` | yes | 18 | 0 | 10 | 0 | 0 |
