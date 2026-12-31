@@ -54,10 +54,8 @@ fn excludes_assertions_inside_macro_definitions_and_invocations() {
         "macro_rules! custom { () => { assert!(1 == 1); } }\nfn check() { custom!(); }",
     );
     assert!(calls.into_iter().all(|invocation| {
-        invocation.written.is_none_or(|call| {
-            call.checks
-                .iter()
-                .all(|check| check.lint.name != LINT.name)
-        })
+        invocation
+            .written
+            .is_none_or(|call| call.checks.iter().all(|check| check.lint.name != LINT.name))
     }));
 }

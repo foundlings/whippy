@@ -37,6 +37,7 @@ fn main() {
     assert!(record() != record());
     debug_assert!(value == 1);
     assert!(1 != 2);
+    assert!(value != 2);
     const LEFT: i32 = 1;
     const RIGHT: i32 = 2;
     assert!(LEFT != RIGHT);

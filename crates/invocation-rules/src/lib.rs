@@ -328,13 +328,8 @@ pub fn format_targets(
 }
 
 impl Invocation {
-    pub(crate) fn manual_assert_edits(
-        &self,
-        range: TextRange,
-    ) -> Option<&crate::manual_assert_eq::Edits> {
-        self.written
-            .as_ref()?
-            .manual_assert_edits(range)
+    pub fn manual_assert_edits(&self, range: TextRange) -> Option<&crate::manual_assert_eq::Edits> {
+        self.written.as_ref()?.manual_assert_edits(range)
     }
 
     pub fn format_questions(

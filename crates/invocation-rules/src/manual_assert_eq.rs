@@ -7,19 +7,19 @@ use crate::format_calls::{Check, question};
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::manual_assert_eq",
     groups: &["clippy::pedantic"],
-    default: Level::Warn,
+    default: Level::Allow,
 };
 
 #[derive(Clone, Copy)]
-pub(crate) struct Edit {
-    pub(crate) range: TextRange,
-    pub(crate) replacement: &'static str,
+pub struct Edit {
+    pub range: TextRange,
+    pub replacement: &'static str,
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Edits {
+pub struct Edits {
     pub(crate) call: TextRange,
-    pub(crate) changes: [Edit; 2],
+    pub changes: [Edit; 2],
 }
 
 pub(crate) fn check(

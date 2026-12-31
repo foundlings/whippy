@@ -434,9 +434,8 @@ pub(crate) fn of(
 }
 
 fn standard_assertion(sema: &Sema<'_>, call: &ast::MacroCall) -> bool {
-    builtin_macro(sema, call).is_some_and(|item| {
-        matches!(item.name(sema.db).as_str(), "assert" | "debug_assert")
-    })
+    builtin_macro(sema, call)
+        .is_some_and(|item| matches!(item.name(sema.db).as_str(), "assert" | "debug_assert"))
 }
 
 fn assertion_comparison(
@@ -508,7 +507,11 @@ fn debug_assertion_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bo
         }
     }
     let db = sema.db;
-    let sized = Trait::lang(db, sema.scope(expression.syntax())?.krate(), LangItem::Sized)?;
+    let sized = Trait::lang(
+        db,
+        sema.scope(expression.syntax())?.krate(),
+        LangItem::Sized,
+    )?;
     Some(
         ty.impls_trait(db, sized, &[])
             && crate::formatting_borrow::implements_formatting(
@@ -545,7 +548,10 @@ fn constant_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bool> {
             Some(function.is_const(sema.db))
         },
         ast::Expr::PrefixExpr(prefix)
-            if matches!(prefix.op_kind(), Some(ast::UnaryOp::Neg | ast::UnaryOp::Not)) =>
+            if matches!(
+                prefix.op_kind(),
+                Some(ast::UnaryOp::Neg | ast::UnaryOp::Not)
+            ) =>
         {
             constant_operand(sema, &prefix.expr()?)
         },
@@ -554,14 +560,11 @@ fn constant_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bool> {
             if matches!(
                 binary.op_kind(),
                 Some(
-                    ast::BinaryOp::ArithOp(_)
-                        | ast::BinaryOp::LogicOp(_)
-                        | ast::BinaryOp::CmpOp(_)
+                    ast::BinaryOp::ArithOp(_) | ast::BinaryOp::LogicOp(_) | ast::BinaryOp::CmpOp(_)
                 )
-            )
-                && sema
-                    .type_of_expr(&ast::Expr::BinExpr(binary.clone()))
-                    .is_some_and(|ty| ty.original.as_builtin().is_some()) =>
+            ) && sema
+                .type_of_expr(&ast::Expr::BinExpr(binary.clone()))
+                .is_some_and(|ty| ty.original.as_builtin().is_some()) =>
         {
             let left = constant_operand(sema, &binary.lhs()?)?;
             let right = constant_operand(sema, &binary.rhs()?)?;
@@ -572,27 +575,48 @@ fn constant_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bool> {
 }
 
 fn byte_slice_like(db: &RootDatabase, ty: &Type<'_>) -> bool {
+    fn bytes(ty: &Type<'_>) -> bool {
+        ty.as_slice().is_some_and(|element| {
+            element
+                .as_builtin()
+                .is_some_and(|builtin| builtin.name().as_str() == "u8")
+        })
+    }
     let ty = ty.strip_references();
-    if ty.autoderef(db).any(|target| {
-        target
-            .as_slice()
-            .is_some_and(|element| element.as_builtin().is_some_and(|builtin| builtin.name().as_str() == "u8"))
-    }) {
+    if ty.autoderef(db).any(|target| bytes(&target)) {
         return true;
     }
-    let byte_slice = Type::new_slice(db, BuiltinType::u8().ty(db));
-    let string_slice = BuiltinType::str().ty(db);
-    let as_ref = |target: &Type<'_>| {
-        Impl::all_for_type(db, ty).into_iter().any(|implementation| {
-            implementation.trait_ref(db).is_some_and(|trait_ref| {
-                crate::definition::builtin_path(db, ModuleDef::Trait(trait_ref.trait_()))
-                    .as_deref()
-                    == Some("convert::AsRef")
-                    && ty.impls_trait(db, trait_ref.trait_(), std::slice::from_ref(target))
-            })
+    if ty.as_adt().is_none() {
+        return false;
+    }
+
+    // The impl index takes an owned type, while trait solving needs the original owner.
+    Impl::all_for_type(db, ty.clone())
+        .into_iter()
+        .any(|implementation| {
+            let Some(trait_ref) = implementation.trait_ref(db) else {
+                return false;
+            };
+            let trait_item = trait_ref.trait_();
+            if crate::definition::builtin_path(db, ModuleDef::Trait(trait_item)).as_deref()
+                != Some("convert::AsRef")
+            {
+                return false;
+            }
+            let Some(target) = trait_ref.get_type_argument(1).filter(bytes) else {
+                return false;
+            };
+            let Some(target) = target.try_rebase_into(db, &ty) else {
+                return true;
+            };
+            if !ty.impls_trait(db, trait_item, &[target]) {
+                return false;
+            }
+            let Some(string) = BuiltinType::str().ty(db).try_rebase_into(db, &ty) else {
+                return true;
+            };
+            !ty.impls_trait(db, trait_item, &[string])
         })
-    };
-    as_ref(&byte_slice) && !as_ref(&string_slice)
 }
 
 pub(crate) fn local_macro_invocations(

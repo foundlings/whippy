@@ -192,11 +192,9 @@ impl Written {
                                 name,
                                 crate::constant(call.syntax()),
                             ));
-                            if let Some(edits) = crate::manual_assert_eq::edits(
-                                &condition,
-                                call,
-                                source,
-                            ) {
+                            if let Some(edits) =
+                                crate::manual_assert_eq::edits(&condition, call, source)
+                            {
                                 manual_assert_edits.push(edits);
                             }
                         }
@@ -314,7 +312,9 @@ impl Written {
         &self,
         range: TextRange,
     ) -> Option<&crate::manual_assert_eq::Edits> {
-        self.manual_assert_edits.iter().find(|edits| edits.call == range)
+        self.manual_assert_edits
+            .iter()
+            .find(|edits| edits.call == range)
     }
 
     pub(crate) fn findings<'a>(
