@@ -1,0 +1,57 @@
+"""Compare written private inline-module glob imports with pinned Clippy."""
+from collections import Counter
+from pathlib import Path
+import tempfile
+
+from rule_controls import check, driver, edits, locations, package, require
+
+NAME = "clippy::wildcard_imports"
+NAMES = {NAME}
+ORIGINAL = '''
+mod exports {
+    pub fn value() -> u8 { 1 }
+}
+use crate::exports::*;
+fn main() { let _ = value(); }
+'''
+NEGATIVE = '''
+mod prelude { pub fn value() -> u8 { 1 } }
+use crate::prelude::*;
+mod colors { pub enum Color { Red, Blue } }
+use crate::colors::*;
+mod tests { mod child { use super::*; } }
+use crate::tests::*;
+mod public_api { pub use crate::exports::*; }
+mod exports { pub fn value() -> u8 { 1 } }
+fn main() { let _ = colors::Color::Red; }
+'''
+
+
+def verify(folder):
+    root = package(folder, edition=2015)
+    reference = driver(folder, ORIGINAL, NAMES, edition=2015)
+    expected = locations(reference)
+    require("original inline-module wildcard import", 1, sum(expected.values()))
+    original = check(root, ORIGINAL, NAMES, reference)
+    for profile in (False, True):
+        check(root, ORIGINAL, NAMES, reference, clippy=profile)
+
+    for text in (NEGATIVE, ORIGINAL.replace("use crate::exports::*;", "#[allow(clippy::wildcard_imports)]\nuse crate::exports::*;")):
+        control = driver(folder, text, NAMES, edition=2015)
+        check(root, text, NAMES, control)
+
+    denied = ORIGINAL.replace("mod exports", "#![deny(clippy::wildcard_imports)]\nmod exports", 1)
+    denied_reference = driver(folder, denied, NAMES, edition=2015)
+    require("explicit deny severity", {**expected}, locations(denied_reference))
+    check(root, denied, NAMES, denied_reference)
+
+    edited = ORIGINAL.replace("use crate::exports::*;", "use crate::exports::value;")
+    changed_reference = driver(folder, edited, NAMES, edition=2015)
+    changed = check(root, edited, NAMES, changed_reference)
+    edits(root, original, changed)
+    edits(root, original, changed, clippy=True)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(dir="scratch") as work:
+        verify(Path(work).resolve())
