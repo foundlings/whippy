@@ -2,6 +2,24 @@
 
 ## Current checkpoint
 
+### Unsafe blocks, tail loops, clone assignments and formatted unwraps
+
+Qew joined PRs #948, #949 and #950 into #946. The [ordinary replay](docs/clippy-scan.md)
+retained 8,538 matches and added 31. Of 10,438 indexed occurrences,
+8,569 matched and 1,869 remain missing. There were no indexed extras,
+wrong levels or failed files. The replay compares starts and levels.
+It does not establish fix equivalence or full macro coverage.
+
+With release binaries, run these checks in addition to the existing
+implicit return and checked unwrap controls.
+
+- `python3 scripts/check-multiple-unsafe-ops-per-block.py`
+- `python3 scripts/check-implicit-return-loop-returns.py`
+- `python3 scripts/check-assigning-clones.py`
+- `python3 scripts/check-fmt-panicking-unwrap.py`
+
+The [plan](docs/plan.md) links the individual issues and Qew items.
+
 ### Trait bounds and implicit returns (PRs #939 and #942)
 
 Qew joined #942 into #939. The [ordinary replay](docs/clippy-scan.md)

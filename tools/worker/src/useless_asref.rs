@@ -145,6 +145,7 @@ pub fn option_as_ref_clone(
         | Answer::ProjectedBorrow(_)
         | Answer::WrappedPointer(_)
         | Answer::FloatClamp(_)
+        | Answer::UnsafeOperations(_)
         | Answer::FloatPower(_)
         | Answer::DisplayReceiver(_)
         | Answer::DebugAssertionMutations(_)

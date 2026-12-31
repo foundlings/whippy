@@ -163,6 +163,8 @@ pub enum Want {
     ExplicitWrite,
     /// Written raw pointer operations in standard print macro arguments.
     PrintedRawPointerOperations,
+    /// Count unsafe operations in one written unsafe block.
+    UnsafeOperations,
     /// Resolve a directly written trait implementation in its own generic environment.
     TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
@@ -258,6 +260,8 @@ pub enum Want {
     NeedlessBorrow,
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
+    /// Whether a direct clone assignment has explicit reuse support and independent inputs.
+    AssigningClone,
     DefaultTraitAccess,
     DefaultFieldUpdate,
     /// Whether the written zero-argument call is equivalent to the type's Default method.
@@ -439,6 +443,7 @@ pub enum Want {
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
     GuardedMacroUnwrap(Span),
+    PanickingMacroUnwrap(Span),
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
@@ -927,6 +932,8 @@ pub enum Answer {
     Offsets(Vec<u32>),
     /// Verified byte ranges in the queried source.
     Spans(Vec<Span>),
+    /// Number of operations resolved inside one written unsafe block.
+    UnsafeOperations(usize),
     DebugAssertionMutations(DebugAssertionMutations),
     /// Bytes, largest first.
     Sizes(Vec<u64>),
@@ -1256,6 +1263,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
@@ -1292,6 +1300,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
@@ -1328,6 +1337,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
@@ -1353,6 +1363,7 @@ impl Facts {
             Some(Answer::Offsets(found)) => found,
             Some(
                 Answer::Spans(_)
+                | Answer::UnsafeOperations(_)
                 | Answer::DebugAssertionMutations(_)
                 | Answer::Wildcard(_)
                 | Answer::CloneEffect(_)
@@ -1413,6 +1424,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
@@ -1453,6 +1465,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::UnsafeOperations(_)
             | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
@@ -1504,6 +1517,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::UnsafeOperations(_)
             | Answer::Unavailable(_) => None,
         }
     }

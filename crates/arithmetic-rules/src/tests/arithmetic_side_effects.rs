@@ -62,6 +62,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::SharedMatchTail
                         | Want::MovableFallbackInput(_)
                         | Want::CopyValue
+                        | Want::AssigningClone
                         | Want::LegacyNumeric
                         | Want::OrderedDrop
                         | Want::EquivalentIfBranches
@@ -111,6 +112,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::LiteralExtraction
                         | Want::PanickingExtraction
                         | Want::GuardedMacroUnwrap(_)
+                        | Want::PanickingMacroUnwrap(_)
                         | Want::BorrowedUnwrap
                         | Want::DirectGuardedExtraction
                         | Want::MismatchedBitWidth
@@ -188,6 +190,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FormatCapture(_)
                         | Want::IdentityMatch
                         | Want::CloneConversion
+                        | Want::AssigningClone
                         | Want::IntegerBoundary
                         | Want::IteratorCheck(_)
                         | Want::IteratorMap(_)
