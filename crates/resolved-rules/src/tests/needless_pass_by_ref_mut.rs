@@ -22,3 +22,23 @@ fn requires_positive_parameter_use_evidence() {
     );
     assert!(check(site, &Facts::default()).is_none());
 }
+
+#[test]
+fn raw_identifiers_preserve_underscore_exclusion() {
+    use ra_ap_syntax::{AstNode, Edition, SourceFile};
+    let tree = SourceFile::parse(
+        "fn f(r#_ignored: &mut u32, r#value: &mut u32) {}",
+        Edition::CURRENT,
+    )
+    .tree();
+    let sites = tree
+        .syntax()
+        .descendants()
+        .flat_map(|node| NeedlessMutableVecReference::lower(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 1);
+    assert_eq!(
+        sites.first().map(|site| site.binding.start()),
+        Some(27.into())
+    );
+}

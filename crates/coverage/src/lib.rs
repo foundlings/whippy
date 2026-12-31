@@ -2383,7 +2383,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_pass_by_ref_mut",
         status: Status::Partial {
-            gap: "Private synchronous free functions and inherent methods with directly named mutable Vec references. Resolved shared-receiver method calls and direct calls to shared Vec-reference parameters are checked; mutation, returns, aliases, unresolved uses, unsafe bodies, function-item uses, closures, async code, trait methods, receivers, macros, other collection types and fixes remain unchecked",
+            gap: "Private synchronous safe free functions and inherent methods with directly named mutable references are checked when their resolved parameter has no body uses, including safe function-pointer parameter types. Standard Vec references also check shared receiver methods and direct forwarding to shared Vec-reference parameters. Used non-Vec parameters, outer unsafe or foreign-ABI functions, unsafe blocks, mutation and alias analysis, unresolved or macro-hidden uses, function-item uses, closures, async code, trait methods, receivers and fixes remain unchecked",
         },
     },
     Lint {
