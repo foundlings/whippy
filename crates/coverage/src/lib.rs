@@ -3023,6 +3023,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::same_functions_in_if_condition",
+        status: Status::Partial {
+            gap: "Repeated complete written conditions containing direct function or method calls, including call chains and literal comparisons, in adjacent if/else-if chains. Resolution-based equivalence, different spellings of the same receiver or arguments, generated expressions and secondary locations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::same_item_push",
         status: Status::Partial {
             gap: "A written for loop with one literal Vec::push; worker evidence confirms standard Vec and its push method. Named constant values, immutable variables, multiple pushes with identical values, loop mutation and generated control flow are unchecked",

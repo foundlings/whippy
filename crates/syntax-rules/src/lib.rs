@@ -412,6 +412,7 @@ pub mod semicolon_if_nothing_returned;
 pub mod branches_sharing_code;
 pub mod if_same_then_else;
 pub mod ifs_same_cond;
+pub mod same_functions_in_if_condition;
 pub mod never_loop;
 pub mod single_match;
 pub mod single_match_else;
