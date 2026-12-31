@@ -2,8 +2,8 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::explicit_iter_loop",
-    groups: &["clippy::all", "clippy::default", "clippy::style"],
-    default: Level::Warn,
+    groups: &["clippy::pedantic"],
+    default: Level::Allow,
 };
 
 use crate::written_msrv::{Msrv, inherited, parse};

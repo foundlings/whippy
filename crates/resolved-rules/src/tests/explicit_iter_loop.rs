@@ -37,3 +37,9 @@ fn rejects_chains_and_calls_outside_the_for_iterable() {
         .collect();
     assert!(sites.is_empty());
 }
+
+#[test]
+fn the_rule_is_opt_in_via_pedantic() {
+    assert_eq!(super::LINT.groups, &["clippy::pedantic"]);
+    assert_eq!(super::LINT.default, whippy_levels::Level::Allow);
+}

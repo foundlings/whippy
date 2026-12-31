@@ -53,6 +53,10 @@ def main():
         folder = Path(temporary).resolve()
         root = package(folder)
         changed_oracle = reference(folder, changed, names, changed_spans)
+        no_override = text.replace("#![warn(clippy::explicit_iter_loop)]", "")
+        quiet = reference(folder, no_override, names, Counter())
+        for clippy in (False, True):
+            scan(root, no_override, names, quiet, Counter(), clippy)
         for level in ("warn", "deny", "allow"):
             source = text.replace("#![warn(", f"#![{level}(")
             expected = Counter() if level == "allow" else positive
