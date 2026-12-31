@@ -39,8 +39,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let parameters = function.param_list()?;
     if output_lifetime.is_none() {
         if let Some(receiver) = parameters.self_param() {
-            let shared_receiver =
-                receiver.amp_token().is_some() && receiver.mut_token().is_none();
+            let shared_receiver = receiver.amp_token().is_some() && receiver.mut_token().is_none();
             return shared_receiver.then_some(Candidate {
                 lint: &LINT,
                 range: output.syntax().text_range(),
@@ -52,12 +51,13 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
             .filter_map(|parameter| parameter.ty())
             .flat_map(|ty| ty.syntax().descendants().filter_map(ast::RefType::cast));
         let reference = references.next()?;
-        return (references.next().is_none() && reference.mut_token().is_none())
-            .then_some(Candidate {
+        return (references.next().is_none() && reference.mut_token().is_none()).then_some(
+            Candidate {
                 lint: &LINT,
                 range: output.syntax().text_range(),
                 message: "mutable borrow from immutable input(s)",
-            });
+            },
+        );
     }
     let output_lifetime = output_lifetime?;
     let mut shares_input = false;
