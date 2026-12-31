@@ -96,6 +96,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MapFallback
                 | Want::MacroMapFallback(_)
                 | Want::IteratorMap(_)
+                | Want::SliceBytes
                 | Want::ProjectedBorrow(_)
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)

@@ -15,7 +15,7 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    size_of: TextRange,
+    question: whippy_evidence::Ask,
 }
 
 impl Site {
@@ -45,27 +45,77 @@ impl Site {
         }
         Some(Self {
             range: node.text_range(),
-            size_of: size.range,
+            question: ask(size.range, Want::StandardItem(StandardItem::SizeOf)),
         })
     }
 
     #[must_use]
     pub fn ask(&self) -> whippy_evidence::Ask {
-        ask(self.size_of, Want::StandardItem(StandardItem::SizeOf))
+        self.question
+    }
+
+    /// Preserve the direct parameter path. Only ask for extra type information
+    /// when the product could join a length and an element size.
+    #[must_use]
+    pub fn with_bindings(node: &SyntaxNode) -> Option<Self> {
+        if let Some(site) = Self::lower(node) {
+            return Some(site);
+        }
+        let product = ast::BinExpr::cast(node.clone())?;
+        if product.op_kind()? != ast::BinaryOp::ArithOp(ast::ArithOp::Mul) {
+            return None;
+        }
+        let left = product.lhs()?;
+        let right = product.rhs()?;
+        let possible = |len: &ast::Expr, size: &ast::Expr| {
+            (matches!(len, ast::Expr::PathExpr(_)) || slice_len(len).is_some())
+                && (matches!(size, ast::Expr::PathExpr(_)) || size_of(size).is_some())
+        };
+        if !(possible(&left, &right) || possible(&right, &left))
+            || (in_const_context(node) && !crate::written_msrv::supports_at(node, (1, 85)))
+        {
+            return None;
+        }
+        Some(Self {
+            range: node.text_range(),
+            question: ask(node.text_range(), Want::SliceBytes),
+        })
+    }
+
+    #[must_use]
+    pub fn replacement(&self, facts: &Facts) -> Option<String> {
+        use whippy_evidence::{Answer, SliceLibrary};
+        let Answer::SliceBytes(Some(info)) =
+            facts.answer(self.question.span, self.question.want)?
+        else {
+            return None;
+        };
+        let library = match info.library {
+            SliceLibrary::Std => "std",
+            SliceLibrary::Core => "core",
+        };
+        let prefix = match info.references {
+            0 => "&".to_owned(),
+            n @ 1..=128 => "*".repeat(usize::try_from(n - 1).ok()?),
+            _ => return None,
+        };
+        Some(format!(
+            "{library}::mem::size_of_val({prefix}{})",
+            info.receiver
+        ))
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts
-            .holds(
-                crate::span(self.size_of),
-                Want::StandardItem(StandardItem::SizeOf),
-            )
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "manual slice size calculation",
-            })
+        matches!(
+            facts.answer(self.question.span, self.question.want)?,
+            whippy_evidence::Answer::Holds(true) | whippy_evidence::Answer::SliceBytes(Some(_))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "manual slice size calculation",
+        })
     }
 }
 

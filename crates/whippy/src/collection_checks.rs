@@ -171,7 +171,7 @@ impl Site {
             sites.extend(len_zero::Site::lower(node).map(Self::Length));
             sites.extend(comparison_to_empty::Site::lower(node).map(Self::EmptyComparison));
             sites.extend(
-                whippy_resolved_rules::manual_slice_size_calculation::Site::lower(node)
+                whippy_resolved_rules::manual_slice_size_calculation::Site::with_bindings(node)
                     .map(Self::ManualSliceSize),
             );
         } else if ast::LetExpr::can_cast(node.kind()) {

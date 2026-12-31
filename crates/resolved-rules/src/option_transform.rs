@@ -287,6 +287,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
             ask,
             answer: match ask.want {
                 Want::StandardItem(_)
+                | Want::SliceBytes
                 | Want::ProjectedBorrow(_)
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)

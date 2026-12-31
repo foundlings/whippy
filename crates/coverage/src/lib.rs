@@ -1801,7 +1801,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_slice_size_calculation",
         status: Status::Partial {
-            gap: "A direct multiplication pairing a slice parameter len() with resolved standard size_of::<T>() when the written element type matches. Local aliases, references through bindings, chained products, package MSRV, and const contexts before a written MSRV of 1.85 are unchecked",
+            gap: "Slice length times standard size_of with matching element types, including immutable bindings, nested references and unsized fields. Expanded operands, direct parameter fixes and general product rearrangement remain unchecked",
         },
     },
     Lint {
