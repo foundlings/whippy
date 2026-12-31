@@ -10,7 +10,7 @@ from rule_controls import BINARY, check, driver, locations, package
 LINT = "clippy::redundant_iter_cloned"
 SOURCE = Path("corpus/typed/redundant_iter_cloned_reads.rs")
 POSITIVE_COUNT = 6
-QUIET_COUNT = 6
+QUIET_COUNT = 7
 
 
 def marked(text, marker, level):

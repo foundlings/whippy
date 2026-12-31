@@ -28,6 +28,7 @@ fn move_capture_of_derived_value(values: Vec<String>) {
 fn ownership_controls(values: Vec<String>) {
     let _ = values.iter().cloned().map(|item| item + "!"); // quiet
     let _ = values.iter().cloned().map(|item| move || item.len()); // quiet
+    let _ = values.iter().cloned().map(|item| async move { item.len() }); // quiet
     let _ = values.iter().cloned().for_each(|mut item| item.push('!')); // quiet
 }
 
