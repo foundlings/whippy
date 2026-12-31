@@ -16,7 +16,7 @@ from rule_controls import BINARY, check, driver, locations, package, require
 
 LINT = "clippy::unit_cmp"
 MACROS = ("assert_eq", "assert_ne", "debug_assert_eq", "debug_assert_ne")
-SOURCE = r'''#![allow(dead_code, unused_macros)]
+SOURCE = r'''#![allow(dead_code, unused_macros, clippy::eq_op)]
 #![warn(clippy::unit_cmp)]
 fn unit() {}
 fn diverge() -> ! { panic!() }
@@ -30,9 +30,11 @@ fn cases() {
     assert_eq!(1, 1);
     assert_eq!(unit(), ());
     assert_ne!((), unit());
-    assert_eq!(diverge(), unit());
+    assert_eq!(diverge(), diverge());
     #[allow(clippy::unit_cmp)]
-    assert_eq!(unit(), unit());
+    {
+        assert_eq!(unit(), unit());
+    }
 }
 fn shadowed() {
     macro_rules! assert_eq { ($left:expr, $right:expr) => { () }; }
