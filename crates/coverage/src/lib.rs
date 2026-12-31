@@ -3713,6 +3713,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_async",
+        status: Status::Partial {
+            gap: "Private written async free functions and inherent methods with no direct await in their own body, excluding nested async blocks, nested functions, non-call function-value references and todo or unimplemented stubs. Trait methods, public functions, macro-generated syntax, name resolution across shadowing or import aliases, async functions referenced from another file and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unused_enumerate_index",
         status: Status::Partial {
             gap: "Standard enumerate consumed by loops and selected iterator methods, directly or through an immutable local initializer. Other bindings, generated code and fixes are unchecked",
