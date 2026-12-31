@@ -1,9 +1,6 @@
-use ra_ap_syntax::{
-    AstNode, SyntaxNode, TextRange, ast,
-    ast::{HasArgList, HasName},
-};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Origin, Type, Want};
+use whippy_evidence::{Answer, Ask, Facts, Origin, Owner, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -55,6 +52,17 @@ impl Site {
     }
 
     #[must_use]
+    pub fn method_ask(&self) -> Ask {
+        crate::ask(self.range, Want::Definition)
+    }
+
+    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
+        [self.ask(), self.method_ask()]
+            .into_iter()
+            .chain(self.temporary_asks())
+    }
+
+    #[must_use]
     pub fn temporary_asks(&self) -> impl Iterator<Item = Ask> + '_ {
         self.temporary_owners
             .iter()
@@ -75,6 +83,15 @@ impl Site {
         if !matches!(path.as_str(), "option::Option" | "result::Result") {
             return None;
         }
+        if !matches!(
+            facts.definition(self.method_ask().span),
+            Some(whippy_evidence::Definition::Method {
+                owner: Owner::Inherent { origin: Origin::Builtin, path: owner },
+                name,
+            }) if owner == path && name == "and_then"
+        ) {
+            return None;
+        }
         let has_reference_payload = arguments
             .first()
             .is_some_and(|ty| matches!(ty, Type::Reference(_)));
@@ -82,7 +99,8 @@ impl Site {
             && self.temporary_asks().any(|owner_ask| {
                 matches!(
                     facts.answer(owner_ask.span, owner_ask.want),
-                    Some(Answer::Type(Type::Adt { .. } | Type::Other))
+                    None | Some(Answer::Unavailable(_))
+                        | Some(Answer::Type(Type::Adt { .. } | Type::Other | Type::Unknown))
                 )
             })
         {
@@ -111,6 +129,9 @@ impl Site {
         };
         if !matches!(path.as_str(), "option::Option" | "result::Result") {
             return false;
+        }
+        if facts.definition(self.method_ask().span).is_none() {
+            return true;
         }
         if !arguments
             .first()
@@ -158,16 +179,13 @@ fn returned(call: &ast::MethodCallExpr) -> bool {
                 return false;
             }
         } else if let Some(matching) = ast::MatchExpr::cast(parent.clone()) {
-            if !matching
-                .match_arm_list()
-                .is_some_and(|arms| {
-                    arms.arms().any(|arm| {
-                        arm.expr().is_some_and(|expression| {
-                            expression.syntax().text_range().contains_range(range)
-                        })
+            if !matching.match_arm_list().is_some_and(|arms| {
+                arms.arms().any(|arm| {
+                    arm.expr().is_some_and(|expression| {
+                        expression.syntax().text_range().contains_range(range)
                     })
                 })
-            {
+            }) {
                 return false;
             }
         } else if ast::Fn::can_cast(parent.kind()) || ast::ClosureExpr::can_cast(parent.kind()) {

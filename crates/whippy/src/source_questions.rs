@@ -1213,7 +1213,7 @@ impl<'a> Active<'a> {
                                 &whippy_resolved_rules::return_and_then::LINT,
                             )
                     })
-                    .flat_map(|site| std::iter::once(site.ask()).chain(site.temporary_asks())),
+                    .flat_map(whippy_resolved_rules::return_and_then::Site::questions),
             )
             .chain(
                 file.rc_buffer

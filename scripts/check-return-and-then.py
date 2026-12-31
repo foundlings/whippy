@@ -11,7 +11,7 @@ from rule_controls import check, edits, locations, package
 
 LINT = "clippy::return_and_then"
 NAMES = {LINT}
-SOURCE = Path("corpus/typed/return_and_then.rs").read_text()
+SOURCE = Path("corpus/clippy/ui/return_and_then.rs").read_text()
 
 
 def selected(source):

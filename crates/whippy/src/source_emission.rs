@@ -69,6 +69,7 @@ pub(crate) fn append<'a>(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
+                    || name == whippy_resolved_rules::return_and_then::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
@@ -2132,9 +2133,7 @@ fn resolved_candidates(
     candidates.extend(
         file.return_and_then
             .iter()
-            .filter(|site| {
-                item.enabled(site.range, &whippy_resolved_rules::return_and_then::LINT)
-            })
+            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::return_and_then::LINT))
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(

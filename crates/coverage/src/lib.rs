@@ -3215,6 +3215,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::return_and_then",
+        status: Status::Partial {
+            gap: "Written standard Option and Result and_then closures in direct return and tail positions, with a guard for reference payloads from receiver temporaries. Breaks, complex temporary ownership, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::reversed_empty_ranges",
         status: Status::Partial {
             gap: "Written integer ranges with literal or selected proven constant bounds, including builtin slicing and equal exclusive bounds in direct for loops. Other constants, escaped bytes, generated ranges and fixes remain unchecked",

@@ -1,5 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{Answer, Fact, Facts, Origin, Provenance, Type};
+use whippy_evidence::{Answer, Definition, Fact, Facts, Origin, Owner, Provenance, Type};
 
 use crate::return_and_then::Site;
 
@@ -38,15 +38,18 @@ fn reports_only_builtin_option_or_result_receiver_types() -> Result<(), &'static
         .ok_or("missing site")?;
     assert!(site.check(&Facts::default()).is_none());
     let ask = site.ask();
-    let facts = [Fact {
-        ask,
-        provenance: Provenance::Source,
-        answer: Answer::Type(Type::Adt {
-            origin: Origin::Builtin,
-            path: "option::Option".into(),
-            arguments: vec![Type::Integer("u8".into())],
-        }),
-    }]
+    let facts = [
+        standard_method(&site),
+        Fact {
+            ask,
+            provenance: Provenance::Source,
+            answer: Answer::Type(Type::Adt {
+                origin: Origin::Builtin,
+                path: "option::Option".into(),
+                arguments: vec![Type::Integer("u8".into())],
+            }),
+        },
+    ]
     .into_iter()
     .collect();
     assert!(site.check(&facts).is_some());
@@ -87,6 +90,7 @@ fn suppresses_reference_payloads_borrowing_from_temporary_receivers() -> Result<
         .next()
         .ok_or("missing temporary owner")?;
     let facts = [
+        standard_method(&site),
         Fact {
             ask: receiver,
             provenance: Provenance::Source,
@@ -110,4 +114,18 @@ fn suppresses_reference_payloads_borrowing_from_temporary_receivers() -> Result<
     .collect();
     assert!(site.check(&facts).is_none());
     Ok(())
+}
+
+fn standard_method(site: &Site) -> Fact {
+    Fact {
+        ask: site.method_ask(),
+        provenance: Provenance::Source,
+        answer: Answer::Definition(Definition::Method {
+            owner: Owner::Inherent {
+                origin: Origin::Builtin,
+                path: "option::Option".into(),
+            },
+            name: "and_then".into(),
+        }),
+    }
 }
