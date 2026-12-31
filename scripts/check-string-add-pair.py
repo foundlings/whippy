@@ -11,7 +11,7 @@ ASSIGN = "clippy::string_add_assign"
 NAMES = [ADD, ASSIGN]
 UNRESOLVED = '''
 #![warn(clippy::string_add, clippy::string_add_assign)]
-fn unresolved<T>(value: T, suffix: &str) {
+fn unresolved(value: Missing, suffix: &str) {
     let _ = value + suffix;
 }
 fn main() {}
@@ -61,8 +61,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
                     marked, observed)
             require(f"raw driver total ({add_level}, {assign_level}, {severity})",
                     sum(marked.values()), sum(locations(expected).values()))
-            if severity == "warning":
-                original_reports[add, assign] = (text, expected)
+            original_reports[add_level, assign_level] = (text, expected)
 
     both = configured(original, "warn", "warn")
     edited = both.replace("let _ = plain.clone() + suffix; // add", "plain.push_str(suffix);", 1)
@@ -75,22 +74,16 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         for (add, assign), (text, expected) in original_reports.items():
             check(root, text, NAMES, expected, clippy=clippy)
 
-        deny_both = configured(original, "deny", "deny")
-        denied_expected = driver(folder, deny_both, NAMES)
-        check(root, deny_both, NAMES, denied_expected, clippy=clippy)
-
         report = check(root, both, NAMES, original_reports["warn", "warn"][1], clippy=clippy)
         edited_report = check(root, edited, NAMES, edited_expected, clippy=clippy)
         edits(root, (both, report), (edited, edited_report), clippy=clippy)
 
-        unresolved = check(root, UNRESOLVED, NAMES, Counter(), clippy=clippy)
-        gaps = [
-            gap for gap in unresolved["configuration_gaps"]
-            if gap["name"] == ADD and gap["reason"] in {"unknown_type", "unresolved"}
-        ]
-        if unresolved["outcome"] != "incomplete" or len(gaps) != 1:
-            raise ValueError(("missing unresolved String type gap", unresolved["configuration_gaps"]))
-        if any(diagnostic["code"] in NAMES for diagnostic in unresolved["diagnostics"]):
-            raise ValueError("unresolved String type evidence produced a lint")
+        report = check(root, UNRESOLVED, NAMES, Counter(), clippy=clippy, options=("--evidence",))
+        start = UNRESOLVED.encode().index(b"value + suffix")
+        ask = {"span": {"start": start, "end": start + len(b"value")},
+               "want": {"string_fact": "owned_string"}}
+        answers = [fact["answer"] for fact in report["evidence"]["main.rs"] if fact["ask"] == ask]
+        if answers != [{"unavailable": "unknown_type"}]:
+            raise ValueError(("missing String type evidence", ask, answers))
 
     print("String addition precedence, type identity, unresolved gap, and edit matched")
