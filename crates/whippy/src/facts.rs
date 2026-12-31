@@ -12,6 +12,7 @@ pub(crate) enum CandidateDetail {
 }
 
 pub struct File {
+    pub wrapped_bool_guards: Vec<whippy_syntax_rules::needless_bool::WrappedGuard>,
     pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) await_sites: Vec<whippy_resolved_rules::await_holding_invalid_type::Site>,
     pub(crate) field_sites: Vec<whippy_resolved_rules::disallowed_fields::Site>,
@@ -411,6 +412,7 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut wrapped_bool_guards = Vec::new();
         let mut special_module_names = Vec::new();
         let mut operator_references = Vec::new();
         let mut binding_findings = Vec::new();
@@ -1249,6 +1251,11 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::else_if_without_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::if_not_else::check(&branch));
+                        if let Some(site) =
+                            whippy_syntax_rules::needless_bool::WrappedGuard::lower(&branch)
+                        {
+                            wrapped_bool_guards.push(site);
+                        }
                         candidates.extend(whippy_syntax_rules::needless_bool::check(&branch));
                         candidates.extend(whippy_syntax_rules::bool_to_int_with_if::check(&branch));
                     }
@@ -1437,6 +1444,7 @@ impl Extract for File {
         raw_hashes.sort_by_key(|hashes| hashes.range.start());
         min_ident_chars.sort_unstable_by_key(|site| site.range.start());
         Self {
+            wrapped_bool_guards,
             source_range: parsed.file.syntax().text_range(),
             unit_calls,
             nesting_sites,

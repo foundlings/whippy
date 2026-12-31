@@ -22,6 +22,11 @@ fn local(value: bool) -> Local {
     if value { return Local(false); }
     Local(true)
 }
+enum Choice { Left(bool), Right(bool) }
+fn mismatched(value: bool) -> Choice {
+    if value { return Choice::Left(false); }
+    Choice::Right(true)
+}
 fn equal(value: bool) -> Option<bool> {
     if value { return Some(true); }
     Some(true)

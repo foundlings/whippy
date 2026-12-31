@@ -34,6 +34,7 @@ fn spans_written_forms() {
 fn reports_opposite_wrapped_boolean_guards() {
     let parsed = SourceFile::parse(
         r#"struct Local(bool);
+enum Choice { Left(bool), Right(bool) }
 fn option(x: bool) -> Option<bool> {
     if x { return Some(false); }
     Some(true)
@@ -45,6 +46,10 @@ fn result(x: bool) -> Result<bool, ()> {
 fn local(x: bool) -> Local {
     if x { return Local(false); }
     Local(true)
+}
+fn mismatched(x: bool) -> Choice {
+    if x { return Choice::Left(false); }
+    Choice::Right(true)
 }
 fn same(x: bool) -> Option<bool> {
     if x { return Some(true); }
@@ -64,8 +69,8 @@ fn make(x: bool) -> bool { x }
         .syntax()
         .descendants()
         .filter_map(ast::IfExpr::cast)
-        .filter_map(super::check)
-        .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
+        .filter_map(super::WrappedGuard::lower)
+        .map(|site| tree.syntax().text().slice(site.range).to_string())
         .collect();
     assert_eq!(
         spans,
@@ -73,6 +78,7 @@ fn make(x: bool) -> bool { x }
             "if x { return Some(false); }\n    Some(true)",
             "if x { return Ok(true); }\n    Ok(false)",
             "if x { return Local(false); }\n    Local(true)",
+            "if x { return Choice::Left(false); }\n    Choice::Right(true)",
         ]
     );
 }

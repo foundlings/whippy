@@ -1,6 +1,7 @@
 //! Recognize boolean branches and direct guards followed by a boolean tail.
 use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast, ast::HasAttrs};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -12,7 +13,7 @@ pub static LINT: Lint<'static> = Lint {
 #[derive(Clone)]
 enum Branch {
     Value(bool),
-    Return { value: bool, constructor: Option<String> },
+    Return { value: bool, constructor: Option<TextRange> },
 }
 
 fn boolean(expr: ast::Expr) -> Option<bool> {
@@ -83,45 +84,7 @@ fn preceding_guard(previous: &ra_ap_syntax::SyntaxNode) -> bool {
             .is_some_and(|outcome| matches!(outcome, Branch::Return { .. }))
 }
 
-fn constructor_name(expr: &ast::Expr) -> Option<String> {
-    let ast::Expr::CallExpr(call) = super::without_parens(expr.clone())? else {
-        return None;
-    };
-    if call.arg_list()?.args().count() != 1 {
-        return None;
-    }
-    let ast::Expr::PathExpr(path) = call.expr()? else {
-        return None;
-    };
-    let path = path.path()?;
-    let text = path.syntax().text().to_string();
-    let last = path.segment()?.name_ref()?.text().to_string();
-    let root = path.syntax().ancestors().last()?;
-    if root.descendants().filter_map(ast::Fn::cast).any(|function| {
-        function.name().is_some_and(|name| name.text() == last)
-    }) {
-        return None;
-    }
-    if matches!(text.as_str(), "Some" | "std::option::Option::Some" | "core::option::Option::Some") {
-        return Some("option::Some".to_owned());
-    }
-    if matches!(text.as_str(), "Ok" | "std::result::Result::Ok" | "core::result::Result::Ok") {
-        return Some("result::Ok".to_owned());
-    }
-    if text == last
-        && root.descendants().filter_map(ast::Struct::cast).any(|structure| {
-                structure.name().is_some_and(|name| name.text() == last)
-                    && structure.syntax().children().any(|child| {
-                        ast::TupleFieldList::can_cast(child.kind())
-                    })
-            })
-    {
-        return Some(text);
-    }
-    None
-}
-
-fn wrapped_boolean(expr: ast::Expr) -> Option<(Option<String>, bool)> {
+fn wrapped_boolean(expr: ast::Expr) -> Option<(Option<TextRange>, bool)> {
     if let Some(value) = boolean(expr.clone()) {
         return Some((None, value));
     }
@@ -133,14 +96,16 @@ fn wrapped_boolean(expr: ast::Expr) -> Option<(Option<String>, bool)> {
     if args.next().is_some() {
         return None;
     }
-    let constructor = constructor_name(&ast::Expr::CallExpr(call))?;
-    Some((Some(constructor), value))
+    Some((Some(call.syntax().text_range()), value))
 }
 
 fn guard_range(branch: &ast::IfExpr, branch_value: Branch) -> Option<TextRange> {
     let Branch::Return { value, constructor } = branch_value else {
         return None;
     };
+    if constructor.is_some() {
+        return None;
+    }
     let statement = ast::ExprStmt::cast(branch.syntax().parent()?)?;
     let list = ast::StmtList::cast(statement.syntax().parent()?)?;
     let tail = list.tail_expr()?;
@@ -152,7 +117,7 @@ fn guard_range(branch: &ast::IfExpr, branch_value: Branch) -> Option<TextRange> 
             .is_some_and(preceding_guard)
         || {
             let (tail_constructor, tail_value) = wrapped_boolean(tail.clone())?;
-            tail_constructor != constructor || tail_value == value
+            tail_constructor.is_some() || tail_value == value
         }
     {
         return None;
@@ -160,6 +125,78 @@ fn guard_range(branch: &ast::IfExpr, branch_value: Branch) -> Option<TextRange> 
     let end = tail.syntax().text_range().end();
     let range = TextRange::new(branch.if_token()?.text_range().start(), end);
     (!span_has_comment(branch.syntax(), range)).then_some(range)
+}
+
+pub struct WrappedGuard {
+    pub range: TextRange,
+    first: TextRange,
+    second: TextRange,
+}
+
+impl WrappedGuard {
+    #[must_use]
+    pub fn lower(branch: &ast::IfExpr) -> Option<Self> {
+        if branch.else_branch().is_some() || super::binds_pattern(branch) {
+            return None;
+        }
+        let Branch::Return {
+            value: first_value,
+            constructor: Some(first),
+        } = outcome(&branch.then_branch()?)?
+        else {
+            return None;
+        };
+        let statement = ast::ExprStmt::cast(branch.syntax().parent()?)?;
+        let list = ast::StmtList::cast(statement.syntax().parent()?)?;
+        let tail = list.tail_expr()?;
+        if statement.syntax().next_sibling().as_ref() != Some(tail.syntax())
+            || statement
+                .syntax()
+                .prev_sibling()
+                .as_ref()
+                .is_some_and(preceding_guard)
+        {
+            return None;
+        }
+        let (Some(second), second_value) = wrapped_boolean(tail.clone())? else {
+            return None;
+        };
+        if first_value == second_value {
+            return None;
+        }
+        let range = TextRange::new(branch.if_token()?.text_range().start(), tail.syntax().text_range().end());
+        (!span_has_comment(branch.syntax(), range)).then_some(Self { range, first, second })
+    }
+
+    #[must_use]
+    pub fn asks(&self) -> Ask {
+        Ask {
+            span: span(self.first),
+            want: Want::SameBooleanConstructor(span(self.second)),
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        if !matches!(
+            facts.answer(span(self.first), Want::SameBooleanConstructor(span(self.second))),
+            Some(Answer::SameBooleanConstructor(true))
+        ) {
+            return None;
+        }
+        Some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "this `if` guard returns a bool literal and is followed by another",
+        })
+    }
+}
+
+fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    }
 }
 
 #[must_use]

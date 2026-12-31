@@ -155,6 +155,7 @@ pub fn option_as_ref_clone(
         | Answer::AsciiComparison(_)
         | Answer::AsciiReceiver(_)
         | Answer::BoundedRangeIndex { .. }
+        | Answer::SameBooleanConstructor(_)
         | Answer::Unavailable(_) => false,
     };
     Ok(Answer::Holds(holds))
