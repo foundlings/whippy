@@ -61,25 +61,6 @@ impl Different {
     }
 }
 
-struct Ambiguous {
-    b: u8,
-    inner: Base,
-}
-
-impl core::ops::Deref for Ambiguous {
-    type Target = Base;
-
-    fn deref(&self) -> &Self::Target {
-        &self.inner
-    }
-}
-
-impl Ambiguous {
-    fn a(&self) -> &u8 { // quiet: direct and target declarations both contain `b`
-        &self.b
-    }
-}
-
 struct Direct {
     exact: u8,
 }

@@ -54,14 +54,139 @@ pub fn check(
     if used.text() == expected {
         return None;
     }
-    let declaration = field_owner(&field.expr()?, implementation.syntax(), name, types)?;
-    let used_type = field_type(declaration, used.text())?;
-    let expected_type = field_type(declaration, expected)?;
+    let base = field.expr()?;
+    let used_type;
+    let expected_type;
+    if is_self(&base) {
+        let mut declarations = vec![types.declaration(implementation.syntax(), name)?];
+        if let Some(target) = deref_target(
+            implementation.syntax(),
+            name,
+            only_receiver(function)?,
+            types,
+        ) {
+            declarations.push(target);
+        }
+        used_type = resolved_field_type(&declarations, used.text())?;
+        expected_type = resolved_field_type(&declarations, expected)?;
+    } else {
+        let declaration = field_owner(&base, implementation.syntax(), name, types)?;
+        used_type = field_type(declaration, used.text())?;
+        expected_type = field_type(declaration, expected)?;
+    }
     same_tokens(used_type.syntax(), expected_type.syntax()).then_some(Candidate {
         lint: &LINT,
         range: item_span(function.syntax())?,
         message: "getter function appears to return the wrong field",
     })
+}
+
+fn is_self(expr: &ast::Expr) -> bool {
+    matches!(expr, ast::Expr::PathExpr(path) if path.path().and_then(|path| path.as_single_name_ref()).is_some_and(|name| name.text() == "self"))
+}
+
+fn resolved_field_type(declarations: &[&Declaration], wanted: &str) -> Option<ast::Type> {
+    let declaration = declarations.iter().rev().find(|declaration| {
+        declaration
+            .fields
+            .iter()
+            .any(|field| field.name().is_some_and(|name| name.text() == wanted))
+    })?;
+    field_type(declaration, wanted)
+}
+
+fn deref_target<'a>(
+    origin: &SyntaxNode,
+    root: &str,
+    receiver: Receiver,
+    types: &'a WrittenTypes,
+) -> Option<&'a Declaration> {
+    let root_declaration = types.declaration(origin, root)?;
+    if root_declaration.generic
+        || root_declaration
+            .attributes
+            .iter()
+            .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
+    {
+        return None;
+    }
+    let implementation_matches = |wanted: &str| {
+        types
+            .implementations(origin, root)
+            .iter()
+            .filter(|implementation| {
+                if implementation.generic_param_list().is_some()
+                    || implementation.attrs().any(|attr| {
+                        matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr"))
+                    })
+                {
+                    return false;
+                }
+                let Some(self_ty) = implementation.self_ty() else {
+                    return false;
+                };
+                if bare_name(&self_ty).as_deref() != Some(root) {
+                    return false;
+                }
+                let Some(ast::Type::PathType(trait_type)) = implementation.trait_() else {
+                    return false;
+                };
+                let Some(path) = trait_type.path() else {
+                    return false;
+                };
+                path.segment().is_some_and(|segment| segment.generic_arg_list().is_none())
+                    && types.standard_path(origin, &path, wanted, "ops")
+                    && !crate::spelling(path.syntax(), &["alloc", "::", "ops", "::", wanted])
+                    && !crate::spelling(path.syntax(), &["::", "alloc", "::", "ops", "::", wanted])
+            })
+            .collect::<Vec<_>>()
+    };
+    let deref = implementation_matches("Deref");
+    if deref.len() != 1 {
+        return None;
+    }
+    let implementation = deref[0];
+    let target = target_name(implementation)?;
+    if receiver == Receiver::Mutable {
+        let deref_mut = implementation_matches("DerefMut");
+        if deref_mut.len() != 1 {
+            return None;
+        }
+    }
+    let declaration = types.declaration(origin, &target)?;
+    if declaration.generic
+        || declaration
+            .attributes
+            .iter()
+            .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
+    {
+        return None;
+    }
+    Some(declaration)
+}
+
+fn target_name(implementation: &ast::Impl) -> Option<String> {
+    let items = implementation.assoc_item_list()?;
+    let mut targets = items.assoc_items().filter_map(|item| match item {
+        ast::AssocItem::TypeAlias(alias)
+            if alias.name().is_some_and(|name| name.text() == "Target") =>
+        { Some(alias) },
+        _ => None,
+    });
+    let alias = targets.next()?;
+    if targets.next().is_some()
+        || alias.attrs().any(|attr| {
+            matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr"))
+        })
+    {
+        return None;
+    }
+    let ty = alias.ty()?;
+    let path = crate::method_signature::base_path(&ty)?;
+    if path.segment()?.generic_arg_list().is_some() {
+        return None;
+    }
+    bare_name(&ty)
 }
 
 fn tail(block: &ast::BlockExpr) -> Option<ast::Expr> {
@@ -73,10 +198,14 @@ fn tail(block: &ast::BlockExpr) -> Option<ast::Expr> {
 }
 
 fn field_type(declaration: &Declaration, wanted: &str) -> Option<ast::Type> {
-    let field = declaration
+    let mut fields = declaration
         .fields
         .iter()
-        .find(|field| field.name().is_some_and(|name| name.text() == wanted))?;
+        .filter(|field| field.name().is_some_and(|name| name.text() == wanted));
+    let field = fields.next()?;
+    if fields.next().is_some() {
+        return None;
+    }
     if field
         .attrs()
         .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
