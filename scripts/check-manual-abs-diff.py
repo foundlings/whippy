@@ -66,8 +66,8 @@ def main() -> None:
             require(f"pinned repaired {level} exact raw findings and messages", changed_wanted, changed_pinned)
 
             for clippy in (False, True):
-                report = check(root, before, NAMES, pinned, clippy=clippy)
-                changed_report = check(root, after, NAMES, changed_pinned, clippy=clippy)
+                report = check(root, before, NAMES, pinned, messages=True, clippy=clippy)
+                changed_report = check(root, after, NAMES, changed_pinned, messages=True, clippy=clippy)
                 unresolved = check(
                     root, UNRESOLVED, NAMES, Counter(), clippy=clippy, options=("--evidence",)
                 )

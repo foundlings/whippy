@@ -30,7 +30,7 @@ fn main() {
     let second = Duration::from_secs(9);
     let _ = if first > second { first - second } else { second - first }; // lint
 
-    let _ = if low > high { low - high } else { high - low }; // quiet reversed
+    let _ = if low > high { high - low } else { low - high }; // quiet reversed
     let _ = if (low + high) > (other_low + other_high) {
         (low + high) - (other_low + other_low)
     } else {
