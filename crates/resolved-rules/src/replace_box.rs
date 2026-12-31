@@ -81,32 +81,47 @@ fn has_consuming_neighbor(assign: &ast::BinExpr, target: &str) -> bool {
     let Some((child, _)) = direct_statement_list(assign.syntax()) else {
         return false;
     };
-    let previous = child
+    let root = target.split('.').next().unwrap_or(target);
+    for statement in child
         .siblings(ra_ap_syntax::Direction::Prev)
         .skip(1)
         .filter_map(ast::Stmt::cast)
-        .any(|statement| match statement {
-            ast::Stmt::LetStmt(local) => local
-                .initializer()
-                .is_some_and(|value| value.syntax().text() == target),
-            ast::Stmt::ExprStmt(statement) => match statement.expr() {
-                Some(ast::Expr::BinExpr(assignment)) => {
-                    if assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None }) {
-                        return false;
-                    }
-                    assignment
-                        .lhs()
-                        .is_some_and(|lhs| lhs.syntax().text() == "_")
-                        && assignment
-                            .rhs()
-                            .is_some_and(|rhs| rhs.syntax().text() == target)
-                },
-                _ => false,
+    {
+        match statement {
+            ast::Stmt::LetStmt(local) => {
+                let Some(ast::Pat::IdentPat(binding)) = local.pat() else {
+                    continue;
+                };
+                if binding.name().is_some_and(|name| name.text() == root) {
+                    return false;
+                }
+                let binds_value = binding.ref_token().is_none();
+                if binds_value
+                    && local
+                        .initializer()
+                        .is_some_and(|value| value.syntax().text() == target)
+                {
+                    return true;
+                }
             },
-            ast::Stmt::Item(_) => false,
-        });
-    if previous {
-        return true;
+            ast::Stmt::ExprStmt(statement) => {
+                let Some(ast::Expr::CallExpr(call)) = statement.expr() else {
+                    continue;
+                };
+                let is_drop = call
+                    .expr()
+                    .is_some_and(|callee| callee.syntax().text() == "drop");
+                if is_drop
+                    && call
+                        .arg_list()
+                        .and_then(|arguments| arguments.args().next())
+                        .is_some_and(|argument| argument.syntax().text() == target)
+                {
+                    return true;
+                }
+            },
+            ast::Stmt::Item(_) => {},
+        }
     }
     child
         .siblings(ra_ap_syntax::Direction::Next)
