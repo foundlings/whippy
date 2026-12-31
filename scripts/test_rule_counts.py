@@ -43,6 +43,10 @@ class RuleCounts(unittest.TestCase):
                 ("irrefutable_let_patterns", 104, 8),
                 ("unused_comparisons", 105, 13),
                 ("for_loops_over_fallibles", 106, 17),
+                ("double_negations", 109, 34),
+                ("async_fn_in_trait", 112, 5),
+                ("missing_abi", 115, 5),
+                ("deprecated_where_clause_location", 122, 19),
                 ("unfulfilled_lint_expectations", 47, 10),
             ]
         ]
@@ -65,6 +69,12 @@ class RuleCounts(unittest.TestCase):
         for index, site in enumerate(reference):
             with self.assertRaises(ValueError):
                 require_live_controls(reference, reference + [site], names)
+            moved = Site(site.lint, site.path, site.line, site.column + 1)
+            shifted = reference[:index] + [moved] + reference[index + 1:]
+            with self.subTest(site=site, change="shift"), self.assertRaises(ValueError):
+                require_live_controls(reference, shifted, names)
+            with self.assertRaises(ValueError):
+                require_live_controls(shifted, reference, names)
             missing = reference[:index] + reference[index + 1:]
             with self.subTest(site=site), self.assertRaises(ValueError):
                 require_live_controls(missing, reference, names)
