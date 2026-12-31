@@ -310,6 +310,7 @@ nice -n 15 python3 scripts/check-profile-casts.py
 nice -n 15 python3 scripts/check-profile-forwarding.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-trait-duplication-in-bounds.py
+nice -n 15 python3 scripts/check-implicit-return.py
 nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py
 nice -n 15 python3 scripts/check-suspicious-operation-groupings.py
