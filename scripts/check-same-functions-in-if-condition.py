@@ -8,9 +8,10 @@ from rule_controls import check, driver, edits, locations, package
 
 LINT = "clippy::same_functions_in_if_condition"
 NAMES = {LINT}
-SOURCE = r'''#![allow(dead_code, unused_variables)]
+SOURCE = r'''#![allow(dead_code, unused_variables, clippy::ifs_same_cond)]
 #![warn(clippy::same_functions_in_if_condition)]
-fn function() -> bool { true } fn argument(_: u8) -> bool { true }
+fn function() -> bool { true }
+fn argument(_: u8) -> bool { true }
 struct Struct;
 impl Struct {
     fn method(&self) -> bool { true }
