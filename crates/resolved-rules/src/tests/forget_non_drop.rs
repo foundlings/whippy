@@ -70,6 +70,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::EmptyVector
                 | Want::StandardRepeat
                 | Want::RepeatVectorCapacity
+                | Want::CloneOnRefPtr
                 | Want::RepeatedReferenceCounted
                 | Want::ArrayInsteadOfVector
                 | Want::ClearWithDrain

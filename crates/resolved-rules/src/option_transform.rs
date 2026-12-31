@@ -345,6 +345,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::EmptyVector
                 | Want::StandardRepeat
                 | Want::RepeatVectorCapacity
+                | Want::CloneOnRefPtr
                 | Want::RepeatedReferenceCounted
                 | Want::ArrayInsteadOfVector
                 | Want::ClearWithDrain
