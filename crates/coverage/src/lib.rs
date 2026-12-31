@@ -871,7 +871,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::elidable_lifetime_names",
         status: Status::Partial {
-            gap: "One unbounded impl lifetime used exactly once in its self type, including trait impls. Impl blocks with multiple lifetime parameters, lifetime bounds, where uses, repeated references, macro token trees, automatic edits and other lifetime contexts are unchecked",
+            gap: "One unbounded impl lifetime used exactly once in its self type, including trait impls. Impl blocks with multiple lifetime parameters, lifetime bounds, where uses, repeated references, macro token trees, nested same-name lifetime shadowing, automatic edits and other lifetime contexts are unchecked",
         },
     },
     Lint {
