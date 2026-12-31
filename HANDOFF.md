@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Implicit reference patterns (#913, PR #919)
+
+The [ordinary replay](docs/clippy-scan.md) gained all 29 scoped pattern
+starts and retained 8,345 previous matches. Run
+`python3 scripts/scan_ui.py --verify` with the release pair to check
+8,374 matches and 2,064 misses. There were no extras, wrong levels or
+failed inputs. The remaining pattern misses are the for-loop at line 71
+and local macro sites at lines 124 and 145 of `syntax.rs`.
+`python3 scripts/check-pattern-type-mismatch.py` checks nine findings,
+the eight after repair, reversal and unanswered evidence in both profiles.
+
 ### Four lint changes (#915–#918)
 
 The [ordinary replay](docs/clippy-scan.md) retained all 8,319 previous

@@ -1,13 +1,13 @@
 # Plan
 
-## Implicit reference patterns (#913, Qew `0476i7358`)
+## Implicit reference patterns (#913, PR #919, Qew `0476i7358`)
 
 - [x] Compare written patterns with Rust 1.100 in both profiles using
   `python3 scripts/check-pattern-type-mismatch.py`. Check suppression,
   unresolved types and the served repair and reversal.
 - [x] Verify 29 written starts across the five pattern fixtures. The
   for-loop and two local macro sites in `syntax.rs` remain uncovered.
-- [ ] Compare the full replay with the 8,345 previous matches and verify
+- [x] Compare the full replay with the 8,345 previous matches and verify
   regenerated coverage with `sh scripts/gate.sh`.
 
 ## Lint controls and ordinary replay (#915–#918)
