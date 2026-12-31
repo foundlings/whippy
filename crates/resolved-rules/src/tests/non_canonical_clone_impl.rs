@@ -68,3 +68,45 @@ fn explicit_returns_depend_on_the_implicit_return_level() {
         Some("clippy::implicit_return")
     );
 }
+
+#[test]
+fn clone_from_removal_uses_the_copy_proof_and_deletes_the_written_method() {
+    let source = SourceFile::parse(
+        "impl Clone for Entry { fn clone_from(&mut self, rhs: &Self) { *self = *rhs; } }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let sites: Vec<_> = source
+        .syntax()
+        .descendants()
+        .filter_map(ast::Impl::cast)
+        .flat_map(|implementation| {
+            implementation
+                .syntax()
+                .descendants()
+                .filter_map(ast::Fn::cast)
+                .filter_map(|method| super::lower(&implementation, &method))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let [site] = sites.as_slice() else {
+        assert_eq!(sites.len(), 1);
+        return;
+    };
+    let edit = site.body_edit.as_ref();
+    assert!(edit.is_some(), "expected a clone_from deletion");
+    let Some(edit) = edit else {
+        return;
+    };
+    assert_eq!(edit.replacement, "");
+    assert_eq!(
+        source.syntax().text().slice(edit.range).to_string(),
+        "fn clone_from(&mut self, rhs: &Self) { *self = *rhs; }"
+    );
+    assert_eq!(
+        site.edit_question().map(|ask| ask.want),
+        Some(whippy_evidence::Want::TraitImplementation(
+            whippy_evidence::ImplementationCheck::CloneOnCopy
+        ))
+    );
+}
