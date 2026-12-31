@@ -41,26 +41,26 @@ def main():
                 if level == "allow":
                     require((profile, level, "pinned silence"), Counter(), expected)
                 else:
-                    wanted = Counter()
                     severity = "warning" if level == "warn" else "error"
-                    for line in (7, 8, 9, 10, 15):
-                        wanted[next(site for site in expected if site.line == line and site.level == severity)] += 1
-                    require((profile, level, "pinned starts"), 5, wanted.total())
+                    observed = Counter((site.line, site.level) for site in expected.elements())
+                    wanted = Counter({(line, severity): 1 for line in (7, 8, 9, 10, 15)})
+                    require((profile, level, "pinned starts"), wanted, observed)
                 report = check(root, source, NAMES, reference, clippy=profile == "clippy")
                 if level == "warn":
                     clean_source = source
-                    clean_report = report
-            if profile is not None:
-                original = clean_source
-                edited = original.replace('Path::new("alpha/beta").into_iter()',
-                                          'Path::new("alpha/beta").iter()', 1)
-                original_reference = driver(folder, original, NAMES)
-                edited_reference = driver(folder, edited, NAMES)
-                original_report = check(root, original, NAMES, original_reference, clippy=True)
-                edited_report = check(root, edited, NAMES, edited_reference, clippy=True)
-                compare_served(BINARY, root, folder / "cache", root / "main.rs",
-                               [(original, original_report), (edited, edited_report),
-                                (original, original_report)], profile="clippy")
+            original = clean_source
+            edited = original.replace('Path::new("alpha/beta").into_iter()',
+                                      'Path::new("alpha/beta").iter()', 1)
+            original_reference = driver(folder, original, NAMES)
+            edited_reference = driver(folder, edited, NAMES)
+            original_report = check(root, original, NAMES, original_reference,
+                                    clippy=profile == "clippy")
+            edited_report = check(root, edited, NAMES, edited_reference,
+                                  clippy=profile == "clippy")
+            compare_served(BINARY, root, folder / f"cache-{profile or 'default'}",
+                           root / "main.rs",
+                           [(original, original_report), (edited, edited_report),
+                            (original, original_report)], profile=profile)
     print("Implicit borrowed iteration levels and served reversal matched.")
 
 
