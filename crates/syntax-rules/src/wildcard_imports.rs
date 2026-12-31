@@ -149,14 +149,16 @@ impl Imports {
     }
 
     #[must_use]
-    pub fn asks(&self) -> Vec<Ask> {
+    pub fn asks(&self) -> Vec<(TextRange, Ask)> {
         self.sites
             .iter()
             .filter_map(|site| {
                 let module = self.module_for(site)?;
                 Some(
-                    std::iter::once(site.resolution)
-                        .chain(self.usages(module).map(|(usage, _)| usage)),
+                    std::iter::once((site.range, site.resolution)).chain(
+                        self.usages(module)
+                            .map(|(usage, _)| (site.range, usage)),
+                    ),
                 )
             })
             .flatten()
