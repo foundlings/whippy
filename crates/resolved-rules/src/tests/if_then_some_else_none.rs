@@ -30,6 +30,7 @@ fn accepts_statements_and_rejects_control_flow_and_other_shapes() {
         "const fn f(b: bool) -> Option<u8> { if b { Some(1) } else { None } }",
         "fn f(b: bool) { if b { None } else { Some(1) }; }",
         "fn f(b: bool) { if b { Some(1) } else { other_none() }; }",
+        "macro_rules! generated { ($b:expr) => { if $b { Some(1) } else { None } }; }",
     ];
     for source in negatives {
         assert_eq!(count(source), 0, "{source}");
