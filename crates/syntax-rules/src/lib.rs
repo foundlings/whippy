@@ -349,6 +349,7 @@ pub mod manual_dangling_ptr;
 pub mod from_raw_with_void_ptr;
 pub mod function_cast;
 pub mod fn_to_numeric_cast;
+pub mod fn_to_numeric_cast_any;
 pub mod fn_to_numeric_cast_with_truncation;
 pub mod cast_enum_constructor;
 
