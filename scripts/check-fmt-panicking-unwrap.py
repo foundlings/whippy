@@ -10,6 +10,7 @@ LINT = "clippy::panicking_unwrap"
 NAMES = [LINT]
 UNRESOLVED = '''
 #![warn(clippy::panicking_unwrap)]
+#![allow(dead_code)]
 fn unresolved<T>(value: T) {
     if value.is_none() { println!("{:?}", value.unwrap()); }
 }
