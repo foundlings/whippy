@@ -149,6 +149,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
+                | Want::LocalBooleanCall
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
                 | Want::IrrefutableBindingPattern

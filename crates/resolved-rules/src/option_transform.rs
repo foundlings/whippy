@@ -418,6 +418,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
+                | Want::LocalBooleanCall
                 | Want::BooleanConstant(_)
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
