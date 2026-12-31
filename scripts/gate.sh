@@ -381,3 +381,6 @@ nice -n 15 python3 scripts/check-iterator-arguments.py
 nice -n 15 python3 scripts/check-borrow-receivers.py
 nice -n 15 python3 scripts/check-nested-lifetimes.py
 nice -n 15 python3 scripts/check-macro-reexports.py
+nice -n 15 python3 scripts/check-macro-divisor.py
+nice -n 15 python3 scripts/check-discarded-child.py
+nice -n 15 python3 scripts/check-special-module.py

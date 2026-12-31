@@ -46,7 +46,10 @@ pub(crate) fn append<'a>(
                 let cfg = Attributes::<()>::lower(site.attributes.iter().cloned(), |_| None);
                 if item.includes(candidate.range)
                     && item.enabled(candidate.range, candidate.lint)
-                    && matches!(cfg.select(&item.visit.target.options), Ok(Selection::Active(_)))
+                    && matches!(
+                        cfg.select(&item.visit.target.options),
+                        Ok(Selection::Active(_))
+                    )
                 {
                     emit(
                         root,
