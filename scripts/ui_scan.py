@@ -15,6 +15,8 @@ INTERIOR_MUTABLE_AUX_PATH = f"auxiliary/{INTERIOR_MUTABLE_AUX}"
 INTERIOR_MUTABLE_DIRECTIVE = re.compile(
     r"(?m)^[ 	]*//@[ 	]*aux-build:[ 	]*interior_mutable_const\.rs[ 	]*$"
 )
+ASYNC_IO_UI = "ui/unused_io_amount.rs"
+ASYNC_IO_LOCK = Path(__file__).resolve().parent.parent / "corpus/control/async-io-Cargo.lock"
 
 
 def isolate_auxiliary(source, paths):
@@ -22,7 +24,8 @@ def isolate_auxiliary(source, paths):
     standalone = []
     for name in paths:
         check_path(name)
-        if INTERIOR_MUTABLE_DIRECTIVE.search((source / name).read_text()):
+        text = (source / name).read_text()
+        if name == ASYNC_IO_UI or INTERIOR_MUTABLE_DIRECTIVE.search(text):
             if standalone:
                 yield standalone
                 standalone = []
@@ -52,6 +55,7 @@ def prepare(source, root, paths):
                 "autoexamples = false", "autobenches = false", "build = false"]
     requirements = Counter()
     auxiliary = False
+    async_io = False
     for index, name in enumerate(paths):
         check_path(name)
         if not name.startswith("ui/") or not name.endswith(".rs"):
@@ -64,6 +68,10 @@ def prepare(source, root, paths):
             if len(paths) != 1:
                 raise ValueError(f"auxiliary importer must be replayed separately: {name}")
             auxiliary = True
+        if name == ASYNC_IO_UI:
+            if len(paths) != 1:
+                raise ValueError(f"async I/O fixture must be replayed separately: {name}")
+            async_io = True
         edition = re.search(r"(?m)^\s*//@\s*edition:\s*(2015|2018|2021|2024)\s*$", text)
         flags = compiler_flags(text)
         harness = test_target(text, flags)
@@ -81,8 +89,13 @@ def prepare(source, root, paths):
         attach_interior_mutable_aux(source, root, manifest)
         lock += (f'dependencies = ["{INTERIOR_MUTABLE_AUX}"]\n\n'
                  f'[[package]]\nname = "{INTERIOR_MUTABLE_AUX}"\nversion = "0.1.0"\n')
+    if async_io:
+        manifest.extend(["", "[dependencies]", 'futures = "=0.3.34"',
+                         'tokio = { version = "=1.55.1", features = ["io-util"] }'])
+        shutil.copyfile(ASYNC_IO_LOCK, root / "Cargo.lock")
     (root / "Cargo.toml").write_text("\n".join(manifest) + "\n")
-    (root / "Cargo.lock").write_text(lock)
+    if not async_io:
+        (root / "Cargo.lock").write_text(lock)
     return requirements
 
 

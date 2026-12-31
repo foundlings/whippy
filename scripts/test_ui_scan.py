@@ -79,6 +79,33 @@ class BroadScan(unittest.TestCase):
                 self.assertEqual({row["name"] for row in lock["package"]},
                                  {"interior_mutable_const", "whippy-ui-scan"})
 
+    def test_async_io_fixture_isolated_with_pinned_dependency_lock(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "source"
+            (source / "ui").mkdir(parents=True)
+            (source / "ui/unused_io_amount.rs").write_text("fn main() {}\n")
+            regular = "ui/regular.rs"
+            (source / regular).write_text("fn main() {}\n")
+            (source / "ui/after.rs").write_text("fn main() {}\n")
+            self.assertEqual(list(isolate_auxiliary(
+                source, [regular, "ui/unused_io_amount.rs", "ui/after.rs"])),
+                [[regular], ["ui/unused_io_amount.rs"], ["ui/after.rs"]])
+
+            root = directory / "scan"
+            root.mkdir()
+            prepare(source, root, ["ui/unused_io_amount.rs"])
+            manifest = tomllib.loads((root / "Cargo.toml").read_text())
+            self.assertEqual(manifest["dependencies"], {
+                "futures": "=0.3.34",
+                "tokio": {"version": "=1.55.1", "features": ["io-util"]},
+            })
+            lock = tomllib.loads((root / "Cargo.lock").read_text())
+            self.assertIn({"name": "futures", "version": "0.3.34"}, lock["package"])
+            self.assertIn({"name": "tokio", "version": "1.55.1"}, lock["package"])
+            with self.assertRaises(ValueError):
+                prepare(source, root, [regular, "ui/unused_io_amount.rs"])
+
     def test_multiplicity_levels_columns_and_unregistered_expectations(self):
         run = attempt([PATH], 1, report(finding(), finding(25), finding(severity="warning"),
                                         finding(), finding(), finding(code="dead_code")))
