@@ -1,5 +1,18 @@
 # Plan
 
+## Shared buffers, time subtraction, references and visibility
+
+- [x] #925, PR #932, Qew `0476n7ubi`. Match nine Rc and nine Arc sites
+  and compare warning, denial, slice repair and reversal in both profiles.
+- [x] #926, PR #933, Qew `0476n9i1a`. Check 18 time subtractions at
+  16 distinct starts, both profiles and unresolved operands.
+- [x] #930, PR #934, Qew `0476o0mbh`. Check unused references, raw names,
+  shared Vec reads and independent changes to both parameter kinds.
+- [x] #929, PR #935, Qew `0476nuv75`. Check inline module visibility,
+  local glob imports and re-export changes in both profiles.
+- [x] Verify the combined replay against 8,448 prior matches and run
+  `sh scripts/gate.sh`.
+
 ## Local reads and eager fallbacks (PRs #927 and #928)
 
 - [x] #921, Qew `0476knkfw`. Compare 13 local reads, 12 after repair

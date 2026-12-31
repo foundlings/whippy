@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 645 partial, 0 unsupported and 187 untracked.
+Of 832 driver lints, 0 are exact, 648 partial, 0 unsupported and 184 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -569,7 +569,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::range_minus_one` | allow | clippy::pedantic | partial |
 | `clippy::range_plus_one` | allow | clippy::pedantic | partial |
 | `clippy::range_zip_with_len` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::rc_buffer` | allow | clippy::restriction | untracked |
+| `clippy::rc_buffer` | allow | clippy::restriction | partial |
 | `clippy::rc_clone_in_vec_init` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::rc_mutex` | allow | clippy::restriction | untracked |
 | `clippy::read_line_without_trim` | deny | clippy::correctness, clippy::default | partial |
@@ -593,7 +593,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::redundant_locals` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::redundant_pattern` | warn | clippy::default, clippy::style | partial |
 | `clippy::redundant_pattern_matching` | warn | clippy::default, clippy::style | partial |
-| `clippy::redundant_pub_crate` | allow | clippy::nursery | untracked |
+| `clippy::redundant_pub_crate` | allow | clippy::nursery | partial |
 | `clippy::redundant_slicing` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::redundant_static_lifetimes` | warn | clippy::default, clippy::style | partial |
 | `clippy::redundant_test_prefix` | allow | clippy::restriction | partial |
@@ -725,7 +725,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::type_id_on_box` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::type_repetition_in_bounds` | allow | clippy::nursery | partial |
 | `clippy::unbuffered_bytes` | warn | clippy::default, clippy::perf | partial |
-| `clippy::unchecked_time_subtraction` | allow | clippy::pedantic | untracked |
+| `clippy::unchecked_time_subtraction` | allow | clippy::pedantic | partial |
 | `clippy::unconditional_recursion` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::undocumented_unsafe_blocks` | allow | clippy::restriction | partial |
 | `clippy::unicode_not_nfc` | allow | clippy::pedantic | partial |
