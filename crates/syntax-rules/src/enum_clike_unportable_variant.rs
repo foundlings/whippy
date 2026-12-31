@@ -1,5 +1,6 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasAttrs};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasAttrs};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Constant, Facts, Span, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::enum_clike_unportable_variant",
@@ -7,74 +8,90 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Deny,
 };
 
-pub fn check(node: &SyntaxNode) -> impl Iterator<Item = Candidate> + use<> {
-    let enumeration = ast::Enum::cast(node.clone());
-    enumeration
-        .into_iter()
-        .flat_map(|enumeration| enumeration.variant_list())
-        .flat_map(|variants| variants.variants())
-        .filter_map(|variant| {
-            let expression = variant.const_arg()?.expr()?;
-            let repr = enumeration_repr(node);
-            let should_report = is_unportable(&expression, repr)?;
-            should_report.then_some(Candidate {
-                lint: &LINT,
-                range: crate::item_span(variant.syntax())?,
-                message: "C-like enum variant discriminant is not portable to 32-bit targets",
+#[derive(Clone, Copy)]
+enum Repr {
+    Inferred,
+    Isize,
+    Usize,
+    Other,
+}
+
+pub struct Site {
+    pub range: TextRange,
+    value: Span,
+    repr: Repr,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Vec<Self> {
+        let Some(enumeration) = ast::Enum::cast(node.clone()) else {
+            return Vec::new();
+        };
+        let repr = enumeration_repr(&enumeration);
+        enumeration
+            .variant_list()
+            .into_iter()
+            .flat_map(|variants| variants.variants())
+            .filter_map(move |variant| {
+                let expression = variant.const_arg()?.expr()?;
+                let span = expression.syntax().text_range();
+                Some(Self {
+                    range: crate::item_span(variant.syntax())?,
+                    value: Span {
+                        start: span.start().into(),
+                        end: span.end().into(),
+                    },
+                    repr,
+                })
             })
-        })
-        .collect::<Vec<_>>()
-        .into_iter()
-}
+            .collect()
+    }
 
-fn is_unportable(expression: &ast::Expr, repr: Option<&str>) -> Option<bool> {
-    let negative = matches!(expression, ast::Expr::PrefixExpr(_));
-    let literal = if let ast::Expr::PrefixExpr(prefix) = expression {
-        if prefix.op_kind()? != ast::UnaryOp::Neg {
-            return None;
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: self.value,
+            want: Want::DirectConstant,
         }
-        prefix.expr()?
-    } else {
-        expression.clone()
-    };
-    let ast::Expr::Literal(literal) = literal else {
-        return None;
-    };
-    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
-        return None;
-    };
-    let Ok(value) = number.value() else {
-        return None;
-    };
-    Some(match repr {
-        Some("usize") => !negative && value > u128::from(u32::MAX),
-        Some("isize") | None => {
-            value
-                > if negative {
-                    2_147_483_648u128
-                } else {
-                    2_147_483_647u128
-                }
-        },
-        Some(_) => false,
-    })
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let Answer::Constant(Constant::Integer(value)) =
+            facts.answer(self.value, Want::DirectConstant)?
+        else {
+            return None;
+        };
+        let unportable = match self.repr {
+            Repr::Usize => *value > i128::from(u32::MAX),
+            Repr::Isize | Repr::Inferred => {
+                *value < i128::from(i32::MIN) || *value > i128::from(i32::MAX)
+            }
+            Repr::Other => false,
+        };
+        unportable.then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "C-like enum variant discriminant is not portable to 32-bit targets",
+        })
+    }
 }
 
-fn enumeration_repr(node: &SyntaxNode) -> Option<&'static str> {
-    let enumeration = ast::Enum::cast(node.clone())?;
+fn enumeration_repr(enumeration: &ast::Enum) -> Repr {
     for attribute in enumeration.attrs() {
         let text = attribute.syntax().text().to_string();
         if text.starts_with("#[repr(") {
             if text.contains("usize") {
-                return Some("usize");
+                return Repr::Usize;
             }
             if text.contains("isize") {
-                return Some("isize");
+                return Repr::Isize;
             }
-            return Some("other");
+            return Repr::Other;
         }
     }
-    None
+    Repr::Inferred
 }
 
 #[cfg(test)]

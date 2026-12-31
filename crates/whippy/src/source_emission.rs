@@ -2005,6 +2005,14 @@ fn resolved_candidates(
                             .flatten()
                     })
             }))
+            .chain(file.enum_discriminants.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::enum_clike_unportable_variant::LINT,
+                )
+                .then(|| site.check(facts))
+                .flatten()
+            }))
             .chain(file.remainders.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
                     .then(|| site.check(facts))

@@ -321,6 +321,17 @@ impl<'a> Active<'a> {
                         .flatten()
                 })
         });
+        let enum_discriminants = file
+            .enum_discriminants
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::enum_clike_unportable_variant::LINT,
+                    )
+            })
+            .map(whippy_syntax_rules::enum_clike_unportable_variant::Site::question);
         let sign_loss = file
             .lossless_casts
             .iter()
@@ -1118,6 +1129,7 @@ impl<'a> Active<'a> {
                         .flat_map(whippy_syntax_rules::manual_rotate::Site::questions),
                 )
                 .chain(enum_casts)
+                .chain(enum_discriminants)
                 .chain(
                     file.question_mark_wrappings
                         .iter()
