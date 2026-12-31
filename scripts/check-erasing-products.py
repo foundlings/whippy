@@ -50,17 +50,22 @@ def source(changed):
 
 def verify(directory):
     root = package(directory)
-    reports = []
-    for changed in (False, True):
-        text, expected = source(changed)
-        reference = driver(directory, text, NAMES)
-        actual = locations(reference)
-        if actual != expected:
-            raise ValueError(("driver sites", expected - actual, actual - expected))
-        print(f"pinned driver reports {actual.total()} diagnostics (edited={changed})", flush=True)
-        reports.append((text, check(root, text, NAMES, reference)))
-    edits(root, *reports)
-    print("erasing_op original controls, served edit and reversal matched")
+    for clippy in (False, True):
+        reports = []
+        for changed in (False, True):
+            text, expected = source(changed)
+            reference = driver(directory, text, NAMES)
+            actual = locations(reference)
+            if actual != expected:
+                raise ValueError(("driver sites", expected - actual, actual - expected))
+            print(
+                f"pinned driver reports {actual.total()} diagnostics "
+                f"(profile={'clippy' if clippy else 'native'}, edited={changed})",
+                flush=True,
+            )
+            reports.append((text, check(root, text, NAMES, reference, clippy=clippy)))
+        edits(root, *reports, clippy=clippy)
+    print("erasing_op controls, both profiles, served edit and reversal matched")
 
 
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
