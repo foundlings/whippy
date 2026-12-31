@@ -32,7 +32,7 @@ fn main() {
     let _ = std::ptr::NonNull::dangling().as_ptr() as *mut u8;
     let _ = MutableReceiver(Vec::new()).as_ptr() as *mut u8;
     let _ = ValueReceiver(std::ptr::NonNull::dangling().as_ptr()).as_ptr() as *mut u8;
-    let _ = (std::hint::black_box(string.as_ptr())) as *mut u8;
+    let _ = (string.as_ptr()) as *mut u8;
 }
 
 #[allow(clippy::as_ptr_cast_mut)]
