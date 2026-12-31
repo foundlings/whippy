@@ -149,7 +149,8 @@ a token, query or configuration to a single group.
 - [ ] Restore the exact per-file question sets in #293 and the disk shard census in #294 without changing expected counts.
 - [x] Resolve bare pattern names, map components and direct retain assignments in issues #295 through #298. Keep the [measured comparisons](measurements.md#checking-the-expanded-rules) and the original quiet cases.
 - [x] Check direct unit constructors, numeric casts and scoped aliases against the pinned driver in [#300](https://github.com/foundlings/whippy/issues/300), [#301](https://github.com/foundlings/whippy/issues/301) and [#302](https://github.com/foundlings/whippy/issues/302). Preserve edit reversals and the original module and policy checks.
-- [ ] Finish the 121-name review in #273 through #292. The four open comparisons cover imported Hash (#280), recursive equality (#282), isolated policy mutations (#290) and manifest severity (#291).
+- [ ] Finish the 121-name review in #273 through #292. The three open comparisons cover imported Hash (#280), recursive equality (#282) and isolated policy mutations (#290).
+- [x] Verify package and workspace conflict levels under Cargo settings and explicit deny and allow overrides in #291 with `python3 scripts/check-version_policy.py`.
 - [x] Reconcile all 53 written `min_ident_chars` sites with the ordinary index and both selected profiles. Keep the independent trait implementation comparison and its five TOML sites in Qew `0473rtjch`. [Issue #532](https://github.com/foundlings/whippy/issues/532) and Qew `0473rgt1g`.
 - [x] Land the remaining trait implementation parameter and verify all five TOML sites. [Issue #533](https://github.com/foundlings/whippy/issues/533) and Qew `0473rtjch`.
 - [x] Recover the 25 primitive exponential and logarithm diagnostics and verify the crate-wide `no_std` exemption. [Issue #537](https://github.com/foundlings/whippy/issues/537) and Qew `0473tpy4k`.

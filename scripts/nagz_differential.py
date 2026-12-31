@@ -43,8 +43,7 @@ def parse_nagz(code, output, summary, *, files=1):
     return findings
 
 
-def parse_whippy(code, output, *, profile=False):
-    report = json.loads(output)
+def require_whippy_status(code, report, *, profile=False):
     if not isinstance(report, dict) or not isinstance(report.get("diagnostics"), list):
         raise ValueError("missing Whippy diagnostics")
     outcome = report.get("outcome")
@@ -56,6 +55,11 @@ def parse_whippy(code, output, *, profile=False):
         raise ValueError(("Whippy status", code, outcome))
     if bool(report["diagnostics"]) != (outcome == "findings"):
         raise ValueError("inconsistent Whippy findings")
+
+
+def parse_whippy(code, output, *, profile=False):
+    report = json.loads(output)
+    require_whippy_status(code, report, profile=profile)
     return Counter(Finding(d["code"], d["path"], d["line"], d["column"], d["severity"])
                    for d in report["diagnostics"])
 

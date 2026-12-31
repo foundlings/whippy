@@ -90,8 +90,8 @@ def clippy_driver(inspected, options=()):
     return findings
 
 
-def whippy(root, profile):
-    args = [str(BINARY), str(root), "--message-format=json"]
+def whippy(root, profile, options=()):
+    args = [str(BINARY), str(root), "--message-format=json", *options]
     if profile:
         args.append("--compat=clippy")
     result = subprocess.run(
@@ -174,25 +174,29 @@ def main():
 
         reports = []
         for profile in (False, True):
-            manifest.write_text(BASE)
-            expected, baseline = whippy(root, profile)
-            require(f"manifest locations and levels in profile {profile}", driver_base, expected)
-            reports.append((profile, baseline))
+            for mode, options, oracle in (
+                ("manifest", (), configured),
+                ("deny", (f"-D{LINT}",), driver_base),
+                ("allow", (f"-A{LINT}",), Counter()),
+            ):
+                observed, baseline = whippy(root, profile, options)
+                require(f"{mode} locations and levels in profile {profile}", oracle, observed)
+                reports.append((profile, mode, options, baseline))
 
         manifest.write_text(LOWERED)
         driver_lowered = clippy_driver(root)
         require("lower group priorities are quiet in pinned Clippy", Counter(), driver_lowered)
-        for profile, _baseline in reports:
+        for profile, mode, options, baseline in reports:
             manifest.write_text(LOWERED)
-            found, report = whippy(root, profile)
+            found, report = whippy(root, profile, options)
             require(f"lower group priorities in profile {profile}", Counter(), found)
             manifest.write_text(SAME_LEVEL)
             same_level_driver = clippy_driver(root)
             require("equal level group control is quiet in pinned Clippy", Counter(), same_level_driver)
-            same_level, same_level_report = whippy(root, profile)
+            same_level, same_level_report = whippy(root, profile, options)
             require(f"equal level group control in profile {profile}", Counter(), same_level)
             manifest.write_text(LOWERED)
-            changed, changed_report = whippy(root, profile)
+            changed, changed_report = whippy(root, profile, options)
             require(f"lower priority reversal target in profile {profile}", Counter(), changed)
             manifest.write_text(BASE)
             reversed_driver = clippy_driver(root)
@@ -200,11 +204,11 @@ def main():
             compare_served(
                 BINARY,
                 root,
-                root.parent / f"priority-cache-{profile}",
+                root.parent / f"priority-cache-{profile}-{mode}",
                 manifest,
-                [(BASE, _baseline), (LOWERED, report), (SAME_LEVEL, same_level_report),
-                 (LOWERED, changed_report), (BASE, _baseline)],
-                clippy=profile,
+                [(BASE, baseline), (LOWERED, report), (SAME_LEVEL, same_level_report),
+                 (LOWERED, changed_report), (BASE, baseline)],
+                clippy=profile, options=options,
             )
             if changed_report != report:
                 raise ValueError(("clean scan changed during manifest control", profile))
