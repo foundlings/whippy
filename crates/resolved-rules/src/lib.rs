@@ -15,6 +15,7 @@ mod evaluation;
 mod synchronization_types;
 
 pub mod file_options;
+pub mod exit;
 pub mod if_let_mutex;
 pub mod let_underscore_lock;
 pub mod await_holding_lock;
