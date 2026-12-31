@@ -21,9 +21,26 @@ pub fn scheme_split() {}
 /// .invalid/path)
 pub fn host_split() {}
 
+/// A URL split after the HTTP scheme.
+/// [http](http://
+/// example.invalid/path)
+pub fn http_split() {}
+
 /// An intact single-line URL is valid.
 /// [intact](https://example.invalid/path)
 pub fn intact_link() {}
+
+/// A complete URL may close on the next doc line.
+/// [closing](https://example.invalid/path
+/// )
+pub fn closing_paren_next_line() {}
+
+mod indented_docs {
+    /// An indented URL split after its scheme.
+    /// [indented](https://
+    /// example.invalid/path)
+    pub fn indented_scheme_split() {}
+}
 
 // Ordinary comments do not form documentation links.
 // [ordinary](https://example
@@ -49,10 +66,14 @@ DENIED = SOURCE.replace(
 DEFAULT = SOURCE.replace("#![warn(clippy::doc_broken_link)]\n", "")
 EDITED = SOURCE.replace("https://\n/// example.invalid", "https://example.invalid")
 EDITED = EDITED.replace("https://example\n/// .invalid", "https://example.invalid")
+EDITED = EDITED.replace("http://\n/// example.invalid", "http://example.invalid")
+EDITED = EDITED.replace("https://\n    /// example.invalid", "https://example.invalid")
 
 SITES = (
     ("/// [scheme]", 5),
     ("/// [host]", 5),
+    ("/// [http]", 5),
+    ("    /// [indented]", 9),
 )
 
 
@@ -98,8 +119,8 @@ def main():
         check(root, DENIED, NAMES, denied, clippy=True)
         check(root, DEFAULT, NAMES, default, clippy=True)
         edits(root, (SOURCE, compat_warning), (EDITED, compat_clean), clippy=True)
-        require("distinct positive starts", 2, len(warning))
-        print("Matched two distinct broken-link starts, deny severity, default allow, suppression, and served repair reversal.")
+        require("distinct positive starts", 4, len(warning))
+        print("Matched four distinct broken-link starts, deny severity, default allow, suppression, and served repair reversal.")
 
 
 if __name__ == "__main__":
