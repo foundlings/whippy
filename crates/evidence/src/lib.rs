@@ -281,6 +281,7 @@ pub enum Want {
     StandardItem(StandardItem),
     /// Whether a written conversion receiver and comparison operand support PartialEq.
     OrderedProjection(Span),
+    SliceBytes,
     ProjectedBorrow(Span),
     OwnedComparison(Span),
     /// Whether two expression types are identical after inference.
@@ -851,6 +852,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    SliceBytes(Option<SliceBytes>),
     ProjectedBorrow(BorrowProjection),
     WrappedPointer(Box<WrappedPointer>),
     Type(Type),
@@ -1181,6 +1183,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
@@ -1214,6 +1217,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
@@ -1247,6 +1251,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
@@ -1281,6 +1286,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::SliceBytes(_)
                 | Answer::ProjectedBorrow(_)
                 | Answer::WrappedPointer(_)
                 | Answer::FloatClamp(_)
@@ -1303,6 +1309,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
@@ -1363,6 +1370,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
@@ -1396,6 +1404,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
@@ -1413,3 +1422,16 @@ impl Facts {
 #[cfg(test)]
 #[path = "tests/wire.rs"]
 mod tests;
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SliceBytes {
+    pub receiver: String,
+    pub references: u32,
+    pub library: SliceLibrary,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum SliceLibrary {
+    Std,
+    Core,
+}

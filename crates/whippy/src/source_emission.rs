@@ -763,6 +763,17 @@ pub(crate) fn append<'a>(
                             Edit::Review(text) => Site::ReviewEdit(candidate.message, text),
                         };
                         emit(root, item, &candidate, edit, diagnostics, &mut emitted);
+                    } else if let crate::collection_checks::Site::ManualSliceSize(size) = site
+                        && let Some(text) = size.replacement(facts)
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::SourceEdit(candidate.message, &text),
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else if let crate::collection_checks::Site::MapEntry(entry) = site
                         && let Some(text) = entry.replacement(facts)
                     {

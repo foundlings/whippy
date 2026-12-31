@@ -211,6 +211,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::CStringLength
                         | Want::FutureCheck(_)
                         | Want::NeedsDrop
+                        | Want::SliceBytes
                         | Want::ProjectedBorrow(_)
                         | Want::OrderedProjection(_)
                         | Want::OwnedComparison(_)

@@ -132,6 +132,7 @@ mod standard_item;
 mod compound_result_unwrap;
 mod ordered_projection;
 mod projected_borrow;
+mod slice_bytes;
 mod owned_comparison;
 mod expression_relation;
 mod useless_asref;
