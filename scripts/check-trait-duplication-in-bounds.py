@@ -21,7 +21,10 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
 
     warning_expected = driver(folder, original, NAMES)
     warning_sites = locations(warning_expected)
-    require("pinned warning positive count", 8, sum(warning_sites.values()))
+    starts = [(5, 25), (9, 8), (13, 27), (18, 15), (21, 33), (28, 12), (31, 34), (37, 31)]
+    marked = Counter(Finding(LINT, "main.rs", line, column, "warning")
+                     for line, column in starts)
+    require("pinned warning starts and exclusions", marked, warning_sites)
     if any(site.level != "warning" for site in warning_sites):
         raise ValueError(f"unexpected warning levels: {warning_sites}")
 
@@ -46,12 +49,11 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         unresolved = check(root, UNRESOLVED, NAMES, Counter(), clippy=clippy)
         gaps = [
             gap for gap in unresolved["configuration_gaps"]
-            if gap["kind"] == "unexpanded"
+            if gap["kind"] == "unanswered"
             and gap["path"] == "main.rs"
-            and gap["name"] == LINT
             and gap["reason"] == "unresolved"
         ]
-        if unresolved["outcome"] != "incomplete" or len(gaps) != 1 or gaps[0]["count"] != 1:
+        if unresolved["outcome"] != "incomplete" or len(gaps) != 1:
             raise ValueError(("unresolved trait evidence was not reported", gaps))
         if any(diagnostic["code"] == LINT for diagnostic in unresolved["diagnostics"]):
             raise ValueError("unresolved trait bounds produced a lint")
@@ -64,7 +66,9 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         if changed == original:
             raise ValueError("the duplicate-bound edit did not change the source")
         changed_expected = driver(folder, changed, NAMES)
-        require("edited pinned count", 7, sum(locations(changed_expected).values()))
+        repaired = marked.copy()
+        del repaired[Finding(LINT, "main.rs", 5, 25, "warning")]
+        require("only the first duplicate is repaired", repaired, locations(changed_expected))
         changed_report = check(root, changed, NAMES, changed_expected,
                                clippy=clippy)
         edits(root, (original, report), (changed, changed_report), clippy=clippy)
