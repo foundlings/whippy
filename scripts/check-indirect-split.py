@@ -25,6 +25,15 @@ fn positive(s: &str) -> Option<()> {
     let left = reverse_question.next()?;
     Some(())
 }
+fn repeated(s: &str) -> Option<()> {
+    let mut iter = s.splitn(2, '.');
+    let left = iter.next().unwrap();
+    let right = iter.next().unwrap();
+    let mut iter = s.rsplitn(2, '.');
+    let right = iter.next().unwrap();
+    let left = iter.next().unwrap();
+    Some(())
+}
 fn boundary(s: &str) -> Option<()> {
     let mut custom = Custom.splitn(2, '.');
     let left = custom.next().unwrap();
@@ -68,6 +77,8 @@ EXPECTED = Counter({
     Finding(NAME, "main.rs", 7, 5, "warning"): 1,
     Finding(NAME, "main.rs", 10, 5, "warning"): 1,
     Finding(NAME, "main.rs", 13, 5, "warning"): 1,
+    Finding(NAME, "main.rs", 20, 5, "warning"): 1,
+    Finding(NAME, "main.rs", 23, 5, "warning"): 1,
 })
 
 
