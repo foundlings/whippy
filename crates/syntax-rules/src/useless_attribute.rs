@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxToken, ast};
+use ra_ap_syntax::{AstNode, SyntaxToken, ast::{self, HasAttrs}};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -38,18 +38,83 @@ const CLIPPY_USE_EXEMPTIONS: &[&str] = &[
 #[must_use]
 pub fn check(attr: &ast::Attr) -> Option<Candidate> {
     let (name, tree) = attr.as_simple_call()?;
-    if !matches!(
-        name.as_str(),
-        "allow" | "warn" | "deny" | "forbid" | "expect"
-    ) || !attr
-        .syntax()
-        .parent()
-        .is_some_and(|parent| ast::Use::can_cast(parent.kind()))
-    {
+    if !lint_level(&name) {
         return None;
     }
+    let parent = attr.syntax().parent()?;
+    let import = ast::Use::can_cast(parent.kind());
+    let external = ast::ExternCrate::cast(parent.clone());
+    if !import && external.is_none() {
+        return None;
+    }
+    let skip_unused_imports = external.as_ref().is_some_and(|item| {
+        item.attrs().any(|attribute| attribute.simple_name().as_deref() == Some("macro_use"))
+    });
+    if lint_list_exemptions(&tree, import, skip_unused_imports) != Some(false) {
+        return None;
+    }
+    Some(Candidate {
+        lint: &LINT,
+        range: attr.syntax().text_range(),
+        message: "useless lint attribute",
+    })
+}
+
+/// Finds a Clippy-only conditional lint level. Callers emit this candidate only
+/// when the Clippy compatibility profile activates `cfg(clippy)`.
+#[must_use]
+pub fn check_clippy_cfg_attr(attr: &ast::Attr) -> Option<Candidate> {
+    let ast::Meta::CfgAttrMeta(group) = attr.meta()? else {
+        return None;
+    };
+    if !group.cfg_predicate().is_some_and(|predicate| {
+        matches!(predicate, ast::CfgPredicate::CfgAtom(atom)
+            if atom.ident_token().is_some_and(|ident| ident.text() == "clippy")
+                && atom.eq_token().is_none())
+    }) {
+        return None;
+    }
+    let parent = attr.syntax().parent()?;
+    let external = ast::ExternCrate::cast(parent.clone());
+    if external.is_none() {
+        return None;
+    }
+    let skip_unused_imports = external.as_ref().is_some_and(|item| {
+        item.attrs().any(|attribute| attribute.simple_name().as_deref() == Some("macro_use"))
+    });
+    for meta in group.metas() {
+        let ast::Meta::TokenTreeMeta(meta) = meta else {
+            continue;
+        };
+        let Some(name) = meta.path().map(|path| path.syntax().text().to_string()) else {
+            continue;
+        };
+        if lint_level(&name)
+            && meta.token_tree().is_some_and(|tree| {
+                lint_list_exemptions(&tree, false, skip_unused_imports) == Some(false)
+            })
+        {
+            return Some(Candidate {
+                lint: &LINT,
+                range: attr.syntax().text_range(),
+                message: "useless lint attribute",
+            });
+        }
+    }
+    None
+}
+
+fn lint_level(name: &str) -> bool {
+    matches!(name, "allow" | "warn" | "deny" | "forbid" | "expect")
+}
+
+fn lint_list_exemptions(
+    tree: &ast::TokenTree,
+    import: bool,
+    skip_unused_imports: bool,
+) -> Option<bool> {
     let mut recognized = false;
-    for argument in crate::attribute_arguments::split(&tree) {
+    for argument in crate::attribute_arguments::split(tree) {
         let tokens: Vec<&SyntaxToken> = argument
             .iter()
             .filter_map(|piece| piece.as_token())
@@ -71,23 +136,22 @@ pub fn check(attr: &ast::Attr) -> Option<Candidate> {
             return None;
         }
         recognized = true;
-        let exempt = match namespace {
-            None => RUST_USE_EXEMPTIONS.contains(&lint),
-            Some("clippy") => CLIPPY_USE_EXEMPTIONS.contains(&lint),
-            Some(_) => true,
+        let exempt = if import {
+            match namespace {
+                None => RUST_USE_EXEMPTIONS.contains(&lint),
+                Some("clippy") => CLIPPY_USE_EXEMPTIONS.contains(&lint),
+                Some(_) => true,
+            }
+        } else {
+            namespace.is_none()
+                && (lint == "unused_extern_crates"
+                    || (skip_unused_imports && lint == "unused_imports"))
         };
         if exempt {
-            return None;
+            return Some(true);
         }
     }
-    if recognized {
-        return Some(Candidate {
-            lint: &LINT,
-            range: attr.syntax().text_range(),
-            message: "useless lint attribute",
-        });
-    }
-    None
+    recognized.then_some(false)
 }
 
 #[cfg(test)]

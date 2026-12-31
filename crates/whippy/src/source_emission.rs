@@ -905,10 +905,18 @@ pub(crate) fn append<'a>(
                 );
             }
         }
-        let attributes = file.attribute_candidates.iter().filter(|candidate| {
-            item.visit.target.mode == whippy_targets::Mode::Test
-                || !file.in_test_scope(candidate.range)
-        });
+        let clippy_attributes = (item.profile == crate::profile::Profile::Clippy)
+            .then_some(file.clippy_attribute_candidates.iter())
+            .into_iter()
+            .flatten();
+        let attributes = file
+            .attribute_candidates
+            .iter()
+            .chain(clippy_attributes)
+            .filter(|candidate| {
+                item.visit.target.mode == whippy_targets::Mode::Test
+                    || !file.in_test_scope(candidate.range)
+            });
         let written = file
             .candidates
             .iter()
