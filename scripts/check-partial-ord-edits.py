@@ -36,6 +36,26 @@ impl PartialOrd for Canonical {
 fn main() {}
 '''
 
+SHADOWED = """#![allow(unused)]
+#![warn(clippy::non_canonical_partial_ord_impl)]
+use std::cmp::Ordering;
+#[derive(PartialEq, Eq)]
+struct Shadow(u8);
+impl Shadow {
+    fn cmp(&self, rhs: &Self) -> bool { self.0 == rhs.0 }
+}
+impl Ord for Shadow {
+    fn cmp(&self, rhs: &Self) -> Ordering { self.0.cmp(&rhs.0) }
+}
+impl PartialOrd for Shadow {
+    fn partial_cmp(&self, rhs: &Self) -> Option<Ordering> {
+        self.0.partial_cmp(&rhs.0)
+    }
+}
+fn main() {}
+"""
+
+
 def expected_edit(parameter):
     return Counter({
         (("main.rs", (13, 56 + len(parameter)), (15, 6),
@@ -86,6 +106,11 @@ def main():
                 original = scanned(root, text, expect, before, clippy)
                 edited = scanned(root, changed, Counter(), after, clippy)
                 edits(root, (text, original), (changed, edited), clippy=clippy)
+
+        shadowed = driver(folder, SHADOWED, NAMES)
+        assert locations(shadowed).total() == 1
+        for clippy in (False, True):
+            scanned(root, SHADOWED, Counter(), shadowed, clippy)
 
 
 if __name__ == "__main__":

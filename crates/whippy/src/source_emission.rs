@@ -500,7 +500,22 @@ pub(crate) fn append<'a>(
         semantic.extend(type_complexity);
         semantic.extend(file.complexity.function_candidates(&item.package.settings));
         semantic.extend(file.matching.written(item));
-        semantic.extend(crate::trait_impls::findings(root, item, observations));
+        for finding in crate::trait_impls::findings(root, item, observations) {
+            if let Some(edit) = finding.edit
+                && item.includes(edit.range)
+            {
+                emit(
+                    root,
+                    item,
+                    &finding.candidate,
+                    Site::UnspecifiedEditAt(edit.range, &edit.replacement),
+                    diagnostics,
+                    &mut emitted,
+                );
+            } else {
+                semantic.push(finding.candidate);
+            }
+        }
         let raw_hashes = |hashes: &&whippy_syntax_rules::needless_raw_string_hashes::Hashes| {
             item.raw_hashes(hashes)
         };
@@ -1324,6 +1339,7 @@ enum Site<'a> {
     SourceEdit(&'a str, &'a str),
     ReviewEdit(&'a str, &'a str),
     UnspecifiedEdit(&'a str),
+    UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     PrimarySpans(&'a [TextRange]),
@@ -1368,6 +1384,7 @@ fn emit<'a>(
         | Site::Removal(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
+        | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::PrimarySpans(_)
@@ -1387,6 +1404,7 @@ fn emit<'a>(
         | Site::Removal(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
+        | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::SourceAt(_)
@@ -1403,13 +1421,12 @@ fn emit<'a>(
         None
     };
     use whippy_resolved_rules::needless_nonzero_get::Removal;
-    let edit_range = if let Site::Removal(Removal::Machine(range) | Removal::Review(range)) = &site
-    {
-        *range
-    } else {
-        candidate.range
+    let edit_range = match &site {
+        Site::Removal(Removal::Machine(range) | Removal::Review(range))
+        | Site::UnspecifiedEditAt(range, _) => *range,
+        _ => candidate.range,
     };
-    let unspecified = matches!(&site, Site::UnspecifiedEdit(_));
+    let unspecified = matches!(&site, Site::UnspecifiedEdit(_) | Site::UnspecifiedEditAt(..));
     let review_edit = matches!(
         &site,
         Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))
@@ -1419,7 +1436,7 @@ fn emit<'a>(
         Site::SourceEdit(message, text) | Site::ReviewEdit(message, text) => {
             (Some(*text), Some(*message))
         },
-        Site::UnspecifiedEdit(text) => (Some(*text), None),
+        Site::UnspecifiedEdit(text) | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
         Site::SourceMessage(message) => (None, Some(*message)),
         Site::Source(_)
         | Site::Changes(_)
@@ -1439,6 +1456,7 @@ fn emit<'a>(
         | Site::Removal(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
+        | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::PrimarySpans(_)

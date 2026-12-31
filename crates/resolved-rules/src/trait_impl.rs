@@ -18,12 +18,19 @@ pub struct Site {
     check: ImplementationCheck,
     location: Location,
     message: &'static str,
+    pub(crate) body_edit: Option<BodyEdit>,
 }
 
-pub struct Finding {
+pub struct BodyEdit {
+    pub range: TextRange,
+    pub replacement: String,
+}
+
+pub struct Finding<'a> {
     pub candidate: Candidate,
     /// A derive paired with a manual impl may suppress or fulfill the check.
     pub companion: Option<TextRange>,
+    pub edit: Option<&'a BodyEdit>,
 }
 
 impl Site {
@@ -41,12 +48,20 @@ impl Site {
             check,
             location,
             message,
+            body_edit: None,
         }
     }
 
     #[must_use]
     pub fn ask(&self) -> Ask {
         crate::ask(self.owner, Want::TraitImplementation(self.check))
+    }
+
+    #[must_use]
+    pub fn edit_question(&self) -> Option<Ask> {
+        self.body_edit.as_ref().map(|_| {
+            crate::ask(self.owner, Want::TraitImplementation(ImplementationCheck::PartialOrdBodyEdit))
+        })
     }
 
     #[must_use]
@@ -63,7 +78,7 @@ impl Site {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Finding> {
+    pub fn check(&self, facts: &Facts) -> Option<Finding<'_>> {
         let question = self.ask();
         let answer = facts.answer(question.span, question.want)?;
         let (range, companion) = match (self.location, answer) {
@@ -81,6 +96,9 @@ impl Site {
                 message: self.message,
             },
             companion,
+            edit: self.body_edit.as_ref().filter(|_| {
+                self.edit_question().is_some_and(|ask| facts.holds(ask.span, ask.want))
+            }),
         })
     }
 }

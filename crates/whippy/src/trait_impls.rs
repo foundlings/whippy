@@ -76,11 +76,11 @@ pub(crate) fn active(item: &crate::source_policy::Active<'_>, site: &Site) -> bo
             .is_none_or(|other| !item.enabled(site.active_range(), other))
 }
 
-pub(crate) fn findings(
+pub(crate) fn findings<'a>(
     root: &std::path::Path,
-    item: &crate::source_policy::Active<'_>,
+    item: &crate::source_policy::Active<'a>,
     observations: &crate::methods::Observations,
-) -> Vec<whippy_candidate::Candidate> {
+) -> Vec<whippy_resolved_rules::trait_impl::Finding<'a>> {
     let Ok(relative) = item.source.physical.strip_prefix(root) else {
         return Vec::new();
     };
@@ -103,7 +103,7 @@ pub(crate) fn findings(
                     return None;
                 }
             }
-            Some(finding.candidate)
+            Some(finding)
         })
         .collect()
 }

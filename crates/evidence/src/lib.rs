@@ -532,6 +532,7 @@ pub enum FutureCheck {
 pub enum ImplementationCheck {
     CloneOnCopy,
     PartialOrdOnOrd,
+    PartialOrdBodyEdit,
     DerivedOrd,
     ManualOrd,
     DerivedHash,
