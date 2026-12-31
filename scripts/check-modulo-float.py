@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from rule_controls import Finding, check, driver, edits, locations, package, require
 
 LINT = "clippy::modulo_arithmetic"
-TEXT = '''#![warn(clippy::modulo_arithmetic)]
+TEXT = '''#![warn(clippy::modulo_arithmetic)] #![allow(clippy::eq_op)]
 struct Custom(f32);
 impl std::ops::Rem for Custom {
     type Output = Self;
@@ -41,23 +41,23 @@ fn main() {
 
 
 def main():
-    Path("scratch").mkdir(exist_ok=True)
+    changed = TEXT.replace("-4.0_f32 % 3.0_f32", "-4.0_f32 % -3.0_f32")
     with TemporaryDirectory(dir="scratch") as temporary:
-        expected_sites = [(12, 13), (13, 5), (14, 13), (15, 13), (16, 13),
-                          (17, 13), (24, 13), (25, 5), (26, 13), (27, 13),
-                          (28, 13)]
-        expected = Counter(Finding(LINT, "main.rs", line, column, "warning")
-                           for line, column in expected_sites)
-        for profile in ("default", "clippy"):
-            directory = Path(temporary) / profile
-            directory.mkdir(parents=True)
-            root = package(directory)
-            reference = driver(directory, TEXT, {LINT})
-            require("pinned Clippy primary locations and levels", expected,
-                    locations(reference))
-            check(root, TEXT, {LINT}, reference, clippy=profile == "clippy")
-            changed = TEXT.replace("-4.0_f32 % 3.0_f32", "-4.0_f32 % -3.0_f32")
-            edits(root, TEXT, changed, clippy=profile == "clippy")
+        folder = Path(temporary).resolve()
+        root = package(folder)
+        controls = []
+        for text, lines in [(TEXT, (11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27)),
+                            (changed, (11, 12, 14, 15, 16, 23, 24, 25, 26, 27))]:
+            expected = Counter(Finding(LINT, "main.rs", line, 5 if line in (12, 24) else 13,
+                                       "warning") for line in lines)
+            reference = driver(folder, text, {LINT})
+            require("pinned Clippy primary locations and levels", expected, locations(reference))
+            controls.append((text, reference))
+        for profile in (False, True):
+            original, edited = [(text, check(root, text, {LINT}, reference, clippy=profile))
+                                for text, reference in controls]
+            edits(root, original, edited, clippy=profile)
+    print("Floating remainder controls and served sign reversal matched both profiles")
 
 
 if __name__ == "__main__":
