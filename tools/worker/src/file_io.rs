@@ -144,19 +144,16 @@ fn io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
 
 fn async_io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
     let krate = trait_.module(db).krate(db);
-    if krate.is_builtin(db) {
+    if krate.is_builtin(db) || krate.origin(db).is_local() {
         return None;
     }
-    let crate_name = krate.display_name(db)?.canonical_name();
+    let crate_name = krate.display_name(db)?;
     let path = ModuleDef::Trait(trait_).canonical_path(db, krate.edition(db))?;
-    let name = path.rsplit("::").next()?;
-    match (crate_name.as_str(), name) {
-        ("futures_util", "AsyncReadExt") | ("tokio", "AsyncReadExt") => {
-            Some(IoTrait::AsyncRead)
-        }
-        ("futures_util", "AsyncWriteExt") | ("tokio", "AsyncWriteExt") => {
-            Some(IoTrait::AsyncWrite)
-        }
+    match (crate_name.crate_name().as_str(), path.as_str()) {
+        ("futures_util", "io::AsyncReadExt")
+        | ("tokio", "io::util::async_read_ext::AsyncReadExt") => Some(IoTrait::AsyncRead),
+        ("futures_util", "io::AsyncWriteExt")
+        | ("tokio", "io::util::async_write_ext::AsyncWriteExt") => Some(IoTrait::AsyncWrite),
         _ => None,
     }
 }
@@ -289,9 +286,8 @@ fn ignored_amount(
     call: &ast::MethodCallExpr,
     function: Function,
 ) -> Result<bool, Reason> {
-    let method = associated_trait(sema.db, function).and_then(|trait_| {
-        io_trait(sema.db, trait_).or_else(|| async_io_trait(sema.db, trait_))
-    });
+    let method = associated_trait(sema.db, function)
+        .and_then(|trait_| io_trait(sema.db, trait_).or_else(|| async_io_trait(sema.db, trait_)));
     if !matches!(
         method,
         Some(IoTrait::Read | IoTrait::Write | IoTrait::AsyncRead | IoTrait::AsyncWrite)
