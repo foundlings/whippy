@@ -19,6 +19,17 @@ pub struct Exported {
 }
 
 impl Exported {
+    /// Return no answer when this compilation has no dependency to represent an external crate.
+    pub(crate) fn externally_contains(
+        &mut self,
+        sema: &Sema<'_>,
+        krate: ra_ap_hir::Crate,
+        item: ModuleDef,
+    ) -> Option<bool> {
+        krate.dependencies(sema.db).first()?;
+        Some(self.contains(sema, krate, item))
+    }
+
     pub(crate) fn contains(
         &mut self,
         sema: &Sema<'_>,

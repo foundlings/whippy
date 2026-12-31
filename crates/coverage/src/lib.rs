@@ -2945,6 +2945,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::redundant_pub_crate",
+        status: Status::Partial {
+            gap: "Written pub(crate) functions and inline modules plus local glob imports, including both braced and unbraced glob syntax, inside inline modules when worker reachability proves the parent and item are not exported. Out-of-line modules, other item kinds, named imports, macros, unresolved reachability and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::redundant_slicing",
         status: Status::Partial {
             gap: "Shared full-range borrows of resolved shared slices. Mutable reborrows and direct method contexts are skipped. Strings, nested dereference adjustments, macros and fixes remain unchecked",

@@ -339,6 +339,17 @@ impl<'a> Active<'a> {
                     )
             })
             .map(whippy_syntax_rules::enum_clike_unportable_variant::Site::question);
+        let redundant_pub_crate = file
+            .redundant_pub_crate
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::redundant_pub_crate::LINT,
+                    )
+            })
+            .map(whippy_syntax_rules::redundant_pub_crate::Site::question);
         let sign_loss = file
             .lossless_casts
             .iter()
@@ -1223,6 +1234,7 @@ impl<'a> Active<'a> {
                 )
                 .chain(enum_casts)
                 .chain(enum_discriminants)
+                .chain(redundant_pub_crate)
                 .chain(
                     file.question_mark_wrappings
                         .iter()
