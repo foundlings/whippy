@@ -22,3 +22,32 @@ fn custom_count_and_clone_methods_are_not_selected() {
         "x.cloned().count()",
     );
 }
+
+#[test]
+fn read_callbacks_are_selected_for_semantic_checks() {
+    let lower = |node: &ra_ap_syntax::SyntaxNode| {
+        redundant_iter_cloned::lower_read_callback(
+            &ra_ap_syntax::ast::MethodCallExpr::cast(node.clone())?,
+        )
+    };
+    for (snippet, primary) in [
+        (
+            "values.iter().cloned().map(|item| item.len())",
+            "values.iter().cloned().map(|item| item.len())",
+        ),
+        (
+            "values.iter().cloned().for_each(|item| { let _ = item.len(); })",
+            "values.iter().cloned().for_each(|item| { let _ = item.len(); })",
+        ),
+        (
+            "values.iter().cloned().all(|item| item.len() > 0)",
+            "values.iter().cloned().all(|item| item.len() > 0)",
+        ),
+        (
+            "values.iter().cloned().any(|item| item.len() > 0)",
+            "values.iter().cloned().any(|item| item.len() > 0)",
+        ),
+    ] {
+        crate::iterator_steps::control(lower, snippet, Some(primary));
+    }
+}

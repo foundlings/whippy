@@ -129,7 +129,7 @@ pub fn of(
 ) -> Result<Answer, Reason> {
     use IteratorCheck::{
         ByRefPeekablePeek, CollectionNth, DoubleEndedLast, FilterNext, Next, NthZero,
-        RedundantClonedItems, ReverseNext, SkipNext, SkipWhileNext, SkipZero, SliceIteratorNext,
+        RedundantClonedCallback, RedundantClonedItems, ReverseNext, SkipNext, SkipWhileNext, SkipZero, SliceIteratorNext,
         StepByZero, UnboundedRange, WhileLet,
     };
     let call = || node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode);
@@ -155,6 +155,7 @@ pub fn of(
         UnboundedRange => crate::for_unbounded_range::of(sema, source, span)?,
         WhileLet => crate::while_let_on_iterator::of(sema, source, span)?,
         RedundantClonedItems => redundant_cloned_items(sema, &call()?)?,
+        RedundantClonedCallback => redundant_cloned_callback(sema, source, &call()?)?,
         SliceIteratorNext => slice_iterator_next(sema, &call()?)?,
         ReverseNext => reverse_next(sema, &call()?)?,
         DoubleEndedLast => double_ended_last(sema, &call()?)?,
@@ -172,6 +173,81 @@ fn redundant_cloned_items(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result
         && is_iterator_method(sema, call)?
         && named(&cloned, "cloned")
         && is_iterator_method(sema, &cloned)?)
+}
+
+fn redundant_cloned_callback(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    call: &ast::MethodCallExpr,
+) -> Result<bool, Reason> {
+    if !matches!(
+        call.name_ref().map(|name| name.text()),
+        Some("map" | "for_each" | "all" | "any")
+    ) {
+        return Ok(false);
+    }
+    let Some(cloned) = receiver_method(call) else {
+        return Ok(false);
+    };
+    if !named(&cloned, "cloned")
+        || !cloned
+            .arg_list()
+            .is_some_and(|arguments| arguments.args().next().is_none())
+        || !is_iterator_method(sema, call)?
+        || !is_iterator_method(sema, &cloned)?
+    {
+        return Ok(false);
+    }
+    let receiver = cloned.receiver().ok_or(Reason::NoNode)?;
+    let iterator = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let item = iterator.iterator_item(sema.db).ok_or(Reason::UnknownType)?;
+    if item.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let Some(referent) = item.as_reference_inner() else {
+        return Ok(false);
+    };
+    if referent.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if referent.is_copy(sema.db) {
+        return Ok(false);
+    }
+    let mut arguments = call.arg_list().ok_or(Reason::NoNode)?.args();
+    let Some(ast::Expr::ClosureExpr(closure)) = arguments.next() else {
+        return Ok(false);
+    };
+    if arguments.next().is_some() {
+        return Ok(false);
+    }
+    let mut parameters = closure.param_list().ok_or(Reason::NoNode)?.params();
+    let Some(parameter) = parameters.next() else {
+        return Ok(false);
+    };
+    if parameters.next().is_some() {
+        return Ok(false);
+    }
+    let Some(ast::Pat::IdentPat(binding)) = parameter.pat() else {
+        return Ok(false);
+    };
+    if binding.pat().is_some() || binding.ref_token().is_some() {
+        return Ok(false);
+    }
+    let range = binding.syntax().text_range();
+    match crate::consumption::needless(
+        sema,
+        source,
+        Span {
+            start: range.start().into(),
+            end: range.end().into(),
+        },
+    )? {
+        Answer::Holds(holds) => Ok(holds),
+        _ => Ok(false),
+    }
 }
 
 fn slice_iterator_next(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {

@@ -1,5 +1,5 @@
 use crate::iterator_steps::{Site, inner, no_arguments};
-use ra_ap_syntax::{ast};
+use ra_ap_syntax::{AstNode, ast};
 use whippy_evidence::IteratorCheck;
 use whippy_levels::{Level, Lint};
 
@@ -20,6 +20,29 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         call,
         &LINT,
         IteratorCheck::RedundantClonedItems,
+        "unneeded cloning of iterator items",
+    ))
+}
+
+#[must_use]
+pub fn lower_read_callback(call: &ast::MethodCallExpr) -> Option<Site> {
+    let name = call.name_ref()?.text();
+    if !matches!(name, "map" | "for_each" | "all" | "any") {
+        return None;
+    }
+    let cloned = inner(call)?;
+    if !no_arguments(&cloned, "cloned") {
+        return None;
+    }
+    let mut arguments = call.arg_list()?.args();
+    let callback = arguments.next()?;
+    if arguments.next().is_some() || !ast::ClosureExpr::can_cast(callback.syntax().kind()) {
+        return None;
+    }
+    Some(Site::on_call(
+        call,
+        &LINT,
+        IteratorCheck::RedundantClonedCallback,
         "unneeded cloning of iterator items",
     ))
 }
