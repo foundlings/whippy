@@ -15,7 +15,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
         .into_iter()
         .map(|ask| {
             let answer = match ask.want {
-                Want::StandardItem(_) => Answer::Holds(standard),
+                Want::StandardItem(_) | Want::StandardSubMethod => Answer::Holds(standard),
                 Want::ForgetsCopy => Answer::Holds(copy),
                 Want::ForgetsReference => Answer::Holds(false),
                 Want::NeedsDrop => {
@@ -42,6 +42,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FileIo(_)
                 | Want::Constant
                 | Want::DirectConstant
+                | Want::TimeDurationNanoseconds
                 | Want::IntegerBoundary
                 | Want::PatternInteger
                 | Want::UnsignedOperands

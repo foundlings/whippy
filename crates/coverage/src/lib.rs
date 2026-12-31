@@ -875,6 +875,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unchecked_time_subtraction",
+        status: Status::Partial {
+            gap: "Written binary subtraction and resolved standard Sub::sub for standard Instant minus Duration or Duration minus Duration. Proven direct Duration constructor values suppress safe pairs and identify known underflow; named constants, indirect constructor arguments, expanded operators, manual Instant::elapsed, suggestions and unresolved operand types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::eager_transmute",
         status: Status::Partial {
             gap: "Guarded local projections, range contains checks and lazy edits on standard transmute calls. Renamed functions, complex indexes, opaque macros and incomplete validity ranges remain partial",

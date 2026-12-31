@@ -104,6 +104,14 @@ fn keeps_proven_safe_duration_subtraction_quiet() {
 }
 
 #[test]
+fn unresolved_operand_types_stay_quiet() {
+    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left - right; }") else {
+        panic!("duration subtraction should lower");
+    };
+    assert!(site.check(&Facts::default(), None, None).is_none());
+}
+
+#[test]
 fn accepts_only_instant_minus_duration() {
     let Some(site) = lowered("fn f(instant: Instant, duration: Duration) { let _ = instant - duration; }") else {
         panic!("time subtraction should lower");

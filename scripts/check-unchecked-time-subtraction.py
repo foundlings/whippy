@@ -42,13 +42,14 @@ def marked(source, level):
     return expected
 
 
-def require_markers(source):
-    controls = {line.partition("//")[2].strip() for line in source.splitlines()}
+def require_markers(sources):
+    controls = {line.partition("//")[2].strip()
+                for source in sources for line in source.splitlines()}
     expected = {
         "clean:generated_operator", "clean:safe_secs", "clean:safe_new",
         "clean:safe_nanos", "clean:safe_float", "clean:safe_minutes",
         "clean:instant_pair", "clean:custom_sub", "clean:unrelated_sub_method",
-        "clean:below_msrv", "clean:local_allow",
+        "clean:below_msrv", "clean:local_allow", "hit:underflow_millis",
     }
     if not expected <= controls:
         raise ValueError(("missing negative controls", expected - controls))
@@ -65,8 +66,8 @@ def replace_underflow(source):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
+    require_markers(SOURCES)
     for index, source in enumerate(SOURCES):
-        require_markers(source)
         edited = replace_underflow(source) if index == 1 else source
         for profile in ("native", "clippy"):
             for level in ("warn", "deny"):
