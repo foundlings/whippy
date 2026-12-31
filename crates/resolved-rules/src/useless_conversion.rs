@@ -25,13 +25,19 @@ pub struct Conversion {
     form: Form,
 }
 
+#[cfg(test)]
+#[path = "tests/useless_conversion.rs"]
+mod tests;
+
 impl Conversion {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let (form, range) = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             let mut arguments = call.arg_list()?.args();
             match call.name_ref()?.text() {
-                "into" if arguments.next().is_none() => (Form::Value, code_range(node)),
+                "into" | "try_into" if arguments.next().is_none() => {
+                    (Form::Value, code_range(node))
+                },
                 "into_iter" if arguments.next().is_none() => (Form::Iterator, code_range(node)),
                 "map" | "map_err" | "map_break" | "map_continue" => {
                     let mut argument = arguments.next()?;
@@ -55,8 +61,10 @@ impl Conversion {
             let ast::Expr::PathExpr(callee) = call.expr()? else {
                 return None;
             };
-            if callee.path()?.segment()?.name_ref()?.text() != "from"
-                || call.arg_list()?.args().count() != 1
+            if !matches!(
+                callee.path()?.segment()?.name_ref()?.text(),
+                "from" | "try_from"
+            ) || call.arg_list()?.args().count() != 1
                 || node
                     .ancestors()
                     .filter_map(ast::AnyHasAttrs::cast)
