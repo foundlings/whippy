@@ -30,6 +30,7 @@ mod length_comparison;
 mod integer_bound;
 mod legacy_numeric;
 mod constant;
+mod time_duration;
 mod integer_boundary;
 mod consumption;
 mod needless_pass_by_ref_mut;

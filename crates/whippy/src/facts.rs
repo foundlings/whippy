@@ -53,6 +53,7 @@ pub struct File {
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub duration_subsecs: Vec<whippy_resolved_rules::duration_subsec::Site>,
     pub duration_units: Vec<whippy_resolved_rules::duration_suboptimal_units::Site>,
+    pub time_subtractions: Vec<whippy_resolved_rules::unchecked_time_subtraction::Site>,
     pub duration_constructors: whippy_resolved_rules::duration_suboptimal_units::Constructors,
     pub const_is_empty: Vec<whippy_resolved_rules::const_is_empty::Site>,
     pub ip_constants: Vec<whippy_resolved_rules::ip_constant::Site>,
@@ -243,6 +244,7 @@ impl Extract for File {
         let mut divisions = Vec::new();
         let mut duration_subsecs = Vec::new();
         let mut duration_units = Vec::new();
+        let mut time_subtractions = Vec::new();
         let mut const_is_empty = Vec::new();
         let mut ip_constants = Vec::new();
         let mut manual_hash_ones = Vec::new();
@@ -574,6 +576,12 @@ impl Extract for File {
                         );
                         candidates.extend(whippy_syntax_rules::nonnull_unchecked_on_box_ptr::check(node));
                         candidates.extend(whippy_syntax_rules::from_raw_with_void_ptr::check(node));
+                    }
+                    if (ast::BinExpr::can_cast(kind) || ast::MethodCallExpr::can_cast(kind))
+                        && let Some(site) =
+                            whippy_resolved_rules::unchecked_time_subtraction::Site::lower(node)
+                    {
+                        time_subtractions.push(site);
                     }
                     if ast::CastExpr::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::cast_nan_to_int::check(node));
@@ -1355,6 +1363,7 @@ impl Extract for File {
             divisions,
             duration_subsecs,
             duration_units,
+            time_subtractions,
             duration_constructors:
                 whippy_resolved_rules::duration_suboptimal_units::Constructors::from_crate_root(
                     parsed.file.syntax(),

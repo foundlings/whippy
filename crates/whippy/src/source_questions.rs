@@ -515,6 +515,17 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
             })
             .flat_map(whippy_resolved_rules::duration_subsec::Site::asks);
+        let time_subtractions = file
+            .time_subtractions
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::unchecked_time_subtraction::LINT,
+                    )
+            })
+            .flat_map(whippy_resolved_rules::unchecked_time_subtraction::Site::asks);
         let ip_constants = file
             .ip_constants
             .iter()
@@ -813,6 +824,7 @@ impl<'a> Active<'a> {
             .map(|site| whippy_invocation_rules::panic::question(site.range));
         let mut questions: Vec<Ask> = calls
             .chain(duration_subsecs)
+            .chain(time_subtractions)
             .chain(duration_units)
             .chain(const_is_empty)
             .chain(ip_constants)

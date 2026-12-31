@@ -279,6 +279,7 @@ pub mod invalid_upcast_comparisons;
 pub mod manual_range_contains;
 pub mod duration_subsec;
 pub mod duration_suboptimal_units;
+pub mod unchecked_time_subtraction;
 pub mod const_is_empty;
 pub mod ip_constant;
 pub mod manual_hash_one;
