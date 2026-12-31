@@ -27,6 +27,22 @@ fn finds_branch_closure_and_await_tail_leaves() {
 }
 
 #[test]
+fn finds_only_breaks_targeting_the_tail_loop() {
+    let found = sites(
+        "fn value(flag: bool) -> u8 { 'outer: loop { let _inner = loop { break 0; }; if flag { break 'outer 1; } else { break 2; } } }",
+    );
+    assert_eq!(found.len(), 2);
+}
+
+#[test]
+fn ignores_breaks_inside_closure_bodies() {
+    let found = sites(
+        "fn value() -> u8 { loop { let _ = || loop { break 0; }; break 1; } }",
+    );
+    assert_eq!(found.len(), 1);
+}
+
+#[test]
 fn needs_resolved_non_unit_non_never_evidence() -> Result<(), &'static str> {
     let site = sites("fn value() -> u8 { 1 }")
         .into_iter()
