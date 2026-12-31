@@ -43,9 +43,8 @@ pub(crate) fn collect(
             sites.push(site);
         }
         if cast.is_none_or(whippy_resolved_rules::cast_lossless::Cast::may_be_slice)
-            && let Some(site) = cast_slice_different_sizes::lower(node)
         {
-            sites.push(site);
+            cast_slice_different_sizes::collect(node, sites);
         }
     } else if ast::RefExpr::can_cast(kind) {
         sites.extend(whippy_resolved_rules::borrow_as_ptr::implicit(node));
