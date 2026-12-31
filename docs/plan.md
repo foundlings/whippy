@@ -35,6 +35,9 @@
   Qew `0474oc040`.
 - [x] Verify written matches invocations for Boolean literals and other
   standard variant patterns. Qew `0474owi9a`.
+- [x] Check a raw-pointer dereference and a nested let-chain guard in
+  `python3 scripts/check-written-matches-pattern.py` in both profiles.
+  Qew `04728bwgt` (#357).
 - [x] Verify equivalent owned integer sort keys and direct unstable
   comparators. Qew `0474pjhd9`.
 - [x] Verify copied integer projections and owned String sort keys. Qew `0474r0udi`.

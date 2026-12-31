@@ -41,6 +41,13 @@ fn quiet(option: Option<u8>, other: Other, flag: bool) {
     let _ = matches!(flag, true);
 }
 
+fn boundaries(pointer: *const Option<u8>, option: Option<u8>) {
+    unsafe {
+        let _ = matches!(*pointer, None); // lint
+    }
+    let _ = matches!(option, None if (if let Some(n) = option && n > 0 { true } else { false }));
+}
+
 fn main() {}
 """
 
@@ -54,16 +61,31 @@ def expected_at(reference, source):
     return expected
 
 
+RAW = "matches!(*pointer, None)"
+CHAIN = "matches!(option, None if (if let Some(n) = option && n > 0 { true } else { false }))"
+
+
 def main():
-    edited = SOURCE.replace("Some(_)); // lint", "Some(2));", 1)
+    require("one dereferenced raw pointer positive", 1, SOURCE.count(RAW + "; // lint"))
+    require("one nested let-chain negative", 1, SOURCE.count(CHAIN + ";\n"))
+    changes = (
+        SOURCE.replace("Some(_)); // lint", "Some(2));", 1),
+        SOURCE.replace(RAW + "; // lint", "matches!(*pointer, Some(2));"),
+        SOURCE.replace(CHAIN + ";", "matches!(option, None if guard!(2)); // lint"),
+    )
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         reference = Path(directory).resolve()
         root = package(reference)
-        original = check(root, SOURCE, {LINT}, expected_at(reference, SOURCE),
-                         messages=True, clippy=True)
-        changed = check(root, edited, {LINT}, expected_at(reference, edited),
-                        messages=True, clippy=True)
-        edits(root, (SOURCE, original), (edited, changed), clippy=True)
+        baseline = expected_at(reference, SOURCE)
+        variants = [(text, expected_at(reference, text)) for text in changes]
+        require("pinned baseline and independent edit counts", [11, 10, 10, 12],
+                [baseline.total(), *(oracle.total() for _, oracle in variants)])
+        for compat in (False, True):
+            original = check(root, SOURCE, {LINT}, baseline, messages=True, clippy=compat)
+            for text, oracle in variants:
+                changed = check(root, text, {LINT}, oracle, messages=True, clippy=compat)
+                edits(root, (SOURCE, original), (text, changed), clippy=compat)
+            print("compatible" if compat else "native", "11 baseline sites and three reversals passed", flush=True)
 
 
 if __name__ == "__main__":
