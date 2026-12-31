@@ -2,14 +2,20 @@
 
 ## Current checkpoint
 
+### Written matches (#357)
+
+`python3 scripts/check-written-matches-pattern.py` checks 11 warning
+starts, levels and messages in both profiles. A raw pointer to Option
+warns on the None pattern. A nested let chain suppresses the warning.
+All three edits reverse cleanly. Span ends and fixes remain unverified.
+
 ### Policy settings (#290)
 
 `python3 scripts/check-policy_settings.py` compares 11 configuration
 states in each profile, including individual removals and reversals for
 renames, fields, invalid types across await and nesting depth. All four
 malformed values fail setup with `clippy_config_parse`. This finishes
-the selected comparisons in #273 through #292. The remaining #160
-deliveries are #357 and #365.
+the selected comparisons in #273 through #292. The remaining #160 delivery is #365.
 
 ### Recursive equality (#282)
 
