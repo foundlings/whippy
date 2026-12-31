@@ -1,5 +1,6 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::op_ref",
@@ -31,6 +32,37 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
         }];
     }
     Vec::new()
+}
+
+#[derive(Clone, Copy)]
+pub struct TypedSite {
+    pub range: TextRange,
+    ask: Ask,
+}
+
+impl TypedSite {
+    #[must_use]
+    pub fn lower(_node: &SyntaxNode) -> Option<Self> {
+        None
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        self.ask
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        matches!(
+            facts.answer(self.ask.span, self.ask.want),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "taken reference of right operand",
+        })
+    }
 }
 
 #[path = "tests/op_ref.rs"]

@@ -177,6 +177,8 @@ pub enum Want {
     PrintedRawPointerOperations,
     /// Whether a written assignment resolves to a standard owned-string or wrapping Add.
     StandardAssignOperator,
+    /// Whether removing a written right borrow preserves a standard Copy operator call.
+    OperatorReference,
     /// Count unsafe operations in one written unsafe block.
     UnsafeOperations,
     /// Resolve a directly written trait implementation in its own generic environment.
