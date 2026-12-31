@@ -26,11 +26,20 @@ impl UnsafeBlock {
             .find(|token| token.kind() == SyntaxKind::UNSAFE_KW)?;
         let offset: usize = unsafe_token.text_range().start().into();
         let prefix = source.get(..offset)?;
-        // A comment may document the entire let statement on the following line.
-        let prefix = if let Some(binding) = node.parent().and_then(ast::LetStmt::cast)
-            && let Some(start) = binding
-                .let_token()
-                .map(|token| usize::from(token.text_range().start()))
+        // A safety comment can document the statement containing the unsafe initializer.
+        let statement_start = node.parent().and_then(|parent| {
+            if let Some(binding) = ast::LetStmt::cast(parent.clone()) {
+                return Some(binding.let_token()?.text_range().start());
+            }
+            let assignment = ast::BinExpr::cast(parent)?;
+            if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None })
+                || assignment.rhs()?.syntax() != node
+            {
+                return None;
+            }
+            Some(assignment.syntax().text_range().start())
+        });
+        let prefix = if let Some(start) = statement_start.map(usize::from)
             && !source.get(start..offset)?.contains('\n')
         {
             source.get(..start)?
