@@ -93,4 +93,11 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
                                                    (edited_text, changed),
                                                    (original_text, original)],
                                clippy=profile == "clippy")
+    incomplete = """#![warn(clippy::unchecked_time_subtraction)]
+fn main() { let _ = missing() - std::time::Duration::ZERO; }
+"""
+    for clippy in (False, True):
+        report = check(root, incomplete, {LINT}, Counter(), clippy=clippy)
+        if not any(gap["kind"] == "unanswered" for gap in report["configuration_gaps"]):
+            raise ValueError(("missing unresolved operand gap", clippy))
     print("Unchecked time subtraction controls matched at warn and deny levels.", flush=True)
