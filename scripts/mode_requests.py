@@ -49,6 +49,7 @@ def check_reply(label, query, reply, *, extended):
     owner = {"origin": "builtin", "path": "option::Option"}
     byte = {"integer": "u8"}
     pairs = [
+        ({"span": {"start": 64, "end": 66}, "want": "builtin_type_path"}, {"listed": None}),
         ({"span": receiver, "want": "type"}, {"type": {"adt": dict(owner, arguments=[byte])}}),
         ({"span": call, "want": "definition"},
          {"definition": {"method": {"owner": dict(owner, kind="inherent"), "name": method}}}),
@@ -114,7 +115,8 @@ def check_requests(root):
     replay("warm", 2, normal, test)
     for label, query in (("test", test), ("normal", normal)):
         extended.add(label)
-        query["asks"].append(dict(query["asks"][1], want="type"))
+        call = next(ask["span"] for ask in query["asks"] if ask["want"] == "definition")
+        query["asks"].append({"span": call, "want": "type"})
         replay(label, 1, normal, test)
     # Transport positions may change. The stored queries and their answers must
     # stay byte-identical, and the next loop checks each reply in its new slot.

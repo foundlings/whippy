@@ -3221,6 +3221,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::return_and_then",
+        status: Status::Partial {
+            gap: "Written standard Option and Result and_then closures in direct return and tail positions, with a guard for reference payloads from receiver temporaries. Breaks, complex temporary ownership, generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::reversed_empty_ranges",
         status: Status::Partial {
             gap: "Written integer ranges with literal or selected proven constant bounds, including builtin slicing and equal exclusive bounds in direct for loops. Other constants, escaped bytes, generated ranges and fixes remain unchecked",
@@ -4159,7 +4165,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::while_let_on_iterator",
         status: Status::Partial {
-            gap: "Require a stable Iterator::next receiver, a standard Some pattern and a body that does not reuse the iterator. Macro uses are conservatively inferred from tokens, and receivers rooted in statics or complex indices are unchecked. General macro expansion and fixes are unchecked",
+            gap: "Written Iterator::next loops with a standard Some pattern and no body reuse. Header edits cover direct sized owned locals or mutable self with resolved uses after the loop. Field, reference-local, unsized, complex index and macro-origin edits remain unchecked",
         },
     },
     Lint {

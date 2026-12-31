@@ -4,7 +4,7 @@ use crate::{
     definition::builtin_path,
     iterator_steps::{Sema, is_iterator_method, ungroup},
 };
-use ra_ap_hir::{Adjust, Local, ModuleDef, PathResolution};
+use ra_ap_hir::{Adjust, AssocItem, LangItem, Local, ModuleDef, Mutability, PathResolution, Trait};
 use ra_ap_syntax::{
     AstNode, SourceFile, SyntaxNode, WalkEvent,
     ast::{self, HasLoopBody, LiteralKind, UnaryOp},
@@ -165,4 +165,71 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<bool, Reas
     };
     let body = expression.loop_body().ok_or(Reason::NoNode)?;
     Ok(!uses_iterator(sema, body.syntax(), &iterator))
+}
+
+pub fn edit_supported(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<bool, Reason> {
+    let expression = node::<ast::WhileExpr>(source, span).ok_or(Reason::NoNode)?;
+    let ast::Expr::LetExpr(condition) = expression.condition().ok_or(Reason::NoNode)? else {
+        return Ok(false);
+    };
+    let ast::Expr::MethodCallExpr(call) =
+        ungroup(condition.expr().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?
+    else {
+        return Ok(false);
+    };
+    let ast::Expr::PathExpr(receiver) = call.receiver().ok_or(Reason::NoNode)? else {
+        return Ok(false);
+    };
+    let path = receiver.path().ok_or(Reason::NoNode)?;
+    let name = path.as_single_name_ref().ok_or(Reason::NoNode)?;
+    if !matches!(sema.resolve_path(&path), Some(PathResolution::Local(_))) {
+        return Ok(false);
+    }
+    let ty = sema
+        .type_of_expr(&ast::Expr::PathExpr(receiver.clone()))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let receiver_ty = match (name.text() == "self", ty.as_reference()) {
+        (true, Some((target, Mutability::Mut))) => target,
+        (false, None) => ty,
+        _ => return Ok(false),
+    };
+    let scope = sema.scope(receiver.syntax()).ok_or(Reason::Unresolved)?;
+    let db = sema.db;
+    let sized = Trait::lang(db, scope.krate(), LangItem::Sized).ok_or(Reason::Unresolved)?;
+    if receiver_ty.contains_unknown() || !receiver_ty.impls_trait(db, sized, &[]) {
+        return Ok(false);
+    }
+    // By-ref edits must resolve to the Iterator trait rather than to an inherent method.
+    let Some(iterator) = sema
+        .resolve_method_call(&call)
+        .and_then(|function| ra_ap_hir::AsAssocItem::as_assoc_item(function, db))
+        .and_then(|item| match item.container(db) {
+            ra_ap_hir::AssocItemContainer::Trait(trait_) => Some(trait_),
+            ra_ap_hir::AssocItemContainer::Impl(implementation) => implementation.trait_(db),
+        })
+    else {
+        return Err(Reason::Unresolved);
+    };
+    let name = iterator
+        .items(db)
+        .into_iter()
+        .find_map(|item| match item {
+            AssocItem::Function(function) if function.name(db).as_str() == "by_ref" => {
+                Some(function.name(db))
+            },
+            _ => None,
+        })
+        .ok_or(Reason::Unresolved)?;
+    let competing = receiver_ty
+        .add_reference(db, Mutability::Mut)
+        .iterate_method_candidates(db, &scope, Some(&name), |method| {
+            (!crate::definition::builtin_trait_method(
+                db,
+                method,
+                "iter::traits::iterator::Iterator",
+            ))
+            .then_some(())
+        });
+    Ok(competing.is_none())
 }

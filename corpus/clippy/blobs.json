@@ -909,6 +909,8 @@
   "ui/result_unit_error.stderr": "02ef9f3a1b7eaae8378e9a51f3455c915fc7e694",
   "ui/result_unit_error_no_std.rs": "a64e8414d78fef4c5f74a4c0267649eca30291e8",
   "ui/result_unit_error_no_std.stderr": "a7807f089ab2ce2acd51e4e81634475a30d550bc",
+  "ui/return_and_then.rs": "8ab52ed016dc175946e706ced34a19149d914bfd",
+  "ui/return_and_then.stderr": "37d92a22bf8bc4f2c3a16718723b360fdc98f2c5",
   "ui/reversed_empty_ranges_fixable.rs": "cc175673b19b9cd270b0dc27b381453742df1923",
   "ui/reversed_empty_ranges_fixable.stderr": "f3d3ac298cec8508a8ac52bb00114bea892fe660",
   "ui/reversed_empty_ranges_loops_fixable.rs": "64c376bbca28abe4c3c758327107442ba8562740",
