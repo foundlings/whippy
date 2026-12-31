@@ -15,6 +15,8 @@ Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust worksp
 
 - Use this checkout's .qew/config.toml. Keep HANDOFF.md, docs/plan.md and GitHub issue checklists current.
 - One PR per agent. Use `qew pr open ID --head BRANCH --remains ID --body-file FILE` for work awaiting combined verification. Link the issue and Qew ID, separate red and green jj changes and checkable results. Tick verified boxes with `qew pr check`. Preserve merge commits.
+- Work in parallel on independent tasks with Luna-only agents in isolated jj workspaces. Open one PR per agent with its Qew item, issue and checklist. The lead alone builds and runs checks in the default workspace, using one target directory and four Cargo jobs. Clean up each workspace promptly once its PR is reachable.
+- If a gate exceeds 60 seconds, run `qew pr union --dry-run LEAD OTHER...`, then `qew pr union LEAD OTHER...` for compatible PRs. Verify the combined head once before merge, preserving change IDs and per-item evidence.
 - Declare every epic, issue and task. Directions use `--scope goal --goal TEXT --review-point TEXT`. Split into deliveries with `--scope finishable --problem TEXT --where BOUNDS --done-when CHECK`.
 - Before filing run `qew plan review` on the proposal. Require a fixed-price boundary, exclusions and independent checks that catch plausible wrong results. Never invent or weaken checks after implementation.
 - Review existing work with `qew plan review ID`. Amend incomplete terms before claiming with `qew start ID --reviewed REV`.

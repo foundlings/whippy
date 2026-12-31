@@ -18,6 +18,12 @@ The CLI, resolved rules and worker passed 423 tests with
 `cargo test --locked --release -p whippy-resolved-rules -p whippy-worker -p whippy --tests`.
 Recheck the combined full gate on the test rename branch (#792).
 
+### Parallel delivery workflow
+
+Work in parallel on independent tasks with Luna-only agents in isolated jj workspaces. Open one PR per agent with its Qew item, issue and checklist. The lead alone builds and runs checks in the default workspace, using one target directory and four Cargo jobs. Clean up each workspace promptly once its PR is reachable.
+
+When a gate exceeds 60 seconds, run `qew pr union --dry-run LEAD OTHER...`, then `qew pr union LEAD OTHER...` for compatible PRs. Verify the combined head once before merge, preserving change IDs and per-item evidence.
+
 ### Generic borrow lookup (#463)
 
 The syntax rule now rejects ineligible calls before file lookup.
