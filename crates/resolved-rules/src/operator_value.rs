@@ -135,7 +135,6 @@ pub(crate) enum Value {
         magnitude: u128,
         sign: LiteralSign,
     },
-    FloatLiteral(f64),
     Boolean(bool),
     BuiltinBoundary {
         range: TextRange,
@@ -179,12 +178,6 @@ impl Value {
                     magnitude: number.value().ok()?,
                     sign: LiteralSign::Positive,
                 }),
-                LiteralKind::FloatNumber(number) => {
-                    let (digits, _) = number.split_into_parts();
-                    Some(Self::FloatLiteral(
-                        digits.replace('_', "").parse::<f64>().ok()?,
-                    ))
-                },
                 LiteralKind::Bool(value) => Some(Self::Boolean(value)),
                 _ => None,
             },
@@ -269,7 +262,7 @@ impl Value {
                 lhs.asks(questions);
                 rhs.asks(questions);
             },
-            Self::IntegerLiteral { .. } | Self::FloatLiteral(_) | Self::Boolean(_) => {},
+            Self::IntegerLiteral { .. } | Self::Boolean(_) => {},
         }
     }
 
@@ -328,45 +321,9 @@ impl Value {
             Self::Calculated { op, lhs, rhs } => {
                 calculate(*op, lhs.integer(ty, facts)?, rhs.integer(ty, facts)?)?
             },
-            Self::FloatLiteral(_) | Self::Boolean(_) => return None,
+            Self::Boolean(_) => return None,
         };
         ty.contains(value).then_some(value)
-    }
-
-    pub fn float(&self, single_precision: bool) -> Option<f64> {
-        let round = |value: f64| {
-            if single_precision {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "f32 constant evaluation must round at the operand width"
-                )]
-                let rounded = value as f32;
-                f64::from(rounded)
-            } else {
-                value
-            }
-        };
-        match self {
-            Self::FloatLiteral(value) => Some(round(*value)),
-            Self::Negated(value) => Some(round(-value.float(single_precision)?)),
-            Self::Calculated { op, lhs, rhs } => {
-                let left = lhs.float(single_precision)?;
-                let right = rhs.float(single_precision)?;
-                Some(round(match op {
-                    ArithOp::Add => left + right,
-                    ArithOp::Sub => left - right,
-                    ArithOp::Mul => left * right,
-                    ArithOp::Div => left / right,
-                    ArithOp::Rem => left % right,
-                    ArithOp::Shl | ArithOp::Shr => return None,
-                }))
-            },
-            Self::IntegerLiteral { .. }
-            | Self::Boolean(_)
-            | Self::BuiltinBoundary { .. }
-            | Self::Named(_)
-            | Self::Not(_) => None,
-        }
     }
 
     pub fn extreme(&self, ty: IntegerType, facts: &Facts) -> Option<Extreme> {
