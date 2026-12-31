@@ -22,7 +22,7 @@ def package(directory, *, edition=2024):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None, options=()):
+def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None, options=(), compiler="clippy-driver"):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
@@ -30,7 +30,7 @@ def driver(directory, text, names, *, paired_primary=None, companion_count=1, te
     for module in modules:
         inputs[directory / module] = module
     process = subprocess.run(
-        ["clippy-driver", *options, f"--edition={edition}", "--emit=metadata", "--error-format=json",
+        [compiler, *options, f"--edition={edition}", "--emit=metadata", "--error-format=json",
          "--out-dir", directory, *[f"--extern={item}" for item in externs], *(["--test"] if test_target else []), source],
         timeout=180, capture_output=True, cwd=directory if test_target else None,
         env=dict(os.environ, CLIPPY_CONF_DIR=str(directory)))

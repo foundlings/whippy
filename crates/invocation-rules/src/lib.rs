@@ -13,6 +13,7 @@ mod format_calls;
 mod format_wrappers;
 pub use format_wrappers::FormatWrappers;
 pub mod format_in_format_args;
+pub mod named_arguments_used_positionally;
 mod format_template;
 pub mod opaque;
 mod output_format;

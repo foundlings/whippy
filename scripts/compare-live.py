@@ -17,6 +17,21 @@ folder, report, actual = scan(source)
 names = {row["name"] for row in report["coverage"]}
 if not names:
     raise ValueError("missing registry")
+edition_source = Path("corpus/control/compiler-editions/main.rs")
+edition_sites = [
+    Site("array_into_iter", "main.rs", 5, 19),
+    Site("boxed_slice_into_iter", "main.rs", 7, 19),
+    Site("named_arguments_used_positionally", "main.rs", 8, 21),
+]
+for compiler_only in (False, True):
+    observed = reference_levels(edition_source, compiler_only=compiler_only,
+                                deny_warnings=True, edition=2018)
+    if sorted(observed) != sorted((site, "error") for site in edition_sites):
+        raise ValueError(("compiler edition reference changed", compiler_only, observed))
+_, edition_report, edition_actual = scan(edition_source, edition=2018)
+if (sorted(edition_actual) != sorted(edition_sites)
+        or {row["severity"] for row in edition_report["diagnostics"]} != {"error"}):
+    raise ValueError(("compiler edition comparison changed", edition_actual))
 require_live_controls(expected, actual, names)
 result = compare(expected, actual, names)
 summary = {family: counts(result, family) for family in ("rustc", "clippy")}

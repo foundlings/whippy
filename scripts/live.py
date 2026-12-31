@@ -10,16 +10,16 @@ import tempfile
 from oracle import Site, observations
 
 
-def reference(path, *, invocation_sites=True):
+def reference(path, *, invocation_sites=True, edition=2024):
     return [
         site for site, level in reference_levels(
-            path, invocation_sites=invocation_sites, deny_warnings=True
+            path, invocation_sites=invocation_sites, deny_warnings=True, edition=edition
         ) if level == "error"
     ]
 
 
 def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=False,
-                     compiler_only=False, check_cfg=()):
+                     compiler_only=False, check_cfg=(), edition=2024):
     if not path.resolve().is_relative_to(Path("corpus").resolve()):
         raise ValueError("expected a checked-in control")
     flags = ["-Dwarnings"] if deny_warnings else []
@@ -28,7 +28,7 @@ def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=F
         flags.append("--test")
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         run = subprocess.run(
-            ["rustc" if compiler_only else "clippy-driver", "--edition=2024", "--emit=metadata",
+            ["rustc" if compiler_only else "clippy-driver", f"--edition={edition}", "--emit=metadata",
              "--check-cfg=cfg()",
              *flags, "--error-format=json", "--out-dir", directory, path],
             env=dict(os.environ, CLIPPY_CONF_DIR=str(path.parent.resolve())),
@@ -58,7 +58,7 @@ def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=F
     return sites
 
 
-def scan(source, *, test=False, deny_warnings=True, modules=()):
+def scan(source, *, test=False, deny_warnings=True, modules=(), edition=2024):
     folder = Path(tempfile.mkdtemp(prefix="live.", dir="scratch"))
     print(folder, flush=True)
     shutil.copyfile(source, folder / source.name)
@@ -69,7 +69,7 @@ def scan(source, *, test=False, deny_warnings=True, modules=()):
 [workspace]
 [package]
 name = "live"
-edition = "2024"
+edition = "{edition}"
 version = "0.1.0"
 [[bin]]
 name = "live"
