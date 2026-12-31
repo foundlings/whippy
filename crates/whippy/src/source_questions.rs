@@ -141,6 +141,27 @@ impl<'a> Active<'a> {
                     .filter(|site| every || self.enabled(site.range, site.lint))
                     .flat_map(whippy_resolved_rules::string_sites::Site::questions),
             );
+            asks.extend(
+                file.string_additions
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(site.range(), &whippy_resolved_rules::string_add::LINT)
+                    })
+                    .flat_map(whippy_resolved_rules::string_add::Site::questions),
+            );
+            asks.extend(
+                file.string_add_assignments
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::string_add_assign::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::string_sites::Site::questions),
+            );
         }
         if asks.is_empty() {
             return None;
@@ -1033,6 +1054,9 @@ impl<'a> Active<'a> {
             .chain(method_forwarding)
             .chain(forwarding)
             .chain(borrows)
+            .chain(file.borrows.iter()
+                .filter(|site| self.enabled(site.range, &whippy_syntax_rules::needless_borrows_for_generic_args::LINT))
+                .filter_map(whippy_resolved_rules::needless_borrow::Borrow::generic_question))
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)
             .chain(file.macro_map_fallbacks.iter().filter_map(|site| self.macro_map_fallback(site)))
@@ -1292,6 +1316,18 @@ impl<'a> Active<'a> {
                 .chain(error_mappings)
                 .chain(division_assertions)
                 .chain(debug_assertions)
+                .chain(
+                    file.typed_assign_ops
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_syntax_rules::assign_op_pattern::LINT,
+                                )
+                        })
+                        .map(whippy_syntax_rules::assign_op_pattern::TypedSite::question),
+                )
                 .chain(
                     file.multiple_unsafe_ops
                         .iter()

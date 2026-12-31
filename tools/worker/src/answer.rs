@@ -92,6 +92,7 @@ pub fn answer(
         Want::ThreadLocalConstCalls(initializer) => {
             crate::thread_local_const::calls(sema, context.listed, source, ask.span, initializer)
         },
+        Want::ActiveCellInitializer => crate::cell_initializer::of(sema, source, ask.span),
         Want::FutureCheck(check) => crate::future_check::of(sema, source, ask.span, check),
         Want::Definition | Want::Expansion if skipped => Ok(Answer::Expansion(Expansion {
             pruned: true,
@@ -140,6 +141,7 @@ pub fn answer(
         Want::PrintedRawPointerOperations => {
             crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
         },
+        Want::StandardAssignOperator => crate::standard_assign_operator::of(sema, source, ask.span),
         Want::UnsafeOperations => crate::unsafe_operations::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
@@ -271,6 +273,7 @@ pub fn answer(
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Clippy)
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
+        Want::TemporaryGenericBorrow => crate::temporary_generic_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
         Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {

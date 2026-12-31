@@ -141,6 +141,35 @@ pub(crate) fn append<'a>(
                     ));
                 }
             }
+            for site in &file.typed_assign_ops {
+                if !item.includes(site.range)
+                    || !item.enabled(site.range, &whippy_syntax_rules::assign_op_pattern::LINT)
+                {
+                    continue;
+                }
+                let ask = site.question();
+                if matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Unavailable(_))
+                ) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_syntax_rules::assign_op_pattern::LINT.name.to_owned(),
+                    ));
+                }
+                if let Some(candidate) = site.check(facts) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.multiple_unsafe_ops {
                 let ask = site.question();
                 if matches!(
@@ -571,6 +600,26 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.string_additions {
+                let range = site.range();
+                if item.includes(range)
+                    && item.enabled(range, &whippy_resolved_rules::string_add::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    if site.is_self_assignment(facts)
+                        && item.enabled(range, &whippy_resolved_rules::string_add_assign::LINT)
+                    {
+                        continue;
+                    }
+                    semantic.push(candidate);
+                }
+            }
+            semantic.extend(file.string_add_assignments.iter().filter_map(|site| {
+                (item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::string_add_assign::LINT))
+                .then(|| site.check(facts))
+                .flatten()
+            }));
             semantic.extend(
                 file.character_casts
                     .iter()
@@ -2554,6 +2603,13 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts, item.profile.forwarding())),
             )
             .chain(file.borrows.iter().filter_map(|site| site.check(facts)))
+            .chain(file.borrows.iter().filter_map(|site| {
+                let question = site.generic_question()?;
+                whippy_syntax_rules::needless_borrows_for_generic_args::temporary(
+                    site.range,
+                    facts.holds(question.span, question.want),
+                )
+            }))
             .chain(
                 file.numeric_fallbacks
                     .iter()

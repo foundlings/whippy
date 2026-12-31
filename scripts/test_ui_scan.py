@@ -1,11 +1,15 @@
 from collections import Counter
 from pathlib import Path
+import os
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
+
+import scan_ui
 
 from oracle import Site
-from ui_scan import attempt, compare, isolate_auxiliary, prepare
+from ui_scan import ASYNC_IO_LOCK, attempt, compare, isolate_auxiliary, prepare
 
 NAME = "clippy::unwrap_used"
 PATH = "ui/example.rs"
@@ -24,6 +28,24 @@ def report(*diagnostics):
 
 
 class BroadScan(unittest.TestCase):
+    def test_replay_prevents_dependency_seeding_and_rejects_old_products(self):
+        with (tempfile.TemporaryDirectory() as temp,
+              patch.dict(os.environ, KACHE_SEED_NEW_TARGETS="1"),
+              patch.object(scan_ui, "prepare", return_value=Counter()),
+              patch.object(scan_ui.subprocess, "Popen") as spawn):
+            def observed(*, timeout):
+                env = spawn.call_args.kwargs["env"]
+                self.assertEqual(env["KACHE_SEED_NEW_TARGETS"], "0")
+                product = Path(env["CARGO_TARGET_DIR"]) / "cached.rlib"
+                product.touch()
+                os.utime(product, (1, 1))
+                return 0
+
+            spawn.return_value.wait.side_effect = observed
+            with self.assertRaisesRegex(ValueError, "unexpected build products"):
+                list(scan_ui.scan([PATH], Path(temp), "whippy"))
+            self.assertEqual(os.environ["KACHE_SEED_NEW_TARGETS"], "1")
+
     def test_harness_directive_and_written_test_attributes(self):
         with tempfile.TemporaryDirectory() as temp:
             source, root = Path(temp) / "source", Path(temp) / "scan"
@@ -78,6 +100,35 @@ class BroadScan(unittest.TestCase):
                 self.assertEqual([row["path"] for row in manifest["bin"]], [path])
                 self.assertEqual({row["name"] for row in lock["package"]},
                                  {"interior_mutable_const", "whippy-ui-scan"})
+
+    def test_async_io_fixture_isolated_with_pinned_dependency_lock(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "source"
+            (source / "ui").mkdir(parents=True)
+            (source / "ui/unused_io_amount.rs").write_text("fn main() {}\n")
+            regular = "ui/regular.rs"
+            (source / regular).write_text("fn main() {}\n")
+            (source / "ui/after.rs").write_text("fn main() {}\n")
+            self.assertEqual(list(isolate_auxiliary(
+                source, [regular, "ui/unused_io_amount.rs", "ui/after.rs"])),
+                [[regular], ["ui/unused_io_amount.rs"], ["ui/after.rs"]])
+
+            root = directory / "scan"
+            root.mkdir()
+            prepare(source, root, ["ui/unused_io_amount.rs"])
+            manifest = tomllib.loads((root / "Cargo.toml").read_text())
+            self.assertEqual(manifest["dependencies"], {
+                "futures": "=0.3.34",
+                "tokio": {"version": "=1.55.1", "features": ["io-util"]},
+            })
+            lock = tomllib.loads((root / "Cargo.lock").read_text())
+            self.assertEqual((root / "Cargo.lock").read_bytes(), ASYNC_IO_LOCK.read_bytes())
+            packages = {(pkg["name"], pkg["version"]) for pkg in lock["package"]}
+            self.assertIn(("futures", "0.3.34"), packages)
+            self.assertIn(("tokio", "1.55.1"), packages)
+            with self.assertRaises(ValueError):
+                prepare(source, root, [regular, "ui/unused_io_amount.rs"])
 
     def test_multiplicity_levels_columns_and_unregistered_expectations(self):
         run = attempt([PATH], 1, report(finding(), finding(25), finding(severity="warning"),

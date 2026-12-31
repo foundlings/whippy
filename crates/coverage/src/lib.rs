@@ -265,7 +265,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::assign_op_pattern",
         status: Status::Partial {
-            gap: "Written primitive operands with local type evidence, including built-in indexing and dereferences. Overloaded operators, complex inferred types, expansions and fixes are unchecked",
+            gap: "Written primitive operands and selected standard String, Cow and Wrapping Add assignments when typed resolution proves both Add and matching AddAssign. Direct local targets must occur exactly once. Generic operator bounds, projections, index targets, const stability, other overloaded types, expansions and fixes remain unchecked; unresolved operator evidence is reported as unanswered",
         },
     },
     Lint {
@@ -649,7 +649,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::declare_interior_mutable_const",
         status: Status::Partial {
-            gap: "Written constants with a resolved standard cell or atomic type. Empty Option and MaybeUninit initializers and direct Self projections are skipped. Full constant evaluation, nested projections and aliases are incomplete",
+            gap: "Written constants with a resolved standard cell or atomic type. Recognizes active Cell constructors in direct Self and associated-type initializers. Indirect constants, macro expansions, aliases, full constant evaluation and fixes remain unchecked",
         },
     },
     Lint {
@@ -2311,7 +2311,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_borrows_for_generic_args",
         status: Status::Partial {
-            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows. General trait solving, one-use reference analysis, arbitrary methods and macro expansion are not checked",
+            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows, plus direct borrowed standard String temporaries passed to a resolved free function with one standard AsRef<str> or AsRef<[u8]> bound (including std::fs::write contents). Standard String new, ToOwned::to_owned and ToString::to_string calls are recognized. Named values, custom producers or traits, receiver calls, projections, nested borrows, additional bounds and macro expansion are not checked",
         },
     },
     Lint {
@@ -3281,6 +3281,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::string_add",
+        status: Status::Partial {
+            gap: "Written additions whose left expression resolves to standard String, including type aliases. Field, index and dereference projections, macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::string_add_assign",
+        status: Status::Partial {
+            gap: "Self-assignment additions to a direct local with resolved standard String type and matching local binding. Projected or complex place equality, macro expansions, indirect aliases and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::string_extend_chars",
         status: Status::Partial {
             gap: "Written String extension by standard chars of str or String. Generated chains, other dereferenced wrappers and fixes are unchecked",
@@ -3871,7 +3883,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unused_io_amount",
         status: Status::Partial {
-            gap: "A written statement or wildcard pattern has to discard a standard read or write count. Async extension methods and expanded control flow are outside this check. Generated calls and fixes are unchecked",
+            gap: "Written discarded counts from resolved standard, futures and Tokio read or write extension calls, including direct await, result wrappers, if-let and simple two-arm match forms. Calls through stored futures, macro expansions, other asynchronous traits and fixes remain unchecked",
         },
     },
     Lint {

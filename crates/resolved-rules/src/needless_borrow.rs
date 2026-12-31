@@ -14,6 +14,7 @@ pub struct Borrow {
     pub range: TextRange,
     asked: TextRange,
     edit: Edit,
+    generic_temporary: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -49,6 +50,7 @@ impl Borrow {
                     range,
                     asked: range,
                     edit: Edit::Pattern(name.text().to_owned()),
+                    generic_temporary: false,
                 });
             }
         }
@@ -67,6 +69,7 @@ impl Borrow {
                 range,
                 asked: range,
                 edit: Edit::Pattern(pat.name()?.to_string()),
+                generic_temporary: false,
             });
         }
         let borrow = ast::RefExpr::cast(node.clone())?;
@@ -140,7 +143,21 @@ impl Borrow {
                 },
                 _ => Edit::None,
             },
+            generic_temporary: ast::ArgList::can_cast(parent.kind())
+                && parent
+                    .parent()
+                    .is_some_and(|outer| ast::CallExpr::can_cast(outer.kind()))
+                && matches!(
+                    borrow.expr(),
+                    Some(ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))
+                ),
         })
+    }
+
+    #[must_use]
+    pub fn generic_question(&self) -> Option<Ask> {
+        self.generic_temporary
+            .then(|| crate::ask(self.asked, Want::TemporaryGenericBorrow))
     }
 
     #[must_use]

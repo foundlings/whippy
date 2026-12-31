@@ -129,6 +129,8 @@ enum IoTrait {
     Read,
     Write,
     Seek,
+    AsyncRead,
+    AsyncWrite,
 }
 
 fn io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
@@ -136,6 +138,22 @@ fn io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
         "io::Read" | "io::read::Read" => Some(IoTrait::Read),
         "io::Write" | "io::write::Write" => Some(IoTrait::Write),
         "io::Seek" | "io::seek::Seek" => Some(IoTrait::Seek),
+        _ => None,
+    }
+}
+
+fn async_io_trait(db: &RootDatabase, trait_: Trait) -> Option<IoTrait> {
+    let krate = trait_.module(db).krate(db);
+    if krate.is_builtin(db) || krate.origin(db).is_local() {
+        return None;
+    }
+    let crate_name = krate.display_name(db)?;
+    let path = ModuleDef::Trait(trait_).canonical_path(db, krate.edition(db))?;
+    match (crate_name.crate_name().as_str(), path.as_str()) {
+        ("futures_util", "io::AsyncReadExt")
+        | ("tokio", "io::util::async_read_ext::AsyncReadExt") => Some(IoTrait::AsyncRead),
+        ("futures_util", "io::AsyncWriteExt")
+        | ("tokio", "io::util::async_write_ext::AsyncWriteExt") => Some(IoTrait::AsyncWrite),
         _ => None,
     }
 }
@@ -268,15 +286,24 @@ fn ignored_amount(
     call: &ast::MethodCallExpr,
     function: Function,
 ) -> Result<bool, Reason> {
-    let method = associated_trait(sema.db, function).and_then(|trait_| io_trait(sema.db, trait_));
-    if !matches!(method, Some(IoTrait::Read | IoTrait::Write)) {
+    let method = associated_trait(sema.db, function)
+        .and_then(|trait_| io_trait(sema.db, trait_).or_else(|| async_io_trait(sema.db, trait_)));
+    if !matches!(
+        method,
+        Some(IoTrait::Read | IoTrait::Write | IoTrait::AsyncRead | IoTrait::AsyncWrite)
+    ) {
         return Ok(false);
     }
     let owner = call.syntax().ancestors().find_map(ast::Fn::cast);
     let owner_trait = match owner {
         Some(owner) => associated_trait(sema.db, sema.to_def(&owner).ok_or(Reason::Unresolved)?)
-            .and_then(|trait_| io_trait(sema.db, trait_)),
+            .and_then(|trait_| {
+                io_trait(sema.db, trait_).or_else(|| async_io_trait(sema.db, trait_))
+            }),
         None => None,
     };
-    Ok(!matches!(owner_trait, Some(IoTrait::Read | IoTrait::Write)))
+    Ok(!matches!(
+        owner_trait,
+        Some(IoTrait::Read | IoTrait::Write | IoTrait::AsyncRead | IoTrait::AsyncWrite)
+    ))
 }
