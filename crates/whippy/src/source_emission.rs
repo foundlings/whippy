@@ -4,7 +4,7 @@ use std::{
     path::Path,
 };
 use ra_ap_syntax::TextRange;
-use whippy_attributes::{Attributes, Selection};
+use whippy_attributes::Selection;
 use whippy_evidence::{Answer, Location, Skipped, Want};
 use crate::{
     diagnostic::{self, Code, Diagnostic},
@@ -41,14 +41,12 @@ pub(crate) fn append<'a>(
     for item in items.clone() {
         let file = &item.source.facts;
         if matches!(item.source.origin, whippy_modules::Origin::Root) {
-            for site in &file.special_module_names {
-                let candidate = &site.candidate;
-                let cfg = Attributes::<()>::lower(site.attributes.iter().cloned(), |_| None);
+            for (candidate, cfg) in &file.special_module_names {
                 if item.includes(candidate.range)
                     && item.enabled(candidate.range, candidate.lint)
                     && matches!(
                         cfg.select(&item.visit.target.options),
-                        Ok(Selection::Active(_))
+                        Ok(Selection::Active(paths)) if paths.is_empty()
                     )
                 {
                     emit(

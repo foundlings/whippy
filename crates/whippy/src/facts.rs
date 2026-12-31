@@ -198,7 +198,10 @@ pub struct File {
     pub struct_field_affixes:
         std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
-    pub special_module_names: Vec<whippy_syntax_rules::special_module_name::Site>,
+    pub special_module_names: Vec<(
+        whippy_candidate::Candidate,
+        whippy_attributes::Attributes<()>,
+    )>,
     pub operator_references: Vec<whippy_syntax_rules::op_ref::TypedSite>,
     /// Additional diagnostic evidence keyed by the index of the corresponding written candidate.
     pub(crate) candidate_details: std::collections::BTreeMap<usize, CandidateDetail>,
@@ -561,7 +564,11 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::double_negations::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
                     if let Some(site) = whippy_syntax_rules::special_module_name::lower(node) {
-                        special_module_names.push(site);
+                        let attrs = whippy_attributes::Attributes::lower(
+                            site.attributes.into_iter(),
+                            |meta| (meta.simple_name().as_deref() == Some("path")).then_some(()),
+                        );
+                        special_module_names.push((site.candidate, attrs));
                     }
                     candidates.extend(
                         whippy_syntax_rules::deprecated_where_clause_location::check(node),
