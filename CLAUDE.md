@@ -1,6 +1,6 @@
 # Whippy
 
-Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust workspaces offline. Never compile inspected packages or run their build scripts. Use stable Rust and isolate semantic analysis in whippy-worker. Keep Cargo jobs at four. Use Luna for delegated code and test design. Only the lead builds and runs checks. Run benchmarks in isolation.
+Prioritize fast feedback on cold, warm and edited scans. Scan locked Rust workspaces offline. Never compile inspected packages or run their build scripts. Use stable Rust and isolate semantic analysis in whippy-worker. Keep Cargo jobs at four. Use Luna for delegated code and test design. Only the lead builds and runs checks. Keep coding in parallel during benchmarks. On shared machines report host contention and validate cache counters and clean equivalence independently of wall time. Reserve speed claims for controlled runs.
 
 - Write English identifiers and concise documentation. Cite the command behind each measurement. Use "section N" for references.
 - Keep crates flat and focused. One module and test file per rule. Pass typed evidence into rules. Keep file IO and workspace traversal outside them.
