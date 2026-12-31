@@ -35,6 +35,7 @@ fn main() {
     debug_assert!({ mutate(&mut value); true });
     debug_assert!((|| { mutate(&mut value); true })());
     assert!(mutate(&mut value));
+    debug_assert!(shared(&value));
     macro_rules! debug_assert { ($value:expr) => { let _ = $value; }; }
     debug_assert!(mutate(&mut value));
 }
@@ -132,6 +133,21 @@ fn main() {
     anyhow::ensure!(
         calls.len() == 8,
         "shared calls, formatting operands, assertions and shadowed macros must stay quiet: {calls:?}"
+    );
+    let last = source
+        .rfind("mutate(&mut value)")
+        .ok_or_else(|| anyhow::anyhow!("missing shadow control"))?;
+    anyhow::ensure!(
+        facts.iter().all(|fact| {
+            let Answer::DebugAssertionMutations(evidence) = &fact.answer else {
+                return false;
+            };
+            evidence
+                .calls
+                .iter()
+                .all(|span| (span.start as usize) < last)
+        }),
+        "shadowed call was treated as a core assertion"
     );
     Ok(())
 }
