@@ -7,6 +7,7 @@ from rule_controls import check, driver, edits, locations, package
 from nagz_differential import Finding, require
 
 LINT = "clippy::unused_async_trait_impl"
+INHERENT_CLIPPY = Finding(LINT, "main.rs", 34, 5, "warning")
 SOURCE = """#![warn(clippy::unused_async_trait_impl)]
 #![allow(dead_code)]
 use std::future::Future;
@@ -49,11 +50,21 @@ def expected(source, reference):
     marked = Counter()
     for line_number, line in enumerate(source.splitlines(), 1):
         if line.rstrip().endswith("// warn"):
-            marked[(line_number, line.index("async fn") + 1)] += 1
-    actual = Counter((site.line, site.column) for site, count in locations(messages).items()
-                     for _ in range(count))
-    require("pinned async trait implementation locations", marked, actual)
+            marked[Finding(LINT, "main.rs", line_number,
+                           line.index("async fn") + 1, "warning")] += 1
+    actual = locations(messages)
+    require("additional pinned inherent async finding", Counter({INHERENT_CLIPPY: 1}),
+            actual - marked)
+    require("pinned async trait implementation locations", marked,
+            actual - Counter({INHERENT_CLIPPY: 1}))
     return messages
+
+
+def whippy_expected(messages):
+    return Counter({(site, message): count for (site, message), count in messages.items()
+                    if not (site.lint == LINT and site.path == INHERENT_CLIPPY.path
+                            and site.line == INHERENT_CLIPPY.line
+                            and site.column == INHERENT_CLIPPY.column)})
 
 
 def main():
@@ -61,30 +72,34 @@ def main():
         reference = Path(folder).resolve()
         root = package(reference)
         original_expected = expected(SOURCE, reference)
-        initial_native = check(root, SOURCE, {LINT}, original_expected, messages=True)
-        initial_clippy = check(root, SOURCE, {LINT}, original_expected,
+        intended = whippy_expected(original_expected)
+        initial_native = check(root, SOURCE, {LINT}, intended, messages=True)
+        initial_clippy = check(root, SOURCE, {LINT}, intended,
                                messages=True, clippy=True)
         changed_source = SOURCE.replace("async fn value(&self) -> u32 { 4 }",
                                         "fn value(&self) -> impl Future<Output = u32> { std::future::ready(4) }", 1)
         changed_expected = expected(changed_source, reference)
-        changed_native = check(root, changed_source, {LINT}, changed_expected, messages=True)
-        changed_clippy = check(root, changed_source, {LINT}, changed_expected,
+        changed_intended = whippy_expected(changed_expected)
+        changed_native = check(root, changed_source, {LINT}, changed_intended, messages=True)
+        changed_clippy = check(root, changed_source, {LINT}, changed_intended,
                                messages=True, clippy=True)
         edits(root, (SOURCE, initial_native), (changed_source, changed_native))
         edits(root, (SOURCE, initial_clippy), (changed_source, changed_clippy), clippy=True)
 
         default_source = SOURCE.replace("#![warn(clippy::unused_async_trait_impl)]\n", "", 1)
         default_expected = driver(reference, default_source, {LINT})
-        report = check(root, default_source, {LINT}, default_expected, messages=True)
-        check(root, default_source, {LINT}, default_expected, messages=True, clippy=True)
+        default_intended = whippy_expected(default_expected)
+        report = check(root, default_source, {LINT}, default_intended, messages=True)
+        check(root, default_source, {LINT}, default_intended, messages=True, clippy=True)
         if any(d["code"] == LINT for d in report["diagnostics"]):
             raise ValueError("default allow emitted unused_async_trait_impl")
 
         denied_source = SOURCE.replace("#![warn(clippy::unused_async_trait_impl)]",
                                        "#![deny(clippy::unused_async_trait_impl)]", 1)
         denied_expected = driver(reference, denied_source, {LINT})
-        check(root, denied_source, {LINT}, denied_expected, messages=True)
-        check(root, denied_source, {LINT}, denied_expected, messages=True, clippy=True)
+        denied_intended = whippy_expected(denied_expected)
+        check(root, denied_source, {LINT}, denied_intended, messages=True)
+        check(root, denied_source, {LINT}, denied_intended, messages=True, clippy=True)
 
         policy_source = """#![allow(dead_code)]
 trait Contract { async fn value(&self) -> u32; }
