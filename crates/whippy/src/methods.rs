@@ -98,6 +98,7 @@ fn plan<'a>(
         targets.unwraps |= demand.targets.unwraps;
         targets.template_casts |= demand.targets.template_casts;
         targets.template_fields |= demand.targets.template_fields;
+        targets.template_arithmetic |= demand.targets.template_arithmetic;
         asks.extend(demand.asks);
     }
     let mut queries = Vec::new();

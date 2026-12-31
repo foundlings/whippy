@@ -28,6 +28,7 @@ pub struct Settings {
     pub allow_expect_in_consts: bool,
     pub avoid_breaking_exported_api: bool,
     pub allow_comparison_to_zero: bool,
+    pub arithmetic_side_effects_allowed: Vec<String>,
     pub disallowed_methods: Vec<Restriction>,
     pub disallowed_macros: Vec<Restriction>,
     pub disallowed_types: Vec<Restriction>,
@@ -70,6 +71,7 @@ impl Default for Settings {
             allow_expect_in_consts: true,
             avoid_breaking_exported_api: true,
             allow_comparison_to_zero: true,
+            arithmetic_side_effects_allowed: Vec::new(),
             disallowed_methods: Vec::new(),
             disallowed_macros: Vec::new(),
             disallowed_types: Vec::new(),
@@ -169,6 +171,7 @@ impl Settings {
             min_ident_chars_threshold: self.min_ident_chars_threshold,
             min_ident_chars_lint_trait_impl: self.min_ident_chars_lint_trait_impl,
             allowed_idents_below_min_chars: self.allowed_idents_below_min_chars.clone(),
+            arithmetic_side_effects_allowed: self.arithmetic_side_effects_allowed.clone(),
             recursive_self_in_type_definitions: self.recursive_self_in_type_definitions,
             policy_changed: self.recursive_self_in_type_definitions
                 != base.recursive_self_in_type_definitions
@@ -177,6 +180,7 @@ impl Settings {
                 || self.allowed_idents_below_min_chars != base.allowed_idents_below_min_chars
                 || self.max_fn_params_bools != base.max_fn_params_bools
                 || self.allow_comparison_to_zero != base.allow_comparison_to_zero
+                || self.arithmetic_side_effects_allowed != base.arithmetic_side_effects_allowed
                 || self.excessive_nesting_threshold != base.excessive_nesting_threshold
                 || self.enforced_import_renames != base.enforced_import_renames
                 || !same_paths(&self.disallowed_fields, &base.disallowed_fields)

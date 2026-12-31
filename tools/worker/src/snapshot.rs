@@ -180,11 +180,13 @@ impl Snapshot {
                 invoked,
                 template_casts,
                 template_fields,
+                template_arithmetic,
                 listed: _,
                 unwraps: _,
             } = &query.targets;
             shared.template_casts |= *template_casts;
             shared.template_fields |= *template_fields;
+            shared.template_arithmetic |= *template_arithmetic;
             for (source, union) in [(names, &mut shared.names), (invoked, &mut shared.invoked)] {
                 for name in source {
                     if !union.contains(name) {

@@ -670,6 +670,9 @@ pub struct Targets {
     /// Written field and binding names in local declarative templates.
     #[serde(default)]
     pub template_fields: bool,
+    /// Arithmetic operators in local declarative macro templates.
+    #[serde(default)]
+    pub template_arithmetic: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1048,9 +1051,33 @@ pub struct Expansion {
     pub casts: Vec<TemplateCast>,
     #[serde(default)]
     pub fields: Vec<TemplateField>,
+    #[serde(default)]
+    pub arithmetic: Vec<TemplateArithmetic>,
     pub unexpanded: Vec<Unexpanded>,
     /// Not expanded because nothing inside can reach a rule.
     pub pruned: bool,
+}
+
+/// Typed operands for a runtime arithmetic operation supplied by a local macro template.
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TemplateArithmetic {
+    pub op: TemplateArithmeticOp,
+    pub left: Type,
+    pub right: Type,
+    pub left_constant: Result<Constant, Reason>,
+    pub right_constant: Result<Constant, Reason>,
+    pub overloaded: bool,
+    pub constant_context: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TemplateArithmeticOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Rem,
 }
 
 /// A bare field initializer with all three tokens from a single macro definition.

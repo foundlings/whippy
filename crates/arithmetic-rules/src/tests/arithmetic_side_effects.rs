@@ -36,10 +36,10 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
         .ok_or("no operation")?;
     let answered = |left: Constant, right: Constant, right_type: &str| {
         let facts = operation
-            .asks()
+            .asks(&[])
             .into_iter()
             .map(|ask| {
-                let first = ask.span.start == operation.asks().first().map_or(0, |a| a.span.start);
+                let first = ask.span.start == operation.asks(&[]).first().map_or(0, |a| a.span.start);
                 Fact {
                     ask,
                     provenance: Provenance::Source,

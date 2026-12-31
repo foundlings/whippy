@@ -55,6 +55,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             unwraps: false,
             template_casts: false,
             template_fields: false,
+            template_arithmetic: false,
         },
         asks,
     });

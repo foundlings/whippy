@@ -2,9 +2,10 @@
 use ra_ap_hir::{MacroKind, ModuleDef, Semantics};
 use ra_ap_hir_expand::files::InMacroFile;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::{ArithOp, BinaryOp, HasArgList}};
 use whippy_evidence::{
-    Definition, Expansion, Location, Provenance, Site, Skipped, Span, Type, Unexpanded, Written,
+    Definition, Expansion, Location, Provenance, Site, Skipped, Span, TemplateArithmetic,
+    TemplateArithmeticOp, Type, Unexpanded, Written,
 };
 
 /// The compiler's default recursion limit; token munchers recurse per token.
@@ -208,6 +209,13 @@ impl Walk<'_, '_> {
                     self.sema, self.file, template, &cast,
                 ));
             }
+            if templates.arithmetic
+                && let Some(template) = template
+                && let Some(binary) = ast::BinExpr::cast(node.clone())
+                && let Some(operation) = template_arithmetic(self.sema, self.file, template, &binary)
+            {
+                self.out.arithmetic.push(operation);
+            }
             self.method(&node, depth, enclosing);
         }
     }
@@ -239,6 +247,81 @@ impl Walk<'_, '_> {
             defined_at: None,
         });
     }
+}
+
+/// Macro forwarding wraps expressions in parentheses. Only an identity cast
+/// preserves the operand value without any truncation or sign conversion.
+fn template_constant(
+    sema: &Semantics<'_, RootDatabase>,
+    operand: &ast::Expr,
+) -> Result<whippy_evidence::Constant, whippy_evidence::Reason> {
+    let mut expression = operand.clone();
+    while let ast::Expr::ParenExpr(paren) = &expression {
+        expression = paren.expr().ok_or(whippy_evidence::Reason::NoNode)?;
+    }
+    if let ast::Expr::CastExpr(cast) = &expression
+        && let Some(inner) = cast.expr()
+        && let (Some(source), Some(target)) =
+            (sema.type_of_expr(&inner), sema.type_of_expr(&expression))
+        && source.original == target.original
+    {
+        return crate::constant::of(sema, &inner);
+    }
+    crate::constant::of(sema, &expression)
+}
+
+fn template_arithmetic(
+    sema: &Semantics<'_, RootDatabase>,
+    file: ra_ap_vfs::FileId,
+    definition: &ast::MacroRules,
+    binary: &ast::BinExpr,
+) -> Option<TemplateArithmetic> {
+    let op = match binary.op_kind()? {
+        BinaryOp::ArithOp(ArithOp::Add) => TemplateArithmeticOp::Add,
+        BinaryOp::ArithOp(ArithOp::Sub) => TemplateArithmeticOp::Sub,
+        BinaryOp::ArithOp(ArithOp::Mul) => TemplateArithmeticOp::Mul,
+        BinaryOp::ArithOp(ArithOp::Div) => TemplateArithmeticOp::Div,
+        BinaryOp::ArithOp(ArithOp::Rem) => TemplateArithmeticOp::Rem,
+        BinaryOp::ArithOp(
+            ArithOp::Shl | ArithOp::Shr | ArithOp::BitXor | ArithOp::BitOr | ArithOp::BitAnd,
+        )
+        | BinaryOp::Assignment { .. }
+        | BinaryOp::LogicOp(_)
+        | BinaryOp::CmpOp(_) => return None,
+    };
+    let token = binary
+        .syntax()
+        .children_with_tokens()
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+        .find(|token| matches!(token.text(), "+" | "-" | "*" | "/" | "%"))?;
+    let template = definition.token_tree()?;
+    crate::template::mapped(sema, file, &template, &token)?;
+    let left = binary.lhs()?;
+    let right = binary.rhs()?;
+    let left_type = sema.type_of_expr(&left)?.original;
+    let right_type = sema.type_of_expr(&right)?.original;
+    let constant_context = sema.ancestors_with_macros(binary.syntax().clone()).any(|node| {
+        matches!(
+            node.kind(),
+            SyntaxKind::CONST
+                | SyntaxKind::STATIC
+                | SyntaxKind::CONST_ARG
+                | SyntaxKind::ARRAY_TYPE
+                | SyntaxKind::VARIANT
+        ) || matches!(node.kind(), SyntaxKind::FN | SyntaxKind::BLOCK_EXPR)
+            && node
+                .children_with_tokens()
+                .any(|token| token.kind() == SyntaxKind::CONST_KW)
+    });
+    Some(TemplateArithmetic {
+        op,
+        left: crate::types::convert(sema.db, &left_type, 4),
+        right: crate::types::convert(sema.db, &right_type, 4),
+        left_constant: template_constant(sema, &left),
+        right_constant: template_constant(sema, &right),
+        overloaded: sema.resolve_bin_expr(binary).is_some(),
+        constant_context,
+    })
 }
 
 pub(crate) fn definition(
