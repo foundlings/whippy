@@ -1,6 +1,9 @@
 //! Resolution for direct iterator transformations and standard map containers.
 use crate::{answer::node, definition};
-use ra_ap_hir::{Function, Local, ModuleDef, PathResolution, Semantics, Type};
+use ra_ap_hir::{
+    Adt, CallableKind, Function, Local, ModuleDef, PathResolution, Semantics, StructKind, Type,
+    Variant,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
@@ -172,7 +175,12 @@ pub(crate) fn resolved_type<'db>(sema: &Sema<'db>, expr: &ast::Expr) -> Result<T
     Ok(ty)
 }
 
-fn reconstructs(sema: &Sema<'_>, pattern: ast::Pat, value: ast::Expr) -> Result<bool, Reason> {
+fn reconstructs(
+    sema: &Sema<'_>,
+    pattern: ast::Pat,
+    value: ast::Expr,
+    allow_structs: bool,
+) -> Result<bool, Reason> {
     let value = bare(value)?;
     let (patterns, values): (Vec<_>, Vec<_>) = match (&pattern, &value) {
         (ast::Pat::TuplePat(pattern), ast::Expr::TupleExpr(tuple)) => {
@@ -183,6 +191,16 @@ fn reconstructs(sema: &Sema<'_>, pattern: ast::Pat, value: ast::Expr) -> Result<
                 return Ok(false);
             };
             (pattern.pats().collect(), elements.collect())
+        },
+        (ast::Pat::RecordPat(fields), ast::Expr::RecordExpr(record)) => {
+            return Ok(allow_structs
+                && reconstructs_record(sema, fields.clone(), record.clone())?
+                && same_reconstruction_type(sema, &pattern, &value)?);
+        },
+        (ast::Pat::TupleStructPat(fields), ast::Expr::CallExpr(call)) => {
+            return Ok(allow_structs
+                && reconstructs_tuple_struct(sema, fields.clone(), call.clone())?
+                && same_reconstruction_type(sema, &pattern, &value)?);
         },
         _ => {
             let ast::Pat::IdentPat(binding) = pattern else {
@@ -209,14 +227,160 @@ fn reconstructs(sema: &Sema<'_>, pattern: ast::Pat, value: ast::Expr) -> Result<
         return Ok(false);
     }
     for (pattern, value) in patterns.into_iter().zip(values) {
-        if !reconstructs(sema, pattern, value)? {
+        if !reconstructs(sema, pattern, value, allow_structs)? {
             return Ok(false);
         }
     }
     Ok(true)
 }
 
-fn identity(sema: &Sema<'_>, expr: &ast::Expr, allow_annotations: bool) -> Result<bool, Reason> {
+fn same_reconstruction_type(
+    sema: &Sema<'_>,
+    pattern: &ast::Pat,
+    value: &ast::Expr,
+) -> Result<bool, Reason> {
+    let input = sema
+        .type_of_pat(pattern)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if input.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(input == resolved_type(sema, value)?)
+}
+
+fn reconstructs_record(
+    sema: &Sema<'_>,
+    pattern: ast::RecordPat,
+    record: ast::RecordExpr,
+) -> Result<bool, Reason> {
+    let pattern_path = pattern.path().ok_or(Reason::NoNode)?;
+    let resolution = sema.resolve_path(&pattern_path).ok_or(Reason::Unresolved)?;
+    let PathResolution::Def(ModuleDef::Adt(Adt::Struct(pattern_struct))) = resolution else {
+        return Ok(false);
+    };
+    let Some(Variant::Struct(record_struct)) = sema.resolve_variant(record.clone()) else {
+        return Err(Reason::Unresolved);
+    };
+    if pattern_struct != record_struct || pattern_struct.kind(sema.db) != StructKind::Record {
+        return Ok(false);
+    }
+    let Some(pattern_fields) = pattern.record_pat_field_list() else {
+        return Ok(false);
+    };
+    let Some(record_fields) = record.record_expr_field_list() else {
+        return Ok(false);
+    };
+    if pattern_fields.rest_pat().is_some() || record_fields.spread().is_some() {
+        return Ok(false);
+    }
+    let patterns: Vec<_> = pattern_fields.fields().collect();
+    let values: Vec<_> = record_fields.fields().collect();
+    let declared = pattern_struct.fields(sema.db);
+    if patterns.len() != declared.len() || values.len() != declared.len() {
+        return Ok(false);
+    }
+
+    let mut values_by_field = std::collections::HashMap::with_capacity(values.len());
+    for value in &values {
+        let (field, shorthand_local, _) =
+            sema.resolve_record_field(value).ok_or(Reason::Unresolved)?;
+        if values_by_field
+            .insert(field, (value, shorthand_local))
+            .is_some()
+        {
+            return Ok(false);
+        }
+    }
+
+    for field_pattern in patterns {
+        let (declared_field, _) = sema
+            .resolve_record_pat_field(&field_pattern)
+            .ok_or(Reason::Unresolved)?;
+        let Some((field_value, shorthand_local)) = values_by_field.remove(&declared_field) else {
+            return Ok(false);
+        };
+        if !record_field_is_binding(sema, &field_pattern, field_value, shorthand_local)? {
+            return Ok(false);
+        }
+    }
+    Ok(values_by_field.is_empty())
+}
+
+fn record_field_is_binding(
+    sema: &Sema<'_>,
+    pattern: &ast::RecordPatField,
+    value: &ast::RecordExprField,
+    shorthand_local: Option<ra_ap_hir::Local<'_>>,
+) -> Result<bool, Reason> {
+    let Some(ast::Pat::IdentPat(binding)) = pattern.pat() else {
+        return Ok(false);
+    };
+    if binding.pat().is_some() || binding.ref_token().is_some() {
+        return Ok(false);
+    }
+    let pattern_local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    let value_local = if let Some(expression) = value.expr() {
+        let expression = bare(expression)?;
+        let Some(local) = local_of(sema, &expression)? else {
+            return Ok(false);
+        };
+        let info = sema.type_of_expr(&expression).ok_or(Reason::UnknownType)?;
+        if info.has_adjustment() {
+            return Ok(false);
+        }
+        local
+    } else if let Some(local) = shorthand_local {
+        local
+    } else {
+        return Ok(false);
+    };
+    Ok(pattern_local == value_local && !value_local.is_ref(sema.db))
+}
+
+fn reconstructs_tuple_struct(
+    sema: &Sema<'_>,
+    pattern: ast::TupleStructPat,
+    call: ast::CallExpr,
+) -> Result<bool, Reason> {
+    let pattern_path = pattern.path().ok_or(Reason::NoNode)?;
+    let resolution = sema.resolve_path(&pattern_path).ok_or(Reason::Unresolved)?;
+    let PathResolution::Def(ModuleDef::Adt(Adt::Struct(pattern_struct))) = resolution else {
+        return Ok(false);
+    };
+    let callee = call.expr().ok_or(Reason::NoNode)?;
+    let Some(callable) = sema.resolve_expr_as_callable(&callee) else {
+        return Err(Reason::Unresolved);
+    };
+    let CallableKind::TupleStruct(call_struct) = callable.kind() else {
+        return Ok(false);
+    };
+    if pattern_struct != call_struct || pattern_struct.kind(sema.db) != StructKind::Tuple {
+        return Ok(false);
+    }
+    let patterns: Vec<_> = pattern.fields().collect();
+    let values: Vec<_> = call.arg_list().ok_or(Reason::NoNode)?.args().collect();
+    let declared = pattern_struct.fields(sema.db);
+    if patterns.len() != declared.len() || values.len() != declared.len() {
+        return Ok(false);
+    }
+    for (pattern, value) in patterns.into_iter().zip(values) {
+        if !matches!(&pattern, ast::Pat::IdentPat(binding)
+            if binding.pat().is_none() && binding.ref_token().is_none())
+            || !reconstructs(sema, pattern, value, false)?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn identity(
+    sema: &Sema<'_>,
+    expr: &ast::Expr,
+    allow_annotations: bool,
+    allow_structs: bool,
+) -> Result<bool, Reason> {
     if let ast::Expr::ClosureExpr(closure) = expr {
         let param = one_parameter(closure)?;
         if !allow_annotations
@@ -227,7 +391,14 @@ fn identity(sema: &Sema<'_>, expr: &ast::Expr, allow_annotations: bool) -> Resul
             return Ok(false);
         }
         let body = simple_tail(closure.body().ok_or(Reason::NoNode)?, true)?;
-        return reconstructs(sema, param.pat().ok_or(Reason::NoNode)?, body);
+        let pattern = param.pat().ok_or(Reason::NoNode)?;
+        let root_struct = allow_structs
+            && matches!(
+                (&pattern, &body),
+                (ast::Pat::RecordPat(_), ast::Expr::RecordExpr(_))
+                    | (ast::Pat::TupleStructPat(_), ast::Expr::CallExpr(_))
+            );
+        return reconstructs(sema, pattern, body, root_struct);
     }
     let Some(path) = written_path(expr) else {
         return Ok(false);
@@ -902,7 +1073,12 @@ pub fn of(
             matches!(
                 owner,
                 Some(Container::Iterator | Container::Option | Container::Result)
-            ) && identity(sema, &argument(&call)?, false)?,
+            ) && identity(
+                sema,
+                &argument(&call)?,
+                false,
+                owner == Some(Container::Iterator),
+            )?,
         )),
         IteratorMap::BorrowedIntoIter => Ok(Answer::Holds(borrowed_into_iter(sema, &call)?)),
         IteratorMap::PredicateMap => Ok(Answer::Holds(crate::predicate_map::applies(
@@ -940,18 +1116,21 @@ pub fn of(
         )?)),
         _ if owner != Some(Container::Iterator) => Ok(Answer::Holds(false)),
         IteratorMap::FilterMapIdentity => Ok(Answer::Holds(
-            !directly_empty_array(&call)? && identity(sema, &argument(&call)?, true)?,
+            !directly_empty_array(&call)? && identity(sema, &argument(&call)?, true, false)?,
         )),
-        IteratorMap::FlatMapIdentity => {
-            Ok(Answer::Holds(identity(sema, &argument(&call)?, false)?))
-        },
+        IteratorMap::FlatMapIdentity => Ok(Answer::Holds(identity(
+            sema,
+            &argument(&call)?,
+            false,
+            false,
+        )?)),
         IteratorMap::MapAllAnyIdentity => {
             let Some(map) = mapped_receiver(&call)? else {
                 return Ok(Answer::Holds(false));
             };
             Ok(Answer::Holds(
                 method_owner(sema, &map)? == Some(Container::Iterator)
-                    && identity(sema, &argument(&call)?, true)?,
+                    && identity(sema, &argument(&call)?, true, false)?,
             ))
         },
         IteratorMap::UnnecessaryOptionMap => Ok(Answer::Holds(crate::option_mapping::of(

@@ -9,3 +9,17 @@ fn identity_closure() {
     );
     method_control(map_identity::lower, "values.map(|item| item + 1)", None);
 }
+
+#[test]
+fn struct_reconstruction_closures() {
+    method_control(
+        map_identity::lower,
+        "values.map(|Record { first, second }| Record { first, second })",
+        Some(".map(|Record { first, second }| Record { first, second })"),
+    );
+    method_control(
+        map_identity::lower,
+        "values.map(|Pair(first, second)| Pair(first, second))",
+        Some(".map(|Pair(first, second)| Pair(first, second))"),
+    );
+}
