@@ -19,9 +19,7 @@ pub fn check(
     settings: &Settings,
     target: Target,
 ) -> Option<Candidate> {
-    if (target == Target::Test && settings.allow_dbg_in_tests)
-        || !standard(origin, path, &NAMES)
-    {
+    if (target == Target::Test && settings.allow_dbg_in_tests) || !standard(origin, path, &NAMES) {
         return None;
     }
     Some(Candidate {

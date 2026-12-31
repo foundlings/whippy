@@ -613,7 +613,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::dbg_macro",
         status: Status::Partial {
-            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Generated invocations and non-root test targets are unchecked",
+            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Nested and generated invocations, non-root test scopes and fixes are unchecked",
         },
     },
     Lint {
