@@ -209,6 +209,7 @@ nice -n 15 python3 scripts/check-nfc.py
 nice -n 15 python3 scripts/check-types.py
 nice -n 15 python3 scripts/check-unwraps.py
 nice -n 15 python3 scripts/check-checked-unwrap.py
+nice -n 15 python3 scripts/check-fmt-panicking-unwrap.py
 nice -n 15 python3 scripts/check-compound-result-unwrap.py
 nice -n 15 python3 scripts/check-question-propagation.py
 nice -n 15 python3 scripts/check-question-mark-tail.py
@@ -310,6 +311,9 @@ nice -n 15 python3 scripts/check-profile-casts.py
 nice -n 15 python3 scripts/check-profile-forwarding.py
 nice -n 15 python3 scripts/check-map-identity.py
 nice -n 15 python3 scripts/check-trait-duplication-in-bounds.py
+nice -n 15 python3 scripts/check-multiple-unsafe-ops-per-block.py
+nice -n 15 python3 scripts/check-implicit-return-loop-returns.py
+nice -n 15 python3 scripts/check-assigning-clones.py
 nice -n 15 python3 scripts/check-implicit-return.py
 nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py

@@ -82,6 +82,7 @@ pub mod cast_precision_loss;
 pub mod endian_bytes;
 pub mod cast_sign_loss;
 pub mod clone_on_copy;
+pub mod assigning_clones;
 pub mod redundant_closure;
 pub mod redundant_closure_for_method_calls;
 pub mod needless_borrow;

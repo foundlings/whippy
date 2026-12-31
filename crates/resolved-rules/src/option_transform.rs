@@ -286,6 +286,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
+                Want::UnsafeOperations => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
                 Want::StandardItem(_)
                 | Want::SliceBytes
                 | Want::ProjectedBorrow(_)
@@ -352,6 +353,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::NeedlessBorrow
                 | Want::TemporaryGenericBorrow
                 | Want::CloneConversion
+                | Want::AssigningClone
                 | Want::DefaultFieldUpdate
                 | Want::DefaultTraitAccess
                 | Want::DefaultEquivalentConstructor
@@ -384,6 +386,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
                 | Want::GuardedMacroUnwrap(_)
+                | Want::PanickingMacroUnwrap(_)
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth

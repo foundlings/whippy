@@ -140,6 +140,7 @@ pub fn answer(
         Want::PrintedRawPointerOperations => {
             crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
         },
+        Want::UnsafeOperations => crate::unsafe_operations::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
@@ -274,6 +275,7 @@ pub fn answer(
             crate::temporary_generic_borrow::of(sema, source, ask.span)
         },
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
+        Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {
             crate::default_equivalent_borrow::of(sema, source, ask.span)
         },
@@ -343,6 +345,9 @@ pub fn answer(
         Want::LiteralExtraction => crate::literal_extraction::of(sema, source, ask.span),
         Want::GuardedMacroUnwrap(range) => {
             crate::checked_unwrap::in_macro(sema, source, context.file, ask.span, range)
+        },
+        Want::PanickingMacroUnwrap(range) => {
+            crate::checked_unwrap::panicking_in_macro(sema, source, ask.span, range)
         },
         Want::BorrowedUnwrap => crate::panicking_extraction::borrowed(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),

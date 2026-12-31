@@ -27,6 +27,25 @@ fn finds_branch_closure_and_await_tail_leaves() {
 }
 
 #[test]
+fn finds_only_breaks_targeting_the_tail_loop() {
+    let found = sites(
+        "fn value(flag: bool) -> u8 { 'outer: loop { let _inner = loop { break 0; }; if flag { break 'outer 1; } else { break 2; } } } fn shadowed() { 'same: loop { 'same: { break 'same 3; } } } fn async_boundary() { loop { let _future = async { loop { break 4; } }; } }",
+    );
+    assert_eq!(found.len(), 2);
+}
+
+#[test]
+fn ignores_breaks_inside_closure_bodies() {
+    let parsed = SourceFile::parse(
+        "fn value() -> u8 { loop { let _ = || loop { break 0; }; break 1; } }",
+        Edition::Edition2024,
+    );
+    let function = parsed.tree().syntax().descendants().find_map(ast::Fn::cast);
+    let found = function.as_ref().map_or_else(Vec::new, Site::function);
+    assert_eq!(found.len(), 1);
+}
+
+#[test]
 fn needs_resolved_non_unit_non_never_evidence() -> Result<(), &'static str> {
     let site = sites("fn value() -> u8 { 1 }")
         .into_iter()
