@@ -74,10 +74,7 @@ fn equal_fallible_types(
     if extraction::typed_container(sema, &output) != Some(Container::Result) {
         return Ok(Answer::Holds(false));
     }
-    let success = output
-        .type_arguments()
-        .next()
-        .ok_or(Reason::UnknownType)?;
+    let success = output.type_arguments().next().ok_or(Reason::UnknownType)?;
     let input = sema
         .type_of_expr(input)
         .ok_or(Reason::UnknownType)?

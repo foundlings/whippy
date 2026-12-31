@@ -61,8 +61,10 @@ impl Conversion {
             let ast::Expr::PathExpr(callee) = call.expr()? else {
                 return None;
             };
-            if !matches!(callee.path()?.segment()?.name_ref()?.text(), "from" | "try_from")
-                || call.arg_list()?.args().count() != 1
+            if !matches!(
+                callee.path()?.segment()?.name_ref()?.text(),
+                "from" | "try_from"
+            ) || call.arg_list()?.args().count() != 1
                 || node
                     .ancestors()
                     .filter_map(ast::AnyHasAttrs::cast)
