@@ -13,6 +13,8 @@ fn standard(text: &str) {
     let _ = text.rsplitn(ZERO, ',');
     const TWO: usize = 2;
     let _ = text.splitn(TWO, ',');
+    let bound = 0usize;
+    let _ = text.splitn(bound, ',');
     let _ = "".splitn(ZERO, ',');
     {
         const ZERO: usize = 2;
@@ -26,6 +28,11 @@ impl Custom {
 fn negative() {
     const ZERO: usize = 0;
     let _ = Custom.splitn(ZERO, ',');
+}
+#[allow(clippy::suspicious_splitn)]
+fn allowed(text: &str) {
+    const ZERO: usize = 0;
+    let _ = text.splitn(ZERO, ',');
 }
 fn main() {}
 """

@@ -12,7 +12,7 @@ fn recognizes_only_standard_nonempty_split_receivers() {
 }
 
 #[test]
-fn requests_worker_constant_evidence_for_written_constant_expressions() -> Result<(), 'static str> {
+fn requests_worker_constant_evidence_for_written_constant_expressions() -> Result<(), &'static str> {
     use ra_ap_syntax::{AstNode, Edition, SourceFile};
     use whippy_evidence::Want;
 
@@ -26,6 +26,6 @@ fn requests_worker_constant_evidence_for_written_constant_expressions() -> Resul
         .descendants()
         .find_map(|node| super::lower(&node))
         .ok_or("missing split site")?;
-    assert!(call.questions().any(|question| question.want == Want::Constant));
+    assert!(call.questions().any(|question| question.want == Want::DirectConstant));
     Ok(())
 }
