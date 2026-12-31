@@ -63,15 +63,19 @@ pub fn of(
     {
         return Err(Reason::UnknownType);
     }
-    if target_type != result_type {
-        return Ok(Answer::Holds(false));
-    }
     let Some(adt) = target_type.as_adt() else {
         return Err(Reason::UnknownType);
     };
     let Some(path) = crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)) else {
         return Ok(Answer::Holds(false));
     };
+    // Equality includes inference regions. A written static lifetime and
+    // the inferred result of Cow addition may have different region IDs.
+    if target_type != result_type
+        && !(path == "borrow::Cow" && is_standard_cow_str(sema, &result_type))
+    {
+        return Ok(Answer::Holds(false));
+    }
     let supported_rhs = match path.as_str() {
         "string::String" => rhs_type
             .as_reference_inner()
