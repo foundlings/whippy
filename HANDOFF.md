@@ -22,11 +22,13 @@ at `91308f43` now pass `python3 scripts/check-printed-empty.py` and
 `python3 scripts/check-lengths.py`. Keep the printed control separate from
 the UI replay because pruning expansion can hide the macro identity.
 
-Check `python3 scripts/scan_ui.py --write` against both the accepted
-baseline and the rejected replay. Preserve all 8,277 matches from the
-rejected run, recover the three lost `manual_ok_err` sites and eliminate
-all ten extras. Compare individual locations and multiplicities before
-accepting any increase in total matches.
+The release replay (`python3 scripts/scan_ui.py --write`) retained all
+8,050 baseline matches and added 237, including all 211 required starts.
+It also retained all 8,277 matches from the rejected replay, recovered
+the three missing `manual_ok_err` sites and removed all ten extras.
+Across 943 sources, 2,151 occurrences remain unmatched. There were no
+wrong levels, failed inputs or extra diagnostics. Use this result as
+the baseline for #899. The scan compares primary starts and severity only.
 
 ### Eight additional opt-in rules (#899–#906)
 

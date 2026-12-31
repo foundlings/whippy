@@ -8,7 +8,7 @@
 - [x] Recheck printed comparisons and borrowed Results on the release pair
   with `python3 scripts/check-printed-empty.py` and
   `python3 scripts/check-manual-ok-err.py`.
-- [ ] Check each PR against its original controls and verify the combined
+- [x] Check each PR against its original controls and verify the combined
   `python3 scripts/scan_ui.py --write` results against the frozen baseline.
 - [ ] Verify the public tree and record landing evidence for each Qew item.
 
