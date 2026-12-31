@@ -1429,7 +1429,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_cloned_collect",
         status: Status::Partial {
-            gap: "Direct Vec.iter().cloned().collect() chains with standard Vec source and result types. Other iterator adapters, custom clone behavior, generated chains and fixes are unchecked",
+            gap: "Direct array, slice or standard Vec iter().cloned() or copied().collect() chains whose element type matches the standard Vec result. Other adapters, custom collection shapes, generated chains and fixes are unchecked",
         },
     },
     Lint {
