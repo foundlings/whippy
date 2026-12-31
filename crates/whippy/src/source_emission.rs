@@ -2107,6 +2107,7 @@ fn resolved_candidates(
                         && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
                 }),
                 facts,
+                &item.package.settings.arithmetic_side_effects_allowed,
             )),
     );
     candidates.extend(

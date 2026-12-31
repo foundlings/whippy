@@ -335,6 +335,10 @@ impl Operation {
                     },
                     Ask {
                         span: argument,
+                        want: Want::Type,
+                    },
+                    Ask {
+                        span: argument,
                         want: Want::Constant,
                     },
                 ];
@@ -380,6 +384,14 @@ impl Operation {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        self.check_with_allowed_types(facts, &[])
+    }
+
+    fn check_with_allowed_types(
+        &self,
+        facts: &Facts,
+        allowed_types: &[String],
+    ) -> Option<Candidate> {
         let overloaded = || {
             matches!(
                 facts.answer(self.expression, Want::Operator),
@@ -387,6 +399,26 @@ impl Operation {
             )
         };
         let risky = match self.shape {
+            Shape::Binary { lhs, rhs, .. }
+                if is_allowed_type(facts.type_of(lhs)?, allowed_types)
+                    || is_allowed_type(facts.type_of(rhs)?, allowed_types) =>
+            {
+                false
+            },
+            Shape::Negation { operand, .. }
+                if is_allowed_type(facts.type_of(operand)?, allowed_types) =>
+            {
+                false
+            },
+            Shape::OperatorMethod {
+                receiver,
+                argument,
+                borrowed,
+            } if is_allowed_type(facts.type_of(receiver)?, allowed_types)
+                || is_allowed_type(facts.type_of(argument)?, allowed_types) =>
+            {
+                false
+            },
             Shape::OperatorMethod {
                 receiver,
                 argument,
@@ -482,17 +514,27 @@ impl Operation {
     pub fn checks<'a>(
         operations: impl Iterator<Item = &'a Self> + 'a,
         facts: &'a Facts,
+        allowed_types: &'a [String],
     ) -> impl Iterator<Item = Candidate> + 'a {
         let mut covered: Option<TextRange> = None;
         operations.filter_map(move |operation| {
             if covered.is_some_and(|outer| outer.contains_range(operation.range)) {
                 return None;
             }
-            let candidate = operation.check(facts)?;
+            let candidate = operation.check_with_allowed_types(facts, allowed_types)?;
             covered = Some(candidate.range);
             Some(candidate)
         })
     }
+}
+
+fn is_allowed_type(ty: &Type, allowed_types: &[String]) -> bool {
+    let name = match base(ty) {
+        Type::Integer(name) | Type::Float(name) => name.as_str(),
+        Type::Adt { path, .. } => path.as_str(),
+        _ => return false,
+    };
+    allowed_types.iter().any(|allowed| allowed == name)
 }
 
 fn operator_method(
