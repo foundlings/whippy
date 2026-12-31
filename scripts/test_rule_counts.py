@@ -50,8 +50,18 @@ class RuleCounts(unittest.TestCase):
         for bad in (reference, reference[:-2], reference[:-1] + reference[:1]):
             with self.assertRaises(ValueError):
                 require_rustc_only(reference, bad)
-        names = {item.lint for item in reference}
-        require_compiler_controls(reference, reference, names)
+        block = Site("clippy::blocks_in_conditions", "main.rs", 75, 8)
+        names = {item.lint for item in reference} | {block.lint}
+        paired = [*reference, block]
+        require_compiler_controls(paired, paired, names)
+        moved = Site(block.lint, block.path, block.line, block.column + 1)
+        for change, sites in (("missing", []), ("moved", [moved]), ("repeated", [block, block])):
+            changed = [*reference, *sites]
+            with self.subTest(change=change, side="Whippy"), self.assertRaises(ValueError):
+                require_compiler_controls(paired, changed, names)
+            with self.subTest(change=change, side="driver"), self.assertRaises(ValueError):
+                require_compiler_controls(changed, paired, names)
+        reference = paired
         for index, site in enumerate(reference):
             with self.assertRaises(ValueError):
                 require_compiler_controls(reference, reference + [site], names)
