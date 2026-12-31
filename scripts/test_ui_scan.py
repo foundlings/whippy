@@ -102,8 +102,9 @@ class BroadScan(unittest.TestCase):
             })
             lock = tomllib.loads((root / "Cargo.lock").read_text())
             self.assertEqual((root / "Cargo.lock").read_bytes(), ASYNC_IO_LOCK.read_bytes())
-            self.assertIn({"name": "futures", "version": "0.3.34"}, lock["package"])
-            self.assertIn({"name": "tokio", "version": "1.55.1"}, lock["package"])
+            packages = {(pkg["name"], pkg["version"]) for pkg in lock["package"]}
+            self.assertIn(("futures", "0.3.34"), packages)
+            self.assertIn(("tokio", "1.55.1"), packages)
             with self.assertRaises(ValueError):
                 prepare(source, root, [regular, "ui/unused_io_amount.rs"])
 

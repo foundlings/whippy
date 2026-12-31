@@ -1,45 +1,66 @@
-"""Compare the original async I/O amount UI case with both pinned libraries."""
+"""Compare handwritten async I/O amount controls with pinned Clippy and Whippy."""
 from collections import Counter
+import json
 import os
+import subprocess
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 
-from rule_controls import BINARY, check, driver, edits, package
 from nagz_differential import Finding
+from rule_controls import BINARY, check, driver, edits, locations, require
 
 NAME = "clippy::unused_io_amount"
-NAMES = (NAME,)
-SOURCE_PATH = Path("corpus/clippy/ui/unused_io_amount.rs")
-EXTRA_CONTROLS = """
-struct LocalIo;
-impl LocalIo {
-    fn write(&mut self, _: &[u8]) -> io::Result<usize> { Ok(1) }
-}
-fn custom_same_name_is_not_io() {
-    let mut writer = LocalIo;
-    let _ = writer.write(b"quiet");
-}
-#[expect(clippy::unused_io_amount)]
-async fn expected_async_write<W: AsyncWrite + Unpin>(w: &mut W) {
-    w.write(b"quiet").await.unwrap();
-}
-"""
-ASYNC_SITES = {
-    (89, 5), (95, 5), (103, 5), (110, 9), (119, 9), (128, 5), (134, 5),
-}
-REPLACEMENTS = (
-    ("w.write(b\"hello world\").await.unwrap();", "w.write_all(b\"hello world\").await.unwrap();"),
-    ("r.read(&mut buf[..]).await.unwrap();", "r.read_exact(&mut buf[..]).await.unwrap();"),
-    ("w.write(b\"hello world\");", "w.write_all(b\"hello world\");"),
-    ("w.write(b\"hello world\").await?;", "w.write_all(b\"hello world\").await?;"),
-    ("r.read(&mut buf[..]).await.or(Err(Error::Kind))?;",
-     "r.read_exact(&mut buf[..]).await.or(Err(Error::Kind))?;"),
-    ("r.read(&mut buf[..]).await.unwrap();", "r.read_exact(&mut buf[..]).await.unwrap();"),
+NAMES = {NAME}
+SOURCE_PATH = Path("corpus/typed/async_io_amount.rs")
+MANIFEST_PATH = Path("corpus/control/async-io-Cargo.toml")
+LOCK_PATH = Path("corpus/control/async-io-Cargo.lock")
+POSITIVE_ANCHORS = (
+    ("fn futures_awaited_write", 'w.write(b"futures awaited write")'),
+    ("fn futures_awaited_read", "r.read(&mut buf).await.unwrap();"),
+    ("fn futures_unawaited_write", 'w.write(b"futures unawaited write")'),
+    ("fn futures_async_closure", 'w.write(b"futures try write")'),
+    ("fn futures_or_read", 'r.read(&mut buf).await.or(Err(io::Error::new'),
+    ("fn tokio_awaited_write", 'w.write(b"tokio awaited write")'),
+    ("fn tokio_awaited_read", "r.read(&mut buf).await.unwrap();"),
+)
+CONSUME_ANCHOR = 'w.write(b"futures awaited write").await.unwrap();'
+UNANSWERED_GAP = (
+    "stored futures awaited later, indirect calls, macro expansions and suggestions "
+    "remain outside this written direct-call control"
 )
 
 
-def artifacts():
-    directory = Path(os.environ["WHIPPY_ASYNC_IO_RLIB_DIR"]).resolve()
+def artifacts(work):
+    """Build only the two oracle dependencies and a blank driver stub."""
+    supplied = os.environ.get("WHIPPY_ASYNC_IO_RLIB_DIR")
+    if supplied:
+        directory = Path(supplied).resolve()
+    else:
+        stub = work / "oracle"
+        stub.mkdir()
+        shutil.copyfile(MANIFEST_PATH, stub / "Cargo.toml")
+        shutil.copyfile(LOCK_PATH, stub / "Cargo.lock")
+        (stub / "src").mkdir()
+        (stub / "src/main.rs").write_text("use futures as _; use tokio as _; fn main() {}\n")
+        target = Path(os.environ.get("CARGO_TARGET_DIR", "target")).resolve()
+        result = subprocess.run(
+            ["cargo", "build", "--offline", "--locked", "--manifest-path",
+             str(stub / "Cargo.toml"), "--target-dir", str(target), "--message-format=json"],
+            check=True, stdout=subprocess.PIPE, text=True, timeout=300,
+            env=dict(os.environ, CARGO_BUILD_JOBS="4"),
+        )
+        directory = work / "externs"
+        directory.mkdir()
+        for line in result.stdout.splitlines():
+            artifact = json.loads(line)
+            if artifact["reason"] != "compiler-artifact":
+                continue
+            for name in artifact["filenames"]:
+                path = Path(name).resolve()
+                if path.suffix in {".rlib", ".dylib", ".so", ".dll"}:
+                    path.relative_to(target)
+                    (directory / path.name).symlink_to(path)
     futures = sorted(directory.glob("libfutures-*.rlib"))
     tokio = sorted(directory.glob("libtokio-*.rlib"))
     if len(futures) != 1 or len(tokio) != 1:
@@ -47,68 +68,80 @@ def artifacts():
     return directory, (f"futures={futures[0]}", f"tokio={tokio[0]}")
 
 
-def expected_level(reference, level):
-    return Counter({
-        (Finding(site.lint, site.path, site.line, site.column, level), message): count
-        for (site, message), count in reference.items()
-    })
+def starts(source, level, anchors=POSITIVE_ANCHORS):
+    result = Counter()
+    for owner, expression in anchors:
+        offset = source.index(expression, source.index(owner))
+        line = source.count("\n", 0, offset) + 1
+        column = offset - source.rfind("\n", 0, offset)
+        result[Finding(NAME, "main.rs", line, column, level)] += 1
+    return result
 
 
-def checked(root, text, reference, profile):
-    levels = {site.level for site, _message in reference}
-    if len(levels) > 1:
-        raise ValueError(("mixed driver levels", levels))
-    source = expected_level(reference, next(iter(levels), "warning"))
-    return check(root, text, NAMES, source, clippy=profile == "clippy", nagz=profile == "nagz")
+def require_driver(directory, source, externs, dependency_dir, level, anchors=POSITIVE_ANCHORS):
+    observed = driver(directory, source, NAMES, externs=externs,
+                      options=("-L", f"dependency={dependency_dir}"))
+    require("pinned primary starts, levels and multiplicity",
+            starts(source, level, anchors), locations(observed))
+    return observed
+
+
+def setup_project(parent):
+    root = parent / "whippy-ui-scan"
+    root.mkdir()
+    shutil.copyfile(MANIFEST_PATH, root / "Cargo.toml")
+    shutil.copyfile(LOCK_PATH, root / "Cargo.lock")
+    manifest = root / "Cargo.toml"
+    manifest.write_text(manifest.read_text() +
+                        '\n[[bin]]\nname = "whippy-ui-scan"\n'
+                        'path = "main.rs"\ntest = false\n')
+    return root
 
 
 def main():
-    directory, externs = artifacts()
-    original = SOURCE_PATH.read_text() + EXTRA_CONTROLS
-    changed = original
-    for old, new in REPLACEMENTS:
-        if old not in changed:
-            raise ValueError(f"missing original UI control: {old}")
-        changed = changed.replace(old, new)
-    with TemporaryDirectory() as temporary:
-        scratch = Path(temporary)
-        reference = driver(scratch, original, NAMES, externs=externs,
-                           options=("-L", f"dependency={directory}"))
-        observed_sites = Counter({(site.line, site.column): count
-                                  for (site, _message), count in reference.items()})
-        if any(observed_sites[site] != 1 for site in ASYNC_SITES):
-            raise ValueError(("pinned async sites", observed_sites))
-        after_reference = driver(scratch, changed, NAMES, externs=externs,
-                                 options=("-L", f"dependency={directory}"))
-        if any((site.line, site.column) in ASYNC_SITES for site, _ in after_reference):
-            raise ValueError(("served async edit retained a finding", after_reference))
+    source = SOURCE_PATH.read_text()
+    edited = source.replace(
+        CONSUME_ANCHOR,
+        'let amount = w.write(b"futures awaited write").await.unwrap();\n'
+        "    std::hint::black_box(amount);",
+        1,
+    )
+    if edited == source:
+        raise ValueError("consume edit did not change the source")
+    denied = source.replace("#![warn(clippy::unused_io_amount)]",
+                            "#![deny(clippy::unused_io_amount)]", 1)
+    if denied == source:
+        raise ValueError("deny control did not change the source")
 
-        root = package(scratch)
-        manifest = root / "Cargo.toml"
-        manifest.write_text(manifest.read_text().replace('name="control"',
-                                                          'name="whippy-ui-scan"') +
-                            '\n[dependencies]\nfutures = "=0.3.34"\n'
-                            'tokio = { version = "=1.55.1", features = ["io-util"] }\n')
-        lock_source = Path(__file__).resolve().parent.parent / "corpus/control/async-io-Cargo.lock"
-        (root / "Cargo.lock").write_bytes(lock_source.read_bytes())
-        states = ((original, reference), (changed, after_reference))
-        checked(root, original, reference, None)
-        checked(root, changed, after_reference, None)
-        edits(root, *states)
-        for profile in ("clippy", "nagz"):
-            checked(root, original, reference, profile)
-            checked(root, changed, after_reference, profile)
-            edits(root, *states, clippy=profile == "clippy", nagz=profile == "nagz")
+    with TemporaryDirectory(dir="scratch") as temporary:
+        work = Path(temporary).resolve()
+        rlib_dir, externs = artifacts(work)
+        project = setup_project(work)
+        pinned = require_driver(work, source, externs, rlib_dir, "warning")
+        pinned_denied = require_driver(work, denied, externs, rlib_dir, "error")
+        edited_anchors = POSITIVE_ANCHORS[1:]
+        pinned_edited = require_driver(work, edited, externs, rlib_dir,
+                                       "warning", edited_anchors)
 
-        denied = original.replace("#![warn(clippy::unused_io_amount)]",
-                                  "#![deny(clippy::unused_io_amount)]", 1)
-        deny_reference = driver(scratch, denied, NAMES, externs=externs,
-                                options=("-L", f"dependency={directory}"))
-        for profile in (None, "clippy", "nagz"):
-            checked(root, denied, deny_reference, profile)
+        for clippy_profile in (False, True):
+            incomplete = """#![allow(dead_code)]
+async fn unresolved(io: &mut Missing) { io.write(b"unknown").await.unwrap(); }
+fn main() {}
+"""
+            unresolved = check(project, incomplete, NAMES, Counter(), clippy=clippy_profile)
+            if not any(gap["kind"] == "unanswered" and gap.get("path") == "main.rs"
+                       and gap.get("reason") == "unresolved"
+                       for gap in unresolved["configuration_gaps"]):
+                raise ValueError(("missing async I/O evidence gap", unresolved["configuration_gaps"]))
+            before = check(project, source, NAMES, pinned, clippy=clippy_profile)
+            check(project, denied, NAMES, pinned_denied, clippy=clippy_profile)
+            after = check(project, edited, NAMES, pinned_edited, clippy=clippy_profile)
+            edits(project, (source, before), (edited, after), clippy=clippy_profile)
+
     if not BINARY.is_file():
         raise ValueError("Whippy release binary is unavailable")
-    print("Async UI controls match pinned driver and Whippy in both profiles.")
+    print("Seven original positives and the quiet controls matched at warn and deny.")
+    print(f"Remaining gap: {UNANSWERED_GAP}.")
 
 
 if __name__ == "__main__":
