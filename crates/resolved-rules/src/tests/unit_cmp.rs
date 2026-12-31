@@ -27,3 +27,37 @@ fn asks_both_operands_and_requires_unit_evidence() -> Result<(), &'static str> {
     assert!(site.check(&facts).is_some());
     Ok(())
 }
+
+#[test]
+fn lowers_standard_assertions_and_skips_shadowed_or_explicit_unit_macros()
+-> Result<(), &'static str> {
+    let tree = SourceFile::parse(
+        r#"
+fn unit() {}
+fn f() {
+    assert_eq!({ unit(); }, unit());
+    debug_assert_eq!({ unit(); }, unit());
+    assert_ne!({ unit(); }, unit());
+    debug_assert_ne!({ unit(); }, unit());
+    assert_eq!(1, 2);
+    assert_eq!(unit(), ());
+    macro_rules! assert_eq { ($left:expr, $right:expr) => { () }; }
+    assert_eq!(unit(), unit());
+}
+"#,
+        Edition::Edition2024,
+    )
+    .tree();
+    let sites: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::Site::lower(&node))
+        .collect();
+    assert_eq!(sites.len(), 5);
+    for site in sites.iter().take(4) {
+        let asks: Vec<_> = site.asks().collect();
+        assert_eq!(asks.len(), 2);
+        assert!(site.check(&Facts::default()).is_none());
+    }
+    Ok(())
+}

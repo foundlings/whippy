@@ -43,10 +43,10 @@ fn main() {}
 EDITED = SOURCE.replace("assert_eq!(unit(), unit()); // hit", "assert_eq!(1, 1);", 1)
 
 
-def reference(folder, text):
+def reference(folder, text, count):
     expected = driver(folder, text, {LINT})
     marked = Counter(i for i, line in enumerate(text.splitlines(), 1) if line.endswith("// hit"))
-    require("marked unit assertions", 6, marked.total())
+    require("marked unit assertions", count, marked.total())
     require("pinned assertion anchors", marked,
             Counter(site.line for site in locations(expected).elements()))
     return expected
@@ -61,8 +61,8 @@ def compare_controls():
         folder = Path(directory).resolve()
         root = package(folder)
         for clippy in (False, True):
-            first = verify(root, SOURCE, reference(folder, SOURCE), clippy)
-            second = verify(root, EDITED, reference(folder, EDITED), clippy)
+            first = verify(root, SOURCE, reference(folder, SOURCE, 6), clippy)
+            second = verify(root, EDITED, reference(folder, EDITED, 5), clippy)
             compare_served(BINARY, root, folder / f"cache-{clippy}", root / "main.rs",
                            [first, second, first], clippy=clippy)
 
