@@ -271,3 +271,12 @@ fn string_array(expression: ast::Expr) -> bool {
 #[path = "tests/needless_borrows_for_generic_args.rs"]
 #[cfg(test)]
 mod tests;
+
+#[must_use]
+pub fn temporary(range: ra_ap_syntax::TextRange, proven: bool) -> Option<Candidate> {
+    proven.then_some(Candidate {
+        lint: &LINT,
+        range,
+        message: "the borrowed expression implements the required traits",
+    })
+}

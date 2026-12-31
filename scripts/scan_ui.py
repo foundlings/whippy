@@ -38,7 +38,9 @@ def scan(paths, root, binary):
     with (directory / "report.json").open("wb") as stdout, (directory / "stderr").open("wb") as stderr:
         process = subprocess.Popen(
             [binary, directory, *FLAGS], stdout=stdout, stderr=stderr,
+            # A Cargo target-info probe can seed old dependency objects before any build.
             env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true",
+                     KACHE_SEED_NEW_TARGETS="0",
                      WHIPPY_THREADS="2", RAYON_NUM_THREADS="2", CARGO_TARGET_DIR=str(output.resolve())),
             start_new_session=True)
         try:

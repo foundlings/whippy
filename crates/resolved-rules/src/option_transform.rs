@@ -286,7 +286,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
-                Want::UnsafeOperations => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+                Want::ActiveCellInitializer | Want::UnsafeOperations => {
+                    Answer::Unavailable(whippy_evidence::Reason::UnknownType)
+                },
                 Want::StandardItem(_)
                 | Want::SliceBytes
                 | Want::ProjectedBorrow(_)
@@ -351,6 +353,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::MustUseFunction
                 | Want::CopyClone
                 | Want::NeedlessBorrow
+                | Want::TemporaryGenericBorrow
                 | Want::CloneConversion
                 | Want::AssigningClone
                 | Want::DefaultFieldUpdate
@@ -452,6 +455,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ResultIfLetPropagation
                 | Want::WrittenIdentifierBinding
                 | Want::PrintedRawPointerOperations
+                | Want::StandardAssignOperator
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd

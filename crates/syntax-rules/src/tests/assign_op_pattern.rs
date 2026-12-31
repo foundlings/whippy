@@ -1,5 +1,6 @@
 use super::check;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
+use whippy_evidence::{Answer, Fact, Facts, Provenance, Reason};
 
 fn count(source: &str) -> usize {
     let nodes = SourceFile::parse(source, Edition::Edition2024)
@@ -20,4 +21,29 @@ fn known_array_and_reference_operands_have_primitive_evidence() {
     assert_eq!(count("fn f(a: &mut [i32; 3]) { a[0] = a[0] + a[1]; }"), 1);
     assert_eq!(count("fn f(a: &mut i32) { *a = *a + 1; }"), 1);
     assert_eq!(count("fn f(a: &mut [Other; 3]) { a[0] = a[0] + a[1]; }"), 0);
+}
+
+#[test]
+fn unresolved_typed_operator_evidence_never_becomes_a_finding() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "use std::ops::Add; fn f<T: Add<T, Output = T>>(mut value: T, rhs: T) { value = value + rhs; }",
+        Edition::Edition2024,
+    );
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| super::TypedSite::lower(&node));
+    let site = site.ok_or("expected generic assignment site")?;
+    let facts: Facts = [Fact {
+        ask: site.question(),
+        answer: Answer::Unavailable(Reason::UnknownType),
+        provenance: Provenance::Source,
+    }]
+    .into_iter()
+    .collect();
+    if site.check(&facts).is_some() {
+        return Err("unavailable operator evidence reported a finding");
+    }
+    Ok(())
 }

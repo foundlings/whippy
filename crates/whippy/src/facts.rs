@@ -68,6 +68,7 @@ pub struct File {
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub debug_assertions: Vec<whippy_resolved_rules::debug_assert_with_mut_call::Site>,
+    pub typed_assign_ops: Vec<whippy_syntax_rules::assign_op_pattern::TypedSite>,
     pub multiple_unsafe_ops: Vec<whippy_syntax_rules::multiple_unsafe_ops_per_block::Site>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
@@ -120,6 +121,8 @@ pub struct File {
     pub ascii_comparisons: Vec<whippy_resolved_rules::manual_ignore_case_cmp::Site>,
     pub ascii_ranges: Vec<whippy_resolved_rules::manual_is_ascii_check::Site>,
     pub string_sites: Vec<whippy_resolved_rules::string_sites::Site>,
+    pub string_additions: Vec<whippy_resolved_rules::string_add::Site>,
+    pub string_add_assignments: Vec<whippy_resolved_rules::string_sites::Site>,
     pub map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MapFallback>,
     pub macro_map_fallbacks: Vec<whippy_resolved_rules::map_unwrap_or::MacroFallback>,
     pub extractions: Vec<whippy_resolved_rules::extraction::Site>,
@@ -263,6 +266,7 @@ impl Extract for File {
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut debug_assertions = Vec::new();
+        let mut typed_assign_ops = Vec::new();
         let mut multiple_unsafe_ops = Vec::new();
         let mut collection_checks = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
@@ -316,6 +320,8 @@ impl Extract for File {
         let mut ascii_comparisons = Vec::new();
         let mut ascii_ranges = Vec::new();
         let mut string_sites = Vec::new();
+        let mut string_additions = Vec::new();
+        let mut string_add_assignments = Vec::new();
         let mut map_fallbacks = Vec::new();
         let mut macro_map_fallbacks = Vec::new();
         let mut extractions = Vec::new();
@@ -685,6 +691,9 @@ impl Extract for File {
                     debug_assertions.extend(
                         whippy_resolved_rules::debug_assert_with_mut_call::Site::lower(node),
                     );
+                    typed_assign_ops.extend(
+                        whippy_syntax_rules::assign_op_pattern::TypedSite::lower(node),
+                    );
                     multiple_unsafe_ops.extend(
                         whippy_syntax_rules::multiple_unsafe_ops_per_block::Site::lower(node),
                     );
@@ -870,6 +879,12 @@ impl Extract for File {
                     whippy_resolved_rules::unnecessary_map_or::Site::collect(node, parsed.key.edition, &mut map_or_predicates);
                     ascii_comparisons.extend(whippy_resolved_rules::manual_ignore_case_cmp::Site::lower(node));
                     ascii_ranges.extend(whippy_resolved_rules::manual_is_ascii_check::Site::lower(node, parsed.key.edition));
+                    if let Some(site) = whippy_resolved_rules::string_add::Site::lower(node) {
+                        string_additions.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::string_add_assign::lower(node) {
+                        string_add_assignments.push(site);
+                    }
                     string_sites.extend(
                         whippy_resolved_rules::string_sites::lower(node)
                             .into_iter()
@@ -1416,6 +1431,7 @@ impl Extract for File {
             error_mappings,
             division_assertions,
             debug_assertions,
+            typed_assign_ops,
             multiple_unsafe_ops,
             collection_checks,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
@@ -1472,6 +1488,8 @@ impl Extract for File {
             ascii_comparisons,
             ascii_ranges,
             string_sites,
+            string_additions,
+            string_add_assignments,
             map_fallbacks,
             macro_map_fallbacks,
             extractions,

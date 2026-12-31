@@ -42,6 +42,7 @@ impl Message {
 #[derive(Clone, Copy)]
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
+    SameLocal(TextRange, TextRange),
     ConstantOne(TextRange),
     StandardItem(TextRange, StandardItem),
     BuiltinPrimitiveMethod(TextRange, &'static str),
@@ -51,6 +52,7 @@ impl Requirement {
     fn question(self) -> Ask {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
+            Self::SameLocal(left, right) => crate::ask(left, Want::SameLocal(crate::span(right))),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
             Self::BuiltinPrimitiveMethod(range, _) => crate::ask(range, Want::Definition),
@@ -61,6 +63,7 @@ impl Requirement {
         let question = self.question();
         match self {
             Self::Fact(..) => facts.holds(question.span, question.want),
+            Self::SameLocal(..) => facts.holds(question.span, question.want),
             Self::ConstantOne(_) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(1)))
