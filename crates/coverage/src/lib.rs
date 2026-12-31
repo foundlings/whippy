@@ -1907,6 +1907,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::map_with_unused_argument_over_ranges",
+        status: Status::Partial {
+            gap: "Direct bounded integer range map calls with a one-parameter wildcard closure. Named unused parameters, nonliteral bounds, unbounded ranges and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::map_or_identity",
         status: Status::Partial {
             gap: "Standard Option and Result with a direct parameter-forwarding closure or core identity function. Destructuring, local aliases inside closures, expansion and fixes are unchecked",

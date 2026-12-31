@@ -118,6 +118,7 @@ pub mod manual_find_map;
 pub mod iter_out_of_bounds;
 pub mod search_is_some;
 pub mod map_identity;
+pub mod map_with_unused_argument_over_ranges;
 pub mod unused_enumerate_index;
 pub mod iterator_map_site;
 pub mod bind_instead_of_map;

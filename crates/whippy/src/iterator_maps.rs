@@ -6,6 +6,7 @@ pub(crate) fn collect(
     node: &SyntaxNode,
     sites: &mut Vec<Site>,
     delayed: &mut Vec<rules::iter_overeager_cloned::Delayed>,
+    candidates: &mut Vec<whippy_candidate::Candidate>,
 ) {
     if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
         let Some(name) = call.name_ref() else {
@@ -29,6 +30,7 @@ pub(crate) fn collect(
                 sites.extend(rules::iter_out_of_bounds::lower(&call));
             },
             "map" => {
+                candidates.extend(rules::map_with_unused_argument_over_ranges::lower(&call));
                 sites.extend(rules::iter_kv_map::lower(&call));
                 sites.extend(rules::map_identity::lower(&call));
                 sites.extend(rules::manual_find_map::lower(&call));

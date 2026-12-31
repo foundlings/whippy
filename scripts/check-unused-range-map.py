@@ -33,6 +33,7 @@ fn denied() { let _ = (0..3).map(|_| 1); }
 fn start() -> usize { 0 }
 fn end() -> usize { 4 }
 """
+DEFAULT_SOURCE = "fn main() { let _ = (0..4).map(|_| 9); }\n"
 EDIT = SOURCE.replace("(0..4).map(|_| 9);                 // eligible half-open",
                        "(0..5).map(|_| 9);                 // eligible half-open")
 
@@ -41,29 +42,29 @@ def sites(reference):
     return locations(reference)
 
 
-def verify(folder, text, oracle):
-    report = check(package(folder), text, NAMES, oracle, messages=True, clippy=True)
-    actual = Counter((item["code"], item["line"], item["column"], item["severity"])
-                     for item in report["diagnostics"] if item["code"] == LINT)
-    expected = Counter((site.lint, site.line, site.column, site.level)
-                       for site in locations(oracle).elements())
-    if actual != expected:
-        raise ValueError(("unused range map findings", expected, actual))
-    return report
+def verify(root, text, oracle, profile):
+    return check(root, text, NAMES, oracle, messages=True, clippy=profile)
 
 
 def main():
     with TemporaryDirectory(prefix="whippy-unused-range-map-") as temporary:
         folder = Path(temporary)
+        root = package(folder)
         for profile in (False, True):
-            original = driver(folder, SOURCE, NAMES, clippy=profile)
-            changed = driver(folder, EDIT, NAMES, clippy=profile)
+            default_reference = driver(folder, DEFAULT_SOURCE, NAMES)
+            if locations(default_reference):
+                raise ValueError(("pinned default allow control", profile, default_reference))
+            default_report = check(root, DEFAULT_SOURCE, NAMES, default_reference,
+                                   messages=True, clippy=profile)
+            if any(item["code"] == LINT for item in default_report["diagnostics"]):
+                raise ValueError(("default allow finding", profile, default_report))
+            original = driver(folder, SOURCE, NAMES)
+            changed = driver(folder, EDIT, NAMES)
             expected = sites(original)
-            if expected.total() != 7:
+            if expected.total() != 8:
                 raise ValueError(("pinned original control count", profile, expected))
-            root = package(folder)
-            initial = verify(root, SOURCE, original)
-            revised = verify(root, EDIT, changed)
+            initial = verify(root, SOURCE, original, profile)
+            revised = verify(root, EDIT, changed, profile)
             compare_served(
                 Path("target/release/whippy").resolve(), root,
                 folder / f"cache-{profile}", root / "main.rs",
