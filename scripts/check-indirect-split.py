@@ -48,6 +48,13 @@ fn boundary(s: &str) -> Option<()> {
     let right = mixed.next()?;
     Some(())
 }
+#[clippy::msrv = "1.51"]
+fn old(s: &str) -> Option<()> {
+    let mut iter = s.splitn(2, '.');
+    let left = iter.next().unwrap();
+    let right = iter.next().unwrap();
+    Some(())
+}
 struct Custom;
 impl Custom {
     fn splitn(&self, _: usize, _: char) -> Self { Self }
