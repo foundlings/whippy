@@ -4,29 +4,62 @@ use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 use whippy_evidence::{Answer, Fact, Facts, FutureCheck, Provenance};
 
 #[test]
-fn accepts_non_move_and_move_blocks_with_one_future_expression() {
+fn requires_the_written_shape_and_semantic_evidence() {
     check_site(
-        "fn f() { let one = async { local.await }; }",
+        "fn f() { let one = async /* capture */ move { x.await }; let many = async move { x(); y.await }; }",
         lower,
         FutureCheck::Expression,
-        "local",
-    );
-    check_site(
-        "fn f() { let two = async move { local.await }; }",
-        lower,
-        FutureCheck::Expression,
-        "local",
+        "async /* capture */ move { x.await }",
     );
 }
 
 #[test]
-fn accepts_an_inner_async_block() {
+fn accepts_a_non_move_future_local_and_a_move_future_parameter() {
     check_site(
-        "fn f() { let one = async { async { 1 }.await }; }",
+        "fn f() { let future = async { 1 }; let wrapped = async { future.await }; }",
         lower,
         FutureCheck::Expression,
-        "async { 1 }",
+        "async { future.await }",
     );
+    check_site(
+        "fn f(future: impl Future<Output = u8>) { let wrapped = async move { future.await }; }",
+        lower,
+        FutureCheck::Expression,
+        "async move { future.await }",
+    );
+}
+
+#[test]
+fn accepts_literal_and_awaiting_inner_async_blocks() {
+    check_site(
+        "fn f() { let wrapped = async { async { 1 }.await }; }",
+        lower,
+        FutureCheck::Expression,
+        "async { async { 1 }.await }",
+    );
+    check_site(
+        "fn f<FN, F>(f: FN) where FN: FnOnce() -> F, F: Future<Output = u8> { let wrapped = async { async { f().await + 1 }.await }; }",
+        lower,
+        FutureCheck::Expression,
+        "async { async { f().await + 1 }.await }",
+    );
+}
+
+#[test]
+fn rejects_a_nested_async_block_borrowing_an_outer_value() {
+    let parsed = SourceFile::parse(
+        "fn f(s: String) { let wrapped = async { async { s.len() }.await }; }",
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let sites: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::BlockExpr::cast)
+        .filter_map(|block| lower(&block))
+        .collect();
+    assert!(sites.is_empty());
 }
 
 #[test]

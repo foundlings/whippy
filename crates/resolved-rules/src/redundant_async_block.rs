@@ -20,9 +20,9 @@ pub fn lower(block: &ast::BlockExpr) -> Option<Site> {
         return None;
     };
     let future = awaited.expr()?;
-    if !matches!(&future, ast::Expr::PathExpr(_))
-        && !matches!(&future, ast::Expr::BlockExpr(inner) if inner.async_token().is_some())
-    {
+    let direct_future = matches!(&future, ast::Expr::PathExpr(_));
+    let inner_async_future = matches!(&future, ast::Expr::BlockExpr(inner) if is_conservative_inner_async(inner));
+    if !direct_future && !inner_async_future {
         return None;
     }
 
@@ -33,6 +33,20 @@ pub fn lower(block: &ast::BlockExpr) -> Option<Site> {
         proof: FutureCheck::Expression,
         message: "this async expression only awaits a single future",
     })
+}
+
+fn is_conservative_inner_async(block: &ast::BlockExpr) -> bool {
+    if block.async_token().is_none() || block.statements().next().is_some() {
+        return false;
+    }
+    let Some(tail) = block.tail_expr() else {
+        return false;
+    };
+    matches!(&tail, ast::Expr::Literal(_))
+        || tail
+            .syntax()
+            .descendants()
+            .any(|node| ast::AwaitExpr::can_cast(node.kind()))
 }
 
 #[cfg(test)]
