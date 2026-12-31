@@ -91,3 +91,47 @@ fn finds_standard_mutability_in_a_written_aggregate_initializer() -> Result<(), 
     assert!(site.check(&facts).is_some());
     Ok(())
 }
+
+#[test]
+fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "trait HasCell { type Output; const VALUE: Self::Output; } struct Example; impl HasCell for Example { type Output = Cell<u8>; const VALUE: Self::Output = Cell::new(3); } impl Example { const EMPTY: Option<Cell<u8>> = None; const ACTIVE: Option<Cell<u8>> = Some(Cell::new(4)); const UNUSED: Option<Cell<u8>> = { let _unused = Cell::new(5); None }; }",
+        Edition::CURRENT,
+    );
+    let sites = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    let active = sites
+        .iter()
+        .find(|site| site.name == "VALUE")
+        .ok_or("missing projected value")?;
+    let empty = sites
+        .iter()
+        .find(|site| site.name == "EMPTY")
+        .ok_or("missing empty value")?;
+    let populated = sites
+        .iter()
+        .find(|site| site.name == "ACTIVE")
+        .ok_or("missing active value")?;
+    let unused = sites
+        .iter()
+        .find(|site| site.name == "UNUSED")
+        .ok_or("missing unused temporary")?;
+    let facts = |site: &Site| {
+        site.questions()
+            .map(|ask| Fact {
+                ask,
+                provenance: Provenance::Source,
+                answer: Answer::Listed(Some("core::cell::Cell".into())),
+            })
+            .collect()
+    };
+    assert!(active.check(&facts(active)).is_some());
+    assert!(empty.check(&facts(empty)).is_none());
+    assert!(populated.check(&facts(populated)).is_some());
+    assert!(unused.check(&facts(unused)).is_none());
+    Ok(())
+}
