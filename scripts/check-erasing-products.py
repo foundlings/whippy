@@ -45,6 +45,17 @@ def source(changed):
         if expected_hit:
             sites[Finding(NAME, "main.rs", len(rows) + 1, 13, "warning")] += 1
         rows.extend((f"    let _ = {expression};", "}"))
+    rows.extend("""
+struct Tagged<T>(T);
+impl std::ops::Mul<i32> for Tagged<u16> {
+    type Output = Tagged<u32>;
+    fn mul(self, _: i32) -> Self::Output { Tagged(0) }
+}
+#[warn(clippy::erasing_op)]
+fn changed_argument(x: Tagged<u16>) { let _ = x * 0; }
+#[allow(clippy::erasing_op)]
+fn suppressed(x: Vec1) { let _ = x * 0; }
+""".splitlines())
     return "\n".join(rows) + "\n", sites
 
 
