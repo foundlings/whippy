@@ -215,3 +215,7 @@ impl Site {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "tests/use_self.rs"]
+mod tests;
