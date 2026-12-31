@@ -42,7 +42,10 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
         value: integer(comparison.rhs()?)?,
         test: Test::Equal,
     };
-    check(&proof, crate::code_range(node))
+    check(
+        &proof,
+        crate::code_range(&crate::ownership_site::grouped(node)),
+    )
 }
 
 pub(crate) fn check(proof: &Proven, range: TextRange) -> Option<Candidate> {

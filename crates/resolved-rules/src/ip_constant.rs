@@ -59,7 +59,7 @@ impl Site {
                 _ => return None,
             };
         Some(Self {
-            range: node.text_range(),
+            range: crate::ownership_site::grouped(node).text_range(),
             type_range: owner.syntax().text_range(),
             family,
             constant,
