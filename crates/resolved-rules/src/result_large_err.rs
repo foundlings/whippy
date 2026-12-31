@@ -23,16 +23,25 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
-        let function = ast::Fn::cast(node.clone())?;
-        if node
-            .parent()
-            .and_then(|list| list.parent())
-            .and_then(ast::Impl::cast)
-            .is_some_and(|implementation| implementation.trait_().is_some())
-        {
+        let written_type = if let Some(function) = ast::Fn::cast(node.clone()) {
+            if node
+                .parent()
+                .and_then(|list| list.parent())
+                .and_then(ast::Impl::cast)
+                .is_some_and(|implementation| implementation.trait_().is_some())
+            {
+                return None;
+            }
+            function.ret_type()?.ty()?
+        } else if let Some(closure) = ast::ClosureExpr::cast(node.clone()) {
+            if closure.async_token().is_some() || closure.gen_token().is_some() {
+                return None;
+            }
+            closure.ret_type()?.ty()?
+        } else {
             return None;
-        }
-        let written = unparen(function.ret_type()?.ty()?)?;
+        };
+        let written = unparen(written_type)?;
         let ast::Type::PathType(path_type) = written else {
             return None;
         };
