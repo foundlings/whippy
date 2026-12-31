@@ -29,6 +29,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "deprecated_where_clause_location",
+        status: Status::Partial {
+            gap: "Leading where clauses before equals in written associated type definitions in trait impls. Macro expansion, unstable defaults and compiler fixes are unchecked",
+        },
+    },
+    Lint {
         name: "double_negations",
         status: Status::Partial {
             gap: "Directly written adjacent unary minus expressions, reporting only the innermost pair in a chain. Macro expansions, pairs crossing macro boundaries and compiler fixes are unchecked",
@@ -68,6 +74,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "irrefutable_let_patterns",
         status: Status::Partial {
             gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "missing_abi",
+        status: Status::Partial {
+            gap: "Written extern functions, function pointer types and extern blocks without an ABI string in Rust 2021 and 2024. Macro-expanded declarations, editions before 2021 and ABI suggestions remain unchecked",
         },
     },
     Lint {
