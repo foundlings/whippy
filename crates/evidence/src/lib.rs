@@ -202,6 +202,8 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Whether a Vec push argument is a literal, an immutable literal local, or an integer constant.
+    RepeatedPushValue,
     /// Whether a written integer expression is one of the supported const-generic arguments.
     ConstEvaluatable,
     /// Evaluate a directly written standard Duration constructor as nanoseconds.

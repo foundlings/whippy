@@ -3139,7 +3139,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::same_item_push",
         status: Status::Partial {
-            gap: "A written for loop with one literal Vec::push; worker evidence confirms standard Vec and its push method. Named constant values, immutable variables, multiple pushes with identical values, loop mutation and generated control flow are unchecked",
+            gap: "A written wildcard for loop with one standard Vec::push of a literal, named integer constant, or immutable local initialized directly by a literal or constant. Allows one simple local binding in the loop body. Multiple pushes, loop-dependent or reassigned values, call-derived values, additional effects, custom methods and generated control flow are unchecked",
         },
     },
     Lint {
