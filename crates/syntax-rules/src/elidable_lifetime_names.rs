@@ -32,9 +32,12 @@ pub fn check(node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
     };
     let lifetime_parameters: Vec<_> = parameters
         .generic_params()
-        .filter_map(|parameter| match parameter {
-            ast::GenericParam::LifetimeParam(parameter) => Some(parameter),
-            _ => None,
+        .filter_map(|parameter| {
+            if let ast::GenericParam::LifetimeParam(parameter) = parameter {
+                Some(parameter)
+            } else {
+                None
+            }
         })
         .collect();
     let [parameter] = lifetime_parameters.as_slice() else {

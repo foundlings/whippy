@@ -4,7 +4,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from rule_controls import check, driver, edits, package
-from nagz_differential import require
 
 LINT = "clippy::elidable_lifetime_names"
 NAMES = {LINT}
@@ -27,11 +26,16 @@ fn main() {}
 """
 
 
+def require_equal(label, expected, actual):
+    if expected != actual:
+        raise ValueError((label, expected, actual))
+
+
 def main():
     with TemporaryDirectory() as temporary:
         root = package(Path(temporary))
         default = driver(root, SOURCE, NAMES)
-        require("default allow", Counter(), default)
+        require_equal("default allow", Counter(), default)
 
         companions = Counter()
         expected = driver(
@@ -42,12 +46,12 @@ def main():
             options=("-D", LINT),
         )
         line = SOURCE.splitlines()[2]
-        require(
+        require_equal(
             "paired Clippy primaries",
             Counter({(3, line.index("Single<'a>", line.index("for")) + 8): 1}),
             companions,
         )
-        require("one Clippy diagnostic", 1, sum(expected.values()))
+        require_equal("one Clippy diagnostic", 1, sum(expected.values()))
         check(root, SOURCE, NAMES, Counter())
         for clippy in (False, True):
             check(
