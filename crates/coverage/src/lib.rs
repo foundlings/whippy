@@ -1205,6 +1205,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::implicit_return",
+        status: Status::Partial {
+            gap: "Written final expression leaves in functions with explicit return types and in closures, including if/else branches, match arms, async bodies and awaited leaves. Unknown tail types are reported unresolved. Outer async block diagnostics, loop exits, expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::implicit_saturating_add",
         status: Status::Partial {
             gap: "Written guarded unit increments of primitive integers at known maxima. Expanded conditions, arbitrary constant evaluation and fixes are unchecked",
@@ -3518,6 +3524,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::trim_split_whitespace",
         status: Status::Partial {
             gap: "Written standard trim, trim_start or trim_end directly before split_whitespace, including resolved dereference receivers. Generated chains and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::trait_duplication_in_bounds",
+        status: Status::Partial {
+            gap: "Resolved duplicate trait bounds with matching primitive type arguments in one written bound list. Cross-list checks, trait objects, associated bindings, callable signatures, projections, const bounds, macro expansion and fixes are unchecked",
         },
     },
     Lint {

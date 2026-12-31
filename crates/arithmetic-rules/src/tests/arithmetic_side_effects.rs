@@ -81,6 +81,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::RenamedTraitParameter
                         | Want::UnnecessaryCastSource
                         | Want::RedundantPubCrate
+                        | Want::TraitBoundDuplicates
                         | Want::BooleanConstant(_) => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },

@@ -1,5 +1,13 @@
 # Plan
 
+## Written trait bounds and implicit returns
+
+- [x] #931, PR #939, Qew `0476od324`. Check eight repeated bounds in
+  individual lists and exclude distinct callable signatures.
+- [x] #936, PR #942, Qew `0476pbkeo`. Check 16 function and closure
+  tail sites, including branches and awaits. Verify the unresolved
+  type gap and compare repairs and reversals in both profiles.
+
 ## Shared buffers, time subtraction, references and visibility
 
 - [x] #925, PR #932, Qew `0476n7ubi`. Match nine Rc and nine Arc sites

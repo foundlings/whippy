@@ -2,6 +2,19 @@
 
 ## Current checkpoint
 
+### Trait bounds and implicit returns (PRs #939 and #942)
+
+Qew joined #942 into #939. The [ordinary replay](docs/clippy-scan.md)
+retained 8,514 prior matches and added eight duplicate bounds and 16
+implicit returns. Of 10,438 indexed occurrences, 8,538 matched and
+1,900 remain missing. No indexed extras, level mismatches or failed
+files were observed. Untracked diagnostics and gaps remain.
+
+Run `python3 scripts/check-trait-duplication-in-bounds.py` and
+`python3 scripts/check-implicit-return.py` with the release binaries
+to check both profiles, edits and reversals. Callable trait signatures,
+outer async block diagnostics and fixes remain unchecked.
+
 ### Combined verification for PRs #932 through #935
 
 Qew joined all four branches on #932. Both profiles matched the pinned
