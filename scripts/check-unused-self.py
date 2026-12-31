@@ -21,13 +21,15 @@ impl Widget {
     fn associated_call(&self) { Self::helper(); } // hit
     fn helper() {}
     fn used(&self) { let _ = self; }
-    pub fn exported(self) {}
+    pub fn exported(self) {} // hit
     #[allow(clippy::unused_self)]
     fn locally_suppressed(self) {}
 }
 struct Suppressed;
 #[allow(clippy::unused_self)]
 impl Suppressed { fn impl_suppressed(self) {} }
+pub struct PublicWidget;
+impl PublicWidget { pub fn exported(self) {} }
 trait Contract { fn trait_receiver(&self) {} }
 fn main() {}
 '''
@@ -47,8 +49,8 @@ def oracle(folder, text, expected_lines):
 def main():
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
-        original = oracle(folder, SOURCE, [4, 5, 6, 7, 8, 9, 10])
-        changed = oracle(folder, EDITED, [4, 6, 7, 8, 9, 10])
+        original = oracle(folder, SOURCE, [4, 5, 6, 7, 8, 9, 10, 13])
+        changed = oracle(folder, EDITED, [4, 6, 7, 8, 9, 10, 13])
         root = package(folder)
         for clippy in (False, True):
             first = check(root, SOURCE, {LINT}, original, clippy=clippy)
