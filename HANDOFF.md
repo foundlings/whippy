@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Macro divisors, discarded child handles and reserved module names
+
+Draft PR #1051 carries the verified ancestry of #1052 and #1053 through
+`qew pr union 1051 1052 1053`. The combined release controls and ordinary
+replay are pending. The default gate passed before the final module-attribute
+correction. Both pinned drivers agreed on the conditional-path controls in
+Rust 2021 and 2024.
+
+Use only the main Whippy checkout's `target` directory with four Cargo jobs.
+Code-only lanes use separate jj workspaces, which are removed once their work
+is reachable. Keep replay output only as long as needed for verification.
+
 ### Typed operator references
 
 PR #1048 added written right shared borrow checks for addition, multiplication
