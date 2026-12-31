@@ -115,6 +115,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
+                | Want::ManualBitWidth
                 | Want::ManualMemcpy
                 | Want::LoopMacro
                 | Want::InfiniteLoop

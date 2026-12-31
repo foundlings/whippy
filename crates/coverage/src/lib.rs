@@ -1553,6 +1553,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_bit_width",
+        status: Status::Partial {
+            gap: "Matching primitive integer BITS subtraction from leading_zeros with written aliases and the Rust 1.97 minimum. Generated code and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_bits",
         status: Status::Partial {
             gap: "A standard size_of call with a written integer type multiplied by the literal eight. Aliases, associated types, constant expressions, macros and fixes are unchecked",

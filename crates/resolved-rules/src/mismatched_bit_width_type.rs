@@ -55,6 +55,23 @@ impl Site {
 
     #[must_use]
     pub fn question(self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> Option<Ask> {
+        self.question_for(configured, manifest, Want::MismatchedBitWidth)
+    }
+
+    pub fn manual_question(
+        self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<Ask> {
+        self.question_for(configured, manifest, Want::ManualBitWidth)
+    }
+
+    fn question_for(
+        self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+        want: Want,
+    ) -> Option<Ask> {
         const MINIMUM: (u32, u32) = (1, 97);
         let supports = match self.msrv {
             Msrv::Explicit(major, minor) => (major, minor) >= MINIMUM,
@@ -63,7 +80,7 @@ impl Site {
                 None => manifest.is_none_or(|(major, minor)| (major, minor) >= (1, 97)),
             },
         };
-        supports.then(|| crate::ask(self.range, Want::MismatchedBitWidth))
+        supports.then(|| crate::ask(self.range, want))
     }
 
     #[must_use]

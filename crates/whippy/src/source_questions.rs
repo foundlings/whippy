@@ -328,9 +328,9 @@ impl<'a> Active<'a> {
             .map(|cast| {
                 whippy_resolved_rules::cast_sign_loss::question(cast, self.profile.casts())
             });
-        let mismatched_bit_widths = file
-            .mismatched_bit_widths
-            .iter()
+        let bit_widths = file.mismatched_bit_widths.iter();
+        let mismatched_bit_widths = bit_widths
+            .clone()
             .filter(|site| {
                 every
                     || self.enabled(
@@ -340,6 +340,25 @@ impl<'a> Active<'a> {
             })
             .filter_map(|site| {
                 site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|v| (v.major, v.minor)),
+                )
+            });
+        let manual_bit_widths = bit_widths
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::manual_bit_width::LINT,
+                    )
+            })
+            .filter_map(|site| {
+                site.manual_question(
                     self.package.settings.msrv.as_deref(),
                     self.visit
                         .target
@@ -1124,6 +1143,7 @@ impl<'a> Active<'a> {
                 .chain(format_literals)
                 .chain(sign_loss)
                 .chain(mismatched_bit_widths)
+                .chain(manual_bit_widths)
                 .chain(unnecessary_fallible_conversions)
                 .chain(needless_nonzero_get)
                 .chain(manual_bits)
