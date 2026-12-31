@@ -20,7 +20,7 @@ fn positives() {
     let _ = iter::repeat(1).collect::<Vec<_>>();
     let _: HashSet<i32> = (0..).collect();
     let _ = (0..8).chain(0..).max();
-    let _ = (0..3).flat_map(|value| value..).sum::<usize>();
+    let _ = (0..).flat_map(|value| 0..value).product::<usize>();
     (0..8).rev().cycle().map(|value| value + 1).for_each(|_| {});
     let _ = (0..).filter(|_| true).last();
     let _ = (0..).cycle().max();

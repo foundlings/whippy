@@ -22,6 +22,7 @@ fn preserving_adapters_and_terminals() {
         "(0..).zip(0..).count()",
         "std::iter::repeat(1).by_ref().count()",
         "(0..).filter(|_| true).last()",
+        "(0..).flat_map(|value| 0..value).product::<usize>()",
     ] {
         method_control(infinite_iter::lower, snippet, None);
     }
