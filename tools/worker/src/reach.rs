@@ -14,6 +14,7 @@ struct Definition {
     reaches: bool,
     casts: bool,
     fields: bool,
+    arithmetic: bool,
     calls: HashSet<String>,
 }
 
@@ -92,6 +93,9 @@ fn record(definition: &mut Definition, body: &[Token<'_>], names: &BTreeSet<Stri
         matches!(window, [key, colon, value] if key.kind == SyntaxKind::IDENT
             && colon.kind == SyntaxKind::COLON && value.kind == SyntaxKind::IDENT
             && key.text.trim_start_matches("r#") == value.text.trim_start_matches("r#"))
+    });
+    definition.arithmetic |= body.iter().any(|token| {
+        matches!(token.text, "+" | "-" | "*" | "/" | "%")
     });
     for (index, token) in body.iter().enumerate() {
         if token.kind == SyntaxKind::IDENT && names.contains(token.text) {
@@ -239,7 +243,7 @@ impl Reach {
                 .map(|name| (name, name))
                 .collect(),
         );
-        let templates = if targets.template_casts || targets.template_fields {
+        let templates = if targets.template_casts || targets.template_fields || targets.template_arithmetic {
             trace(
                 &callers,
                 &aliases,
@@ -248,6 +252,7 @@ impl Reach {
                     .filter(|(_, def)| {
                         (targets.template_casts && def.casts)
                             || (targets.template_fields && def.fields)
+                            || (targets.template_arithmetic && def.arithmetic)
                     })
                     .map(|(name, _)| (name.as_str(), name.as_str()))
                     .collect(),

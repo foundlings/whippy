@@ -93,3 +93,19 @@ fn field_reach_preserves_call_edges_and_prunes_unrelated_templates() {
     assert!(!reach.reaches_template("cast", "()"));
     assert!(!reach.reaches_template("quiet", "(key)"));
 }
+
+#[test]
+fn arithmetic_template_reach_preserves_nested_call_edges() {
+    let reach = Reach::build(
+        &whippy_evidence::Targets {
+            template_arithmetic: true,
+            ..Default::default()
+        },
+        ["macro_rules! add { ($x:expr) => { $x + 1_u32 } }
+          macro_rules! forward { ($x:expr) => { add!($x) } }
+          macro_rules! quiet { ($x:expr) => { $x } }"]
+            .into_iter(),
+    );
+    assert!(reach.reaches_template("forward", "(value)"));
+    assert!(!reach.reaches_template("quiet", "(value)"));
+}

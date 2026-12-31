@@ -63,6 +63,7 @@ pub struct File {
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
     pub template_fields: bool,
+    pub template_arithmetic: bool,
     pub derives: Vec<TextRange>,
     pub trait_impls: Vec<whippy_resolved_rules::trait_impl::Site>,
     test_scopes: Vec<TextRange>,
@@ -246,6 +247,7 @@ impl Extract for File {
         let mut regex_sites = Vec::new();
         let mut template_casts = false;
         let mut template_fields = false;
+        let mut template_arithmetic = false;
         let mut explicit_writes = Vec::new();
         let mut invocations = Vec::new();
         let mut opaque = Vec::new();
@@ -631,6 +633,13 @@ impl Extract for File {
                     if !template_casts && ast::MacroRules::can_cast(node.kind()) {
                         template_casts = node.descendants_with_tokens().any(|token| {
                             token.as_token().is_some_and(|token| token.text() == "as")
+                        });
+                    }
+                    if !template_arithmetic && ast::MacroRules::can_cast(node.kind()) {
+                        template_arithmetic = node.descendants_with_tokens().any(|element| {
+                            element.as_token().is_some_and(|token| {
+                                matches!(token.text(), "+" | "-" | "*" | "/" | "%")
+                            })
                         });
                     }
                     if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_assertion(
@@ -1237,6 +1246,7 @@ impl Extract for File {
             regex_sites,
             template_casts,
             template_fields,
+            template_arithmetic,
             derives,
             trait_impls,
             test_scopes,
