@@ -1,5 +1,11 @@
 # Plan
 
+## Generic borrow lookup
+
+- [x] Skip file lookup for 100 ineligible calls and retain both eligible
+  warnings. See [measurements](measurements.md#generic-borrow-lookup).
+  Qew `0473duk1m` (#463).
+
 ## Selected UI verification
 
 - [x] Share verified fixture preparation across three isolated scans in

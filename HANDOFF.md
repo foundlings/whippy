@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### Generic borrow lookup (#463)
+
+The syntax rule now rejects ineligible calls before file lookup.
+Keep the counter test and `python3 scripts/check-argument_borrows.py`
+together when changing the filter. The [Syn samples](docs/measurements.md#generic-borrow-lookup)
+show considerable timing noise. No workspace speedup has been established.
+
 ### Shared selected replay (#365)
 
 Run `python3 scripts/compare-ui.py --both` to verify and prepare the
