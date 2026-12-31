@@ -10,6 +10,11 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
+#[cfg(test)]
+std::thread_local! {
+    static LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     if let Some(method) = ast::MethodCallExpr::cast(node.clone()) {
         return command_arguments(&method, node);
@@ -30,6 +35,8 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let Some(name) = callee.path().and_then(|path| path.as_single_name_ref()) else {
         return Vec::new();
     };
+    #[cfg(test)]
+    LOOKUPS.with(|count| count.set(count.get() + 1));
     let Some(root) = node.ancestors().last() else {
         return Vec::new();
     };
@@ -173,6 +180,8 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
 }
 
 fn command_arguments(method: &ast::MethodCallExpr, node: &SyntaxNode) -> Vec<Candidate> {
+    #[cfg(test)]
+    LOOKUPS.with(|count| count.set(count.get() + 1));
     if !crate::msrv::supports_at(node, (1, 53)) {
         return Vec::new();
     }
