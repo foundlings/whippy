@@ -179,6 +179,12 @@ pub(crate) fn of(
     span: Span,
     operand: MacroOperand,
 ) -> Result<Answer, Reason> {
+    if operand == MacroOperand::StandardPrintln {
+        let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
+        let standard =
+            builtin_macro(sema, &call).is_some_and(|item| item.name(sema.db).as_str() == "println");
+        return Ok(Answer::Holds(standard));
+    }
     let named_assertion = if operand == MacroOperand::ConstantAssertion {
         let range = TextRange::new(span.start.into(), span.end.into());
         let call = enclosing(source, range).ok_or(Reason::NoNode)?;
@@ -218,6 +224,7 @@ pub(crate) fn of(
             };
             Some(item.name(sema.db).as_str() == name)
         },
+        MacroOperand::StandardPrintln => return None,
         MacroOperand::Type(kind) => {
             let ty = sema.type_of_expr(&expr)?.original;
             (!ty.is_unknown()).then(|| has_type(sema, &ty, kind, display.as_ref()))

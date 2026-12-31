@@ -118,6 +118,7 @@ pub enum MapFallbackForm {
 #[serde(rename_all = "snake_case")]
 pub enum MacroOperand {
     StandardFormat,
+    StandardPrintln,
     StandardConcat,
     Type(FormatCapture),
     BooleanComparison,
