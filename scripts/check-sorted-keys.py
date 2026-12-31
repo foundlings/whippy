@@ -28,7 +28,7 @@ fn allowed(values: &[u8]) { values.is_sorted_by_key(|value| { effect(); }); }
 fn main() {}
 '''
 EDITED = SOURCE.replace("values.is_sorted_by_key(|value| { effect(); });",
-                         "values.is_sorted_by_key(|value| effect());", 1)
+                         "values.is_sorted_by_key(|value| key(value));", 1)
 EXPECTED = Counter({
     Finding(LINT, "main.rs", 10, 29, "warning"): 1,
     Finding(LINT, "main.rs", 11, 29, "warning"): 1,
