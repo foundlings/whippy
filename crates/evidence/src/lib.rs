@@ -470,6 +470,8 @@ pub enum Want {
     IdentityMatch,
     /// A standard string type, method or constructor needed by a written call.
     StringFact(StringFact),
+    /// Whether a written string or byte string receiver is empty after immutable local initializers.
+    StringEmptiness,
     PointerCheck(PointerCheck),
     /// Whether a written pattern or constructor names the specified sysroot variant.
     StandardVariant(StandardVariant),

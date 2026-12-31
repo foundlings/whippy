@@ -350,10 +350,25 @@ impl Format<'_> {
     ) -> impl Iterator<Item = (whippy_evidence::FormattingTrait, ast::Expr)> + '_ {
         self.template.placeholders.iter().filter_map(|placeholder| {
             let formatting = placeholder.formatting?;
-            let crate::format_template::Value::Argument(index) = &placeholder.value else {
+            let Value::Argument(index) = &placeholder.value else {
                 return None;
             };
             Some((formatting, self.expression(*index)?))
+        })
+    }
+
+    pub(crate) fn formatting_borrow_arguments(
+        &self,
+    ) -> impl Iterator<Item = (whippy_evidence::FormattingTrait, ast::Expr)> + '_ {
+        self.template.placeholders.iter().flat_map(|placeholder| {
+            let value = match &placeholder.value {
+                Value::Argument(index) => Some(*index),
+                _ => None,
+            };
+            value
+                .into_iter()
+                .chain(placeholder.format_counts.iter().copied())
+                .filter_map(|index| Some((placeholder.formatting?, self.expression(index)?)))
         })
     }
 }

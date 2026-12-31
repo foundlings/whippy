@@ -223,6 +223,7 @@ pub fn answer(
             Ok(Answer::Holds(value == Some(expected)))
         },
         Want::StringFact(fact) => crate::string_facts::answer(sema, source, ask.span, fact),
+        Want::StringEmptiness => crate::const_is_empty::of(sema, source, ask.span),
         Want::RequiresInitialization(target) => {
             crate::initialization::answer(sema, source, ask.span, target)
         },

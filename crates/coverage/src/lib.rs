@@ -655,7 +655,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::const_is_empty",
         status: Status::Partial {
-            gap: "Direct string, raw string and byte string literal receivers calling the standard string or slice is_empty method. Propagated const and local values, arrays, slices and macro-produced expressions remain unchecked",
+            gap: "Direct string and byte string literals plus immutable local chains initialized from them, with standard is_empty evidence and active use-site cfg. Cfg-dependent initializers, named constants, arrays, const blocks, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -1729,7 +1729,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_div_ceil",
         status: Status::Partial {
-            gap: "Written integer division with a one less than divisor adjustment in supported operand orders. Named divisors, other equivalent forms, macro expansion and fixes are unchecked",
+            gap: "Written integer division with one-less adjustments, including an identical explicitly typed shared reference parameter to a primitive unsigned divisor. Other reference forms, aliases, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -4009,7 +4009,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_borrows_in_formatting",
         status: Status::Partial {
-            gap: "Written explicit borrows passed to Display or Debug placeholders, when the worker proves the peeled type is Sized and implements that trait. Width and precision arguments, other format traits, generated arguments and fixes are unchecked",
+            gap: "Written explicit borrows used as Display or Debug values and explicit dynamic width or precision arguments, when the worker proves the peeled type is Sized and implements that trait. Implicit captures, other format traits, generated arguments and fixes are unchecked",
         },
     },
     Lint {

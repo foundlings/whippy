@@ -28,6 +28,7 @@ pub(crate) enum Spec {
 pub(crate) struct Placeholder {
     pub(crate) range: TextRange,
     pub(crate) value: Value,
+    pub(crate) format_counts: Vec<usize>,
     pub(crate) spec: Spec,
     pub(crate) formatting: Option<FormattingTrait>,
 }
@@ -102,7 +103,9 @@ impl Template {
             }
             let start = decoded.text.len().checked_sub(suffix.len())?;
             let range = decoded.range(start, field.len().checked_add(2)?)?;
+            let mut format_counts = Vec::new();
             if spec.contains(".*") {
+                format_counts.push(implicit);
                 used(template.usage.get_mut(implicit)?, false);
                 implicit = implicit.checked_add(1)?;
             }
@@ -111,8 +114,9 @@ impl Template {
                 let name = before
                     .rsplit(|character: char| !(character.is_alphanumeric() || character == '_'))
                     .next()?;
-                if let Some(slot) = position(name, names).and_then(|i| template.usage.get_mut(i)) {
-                    used(slot, false);
+                if let Some(index) = position(name, names) {
+                    used(template.usage.get_mut(index)?, false);
+                    format_counts.push(index);
                 }
             }
             let argument = if index.is_empty() {
@@ -136,6 +140,7 @@ impl Template {
             template.placeholders.push(Placeholder {
                 range,
                 value,
+                format_counts,
                 spec,
                 formatting,
             });

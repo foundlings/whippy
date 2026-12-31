@@ -1,5 +1,11 @@
 # Plan
 
+## Dynamic format counts, shared divisors and strings
+
+- [x] #1038, PR #1042, Qew `04775iygm`. Check unsigned division through a shared reference.
+- [x] #1039, PR #1041, Qew `04775iy0u`. Check borrowed dynamic formatting counts.
+- [x] #1040, PR #1044, Qew `04775iyey`. Track emptiness through immutable local string initializers.
+
 ## Getter, documentation, macro and compiler warnings
 
 - [x] #1026, PR #1033, Qew `04773gb79`. Check getters through one standard dereference.

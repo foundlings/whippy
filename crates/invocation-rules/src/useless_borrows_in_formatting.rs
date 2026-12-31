@@ -11,7 +11,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub(crate) fn checks<'a>(format: &'a Format<'_>) -> impl Iterator<Item = Check> + 'a {
     format
-        .formatting_arguments()
+        .formatting_borrow_arguments()
         .filter_map(|(formatting, expression)| {
             if !matches!(expression, ast::Expr::RefExpr(_)) {
                 return None;
