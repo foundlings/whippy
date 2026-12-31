@@ -4189,7 +4189,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zero_repeat_side_effects",
         status: Status::Partial {
-            gap: "Written array repeats with a literal zero and a nested call, method call, macro, try or closure expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
+            gap: "Written array and standard unqualified vec repeats with a literal zero count and a nested call or other recognized effectful expression. Other side effects, constant counts, generated repeats and fixes are unchecked",
         },
     },
     Lint {
