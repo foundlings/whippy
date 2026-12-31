@@ -1,5 +1,17 @@
 # Plan
 
+## Syn private body edit (#549, PR #806, Qew `0473x65b6`)
+
+- [x] Verify the scanner and worker built at `671e50ac` and the published
+  Syn 3.0.10 revision and lock digest. The helper tests pass with
+  `python3 -m unittest discover -s scripts -p test_benchmark_syn_edits.py`.
+- [ ] Run the [three paired samples](syn-edits.md) sequentially and
+  compare every report with the corresponding clean reference.
+- [ ] Recount the raw scanner frames, peak RSS and report bytes.
+  Check that edited inputs actually trigger extraction.
+- [ ] Publish the measurements and verification commands with the
+  input and tool digests, then verify the merged public tree.
+
 ## Combined lint verification (#801)
 
 - [x] Reproduce 25 missing primary starts across #879 through #884.
@@ -10,11 +22,12 @@
   `python3 scripts/check-manual-ok-err.py`.
 - [x] Check each PR against its original controls and verify the combined
   `python3 scripts/scan_ui.py --write` results against the frozen baseline.
-- [ ] Verify the public tree and record landing evidence for each Qew item.
+- [x] Verify the public tree and record landing evidence for each Qew item.
+  All 44 heads landed at `767d2104779d`.
 
 ## Eight additional opt-in rules (#899–#906)
 
-Each draft carries its own control. The last column counts missing primary
+Each PR carries its own control. The last column counts missing primary
 starts on the first failing comparison against the release pair built at
 `91308f43`. Run each command with the corresponding PR's control script.
 
@@ -35,7 +48,8 @@ starts on the first failing comparison against the release pair built at
 - [x] Recover the 25 required UI starts listed in the PRs and preserve the
   accepted replay from #801. Check for lost, extra and duplicate findings
   and changed severity with `python3 scripts/scan_ui.py --write`.
-- [ ] Verify the combined head, merge and record evidence per issue.
+- [x] Verify the combined head, merge and record evidence per issue.
+  All eight heads landed at `99934a65a337`.
 
 ## Test name suggestions
 
