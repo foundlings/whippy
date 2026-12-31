@@ -46,6 +46,16 @@ impl Site {
             });
         let self_ty = matches!(&ty, ast::Type::PathType(path)
             if path.path().and_then(|p| p.as_single_name_ref()).is_some_and(|name| name.text() == "Self"));
+        if projected
+            && !item
+                .syntax()
+                .children()
+                .any(|child| ast::Expr::can_cast(child.kind()))
+            && matches!(&ty, ast::Type::PathType(path)
+            if path.path().and_then(|path| path.qualifier()).is_some())
+        {
+            return None;
+        }
         let outer_pointer = matches!(ty, ast::Type::PtrType(_));
         let mut paths = ty
             .syntax()
@@ -138,7 +148,9 @@ impl Site {
         let active_initializer = initializer
             .as_ref()
             .filter(|value| {
-                (in_trait_impl && (projected || self_ty)) || contains_cell_constructor(value)
+                (in_trait_impl && (projected || self_ty))
+                    || (!matches!(value, ast::Expr::RecordExpr(_))
+                        && contains_cell_constructor(value))
             })
             .map(|value| crate::ask(value.syntax().text_range(), Want::ActiveCellInitializer));
         let empty_container = match empty_initializer {

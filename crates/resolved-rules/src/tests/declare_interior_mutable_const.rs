@@ -101,7 +101,8 @@ fn finds_standard_mutability_in_a_written_aggregate_initializer() -> Result<(), 
 }
 
 #[test]
-fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Result<(), &'static str> {
+fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Result<(), &'static str>
+{
     let parsed = SourceFile::parse(
         "trait HasCell { type Output; const VALUE: Self::Output; } struct Example; impl HasCell for Example { type Output = Cell<u8>; const VALUE: Self::Output = Cell::new(3); } impl Example { const EMPTY: Option<Cell<u8>> = None; const ACTIVE: Option<Cell<u8>> = Some(Cell::new(4)); const UNUSED: Option<Cell<u8>> = { let _unused = Cell::new(5); None }; }",
         Edition::CURRENT,
@@ -135,7 +136,11 @@ fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Resul
                 provenance: Provenance::Source,
                 answer: if ask.want == Want::ActiveCellInitializer {
                     Answer::Holds(site.name != "UNUSED")
-                } else if site.empty_container.as_ref().is_some_and(|path| path.question() == ask) {
+                } else if site
+                    .empty_container
+                    .as_ref()
+                    .is_some_and(|path| path.question() == ask)
+                {
                     Answer::Listed(Some("option::Option".into()))
                 } else {
                     Answer::Listed(Some("core::cell::Cell".into()))

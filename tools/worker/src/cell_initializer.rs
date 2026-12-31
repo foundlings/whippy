@@ -30,6 +30,17 @@ fn active(sema: &Sema<'_>, expression: ast::Expr, remaining: &mut u16) -> Result
             None => Ok(false),
         };
     }
+    if let ast::Expr::TupleExpr(tuple) = expression {
+        return active_fields(sema, tuple.fields(), remaining);
+    }
+    if let ast::Expr::ArrayExpr(array) = expression {
+        return match array.kind() {
+            ast::ArrayExprKind::ElementList(fields) => active_fields(sema, fields, remaining),
+            ast::ArrayExprKind::Repeat { initializer, .. } => {
+                active(sema, initializer.ok_or(Reason::NoNode)?, remaining)
+            },
+        };
+    }
     let ast::Expr::CallExpr(call) = expression else {
         return Ok(false);
     };
@@ -93,7 +104,15 @@ fn active_arguments(
     let Some(arguments) = arguments else {
         return Ok(false);
     };
-    for argument in arguments.args() {
+    active_fields(sema, arguments.args(), remaining)
+}
+
+fn active_fields(
+    sema: &Sema<'_>,
+    fields: impl Iterator<Item = ast::Expr>,
+    remaining: &mut u16,
+) -> Result<bool, Reason> {
+    for argument in fields {
         if active(sema, argument, remaining)? {
             return Ok(true);
         }
