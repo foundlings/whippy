@@ -2,13 +2,21 @@
 
 ## Current checkpoint
 
+### Recursive equality (#282)
+
+`python3 scripts/check-recursive_calls.py` matches the pinned warning
+for direct comparisons with either `rhs` or `other`. Both profiles stay
+quiet on pointer equality and match clean reports on reversal. The rule
+still needs resolved trait and operand identity for general cases.
+The remaining comparison in #273 through #292 is #290.
+
 ### Imported Hash (#280)
 
 `python3 scripts/check-trait_contracts.py` matches the pinned warning for
 qualified and grouped Hash with both borrowed views. Removing the byte
 borrow or switching to a local trait clears the warning. All six served
 reversals match clean reports. Keep the rule partial for aliases and
-cross-module resolution. The remaining comparison cases are #282 and #290.
+cross-module resolution.
 
 ### Ledger review at 53f1cc7e
 

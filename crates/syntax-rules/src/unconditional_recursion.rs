@@ -16,35 +16,60 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     if name.text() != "eq" && name.text() != "ne" {
         return None;
     }
-    let implementation = node.ancestors().find_map(ast::Impl::cast)?;
-    let text = implementation.syntax().text().to_string();
-    if !text.contains("PartialEq") || text.contains("#[derive") {
+    let implementation = ast::Impl::cast(node.parent()?.parent()?)?;
+    let ast::Type::PathType(trait_type) = implementation.trait_()? else {
+        return None;
+    };
+    if trait_type.path()?.segment()?.name_ref()?.text() != "PartialEq" {
         return None;
     }
-    let body = function.body()?;
-    if body.syntax().descendants().any(|child| {
-        ast::IfExpr::can_cast(child.kind())
-            || ast::MatchExpr::can_cast(child.kind())
-            || ast::ReturnExpr::can_cast(child.kind())
-    }) {
+    let parameters = function.param_list()?;
+    parameters.self_param()?;
+    let mut operands = parameters.params();
+    let ast::Pat::IdentPat(binding) = operands.next()?.pat()? else {
+        return None;
+    };
+    if operands.next().is_some() || binding.pat().is_some() || binding.ref_token().is_some() {
         return None;
     }
+    let operand = binding.name()?;
+    let statements = function.body()?.stmt_list()?;
+    let ast::Expr::BinExpr(binary) =
+        crate::tail_position::unparenthesized(statements.tail_expr()?)?
+    else {
+        return None;
+    };
     let expected = if name.text() == "eq" { "==" } else { "!=" };
-    body.syntax()
-        .descendants()
-        .filter_map(ast::BinExpr::cast)
-        .find_map(|binary| {
-            let lhs = binary.lhs()?;
-            let rhs = binary.rhs()?;
-            (binary.op_token()?.text() == expected
-                && lhs.syntax().text() == "self"
-                && rhs.syntax().text() == "other")
-                .then_some(Candidate {
-                    lint: &LINT,
-                    range: function.fn_token()?.text_range(),
-                    message: "function cannot return without recursing",
-                })
-        })
+    if binary.op_token()?.text() != expected
+        || binary.lhs()?.syntax().text() != "self"
+        || binary.rhs()?.syntax().text() != operand.text()
+    {
+        return None;
+    }
+    for statement in statements.statements() {
+        if let ast::Stmt::LetStmt(local) = &statement
+            && local
+                .pat()?
+                .syntax()
+                .descendants()
+                .filter_map(ast::IdentPat::cast)
+                .any(|pat| pat.name().is_some_and(|name| name.text() == operand.text()))
+        {
+            return None;
+        }
+        if statement.syntax().descendants().any(|child| {
+            ast::IfExpr::can_cast(child.kind())
+                || ast::MatchExpr::can_cast(child.kind())
+                || ast::ReturnExpr::can_cast(child.kind())
+        }) {
+            return None;
+        }
+    }
+    Some(Candidate {
+        lint: &LINT,
+        range: function.fn_token()?.text_range(),
+        message: "function cannot return without recursing",
+    })
 }
 
 #[cfg(test)]
