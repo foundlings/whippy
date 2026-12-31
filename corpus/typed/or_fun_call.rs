@@ -57,7 +57,15 @@ fn generic_call<T>(option: Option<T>, fallback: impl FnOnce() -> T) {
     option.unwrap_or(fallback()); // hit
 }
 
+struct LocalBuffer;
+impl LocalBuffer {
+    const fn with_capacity(_: usize) -> Self {
+        Self
+    }
+}
+
 fn main() {
+    None::<LocalBuffer>.unwrap_or(LocalBuffer::with_capacity(12)); // quiet
     let with_constructor = Some(vec![1_u8]);
     with_constructor.unwrap_or(make()); // hit
 
