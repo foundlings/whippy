@@ -31,11 +31,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             "last",
         ],
     )?;
-    if call
-        .name_ref()
-        .is_some_and(|name| name.text() == "collect")
-        && !standard_collection(call)
-    {
+    if call.name_ref().is_some_and(|name| name.text() == "collect") && !standard_collection(call) {
         return None;
     }
     infinite_source(crate::iterator_map_site::bare(call.receiver()?)?).then_some(())?;

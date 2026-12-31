@@ -19,8 +19,8 @@ pub(crate) fn collect(
                     .chain(rules::iter_count::lower(&call))
                     .chain(rules::suspicious_map::lower(&call)),
             ),
-            "collect" | "partition" | "max" | "max_by" | "max_by_key" | "min"
-            | "min_by" | "min_by_key" | "sum" | "product" | "last" => {
+            "collect" | "partition" | "max" | "max_by" | "max_by_key" | "min" | "min_by"
+            | "min_by_key" | "sum" | "product" | "last" => {
                 sites.extend(rules::infinite_iter::lower(&call));
             },
             "into_iter" => sites.extend(rules::into_iter_on_ref::lower(&call)),

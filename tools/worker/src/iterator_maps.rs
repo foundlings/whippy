@@ -459,13 +459,6 @@ fn infinite_source(
                     let right = infinite_source(sema, source, argument(&call)?)?;
                     Ok(left || right)
                 },
-                "flat_map" => {
-                    infinite_source(
-                        sema,
-                        source,
-                        bare(call.receiver().ok_or(Reason::NoNode)?)?,
-                    )
-                },
                 "zip" => {
                     let left = infinite_source(
                         sema,
