@@ -1,5 +1,14 @@
 # Plan
 
+## Combined lint verification (#801)
+
+- [x] Reproduce 25 missing primary starts across #879 through #884.
+- [x] Compare six opt-in diagnostics across edits with
+  `python3 scripts/check-opt-in-edits.py "$NAGZ"`.
+- [ ] Check each PR against its original controls and verify the combined
+  `python3 scripts/scan_ui.py --write` results against the frozen baseline.
+- [ ] Verify the public tree and record landing evidence for each Qew item.
+
 ## Test name suggestions
 
 - [x] Compare six tentative `redundant_test_prefix` renames and four invalid

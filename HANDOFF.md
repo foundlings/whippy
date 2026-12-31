@@ -2,6 +2,19 @@
 
 ## Current checkpoint
 
+### Combined lint verification (#801)
+
+The draft union includes #885 through #890. Run
+`python3 scripts/check-opt-in-edits.py "$NAGZ"` with the pinned binary.
+The six selected diagnostics matched Clippy and nagz in native and both
+compatibility profiles, disappeared after edits and returned after reversal.
+These controls compare counts, primary starts and levels. They do not
+establish full coverage of suggestions or semantic behavior.
+
+Run `python3 scripts/clippy_catalog.py --check` against the generated
+inventory. Of 832 Clippy names, 630 have partial coverage and 202 remain
+untracked. Keep the batch open until the UI replay and per-PR checks pass.
+
 ### Test name suggestions (#382)
 
 Run `python3 scripts/check-test-prefix.py`. The pinned driver and Whippy
