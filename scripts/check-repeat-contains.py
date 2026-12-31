@@ -36,10 +36,10 @@ fn different_arguments() {
     else if text.contains("other") {}
 }
 mod shadowed_custom {
-    struct String;
-    impl String { fn contains(&self, _: &str) -> bool { true } }
+    struct String(std::cell::Cell<bool>);
+    impl String { fn from(_: &str) -> Self { Self(std::cell::Cell::new(true)) } fn contains(&self, _: &str) -> bool { self.0.replace(false) } }
     fn check() {
-        let text = String;
+        let text = String::from("needle");
         if text.contains("needle") {}
         else if text.contains("needle") {}
     }
@@ -59,33 +59,27 @@ def main():
     with TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
-        references = []
-        for text, companion_sites, primary_sites in (
-            (SOURCE, Counter({(6, 13): 1, (10, 13): 1}),
-             Counter({Finding(LINT, "main.rs", line, 8, "warning"): 1 for line in (5, 9, 12)})),
-            (EDITED, Counter({(6, 13): 1}),
-             Counter({Finding(LINT, "main.rs", line, 8, "warning"): 1 for line in (5, 12)})),
+        cases = []
+        for text, lines, level in (
+            (SOURCE, (5, 9, 12), "warning"),
+            (EDITED, (5, 12), "warning"),
+            (SOURCE.replace("#![warn(", "#![deny("), (5, 9, 12), "error"),
+            (SOURCE.replace("fn positives()", "#[allow(clippy::ifs_same_cond)]\nfn positives()"), (), "warning"),
         ):
             companions = Counter()
-            observed = driver(directory, text, NAMES,
-                              paired_primary=(LINT, companions))
-            require("paired repeated-condition companions", companion_sites, companions)
+            observed = driver(directory, text, NAMES, paired_primary=(LINT, companions))
+            require("paired repeated-condition companions",
+                    Counter((line + 1, 13) for line in lines), companions)
             require("pinned repeated-condition primary locations and levels",
-                    primary_sites, locations(observed))
-            report = check(root, text, NAMES, observed)
-            references.append((text, report))
-        for directive in ("allow", "deny"):
-            changed = SOURCE.replace("#![warn(", f"#![{directive}(", 1)
-            companions = Counter()
-            observed = driver(directory, changed, NAMES,
-                              paired_primary=(LINT, companions))
-            if directive == "allow":
-                require("allowed repeated-condition sites", Counter(), locations(observed))
-            elif any(site.level != "error" for site in locations(observed)):
-                raise ValueError((directive, locations(observed)))
-            check(root, changed, NAMES, observed)
-        edits(root, *references)
-    print("repeated literal String::contains controls matched pinned sites and reversal")
+                    Counter(Finding(LINT, "main.rs", line, 8, level) for line in lines),
+                    locations(observed))
+            cases.append((text, observed))
+        for profile in (False, True):
+            original, changed, _, _ = [
+                (text, check(root, text, NAMES, observed, clippy=profile))
+                for text, observed in cases
+            ]
+            edits(root, original, changed, clippy=profile)
 
 
 if __name__ == "__main__":
