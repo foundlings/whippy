@@ -146,6 +146,7 @@ pub mod unnecessary_map_or_bool;
 pub mod unnecessary_option_map_or_else;
 pub mod unnecessary_result_map_or_else;
 pub mod or_then_unwrap;
+pub mod or_fun_call;
 pub mod result_map_or_into_option;
 pub mod some_filter;
 pub mod unnecessary_map_on_constructor;

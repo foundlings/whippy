@@ -314,6 +314,8 @@ pub enum Want {
     StandardDefaultFallback,
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
+    /// Whether a directly written fallback contains a non-const call without closure-changing control flow.
+    EagerFallback,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
     /// Whether a core constructor wraps a question-mark operand of exactly the same type.
     OptionIfLetExtraction,

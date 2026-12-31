@@ -119,6 +119,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::DebugDiscardedVariant
                         | Want::StandardDefaultFallback
                         | Want::IdentityConversion
+                        | Want::EagerFallback
                         | Want::NeedlessMutableVecReference
                         | Want::IteratorIdentity
                         | Want::Indexing

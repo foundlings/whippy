@@ -1,5 +1,5 @@
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::Want;
+use whippy_evidence::{Answer, Definition, Fact, Origin, Owner, Provenance, Reason, Want};
 
 #[test]
 fn lowers_the_reviewed_direct_fallback_shapes() {
@@ -40,7 +40,7 @@ fn lowers_the_reviewed_direct_fallback_shapes() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(super::Site::lower)
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 14);
     assert!(sites.iter().all(|site| {
@@ -68,7 +68,53 @@ fn ignores_non_fallback_methods_and_non_call_values() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(super::Site::lower)
         .count();
     assert_eq!(count, 0);
+}
+
+#[test]
+fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str> {
+    let source = SourceFile::parse(
+        "fn cases(option: Option<u8>) { option.unwrap_or(build()); }",
+        Edition::Edition2024,
+    );
+    let site = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .find_map(super::Site::lower)
+        .ok_or("missing direct fallback site")?;
+    let facts = |eager: bool, default: bool| {
+        site.questions()
+            .into_iter()
+            .map(|ask| {
+                let answer = match ask.want {
+                    Want::Definition => Answer::Definition(Definition::Method {
+                        owner: Owner::Inherent {
+                            origin: Origin::Builtin,
+                            path: "option::Option".to_owned(),
+                        },
+                        name: "unwrap_or".to_owned(),
+                    }),
+                    Want::EagerFallback => Answer::Holds(eager),
+                    Want::StandardDefaultFallback if default => {
+                        Answer::DefaultMethod(whippy_evidence::DefaultMethod::Unwrap)
+                    },
+                    Want::StandardDefaultFallback => Answer::Unavailable(Reason::Unresolved),
+                    _ => Answer::Unavailable(Reason::Unresolved),
+                };
+                Fact {
+                    ask,
+                    answer,
+                    provenance: Provenance::Source,
+                }
+            })
+            .collect()
+    };
+    assert!(site.check(&facts(true, false)).is_some());
+    assert!(site.check(&facts(false, false)).is_none());
+    assert!(site.check(&facts(true, true)).is_none());
+    Ok(())
 }

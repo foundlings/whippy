@@ -83,6 +83,7 @@ mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;
 mod eager_deref;
+mod eager_fallback;
 mod vector;
 mod useless_vec;
 mod reach;
