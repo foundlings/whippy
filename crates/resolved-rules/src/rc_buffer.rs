@@ -5,8 +5,8 @@ use whippy_evidence::{Ask, Facts};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::rc_buffer",
-    groups: &["clippy::perf"],
-    default: whippy_levels::Level::Warn,
+    groups: &["clippy::restriction"],
+    default: whippy_levels::Level::Allow,
 };
 
 pub struct Site {
@@ -26,30 +26,24 @@ impl Site {
         let buffer_path = Path::lower(&buffer, Standard::Buffer)?;
         let node = ty.syntax();
         let nested = node.ancestors().skip(1).any(|parent| {
-            ast::GenericArg::can_cast(parent.kind())
-                || ast::Type::can_cast(parent.kind())
+            ast::GenericArg::can_cast(parent.kind()) || ast::Type::can_cast(parent.kind())
         });
         let trait_signature = node.ancestors().any(|parent| {
             ast::Trait::can_cast(parent.kind())
                 || ast::Impl::cast(parent.clone()).is_some_and(|item| item.trait_().is_some())
         });
-        (!nested
-            && !trait_signature
-            && direct_collection_position(node, false)
-            && !exported(node))
+        (!nested && !trait_signature && direct_collection_position(node, false) && !exported(node))
             .then_some(Self {
-            range: node.text_range(),
-            wrapper,
-            buffer: buffer_path,
-        })
+                range: node.text_range(),
+                wrapper,
+                buffer: buffer_path,
+            })
     }
 
     pub fn questions(&self, renames: &[(String, String)]) -> impl Iterator<Item = Ask> {
         [self.wrapper.question(), self.buffer.question()]
             .into_iter()
-            .filter(move |_| {
-                self.wrapper.may_match(renames) && self.buffer.may_match(renames)
-            })
+            .filter(move |_| self.wrapper.may_match(renames) && self.buffer.may_match(renames))
     }
 
     #[must_use]
