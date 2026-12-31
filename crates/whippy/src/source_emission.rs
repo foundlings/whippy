@@ -170,6 +170,35 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.operator_references {
+                if !item.includes(site.range)
+                    || !item.enabled(site.range, &whippy_syntax_rules::op_ref::LINT)
+                {
+                    continue;
+                }
+                let ask = site.question();
+                if matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Unavailable(_))
+                ) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_syntax_rules::op_ref::LINT.name.to_owned(),
+                    ));
+                }
+                if let Some(candidate) = site.check(facts) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.multiple_unsafe_ops {
                 let ask = site.question();
                 if matches!(

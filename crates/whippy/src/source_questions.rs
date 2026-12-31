@@ -1361,6 +1361,14 @@ impl<'a> Active<'a> {
                 .chain(division_assertions)
                 .chain(debug_assertions)
                 .chain(
+                    file.operator_references
+                        .iter()
+                        .filter(|site| {
+                            every || self.enabled(site.range, &whippy_syntax_rules::op_ref::LINT)
+                        })
+                        .map(whippy_syntax_rules::op_ref::TypedSite::question),
+                )
+                .chain(
                     file.typed_assign_ops
                         .iter()
                         .filter(|site| {

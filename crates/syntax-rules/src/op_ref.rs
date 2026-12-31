@@ -42,8 +42,55 @@ pub struct TypedSite {
 
 impl TypedSite {
     #[must_use]
-    pub fn lower(_node: &SyntaxNode) -> Option<Self> {
-        None
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let binary = ast::BinExpr::cast(node.clone())?;
+        if !matches!(
+            binary.op_kind(),
+            Some(
+                ast::BinaryOp::ArithOp(
+                    ast::ArithOp::Add | ast::ArithOp::Mul | ast::ArithOp::BitAnd
+                )
+            )
+        ) {
+            return None;
+        }
+        let left = binary.lhs()?;
+        let right = binary.rhs()?;
+        if ast::RefExpr::can_cast(left.syntax().kind())
+            || matches!(&left, ast::Expr::MacroExpr(_))
+            || left
+                .syntax()
+                .descendants()
+                .any(|part| ast::MacroCall::can_cast(part.kind()))
+        {
+            return None;
+        }
+        let ast::Expr::RefExpr(reference) = right else {
+            return None;
+        };
+        let Some(inner) = reference.expr() else {
+            return None;
+        };
+        if reference.mut_token().is_some()
+            || matches!(&inner, ast::Expr::MacroExpr(_))
+            || inner
+                .syntax()
+                .descendants()
+                .any(|part| ast::MacroCall::can_cast(part.kind()))
+        {
+            return None;
+        }
+        let range = binary.syntax().text_range();
+        Some(Self {
+            range,
+            ask: Ask {
+                span: Span {
+                    start: range.start().into(),
+                    end: range.end().into(),
+                },
+                want: Want::OperatorReference,
+            },
+        })
     }
 
     #[must_use]

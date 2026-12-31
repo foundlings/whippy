@@ -198,6 +198,7 @@ pub struct File {
     pub struct_field_affixes:
         std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub operator_references: Vec<whippy_syntax_rules::op_ref::TypedSite>,
     /// Additional diagnostic evidence keyed by the index of the corresponding written candidate.
     pub(crate) candidate_details: std::collections::BTreeMap<usize, CandidateDetail>,
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
@@ -404,6 +405,7 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut operator_references = Vec::new();
         let mut binding_findings = Vec::new();
         let mut candidate_details = std::collections::BTreeMap::new();
         let mut struct_field_affixes = std::collections::HashMap::new();
@@ -574,6 +576,9 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::unused_doc_comments::check(node));
                     candidates.extend(whippy_syntax_rules::path_statements::check(node));
                     candidates.extend(whippy_syntax_rules::op_ref::check(node));
+                    if let Some(site) = whippy_syntax_rules::op_ref::TypedSite::lower(node) {
+                        operator_references.push(site);
+                    }
                     candidates.extend(whippy_syntax_rules::ptr_arg::check(node));
                     candidates.extend(whippy_syntax_rules::unnecessary_mut_passed::check(node));
                     candidates.extend(whippy_syntax_rules::needless_borrows_for_generic_args::check(node));
@@ -1590,6 +1595,7 @@ impl Extract for File {
             doc_contracts,
             struct_field_affixes,
             candidates,
+            operator_references,
             candidate_details,
             result_wrappers,
             method_sites,

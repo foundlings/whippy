@@ -2659,7 +2659,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::op_ref",
         status: Status::Partial {
-            gap: "Both operands of a written binary operation are references to integer literals. Named values, overloaded operators, type-specific Copy evidence and other operand shapes are not checked",
+            gap: "Both shared references to integer literals, plus one right shared borrow on written addition, multiplication and bitwise and when the referent is Copy and the resolved standard operator accepts the unborrowed value. Matching recursive operator implementations are suppressed. Left borrows, both arbitrary borrowed operands, comparisons, other operators, macro-expanded operands and fixes remain unchecked",
         },
     },
     Lint {
