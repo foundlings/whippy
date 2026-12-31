@@ -66,6 +66,8 @@ def check_requests(root):
     args, graph, normal, test = capture(root)
     if [q["unit"]["mode"] for q in (normal, test)] != ["normal", "test"]:
         raise ValueError((normal, test))
+    if any(q["targets"]["template_arithmetic"] is not False for q in (normal, test)):
+        raise ValueError("expected a control without template arithmetic")
     cache = root / "answers"
     failures = []
     extended = set()
@@ -141,6 +143,10 @@ def check_requests(root):
     replay("shared template fields", 0, test, normal)
     normal["targets"]["template_fields"] = True
     replay("duplicate template fields", 1, test, normal, changed="normal")
+    test["targets"]["template_arithmetic"] = True
+    replay("shared template arithmetic", 0, test, normal)
+    normal["targets"]["template_arithmetic"] = True
+    replay("duplicate template arithmetic", 1, test, normal, changed="normal")
     replay("warm after target changes", 2, test, normal)
     if failures:
         raise ValueError(failures)

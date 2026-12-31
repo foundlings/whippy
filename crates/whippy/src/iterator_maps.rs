@@ -6,6 +6,7 @@ pub(crate) fn collect(
     node: &SyntaxNode,
     sites: &mut Vec<Site>,
     delayed: &mut Vec<rules::iter_overeager_cloned::Delayed>,
+    candidates: &mut Vec<whippy_candidate::Candidate>,
 ) {
     if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
         let Some(name) = call.name_ref() else {
@@ -19,8 +20,13 @@ pub(crate) fn collect(
                     .chain(rules::iter_count::lower(&call))
                     .chain(rules::suspicious_map::lower(&call)),
             ),
+            "collect" | "partition" | "max" | "max_by" | "max_by_key" | "min" | "min_by"
+            | "min_by_key" | "sum" | "product" | "last" => {
+                sites.extend(rules::infinite_iter::lower(&call));
+            },
             "into_iter" => sites.extend(rules::into_iter_on_ref::lower(&call)),
             "fold" => {
+                sites.extend(rules::infinite_iter::lower(&call));
                 sites.extend(rules::unnecessary_fold::lower(&call));
                 sites.extend(rules::manual_try_fold::lower(&call));
             },
@@ -29,6 +35,10 @@ pub(crate) fn collect(
                 sites.extend(rules::iter_out_of_bounds::lower(&call));
             },
             "map" => {
+                candidates.extend(rules::map_with_unused_argument_over_ranges::lower(
+                    &call,
+                    || whippy_syntax_rules::msrv::supports_at(node, (1, 28)),
+                ));
                 sites.extend(rules::iter_kv_map::lower(&call));
                 sites.extend(rules::map_identity::lower(&call));
                 sites.extend(rules::manual_find_map::lower(&call));
@@ -38,7 +48,10 @@ pub(crate) fn collect(
                 sites.extend(rules::result_filter_map::lower(&call));
             },
             "map_err" => sites.extend(rules::manual_inspect::lower(&call)),
-            "for_each" => sites.extend(rules::inspect_for_each::lower(&call)),
+            "for_each" => {
+                sites.extend(rules::infinite_iter::lower(&call));
+                sites.extend(rules::inspect_for_each::lower(&call));
+            },
             "is_some" | "is_none" => {
                 sites.extend(rules::search_is_some::lower(&call));
                 sites.extend(rules::search_is_some::lower_string(&call));

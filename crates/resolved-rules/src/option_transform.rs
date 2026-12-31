@@ -292,6 +292,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
+                | Want::GlobMember(_)
+                | Want::UnadjustedOrSamePayload(_)
                 | Want::SameReferent(_)
                 | Want::SameLocal(_)
                 | Want::UselessAsRef
@@ -331,6 +333,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
+                | Want::PointeeAlignmentAtLeast(_)
                 | Want::BoxDefault
                 | Want::SizedBox
                 | Want::EmptyVector
@@ -380,6 +383,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
+                | Want::ManualBitWidth
                 | Want::ManualMemcpy
                 | Want::LoopMacro
                 | Want::InfiniteLoop
@@ -417,6 +421,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
+                | Want::LocalBooleanCall
                 | Want::BooleanConstant(_)
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
@@ -435,6 +440,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
                 | Want::WrittenIdentifierBinding
+                | Want::PrintedRawPointerOperations
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd

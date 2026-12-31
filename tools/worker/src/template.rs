@@ -10,17 +10,19 @@ use whippy_evidence::{Span, TemplateField};
 pub struct Selection {
     pub casts: bool,
     pub fields: bool,
+    pub arithmetic: bool,
 }
 
 impl Selection {
     pub fn any(self) -> bool {
-        self.casts || self.fields
+        self.casts || self.fields || self.arithmetic
     }
 
     pub fn nested(self, call: &ast::MacroCall) -> Self {
         Self {
             casts: self.casts && !Scope::Cast.generated(call.syntax()),
             fields: self.fields && !Scope::Field.generated(call.syntax()),
+            arithmetic: self.arithmetic,
         }
     }
 }

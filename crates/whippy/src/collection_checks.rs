@@ -319,3 +319,7 @@ impl Site {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "printed_empty_tests.rs"]
+mod printed_empty_tests;

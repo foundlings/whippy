@@ -38,6 +38,16 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
             if local(sema, ast::Expr::PathExpr(path.clone())) != Some(binding) {
                 continue;
             }
+            // A separate formatting argument reads the binding without
+            // selecting another collection or changing the subscript.
+            if path
+                .syntax()
+                .parent()
+                .is_some_and(|node| ast::FormatArgsArg::can_cast(node.kind()))
+            {
+                index_use = RangeIndexUse::MultipleAxes;
+                continue;
+            }
             let Some((owner, name, row, use_)) = indexed_collection(sema, &path, binding) else {
                 return Ok(Answer::Holds(false));
             };

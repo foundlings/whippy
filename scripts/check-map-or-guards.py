@@ -33,6 +33,11 @@ fn sample(o: Option<i32>, r: Result<i32, NoEq>, b: &Option<i32>, cap: i32) {
     let _ = o.map_or(true, |v| 2 != v).then_some(1); // hit
     assert!(Some("a").map_or(false, |v| v == "a")); // hit
     assert!(o.map_or(false, |v| v == 2).then_some(1).is_some()); // hit
+    assert!(o.map_or(false, |v| v == 2), "bad",); // hit
+    debug_assert!(o.map_or(false, |v| v == 2), "bad",); // hit
+    assert!(o.map_or(false, |v| v == 2),); // hit
+    debug_assert!(o.map_or(false, |v| v == 2),); // hit
+    assert!(true, "map_or");
     let _ = Some(Droppy).map_or(false, |v| { drop(v); true }); // hit
     let _ = Local.map_or(false, positive);
     let _ = Ok::<i32, NoEq>(5).map_or(true, positive);
@@ -118,4 +123,5 @@ if __name__ == "__main__":
         folder = Path(temp).resolve()
         root = package(folder)
         changed = SOURCE.replace("o.map_or(false, positive); // hit", "o.is_some_and(positive);")
+        changed = changed.replace('v == 2), "bad",', 'v == 2), "changed",')
         edits(root, verify(folder, root, SOURCE), verify(folder, root, changed), clippy=True)

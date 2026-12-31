@@ -36,16 +36,23 @@ fn bits_owner<'db>(sema: &Sema<'db>, path: &ast::Path) -> Result<Option<Type<'db
         .then(|| owner.self_ty(sema.db)))
 }
 
-pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WidthRelation {
+    Matching,
+    Mismatched,
+    Unsupported,
+}
+
+fn relation(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<WidthRelation, Reason> {
     let binary = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
     let (Some(ast::Expr::PathExpr(bits)), Some(ast::Expr::MethodCallExpr(zeros))) =
         (binary.lhs(), binary.rhs())
     else {
-        return Ok(Answer::Holds(false));
+        return Ok(WidthRelation::Unsupported);
     };
     let path = bits.path().ok_or(Reason::NoNode)?;
     let Some(left) = bits_owner(sema, &path)? else {
-        return Ok(Answer::Holds(false));
+        return Ok(WidthRelation::Unsupported);
     };
     let receiver = zeros.receiver().ok_or(Reason::NoNode)?;
     let right = sema
@@ -55,10 +62,26 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     let method = sema.resolve_method_call(&zeros).ok_or(Reason::Unresolved)?;
     let matching_owner =
         crate::string_facts::inherent_type(sema.db, method).as_ref() == Some(&right);
-    Ok(Answer::Holds(
-        matching_owner
-            && integer_shape(sema, &left)
-            && integer_shape(sema, &right)
-            && left != right,
-    ))
+    if !matching_owner || !integer_shape(sema, &left) || !integer_shape(sema, &right) {
+        return Ok(WidthRelation::Unsupported);
+    }
+    Ok(if left == right {
+        WidthRelation::Matching
+    } else {
+        WidthRelation::Mismatched
+    })
+}
+
+pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    Ok(Answer::Holds(matches!(
+        relation(sema, source, span)?,
+        WidthRelation::Mismatched
+    )))
+}
+
+pub(crate) fn manual(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    Ok(Answer::Holds(matches!(
+        relation(sema, source, span)?,
+        WidthRelation::Matching
+    )))
 }

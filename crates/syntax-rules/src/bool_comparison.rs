@@ -42,8 +42,16 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         CmpOp::Ord { strict: false, .. } => return None,
     };
     let mut proof = Proof::default();
-    proof.boolean(left)?;
-    proof.boolean(right)?;
+    for operand in [left, right] {
+        if let Expr::MacroExpr(expression) = operand {
+            proof.require(
+                expression.macro_call()?.syntax().text_range(),
+                whippy_evidence::Want::LocalBooleanCall,
+            );
+        } else {
+            proof.boolean(operand)?;
+        }
+    }
     proof.finish(node, &LINT, message)
 }
 

@@ -1,5 +1,50 @@
 # Plan
 
+## Combined lint verification (#801)
+
+- [x] Reproduce 25 missing primary starts across #879 through #884.
+- [x] Compare six opt-in diagnostics across edits with
+  `python3 scripts/check-opt-in-edits.py "$NAGZ"`.
+- [x] Recheck printed comparisons and borrowed Results on the release pair
+  with `python3 scripts/check-printed-empty.py` and
+  `python3 scripts/check-manual-ok-err.py`.
+- [x] Check each PR against its original controls and verify the combined
+  `python3 scripts/scan_ui.py --write` results against the frozen baseline.
+- [ ] Verify the public tree and record landing evidence for each Qew item.
+
+## Eight additional opt-in rules (#899–#906)
+
+Each draft carries its own control. The last column counts missing primary
+starts on the first failing comparison against the release pair built at
+`91308f43`. Run each command with the corresponding PR's control script.
+
+| Issue | PR | Qew | Control | Missing |
+| --- | --- | --- | --- | ---: |
+| #891 | #899 | `0476d7e9r` | `python3 scripts/check-doc-broken-link.py` | 4 |
+| #892 | #900 | `0476d7n47` | `python3 scripts/check-undocumented-unsafe-blocks.py` | 2 |
+| #893 | #901 | `0476d7v6q` | `python3 scripts/check-enum-glob-use.py` | 3 |
+| #894 | #902 | `0476d834c` | `python3 scripts/check-wildcard-imports.py` | 1 |
+| #895 | #903 | `0476d8b3q` | `python3 scripts/check-unused-self.py` | 8 |
+| #896 | #904 | `0476d8jb9` | `python3 scripts/check-unused-async-trait-impl.py` | 3 |
+| #897 | #905 | `0476d8sap` | `python3 scripts/check-same-functions-in-if-condition.py` | 6 |
+| #898 | #906 | `0476d906t` | `python3 scripts/check-elidable-lifetime-names.py` | 1 |
+
+- [x] Reproduce the baseline misses and verify each pinned positive.
+- [x] Compare clean scans and served edit reversals in both profiles.
+- [x] Check the pinned binary comparisons and document differing results.
+- [x] Recover the 25 required UI starts listed in the PRs and preserve the
+  accepted replay from #801. Check for lost, extra and duplicate findings
+  and changed severity with `python3 scripts/scan_ui.py --write`.
+- [ ] Verify the combined head, merge and record evidence per issue.
+
+## Test name suggestions
+
+- [x] Compare six tentative `redundant_test_prefix` renames and four invalid
+  suffixes against the driver with `python3 scripts/check-test-prefix.py`.
+- [x] Compare all 205 frozen target records cold and warm. Ten edit parts
+  match and the same 128 are missing.
+- [x] Pass `sh scripts/gate.sh --full` for Qew `0472j6d6x` (#382) on #792.
+
 ## Strict workspace checks (#791)
 
 - [x] Restore `cargo clippy --locked --workspace --all-targets -- -D warnings`.

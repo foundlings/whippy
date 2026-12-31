@@ -10,8 +10,33 @@ use whippy_levels::Lint;
 pub struct Site {
     pub lint: &'static Lint<'static>,
     pub range: TextRange,
-    message: &'static str,
+    message: Message,
     requirements: Vec<Requirement>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Message {
+    Static(&'static str),
+    IntegerChoice {
+        range: TextRange,
+        zero: &'static str,
+        one: &'static str,
+    },
+}
+
+impl Message {
+    fn resolve(self, facts: &Facts) -> Option<&'static str> {
+        match self {
+            Self::Static(message) => Some(message),
+            Self::IntegerChoice { range, zero, one } => {
+                match facts.answer(crate::span(range), Want::DirectConstant) {
+                    Some(Answer::Constant(Constant::Integer(0))) => Some(zero),
+                    Some(Answer::Constant(Constant::Integer(1))) => Some(one),
+                    _ => None,
+                }
+            },
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -59,6 +84,15 @@ impl Site {
         message: &'static str,
         requirements: impl IntoIterator<Item = Requirement>,
     ) -> Self {
+        Self::with_message(lint, range, Message::Static(message), requirements)
+    }
+
+    pub(crate) fn with_message(
+        lint: &'static Lint<'static>,
+        range: TextRange,
+        message: Message,
+        requirements: impl IntoIterator<Item = Requirement>,
+    ) -> Self {
         Self {
             lint,
             range,
@@ -68,7 +102,15 @@ impl Site {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.requirements.iter().copied().map(Requirement::question)
+        let count = match self.message {
+            Message::Static(_) => None,
+            Message::IntegerChoice { range, .. } => Some(crate::ask(range, Want::DirectConstant)),
+        };
+        self.requirements
+            .iter()
+            .copied()
+            .map(Requirement::question)
+            .chain(count)
     }
 
     #[must_use]
@@ -76,11 +118,12 @@ impl Site {
         self.requirements
             .iter()
             .all(|requirement| requirement.holds(facts))
-            .then_some(Candidate {
-                lint: self.lint,
-                range: self.range,
-                message: self.message,
-            })
+            .then_some(())?;
+        Some(Candidate {
+            lint: self.lint,
+            range: self.range,
+            message: self.message.resolve(facts)?,
+        })
     }
 }
 

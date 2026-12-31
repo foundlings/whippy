@@ -161,6 +161,8 @@ pub enum Want {
     FormattingBorrow(FormattingTrait),
     /// Whether an unwrap writes formatting arguments directly to standard I/O.
     ExplicitWrite,
+    /// Written raw pointer operations in standard print macro arguments.
+    PrintedRawPointerOperations,
     /// Resolve a directly written trait implementation in its own generic environment.
     TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
@@ -219,6 +221,8 @@ pub enum Want {
     WrittenTypeSmallerThan(u64),
     /// Whether the written type implements Sized in scope, including generic bounds.
     WrittenTypeSized,
+    /// Whether the pointee of a written raw pointer has at least this alignment.
+    PointeeAlignmentAtLeast(u64),
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
     /// Whether this assignment destination is a standard Box with a sized payload.
@@ -287,6 +291,10 @@ pub enum Want {
     OwnedComparison(Span),
     /// Whether two expression types are identical after inference.
     SameType(Span),
+    /// Accept an unadjusted argument or a reborrow matching the inferred payload type.
+    UnadjustedOrSamePayload(Span),
+    /// Does the written path resolve to a direct member of the module imported by this glob?
+    GlobMember(Span),
     /// Whether two expression types have equal referents and the first has no fewer references.
     SameReferent(Span),
     /// Whether two written paths resolve to the same local binding.
@@ -372,6 +380,8 @@ pub enum Want {
     NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
     Boolean,
+    /// A visible local declarative macro expands directly to a Boolean call.
+    LocalBooleanCall,
     /// Whether a written expression evaluates to the specified constant boolean.
     BooleanConstant(bool),
     /// Whether the braced pattern names an accessible unit enum variant.
@@ -414,6 +424,7 @@ pub enum Want {
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
+    ManualBitWidth,
     ManualMemcpy,
     InfiniteLoop,
     /// Whether a resolved macro diverges. Hidden loop transfers are unknown.
@@ -537,6 +548,7 @@ pub enum StandardItem {
     ResultUnwrapErr,
     ResultUnwrapUnchecked,
     IteratorMethod,
+    SliceIsSortedByKey,
     Identity,
     MemoryReplace,
     MemorySwap,
@@ -566,6 +578,7 @@ pub enum StandardItem {
     ToString,
     ComparisonMin,
     ComparisonMax,
+    ProcessExit,
     MemoryDrop,
     MemoryForget,
     BuildHasherMethod,
@@ -668,6 +681,9 @@ pub struct Targets {
     /// Written field and binding names in local declarative templates.
     #[serde(default)]
     pub template_fields: bool,
+    /// Arithmetic operators in local declarative macro templates.
+    #[serde(default)]
+    pub template_arithmetic: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1046,9 +1062,33 @@ pub struct Expansion {
     pub casts: Vec<TemplateCast>,
     #[serde(default)]
     pub fields: Vec<TemplateField>,
+    #[serde(default)]
+    pub arithmetic: Vec<TemplateArithmetic>,
     pub unexpanded: Vec<Unexpanded>,
     /// Not expanded because nothing inside can reach a rule.
     pub pruned: bool,
+}
+
+/// Typed operands for a runtime arithmetic operation supplied by a local macro template.
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TemplateArithmetic {
+    pub op: TemplateArithmeticOp,
+    pub left: Type,
+    pub right: Type,
+    pub left_constant: Result<Constant, Reason>,
+    pub right_constant: Result<Constant, Reason>,
+    pub overloaded: bool,
+    pub constant_context: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TemplateArithmeticOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Rem,
 }
 
 /// A bare field initializer with all three tokens from a single macro definition.

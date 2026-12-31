@@ -4,6 +4,7 @@ use whippy_evidence::{Ask, Definition, Facts, Origin, Owner as Provider, Span, T
 
 pub mod unwrap_used;
 pub mod expect_used;
+pub mod unused_self;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Side {

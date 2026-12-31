@@ -1,7 +1,7 @@
 use crate::collection_expression::{one_argument, ungroup};
 use ra_ap_syntax::{ast, AstNode, SyntaxNode, TextRange};
 use whippy_candidate::Candidate;
-use whippy_evidence::{collection_use::CollectionUse, Ask, Facts, Want};
+use whippy_evidence::{collection_use::CollectionUse, Ask, Definition, Facts, Origin, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::comparison_to_empty",
@@ -14,6 +14,7 @@ pub struct Site {
     pub range: TextRange,
     subject: Ask,
     equality_method: Option<Ask>,
+    standard_print: Option<Ask>,
 }
 
 impl Site {
@@ -60,22 +61,62 @@ impl Site {
             range: crate::code_range(node),
             subject: crate::ask(subject.syntax().text_range(), Want::CollectionUse(kind)),
             equality_method,
+            standard_print: None,
         })
     }
 
+    /// Translate a parsed argument back to its written macro input.
+    #[must_use]
+    pub fn printed(
+        call: &SyntaxNode,
+        expr: &ast::Expr,
+        source: &dyn Fn(TextRange) -> Option<TextRange>,
+    ) -> Option<Self> {
+        let ast::Expr::BinExpr(binary) = expr else {
+            return None;
+        };
+        let mut site = Self::lower(binary.syntax())?;
+        if site.subject.want != Want::CollectionUse(CollectionUse::EmptyStringComparison) {
+            return None;
+        }
+        let span = site.subject.span;
+        site.range = source(site.range)?;
+        site.subject.span =
+            crate::span(source(TextRange::new(span.start.into(), span.end.into()))?);
+        site.standard_print = Some(crate::ask(call.text_range(), Want::Definition));
+        Some(site)
+    }
+
     pub fn asks(self) -> impl Iterator<Item = Ask> {
-        std::iter::once(self.subject).chain(self.equality_method)
+        std::iter::once(self.subject)
+            .chain(self.equality_method)
+            .chain(self.standard_print)
     }
 
     #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        self.asks()
-            .all(|ask| facts.holds(ask.span, ask.want))
-            .then_some(Candidate {
-                range: self.range,
-                lint: &LINT,
-                message: "comparison to an empty collection",
-            })
+        let standard_print = self.standard_print.is_none_or(|ask| {
+            matches!(facts.definition(ask.span), Some(Definition::Macro {
+                origin: Origin::Builtin,
+                path,
+                ..
+            }) if path.split_once("::").is_some_and(|(library, path)| {
+                matches!(library, "std" | "core") && path.rsplit("::").next() == Some("println")
+            }))
+        });
+        (standard_print
+            && std::iter::once(self.subject)
+                .chain(self.equality_method)
+                .all(|ask| facts.holds(ask.span, ask.want)))
+        .then_some(Candidate {
+            range: self.range,
+            lint: &LINT,
+            message: if self.standard_print.is_some() {
+                "comparison to empty slice"
+            } else {
+                "comparison to an empty collection"
+            },
+        })
     }
 }
 

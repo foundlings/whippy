@@ -7,6 +7,7 @@ use whippy_evidence::{Ask, Definition, Facts, Origin, Span, Want};
 pub mod assertions_on_constants;
 pub mod bool_assert_comparison;
 pub mod disallowed_macros;
+pub mod dbg_macro;
 pub mod explicit_write;
 mod format_calls;
 pub mod format_in_format_args;
@@ -73,14 +74,15 @@ fn constant(node: &SyntaxNode) -> bool {
 impl Invocation {
     #[must_use]
     pub fn lower(node: &SyntaxNode, edition: Edition) -> Option<Self> {
-        Self::lower_with_assertion(node, edition, |_, _| {})
+        Self::lower_with_arguments(node, edition, |_, _| {}, |_, _| {})
     }
 
     /// Visit written comparison operands while the shared argument parse is alive.
-    pub fn lower_with_assertion(
+    pub fn lower_with_arguments(
         node: &SyntaxNode,
         edition: Edition,
         mut visit: impl FnMut(ast::Expr, &dyn Fn(TextRange) -> Option<TextRange>),
+        mut printed: impl FnMut(ast::Expr, &dyn Fn(TextRange) -> Option<TextRange>),
     ) -> Option<Self> {
         let call = ast::MacroCall::cast(node.clone())?;
         let tokens = call
@@ -125,6 +127,18 @@ impl Invocation {
             let source = |range| format_template::translated(range, parsed.prefix, parsed.start);
             visit(left, &source);
             visit(right, &source);
+        }
+        if call
+            .path()
+            .and_then(|path| path.segment()?.name_ref())
+            .is_some_and(|name| name.text() == "println")
+            && tokens.iter().any(|token| token.text() == "\"\"")
+            && let Some(parsed) = parse()
+        {
+            let source = |range| format_template::translated(range, parsed.prefix, parsed.start);
+            for expr in parsed.arguments.args().filter_map(|arg| arg.expr()) {
+                printed(expr, &source);
+            }
         }
         Some(Self {
             range: node.text_range(),
@@ -235,6 +249,7 @@ pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Ve
     [
         (&panic::LINT, panic::NAMES.as_slice()),
         (&todo::LINT, todo::NAMES.as_slice()),
+        (&dbg_macro::LINT, dbg_macro::NAMES.as_slice()),
         (&print_stdout::LINT, print_stdout::NAMES.as_slice()),
         (&print_stderr::LINT, print_stderr::NAMES.as_slice()),
     ]
@@ -319,6 +334,7 @@ pub fn direct(
     [
         panic::check(invocation, origin, path, settings, target),
         todo::check(invocation, origin, path),
+        dbg_macro::check(invocation, origin, path, settings, target),
         print_stdout::check(invocation, origin, path, settings, target),
         print_stderr::check(invocation, origin, path, settings, target),
         println_empty_string::check(invocation, origin, path),

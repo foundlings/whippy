@@ -1,5 +1,6 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -8,7 +9,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-/// Checks aligned literal one and matching standard `align_of` casts to written raw pointers.
+/// Checks standard `align_of` casts to written primitive raw pointers.
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let cast = ast::CastExpr::cast(node.clone())?;
@@ -53,28 +54,73 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
                     || root.contains("use core::mem::align_of")));
         standard && path_text.contains(&format!("::<{pointee}>"))
     });
-    let literal_one = if let ast::Expr::Literal(literal) = expression {
-        if let ast::LiteralKind::IntNumber(number) = literal.kind() {
-            let (_, digits, suffix) = number.split_into_parts();
-            digits == "1"
-                && matches!(
-                    suffix,
-                    "" | "i32" | "u32" | "i64" | "u64" | "usize" | "isize"
-                )
-        } else {
-            false
-        }
-    } else {
-        false
-    };
-    if !literal_one && !aligned_call {
+    if !aligned_call {
         return None;
     }
     Some(Candidate {
         lint: &LINT,
-        range: node.text_range(),
+        range: crate::tail_position::outer_parentheses(node).text_range(),
         message: "manual creation of a dangling pointer",
     })
+}
+
+#[derive(Clone, Copy)]
+pub struct Site {
+    question: Ask,
+    range: TextRange,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let cast = ast::CastExpr::cast(node.clone())?;
+        let ast::Type::PtrType(pointer) = cast.ty()? else {
+            return None;
+        };
+        pointer.ty()?;
+        let expression = cast.expr()?;
+        let ast::Expr::Literal(literal) = expression else {
+            return None;
+        };
+        let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+            return None;
+        };
+        let value = u64::try_from(number.value().ok()?).ok()?;
+        if value == 0 || !super::msrv::supports_at(node, (1, 84)) {
+            return None;
+        }
+        Some(Self {
+            question: Ask {
+                span: Span {
+                    start: node.text_range().start().into(),
+                    end: node.text_range().end().into(),
+                },
+                want: Want::PointeeAlignmentAtLeast(value),
+            },
+            range: crate::tail_position::outer_parentheses(node).text_range(),
+        })
+    }
+
+    #[must_use]
+    pub fn range(&self) -> TextRange {
+        self.range
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        self.question
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        facts
+            .holds(self.question.span, self.question.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "manual creation of a dangling pointer",
+            })
+    }
 }
 
 #[path = "tests/manual_dangling_ptr.rs"]

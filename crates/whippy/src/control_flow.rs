@@ -4,8 +4,8 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_syntax_rules::{
     branches_sharing_code, collapsible_match, if_same_then_else, ifs_same_cond, match_bool,
-    needless_late_init, needless_match, never_loop, semicolon_if_nothing_returned, single_match,
-    single_match_else,
+    needless_late_init, needless_match, never_loop, same_functions_in_if_condition,
+    semicolon_if_nothing_returned, single_match, single_match_else,
 };
 
 #[derive(Default)]
@@ -50,6 +50,7 @@ impl Sites {
                             .extend(if_same_then_else::Site::lower(&branch));
                     }
                     ifs_same_cond::check(&branch, candidates);
+                    same_functions_in_if_condition::check(&branch, candidates);
                 } else {
                     if let Some(expression) = ast::MatchExpr::cast(node.clone()) {
                         if let Some((candidate, edits)) = collapsible_match::guard(&expression) {

@@ -5,8 +5,8 @@ use ra_ap_syntax::{
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{
-    Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, Type, UnsignedOperand,
-    UnsignedOperands, Want,
+    Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, TemplateArithmetic,
+    TemplateArithmeticOp, Type, UnsignedOperand, UnsignedOperands, Want,
 };
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -35,6 +35,7 @@ enum Shape {
         argument: Span,
         borrowed: bool,
     },
+    MacroExpansion,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -148,7 +149,25 @@ fn direct_call(mut expr: ast::Expr) -> bool {
 
 impl Operation {
     #[must_use]
+    pub fn is_macro_expansion(&self) -> bool {
+        matches!(self.shape, Shape::MacroExpansion)
+    }
+
+    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(expression) = ast::MacroExpr::cast(node.clone()) {
+            let call = expression.macro_call()?;
+            if in_test_function(node) {
+                return None;
+            }
+            let range = call.syntax().text_range();
+            return Some(Self {
+                range,
+                expression: span(call.syntax()),
+                placement: Placement::Root,
+                shape: Shape::MacroExpansion,
+            });
+        }
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             let name = call.name_ref()?;
             let division = matches!(
@@ -280,7 +299,7 @@ impl Operation {
     }
 
     #[must_use]
-    pub fn asks(&self) -> Vec<Ask> {
+    pub fn asks(&self, allowed_types: &[String]) -> Vec<Ask> {
         let (spans, unsigned_call) = match self.shape {
             Shape::Binary {
                 lhs,
@@ -316,7 +335,7 @@ impl Operation {
             Shape::OperatorMethod {
                 receiver, argument, ..
             } => {
-                return vec![
+                let mut asks = vec![
                     Ask {
                         span: self.diagnostic_span(),
                         want: Want::Definition,
@@ -338,6 +357,13 @@ impl Operation {
                         want: Want::Constant,
                     },
                 ];
+                if !allowed_types.is_empty() {
+                    asks.push(Ask {
+                        span: argument,
+                        want: Want::Type,
+                    });
+                }
+                return asks;
             },
             Shape::DivisionMethod { receiver } => {
                 return vec![
@@ -354,6 +380,12 @@ impl Operation {
                         want: Want::DirectConstant,
                     },
                 ];
+            },
+            Shape::MacroExpansion => {
+                return vec![Ask {
+                    span: self.expression,
+                    want: Want::Expansion,
+                }];
             },
         };
         let resolves_overload = self.placement == Placement::Root
@@ -380,6 +412,14 @@ impl Operation {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        self.check_with_allowed_types(facts, &[])
+    }
+
+    fn check_with_allowed_types(
+        &self,
+        facts: &Facts,
+        allowed_types: &[String],
+    ) -> Option<Candidate> {
         let overloaded = || {
             matches!(
                 facts.answer(self.expression, Want::Operator),
@@ -387,6 +427,22 @@ impl Operation {
             )
         };
         let risky = match self.shape {
+            Shape::Binary { lhs, rhs, .. }
+                if is_allowed_at(facts, lhs, allowed_types)
+                    || is_allowed_at(facts, rhs, allowed_types) =>
+            {
+                false
+            },
+            Shape::Negation { operand, .. } if is_allowed_at(facts, operand, allowed_types) => {
+                false
+            },
+            Shape::OperatorMethod {
+                receiver, argument, ..
+            } if is_allowed_at(facts, receiver, allowed_types)
+                || is_allowed_at(facts, argument, allowed_types) =>
+            {
+                false
+            },
             Shape::OperatorMethod {
                 receiver,
                 argument,
@@ -407,6 +463,12 @@ impl Operation {
                     Some(Answer::Constant(Constant::Runtime | Constant::Integer(0)))
                 )
             },
+            Shape::MacroExpansion => facts.expansion(self.expression).is_some_and(|expansion| {
+                expansion
+                    .arithmetic
+                    .iter()
+                    .any(|operation| template_arithmetic_risk(operation, allowed_types))
+            }),
             Shape::Binary { op, .. }
                 if let Some(risky) = unsigned_risk(facts, self.expression, op) =>
             {
@@ -482,16 +544,69 @@ impl Operation {
     pub fn checks<'a>(
         operations: impl Iterator<Item = &'a Self> + 'a,
         facts: &'a Facts,
+        allowed_types: &'a [String],
     ) -> impl Iterator<Item = Candidate> + 'a {
         let mut covered: Option<TextRange> = None;
         operations.filter_map(move |operation| {
             if covered.is_some_and(|outer| outer.contains_range(operation.range)) {
                 return None;
             }
-            let candidate = operation.check(facts)?;
+            let candidate = operation.check_with_allowed_types(facts, allowed_types)?;
             covered = Some(candidate.range);
             Some(candidate)
         })
+    }
+}
+
+fn is_allowed_type(ty: &Type, allowed_types: &[String]) -> bool {
+    let name = match base(ty) {
+        Type::Integer(name) | Type::Float(name) => name.as_str(),
+        Type::Adt { path, .. } => path.as_str(),
+        Type::Reference(_) | Type::Never | Type::EmptyEnum | Type::Other | Type::Unknown => {
+            return false;
+        },
+    };
+    allowed_types.iter().any(|allowed| allowed == name)
+}
+
+fn is_allowed_at(facts: &Facts, span: Span, allowed_types: &[String]) -> bool {
+    !allowed_types.is_empty()
+        && facts
+            .type_of(span)
+            .is_some_and(|ty| is_allowed_type(ty, allowed_types))
+}
+
+fn template_arithmetic_risk(operation: &TemplateArithmetic, allowed_types: &[String]) -> bool {
+    if operation.constant_context
+        || is_allowed_type(&operation.left, allowed_types)
+        || is_allowed_type(&operation.right, allowed_types)
+    {
+        return false;
+    }
+    let left_type = base(&operation.left);
+    let right_type = base(&operation.right);
+    let op = match operation.op {
+        TemplateArithmeticOp::Add => ArithOp::Add,
+        TemplateArithmeticOp::Sub => ArithOp::Sub,
+        TemplateArithmeticOp::Mul => ArithOp::Mul,
+        TemplateArithmeticOp::Div => ArithOp::Div,
+        TemplateArithmeticOp::Rem => ArithOp::Rem,
+    };
+    match (left_type, right_type) {
+        (Type::Integer(left), Type::Integer(right)) if left == right => {
+            let (Ok(left), Ok(right)) = (&operation.left_constant, &operation.right_constant)
+            else {
+                return false;
+            };
+            risky(op, *left, *right)
+        },
+        (Type::Float(left), Type::Float(right))
+            if left == right && matches!(left.as_str(), "f16" | "f128") =>
+        {
+            true
+        },
+        (left, right) if operation.overloaded => custom(left) || custom(right),
+        _ => false,
     }
 }
 

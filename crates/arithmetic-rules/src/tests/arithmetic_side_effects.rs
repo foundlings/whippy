@@ -36,10 +36,11 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
         .ok_or("no operation")?;
     let answered = |left: Constant, right: Constant, right_type: &str| {
         let facts = operation
-            .asks()
+            .asks(&[])
             .into_iter()
             .map(|ask| {
-                let first = ask.span.start == operation.asks().first().map_or(0, |a| a.span.start);
+                let first =
+                    ask.span.start == operation.asks(&[]).first().map_or(0, |a| a.span.start);
                 Fact {
                     ask,
                     provenance: Provenance::Source,
@@ -48,6 +49,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::OptionIfLetExtraction
                         | Want::ResultIfLetPropagation => Answer::Holds(false),
                         Want::WrittenIdentifierBinding
+                        | Want::PrintedRawPointerOperations
                         | Want::FloatAccuracy(_)
                         | Want::FloatPower
                         | Want::FloatMulAdd
@@ -107,6 +109,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::BorrowedUnwrap
                         | Want::DirectGuardedExtraction
                         | Want::MismatchedBitWidth
+                        | Want::ManualBitWidth
                         | Want::ManualMemcpy
                         | Want::LoopMacro
                         | Want::InfiniteLoop
@@ -137,12 +140,14 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::BorrowedBoxTarget
                         | Want::RequiresInitialization(_)
                         | Want::WrittenTypeSized
+                        | Want::PointeeAlignmentAtLeast(_)
                         | Want::WrittenTypeSmallerThan(_)
                         | Want::BoxDefault
                         | Want::SizedBox
                         | Want::NeedlessQuestionMark
                         | Want::NegatablePredicate
                         | Want::Boolean
+                        | Want::LocalBooleanCall
                         | Want::UnitVariantPattern
                         | Want::InfallibleTuplePattern
                         | Want::IrrefutableBindingPattern
@@ -222,6 +227,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::EagerDeref
                         | Want::SameLocal(_)
                         | Want::SameType(_)
+                        | Want::GlobMember(_)
+                        | Want::UnadjustedOrSamePayload(_)
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),
                         )),
