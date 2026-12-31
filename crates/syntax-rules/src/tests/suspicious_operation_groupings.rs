@@ -24,7 +24,10 @@ fn warns_only_for_a_unique_crossed_field_pair() {
     assert!(source.contains("s1.a < s2.b"));
     let expected = source.split("s1.a < s2.b").next().map_or(0, str::len);
     assert_eq!(actual.len(), 1);
-    assert_eq!(actual.first().map(|range| usize::from(range.start())), Some(expected));
+    assert_eq!(
+        actual.first().map(|range| usize::from(range.start())),
+        Some(expected)
+    );
 }
 
 #[test]
@@ -42,7 +45,10 @@ fn warns_for_crossed_products_and_keeps_aligned_products_clean() {
     assert!(source.contains("s1.b * s2.c"));
     let expected = source.split("s1.b * s2.c").next().map_or(0, str::len);
     assert_eq!(actual.len(), 1);
-    assert_eq!(actual.first().map(|range| usize::from(range.start())), Some(expected));
+    assert_eq!(
+        actual.first().map(|range| usize::from(range.start())),
+        Some(expected)
+    );
 }
 
 #[test]

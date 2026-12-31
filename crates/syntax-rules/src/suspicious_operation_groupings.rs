@@ -38,10 +38,9 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
         if !is_operation_operator(kind) {
             continue;
         }
-        let (Some(left), Some(right)) = (
-            binary.lhs().and_then(field),
-            binary.rhs().and_then(field),
-        ) else {
+        let (Some(left), Some(right)) =
+            (binary.lhs().and_then(field), binary.rhs().and_then(field))
+        else {
             operations.push(Operation {
                 kind,
                 range: binary.syntax().text_range(),
@@ -88,7 +87,10 @@ fn is_chain_operator(operator: ast::BinaryOp) -> bool {
 }
 
 fn is_operation_operator(operator: ast::BinaryOp) -> bool {
-    matches!(operator, ast::BinaryOp::CmpOp(_) | ast::BinaryOp::ArithOp(ast::ArithOp::Mul))
+    matches!(
+        operator,
+        ast::BinaryOp::CmpOp(_) | ast::BinaryOp::ArithOp(ast::ArithOp::Mul)
+    )
 }
 
 fn has_same_chain_parent(node: &SyntaxNode, operator: ast::BinaryOp) -> bool {
@@ -159,7 +161,8 @@ fn unique_outlier<'operation>(group: &[&'operation Operation]) -> Option<&'opera
     let mut expected_difference = None;
     let mut anomaly = None;
     for operation in group {
-        let Some((left_root, right_root)) = operation.left.first().zip(operation.right.first()) else {
+        let Some((left_root, right_root)) = operation.left.first().zip(operation.right.first())
+        else {
             return None;
         };
         if left_root.is_empty() || right_root.is_empty() || left_root == right_root {
@@ -178,7 +181,7 @@ fn unique_outlier<'operation>(group: &[&'operation Operation]) -> Option<&'opera
                     return None;
                 }
                 expected_difference = Some(*only);
-            }
+            },
             [first, second] if anomaly.is_none() => anomaly = Some((operation, *first, *second)),
             _ => return None,
         }
