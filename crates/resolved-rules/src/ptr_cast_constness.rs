@@ -28,7 +28,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     }
     Site::new(
         node,
-        node,
+        &crate::ownership_site::grouped(node),
         PointerCheck::PointerConstnessCast,
         &LINT,
         "`as` casting between raw pointers while changing only its constness",

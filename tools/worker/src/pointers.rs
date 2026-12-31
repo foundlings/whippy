@@ -802,6 +802,14 @@ fn transmute(
 
 fn pointer_constness_cast(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
     let operand = cast.expr().ok_or(Reason::NoNode)?;
+    // A cast target can give an unresolved operand an inferred type.
+    if let ast::Expr::PathExpr(path) = &operand
+        && sema
+            .resolve_path(&path.path().ok_or(Reason::NoNode)?)
+            .is_none()
+    {
+        return Err(Reason::UnknownType);
+    }
     let input = sema
         .type_of_expr(&operand)
         .ok_or(Reason::UnknownType)?
