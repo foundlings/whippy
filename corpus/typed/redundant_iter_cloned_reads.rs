@@ -31,6 +31,25 @@ fn ownership_controls(values: Vec<String>) {
     let _ = values.iter().cloned().for_each(|mut item| item.push('!')); // quiet
 }
 
+struct Custom;
+
+impl Custom {
+    fn cloned(self) -> Self {
+        self
+    }
+
+    fn map<F>(self, _callback: F) -> Self
+    where
+        F: FnOnce(u8) -> u8,
+    {
+        self
+    }
+}
+
+fn custom_iterator_control() {
+    let _ = Custom.cloned().map(|item| item); // quiet
+}
+
 #[allow(clippy::redundant_iter_cloned)]
 fn allowed(values: Vec<String>) {
     let _ = values.iter().cloned().map(|item| item.len()); // quiet
