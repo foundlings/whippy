@@ -12,6 +12,7 @@ pub struct WrittenTypes {
     declarations: HashMap<(TextSize, String), Declaration>,
     implementations: HashMap<(TextSize, String), Vec<ast::Impl>>,
     shadows: HashSet<(TextSize, String)>,
+    standard_imports: HashSet<(TextSize, String, String)>,
     uncertain_preludes: HashSet<TextSize>,
     no_implicit_prelude: bool,
 }
@@ -143,8 +144,24 @@ impl WrittenTypes {
             }
         } else if let Some(rename) = tree.rename() {
             self.shadow(owner, rename.name());
-        } else if let Some(name) = tree.path().and_then(|path| path.segment()?.name_ref()) {
-            self.shadows.insert((owner, name.text().to_string()));
+        } else if let Some(path) = tree.path() {
+            if let Some(name) = path.segment().and_then(|segment| segment.name_ref()) {
+                self.shadows.insert((owner, name.text().to_string()));
+                for module in ["ops", "convert"] {
+                    if ["std", "core"].into_iter().any(|library| {
+                        crate::spelling(
+                            tree.syntax(),
+                            &[library, "::", module, "::", name.text()],
+                        )
+                    }) {
+                        self.standard_imports.insert((
+                            owner,
+                            name.text().to_string(),
+                            module.to_owned(),
+                        ));
+                    }
+                }
+            }
         }
     }
 
@@ -187,7 +204,14 @@ impl WrittenTypes {
             return false;
         }
         let Some(parent) = path.qualifier() else {
-            return !self.no_implicit_prelude && !self.shadows(origin, name);
+            let imported = origin
+                .ancestors()
+                .filter_map(|node| scope(&node))
+                .any(|owner| {
+                    self.standard_imports
+                        .contains(&(owner, name.to_owned(), module.to_owned()))
+                });
+            return imported || !self.no_implicit_prelude && !self.shadows(origin, name);
         };
         ["std", "core", "alloc"].into_iter().any(|library| {
             crate::spelling(parent.syntax(), &["::", library, "::", module])

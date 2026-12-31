@@ -44,6 +44,18 @@ fn ordinary_continue() -> ControlFlow<std::convert::Infallible, u8> {
     ControlFlow::Continue(1)
 }
 
+#[allow(clippy::double_must_use)]
+#[must_use]
+fn locally_suppressed() -> Result<(), ()> {
+    Ok(())
+}
+
+#[expect(clippy::double_must_use)]
+#[must_use]
+fn locally_expected() -> Result<(), ()> {
+    Ok(())
+}
+
 mod shadowed {
     struct Infallible;
     enum ControlFlow<B, C = ()> {
