@@ -17,7 +17,7 @@ POSITIVE_ANCHORS = (
     ("subtract-negative-i128-max", "signed.checked_sub(-1).unwrap_or("),
     ("unsigned-sub-default", "small.checked_sub(1).unwrap_or_default()"),
 )
-REPAIR_ANCHOR = POSITIVE_ANCHORS[0][1]
+REPAIR_ANCHOR = "340_282_366_920_938_463_463_374_607_431_768_211_455"
 
 
 def marked_starts(source, level="warning", anchors=POSITIVE_ANCHORS):
@@ -35,7 +35,7 @@ def marked_starts(source, level="warning", anchors=POSITIVE_ANCHORS):
 
 def ask_for_type(source):
     encoded = source.encode()
-    call = encoded.index(b"value.checked_add")
+    call = encoded.index(b"value.checked_sub")
     start = call
     return {
         "span": {"start": start, "end": start + len(b"value")},
@@ -62,7 +62,7 @@ def main():
     source = SOURCE_PATH.read_text()
     repaired = source.replace(
         REPAIR_ANCHOR,
-        "unsigned.checked_add(1).unwrap_or(u128::MAX)",
+        "340_282_366_920_938_463_463_374_607_431_768_211_454",
         1,
     )
     if repaired == source:
@@ -85,24 +85,26 @@ def main():
             locations(pinned_repaired),
         )
 
-        unresolved = """fn unresolved_fallback() {
-    let _ = value.checked_add(1).unwrap_or_default();
+        unresolved = """#![allow(dead_code)]
+fn unresolved_fallback(value: Missing) {
+    let _ = value.checked_sub(1).unwrap_or_default();
 }
 fn main() {}
 """
         for clippy in (False, True):
+            before = check(project, source, NAMES, pinned, clippy=clippy, messages=True)
+            check(project, denied_source, NAMES, pinned_denied, clippy=clippy, messages=True)
+            after = check(project, repaired, NAMES, pinned_repaired, clippy=clippy, messages=True)
+            edits(project, (source, before), (repaired, after), (source, before), clippy=clippy)
             report = check(
                 project, unresolved, NAMES, Counter(), clippy=clippy,
                 options=("--evidence",),
             )
             require_unanswered_type(report, ask_for_type(unresolved))
-            before = check(project, source, NAMES, pinned, clippy=clippy, messages=True)
-            check(project, denied_source, NAMES, pinned_denied, clippy=clippy, messages=True)
-            after = check(project, repaired, NAMES, pinned_repaired, clippy=clippy, messages=True)
-            edits(project, (source, before), (repaired, after), clippy=clippy)
+
 
     print("Six original positive sites and the written negative controls are pinned.")
-    print("Unresolved generic receiver evidence is checked at the exact type ask span.")
+    print("Unresolved receiver evidence is checked at the exact type ask span.")
 
 
 if __name__ == "__main__":
