@@ -1,7 +1,7 @@
 //! Report a short-circuit operand that is visibly an unconditional exit.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Span, Type, Want};
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -34,7 +34,7 @@ impl Site {
                     start: range.start().into(),
                     end: range.end().into(),
                 },
-                want: Want::Type,
+                want: Want::DivergingCall,
             },
         })
     }
@@ -46,7 +46,7 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.type_of(self.ask.span), Some(Type::Never)).then_some(Candidate {
+        matches!(facts.answer(self.ask.span, self.ask.want), Some(Answer::Holds(true))).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "sub-expression diverges",

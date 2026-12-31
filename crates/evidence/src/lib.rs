@@ -157,6 +157,8 @@ pub enum FloatAccuracy {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether a direct call matches the never-returning callable forms.
+    DivergingCall,
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
     /// Whether a constant's active written initializer constructs a standard Cell.

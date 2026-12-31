@@ -3,6 +3,7 @@ mod standard_trait;
 mod operator_reference;
 mod regex_pattern;
 mod answer;
+mod diverging_call;
 mod ascii_receiver;
 mod pointer_pairs;
 mod wrapped_pointer;
