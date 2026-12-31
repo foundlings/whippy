@@ -3757,7 +3757,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unused_self",
         status: Status::Partial {
-            gap: "Written private methods in direct inherent implementations with explicit or typed receivers, excluding direct receiver uses and bodies containing macros. Export reachability through aliases, receiver capture in macro expansions and automatic edits are unchecked",
+            gap: "Non-exported methods in direct inherent implementations, including pub methods on private nominal types, with explicit or typed receivers. Direct exported types are excluded; re-export reachability, macro expansion and automatic edits are unchecked",
         },
     },
     Lint {

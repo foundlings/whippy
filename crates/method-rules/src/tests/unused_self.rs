@@ -18,6 +18,7 @@ fn reports_private_inherent_unused_receivers_including_typed_receivers() {
         fn mutable(&mut self) {}\n\
         fn boxed(self: Box<Self>) {}\n\
         fn pinned(self: std::pin::Pin<&Self>) {}\n\
+        pub fn public_method_on_private_type(self) {}\n\
         fn with_argument(&self, value: u8) -> u8 { value }\n\
         fn associated(&self) { Self::helper(); }\n\
         fn helper() {}\
@@ -30,6 +31,7 @@ fn reports_private_inherent_unused_receivers_including_typed_receivers() {
             "&mut self",
             "self: Box<Self>",
             "self: std::pin::Pin<&Self>",
+            "self",
             "&self",
             "&self",
         ]
@@ -40,10 +42,11 @@ fn reports_private_inherent_unused_receivers_including_typed_receivers() {
 fn excludes_trait_methods_visible_methods_receiver_uses_and_macro_bodies() {
     let source = "struct Unit; impl Unit {\n\
         fn used(&self) { let _ = self; }\n\
-        pub fn visible(&self) {}\n\
         fn captured(&self) { capture!(self); }\n\
         fn macro_generated_use(&self) { hidden!(); }\
     }\
+    pub struct Public;\
+    impl Public { pub fn visible(&self) {} }\
     trait Contract { fn declared(&self); }\
     impl Contract for Unit { fn declared(&self) {} }";
     assert!(findings(source).is_empty());
