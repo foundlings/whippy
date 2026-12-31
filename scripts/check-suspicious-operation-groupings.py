@@ -31,6 +31,18 @@ fn locally_allowed(s1: &S, s2: &S) -> bool {
 fn locally_denied(s1: &S, s2: &S) -> bool {
     s1.a < s2.a && s1.a < s2.b
 }
+fn mixed_shape(s1: &S, s2: &S) -> bool {
+    s1.a < s2.a && s1.b < s2.b + s2.c
+}
+fn lone(s1: &S, s2: &S) -> bool {
+    s1.a < s2.b
+}
+fn cross_product(s1: &S, s2: &S) -> (i32, i32, i32) {
+    (s1.b * s2.c - s1.c * s2.b, s1.c * s2.a - s1.a * s2.c, s1.a * s2.b - s1.b * s2.a)
+}
+fn ambiguous(s1: &S, s2: &S) -> i32 {
+    s1.a * s2.a + s1.b * s2.c + s1.c * s2.d
+}
 fn main() {}
 """
 
@@ -39,6 +51,21 @@ def verify(folder, root, text, expected_count, *, clippy):
     expected = driver(folder, text, {LINT})
     actual_sites = locations(expected)
     require("original controls, repair and deny", expected_count, actual_sites.total())
+    if expected_count == 4:
+        controls = Counter({
+            Finding(LINT, "main.rs", 5, 20, "warning"): 1,
+            Finding(LINT, "main.rs", 8, 33, "warning"): 1,
+            Finding(LINT, "main.rs", 11, 19, "warning"): 1,
+            Finding(LINT, "main.rs", 22, 20, "error"): 1,
+        })
+        require("pinned original primary starts and levels", controls, actual_sites)
+    else:
+        controls = Counter({
+            Finding(LINT, "main.rs", 8, 33, "warning"): 1,
+            Finding(LINT, "main.rs", 11, 19, "warning"): 1,
+            Finding(LINT, "main.rs", 22, 20, "error"): 1,
+        })
+        require("repaired primary starts and levels", controls, actual_sites)
     report = check(root, text, {LINT}, expected, clippy=clippy)
     observed = Counter(
         Finding(row["code"], row["path"], row["line"], row["column"], row["severity"])
