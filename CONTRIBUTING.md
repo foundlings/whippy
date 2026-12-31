@@ -27,6 +27,10 @@ must never compile the inspected package.
 The ordinary and selected UI commands remove their staged files on exit,
 including on a failed comparison. For diagnosis, add `--keep-replay` to
 `python3 scripts/scan_ui.py --scan` or `python3 scripts/compare-ui.py`.
+Use `python3 scripts/compare-ui.py --both` for the full selected comparison.
+With `--keep-replay`, its reports live under `native/` and `clippy/` in the
+printed directory. Only the native single-profile command accepts
+`--write-baseline`.
 Save the evidence you need and remove the printed directory after review.
 
 Rust tests use Cargo’s built-in harness with four test threads in each

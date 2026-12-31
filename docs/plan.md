@@ -1,5 +1,11 @@
 # Plan
 
+## Selected UI verification
+
+- [x] Share verified fixture preparation across three isolated scans in
+  `python3 scripts/compare-ui.py --both`. Compare the [reports and timings](measurements.md#shared-selected-ui-preparation).
+  Qew `0472a6379` (#365).
+
 ## Changed diagnostics
 
 - [x] Compare Git base behavior with the pinned release on an original

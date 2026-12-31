@@ -249,6 +249,27 @@ Only the [live controls](#live-compiler-controls) compare against the compiler.
 
 `python3 scripts/check-wildcards.py` compares 11 primary diagnostics against the pinned driver. Editing a partial pattern changes which rule reports on the arm. The complete served reports agree with clean scans across that edit and its reversal. On the [fixed workspace comparison](project-comparison.md), the same saved driver report and source copy went from eight extra `wildcard_enum_match_arm` findings to zero. The 205 unmatched diagnostics in that comparison remained open.
 
+## Shared selected UI preparation
+
+On Rust 1.100 with the same scanner and worker from #785, run each command
+sequentially with `WHIPPY_THREADS=2` and `WHIPPY_CACHE_DIR=""`. The first two
+timings used the previous gate at `633f34cb93ff`. The last used #365.
+
+| Command | Preparations | Scans | Wall seconds |
+|---|---:|---:|---:|
+| `/usr/bin/time -p python3 scripts/compare-ui.py --keep-replay` | 1 | 1 | 17.46 |
+| `/usr/bin/time -p python3 scripts/compare-ui.py --compat clippy --keep-replay` | 1 | 2 | 24.83 |
+| `/usr/bin/time -p python3 scripts/compare-ui.py --both --keep-replay` | 1 | 3 | 32.95 |
+
+One trial saved 9.34 seconds of the previous 42.29. This measures the replay
+commands including setup. It does not establish a scanner latency improvement.
+The combined trace verified 1,210 blobs once. Each scan had a distinct
+metadata directory. Compare the two `report.json` files, two `comparison.json`
+files and the compatible `denied.json` with `cmp` against the separate runs.
+All five were byte-identical. Native matched 6,694 sites and compatible matched
+6,703 of 7,162, both with zero extras. Each routed 476 names to selected
+fixtures, 101 to ordinary fixtures only and 42 to independent controls only.
+
 ## Incremental evidence checks
 
 `python3 scripts/check-query-reuse.py` compares 20 complete reports to clean scans.

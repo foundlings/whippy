@@ -224,8 +224,7 @@ nice -n 15 python3 scripts/check-cfg-features.py
 nice -n 15 python3 scripts/check-dead-functions.py
 nice -n 15 python3 scripts/check-overlap.py
 nice -n 15 python3 scripts/check-arm-values.py
-nice -n 15 python3 scripts/compare-ui.py
-nice -n 15 python3 scripts/compare-ui.py --compat clippy
+nice -n 15 python3 scripts/compare-ui.py --both
 nice -n 15 python3 scripts/check-changed-types.py
 nice -n 15 python3 scripts/check-cache.py
 nice -n 15 python3 scripts/check-methods.py
