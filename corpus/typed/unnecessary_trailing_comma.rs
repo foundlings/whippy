@@ -1,7 +1,8 @@
 #![warn(clippy::unnecessary_trailing_comma)]
 #![allow(dead_code, clippy::nonstandard_macro_braces)]
 
-fn direct_forms() {
+fn main() {
+    println!(concat!("left", "right"),); // lint-warning
     println!("plain",); // lint-warning
     std::println!("qualified"  , ); // lint-warning
     println!{"braced",}; // lint-warning

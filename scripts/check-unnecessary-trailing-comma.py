@@ -38,8 +38,8 @@ def main():
     )
     original_expected = expected(SOURCE)
     repaired_expected = expected(repaired)
-    require("explicit original marker count", 6, sum(original_expected.values()))
-    require("explicit one-site repair count", 5, sum(repaired_expected.values()))
+    require("explicit original marker count", 7, sum(original_expected.values()))
+    require("explicit one-site repair count", 6, sum(repaired_expected.values()))
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
