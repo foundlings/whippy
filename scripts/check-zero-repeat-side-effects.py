@@ -13,15 +13,52 @@ SOURCE = r'''#![allow(dead_code, unused_variables)]
 const COUNT: usize = 0;
 fn observe() -> u16 { println!("side effect"); 37 }
 fn positives() {
-    let created = vec![observe(); 0];
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    let created = (vec![observe(); 0usize]);
     let mut assigned = vec![0; 1];
-    assigned = vec![observe(); 0];
-    drop(vec![observe(); 0]);
-    vec![observe(); 0];
-    let _ = std::vec![observe(); 0usize];
+
+    assigned = ((vec![observe(); 0]));
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    // Original position control.
+    drop((vec![observe(); 0]));
     let _ = vec![observe(); 1];
     let _ = vec![observe(); COUNT];
     let _ = vec![7u16; 0];
+    vec![observe(); 0];
 }
 #[allow(clippy::zero_repeat_side_effects)]
 fn suppressed() { let _ = vec![observe(); 0]; }
@@ -33,13 +70,13 @@ fn main() {}
 '''
 EXPECTED = Counter(
     Finding(LINT, "main.rs", line, column, "warning")
-    for line, column in ((6, 5), (8, 5), (9, 10), (10, 5), (11, 13))
+    for line, column in ((32, 5), (35, 5), (47, 10), (51, 5))
 )
 
 
 def main():
     denied = SOURCE.replace("#![warn(", "#![deny(", 1)
-    edited = SOURCE.replace("assigned = vec![observe(); 0];", "assigned = vec![observe(); 1];", 1)
+    edited = SOURCE.replace("assigned = ((vec![observe(); 0]));", "assigned = ((vec![observe(); 1]));", 1)
     if denied == SOURCE or edited == SOURCE:
         raise ValueError("missing deny or served reversal edit")
 
@@ -58,7 +95,7 @@ def main():
         )
         require(
             "pinned served reversal",
-            EXPECTED - Counter({Finding(LINT, "main.rs", 8, 5, "warning"): 1}),
+            EXPECTED - Counter({Finding(LINT, "main.rs", 35, 5, "warning"): 1}),
             locations(edited_reference),
         )
         for clippy in (False, True):
@@ -73,7 +110,7 @@ def main():
                 [(SOURCE, before), (edited, after), (SOURCE, before)],
                 clippy=clippy,
             )
-    print("Standard vec starts, shadowing, literal-count exclusions, suppressed function, deny and served reversal matched.")
+    print("Four original starts, parentheses, shadowing, literal-count exclusions, suppression, deny and served reversal matched.")
 
 
 if __name__ == "__main__":

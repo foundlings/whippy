@@ -85,7 +85,7 @@ pub fn answer(
                     .path()
                     .and_then(|path| path.segment())
                     .and_then(|segment| segment.name_ref())
-                    .is_some_and(|name| matches!(name.text(), "thread_local" | "println"));
+                    .is_some_and(|name| matches!(name.text(), "thread_local" | "println" | "vec"));
             !needs_macro_identity && crate::expansion::irrelevant(context, &call)
         });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {

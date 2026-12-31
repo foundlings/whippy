@@ -28,14 +28,7 @@ impl Site {
             });
         }
         let call = ast::MacroCall::cast(node.clone())?;
-        if call
-            .path()?
-            .segments()
-            .last()?
-            .name_ref()?
-            .text()
-            != "vec"
-        {
+        if call.path()?.as_single_name_ref()?.text() != "vec" {
             return None;
         }
         let tree = call.token_tree()?;
@@ -134,28 +127,28 @@ fn report_range(node: &SyntaxNode) -> TextRange {
     let repeated = node.text_range();
     for parent in node.ancestors().skip(1) {
         if let Some(statement) = ast::LetStmt::cast(parent.clone())
-            && statement
-                .initializer()
-                .is_some_and(|initializer| initializer.syntax().text_range() == repeated)
+            && statement.initializer().is_some_and(|initializer| {
+                crate::vector::unparen(initializer)
+                    .is_some_and(|expression| expression.syntax().text_range() == repeated)
+            })
         {
             return parent.text_range();
         }
         if let Some(assignment) = ast::BinExpr::cast(parent.clone())
             && matches!(assignment.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
-            && assignment
-                .rhs()
-                .is_some_and(|right| right.syntax().text_range() == repeated)
+            && assignment.rhs().is_some_and(|right| {
+                crate::vector::unparen(right)
+                    .is_some_and(|expression| expression.syntax().text_range() == repeated)
+            })
         {
             return parent.text_range();
         }
         if let Some(statement) = ast::ExprStmt::cast(parent.clone())
-            && statement
-                .expr()
-                .is_some_and(|expression| expression.syntax().text_range() == repeated)
+            && let Some(expression) = statement.expr()
+            && let Some(expression) = crate::vector::unparen(expression)
+            && expression.syntax().text_range() == repeated
         {
-            return statement
-                .expr()
-                .map_or(repeated, |expression| expression.syntax().text_range());
+            return expression.syntax().text_range();
         }
     }
     repeated
