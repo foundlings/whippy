@@ -45,6 +45,11 @@ fn comment(active: bool) -> Option<bool> {
     // This comment must survive simplification.
     Some(false)
 }
+fn earlier_variable(bound: bool, active: bool, value: bool) -> Option<bool> {
+    if bound { return Some(value); }
+    if active { return Some(true); }
+    Some(false)
+}
 fn main() {}
 """
 with TemporaryDirectory(dir="scratch") as tmp:

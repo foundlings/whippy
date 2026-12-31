@@ -40,20 +40,24 @@ fn span_has_comment(node: &ra_ap_syntax::SyntaxNode, range: TextRange) -> bool {
             && token.text_range().start() >= range.start())
 }
 
-fn outcome(block: &ast::BlockExpr) -> Option<Branch> {
+fn single_expression(block: &ast::BlockExpr) -> Option<ast::Expr> {
     let list = block.stmt_list()?;
     list.r_curly_token()?;
     let mut statements = list.statements();
-    let expression = match (list.tail_expr(), statements.next()) {
-        (Some(tail), None) => super::without_parens(tail)?,
+    match (list.tail_expr(), statements.next()) {
+        (Some(tail), None) => super::without_parens(tail),
         (None, Some(ast::Stmt::ExprStmt(statement))) if statements.next().is_none() => {
             let expr @ ast::Expr::ReturnExpr(_) = statement.expr()? else {
                 return None;
             };
-            expr
+            Some(expr)
         },
-        _ => return None,
-    };
+        _ => None,
+    }
+}
+
+fn outcome(block: &ast::BlockExpr) -> Option<Branch> {
+    let expression = single_expression(block)?;
     let outcome = if let ast::Expr::ReturnExpr(result) = expression {
         if result.attrs().next().is_some() {
             return None;
@@ -66,18 +70,24 @@ fn outcome(block: &ast::BlockExpr) -> Option<Branch> {
     (!contains_comment(block)).then_some(outcome)
 }
 
+fn preceding_if_body(previous: &ra_ap_syntax::SyntaxNode) -> Option<ast::BlockExpr> {
+    let statement = ast::ExprStmt::cast(previous.clone())?;
+    let ast::Expr::IfExpr(branch) = statement.expr()? else {
+        return None;
+    };
+    branch.else_token().is_none().then(|| branch.then_branch()).flatten()
+}
+
 fn preceding_guard(previous: &ra_ap_syntax::SyntaxNode) -> bool {
-    let Some(statement) = ast::ExprStmt::cast(previous.clone()) else {
-        return false;
-    };
-    let Some(ast::Expr::IfExpr(branch)) = statement.expr() else {
-        return false;
-    };
-    branch.else_token().is_none()
-        && branch
-            .then_branch()
-            .and_then(|block| outcome(&block))
-            .is_some_and(|outcome| matches!(outcome, Branch::Return { .. }))
+    preceding_if_body(previous)
+        .and_then(|block| outcome(&block))
+        .is_some_and(|outcome| matches!(outcome, Branch::Return { .. }))
+}
+
+fn preceding_exit_guard(previous: &ra_ap_syntax::SyntaxNode) -> bool {
+    preceding_if_body(previous)
+        .and_then(|body| single_expression(&body))
+        .is_some_and(|expression| matches!(expression, ast::Expr::ReturnExpr(exit) if exit.expr().is_some()))
 }
 
 fn wrapped_boolean(expr: ast::Expr) -> Option<(Option<TextRange>, bool)> {
@@ -150,7 +160,7 @@ impl WrappedGuard {
                 .syntax()
                 .prev_sibling()
                 .as_ref()
-                .is_some_and(preceding_guard)
+                .is_some_and(preceding_exit_guard)
         {
             return None;
         }
