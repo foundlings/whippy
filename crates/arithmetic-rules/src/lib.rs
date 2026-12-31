@@ -562,7 +562,9 @@ fn is_allowed_type(ty: &Type, allowed_types: &[String]) -> bool {
     let name = match base(ty) {
         Type::Integer(name) | Type::Float(name) => name.as_str(),
         Type::Adt { path, .. } => path.as_str(),
-        _ => return false,
+        Type::Reference(_) | Type::Never | Type::EmptyEnum | Type::Other | Type::Unknown => {
+            return false;
+        },
     };
     allowed_types.iter().any(|allowed| allowed == name)
 }

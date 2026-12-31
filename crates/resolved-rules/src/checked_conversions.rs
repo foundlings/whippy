@@ -49,6 +49,7 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn asks(&self) -> [Ask; 4] {
         [
             self.parameter,

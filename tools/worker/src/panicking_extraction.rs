@@ -21,6 +21,10 @@ struct FieldPlace<'db> {
 fn field_place<'db>(sema: &Sema<'db>, mut expr: ast::Expr) -> Option<FieldPlace<'db>> {
     let mut fields = Vec::new();
     loop {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only field chains rooted at a local path name a supported place."
+        )]
         match extraction::ungroup(expr)? {
             ast::Expr::FieldExpr(field) => {
                 let member = sema.resolve_field(&field)?.left()?;

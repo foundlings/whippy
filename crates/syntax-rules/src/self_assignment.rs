@@ -113,7 +113,7 @@ fn parameter_is_explicit_usize(assignment: &SyntaxNode, name: &str) -> bool {
                 .is_some_and(|local| local.text().trim_start_matches("r#") == name)
                 && parameter
                     .ty()
-                    .is_some_and(|ty| ty.syntax().text().to_string() == "usize")
+                    .is_some_and(|ty| ty.syntax().text() == "usize")
         })
     })
 }

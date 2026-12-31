@@ -132,6 +132,10 @@ fn indirect_use(local: &ast::LetStmt) -> Option<IndirectUse> {
         return None;
     }
     let initializer = local.initializer()?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only question mark and unwrap extraction are supported."
+    )]
     let (expression, extraction) = match initializer {
         ast::Expr::TryExpr(try_expression) => (try_expression.expr()?, Extraction::QuestionMark),
         ast::Expr::MethodCallExpr(unwrap)

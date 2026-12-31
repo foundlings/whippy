@@ -23,7 +23,7 @@ enum Signs {
 }
 
 impl Signs {
-    fn of<T: PartialOrd + From<i8>>(left: T, right: T) -> Self {
+    fn of<T: Copy + PartialOrd + From<i8>>(left: T, right: T) -> Self {
         if (left < T::from(0)) == (right < T::from(0)) {
             Self::Same
         } else {

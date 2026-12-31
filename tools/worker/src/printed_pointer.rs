@@ -44,13 +44,13 @@ pub(crate) fn of(
     if pointers.is_empty() {
         return Ok(Answer::Spans(Vec::new()));
     }
-    let trait_impl = function
-        .as_assoc_item(sema.db)
-        .and_then(|item| match item.container(sema.db) {
-            AssocItemContainer::Impl(owner) => Some(owner.trait_(sema.db).is_some()),
-            AssocItemContainer::Trait(_) => Some(true),
-        })
-        .unwrap_or(false);
+    let trait_impl =
+        function
+            .as_assoc_item(sema.db)
+            .is_some_and(|item| match item.container(sema.db) {
+                AssocItemContainer::Impl(owner) => owner.trait_(sema.db).is_some(),
+                AssocItemContainer::Trait(_) => true,
+            });
     let mut spans = std::collections::BTreeSet::new();
     let span_of = |range: ra_ap_syntax::TextRange| Span {
         start: range.start().into(),
@@ -111,7 +111,6 @@ fn exported(sema: &Sema<'_>, function: ra_ap_hir::Function, known: &mut Exported
             function.module(sema.db).krate(sema.db),
             ModuleDef::Trait(owner),
         ),
-        None => crate::candidate::exported(sema, function, known),
         Some(AssocItemContainer::Impl(owner)) if owner.trait_(sema.db).is_some() => {
             let krate = function.module(sema.db).krate(sema.db);
             let trait_item = owner.trait_(sema.db).map(ModuleDef::Trait);
@@ -120,7 +119,9 @@ fn exported(sema: &Sema<'_>, function: ra_ap_hir::Function, known: &mut Exported
                 if known.contains(sema, krate, trait_item)
                     && known.contains(sema, krate, self_item))
         },
-        Some(AssocItemContainer::Impl(_)) => crate::candidate::exported(sema, function, known),
+        None | Some(AssocItemContainer::Impl(_)) => {
+            crate::candidate::exported(sema, function, known)
+        },
     }
 }
 

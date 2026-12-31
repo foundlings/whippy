@@ -24,7 +24,11 @@ pub fn check(meta: &ast::Meta, range: TextRange) -> Option<Candidate> {
 fn contains_odd_test_negation(predicate: &ast::CfgPredicate, negated: bool) -> bool {
     match predicate {
         ast::CfgPredicate::CfgComposite(group) => {
-            match group.keyword().as_ref().map(|key| key.text()) {
+            match group
+                .keyword()
+                .as_ref()
+                .map(ra_ap_syntax::SyntaxToken::text)
+            {
                 Some("all" | "any") => group
                     .cfg_predicates()
                     .any(|nested| contains_odd_test_negation(&nested, negated)),

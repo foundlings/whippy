@@ -123,8 +123,12 @@ fn is_self(mut expression: ast::Expr) -> bool {
                             };
                             references = next;
                         },
-                        SelfOperator::Dereference if references > 0 => references -= 1,
-                        SelfOperator::Dereference => return false,
+                        SelfOperator::Dereference => {
+                            let Some(next) = references.checked_sub(1) else {
+                                return false;
+                            };
+                            references = next;
+                        },
                     }
                 }
                 return true;

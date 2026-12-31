@@ -180,7 +180,7 @@ fn wildcard_or_binding(pattern: &ast::Pat) -> bool {
         ast::Pat::IdentPat(binding) if binding.pat().is_none() => true,
         ast::Pat::IdentPat(binding) if binding.pat().is_some() => binding
             .pat()
-            .and_then(|inner| unparenthesized(inner))
+            .and_then(unparenthesized)
             .is_some_and(|inner| matches!(inner, ast::Pat::WildcardPat(_))),
         _ => false,
     }

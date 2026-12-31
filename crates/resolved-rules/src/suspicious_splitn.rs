@@ -26,12 +26,12 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     if args.next().is_some() {
         return None;
     }
-    let literal_count = match &count {
-        ast::Expr::Literal(literal) => match literal.kind() {
-            ast::LiteralKind::IntNumber(number) => number.value().ok(),
-            _ => None,
-        },
-        _ => None,
+    let literal_count = if let ast::Expr::Literal(literal) = &count
+        && let ast::LiteralKind::IntNumber(number) = literal.kind()
+    {
+        number.value().ok()
+    } else {
+        None
     };
     if literal_count.is_some_and(|value| value > 1) {
         return None;

@@ -48,7 +48,8 @@ impl Site {
                     None,
                     method.syntax().text_range(),
                 )
-            } else if let Some(call) = ast::CallExpr::cast(node.clone()) {
+            } else {
+                let call = ast::CallExpr::cast(node.clone())?;
                 let ast::Expr::PathExpr(function) = call.expr()? else {
                     return None;
                 };
@@ -90,8 +91,6 @@ impl Site {
                     written_target,
                     call.syntax().text_range(),
                 )
-            } else {
-                return None;
             };
 
         let (target, range) = if let Some(name) = target {

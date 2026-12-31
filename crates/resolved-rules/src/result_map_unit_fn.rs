@@ -28,6 +28,10 @@ impl Site {
         let statement = ast::ExprStmt::cast(node.parent()?)?;
         statement.semicolon_token()?;
         let mut args = call.arg_list()?.args();
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only written closures and function paths can provide callback evidence."
+        )]
         let callback = match args.next()? {
             ast::Expr::ClosureExpr(_) => Callback::Closure,
             ast::Expr::PathExpr(_) => Callback::Function,

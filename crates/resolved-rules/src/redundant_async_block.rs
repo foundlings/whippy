@@ -47,6 +47,10 @@ fn is_conservative_inner_async(block: &ast::BlockExpr) -> bool {
         return true;
     }
     // Keep mixed expressions with other captures out of this syntax-only path.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only a binary expression with a literal right side may be peeled."
+    )]
     let awaited = match tail {
         ast::Expr::BinExpr(binary) if matches!(binary.rhs(), Some(ast::Expr::Literal(_))) => {
             binary.lhs()

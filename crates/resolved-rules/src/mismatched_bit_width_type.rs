@@ -58,6 +58,7 @@ impl Site {
         self.question_for(configured, manifest, Want::MismatchedBitWidth)
     }
 
+    #[must_use]
     pub fn manual_question(
         self,
         configured: Option<&str>,
