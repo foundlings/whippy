@@ -10,7 +10,7 @@
   including shared forwarding, mutation, escape and unresolved uses.
 - [x] #908, Qew `0476heydo`, PR #918. Distinguish a written prefix
   with one crossed field from ambiguous and parenthesized alternatives.
-- [ ] Reconcile the combined replay with all 8,319 previous matches,
+- [x] Reconcile the combined replay with all 8,319 previous matches,
   regenerate the coverage tables and run `sh scripts/gate.sh`.
 
 ## Syn private body edit (#549, PR #806, Qew `0473x65b6`)
