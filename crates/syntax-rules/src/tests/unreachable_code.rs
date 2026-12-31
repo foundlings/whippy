@@ -34,7 +34,6 @@ fn conditional_exit_does_not_mark_a_following_statement() {
     );
 }
 
-
 #[test]
 fn direct_return_skips_local_item_and_marks_next_executable_statement() {
     let source = "fn f() { return helper(); fn helper() {} let obsolete = 5; }";
