@@ -887,6 +887,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "drop_bounds",
+        status: Status::Partial {
+            gap: "Written standard Drop path bounds in free-function generic parameters and where clauses. Renamed imports, opaque impl-return bounds, associated items, other item contexts, macro expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "dyn_drop",
+        status: Status::Partial {
+            gap: "Written standard Drop trait bounds in borrowed free-function parameters and boxed type aliases. Renamed imports, other type contexts, macro expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::duplicate_mod",
         status: Status::Partial {
             gap: "Repeated normalized direct #[path] string values among sibling external module declarations in one source file. Canonical filesystem identity, macro-generated declarations and conditional scopes are unchecked",

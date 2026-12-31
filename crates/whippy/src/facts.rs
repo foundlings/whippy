@@ -62,6 +62,8 @@ pub struct File {
     pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
     pub thread_local_initializers: Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
     pub drop_non_drops: Vec<whippy_resolved_rules::drop_non_drop::Site>,
+    pub drop_bounds: Vec<whippy_resolved_rules::drop_bounds::Site>,
+    pub dyn_drops: Vec<whippy_resolved_rules::dyn_drop::Site>,
     pub forget_non_drops: Vec<whippy_resolved_rules::forget_non_drop::Site>,
     pub question_mark_wrappings: Vec<whippy_syntax_rules::needless_question_mark::Wrapping>,
     pub branch_question_returns: Vec<whippy_syntax_rules::needless_return_with_question_mark::Site>,
@@ -261,6 +263,8 @@ impl Extract for File {
         let mut manual_hash_ones = Vec::new();
         let mut thread_local_initializers = Vec::new();
         let mut drop_non_drops = Vec::new();
+        let mut drop_bounds = Vec::new();
+        let mut dyn_drops = Vec::new();
         let mut forget_non_drops = Vec::new();
         let mut question_mark_wrappings = Vec::new();
         let mut branch_question_returns = Vec::new();
@@ -909,6 +913,12 @@ impl Extract for File {
                     drop_non_drops.extend(
                         whippy_resolved_rules::drop_non_drop::Site::lower(node),
                     );
+                    if let Some(site) = whippy_resolved_rules::drop_bounds::Site::lower(node) {
+                        drop_bounds.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::dyn_drop::Site::lower(node) {
+                        dyn_drops.push(site);
+                    }
                     forget_non_drops.extend(
                         whippy_resolved_rules::forget_non_drop::Site::lower(node),
                     );
@@ -1441,6 +1451,8 @@ impl Extract for File {
             manual_hash_ones,
             thread_local_initializers,
             drop_non_drops,
+            drop_bounds,
+            dyn_drops,
             forget_non_drops,
             question_mark_wrappings,
             branch_question_returns,

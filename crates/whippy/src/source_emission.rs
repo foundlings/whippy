@@ -2338,6 +2338,16 @@ fn resolved_candidates(
                     .then(|| site.check(facts))
                     .flatten()
             }))
+            .chain(file.drop_bounds.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::drop_bounds::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.dyn_drops.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::dyn_drop::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(file.forget_non_drops.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::forget_non_drop::LINT)
                     .then(|| site.check(facts))

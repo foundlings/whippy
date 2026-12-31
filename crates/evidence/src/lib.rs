@@ -102,6 +102,12 @@ pub enum FormatCapture {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum StandardTrait {
+    Drop,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum FormattingTrait {
     Display,
     Debug,
@@ -232,6 +238,8 @@ pub enum Want {
     Listed,
     /// Canonical path of an ADT defined by the standard library.
     BuiltinTypePath,
+    /// Whether a written trait path resolves to this standard lang item.
+    StandardTrait(StandardTrait),
     /// Whether a directly accessible public underscore field is eligible in the marker policy.
     PublicUnderscoreField(MarkerPolicy),
     /// Whether a written Box payload permits borrowing the payload directly.

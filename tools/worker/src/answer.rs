@@ -240,6 +240,9 @@ pub fn answer(
             crate::public_underscore_field::of(sema, source, ask.span, policy)
         },
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
+        Want::StandardTrait(standard) => {
+            crate::standard_trait::of(sema, source, ask.span, standard)
+        },
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {
