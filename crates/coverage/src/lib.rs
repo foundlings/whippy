@@ -245,6 +245,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::checked_conversions",
+        status: Status::Partial {
+            gap: "Direct unsigned integer function parameters compared with cast primitive maxima using <=, including MAX, max_value() and conjunctions. General expressions, non-maximum bounds, signed parameter ranges, configured MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::assert_is_empty",
         status: Status::Partial {
             gap: "Direct standard assert and debug_assert predicates without a message on strings, slices, arrays and vectors with printable and comparable elements. Generated predicates, macro aliases and fixes are unchecked",
@@ -947,6 +953,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::exit",
+        status: Status::Partial {
+            gap: "Direct fully qualified standard process::exit calls with one argument in free functions other than main, with builtin resolution. Macro expansions, imported aliases, non-qualified paths and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::expect_fun_call",
         status: Status::Partial {
             gap: "Eager calls and standard format messages on Option and Result with lazy panic edits. Custom string adapters, mixed macro expressions and expansion-only calls remain unchecked",
@@ -1550,6 +1562,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
             gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_assert",
+        status: Status::Partial {
+            gap: "Single-line conditions with a direct panic! using one string literal and no else branch. Shadowing is conservatively excluded when a preceding visible panic macro definition is in the enclosing syntax scope; semantic macro resolution, edits, expansions, non-string panic arguments and multiline conditions are unchecked",
         },
     },
     Lint {
@@ -2450,6 +2468,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::non_canonical_clone_impl",
         status: Status::Partial {
             gap: "Written Clone methods on types proven Copy in their impl environment. Generated methods and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_literal_bound",
+        status: Status::Partial {
+            gap: "Written functions and methods returning elided shared str references with a direct string-literal tail and only literal explicit returns. Conditional tail expressions, generated code, other string type spellings and lifetime-resolved aliases remain unchecked",
         },
     },
     Lint {
@@ -3707,6 +3731,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_async",
+        status: Status::Partial {
+            gap: "Private written async free functions and inherent methods with no direct await in their own body, excluding nested async blocks, nested functions, non-call function-value references and todo or unimplemented stubs. Trait methods, public functions, macro-generated syntax, name resolution across shadowing or import aliases, async functions referenced from another file and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unused_enumerate_index",
         status: Status::Partial {
             gap: "Standard enumerate consumed by loops and selected iterator methods, directly or through an immutable local initializer. Other bindings, generated code and fixes are unchecked",
@@ -3830,6 +3860,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::vec_resize_to_zero",
         status: Status::Partial {
             gap: "Resolved standard vector resize with two integer literals and a zero count. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::verbose_bit_mask",
+        status: Status::Partial {
+            gap: "Equality-to-zero comparisons of resolved integer bitwise AND with low contiguous masks greater than the default threshold. Generated expressions, configurable thresholds and suggestions are unchecked",
         },
     },
     Lint {

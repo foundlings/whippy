@@ -126,6 +126,7 @@ pub struct File {
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
+    pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
@@ -305,6 +306,7 @@ impl Extract for File {
         let mut identity_conversions = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
+        let mut exits = Vec::new();
         let mut by_value = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
@@ -758,6 +760,11 @@ impl Extract for File {
                     {
                         system_calls.push(site);
                     }
+                    if ast::CallExpr::can_cast(kind)
+                        && let Some(site) = whippy_resolved_rules::exit::Site::lower(node)
+                    {
+                        exits.push(site);
+                    }
                     if let Some(site) = whippy_resolved_rules::declare_interior_mutable_const::Site::lower(node) {
                         interior_const_declarations.push(site);
                     }
@@ -1097,6 +1104,9 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
+                        candidates.extend(
+                            whippy_resolved_rules::unnecessary_literal_bound::lower(&function),
+                        );
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
                         for finding in binding_findings.drain(..) {
                             candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(finding.primary_spans));
@@ -1221,6 +1231,9 @@ impl Extract for File {
             ));
         }
         equal_assertions.finish(parsed.file.syntax(), &mut equal_operands);
+        candidates.extend(whippy_syntax_rules::unused_async::collect(
+            parsed.file.syntax(),
+        ));
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());
         let method_sites = trait_methods.finish(&mut candidates);
@@ -1344,6 +1357,7 @@ impl Extract for File {
             identity_conversions,
             file_options,
             system_calls,
+            exits,
             by_value,
             object_lifetimes,
             updates,

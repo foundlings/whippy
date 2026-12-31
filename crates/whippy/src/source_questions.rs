@@ -818,6 +818,8 @@ impl<'a> Active<'a> {
                                 site.range,
                                 &whippy_resolved_rules::ineffective_bit_mask::LINT,
                             )
+                            || self
+                                .enabled(site.range, &whippy_resolved_rules::verbose_bit_mask::LINT)
                     })
                     .flat_map(whippy_resolved_rules::bit_mask::Comparison::asks),
             )
@@ -1513,6 +1515,15 @@ impl<'a> Active<'a> {
                     every || self.enabled(range, lint)
                 })
                 .flat_map(whippy_resolved_rules::system_calls::Site::questions),
+        );
+        questions.extend(
+            file.exits
+                .iter()
+                .filter(|site| {
+                    let (range, lint) = site.target();
+                    every || self.enabled(range, lint)
+                })
+                .flat_map(whippy_resolved_rules::exit::Site::questions),
         );
         questions.extend(
             file.pointers

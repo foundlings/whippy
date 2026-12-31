@@ -574,6 +574,7 @@ pub enum StandardItem {
     ToString,
     ComparisonMin,
     ComparisonMax,
+    ProcessExit,
     MemoryDrop,
     MemoryForget,
     BuildHasherMethod,
