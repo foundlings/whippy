@@ -23,12 +23,19 @@ def marked(text, marker):
 def reference(directory, text, expected_count, *, level="warning"):
     raw = driver(directory, text, {LINT})
     positives = marked(text, "hit")
+    quiet = marked(text, "quiet")
     findings = Counter()
     for (site, _message), count in raw.items():
         findings[site] += count
     require("reviewed positive markers", expected_count, len(positives))
+    require("reviewed quiet controls", 5, len(quiet))
     require("one finding per marked line", Counter(positives),
             Counter(site.line for site in findings.elements()))
+    require(
+        "exact written borrow starts",
+        Counter((line, text.splitlines()[line - 1].index("&") + 1) for line in positives),
+        Counter((site.line, site.column) for site in findings.elements()),
+    )
     require("driver levels", Counter({level: expected_count}),
             Counter(site.level for site in findings.elements()))
     return raw

@@ -350,6 +350,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::MustUseFunction
                 | Want::CopyClone
                 | Want::NeedlessBorrow
+                | Want::TemporaryGenericBorrow
                 | Want::CloneConversion
                 | Want::DefaultFieldUpdate
                 | Want::DefaultTraitAccess

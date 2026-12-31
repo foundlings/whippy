@@ -14,6 +14,7 @@ pub struct Borrow {
     pub range: TextRange,
     asked: TextRange,
     edit: Edit,
+    generic_temporary: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -49,6 +50,7 @@ impl Borrow {
                     range,
                     asked: range,
                     edit: Edit::Pattern(name.text().to_owned()),
+                    generic_temporary: false,
                 });
             }
         }
@@ -67,6 +69,7 @@ impl Borrow {
                 range,
                 asked: range,
                 edit: Edit::Pattern(pat.name()?.to_string()),
+                generic_temporary: false,
             });
         }
         let borrow = ast::RefExpr::cast(node.clone())?;
@@ -140,12 +143,24 @@ impl Borrow {
                 },
                 _ => Edit::None,
             },
+            generic_temporary: ast::ArgList::can_cast(parent.kind())
+                && parent
+                    .parent()
+                    .is_some_and(|outer| ast::CallExpr::can_cast(outer.kind()))
+                && matches!(borrow.expr(), Some(ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))),
         })
     }
 
     #[must_use]
     pub fn question(&self) -> Ask {
-        crate::ask(self.asked, Want::NeedlessBorrow)
+        crate::ask(
+            self.asked,
+            if self.generic_temporary {
+                Want::TemporaryGenericBorrow
+            } else {
+                Want::NeedlessBorrow
+            },
+        )
     }
 
     #[must_use]
@@ -185,7 +200,11 @@ impl Borrow {
         facts.holds(asked.span, asked.want).then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "this expression creates a reference which is immediately dereferenced by the compiler",
+            message: if self.generic_temporary {
+                "the borrowed expression implements the required traits"
+            } else {
+                "this expression creates a reference which is immediately dereferenced by the compiler"
+            },
         })
     }
 }

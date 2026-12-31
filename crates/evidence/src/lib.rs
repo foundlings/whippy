@@ -256,6 +256,8 @@ pub enum Want {
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
+    /// Whether a direct borrow of a standard String temporary satisfies one standard AsRef bound.
+    TemporaryGenericBorrow,
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     DefaultTraitAccess,

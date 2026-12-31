@@ -14,6 +14,7 @@ fn immediate_temporaries() {
     takes_bytes(&"bytes".to_string()); // hit
     let named = String::new();
     takes_text(&named); // quiet
+    let _ = named;
     takes_reference(&String::new()); // quiet
     paired(&String::new(), &String::new()); // quiet
 }
