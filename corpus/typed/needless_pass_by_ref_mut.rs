@@ -46,3 +46,5 @@ impl Inspector {
 pub fn exported(values: &mut Vec<i32>) -> usize {
     values.len()
 }
+
+fn main() {}
