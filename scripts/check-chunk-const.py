@@ -10,7 +10,7 @@ LINT = "clippy::chunks_exact_to_as_chunks"
 NAMES = {LINT}
 FIXTURES = (
     Path("corpus/typed/chunks_exact_to_as_chunks.rs"),
-    Path("corpus/typed/chunks_exact_to_as_chunks_const.rs"),
+    Path("corpus/typed/chunks_exact_to_as_chunks_fixable.rs"),
 )
 
 
@@ -20,11 +20,11 @@ def main():
         root = package(directory)
         controls = [(path, path.read_text()) for path in FIXTURES]
         reports = []
-        expected_counts = (6, 5)
+        expected_counts = (6, 9)
         for (path, source), expected_count in zip(controls, expected_counts, strict=True):
             expected = driver(directory, source, NAMES)
-            require(f"pinned finding count for {path.name}", Counter({LINT: expected_count}),
-                    Counter({LINT: locations(expected).total()}))
+            require(f"pinned finding count for {path.name}", Counter({expected_count: 1}),
+                    Counter({locations(expected).total(): 1}))
             reports.append((path, source, expected))
 
         for clippy in (False, True):
@@ -36,7 +36,7 @@ def main():
             check(root, denied, NAMES, denied_expected, clippy=clippy)
 
         path, source, expected = reports[1]
-        repaired = source.replace("slice.chunks_exact(size_of::<u32>())", "slice.chunks(2)", 1)
+        repaired = source.replace("arr.chunks_exact(size_of::<u32>())", "arr.chunks(2)", 1)
         repaired_expected = driver(directory, repaired, NAMES)
         for clippy in (False, True):
             checked = [

@@ -202,6 +202,8 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Whether a written integer expression is one of the supported const-generic arguments.
+    ConstEvaluatable,
     /// Evaluate a directly written standard Duration constructor as nanoseconds.
     TimeDurationNanoseconds,
     /// Whether a written method call resolves to the standard Sub trait.

@@ -495,6 +495,9 @@ pub fn answer(
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))
             .map(Answer::Constant),
+        Want::ConstEvaluatable => {
+            crate::const_evaluatable::of(sema, source, ask.span)
+        },
         Want::TimeDurationNanoseconds => crate::time_duration::nanoseconds(sema, source, ask.span),
         Want::StandardSubMethod => {
             crate::time_duration::standard_sub_method(sema, source, ask.span)
