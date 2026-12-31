@@ -3899,6 +3899,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::wildcard_imports",
+        status: Status::Partial {
+            gap: "Private crate-qualified glob imports that resolve to a root inline module in the same file. Used-name tracking, relative paths, nested and external modules, prelude and test-super exceptions, public reexports, macro expansions, generated imports, suggestions and configuration are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::wildcard_in_or_patterns",
         status: Status::Partial {
             gap: "Direct match arms with a known scrutinee type. Expanded or-patterns are unchecked",

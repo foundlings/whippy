@@ -1,8 +1,10 @@
+from collections import Counter
 """Compare written private inline-module glob imports with pinned Clippy."""
 from collections import Counter
 from pathlib import Path
 import tempfile
 
+from nagz_differential import Finding
 from rule_controls import check, driver, edits, locations, package, require
 
 NAME = "clippy::wildcard_imports"
@@ -29,24 +31,28 @@ fn main() { let _ = colors::Color::Red; }
 
 def verify(folder):
     root = package(folder, edition=2015)
-    reference = driver(folder, ORIGINAL, NAMES, edition=2015)
+    reference = driver(folder, ORIGINAL, NAMES, edition=2015, options=("-W", NAME))
     expected = locations(reference)
     require("original inline-module wildcard import", 1, sum(expected.values()))
     original = check(root, ORIGINAL, NAMES, reference)
+    check(root, ORIGINAL, NAMES, Counter())
     for profile in (False, True):
         check(root, ORIGINAL, NAMES, reference, clippy=profile)
 
     for text in (NEGATIVE, ORIGINAL.replace("use crate::exports::*;", "#[allow(clippy::wildcard_imports)]\nuse crate::exports::*;")):
-        control = driver(folder, text, NAMES, edition=2015)
+        control = driver(folder, text, NAMES, edition=2015, options=("-W", NAME))
         check(root, text, NAMES, control)
 
     denied = ORIGINAL.replace("mod exports", "#![deny(clippy::wildcard_imports)]\nmod exports", 1)
-    denied_reference = driver(folder, denied, NAMES, edition=2015)
-    require("explicit deny severity", {**expected}, locations(denied_reference))
+    denied_reference = driver(folder, denied, NAMES, edition=2015, options=("-D", NAME))
+    denied_expected = Counter(
+        {Finding(site.lint, site.path, site.line, site.column, "error"): count for site, count in expected.items()}
+    )
+    require("explicit deny severity", denied_expected, locations(denied_reference))
     check(root, denied, NAMES, denied_reference)
 
     edited = ORIGINAL.replace("use crate::exports::*;", "use crate::exports::value;")
-    changed_reference = driver(folder, edited, NAMES, edition=2015)
+    changed_reference = driver(folder, edited, NAMES, edition=2015, options=("-W", NAME))
     changed = check(root, edited, NAMES, changed_reference)
     edits(root, original, changed)
     edits(root, original, changed, clippy=True)
