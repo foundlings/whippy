@@ -29,6 +29,12 @@ PATH_OVERRIDE = '''#![allow(dead_code)]
 mod main; // site: warn
 fn main() {}
 '''
+CONDITIONAL_PATH = '''#![allow(dead_code)]
+#![warn(special_module_name)]
+#[cfg_attr(all(), path = "custom.rs")] mod lib;
+#[cfg_attr(any(), path = "unused.rs")] mod main; // site: warn
+fn main() {}
+'''
 CFG_DISABLED = '''#![allow(dead_code)]
 #![warn(special_module_name)]
 #[cfg(any())]
@@ -61,6 +67,7 @@ CASES = (
      "src/external.rs": "mod lib;\n", "src/external/lib.rs": "",
      "src/disabled.rs": "", "src/inline/lib.rs": ""}),
     (PATH_OVERRIDE, {"src/custom.rs": "", "src/main.rs": ""}),
+    (CONDITIONAL_PATH, {"src/custom.rs": "", "src/main.rs": ""}),
     (CFG_DISABLED, {"src/main.rs": ""}),
     (ALLOW, {"src/lib.rs": "", "src/main.rs": ""}),
     (EXPECT, {"src/lib.rs": "", "src/main.rs": ""}),
@@ -73,10 +80,10 @@ def expected_sites(source, path=ROOT):
     for line_number, line in enumerate(source.splitlines(), 1):
         if "// site:" not in line:
             continue
-        declaration = line.partition("// site:")[0].strip()
+        declaration = line.index("mod ")
         level = "error" if "deny" in line.partition("// site:")[2] else "warning"
         expected[Finding(LINT, str(path), line_number,
-                         line.index(declaration) + 1, level)] += 1
+                         declaration + 1, level)] += 1
     return expected
 
 
