@@ -2,12 +2,12 @@
 
 ## Current checkpoint
 
-### String addition precedence (#952, Qew `0476srt4z`)
+### Pending combined replay
 
-The red controls and implementation commits cover standard String additions,
-direct-local self-assignment, lint precedence, custom additions and unknown
-types. The lead still needs to run `python3 scripts/check-string-add-pair.py`
-and the workspace gate.
+Targeted checks passed for discarded async I/O counts (#954), temporary
+String borrows (#957), active Cell initializers (#958), standard compound
+assignments (#959) and String addition precedence (#952). Run the combined
+ordinary replay and gate before counting those gains on main.
 
 ### Unsafe blocks, tail loops, clone assignments and formatted unwraps
 
