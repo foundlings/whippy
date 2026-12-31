@@ -1571,3 +1571,21 @@ preserving line numbers. The pinned scan used the original files.
 2,417 misses and zero extras. All 39 primary starts matched, with 29
 prior and 9,273 unrelated diagnostics unchanged.
 Next is #774 for written slice size calculations, Qew 0475r76f3.
+
+## Slice byte counts (#774)
+
+Qew 0475r76f3. Controls uulrqqqx and snqvmtrn, implementation syummotn.
+`python3 scripts/check-slice-bytes.py` matched seven warnings and edits,
+six after changing one element type and seven on reversal in both modes.
+A shadowed receiver no longer receives an edit. Saved lengths require an
+immutable local still visible at the multiplication. The control for
+`python3 scripts/check-sequence_calls.py` passed.
+The selected suite omits this fixture. `python3 scripts/compare-ui.py
+--keep-replay` matched 6,674 sites and 6,683 with `--compat clippy`.
+All 7,451 native and 7,460 compatible and denied rows stayed unchanged.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 8,030 sites,
+2,408 misses and zero extras. All nine new edits matched the pinned
+driver with external macro lines blanked for the driver comparison.
+Line 64 and 9,311 unrelated diagnostics stayed unchanged. The original
+fixture still misses the external macro receiver on line 44.
+Next is #776 for field reassignments, Qew 0475rm4g1.
