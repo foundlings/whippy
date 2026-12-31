@@ -1,4 +1,4 @@
-//! Checks private synchronous mutable-reference parameters with no body uses.
+//! Check unused mutable references and shared-only Vec uses in private synchronous functions.
 use ra_ap_hir::{Access, CallableKind, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition as IdeDefinition};
 use ra_ap_syntax::{
@@ -129,8 +129,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if inner_type.is_unknown() {
         return Err(Reason::UnknownType);
     }
-    let vec_type = crate::collection_use::standard(sema, &inner_type, &["vec::Vec"])
-        .then_some(inner_type);
+    let vec_type =
+        crate::collection_use::standard(sema, &inner_type, &["vec::Vec"]).then_some(inner_type);
     let function = binding
         .syntax()
         .ancestors()
@@ -161,12 +161,15 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let identifier = binding.name().ok_or(Reason::NoNode)?;
-    let name = identifier.text();
+    let written = identifier.text();
+    let name = written.trim_start_matches("r#");
     for token in body
         .syntax()
         .descendants_with_tokens()
         .filter_map(NodeOrToken::into_token)
-        .filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == name)
+        .filter(|token| {
+            token.kind() == SyntaxKind::IDENT && token.text().trim_start_matches("r#") == name
+        })
     {
         if token.text_range() == binding.syntax().text_range() {
             continue;

@@ -735,7 +735,9 @@ impl NeedlessMutableVecReference {
                 };
                 reference.mut_token()?;
                 let name = binding.name()?;
-                if name.text().starts_with('_') || binding.mut_token().is_some() {
+                if name.text().trim_start_matches("r#").starts_with('_')
+                    || binding.mut_token().is_some()
+                {
                     return None;
                 }
                 Some(Self {
