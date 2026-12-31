@@ -51,7 +51,11 @@ pub(crate) fn of(
             AssocItemContainer::Trait(_) => Some(true),
         })
         .unwrap_or(false);
-    let mut ranges = std::collections::BTreeSet::new();
+    let mut spans = std::collections::BTreeSet::new();
+    let span_of = |range: ra_ap_syntax::TextRange| Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    };
     let parameter_names = pointers
         .iter()
         .map(|local| local.name(sema.db).as_str().to_owned())
@@ -80,7 +84,7 @@ pub(crate) fn of(
                 continue;
             }
             if unsafe_pointer_operation(sema, &path) {
-                ranges.insert(token.text_range());
+                spans.insert(span_of(token.text_range()));
             }
         }
     }
@@ -90,18 +94,11 @@ pub(crate) fn of(
         }
         for argument in call.arg_list().into_iter().flat_map(|list| list.args()) {
             if pointer_local(sema, &argument, &pointers) {
-                ranges.insert(argument.syntax().text_range());
+                spans.insert(span_of(argument.syntax().text_range()));
             }
         }
     }
-    let spans = ranges
-        .into_iter()
-        .map(|range| Span {
-            start: range.start().into(),
-            end: range.end().into(),
-        })
-        .collect::<Vec<_>>();
-    Ok(Answer::Spans(spans))
+    Ok(Answer::Spans(spans.into_iter().collect()))
 }
 
 fn exported(sema: &Sema<'_>, function: ra_ap_hir::Function, known: &mut Exported) -> bool {
