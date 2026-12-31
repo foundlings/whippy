@@ -34,7 +34,7 @@ def emitted(expected_driver, source, level):
     exclusions = (("let local_expected", "((13, 21))", 1),
                   ("macro_rules! permitted_pattern", "((33))", 1))
     outside_scope = expected(source, [row for row in exclusions if row[0] in source], level)
-    return Counter({site: 1 for site in expected_driver - outside_scope})
+    return Counter({(site, ""): 1 for site in expected_driver - outside_scope})
 
 
 def main():
