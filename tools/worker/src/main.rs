@@ -12,6 +12,7 @@ mod pointers;
 mod printed_pointer;
 mod standard_assign_operator;
 mod unsafe_operations;
+mod unchecked_sibling;
 mod ptr_as_ptr;
 mod borrow_match;
 mod borrow_pattern;
