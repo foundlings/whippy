@@ -10,7 +10,7 @@ SOURCE = r'''#![allow(dead_code)]
 #![warn(clippy::unit_return_expecting_ord)]
 struct Rows;
 impl Rows {
-    fn is_sorted_by_key(&self, _: impl Fn(&u8) -> u8) -> bool { true }
+    fn is_sorted_by_key(&self, _: impl Fn(&u8) -> ()) -> bool { true }
 }
 fn effect() {}
 fn key(value: &u8) -> u8 { *value }
