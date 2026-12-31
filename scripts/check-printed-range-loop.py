@@ -22,6 +22,14 @@ fn main() {
     for index in 1..4 { // loop
         println!("{} {}", values[index], index);
     }
+    for index in 0..values.len() {
+        let _ = values[index];
+        println!("{}", bound[index]);
+    }
+    for index in 0..values.len() { // loop
+        let _ = values[index];
+        println!("{}", values[index]);
+    }
     for index in 0..values.len() { // loop
         let _ = values[index];
     }
@@ -37,6 +45,9 @@ fn main() {
     }
     for index in 0..values.len() {
         println!("{}", index);
+    }
+    for index in 0..values.len() {
+        println!("{:?} {}", values, values[index]);
     }
 }
 """
