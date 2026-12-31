@@ -3281,6 +3281,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::string_add",
+        status: Status::Partial {
+            gap: "Written additions whose left expression resolves to standard String, including type aliases. Field, index and dereference projections, macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::string_add_assign",
+        status: Status::Partial {
+            gap: "Self-assignment additions to a direct local with resolved standard String type and matching local binding. Projected or complex place equality, macro expansions, indirect aliases and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::string_extend_chars",
         status: Status::Partial {
             gap: "Written String extension by standard chars of str or String. Generated chains, other dereferenced wrappers and fixes are unchecked",

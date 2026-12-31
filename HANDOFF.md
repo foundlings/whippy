@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### Pending combined replay
+
+Targeted checks passed for discarded async I/O counts (#954), temporary
+String borrows (#957), active Cell initializers (#958), standard compound
+assignments (#959) and String addition precedence (#952). Run the combined
+ordinary replay and gate before counting those gains on main.
+
 ### Unsafe blocks, tail loops, clone assignments and formatted unwraps
 
 Qew joined PRs #948, #949 and #950 into #946. The [ordinary replay](docs/clippy-scan.md)

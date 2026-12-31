@@ -202,6 +202,7 @@ nice -n 15 python3 scripts/check-ranges.py
 nice -n 15 python3 scripts/check-returns.py
 nice -n 15 python3 scripts/check-signatures.py
 nice -n 15 python3 scripts/check-strings.py
+nice -n 15 python3 scripts/check-string-add-pair.py
 nice -n 15 python3 scripts/check-raw-hash-edits.py
 nice -n 15 python3 scripts/check-ascii-literal.py
 nice -n 15 python3 scripts/check-ascii-comparisons.py
