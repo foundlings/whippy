@@ -1,6 +1,5 @@
 from collections import Counter
 """Compare written private inline-module glob imports with pinned Clippy."""
-from collections import Counter
 from pathlib import Path
 import tempfile
 
@@ -10,6 +9,7 @@ from rule_controls import check, driver, edits, locations, package, require
 NAME = "clippy::wildcard_imports"
 NAMES = {NAME}
 ORIGINAL = '''
+#![warn(clippy::wildcard_imports)]
 mod exports {
     pub fn value() -> u8 { 1 }
 }
@@ -35,6 +35,8 @@ def verify(folder):
     expected = locations(reference)
     require("original inline-module wildcard import", 1, sum(expected.values()))
     original = check(root, ORIGINAL, NAMES, reference)
+    default = ORIGINAL.replace("#![warn(clippy::wildcard_imports)]\n", "")
+    check(root, default, NAMES, Counter())
     check(root, ORIGINAL, NAMES, Counter())
     for profile in (False, True):
         check(root, ORIGINAL, NAMES, reference, clippy=profile)

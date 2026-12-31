@@ -1,4 +1,4 @@
-use super::Imports;
+use super::{Imports, Site};
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Definition, Fact, Facts, Item, Provenance};
 
@@ -16,30 +16,49 @@ fn imports(source: &str) -> Imports {
 
 fn resolved(imports: &Imports) -> Facts {
     imports
-        .asks()
-        .map(|ask| Fact {
-            ask,
-            provenance: Provenance::Source,
-            answer: Answer::Definition(Definition::Item(Item::Other)),
+        .sites
+        .iter()
+        .flat_map(|site: &Site| {
+            std::iter::once(Fact {
+                ask: site.resolution,
+                provenance: Provenance::Source,
+                answer: Answer::Definition(Definition::Item(Item::Other)),
+            })
+            .chain(site.usages.iter().map(|ask| Fact {
+                ask: *ask,
+                provenance: Provenance::Source,
+                answer: Answer::Definition(Definition::Item(Item::Value)),
+            }))
         })
         .collect()
 }
 
 #[test]
-fn reports_resolved_private_crate_qualified_inline_module_globs() {
-    let source = "mod units { pub fn one() {} } use crate::units::*;";
-    let imports = imports(source);
-    assert_eq!(imports.check(&resolved(&imports)).len(), 1);
+fn reports_used_private_inline_module_globs_in_both_path_forms() {
+    for source in [
+        "mod units { pub fn one() {} } use crate::units::*; fn main() { one(); }",
+        "mod units { pub fn one() {} } use units::*; fn main() { one(); }",
+    ] {
+        let imports = imports(source);
+        assert_eq!(imports.check(&resolved(&imports)).len(), 1);
+    }
 }
 
 #[test]
-fn excludes_unresolved_external_public_and_non_module_globs() {
+fn excludes_unused_globs_and_unresolved_or_public_imports() {
     let source = concat!(
-        "mod units; ",
+        "mod units { pub fn one() {} } use crate::units::*; ",
+        "mod external; ",
         "pub use crate::units::*; ",
         "use crate::missing::*; ",
-        "mod colors { pub enum Color { Red } } use crate::colors::Color::*;",
     );
+    let imports = imports(source);
+    assert!(imports.check(&resolved(&imports)).is_empty());
+}
+
+#[test]
+fn excludes_enum_variant_globs() {
+    let source = "mod colors { pub enum Color { Red } } use crate::colors::Color::*;";
     let imports = imports(source);
     assert!(imports.check(&resolved(&imports)).is_empty());
 }
