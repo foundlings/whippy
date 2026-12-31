@@ -500,6 +500,32 @@ pub(crate) fn append<'a>(
         semantic.extend(type_complexity);
         semantic.extend(file.complexity.function_candidates(&item.package.settings));
         semantic.extend(file.matching.written(item));
+        if let Ok(relative) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(relative, item.unit())
+        {
+            for site in &file.iterator_steps {
+                if !item.enabled(site.range, site.lint) || !item.includes(site.range) {
+                    continue;
+                }
+                let Some(candidate) = site.check(facts) else {
+                    continue;
+                };
+                if let Some(edit) = site.source_edit(facts)
+                    && edit.range == candidate.range
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else {
+                    semantic.push(candidate);
+                }
+            }
+        }
         for finding in crate::trait_impls::findings(root, item, observations) {
             if let Some(edit) = finding.edit
                 && item.includes(edit.range())
@@ -2819,7 +2845,6 @@ fn resolved_candidates(
             item.package.settings.allow_comparison_to_zero,
         )
     }));
-    candidates.extend(crate::iterator_steps::candidates(item, facts));
     candidates.extend(
         file.diverging_sub_expressions
             .iter()

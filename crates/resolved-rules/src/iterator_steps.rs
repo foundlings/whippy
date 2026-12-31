@@ -14,6 +14,10 @@ pub struct Site {
     pub lint: &'static Lint<'static>,
     proof: IteratorCheck,
     message: &'static str,
+    edit: Option<crate::SourceEdit>,
+    borrowed_edit: Option<crate::SourceEdit>,
+    edit_questions: Vec<Ask>,
+    always_borrow: bool,
 }
 
 impl Site {
@@ -30,6 +34,10 @@ impl Site {
             lint,
             proof,
             message,
+            edit: None,
+            borrowed_edit: None,
+            edit_questions: Vec::new(),
+            always_borrow: false,
         }
     }
 
@@ -46,6 +54,43 @@ impl Site {
             proof,
             message,
         )
+    }
+
+    pub(crate) fn with_edits(
+        mut self,
+        edit: crate::SourceEdit,
+        borrowed_edit: crate::SourceEdit,
+        questions: Vec<Ask>,
+        always_borrow: bool,
+    ) -> Self {
+        self.edit = Some(edit);
+        self.borrowed_edit = Some(borrowed_edit);
+        self.edit_questions = questions;
+        self.always_borrow = always_borrow;
+        self
+    }
+
+    #[must_use]
+    pub fn edit_range(&self) -> Option<TextRange> {
+        self.edit.as_ref().map(|edit| edit.range)
+    }
+
+    #[must_use]
+    pub fn source_edit(&self, facts: &Facts) -> Option<&crate::SourceEdit> {
+        self.check(facts)?;
+        let mut borrowed = self.always_borrow;
+        for question in &self.edit_questions {
+            match facts.answer(question.span, question.want) {
+                Some(whippy_evidence::Answer::Holds(true)) => borrowed = true,
+                Some(whippy_evidence::Answer::Holds(false)) => {},
+                _ => return None,
+            }
+        }
+        if borrowed { self.borrowed_edit.as_ref() } else { self.edit.as_ref() }
+    }
+
+    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
+        std::iter::once(self.question()).chain(self.edit_questions.iter().copied())
     }
 
     #[must_use]

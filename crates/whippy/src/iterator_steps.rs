@@ -1,6 +1,5 @@
 use crate::source_policy::Active;
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast};
-use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_resolved_rules::{
     filter_next, for_unbounded_range, iter_next_loop, iter_nth, iter_nth_zero, iter_skip_next,
@@ -68,18 +67,6 @@ pub(crate) fn asks<'a>(active: &'a Active<'_>, every: bool) -> impl Iterator<Ite
         .iterator_steps
         .iter()
         .filter(move |site| every || active.enabled(site.range, site.lint))
-        .map(Site::question)
+        .flat_map(Site::questions)
 }
 
-pub(crate) fn candidates<'a>(
-    active: &'a Active<'_>,
-    facts: &'a Facts,
-) -> impl Iterator<Item = Candidate> + 'a {
-    active
-        .source
-        .facts
-        .iterator_steps
-        .iter()
-        .filter(move |site| active.enabled(site.range, site.lint))
-        .filter_map(move |site| site.check(facts))
-}
