@@ -60,9 +60,11 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                 return None;
             }
             let enum_name = target.rsplit("::").next()?;
-            let explicit_variants: Vec<String> = root
-                .descendants()
-                .filter_map(ast::UseTree::cast)
+            let scope = item.syntax().parent()?;
+            let explicit_variants: Vec<String> = scope
+                .children()
+                .filter_map(ast::Use::cast)
+                .filter_map(|import| import.use_tree())
                 .filter(|candidate| {
                     candidate.use_tree_list().is_none()
                         && candidate.star_token().is_none()
@@ -79,7 +81,7 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                     same_enum.then(|| variant.to_owned())
                 })
                 .collect();
-            let used = root
+            let used = scope
                 .descendants()
                 .filter_map(ast::NameRef::cast)
                 .any(|name| {
@@ -91,6 +93,11 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                         })
                     };
                     name_is_variant
+                        && !name
+                            .syntax()
+                            .ancestors()
+                            .take_while(|node| node != &scope)
+                            .any(|node| ast::Module::can_cast(node.kind()))
                         && !explicit_variants
                             .iter()
                             .any(|variant| variant == name.text())
