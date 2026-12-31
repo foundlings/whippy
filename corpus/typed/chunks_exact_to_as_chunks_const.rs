@@ -11,6 +11,10 @@ fn split<const N: usize>(bytes: &mut [u8], runtime: usize) {
     let _ = bytes.chunks_exact(const { 3 }); // hit
     let _ = bytes.chunks_exact(unsafe { 5 }); // hit
     let _ = bytes.chunks_exact(2); // hit
+    let _ = bytes.chunks_exact({ // hit
+        const fn inner<const LENGTH: usize>() -> usize { LENGTH }
+        inner::<6>()
+    });
     let _ = bytes.chunks_exact(runtime);
     let _ = bytes.chunks_exact(N * 2);
     let _ = bytes.chunks_exact(dynamic::<4>());

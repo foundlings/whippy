@@ -40,6 +40,11 @@ macro_rules! panic {
 }
 
 fn quiet_controls() {
+    let _ = Some(CellRecord(std::cell::Cell::new(3))).map(|record| { // quiet
+        let alias = &record;
+        if record.0.get() > 1 { alias.0.set(0); } else { println!("unchanged"); }
+        record
+    });
     let _ = Some(0).map(|value| { if value == 0 { panic!(); } value }); // quiet
     let _ = Some(0).map(|value| { if value == 0 { return value + 1; } value }); // quiet
     let _ = Some(String::new()).map(|value| { if value.is_empty() { let _ = move || drop(value); std::panic!(); } value }); // quiet

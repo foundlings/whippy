@@ -30,7 +30,7 @@ def expected(source, level):
     for number, line in enumerate(source.splitlines(), 1):
         if "lint" not in line.partition("//")[2].split():
             continue
-        start = line.index(".iter()") + 1
+        start = len(line.partition("//")[0].rstrip()) + 1 if ".iter()" not in line else line.index(".iter()") + 1
         findings[Finding(LINT, "main.rs", number, start, level)] += 1
     return findings
 

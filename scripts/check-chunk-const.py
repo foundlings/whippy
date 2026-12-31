@@ -25,8 +25,8 @@ def main():
         for level, severity in (("warn", "warning"), ("deny", "error")):
             source = SOURCE.replace("#![warn(", f"#![{level}(")
             repaired = source.replace("size_of::<u32>()); // hit", "runtime);")
-            require("original sites", 6, source.count("// hit"))
-            require("edited sites", 5, repaired.count("// hit"))
+            require("original sites", 7, source.count("// hit"))
+            require("edited sites", 6, repaired.count("// hit"))
             before = reference(directory, source, severity)
             after = reference(directory, repaired, severity)
             for clippy in (False, True):

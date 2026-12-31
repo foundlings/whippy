@@ -11,7 +11,7 @@ from rule_controls import BINARY, check, driver, locations, package
 LINT = "clippy::manual_inspect"
 SOURCE = Path("corpus/typed/manual_inspect_map.rs")
 POSITIVE_COUNT = 13
-QUIET_COUNT = 10
+QUIET_COUNT = 11
 PINNED_STARTS = (
     (5, 21), (11, 21), (17, 21), (23, 21), (31, 21), (83, 41),
     (110, 33), (122, 21), (138, 46), (155, 34), (161, 35), (169, 10), (202, 30),

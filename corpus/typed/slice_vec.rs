@@ -58,7 +58,8 @@ fn controls() {
     let nested = [&&String::new()];
     let _: Vec<&&String> = nested.iter().cloned().collect(); // lint
     let fixed: [u8; 64] = [0; 64];
-    let _: Vec<u8> = fixed.iter().cloned().collect(); // lint
+    let _: Vec<u8> = fixed // lint
+        .iter().cloned().collect();
 
     let examples = [Example(1), Example(2)];
     let _: Vec<u16> = examples.iter().cloned().collect(); // quiet
