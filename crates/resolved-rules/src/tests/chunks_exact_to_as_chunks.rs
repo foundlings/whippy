@@ -1,4 +1,7 @@
-#![allow(clippy::expect_used, reason = "test setup must fail clearly if its written site is absent")]
+#![allow(
+    clippy::expect_used,
+    reason = "test setup must fail clearly if its written site is absent"
+)]
 
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Constant, Definition, Fact, Facts, Owner, Provenance, Want};
@@ -29,41 +32,49 @@ fn accepts_const_evaluable_arguments_without_changing_direct_constant_meanings()
         .tree()
         .syntax()
         .descendants()
-        .find_map(super::Site::lower)
+        .find_map(|node| super::Site::lower(&node))
         .expect("written slice method lowers");
-    let facts = [site.ask(), site.const_evaluatable_ask(), site.definition_ask()]
-        .into_iter()
-        .map(|ask| Fact {
-            answer: match ask.want {
-                Want::DirectConstant => Answer::Constant(Constant::Runtime),
-                Want::ConstEvaluatable => Answer::Holds(true),
-                Want::Definition => Answer::Definition(Definition::Method {
-                    owner: Owner::NonAdt,
-                    name: "chunks_exact".to_owned(),
-                }),
-                _ => Answer::Constant(Constant::Unknown),
-            },
-            ask,
-            provenance: Provenance::Source,
-        })
-        .collect::<Facts>();
+    let facts = [
+        site.ask(),
+        site.const_evaluatable_ask(),
+        site.definition_ask(),
+    ]
+    .into_iter()
+    .map(|ask| Fact {
+        answer: match ask.want {
+            Want::DirectConstant => Answer::Constant(Constant::Runtime),
+            Want::ConstEvaluatable => Answer::Holds(true),
+            Want::Definition => Answer::Definition(Definition::Method {
+                owner: Owner::NonAdt,
+                name: "chunks_exact".to_owned(),
+            }),
+            _ => Answer::Constant(Constant::Unknown),
+        },
+        ask,
+        provenance: Provenance::Source,
+    })
+    .collect::<Facts>();
     assert!(site.check(&facts).is_some());
 
-    let facts = [site.ask(), site.const_evaluatable_ask(), site.definition_ask()]
-        .into_iter()
-        .map(|ask| Fact {
-            answer: match ask.want {
-                Want::DirectConstant => Answer::Constant(Constant::Integer(0)),
-                Want::ConstEvaluatable => Answer::Holds(true),
-                Want::Definition => Answer::Definition(Definition::Method {
-                    owner: Owner::NonAdt,
-                    name: "chunks_exact".to_owned(),
-                }),
-                _ => Answer::Constant(Constant::Unknown),
-            },
-            ask,
-            provenance: Provenance::Source,
-        })
-        .collect::<Facts>();
+    let facts = [
+        site.ask(),
+        site.const_evaluatable_ask(),
+        site.definition_ask(),
+    ]
+    .into_iter()
+    .map(|ask| Fact {
+        answer: match ask.want {
+            Want::DirectConstant => Answer::Constant(Constant::Integer(0)),
+            Want::ConstEvaluatable => Answer::Holds(true),
+            Want::Definition => Answer::Definition(Definition::Method {
+                owner: Owner::NonAdt,
+                name: "chunks_exact".to_owned(),
+            }),
+            _ => Answer::Constant(Constant::Unknown),
+        },
+        ask,
+        provenance: Provenance::Source,
+    })
+    .collect::<Facts>();
     assert!(site.check(&facts).is_none());
 }

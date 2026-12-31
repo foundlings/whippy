@@ -1,8 +1,8 @@
 //! Narrow const-argument evidence for `chunks_exact_to_as_chunks`.
 use crate::{answer::node, constant, standard_item};
-use ra_ap_hir::{GenericDef, HirFileId, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{HirFileId, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span, StandardItem};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
@@ -21,7 +21,10 @@ fn evaluatable(
     match expression {
         ast::Expr::PathExpr(path) => {
             let path = path.path().ok_or(Reason::NoNode)?;
-            Ok(matches!(sema.resolve_path(&path), Some(PathResolution::ConstParam(_))))
+            Ok(matches!(
+                sema.resolve_path(&path),
+                Some(PathResolution::ConstParam(_))
+            ))
         },
         ast::Expr::BlockExpr(block)
             if block.const_token().is_some() || block.unsafe_token().is_some() =>
@@ -29,7 +32,9 @@ fn evaluatable(
             let Some(tail) = block.tail_expr() else {
                 return Ok(false);
             };
-            evaluatable(sema, source, span, &tail)
+            Ok(block.statements().next().is_none()
+                && matches!(tail, ast::Expr::Literal(_))
+                && matches!(constant::direct(sema, &tail)?, whippy_evidence::Constant::Integer(n) if n > 0))
         },
         ast::Expr::CallExpr(call) => {
             if standard_size_of(sema, source, span, call)? {
@@ -58,9 +63,13 @@ fn standard_size_of(
         let path = ast::PathType::cast(node.clone())
             .and_then(|path| path.path())
             .or_else(|| ast::PathExpr::cast(node).and_then(|path| path.path()));
-        path.and_then(|path| sema.resolve_path(&path)).is_some_and(|resolution| {
-            matches!(resolution, PathResolution::ConstParam(_) | PathResolution::TypeParam(_))
-        })
+        path.and_then(|path| sema.resolve_path(&path))
+            .is_some_and(|resolution| {
+                matches!(
+                    resolution,
+                    PathResolution::ConstParam(_) | PathResolution::TypeParam(_)
+                )
+            })
     });
     Ok(!written_parameter
         && !resolved.contains_unknown()
@@ -76,7 +85,11 @@ fn local_const_identity(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, R
     else {
         return Ok(false);
     };
-    if !function.is_const(sema.db) {
+    if !function.is_const(sema.db)
+        || call
+            .arg_list()
+            .is_none_or(|args| args.args().next().is_some())
+    {
         return Ok(false);
     }
     let mut arguments = call
@@ -87,9 +100,13 @@ fn local_const_identity(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, R
     let Some(first) = arguments.next() else {
         return Ok(false);
     };
-    for argument in std::iter::once(first).chain(arguments) {
+    if arguments.next().is_some() {
+        return Ok(false);
+    }
+    {
+        let argument = first;
         if !matches!(&argument, ast::Expr::Literal(_))
-            || !matches!(constant::direct(sema, &argument)?, whippy_evidence::Constant::Integer(_))
+            || !matches!(constant::direct(sema, &argument)?, whippy_evidence::Constant::Integer(n) if n > 0)
         {
             return Ok(false);
         }
@@ -98,11 +115,18 @@ fn local_const_identity(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<bool, R
     if !matches!(source.file_id, HirFileId::FileId(_)) {
         return Ok(false);
     }
-    let Some(ast::Expr::PathExpr(result)) = source.value.body() else {
+    let body = source.value.body().ok_or(Reason::NoNode)?;
+    if body.statements().next().is_some() {
+        return Ok(false);
+    }
+    let Some(ast::Expr::PathExpr(result)) = body.tail_expr() else {
         return Ok(false);
     };
     let Some(path) = result.path() else {
         return Err(Reason::NoNode);
     };
-    Ok(matches!(sema.resolve_path(&path), Some(PathResolution::ConstParam(_))))
+    Ok(matches!(
+        sema.resolve_path(&path),
+        Some(PathResolution::ConstParam(_))
+    ))
 }
