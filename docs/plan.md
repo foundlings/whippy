@@ -1,5 +1,12 @@
 # Plan
 
+## Macro divisors, discarded child handles and reserved module names
+
+- [x] #1047, PR #1051, Qew `04777at34`. Check a same-file literal divisor macro.
+- [x] #1049, PR #1052, Qew `04777y0d1`. Check discarded calls returning a standard Child.
+- [x] #1050, PR #1053, Qew `04778a4by`. Check reserved out-of-line module names at crate roots.
+- [x] Run the original driver controls and the full ordinary replay on the union.
+
 ## Typed operator references
 
 - [x] #1046, PR #1048, Qew `04776tgap`. Check three written right shared borrow cases.

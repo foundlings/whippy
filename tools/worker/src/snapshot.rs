@@ -181,6 +181,7 @@ impl Snapshot {
                 template_casts,
                 template_fields,
                 template_arithmetic,
+                literal_macros: _,
                 listed: _,
                 unwraps: _,
             } = &query.targets;

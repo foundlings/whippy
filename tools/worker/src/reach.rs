@@ -283,7 +283,6 @@ impl Reach {
         }
     }
 
-    /// Whether an invocation written with this name can be a target itself.
     pub fn spells_target(&self, name: &str) -> bool {
         self.spellings.contains(name)
     }

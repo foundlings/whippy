@@ -4,6 +4,7 @@ use std::{
     path::Path,
 };
 use ra_ap_syntax::TextRange;
+use whippy_attributes::Selection;
 use whippy_evidence::{Answer, Location, Skipped, Want};
 use crate::{
     diagnostic::{self, Code, Diagnostic},
@@ -39,6 +40,25 @@ pub(crate) fn append<'a>(
     let mut missing = BTreeSet::new();
     for item in items.clone() {
         let file = &item.source.facts;
+        if matches!(item.source.origin, whippy_modules::Origin::Root) {
+            for (candidate, cfg) in &file.special_module_names {
+                if item.includes(candidate.range)
+                    && matches!(
+                        cfg.select(&item.visit.target.options),
+                        Ok(Selection::Active(paths)) if paths.is_empty()
+                    )
+                {
+                    emit(
+                        root,
+                        item,
+                        candidate,
+                        Site::Crate,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+        }
         let source_site = |candidate: &whippy_candidate::Candidate| {
             if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
                 && item.profile == crate::profile::Profile::Clippy
@@ -48,7 +68,7 @@ pub(crate) fn append<'a>(
                     invocation.range == candidate.range && invocation.standard_matches(facts)
                 })
             {
-                Site::CrateMacro
+                Site::Crate
             } else {
                 Site::Source(None)
             }
@@ -1283,7 +1303,7 @@ enum Site<'a> {
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
-    CrateMacro,
+    Crate,
     Expansion(Location),
     Condition(TextRange),
     Written(TextRange),
@@ -1326,7 +1346,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_)
-        | Site::CrateMacro
+        | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -1343,7 +1363,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::SourceAt(_)
-        | Site::CrateMacro
+        | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -1378,7 +1398,7 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::SourceAt(_)
         | Site::BindingPrimarySpans(_)
-        | Site::CrateMacro
+        | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -1395,7 +1415,7 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
-        Site::CrateMacro => (
+        Site::Crate => (
             item.crate_context
                 .record(candidate.range, &item.package.levels, candidate.lint),
             None,

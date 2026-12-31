@@ -1,4 +1,5 @@
 pub mod op_ref;
+pub mod special_module_name;
 pub mod ptr_arg;
 pub mod unnecessary_mut_passed;
 pub mod needless_borrows_for_generic_args;

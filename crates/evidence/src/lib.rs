@@ -750,6 +750,9 @@ pub struct Targets {
     /// Arithmetic operators in local declarative macro templates.
     #[serde(default)]
     pub template_arithmetic: bool,
+    /// Exact written macro calls whose same-file literal result is requested.
+    #[serde(default)]
+    pub literal_macros: BTreeSet<Span>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1140,9 +1143,32 @@ pub struct Expansion {
     pub fields: Vec<TemplateField>,
     #[serde(default)]
     pub arithmetic: Vec<TemplateArithmetic>,
+    /// A selected same-file declarative invocation that expands to one integer literal.
+    #[serde(default)]
+    pub integer_literals: Vec<TemplateIntegerLiteral>,
     pub unexpanded: Vec<Unexpanded>,
     /// Not expanded because nothing inside can reach a rule.
     pub pruned: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TemplateIntegerLiteral {
+    pub at: Span,
+    #[serde(with = "integer_text")]
+    pub magnitude: u128,
+}
+
+mod integer_text {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &u128, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&value.to_string())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u128, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        text.parse().map_err(serde::de::Error::custom)
+    }
 }
 
 /// Typed operands for a runtime arithmetic operation supplied by a local macro template.

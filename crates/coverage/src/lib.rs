@@ -125,6 +125,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "special_module_name",
+        status: Status::Partial {
+            gap: "Active written out-of-line mod lib and mod main declarations at crate roots, excluding direct path overrides. Nested declarations, external module files, cfg-disabled declarations, macro-generated declarations and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {
             gap: "Reached cfg and cfg_attr names and Cargo feature values. Other values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
@@ -1729,7 +1735,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_div_ceil",
         status: Status::Partial {
-            gap: "Written integer division with one-less adjustments, including an identical explicitly typed shared reference parameter to a primitive unsigned divisor. Other reference forms, aliases, macro expansion and fixes remain unchecked",
+            gap: "Written integer division with one-less adjustments, including an identical explicitly typed shared reference parameter to a primitive unsigned divisor and a zero-argument same-file declarative divisor macro whose selected expansion is one integer literal. Other reference forms, aliases, other macro shapes, external macro definitions and fixes remain unchecked",
         },
     },
     Lint {
@@ -4171,7 +4177,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zombie_processes",
         status: Status::Partial {
-            gap: "Direct Command::spawn results assigned to one local or discarded in a statement are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
+            gap: "Written Command::spawn results and directly discarded calls returning builtin Child are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
         },
     },
     Lint {

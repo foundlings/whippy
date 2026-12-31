@@ -2045,6 +2045,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "whippy-arithmetic-rules",
+ "whippy-attributes",
  "whippy-call-site",
  "whippy-candidate",
  "whippy-clippy-config",
