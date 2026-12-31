@@ -102,7 +102,7 @@ def main() -> None:
                             line_at(SOURCE, 'write!(f, "{}", &&**&&*self)'),
                             line_at(SOURCE, 'write!(f, "{:?}", **&&*self)'),
                             line_at(SOURCE, 'write!(f, "{:?}", &&**&&*self)'),
-                            line_at(SOURCE, 'write!(f, "{}", &*self)'),
+                            line_at(SOURCE, 'write!(f, "{}", &*self)', SOURCE.index("impl Display for Recursive")),
                             line_at(SOURCE, 'write!(f, "{:?}", &*self)', recursive_debug)})
         require("balanced self wrappers and overloaded self deref", expected, locations(observed))
         quiet_source = SOURCE.replace(
@@ -116,7 +116,7 @@ def main() -> None:
         quiet = original_driver(folder, quiet_source)
         recursive_debug = quiet_source.index("impl Debug for Recursive")
         require("overloaded deref to another type, mismatched trait, and other receiver",
-                Counter({line_at(quiet_source, 'write!(f, "{}", &*self)'): 1,
+                Counter({line_at(quiet_source, 'write!(f, "{}", &*self)', quiet_source.index("impl Display for Recursive")): 1,
                          line_at(quiet_source, 'write!(f, "{:?}", &*self)', recursive_debug): 1}),
                 locations(quiet))
         root = package(folder)
