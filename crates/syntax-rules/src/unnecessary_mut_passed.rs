@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, SyntaxNode, ast,
-    ast::{HasArgList, HasName},
+    ast::{HasArgList, HasGenericArgs, HasName},
 };
 use whippy_candidate::Candidate;
 
@@ -211,6 +211,86 @@ fn function_pointer_parameters(
     )
 }
 
+fn simple_path_name(path: ast::Path) -> Option<String> {
+    let name = path.as_single_name_ref()?;
+    if path
+        .segments()
+        .any(|segment| segment.generic_arg_list().is_some())
+    {
+        return None;
+    }
+    Some(name.text().to_owned())
+}
+
+fn parameter_type_name(caller: &ast::Fn, receiver_name: &str) -> Option<String> {
+    caller.param_list()?.params().find_map(|parameter| {
+        let ast::Pat::IdentPat(binding) = parameter.pat()? else {
+            return None;
+        };
+        if binding.pat().is_some()
+            || binding.ref_token().is_some()
+            || binding
+                .name()
+                .is_none_or(|name| name.text() != receiver_name)
+        {
+            return None;
+        }
+        let ast::Type::PathType(parameter_type) = parameter.ty()? else {
+            return None;
+        };
+        simple_path_name(parameter_type.path()?)
+    })
+}
+
+fn receiver_type_name(
+    caller: &ast::Fn,
+    caller_block: &ast::BlockExpr,
+    receiver_name: &str,
+    call_start: ra_ap_syntax::TextSize,
+) -> Option<String> {
+    let local = caller_block
+        .stmt_list()?
+        .statements()
+        .filter_map(|statement| match statement {
+            ast::Stmt::LetStmt(local) => Some(local),
+            _ => None,
+        })
+        .filter(|local| local.syntax().text_range().end() <= call_start)
+        .filter(|local| {
+            local.pat().is_some_and(|pattern| {
+                pattern
+                    .syntax()
+                    .descendants()
+                    .filter_map(ast::IdentPat::cast)
+                    .any(|binding| {
+                        binding
+                            .name()
+                            .is_some_and(|name| name.text() == receiver_name)
+                    })
+            })
+        })
+        .last();
+    if let Some(local) = local {
+        let ast::Pat::IdentPat(binding) = local.pat()? else {
+            return None;
+        };
+        if binding.pat().is_some() || binding.ref_token().is_some() {
+            return None;
+        }
+        let ast::Expr::PathExpr(initializer) = local.initializer()? else {
+            return None;
+        };
+        return simple_path_name(initializer.path()?);
+    }
+    if caller
+        .body()
+        .is_some_and(|body| body.syntax() == caller_block.syntax())
+    {
+        return parameter_type_name(caller, receiver_name);
+    }
+    None
+}
+
 fn matching_method(
     root: &SyntaxNode,
     name: &str,
@@ -308,6 +388,7 @@ fn matching_method(
     let caller = call.ancestors().find_map(ast::Fn::cast)?;
     let caller_block = call.ancestors().find_map(ast::BlockExpr::cast)?;
     let call_start = call.text_range().start();
+    let local_type = receiver_type_name(&caller, &caller_block, &receiver_name, call_start)?;
     let mut methods = root
         .descendants()
         .filter_map(ast::Fn::cast)
@@ -324,44 +405,6 @@ fn matching_method(
                     .find_map(ast::Impl::cast)
                     .is_some_and(|implementation| {
                         let Some(self_type) = implementation.self_ty() else {
-                            return false;
-                        };
-                        let Some(local_type) = root
-                            .descendants()
-                            .filter_map(ast::LetStmt::cast)
-                            .filter(|local| {
-                                local.syntax().text_range().end() <= call_start
-                                    && local
-                                        .syntax()
-                                        .ancestors()
-                                        .find_map(ast::Fn::cast)
-                                        .is_some_and(|owner| owner.syntax() == caller.syntax())
-                                    && local
-                                        .syntax()
-                                        .ancestors()
-                                        .find_map(ast::BlockExpr::cast)
-                                        .is_some_and(|block| {
-                                            block.syntax() == caller_block.syntax()
-                                        })
-                                    && local
-                                        .pat()
-                                        .and_then(|pattern| {
-                                            ast::IdentPat::cast(pattern.syntax().clone())
-                                        })
-                                        .and_then(|pattern| pattern.name())
-                                        .is_some_and(|binding| binding.text() == receiver_name)
-                            })
-                            .max_by_key(|local| local.syntax().text_range().end())
-                            .and_then(|local| {
-                                let ast::Expr::PathExpr(initializer) = local.initializer()? else {
-                                    return None;
-                                };
-                                initializer
-                                    .path()?
-                                    .as_single_name_ref()
-                                    .map(|ty| ty.text().to_owned())
-                            })
-                        else {
                             return false;
                         };
                         self_type.syntax().text().to_string() == local_type

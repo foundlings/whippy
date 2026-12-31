@@ -3727,7 +3727,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_mut_passed",
         status: Status::Partial {
-            gap: "Direct calls to a unique same-scope written function with a immutable-reference parameters and explicit mutable-reference arguments. Resolved methods, function pointers, later arguments, aliases and macro expansion are not checked",
+            gap: "Direct calls to unique same-scope written functions, preceding same-block function pointers, and unique same-file inherent methods whose receiver is a simple nominal local or immediate-body typed parameter. Explicit mutable-reference arguments are checked against shared-reference or raw-const-pointer parameters. Aliases, generic receivers, trait dispatch, cross-file lookup, macro expansion and fixes are unchecked",
         },
     },
     Lint {
