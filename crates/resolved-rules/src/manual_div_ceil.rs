@@ -29,7 +29,11 @@ enum Adjustment {
     NegativeLiteral,
     SameLocal(Ask),
     StandardMultiple(Ask),
-    MacroLiteral { ask: Ask, one_less: u128, unsuffixed: bool },
+    MacroLiteral {
+        ask: Ask,
+        one_less: u128,
+        unsuffixed: bool,
+    },
 }
 
 impl Adjustment {
@@ -55,7 +59,9 @@ impl Site {
             return Self::lower_negative(binary, &divisor, magnitude);
         }
         let literal = literal_integer(divisor.clone());
-        if literal.is_none() && let Some(call) = zero_argument_local_macro(&divisor) {
+        if literal.is_none()
+            && let Some(call) = zero_argument_local_macro(&divisor)
+        {
             let Expr::BinExpr(adjustment) = strip(binary.lhs()?)? else {
                 return None;
             };
@@ -64,12 +70,13 @@ impl Site {
             }
             let left = strip(adjustment.lhs()?)?;
             let right = strip(adjustment.rhs()?)?;
-            let (base, one_less, unsuffixed) = if let Some((value, unsuffixed)) = literal_integer(right.clone()) {
-                (left, value, unsuffixed)
-            } else {
-                let (value, unsuffixed) = literal_integer(left.clone())?;
-                (right, value, unsuffixed)
-            };
+            let (base, one_less, unsuffixed) =
+                if let Some((value, unsuffixed)) = literal_integer(right.clone()) {
+                    (left, value, unsuffixed)
+                } else {
+                    let (value, unsuffixed) = literal_integer(left.clone())?;
+                    (right, value, unsuffixed)
+                };
             return Some(Self {
                 range: location(binary.syntax()),
                 dividend: base.syntax().text_range(),
@@ -79,7 +86,10 @@ impl Site {
                     one_less,
                     unsuffixed,
                 },
-                integer_roundings_feature: crate::operator_site::crate_has_feature(binary.syntax(), "int_roundings"),
+                integer_roundings_feature: crate::operator_site::crate_has_feature(
+                    binary.syntax(),
+                    "int_roundings",
+                ),
                 shared_reference_divisor: false,
             });
         }
@@ -234,14 +244,25 @@ impl Site {
         {
             return None;
         }
-        if let Adjustment::MacroLiteral { ask, one_less, unsuffixed } = &self.adjustment {
+        if let Adjustment::MacroLiteral {
+            ask,
+            one_less,
+            unsuffixed,
+        } = &self.adjustment
+        {
             let expected = one_less.checked_add(1)?;
             let expansion = facts.expansion(ask.span)?;
-            if expansion.integer_literals.iter().filter(|literal| {
-                literal.at == ask.span
-                    && literal.magnitude == expected
-                    && literal.unsuffixed == *unsuffixed
-            }).count() != 1 {
+            if expansion
+                .integer_literals
+                .iter()
+                .filter(|literal| {
+                    literal.at == ask.span
+                        && literal.magnitude == expected
+                        && literal.unsuffixed == *unsuffixed
+                })
+                .count()
+                != 1
+            {
                 return None;
             }
         }
@@ -271,7 +292,6 @@ impl Site {
             message: "manual implementation of `div_ceil`",
         })
     }
-
 }
 
 fn zero_argument_local_macro(expression: &Expr) -> Option<ast::MacroCall> {
@@ -283,7 +303,10 @@ fn zero_argument_local_macro(expression: &Expr) -> Option<ast::MacroCall> {
     if path.qualifier().is_some()
         || path.coloncolon_token().is_some()
         || !call.token_tree().is_some_and(|tree| {
-            matches!(tree.syntax().text().to_string().as_str(), "()" | "[]" | "{}")
+            matches!(
+                tree.syntax().text().to_string().as_str(),
+                "()" | "[]" | "{}"
+            )
         })
     {
         return None;

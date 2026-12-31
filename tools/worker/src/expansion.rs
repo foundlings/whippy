@@ -8,8 +8,7 @@ use ra_ap_syntax::{
 };
 use whippy_evidence::{
     Definition, Expansion, Location, Provenance, Site, Skipped, Span, TemplateArithmetic,
-    TemplateIntegerLiteral,
-    TemplateArithmeticOp, Type, Unexpanded, Written,
+    TemplateIntegerLiteral, TemplateArithmeticOp, Type, Unexpanded, Written,
 };
 
 /// The compiler's default recursion limit; token munchers recurse per token.
@@ -105,9 +104,13 @@ impl Walk<'_, '_> {
             return;
         }
         if literal_target
-            && (depth != 0 || crate::macro_scope::local(self.sema, item, self.file).is_none()
+            && (depth != 0
+                || crate::macro_scope::local(self.sema, item, self.file).is_none()
                 || !call.token_tree().is_some_and(|tree| {
-                    matches!(tree.syntax().text().to_string().as_str(), "()" | "[]" | "{}")
+                    matches!(
+                        tree.syntax().text().to_string().as_str(),
+                        "()" | "[]" | "{}"
+                    )
                 }))
         {
             self.skip(&name, Skipped::Unresolved);
@@ -387,7 +390,10 @@ pub(crate) fn definition(
 /// Read from the source alone: neither this invocation nor anything it could
 /// expand to concerns a rule, so it is not even resolved.
 pub fn irrelevant(context: &Context<'_>, call: &ast::MacroCall) -> bool {
-    if context.reach.literal_macro(span(call.syntax().text_range())) {
+    if context
+        .reach
+        .literal_macro(span(call.syntax().text_range()))
+    {
         return false;
     }
     let Some(name) = call

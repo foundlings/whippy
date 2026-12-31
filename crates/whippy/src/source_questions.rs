@@ -1831,10 +1831,17 @@ impl<'a> Active<'a> {
                         && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
                         && operation.is_macro_expansion()
                 }),
-            literal_macros: file.operators.iter().filter_map(|site| {
-                site.literal_macro_target(|range, lint| every || self.enabled(range, lint))
-                    .map(|range| crate::ask(range, whippy_evidence::Want::Expansion).span)
-            }).collect(),
+            literal_macros: file
+                .operators
+                .iter()
+                .filter_map(|site| {
+                    site.literal_macro_target(|range, lint| every || self.enabled(range, lint))
+                        .map(|range| whippy_evidence::Span {
+                            start: range.start().into(),
+                            end: range.end().into(),
+                        })
+                })
+                .collect(),
             listed: self
                 .package
                 .settings
