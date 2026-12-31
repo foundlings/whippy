@@ -4,6 +4,7 @@ use std::{
     path::Path,
 };
 use ra_ap_syntax::TextRange;
+use whippy_attributes::{Attributes, Selection};
 use whippy_evidence::{Answer, Location, Skipped, Want};
 use crate::{
     diagnostic::{self, Code, Diagnostic},
@@ -39,6 +40,25 @@ pub(crate) fn append<'a>(
     let mut missing = BTreeSet::new();
     for item in items.clone() {
         let file = &item.source.facts;
+        if matches!(item.source.origin, whippy_modules::Origin::Root) {
+            for site in &file.special_module_names {
+                let candidate = &site.candidate;
+                let cfg = Attributes::<()>::lower(site.attributes.iter().cloned(), |_| None);
+                if item.includes(candidate.range)
+                    && item.enabled(candidate.range, candidate.lint)
+                    && matches!(cfg.select(&item.visit.target.options), Ok(Selection::Active(_)))
+                {
+                    emit(
+                        root,
+                        item,
+                        candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+        }
         let source_site = |candidate: &whippy_candidate::Candidate| {
             if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
                 && item.profile == crate::profile::Profile::Clippy
@@ -157,6 +177,35 @@ pub(crate) fn append<'a>(
                         Skipped::Unresolved,
                         ask.span.start,
                         whippy_syntax_rules::assign_op_pattern::LINT.name.to_owned(),
+                    ));
+                }
+                if let Some(candidate) = site.check(facts) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.operator_references {
+                if !item.includes(site.range)
+                    || !item.enabled(site.range, &whippy_syntax_rules::op_ref::LINT)
+                {
+                    continue;
+                }
+                let ask = site.question();
+                if matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Unavailable(_))
+                ) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_syntax_rules::op_ref::LINT.name.to_owned(),
                     ));
                 }
                 if let Some(candidate) = site.check(facts) {

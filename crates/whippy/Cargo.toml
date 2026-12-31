@@ -32,6 +32,7 @@ whippy-source = { path = "../source" }
 whippy-syntax-rules = { path = "../syntax-rules" }
 whippy-candidate = { path = "../candidate" }
 whippy-targets = { path = "../targets" }
+whippy-attributes = { path = "../attributes" }
 
 [dev-dependencies]
 tempfile = "3"

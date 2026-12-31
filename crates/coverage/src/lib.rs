@@ -125,6 +125,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "special_module_name",
+        status: Status::Partial {
+            gap: "Active written out-of-line mod lib and mod main declarations at crate roots, excluding direct path overrides. Nested declarations, external module files, cfg-disabled declarations, macro-generated declarations and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {
             gap: "Reached cfg and cfg_attr names and Cargo feature values. Other values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",
@@ -2659,7 +2665,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::op_ref",
         status: Status::Partial {
-            gap: "Both operands of a written binary operation are references to integer literals. Named values, overloaded operators, type-specific Copy evidence and other operand shapes are not checked",
+            gap: "Both shared references to integer literals, plus one right shared borrow on written addition, multiplication and bitwise and when the referent is Copy and the resolved standard operator accepts the unborrowed value. Matching recursive operator implementations are suppressed. Left borrows, both arbitrary borrowed operands, comparisons, other operators, macro-expanded operands and fixes remain unchecked",
         },
     },
     Lint {

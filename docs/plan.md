@@ -1,5 +1,9 @@
 # Plan
 
+## Typed operator references
+
+- [x] #1046, PR #1048, Qew `04776tgap`. Check three written right shared borrow cases.
+
 ## Explicit closure error layouts
 
 - [x] #1043, PR #1045, Qew `04776ev5s`. Check explicitly typed closure returns.
