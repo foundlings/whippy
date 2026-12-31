@@ -1987,7 +1987,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_identity",
         status: Status::Partial {
-            gap: "Resolved standard Iterator, Option and Result map calls with untyped callbacks that return input bindings or reconstruct tuples and slices. Iterator maps also recognize records and tuple structs reconstructed from all direct bindings, including qualified constructors, reordered fields and explicit or shorthand record fields. Nested patterns, rest patterns, map_err, expansions, explicit callback types and changes to iterator mutability are unchecked",
+            gap: "Resolved standard Iterator, Option and Result map calls with untyped callbacks that return input bindings or reconstruct tuples and slices. Standard Result::map_err also recognizes direct untyped closures returning their input error binding. Iterator maps also recognize records and tuple structs reconstructed from all direct bindings, including qualified constructors, reordered fields and explicit or shorthand record fields. Nested patterns, rest patterns, expansions, explicit callback types, turbofish identity callbacks and changes to iterator mutability are unchecked",
         },
     },
     Lint {
