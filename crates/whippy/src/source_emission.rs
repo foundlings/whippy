@@ -82,6 +82,19 @@ pub(crate) fn append<'a>(
             && let Ok(path) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(path, item.unit())
         {
+            for site in &file.implicit_returns {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::implicit_return::LINT)
+                    && site.unresolved(facts)
+                {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        site.range.start().into(),
+                        whippy_resolved_rules::implicit_return::LINT.name.to_owned(),
+                    ));
+                }
+            }
             for site in &file.debug_assertions {
                 let ask = site.question();
                 if matches!(
@@ -1890,6 +1903,11 @@ fn resolved_candidates(
         written_types.into_iter(),
     ));
     candidates.extend(
+        file.implicit_returns
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.interior_const_declarations
             .iter()
             .filter_map(|site| site.check(facts)),
@@ -2548,6 +2566,11 @@ fn resolved_candidates(
             )
             .chain(
                 file.identity_conversions
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.duplicated_trait_bounds
                     .iter()
                     .filter_map(|site| site.check(facts)),
             ),

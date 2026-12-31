@@ -91,6 +91,7 @@ pub struct File {
     pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
+    pub implicit_returns: Vec<whippy_resolved_rules::implicit_return::Site>,
     pub rc_buffer: Vec<whippy_resolved_rules::rc_buffer::Site>,
     pub redundant_allocations: Vec<whippy_resolved_rules::redundant_allocation::Site>,
     pub interior_const_declarations:
@@ -131,6 +132,7 @@ pub struct File {
     pub or_fun_calls: Vec<whippy_resolved_rules::or_fun_call::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
+    pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
@@ -287,6 +289,7 @@ impl Extract for File {
         let mut box_collection = Vec::new();
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
+        let mut implicit_returns = Vec::new();
         let mut rc_buffer = Vec::new();
         let mut redundant_allocations = Vec::new();
         let mut interior_const_declarations = Vec::new();
@@ -321,6 +324,7 @@ impl Extract for File {
         let mut or_fun_calls = Vec::new();
         let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
+        let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
         let mut exits = Vec::new();
@@ -826,6 +830,11 @@ impl Extract for File {
                     crate::iterator_steps::lower(node, &mut iterator_steps);
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
+                    if let Some(site) =
+                        whippy_resolved_rules::trait_duplication_in_bounds::Site::lower(node)
+                    {
+                        duplicated_trait_bounds.push(site);
+                    }
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
                     needless_mutable_vec_references.extend(
                         whippy_resolved_rules::NeedlessMutableVecReference::lower(node),
@@ -1180,6 +1189,9 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
+                        implicit_returns.extend(
+                            whippy_resolved_rules::implicit_return::Site::function(&function),
+                        );
                         if function.async_token().is_some() {
                             async_functions.push(function.clone());
                         }
@@ -1197,6 +1209,11 @@ impl Extract for File {
                             }
                             candidates.push(candidate);
                         }
+                    }
+                    if let Some(closure) = ast::ClosureExpr::cast(node.clone()) {
+                        implicit_returns.extend(
+                            whippy_resolved_rules::implicit_return::Site::closure(&closure),
+                        );
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
@@ -1420,6 +1437,7 @@ impl Extract for File {
             box_collection,
             linkedlist,
             vec_box,
+            implicit_returns,
             rc_buffer,
             redundant_allocations,
             interior_const_declarations,
@@ -1455,6 +1473,7 @@ impl Extract for File {
             or_fun_calls,
             owned_views,
             identity_conversions,
+            duplicated_trait_bounds,
             file_options,
             system_calls,
             exits,
