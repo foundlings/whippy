@@ -990,6 +990,9 @@ fn borrowed_into_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<boo
     let path = collection
         .as_adt()
         .and_then(|adt| definition::builtin_path(sema.db, ModuleDef::Adt(adt)));
+    if matches!(path.as_deref(), Some("rc::Rc" | "sync::Arc")) {
+        return Ok(collection.type_arguments().any(|argument| argument.is_slice()));
+    }
     Ok(matches!(
         path.as_deref(),
         Some(

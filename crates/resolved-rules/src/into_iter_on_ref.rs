@@ -40,7 +40,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         borrowed = true;
         receiver = ungroup(reference.expr()?)?;
     }
-    borrowed.then_some(Site::new(
+    // Constructor receivers such as Path::new and Rc::from need typed worker evidence.
+    (borrowed || matches!(receiver, ast::Expr::CallExpr(_))).then_some(Site::new(
         call.syntax().text_range(),
         call.name_ref()?.syntax().text_range(),
         IteratorMap::BorrowedIntoIter,
