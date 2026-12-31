@@ -220,14 +220,11 @@ fn null_expression(
             Some(inner) => null_expression(sema, &inner, next, function),
             None => Ok(false),
         },
-        None => Ok(false),
+        Some(_) | None => Ok(false),
     }
 }
 
-fn zero_integer_constant(
-    sema: &Semantic<'_>,
-    constant: ra_ap_hir::Const<'_>,
-) -> bool {
+fn zero_integer_constant(sema: &Semantic<'_>, constant: ra_ap_hir::Const) -> bool {
     let Some(name) = constant.name(sema.db) else {
         return false;
     };
@@ -243,7 +240,9 @@ fn zero_integer_constant(
     let owner = implementation.self_ty(sema.db);
     constant.module(sema.db).krate(sema.db).is_builtin(sema.db)
         && implementation.trait_(sema.db).is_none()
-        && owner.as_builtin().is_some_and(|primitive| primitive.is_uint())
+        && owner
+            .as_builtin()
+            .is_some_and(|primitive| primitive.is_uint())
 }
 
 fn null_transmute(
