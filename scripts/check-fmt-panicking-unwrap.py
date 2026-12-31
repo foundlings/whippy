@@ -51,6 +51,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         for site in warning_sites
     )
     require("deny exact starts and levels", expected_denied, denied_sites)
+    require("denied positive count", 21, sum(denied_sites.values()))
 
     changed = original.replace(
         'if value.is_some() {} else { println!("{:?}", value.unwrap()); } // edit',

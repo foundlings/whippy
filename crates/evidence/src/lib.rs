@@ -437,6 +437,7 @@ pub enum Want {
     /// Whether the scrutinee has a known type without a non-exhaustive declaration.
     ExhaustiveType,
     GuardedMacroUnwrap(Span),
+    PanickingMacroUnwrap(Span),
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
