@@ -2,9 +2,9 @@
 
 ## Marked formatting wrappers and live boxed places
 
-- [ ] #1066, PR #1070, Qew `0477eu87q`. Recover three written formatting arguments and named captures through marked wrappers.
-- [ ] #1067, PR #1069, Qew `0477eug5i`. Recover four live boxed assignment sites.
-- [ ] Verify the joined changes against original driver controls, focused Rust tests, the pinned replay and the default gate.
+- [x] #1066, PR #1070, Qew `0477eu87q`. Recover three written formatting arguments and named captures through marked wrappers.
+- [x] #1067, PR #1069, Qew `0477eug5i`. Recover four live boxed assignment sites.
+- [x] Verify the joined changes against original driver controls, focused Rust tests, the pinned replay and the default gate.
 
 ## Edition-sensitive iteration
 
