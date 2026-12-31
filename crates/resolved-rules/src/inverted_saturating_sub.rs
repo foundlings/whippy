@@ -94,7 +94,9 @@ impl Site {
     }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let Type::Integer(name) = facts.type_of(crate::ask(*self.operands.first()?, Want::Type).span)? else {
+        let Type::Integer(name) =
+            facts.type_of(crate::ask(*self.operands.first()?, Want::Type).span)?
+        else {
             return None;
         };
         if !name.starts_with('u')
