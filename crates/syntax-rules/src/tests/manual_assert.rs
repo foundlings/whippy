@@ -9,6 +9,7 @@ fn accepts_direct_string_panics_and_rejects_near_misses() {
     if let true = flag { panic!("let condition"); }
     if flag { panic!(format!("nested")); }
     if flag { work(); panic!("extra"); }
+    if flag { panic!("extra"); work() }
     if flag { todo!("other macro"); }
     if flag { panic!("else"); } else { () }
     if flag &&
@@ -24,7 +25,7 @@ fn work() {}
         .syntax()
         .descendants()
         .filter_map(ast::IfExpr::cast)
-        .filter_map(super::check)
+        .filter_map(|branch| super::check(&branch))
         .collect();
     assert_eq!(candidates.len(), 2);
 }
@@ -45,7 +46,7 @@ fn check(flag: bool) {
         .syntax()
         .descendants()
         .filter_map(ast::IfExpr::cast)
-        .filter_map(super::check)
+        .filter_map(|branch| super::check(&branch))
         .collect();
     assert!(candidates.is_empty());
 }

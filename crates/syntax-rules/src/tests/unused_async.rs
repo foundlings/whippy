@@ -1,3 +1,4 @@
+use ra_ap_syntax::AstNode;
 use ra_ap_syntax::{Edition, SourceFile};
 
 fn findings(source: &str) -> Vec<String> {
