@@ -4009,7 +4009,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_borrows_in_formatting",
         status: Status::Partial {
-            gap: "Written explicit borrows passed to Display or Debug placeholders, when the worker proves the peeled type is Sized and implements that trait. Width and precision arguments, other format traits, generated arguments and fixes are unchecked",
+            gap: "Written explicit borrows used as Display or Debug values and explicit dynamic width or precision arguments, when the worker proves the peeled type is Sized and implements that trait. Implicit captures, other format traits, generated arguments and fixes are unchecked",
         },
     },
     Lint {
