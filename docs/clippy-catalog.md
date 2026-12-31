@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 663 partial, 0 unsupported and 169 untracked.
+Of 832 driver lints, 0 are exact, 666 partial, 0 unsupported and 166 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -177,7 +177,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::explicit_counter_loop` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_deref_methods` | allow | clippy::pedantic | untracked |
 | `clippy::explicit_into_iter_loop` | allow | clippy::pedantic | untracked |
-| `clippy::explicit_iter_loop` | allow | clippy::pedantic | untracked |
+| `clippy::explicit_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_write` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::extend_with_drain` | warn | clippy::default, clippy::perf | partial |
 | `clippy::extra_unused_lifetimes` | warn | clippy::complexity, clippy::default | partial |
@@ -219,7 +219,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::if_let_mutex` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::if_not_else` | allow | clippy::pedantic | partial |
 | `clippy::if_same_then_else` | warn | clippy::default, clippy::style | partial |
-| `clippy::if_then_some_else_none` | allow | clippy::restriction | untracked |
+| `clippy::if_then_some_else_none` | allow | clippy::restriction | partial |
 | `clippy::ifs_same_cond` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::ignore_without_reason` | allow | clippy::pedantic | partial |
 | `clippy::ignored_unit_patterns` | allow | clippy::pedantic | untracked |
@@ -282,7 +282,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::iter_on_empty_collections` | allow | clippy::nursery | untracked |
 | `clippy::iter_on_single_items` | allow | clippy::nursery | untracked |
 | `clippy::iter_out_of_bounds` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::iter_over_hash_type` | allow | clippy::restriction | untracked |
+| `clippy::iter_over_hash_type` | allow | clippy::restriction | partial |
 | `clippy::iter_overeager_cloned` | warn | clippy::default, clippy::perf | partial |
 | `clippy::iter_skip_next` | warn | clippy::default, clippy::style | partial |
 | `clippy::iter_skip_zero` | deny | clippy::correctness, clippy::default | partial |

@@ -149,6 +149,7 @@ pub(crate) fn inner(call: &ast::MethodCallExpr) -> Option<ast::MethodCallExpr> {
     Some(inner)
 }
 
+/// An explicit standard collection iterator used directly as a `for` iterable.
 #[cfg(test)]
 pub(crate) fn rejected_method(
     lower: impl Fn(&SyntaxNode) -> Option<Site>,

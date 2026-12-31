@@ -1127,6 +1127,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_iter_loop",
+        status: Status::Partial {
+            gap: "Written iter or iter_mut calls in for loops over resolved standard containers, slices and arrays under the pinned default reborrow policy. Custom IntoIterator projections, Box, generated receivers, alternate reborrow settings and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::explicit_write",
         status: Status::Partial {
             gap: "Direct unwraps of writes or write_fmt calls with standard stream constructors and written format arguments. Stored streams, generated call chains and fixes are unchecked",
@@ -1292,6 +1298,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::if_not_else",
         status: Status::Partial {
             gap: "Direct inequality and negation in standalone two-way decisions. Generated comparisons, trait resolution and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::if_then_some_else_none",
+        status: Status::Partial {
+            gap: "Written if expressions with a standard Some true tail and a sole standard None false tail, honoring configured, manifest and scoped minimum Rust versions. Escaping control flow, const contexts, generated branches and fixes are unchecked",
         },
     },
     Lint {
@@ -1580,6 +1592,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::iter_overeager_cloned",
         status: Status::Partial {
             gap: "Resolved iterators over references to non-Copy items. Delayed cloning edits cover last, next, nth, flatten, filter and find. Take and skip have diagnostics only. Parenthesized clone calls and other adapters remain partial",
+        },
+    },
+    Lint {
+        name: "clippy::iter_over_hash_type",
+        status: Status::Partial {
+            gap: "Written for loops over resolved standard HashMap, HashSet and their standard iterator, key, value and drain types, including references and aliases. Wrapped iterators and generated loops are unchecked",
         },
     },
     Lint {

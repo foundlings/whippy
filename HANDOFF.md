@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Standard iteration and Option branches
+
+PR #1102 combines #1103 and #1104. The ordinary replay adds the 13
+hash-iteration sites, 14 Option-branch sites and 15 scoped explicit
+iteration sites, plus three occurrences in separate fixtures. The
+explicit-iteration rule honors the Rust 1.47
+minimum for arrays longer than 32 elements. Custom IntoIterator
+projections and generated receivers remain open.
+
+The independent default and pedantic comparisons of the semver 1.0.28
+library each have five extra Whippy diagnostics. The comparison used
+an offline manifest with the benchmark dependency removed and selected
+the library mode in both reports. The reproducible gaps are package
+MSRV in manual_div_ceil, bare docsrs vocabulary, and item declarations
+after a direct exit. See Qew `0477noh88`, `0477nrney`, and `0477nrue1`.
+
 ### Formatting, returned closures and arrayvec edits
 
 PR #1094 combines #1095, #1096 and #1097. The ordinary Clippy replay
