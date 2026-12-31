@@ -43,6 +43,7 @@ fn reports_used_private_inline_module_globs_in_both_path_forms() {
     for source in [
         "mod units { pub fn one() {} } use crate::units::*; fn main() { one(); }",
         "mod units { pub fn one() {} } use units::*; fn main() { one(); }",
+        "mod units { pub mod inner_mod { pub fn foo() {} } } use crate::units::*; fn main() { inner_mod::foo(); }",
     ] {
         let imports = imports(source);
         assert_eq!(imports.check(&resolved(&imports)).len(), 1);
