@@ -1729,7 +1729,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_div_ceil",
         status: Status::Partial {
-            gap: "Written integer division with a one less than divisor adjustment in supported operand orders. Named divisors, other equivalent forms, macro expansion and fixes are unchecked",
+            gap: "Written integer division with one-less adjustments, including an identical explicitly typed shared reference parameter to a primitive unsigned divisor. Other reference forms, aliases, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
