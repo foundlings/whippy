@@ -115,16 +115,12 @@ impl Site {
     }
 }
 
-fn expression_ranges(expression: &Expr) -> Vec<TextRange> {
-    std::iter::once(expression.syntax().text_range())
-        .chain(
-            expression
-                .syntax()
-                .descendants()
-                .filter_map(Expr::cast)
-                .map(|nested| nested.syntax().text_range()),
-        )
-        .collect()
+fn expression_ranges(expression: &Expr) -> impl Iterator<Item = TextRange> + '_ {
+    expression
+        .syntax()
+        .descendants()
+        .filter_map(Expr::cast)
+        .map(|nested| nested.syntax().text_range())
 }
 
 fn same_expression(left: &Expr, right: &Expr) -> bool {
