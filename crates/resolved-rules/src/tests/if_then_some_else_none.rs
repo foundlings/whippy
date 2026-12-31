@@ -6,10 +6,15 @@ use whippy_evidence::{StandardVariant, Want};
 #[test]
 fn written_option_variants_request_resolution() {
     control(
-        |node| ra_ap_syntax::ast::IfExpr::cast(node.clone()).and_then(|_| lower(node)).into_iter().collect(),
+        |node| {
+            ra_ap_syntax::ast::IfExpr::cast(node.clone())
+                .and_then(|_| lower(node))
+                .into_iter()
+                .collect()
+        },
         "fn example(enabled: bool) { if enabled { Some(1) } else { None }; }",
         "fn example(enabled: bool) { if enabled { Some(1) } else { other_none() }; }",
-        "Some",
+        "if enabled",
         Want::StandardVariant(StandardVariant::OptionSome),
     );
 }
@@ -40,12 +45,19 @@ fn accepts_statements_and_rejects_control_flow_and_other_shapes() {
         ra_ap_syntax::Edition::Edition2024,
     );
     let site = old_msrv.tree().syntax().descendants().find_map(|node| {
-        ra_ap_syntax::ast::IfExpr::can_cast(node.kind()).then(|| lower(&node)).flatten()
+        ra_ap_syntax::ast::IfExpr::can_cast(node.kind())
+            .then(|| lower(&node))
+            .flatten()
     });
     assert!(site.is_some_and(|candidate| !candidate.available(None, None)));
 }
 
 fn count(source: &str) -> usize {
     let parsed = ra_ap_syntax::SourceFile::parse(source, ra_ap_syntax::Edition::Edition2024);
-    parsed.tree().syntax().descendants().filter(|node| ra_ap_syntax::ast::IfExpr::can_cast(node.kind()) && lower(node).is_some()).count()
+    parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter(|node| ra_ap_syntax::ast::IfExpr::can_cast(node.kind()) && lower(node).is_some())
+        .count()
 }

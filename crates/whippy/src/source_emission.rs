@@ -71,6 +71,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
                     || name == whippy_resolved_rules::format_push_string::LINT.name
                     || name == whippy_resolved_rules::return_and_then::LINT.name
+                    || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name

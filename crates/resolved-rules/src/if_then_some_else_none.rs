@@ -4,20 +4,25 @@ use whippy_evidence::StandardVariant;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::if_then_some_else_none",
-    groups: &["clippy::all", "clippy::style", "clippy::restriction"],
+    groups: &["clippy::restriction"],
     default: whippy_levels::Level::Allow,
 };
 
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let expression = ast::IfExpr::cast(node.clone())?;
+    if node.parent().and_then(ast::IfExpr::cast).is_some_and(|parent| {
+        matches!(parent.else_branch(), Some(ast::ElseBranch::IfExpr(nested)) if nested == expression)
+    }) {
+        return None;
+    }
     let then_branch = expression.then_branch()?;
     let ast::ElseBranch::Block(else_branch) = expression.else_branch()? else {
         return None;
     };
     if !is_variant_tail(&then_branch, "Some")
         || !is_variant_tail(&else_branch, "None")
-        || else_branch.statements().next().is_some()
+        || else_branch.stmt_list()?.statements().next().is_some()
         || has_escaping_control_flow(&then_branch)
         || in_macro_definition(node)
         || in_const_context(node)

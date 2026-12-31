@@ -361,6 +361,8 @@
   "ui/if_same_then_else.stderr": "e969a9a5d3106907e39d5852f3f26a2a7379e676",
   "ui/if_same_then_else2.rs": "673f4411770b4d507793ef19b26d33e6fbc4bdda",
   "ui/if_same_then_else2.stderr": "befc22c759d9620687048b894f9f8be5ef3e457c",
+  "ui/if_then_some_else_none.rs": "6c38b856df91fcec3954625b3888f11b7deedb11",
+  "ui/if_then_some_else_none.stderr": "9b93c8e5080e3c867b77cea5d4d9fdc7dffc1a1d",
   "ui/ifs_same_cond.rs": "f2a2f85b6da961f9160c40e2dede841ea2f36868",
   "ui/ifs_same_cond.stderr": "b7f0e9ae96269fe6fbb6c1466bf45209df450b43",
   "ui/ignore_without_reason.rs": "53ac34c27248e0c44bad9416fdc993b4570efbd1",

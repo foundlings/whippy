@@ -3,7 +3,9 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasAttrs, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, StandardVariant, Type, Want};
+use whippy_evidence::{
+    Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, StandardVariant, Type, Want,
+};
 use whippy_levels::Lint;
 
 use crate::{ask, code_range, extraction::ungroup};
@@ -82,7 +84,10 @@ impl Proof {
     }
 
     pub(crate) fn variant(node: &impl AstNode, variant: StandardVariant) -> Self {
-        Self::Variant(ask(node.syntax().text_range(), Want::StandardVariant(variant)), variant)
+        Self::Variant(
+            ask(node.syntax().text_range(), Want::StandardVariant(variant)),
+            variant,
+        )
     }
 
     pub(crate) fn standard(node: &impl AstNode, item: StandardItem) -> Self {

@@ -1295,6 +1295,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::if_then_some_else_none",
+        status: Status::Partial {
+            gap: "Written if expressions with a standard Some true tail and a sole standard None false tail, honoring configured, manifest and scoped minimum Rust versions. Escaping control flow, const contexts, generated branches and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::if_same_then_else",
         status: Status::Partial {
             gap: "Adjacent written blocks with matching gap comments, identical tokens, swapped path comparisons, primitive commutative path operations or renamed loop locals. Let conditions, general semantic equivalence, generated branches and secondary locations are unchecked",
