@@ -1543,7 +1543,7 @@ impl<'a> Active<'a> {
                             || site.uses_derive_location()
                             || self.enabled(site.active_range(), site.lint))
                 })
-                .map(whippy_resolved_rules::trait_impl::Site::ask),
+                .flat_map(|site| std::iter::once(site.ask()).chain(site.edit_question())),
         );
         questions.extend(file.control_flow.asks(self, every));
         questions.extend(file.maybe_flow.asks(
