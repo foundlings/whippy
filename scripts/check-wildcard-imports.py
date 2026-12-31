@@ -16,6 +16,7 @@ mod exports {
 use crate::exports::*;
 fn main() { let _ = value(); }
 '''
+RELATIVE = ORIGINAL.replace("crate::exports", "exports")
 NEGATIVE = '''
 mod prelude { pub fn value() -> u8 { 1 } }
 use crate::prelude::*;
@@ -40,6 +41,9 @@ def verify(folder):
     check(root, ORIGINAL, NAMES, Counter())
     for profile in (False, True):
         check(root, ORIGINAL, NAMES, reference, clippy=profile)
+    relative_reference = driver(folder, RELATIVE, NAMES, edition=2015, options=("-W", NAME))
+    check(root, RELATIVE, NAMES, relative_reference)
+    check(root, RELATIVE, NAMES, relative_reference, clippy=True)
 
     for text in (NEGATIVE, ORIGINAL.replace("use crate::exports::*;", "#[allow(clippy::wildcard_imports)]\nuse crate::exports::*;")):
         control = driver(folder, text, NAMES, edition=2015, options=("-W", NAME))
