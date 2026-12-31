@@ -1,6 +1,7 @@
 //! Match written patterns and signature types to their enclosing impl receiver.
 use crate::{
     ask,
+    type_names::TypeNames,
     written_msrv::{self, Msrv},
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
@@ -46,7 +47,7 @@ fn inside_impl(node: &SyntaxNode) -> bool {
 
 impl Site {
     #[must_use]
-    pub fn lower_signature(node: &SyntaxNode) -> Option<Self> {
+    pub fn lower_signature(node: &SyntaxNode, names: &TypeNames) -> Option<Self> {
         let path = ast::PathType::cast(node.clone())?.path()?;
         let name = path.segment()?.name_ref()?;
         if name.text() == "Self" {
@@ -63,6 +64,32 @@ impl Site {
                 }
                 let items = ast::AssocItemList::cast(function.syntax().parent()?)?;
                 let owner = ast::Impl::cast(items.syntax().parent()?)?;
+                if owner.trait_().is_none()
+                    && path.qualifier().is_none()
+                    && matches!(
+                        name.text(),
+                        "u8" | "u16"
+                            | "u32"
+                            | "u64"
+                            | "u128"
+                            | "usize"
+                            | "i8"
+                            | "i16"
+                            | "i32"
+                            | "i64"
+                            | "i128"
+                            | "isize"
+                            | "bool"
+                            | "char"
+                            | "str"
+                            | "f32"
+                            | "f64"
+                    )
+                    && !names.may_be_alias(name.text())
+                    && owner.self_ty()?.syntax().text() != name.text()
+                {
+                    return None;
+                }
                 return Some(Self {
                     range: node.text_range(),
                     written: written_msrv::inherited(node)?,
@@ -132,7 +159,10 @@ impl Site {
             _ => return None,
         };
         let first = path.segments().next()?.name_ref()?;
-        if first.text() == "Self" || !inside_impl(node) {
+        if first.text() == "Self"
+            || (first.text() == "self" && path.qualifier().is_none())
+            || !inside_impl(node)
+        {
             return None;
         }
         Some(Self {
@@ -215,3 +245,7 @@ impl Site {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "tests/use_self.rs"]
+mod tests;

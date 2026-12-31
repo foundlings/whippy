@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 from edit_observations import batches, response, same_report
-from edit_workspace import PUBLIC_CALL, PUBLIC_RETURN, CUSTOM, PROVIDER, USER, generate
+from edit_workspace import PUBLIC_CALL, PUBLIC_RETURN, CUSTOM, PROVIDER, USER, generate, require_disk_census
 from benchmark import canonical_json
 
 BINARY = Path("target/release/whippy").resolve()
@@ -162,18 +162,22 @@ def check(directory):
         scan("manifest restored", baseline, "project_changed")
     # The independent library and its test survive a provider edit. The
     # provider exports two functions and its consumer contributes one call.
-    independent = 2 * len(PUBLIC_CALL)
-    full = independent + 2 * len(PUBLIC_RETURN) + len(PUBLIC_CALL)
+    independent = {"normal": len(PUBLIC_CALL), "test": 2 * len(PUBLIC_CALL)}
+    full = {mode: count + 2 * len(PUBLIC_RETURN) + len(PUBLIC_CALL)
+            for mode, count in independent.items()}
     cache = directory / "cache"
     modes = ("normal", "test")
     with stream(root, cache, scans=2) as scan:
         scan("disk cold", baseline, "cold")
         initial_keys = {mode: shard_keys(cache, mode) for mode in modes}
-        if sum(sum(keys.values()) for keys in initial_keys.values()) != full:
-            raise ValueError(("disk cold", "shard census", initial_keys))
-        scan("disk hit", baseline, "reused", hits=full, retention="scan_limit")
+        require_disk_census({mode: keys.values() for mode, keys in initial_keys.items()})
+        scan("disk hit", baseline, "reused", hits=sum(full.values()), mode_hits=full,
+             retention="scan_limit")
+        if initial_keys != {mode: shard_keys(cache, mode) for mode in modes}:
+            raise ValueError("disk hit changed shard keys")
         provider.write_text(private)
-        scan("disk partial after eviction", changed, "cold", hits=independent)
+        scan("disk partial after eviction", changed, "cold",
+             hits=sum(independent.values()), mode_hits=independent)
         changed_keys = {mode: shard_keys(cache, mode) for mode in modes}
         # Only shards written by the changed scan replace earlier entries.
         # The restored request may reuse any of its original keys still on disk.

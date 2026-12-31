@@ -65,3 +65,12 @@ def generate(root: Path, consumers: int, modules: int):
         member(root, f"user{i}", USER, provider=True, modules=modules)
     subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True, timeout=120)
     return base
+
+
+def require_disk_census(sizes):
+    """PUBLIC has two exported functions. Only the test graph sees checks.rs."""
+    normal = [2 * len(PUBLIC_RETURN), len(PUBLIC_CALL), len(PUBLIC_CALL)]
+    expected = {"normal": sorted(normal), "test": sorted([*normal, len(PUBLIC_CALL)])}
+    actual = {mode: sorted(counts) for mode, counts in sizes.items()}
+    if actual != expected:
+        raise ValueError(("disk cold", "shard census", expected, actual))

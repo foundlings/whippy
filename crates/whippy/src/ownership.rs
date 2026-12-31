@@ -7,9 +7,15 @@ use whippy_resolved_rules::{
 
 use crate::source_policy::Active;
 
-pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
+pub(crate) fn lower(
+    node: &SyntaxNode,
+    sites: &mut Vec<Site>,
+    names: &whippy_resolved_rules::type_names::TypeNames,
+) {
     let kind = node.kind();
-    sites.extend(whippy_resolved_rules::zero_sized_map_values::lower(node));
+    sites.extend(whippy_resolved_rules::zero_sized_map_values::lower(
+        node, names,
+    ));
     if kind == SyntaxKind::METHOD_CALL_EXPR {
         sites.extend(implicit_clone::lower(node));
         sites.extend(suspicious_to_owned::lower(node));

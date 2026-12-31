@@ -354,6 +354,7 @@ pub mod manual_pop_if;
 pub mod manual_retain;
 pub mod manual_memcpy;
 pub mod infinite_loop;
+pub mod type_names;
 pub mod use_self;
 pub mod needless_range_loop;
 pub mod into_iter_on_ref;

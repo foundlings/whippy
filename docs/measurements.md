@@ -252,16 +252,19 @@ Only the [live controls](#live-compiler-controls) compare against the compiler.
 ## Incremental evidence checks
 
 `python3 scripts/check-query-reuse.py` compares 20 complete reports to clean scans.
-The two-consumer fixture requests 17 normal and five test answers. In observation
-mode, public functions also need export and return-type evidence. An idle repeat
-reused 22 answers with zero source lookups. A private provider edit reused the
-ten independent answers. The worker still revisited the provider and both
-consumers. Removing a request and restoring it byte-for-byte reused all 17
-normal answers on restoration. Changing just the questions is tested separately.
+The two-consumer fixture requests 17 normal and 22 test answers. Both graphs
+resolve shared files independently. The test graph also sees five questions
+in the test-only module. An idle repeat reused all 39 answers with zero
+source lookups. A private provider edit reused 15 independent answers across
+the two graphs and revisited the provider and both consumers in each graph.
 
 `python3 scripts/check-database.py` exercises 23 requests on a separate fixture
-with one consumer. It executed 19 questions on a cold disk cache, zero on a full
-hit and nine after a provider edit, with and without a retained database.
+with one consumer. Each graph asks four questions about the provider and
+five each about the consumer and independent library. The test graph adds
+five for the test module. The cold cache held 14 normal and 19 test answers.
+A full hit executed zero questions. After database eviction and a provider
+edit, the disk cache reused five normal and ten test answers, leaving 18
+questions to execute. The check compares restored keys in each graph.
 These are work counts. Measure latency separately on the intended workspace.
 
 ## Retained locations and independent replay

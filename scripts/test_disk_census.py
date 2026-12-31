@@ -1,0 +1,17 @@
+import unittest
+
+from edit_workspace import require_disk_census
+
+
+class DiskCensus(unittest.TestCase):
+    def test_independent_graphs(self):
+        require_disk_census({"normal": [5, 4, 5], "test": [5, 5, 5, 4]})
+
+    def test_wrong_distribution(self):
+        for normal, test in (
+            ([4, 5, 5, 5], [4, 5, 5]),
+            ([4, 5, 5], [4, 5, 10]),
+            ([4, 5, 5], [5]),
+        ):
+            with self.subTest(normal=normal, test=test), self.assertRaises(ValueError):
+                require_disk_census({"normal": normal, "test": test})
