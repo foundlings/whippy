@@ -1,5 +1,4 @@
 """Compare direct literal range map controls with both pinned profiles and served edits."""
-from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -20,8 +19,8 @@ fn main() {
     let _ = (3..7).map(|_| 2);                 // eligible second literal
     let _ = (4..=5).map(|_| 3);                // eligible second inclusive
     let _ = (0..4).map(|index| index);         // used parameter
-    let _ = (start..4).map(|_| 9);             // variable bound
-    let _ = (0..end()).map(|_| 9);             // generated bound
+    let _ = (start()..4).map(|_| 9);           // variable bound
+    let _ = (end()..8).map(|_| 9);             // generated bound
     let _ = (0..).map(|_| 9);                  // open range
     let _ = [0, 1, 2].into_iter().map(|_| 9);  // non-range iterator
     let _ = (0..4).map(|value| value);         // named and used
@@ -35,7 +34,7 @@ fn end() -> usize { 4 }
 """
 DEFAULT_SOURCE = "fn main() { let _ = (0..4).map(|_| 9); }\n"
 EDIT = SOURCE.replace("(0..4).map(|_| 9);                 // eligible half-open",
-                       "(0..5).map(|_| 9);                 // eligible half-open")
+                       "(0..4).map(|index| index);         // used parameter")
 
 
 def sites(reference):
@@ -63,6 +62,9 @@ def main():
             expected = sites(original)
             if expected.total() != 8:
                 raise ValueError(("pinned original control count", profile, expected))
+            edited_expected = sites(changed)
+            if edited_expected.total() != 7:
+                raise ValueError(("pinned edited control count", profile, edited_expected))
             initial = verify(root, SOURCE, original, profile)
             revised = verify(root, EDIT, changed, profile)
             compare_served(
