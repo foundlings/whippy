@@ -490,6 +490,13 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
             })
             .flat_map(whippy_resolved_rules::duration_subsec::Site::asks);
+        let ip_constants = file
+            .ip_constants
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::ip_constant::LINT)
+            })
+            .map(whippy_resolved_rules::ip_constant::Site::question);
         let const_is_empty = file
             .const_is_empty
             .iter()
@@ -753,6 +760,7 @@ impl<'a> Active<'a> {
             .chain(duration_subsecs)
             .chain(duration_units)
             .chain(const_is_empty)
+            .chain(ip_constants)
             .chain(manual_hash_ones)
             .chain(thread_local_initializers)
             .chain(drop_non_drops)

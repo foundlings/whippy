@@ -273,6 +273,7 @@ pub mod manual_range_contains;
 pub mod duration_subsec;
 pub mod duration_suboptimal_units;
 pub mod const_is_empty;
+pub mod ip_constant;
 pub mod manual_hash_one;
 pub mod missing_const_for_thread_local;
 pub mod drop_non_drop;

@@ -48,6 +48,7 @@ pub struct File {
     pub duration_units: Vec<whippy_resolved_rules::duration_suboptimal_units::Site>,
     pub duration_constructors: whippy_resolved_rules::duration_suboptimal_units::Constructors,
     pub const_is_empty: Vec<whippy_resolved_rules::const_is_empty::Site>,
+    pub ip_constants: Vec<whippy_resolved_rules::ip_constant::Site>,
     pub manual_hash_ones: Vec<whippy_resolved_rules::manual_hash_one::Site>,
     pub thread_local_initializers: Vec<whippy_resolved_rules::missing_const_for_thread_local::Site>,
     pub drop_non_drops: Vec<whippy_resolved_rules::drop_non_drop::Site>,
@@ -227,6 +228,7 @@ impl Extract for File {
         let mut duration_subsecs = Vec::new();
         let mut duration_units = Vec::new();
         let mut const_is_empty = Vec::new();
+        let mut ip_constants = Vec::new();
         let mut manual_hash_ones = Vec::new();
         let mut thread_local_initializers = Vec::new();
         let mut drop_non_drops = Vec::new();
@@ -567,6 +569,11 @@ impl Extract for File {
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
+                    if ast::CallExpr::can_cast(kind)
+                        && let Some(site) = whippy_resolved_rules::ip_constant::Site::lower(node)
+                    {
+                        ip_constants.push(site);
+                    }
                     if ast::BinExpr::can_cast(kind) {
                         duration_subsecs.extend(
                             whippy_resolved_rules::duration_subsec::Site::lower(node),
@@ -1243,6 +1250,7 @@ impl Extract for File {
                     parsed.file.syntax(),
                 ),
             const_is_empty,
+            ip_constants,
             manual_hash_ones,
             thread_local_initializers,
             drop_non_drops,
