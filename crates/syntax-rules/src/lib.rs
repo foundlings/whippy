@@ -228,6 +228,7 @@ fn binds_pattern(branch: &ast::IfExpr) -> bool {
 pub mod deprecated_cfg_attr;
 pub mod deprecated_clippy_cfg_attr;
 pub mod non_minimal_cfg;
+pub mod cfg_not_test;
 pub mod attribute_facts;
 pub mod duplicated_attributes;
 pub mod useless_attribute;

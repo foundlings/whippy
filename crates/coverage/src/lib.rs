@@ -497,6 +497,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cfg_not_test",
+        status: Status::Partial {
+            gap: "Written cfg attributes with odd negation depth around test are checked on active scopes. cfg_attr, inner attributes, generated predicates, custom cfg evaluation and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::char_indices_as_byte_indices",
         status: Status::Partial {
             gap: "Direct indexes from chars().enumerate() into the same written str or String in a for-loop. Tuple field access, byte-index methods, aliases, changed receivers, other loop shapes and macros remain unchecked",

@@ -1127,6 +1127,12 @@ impl Extract for File {
                 continue;
             };
             if let Some(meta) = attr.meta() {
+                if attr.excl_token().is_none() {
+                    candidates.extend(whippy_syntax_rules::cfg_not_test::check(
+                        &meta,
+                        attr.syntax().text_range(),
+                    ));
+                }
                 attribute_candidates.extend(whippy_syntax_rules::unnecessary_clippy_cfg::check_all(&attr));
                 attribute_candidates.extend(whippy_syntax_rules::blanket_clippy_restriction_lints::check(&attr));
                 whippy_syntax_rules::non_minimal_cfg::check(&meta, &mut predicates);
