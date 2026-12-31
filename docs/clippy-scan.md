@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,592 | 0 | 1,846 | 0 | 0 |
+| 8,624 | 0 | 1,814 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -256,9 +256,9 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::float_cmp` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::float_cmp_const` | no | 0 | 0 | 11 | 0 | 0 |
 | `clippy::float_equality_without_abs` | yes | 13 | 0 | 0 | 0 | 0 |
-| `clippy::fn_to_numeric_cast` | yes | 4 | 0 | 6 | 0 | 0 |
+| `clippy::fn_to_numeric_cast` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::fn_to_numeric_cast_any` | no | 0 | 0 | 16 | 0 | 0 |
-| `clippy::fn_to_numeric_cast_with_truncation` | yes | 6 | 0 | 7 | 0 | 0 |
+| `clippy::fn_to_numeric_cast_with_truncation` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::for_kv_map` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::for_unbounded_range` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::forget_non_drop` | yes | 2 | 0 | 0 | 0 | 0 |
@@ -363,7 +363,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::lossy_float_literal` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::macro_use_imports` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::main_recursion` | yes | 1 | 0 | 1 | 0 | 0 |
-| `clippy::manual_abs_diff` | yes | 6 | 0 | 6 | 0 | 0 |
+| `clippy::manual_abs_diff` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::manual_assert_eq` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::manual_async_fn` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::manual_bit_width` | yes | 20 | 0 | 0 | 0 | 0 |
@@ -410,7 +410,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_repeat_n` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::manual_retain` | yes | 38 | 0 | 0 | 0 | 0 |
 | `clippy::manual_rotate` | yes | 17 | 0 | 0 | 0 | 0 |
-| `clippy::manual_saturating_arithmetic` | yes | 19 | 0 | 6 | 0 | 0 |
+| `clippy::manual_saturating_arithmetic` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::manual_slice_fill` | yes | 2 | 0 | 5 | 0 | 0 |
 | `clippy::manual_slice_size_calculation` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::manual_split_once` | yes | 17 | 0 | 2 | 0 | 0 |
@@ -429,7 +429,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::map_entry` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::map_err_ignore` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::map_flatten` | yes | 14 | 0 | 0 | 0 | 0 |
-| `clippy::map_identity` | yes | 15 | 0 | 7 | 0 | 0 |
+| `clippy::map_identity` | yes | 22 | 0 | 0 | 0 | 0 |
 | `clippy::map_or_identity` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::map_unwrap_or` | yes | 34 | 0 | 0 | 0 | 0 |
 | `clippy::map_with_unused_argument_over_ranges` | yes | 13 | 0 | 8 | 0 | 0 |
