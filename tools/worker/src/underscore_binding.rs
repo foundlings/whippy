@@ -75,10 +75,7 @@ fn primitive_compound_target(
     ))
 }
 
-fn used(
-    sema: &Semantics<'_, RootDatabase>,
-    path: &ast::PathExpr,
-) -> Result<bool, Reason> {
+fn used(sema: &Semantics<'_, RootDatabase>, path: &ast::PathExpr) -> Result<bool, Reason> {
     let mut cursor = path.syntax().clone();
     loop {
         let Some(parent) = cursor.parent() else {
@@ -116,11 +113,11 @@ pub(crate) fn of(
 ) -> Result<Answer, Reason> {
     let path = crate::answer::node::<ast::PathExpr>(source, span).ok_or(Reason::NoNode)?;
     let written = path.path().ok_or(Reason::NoNode)?;
-    let text = written
+    let reference = written
         .segment()
         .and_then(|segment| segment.name_ref())
-        .ok_or(Reason::NoNode)?
-        .text();
+        .ok_or(Reason::NoNode)?;
+    let text = reference.text();
     let name = text.strip_prefix("r#").unwrap_or(text);
     if written.qualifier().is_some()
         || written.coloncolon_token().is_some()

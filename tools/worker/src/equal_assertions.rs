@@ -1,6 +1,6 @@
 //! Compare the two borrowed operands selected by the core assertion expansion.
 use crate::extraction::Sema;
-use ra_ap_hir::{PathResolution, SemanticsScope};
+use ra_ap_hir::SemanticsScope;
 use ra_ap_syntax::{
     AstNode, Edition,
     ast::{self, HasArgList},
@@ -32,36 +32,12 @@ fn operands(sema: &Sema<'_>, call: &ast::MacroCall, name: &str) -> Option<(ast::
 
 // A later macro_rules declaration can hide a prelude expansion in the IDE.
 // Only recover local primitive values and their integer arithmetic.
-fn binding<'db>(scope: &SemanticsScope<'db>, path: &ast::Path) -> Option<ra_ap_hir::Local<'db>> {
-    if let Some(PathResolution::Local(local)) = scope.speculative_resolve(path) {
-        return Some(local);
-    }
-    // Parsed fragments lack the hygiene context of a template's local.
-    // Only use a unique visible local for a bare identifier.
-    if path.qualifier().is_some() || path.coloncolon_token().is_some() {
-        return None;
-    }
-    let name = path.segment()?.name_ref()?;
-    let mut locals = Vec::new();
-    scope.process_all_names(&mut |key, def| {
-        if key.as_str() == name.text()
-            && let ra_ap_hir::ScopeDef::Local(local) = def
-        {
-            locals.push(local);
-        }
-    });
-    let [local] = locals.as_slice() else {
-        return None;
-    };
-    Some(*local)
-}
-
 fn local(scope: &SemanticsScope<'_>, lhs: ast::Expr, rhs: ast::Expr, budget: u8) -> Option<bool> {
     let next = budget.checked_sub(1)?;
     match (lhs, rhs) {
         (ast::Expr::PathExpr(a), ast::Expr::PathExpr(b)) => {
-            let left = binding(scope, &a.path()?)?;
-            let right = binding(scope, &b.path()?)?;
+            let left = crate::macro_scope::binding(scope, &a.path()?)?;
+            let right = crate::macro_scope::binding(scope, &b.path()?)?;
             Some(left == right && left.ty(scope.db).is_int_or_uint())
         },
         (ast::Expr::Literal(a), ast::Expr::Literal(b)) => Some(

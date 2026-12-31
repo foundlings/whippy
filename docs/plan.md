@@ -1,5 +1,27 @@
 # Plan
 
+## Trailing commas in println calls (#920, PR #924, Qew `0476kkh1z`)
+
+- [x] Compare seven original starts, six after repair and seven after
+  reversal in both profiles with Rust 1.100.
+- [x] Verify all 20 pinned starts, horizontal spacing, line breaks,
+  shadowing, qualified paths and nested concatenation.
+- [x] Verify the combined replay with PR #923 and run `sh scripts/gate.sh`.
+
+## Debug assertion mutable calls (#914, PR #923, Qew `0476ive2j`)
+
+- [x] Match all 28 pinned primary starts in
+  `ui/debug_assert_with_mut_call.rs`, with no lost ordinary UI matches,
+  extras, duplicates, failures or severity differences.
+- [x] Compare explicit borrows, mutable locals, mutable receivers, nested
+  calls and closure bodies against Rust 1.100 Clippy at warn and deny in both
+  profiles. Require silence for shared-only calls, indexing, format-only
+  mutations, shadowed macros and calls outside assertions. Report unresolved
+  answers separately.
+- [x] Repair a mutable receiver call and revert it, comparing every served
+  report with clean output in both profiles.
+- [x] Regenerate coverage and run `sh scripts/gate.sh`.
+
 ## Implicit reference patterns (#913, PR #919, Qew `0476i7358`)
 
 - [x] Compare written patterns with Rust 1.100 in both profiles using

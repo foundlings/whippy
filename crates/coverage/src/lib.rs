@@ -629,6 +629,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::debug_assert_with_mut_call",
+        status: Status::Partial {
+            gap: "Direct core debug_assert!, debug_assert_eq! and debug_assert_ne! operands, including nested calls, blocks and closure bodies. Worker evidence checks resolved mutable argument and receiver adjustments and records unresolved call sites separately. Local macros, external expansions, await desugaring and calls absent from the mapped assertion operands are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::decimal_bitwise_operands",
         status: Status::Partial {
             gap: "Written decimal integer masks in bitwise and compound assignment operands, including parentheses, blocks, casts, borrows and unary operators. Expanded masks and fixes are unchecked",
@@ -3716,6 +3722,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_to_owned",
         status: Status::Partial {
             gap: "Resolved ownership conversions immediately borrowed and coerced back to the borrowed type, standard str or array copies directly before split, and supported copies passed to independent generic AsRef or Deref function arguments. Also checks direct iteration over standard copies of immutable slice bindings. Checks standard UTF-8 allocations immediately borrowed as str and borrowed String or Vec keys passed to HashSet removal. Checks standard copied and cloned slice iterators in written for loops whose items only need shared access. Checks custom implementations of standard ToString with an AsRef<str> alternative in selected borrow, argument, boxed result and split contexts. Checks string literal conversions forwarded into a matching single opaque return. Other conversions, shared generic parameters, other method and iterator contexts and generated calls remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_trailing_comma",
+        status: Status::Partial {
+            gap: "Resolved builtin std::println! invocations with a trailing comma before the closing delimiter, including qualified paths, delimiter variants and earlier line breaks. Other format macros, aliases, comments after the comma, line breaks adjacent to the comma, macro-generated calls and fixes remain unchecked",
         },
     },
     Lint {

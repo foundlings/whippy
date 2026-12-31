@@ -65,6 +65,7 @@ pub struct File {
     pub temporary_swaps: Vec<whippy_syntax_rules::swap_with_temporary::Site>,
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
+    pub debug_assertions: Vec<whippy_resolved_rules::debug_assert_with_mut_call::Site>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
@@ -251,6 +252,7 @@ impl Extract for File {
         let mut temporary_swaps = Vec::new();
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
+        let mut debug_assertions = Vec::new();
         let mut collection_checks = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut implied_bounds = Vec::new();
@@ -643,6 +645,9 @@ impl Extract for File {
                     error_mappings.extend(whippy_resolved_rules::map_err_ignore::Mapping::lower(node));
  division_assertions.extend(
                         whippy_resolved_rules::integer_division::Assertion::lower(node),
+                    );
+                    debug_assertions.extend(
+                        whippy_resolved_rules::debug_assert_with_mut_call::Site::lower(node),
                     );
                     if ast::MacroCall::can_cast(kind) || ast::MacroRules::can_cast(kind) {
                         equal_assertions.collect(node, parsed.key.edition, &mut equal_operands);
@@ -1355,6 +1360,7 @@ impl Extract for File {
             temporary_swaps,
             error_mappings,
             division_assertions,
+            debug_assertions,
             collection_checks,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             implied_bounds,

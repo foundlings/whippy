@@ -4,7 +4,7 @@ use whippy_evidence::{Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::used_underscore_binding",
-    groups: &["clippy::restriction"],
+    groups: &["clippy::pedantic"],
     default: whippy_levels::Level::Allow,
 };
 
@@ -16,6 +16,7 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let path = ast::PathExpr::cast(node.clone())?;
         if node.ancestors().any(|ancestor| {
             matches!(
                 ancestor.kind(),
@@ -24,12 +25,12 @@ impl Site {
         }) {
             return None;
         }
-        let path = ast::PathExpr::cast(node.clone())?;
         let path = path.path()?;
         if path.qualifier().is_some() || path.coloncolon_token().is_some() {
             return None;
         }
-        let text = path.segment()?.name_ref()?.text();
+        let reference = path.segment()?.name_ref()?;
+        let text = reference.text();
         let name = text.strip_prefix("r#").unwrap_or(text);
         (name.starts_with('_') && !name.starts_with("__")).then(|| Self {
             range: node.text_range(),
@@ -49,11 +50,13 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.ask.span, self.ask.want).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "used underscore-prefixed binding",
-        })
+        facts
+            .holds(self.ask.span, self.ask.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "used underscore-prefixed binding",
+            })
     }
 }
 

@@ -147,6 +147,7 @@ pub fn option_as_ref_clone(
         | Answer::FloatClamp(_)
         | Answer::FloatPower(_)
         | Answer::DisplayReceiver(_)
+        | Answer::DebugAssertionMutations(_)
         | Answer::IteratorArgument
         | Answer::SharedIf(_)
         | Answer::MapOr(_)

@@ -82,6 +82,34 @@ pub(crate) fn append<'a>(
             && let Ok(path) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(path, item.unit())
         {
+            for site in &file.debug_assertions {
+                let ask = site.question();
+                if matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Unavailable(_))
+                ) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_resolved_rules::debug_assert_with_mut_call::LINT
+                            .name
+                            .to_owned(),
+                    ));
+                }
+                for span in site.unresolved(facts).iter().filter(|span| {
+                    item.includes(TextRange::new(span.start.into(), span.end.into()))
+                }) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        span.start,
+                        whippy_resolved_rules::debug_assert_with_mut_call::LINT
+                            .name
+                            .to_owned(),
+                    ));
+                }
+            }
             let settings = item.package.settings.as_ref();
             for site in &file.field_sites {
                 if let Some(candidate) = site.check(facts, item.package.settings.as_ref())
@@ -2180,6 +2208,11 @@ fn resolved_candidates(
                     .iter()
                     .flat_map(|assertion| assertion.check(facts)),
             )
+            .chain(
+                file.debug_assertions
+                    .iter()
+                    .flat_map(|site| site.check(facts)),
+            )
             .chain(whippy_arithmetic_rules::Operation::checks(
                 file.arithmetic.iter().filter(|operation| {
                     item.arithmetic()
@@ -2320,9 +2353,11 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
-            .chain(file.underscore_binding_uses.iter().filter_map(|site| {
-                site.check(facts)
-            }))
+            .chain(
+                file.underscore_binding_uses
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
             .chain(
                 file.matches
                     .iter()

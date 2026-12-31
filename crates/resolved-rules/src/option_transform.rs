@@ -364,6 +364,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::NumericFallback
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions
+                | Want::DebugAssertionMutation
                 | Want::AssertionEmptiness
                 | Want::CollectionUse(_)
                 | Want::NeedlessCollect(_)

@@ -1,5 +1,5 @@
-use super::used_underscore_binding::Site;
-use ra_ap_syntax::{Edition, SourceFile};
+use super::Site;
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 fn sites(source: &str) -> Vec<Site> {
@@ -33,7 +33,13 @@ fn recovers_only_local_single_underscore_path_uses() {
     assert_eq!(sites.len(), 2);
     let read = source.find("_a;").map_or(0, |offset| offset as u32);
     let facts = facts(&sites, &[read]);
-    assert_eq!(sites.iter().filter(|site| site.check(&facts).is_some()).count(), 1);
+    assert_eq!(
+        sites
+            .iter()
+            .filter(|site| site.check(&facts).is_some())
+            .count(),
+        1
+    );
 }
 
 #[test]

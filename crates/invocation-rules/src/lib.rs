@@ -26,6 +26,7 @@ pub mod to_string_in_format_args;
 pub mod todo;
 pub mod uninlined_format_args;
 pub mod unnecessary_debug_formatting;
+pub mod unnecessary_trailing_comma;
 pub mod useless_borrows_in_formatting;
 pub mod unused_format_specs;
 pub mod useless_concat;
@@ -46,6 +47,7 @@ pub struct Invocation {
     pub written_matches: bool,
     output: Option<Box<output_format::Output>>,
     written: Option<format_calls::Written>,
+    trailing_comma: Option<TextRange>,
 }
 
 pub(crate) fn span(range: TextRange) -> Span {
@@ -158,6 +160,7 @@ impl Invocation {
                 .is_some_and(|name| name.text() == "matches"),
             output: output_format::Output::lower(&call, parse),
             written: format_calls::Written::lower(&call, edition, parse),
+            trailing_comma: unnecessary_trailing_comma::lower(&call),
         })
     }
 
@@ -300,6 +303,11 @@ pub fn format_targets(
             &write_literal::LINT,
             write_literal::NAMES,
         ),
+        (
+            invocation.trailing_comma.is_some(),
+            &unnecessary_trailing_comma::LINT,
+            &["println"],
+        ),
     ]
     .into_iter()
     .filter(move |(applies, lint, _)| *applies && enabled(lint))
@@ -343,6 +351,7 @@ pub fn direct(
         write_with_newline::check(invocation, origin, path),
         print_literal::check(invocation, origin, path),
         write_literal::check(invocation, origin, path),
+        unnecessary_trailing_comma::check(invocation.trailing_comma, origin, path),
     ]
     .into_iter()
     .flatten()
@@ -365,6 +374,7 @@ pub(crate) fn example(constant: bool) -> Invocation {
         written_matches: false,
         output: None,
         written: None,
+        trailing_comma: None,
     }
 }
 

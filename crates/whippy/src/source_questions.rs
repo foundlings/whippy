@@ -486,6 +486,17 @@ impl<'a> Active<'a> {
                     )
             })
             .map(|assertion| assertion.question());
+        let debug_assertions = file
+            .debug_assertions
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::debug_assert_with_mut_call::LINT,
+                    )
+            })
+            .map(|site| site.question());
         let duration_units = file
             .duration_units
             .iter()
@@ -1237,6 +1248,7 @@ impl<'a> Active<'a> {
                 )
                 .chain(error_mappings)
                 .chain(division_assertions)
+                .chain(debug_assertions)
                 .chain(
                     file.branch_question_returns
                         .iter()
