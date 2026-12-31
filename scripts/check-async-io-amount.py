@@ -10,6 +10,20 @@ from nagz_differential import Finding
 NAME = "clippy::unused_io_amount"
 NAMES = (NAME,)
 SOURCE_PATH = Path("corpus/clippy/ui/unused_io_amount.rs")
+EXTRA_CONTROLS = """
+struct LocalIo;
+impl LocalIo {
+    fn write(&mut self, _: &[u8]) -> io::Result<usize> { Ok(1) }
+}
+fn custom_same_name_is_not_io() {
+    let mut writer = LocalIo;
+    let _ = writer.write(b"quiet");
+}
+#[expect(clippy::unused_io_amount)]
+async fn expected_async_write<W: AsyncWrite + Unpin>(w: &mut W) {
+    w.write(b"quiet").await.unwrap();
+}
+"""
 ASYNC_SITES = {
     (89, 5), (95, 5), (103, 5), (110, 9), (119, 9), (128, 5), (134, 5),
 }
@@ -41,18 +55,21 @@ def expected_level(reference, level):
 
 
 def checked(root, text, reference, profile):
-    source = expected_level(reference, "error" if profile is None else "warning")
+    levels = {site.level for site, _message in reference}
+    if len(levels) > 1:
+        raise ValueError(("mixed driver levels", levels))
+    source = expected_level(reference, next(iter(levels), "warning"))
     return check(root, text, NAMES, source, clippy=profile == "clippy", nagz=profile == "nagz")
 
 
 def main():
     directory, externs = artifacts()
-    original = SOURCE_PATH.read_text()
+    original = SOURCE_PATH.read_text() + EXTRA_CONTROLS
     changed = original
     for old, new in REPLACEMENTS:
         if old not in changed:
             raise ValueError(f"missing original UI control: {old}")
-        changed = changed.replace(old, new, 1)
+        changed = changed.replace(old, new)
     with TemporaryDirectory() as temporary:
         scratch = Path(temporary)
         reference = driver(scratch, original, NAMES, externs=externs,
@@ -68,7 +85,8 @@ def main():
 
         root = package(scratch)
         manifest = root / "Cargo.toml"
-        manifest.write_text(manifest.read_text() +
+        manifest.write_text(manifest.read_text().replace('name="control"',
+                                                          'name="whippy-ui-scan"') +
                             '\n[dependencies]\nfutures = "=0.3.34"\n'
                             'tokio = { version = "=1.55.1", features = ["io-util"] }\n')
         lock_source = Path(__file__).resolve().parent.parent / "corpus/control/async-io-Cargo.lock"
@@ -81,6 +99,13 @@ def main():
             checked(root, original, reference, profile)
             checked(root, changed, after_reference, profile)
             edits(root, *states, clippy=profile == "clippy", nagz=profile == "nagz")
+
+        denied = original.replace("#![warn(clippy::unused_io_amount)]",
+                                  "#![deny(clippy::unused_io_amount)]", 1)
+        deny_reference = driver(scratch, denied, NAMES, externs=externs,
+                                options=("-L", f"dependency={directory}"))
+        for profile in (None, "clippy", "nagz"):
+            checked(root, denied, deny_reference, profile)
     if not BINARY.is_file():
         raise ValueError("Whippy release binary is unavailable")
     print("Async UI controls match pinned driver and Whippy in both profiles.")

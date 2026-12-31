@@ -3847,7 +3847,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unused_io_amount",
         status: Status::Partial {
-            gap: "A written statement or wildcard pattern has to discard a standard read or write count. Async extension methods and expanded control flow are outside this check. Generated calls and fixes are unchecked",
+            gap: "Written discarded counts from resolved standard, futures and Tokio read or write extension calls, including direct await, result wrappers, if-let and simple two-arm match forms. Calls through stored futures, macro expansions, other asynchronous traits and fixes remain unchecked",
         },
     },
     Lint {

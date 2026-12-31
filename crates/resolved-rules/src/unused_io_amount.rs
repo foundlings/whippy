@@ -57,7 +57,11 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             return None;
         } else if !matches!(
             ast::Expr::cast(parent.clone()),
-            Some(ast::Expr::TryExpr(_) | ast::Expr::ParenExpr(_))
+            Some(
+                ast::Expr::AwaitExpr(_)
+                    | ast::Expr::TryExpr(_)
+                    | ast::Expr::ParenExpr(_)
+            )
         ) {
             return None;
         }

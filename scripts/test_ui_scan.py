@@ -5,7 +5,7 @@ import tomllib
 import unittest
 
 from oracle import Site
-from ui_scan import attempt, compare, isolate_auxiliary, prepare
+from ui_scan import ASYNC_IO_LOCK, attempt, compare, isolate_auxiliary, prepare
 
 NAME = "clippy::unwrap_used"
 PATH = "ui/example.rs"
@@ -101,6 +101,7 @@ class BroadScan(unittest.TestCase):
                 "tokio": {"version": "=1.55.1", "features": ["io-util"]},
             })
             lock = tomllib.loads((root / "Cargo.lock").read_text())
+            self.assertEqual((root / "Cargo.lock").read_bytes(), ASYNC_IO_LOCK.read_bytes())
             self.assertIn({"name": "futures", "version": "0.3.34"}, lock["package"])
             self.assertIn({"name": "tokio", "version": "1.55.1"}, lock["package"])
             with self.assertRaises(ValueError):
