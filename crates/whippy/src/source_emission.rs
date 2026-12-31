@@ -126,6 +126,19 @@ pub(crate) fn append<'a>(
                     ));
                 }
             }
+            for site in &file.return_and_then {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::return_and_then::LINT)
+                    && site.unresolved(facts)
+                {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        site.range.start().into(),
+                        whippy_resolved_rules::return_and_then::LINT.name.to_owned(),
+                    ));
+                }
+            }
             for site in &file.extractions {
                 let ask = site.question();
                 if matches!(ask.want, Want::PanickingMacroUnwrap(_))
@@ -2114,6 +2127,14 @@ fn resolved_candidates(
     candidates.extend(
         file.implicit_returns
             .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.return_and_then
+            .iter()
+            .filter(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::return_and_then::LINT)
+            })
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(

@@ -100,6 +100,7 @@ pub struct File {
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
     pub implicit_returns: Vec<whippy_resolved_rules::implicit_return::Site>,
+    pub return_and_then: Vec<whippy_resolved_rules::return_and_then::Site>,
     pub rc_buffer: Vec<whippy_resolved_rules::rc_buffer::Site>,
     pub redundant_allocations: Vec<whippy_resolved_rules::redundant_allocation::Site>,
     pub interior_const_declarations:
@@ -315,6 +316,7 @@ impl Extract for File {
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
         let mut implicit_returns = Vec::new();
+        let mut return_and_then = Vec::new();
         let mut rc_buffer = Vec::new();
         let mut redundant_allocations = Vec::new();
         let mut interior_const_declarations = Vec::new();
@@ -526,6 +528,9 @@ impl Extract for File {
                         explicit_writes.extend(whippy_invocation_rules::explicit_write::lower(node));
                         crate::option_transforms::collect(node, &mut option_transforms, &mut option_projections);
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                            return_and_then.extend(
+                                whippy_resolved_rules::return_and_then::Site::lower(node),
+                            );
                             if let Some(site) =
                                 whippy_resolved_rules::or_fun_call::Site::lower(&call)
                             {
@@ -1546,6 +1551,7 @@ impl Extract for File {
             linkedlist,
             vec_box,
             implicit_returns,
+            return_and_then,
             rc_buffer,
             redundant_allocations,
             interior_const_declarations,

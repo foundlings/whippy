@@ -10,21 +10,24 @@ fn sites(source: &str) -> Vec<Site> {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(|call| Site::lower(&call))
+        .filter_map(|call| Site::lower(call.syntax()))
         .collect()
 }
 
 #[test]
-fn finds_only_returned_option_and_result_and_then_calls() {
+fn finds_returned_method_call_shapes_and_excludes_non_tail_calls() {
     let found = sites(
         "fn tail(x: Option<u8>) -> Option<u8> { x.and_then(|n| Some(n)) }\
          fn early(x: Result<u8, ()>) -> Result<u8, ()> { return x.and_then(|n| Ok(n)); }\
          fn arm(x: Option<u8>, b: bool) -> Option<u8> { match b { true => x.and_then(|n| Some(n)), false => None } }\
+         fn condition(x: Option<bool>) -> Option<u8> { if x.and_then(|value| Some(value)).unwrap_or(false) { Some(1) } else { None } }\
          fn local(x: Option<u8>) -> Option<u8> { let y = x.and_then(|n| Some(n)); y }\
+         macro_rules! generated { ($value:expr) => { $value.and_then(|n| Some(n)) }; }\
+         fn expanded(x: Option<u8>) -> Option<u8> { generated!(x) }\
          struct Custom; impl Custom { fn and_then(&self, f: impl FnOnce(u8) -> Option<u8>) -> Option<u8> { f(1) } }\
          fn custom(x: Custom) -> Option<u8> { x.and_then(|n| Some(n)) }",
     );
-    assert_eq!(found.len(), 3);
+    assert_eq!(found.len(), 4);
 }
 
 #[test]
@@ -47,5 +50,64 @@ fn reports_only_builtin_option_or_result_receiver_types() -> Result<(), &'static
     .into_iter()
     .collect();
     assert!(site.check(&facts).is_some());
+
+    let custom = sites(
+        "struct Custom; impl Custom { fn and_then(&self, f: impl FnOnce(u8) -> Option<u8>) -> Option<u8> { f(1) } } fn custom(x: Custom) -> Option<u8> { x.and_then(|n| Some(n)) }",
+    )
+    .into_iter()
+    .next()
+    .ok_or("missing custom call")?;
+    let ask = custom.ask();
+    let facts = [Fact {
+        ask,
+        provenance: Provenance::Source,
+        answer: Answer::Type(Type::Adt {
+            origin: Origin::Local,
+            path: "Custom".into(),
+            arguments: Vec::new(),
+        }),
+    }]
+    .into_iter()
+    .collect();
+    assert!(custom.check(&facts).is_none());
+    Ok(())
+}
+
+#[test]
+fn suppresses_reference_payloads_borrowing_from_temporary_receivers() -> Result<(), &'static str> {
+    let site = sites(
+        "fn temporary() -> Option<usize> { String::from(\"prefix\").strip_prefix('p').and_then(|tail| Some(tail.len())) }",
+    )
+    .into_iter()
+    .next()
+    .ok_or("missing site")?;
+    let receiver = site.ask();
+    let owner = site
+        .temporary_asks()
+        .next()
+        .ok_or("missing temporary owner")?;
+    let facts = [
+        Fact {
+            ask: receiver,
+            provenance: Provenance::Source,
+            answer: Answer::Type(Type::Adt {
+                origin: Origin::Builtin,
+                path: "option::Option".into(),
+                arguments: vec![Type::Reference(Box::new(Type::Other))],
+            }),
+        },
+        Fact {
+            ask: owner,
+            provenance: Provenance::Source,
+            answer: Answer::Type(Type::Adt {
+                origin: Origin::Builtin,
+                path: "string::String".into(),
+                arguments: Vec::new(),
+            }),
+        },
+    ]
+    .into_iter()
+    .collect();
+    assert!(site.check(&facts).is_none());
     Ok(())
 }

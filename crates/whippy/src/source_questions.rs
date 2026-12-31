@@ -1204,6 +1204,18 @@ impl<'a> Active<'a> {
                     .flat_map(|site| site.asks()),
             )
             .chain(
+                file.return_and_then
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::return_and_then::LINT,
+                            )
+                    })
+                    .flat_map(|site| std::iter::once(site.ask()).chain(site.temporary_asks())),
+            )
+            .chain(
                 file.rc_buffer
                     .iter()
                     .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::rc_buffer::LINT))
