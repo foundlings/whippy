@@ -13,7 +13,6 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn lower(block: &ast::BlockExpr) -> Option<Site> {
     block.async_token()?;
-    block.move_token()?;
     if block.statements().next().is_some() {
         return None;
     }
