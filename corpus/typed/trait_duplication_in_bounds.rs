@@ -1,0 +1,58 @@
+#![warn(clippy::trait_duplication_in_bounds)]
+
+use std::clone::Clone;
+
+trait Family<T> {}
+
+fn repeated_function<T: Clone + Clone + Clone + Copy>(_: T) {}
+
+fn repeated_where<T>(_: T)
+where
+    T: Clone + Clone + Copy,
+{
+}
+
+trait RepeatedSupertrait: Clone + Clone + Copy {}
+
+trait RepeatedSelfClause {
+    fn check()
+    where
+        Self: Clone + Clone + Copy;
+}
+
+trait RepeatedTraitParameter<T: Clone + Clone + Copy> {
+    fn check();
+}
+
+trait RepeatedTraitWhere<T> {
+    fn check()
+    where
+        T: Clone + Clone + Copy;
+}
+
+fn repeated_generic_arguments<T: Family<u64> + Family<u32> + Family<u64>>(_: T) {}
+
+mod local {
+    pub trait Clone {}
+}
+
+fn repeated_qualified_path<T: std::clone::Clone + Clone + local::Clone>(_: T) {}
+
+fn distinct_arguments<T: Family<u64> + Family<u32>>(_: T) {}
+
+fn distinct_subjects<T: Clone, U: Clone>(_: T, _: U) {}
+
+mod left {
+    pub trait Marker {}
+}
+
+mod right {
+    pub trait Marker {}
+}
+
+fn same_name_different_traits<T: left::Marker + right::Marker>(_: T) {}
+
+#[allow(clippy::trait_duplication_in_bounds)]
+fn locally_allowed<T: Clone + Clone>() {}
+
+fn main() {}
