@@ -1943,6 +1943,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::map_with_unused_argument_over_ranges",
+        status: Status::Partial {
+            gap: "Direct bounded integer range map calls with a one-parameter wildcard closure. Named unused parameters, nonliteral bounds, unbounded ranges and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::match_as_ref",
         status: Status::Partial {
             gap: "Two direct arms that forward a borrowed standard Option payload. Macro-generated arms are unchecked",

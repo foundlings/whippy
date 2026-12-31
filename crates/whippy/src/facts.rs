@@ -725,7 +725,12 @@ impl Extract for File {
                             node,
                         ),
                     );
-                    crate::iterator_maps::collect(node, &mut iterator_maps, &mut delayed_clones);
+                    crate::iterator_maps::collect(
+                        node,
+                        &mut iterator_maps,
+                        &mut delayed_clones,
+                        &mut candidates,
+                    );
                     map_fallbacks.extend(whippy_resolved_rules::map_unwrap_or::MapFallback::lower(
                         node,
                     ));
