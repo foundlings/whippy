@@ -1,4 +1,4 @@
-use super::check;
+use crate::function_cast::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
@@ -11,7 +11,7 @@ fn includes_usize_and_explicit_closure_to_function_pointer_casts() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| check(&node))
+        .filter_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
     assert!(sites.iter().all(|site| {

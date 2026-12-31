@@ -154,5 +154,4 @@ impl Site {
             self.written, self.destination
         )
     }
-
 }
