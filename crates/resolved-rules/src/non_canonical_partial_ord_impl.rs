@@ -26,12 +26,15 @@ pub fn lower(implementation: &ast::Impl) -> Option<Site> {
 }
 
 fn body_edit(implementation: &ast::Impl) -> Option<BodyEdit> {
-    let method = implementation.assoc_item_list()?.assoc_items().find_map(|item| {
-        let ast::AssocItem::Fn(function) = item else {
-            return None;
-        };
-        (function.name()?.text() == "partial_cmp").then_some(function)
-    })?;
+    let method = implementation
+        .assoc_item_list()?
+        .assoc_items()
+        .find_map(|item| {
+            let ast::AssocItem::Fn(function) = item else {
+                return None;
+            };
+            (function.name()?.text() == "partial_cmp").then_some(function)
+        })?;
     let parameters = method.param_list()?;
     parameters.self_param()?;
     let mut arguments = parameters.params();

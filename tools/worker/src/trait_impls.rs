@@ -1,7 +1,7 @@
 //! Trait identity, obligations and written derive evidence.
 use ra_ap_hir::{
-    AssocItem, CallableKind, HasAttrs as _, Impl, LangItem, ModuleDef, PathResolution, Semantics, Trait,
-    TraitRef, Type,
+    AssocItem, CallableKind, HasAttrs as _, Impl, LangItem, ModuleDef, PathResolution, Semantics,
+    Trait, TraitRef, Type,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
@@ -20,8 +20,8 @@ pub fn of(
 ) -> Result<Answer, Reason> {
     use ImplementationCheck::{
         CloneOnCopy, DerivedHash, DerivedOrd, DirectInto, DirectToString, InfallibleTryFrom,
-        InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdBodyEdit, PartialOrdOnOrd,
-        FormattingTrait,
+        InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdBodyEdit,
+        PartialOrdOnOrd, FormattingTrait,
     };
     let syntax = crate::answer::node::<ast::Impl>(source, at).ok_or(Reason::NoNode)?;
     let imp = sema.to_def(&syntax).ok_or(Reason::Unresolved)?;
@@ -65,7 +65,9 @@ pub fn of(
             if !same_rhs(&trait_ref) {
                 return Ok(Answer::Holds(false));
             }
-            Ok(Answer::Holds(canonical_cmp_is_available(sema, &syntax, imp, &ty)?))
+            Ok(Answer::Holds(canonical_cmp_is_available(
+                sema, &syntax, imp, &ty,
+            )?))
         },
         DerivedOrd | DerivedHash if !same_rhs(&trait_ref) => Ok(Answer::Holds(false)),
         DerivedOrd => written_derive(sema, source, &ty, "Ord"),
@@ -241,10 +243,16 @@ fn canonical_cmp_is_available(
     if !ty.impls_trait(db, ord, &[]) {
         return Ok(false);
     }
-    let name = ord.items(db).into_iter().find_map(|item| match item {
-        AssocItem::Function(method) if method.name(db).as_str() == "cmp" => Some(method.name(db)),
-        AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
-    }).ok_or(Reason::Unresolved)?;
+    let name = ord
+        .items(db)
+        .into_iter()
+        .find_map(|item| match item {
+            AssocItem::Function(method) if method.name(db).as_str() == "cmp" => {
+                Some(method.name(db))
+            },
+            AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
+        })
+        .ok_or(Reason::Unresolved)?;
     let method = partial_cmp_method(sema, syntax).ok_or(Reason::NoNode)?;
     let body = method.body().ok_or(Reason::NoNode)?;
     let scope = sema.scope(body.syntax()).ok_or(Reason::Unresolved)?;

@@ -1434,7 +1434,10 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(range, _) => *range,
         _ => candidate.range,
     };
-    let unspecified = matches!(&site, Site::UnspecifiedEdit(_) | Site::UnspecifiedEditAt(..));
+    let unspecified = matches!(
+        &site,
+        Site::UnspecifiedEdit(_) | Site::UnspecifiedEditAt(..)
+    );
     let review_edit = matches!(
         &site,
         Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))

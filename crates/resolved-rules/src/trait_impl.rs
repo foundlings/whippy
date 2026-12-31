@@ -60,7 +60,10 @@ impl Site {
     #[must_use]
     pub fn edit_question(&self) -> Option<Ask> {
         self.body_edit.as_ref().map(|_| {
-            crate::ask(self.owner, Want::TraitImplementation(ImplementationCheck::PartialOrdBodyEdit))
+            crate::ask(
+                self.owner,
+                Want::TraitImplementation(ImplementationCheck::PartialOrdBodyEdit),
+            )
         })
     }
 
@@ -97,7 +100,8 @@ impl Site {
             },
             companion,
             edit: self.body_edit.as_ref().filter(|_| {
-                self.edit_question().is_some_and(|ask| facts.holds(ask.span, ask.want))
+                self.edit_question()
+                    .is_some_and(|ask| facts.holds(ask.span, ask.want))
             }),
         })
     }
