@@ -31,6 +31,7 @@ fn local(i: u8) -> u8 { type u16 = u8; i as u16 }
 type Bytes = *const [u8];
 fn raw(j: *const [u16]) -> Bytes { j as Bytes }
 fn bound() -> u16 { let k: Number = 3; k as u16 }
+fn nested(p: *const [u32]) -> *const [u8] { { p as _ } }
 fn main() {}
 """
 
@@ -62,10 +63,10 @@ def inspect(directory, root, expected, compat):
                             ("f.abs()", "u32"), ("h", "u16"), ("i", "u16"), ("k", "u16")]:
         expected_asks[("type", operand)] += 1
         expected_asks[("type", f"{operand} as {target}")] += 1
-    for expression in ("g as *const [u8]", "i as u16", "j as Bytes"):
+    for expression in ("g as *const [u8]", "i as u16", "j as Bytes", "p as _"):
         expected_asks[("pointer", expression)] += 1
-    require("cast findings", expected, selected)
     require("cast requests", expected_asks, observed)
+    require("cast findings", expected, selected)
 
 
 with TemporaryDirectory(prefix="whippy-cast-questions-") as directory:
@@ -75,7 +76,8 @@ with TemporaryDirectory(prefix="whippy-cast-questions-") as directory:
     require("positive cast controls", Counter({
         Finding(name, "main.rs", line, col, "warning"): 1 for name, line, col in [
             (WIDEN, 5, 30), (SAME, 6, 26), (SAME, 7, 42), (SAME, 9, 30),
-            (ABS, 10, 30), (SLICE, 11, 44), (SAME, 12, 48), (SLICE, 15, 34)]
+            (ABS, 10, 30), (SLICE, 11, 44), (SAME, 12, 48), (SLICE, 15, 34),
+            (SLICE, 17, 43), (SLICE, 17, 45)]
     }), expected)
     (root / "main.rs").write_text(SOURCE)
     shutil.copy2(BINARY, reference / "whippy")
