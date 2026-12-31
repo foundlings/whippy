@@ -338,6 +338,7 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
             semantic.extend(file.matching.resolved(item, facts));
             for site in &file.unit_calls.option_maps {
                 if item.includes(site.range)

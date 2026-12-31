@@ -92,6 +92,7 @@ pub fn of(
         },
         StandardItem::ComparisonMin => free("cmp::min"),
         StandardItem::ComparisonMax => free("cmp::max"),
+        StandardItem::ProcessExit => free("process::exit"),
         StandardItem::MemoryDrop => free("mem::drop"),
         StandardItem::MemoryForget => free("mem::forget"),
         StandardItem::MemoryReplace => free("mem::replace"),

@@ -935,6 +935,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::exit",
+        status: Status::Partial {
+            gap: "Direct fully qualified standard process::exit calls with one argument outside free function items named main, with builtin resolution. Macro expansions, imported aliases, non-qualified paths and generated calls are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::expect_fun_call",
         status: Status::Partial {
             gap: "Eager calls and standard format messages on Option and Result with lazy panic edits. Custom string adapters, mixed macro expressions and expansion-only calls remain unchecked",

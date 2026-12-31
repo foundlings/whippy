@@ -1,0 +1,89 @@
+use super::{LINT, Site};
+use ra_ap_syntax::SourceFile;
+use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Fact, Facts, Provenance, Span, StandardItem, Want};
+
+fn sites(source: &str) -> Vec<Site> {
+    let file = SourceFile::parse(source, ra_ap_syntax::Edition::CURRENT);
+    file.syntax()
+        .descendants()
+        .filter_map(|node| Site::lower(&node))
+        .collect()
+}
+
+#[test]
+fn targets_qualified_calls_outside_main_and_asks_for_builtin_identity() {
+    let source = "fn stop() { std::process::exit(4); } fn main() { std::process::exit(0); }";
+    let found = sites(source);
+    let site = found.iter().next();
+    assert!(site.is_some());
+    let Some(site) = site else {
+        return;
+    };
+    let (range, lint) = site.target();
+    assert_eq!(lint.name, LINT.name);
+    let start = usize::from(range.start());
+    let end = usize::from(range.end());
+    assert_eq!(source.get(start..end), Some("std::process::exit(4)"));
+    assert_eq!(
+        site.questions().next(),
+        Some(Ask {
+            span: Span {
+                start: u32::from(range.start()),
+                end: u32::from(range.end()),
+            },
+            want: Want::StandardItem(StandardItem::ProcessExit),
+        })
+    );
+}
+
+#[test]
+fn rejects_lookalikes_and_calls_without_one_argument() {
+    let found = sites(
+        "fn f() { process::exit(1); std::process::exit(); std::process::exit(1, 2); } mod process { pub fn exit(_: i32) {} }",
+    );
+    assert!(found.is_empty());
+}
+
+#[test]
+fn does_not_exempt_an_associated_function_named_main() {
+    let found = sites("struct Service; impl Service { fn main() { std::process::exit(4); } }");
+    assert_eq!(found.len(), 1);
+}
+
+#[test]
+fn requires_positive_standard_item_evidence() {
+    let source = "fn stop() { std::process::exit(4); }";
+    let found = sites(source);
+    let Some(site) = found.iter().next() else {
+        return;
+    };
+    let (range, _) = site.target();
+    let ask = Ask {
+        span: Span {
+            start: u32::from(range.start()),
+            end: u32::from(range.end()),
+        },
+        want: Want::StandardItem(StandardItem::ProcessExit),
+    };
+    let facts = Facts::from_iter([Fact {
+        ask,
+        provenance: Provenance::Source,
+        answer: Answer::Holds(true),
+    }]);
+    assert_eq!(
+        site.check(&facts),
+        Some(Candidate {
+            lint: &LINT,
+            range,
+            message: "usage of `process::exit`",
+        })
+    );
+    let shadowed = Facts::from_iter([Fact {
+        ask,
+        provenance: Provenance::Source,
+        answer: Answer::Holds(false),
+    }]);
+    assert!(site.check(&shadowed).is_none());
+    assert!(site.check(&Facts::default()).is_none());
+}
