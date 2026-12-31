@@ -40,6 +40,7 @@ mod underscore_binding;
 mod value_bounds;
 mod variants;
 mod candidate;
+mod redundant_pub_crate;
 mod initialization;
 mod documentation;
 mod cast_limits;

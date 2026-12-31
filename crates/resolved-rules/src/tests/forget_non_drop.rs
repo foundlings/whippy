@@ -205,6 +205,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter
                 | Want::UnnecessaryCastSource
+                | Want::RedundantPubCrate
                 | Want::BooleanConstant(_) => Answer::Unavailable(Reason::UnknownType),
             };
             Fact {

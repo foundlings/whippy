@@ -475,7 +475,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter
-                | Want::UnnecessaryCastSource => Answer::Holds(false),
+                | Want::UnnecessaryCastSource
+                | Want::RedundantPubCrate => Answer::Holds(false),
             },
             provenance: Provenance::Source,
         })
