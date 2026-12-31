@@ -72,3 +72,15 @@ fn follows_restriction_defaults() {
     assert_eq!(super::LINT.default, whippy_levels::Level::Allow);
     assert_eq!(super::LINT.groups, &["clippy::restriction"]);
 }
+
+#[test]
+fn direct_fields_and_signatures_only() {
+    for input in [
+        "const ITEM: Rc<String> = make();",
+        "static ITEM: Arc<String> = make();",
+        "fn nested(_: Option<Rc<String>>) {}",
+        "trait Example { fn required(_: Rc<String>); }",
+    ] {
+        assert!(site(input).is_err(), "{input}");
+    }
+}
