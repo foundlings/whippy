@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn reports_required_and_provided_methods_at_the_async_token() -> Result<(), &'static str> {
@@ -22,7 +22,8 @@ fn reports_required_and_provided_methods_at_the_async_token() -> Result<(), &'st
 
 #[test]
 fn excludes_traits_without_explicit_public_reachability() {
-    let text = "pub(crate) trait Restricted { async fn call(&self); }\n\
+    let text = "fn local() { pub trait Local { async fn hidden(&self); } }\n\
+        pub(crate) trait Restricted { async fn call(&self); }\n\
         mod private { pub trait Hidden { async fn call(&self); } }\n\
         pub mod api { pub(in crate::api) trait Restricted { async fn call(&self); } }\n";
     let tree = SourceFile::parse(text, Edition::Edition2024).tree();
@@ -39,7 +40,9 @@ fn excludes_impl_methods_and_free_functions() -> Result<(), &'static str> {
     let tree = SourceFile::parse(text, Edition::Edition2024).tree();
     let candidates = super::collect(tree.syntax());
     assert_eq!(candidates.len(), 1);
-    let candidate = candidates.first().ok_or("missing trait declaration finding")?;
+    let candidate = candidates
+        .first()
+        .ok_or("missing trait declaration finding")?;
     let start = usize::from(candidate.range.start());
     assert_eq!(text.get(start..start + 5), Some("async"));
     Ok(())

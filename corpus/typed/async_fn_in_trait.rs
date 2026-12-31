@@ -36,8 +36,14 @@ pub(crate) trait CrateOnlyRoot {
     async fn hidden(&self);
 }
 
-pub(super) trait RestrictedRoot {
-    async fn hidden(&self);
+pub mod restricted {
+    pub(super) trait Restricted {
+        async fn hidden(&self);
+    }
+}
+
+pub fn local() {
+    pub trait Local { async fn hidden(&self); }
 }
 
 pub trait Synchronous {

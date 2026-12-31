@@ -39,7 +39,12 @@ def rustc(directory, text):
     observed = Counter()
     for raw in run.stderr.splitlines():
         message = json.loads(raw)
-        if message.get("code", {}).get("code") != LINT:
+        code = (message.get("code") or {}).get("code")
+        if message["level"] in ("warning", "error") and code != LINT:
+            if not code and (message["message"].startswith("aborting due to ") or message["message"].endswith("warnings emitted")):
+                continue
+            raise ValueError(message["message"])
+        if code != LINT:
             continue
         span, = (entry for entry in message["spans"] if entry["is_primary"])
         observed[Finding(LINT, "main.rs", span["line_start"], span["column_start"],
@@ -71,7 +76,7 @@ def verify(directory):
         'version = 4\n[[package]]\nname="asynctrait"\nversion="0.1.0"\n')
     original = SOURCE.read_text()
     warnings = expected(original, "warning")
-    pinned = Counter(Finding(site.lint, site.path, site.line, site.column, level)
+    pinned = Counter(Finding(site.lint, "main.rs", site.line, site.column, level)
                      for site, level in reference_levels(SOURCE, compiler_only=True))
     require("pinned rustc original sites", warnings, pinned)
     require("pinned rustc warn control", warnings, rustc(directory, original))
@@ -84,7 +89,7 @@ def verify(directory):
     scan(root, denied, errors)
     scan(root, denied, errors, clippy=True)
 
-    edited = original.replace("async fn required(&self); // expect", "fn required(&self);")
+    edited = original.replace("async fn provided(&self) {} // expect", "fn provided(&self) {}", 1)
     edited_findings = expected(edited, "warning")
     require("pinned rustc edited control", edited_findings, rustc(directory, edited))
     edited_report = scan(root, edited, edited_findings)
@@ -100,8 +105,5 @@ def verify(directory):
 
 
 if __name__ == "__main__":
-    require("pinned rustc source fixture", expected(SOURCE.read_text(), "warning"),
-            Counter(Finding(site.lint, site.path, site.line, site.column, level)
-                    for site, level in reference_levels(SOURCE, compiler_only=True)))
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         verify(Path(folder).resolve())
