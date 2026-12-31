@@ -817,7 +817,14 @@ fn standard_as_ptr_cast_mut(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result
         return Ok(false);
     }
     let method = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
-    if !method.module(sema.db).krate(sema.db).is_builtin(sema.db)
+    let Some(item) = method.as_assoc_item(sema.db) else {
+        return Ok(false);
+    };
+    let AssocItemContainer::Impl(implementation) = item.container(sema.db) else {
+        return Ok(false);
+    };
+    if implementation.trait_(sema.db).is_some()
+        || !method.module(sema.db).krate(sema.db).is_builtin(sema.db)
         || method.name(sema.db).as_str() != "as_ptr"
     {
         return Ok(false);
