@@ -32,8 +32,20 @@ impl Generic for Example { type Output<T> = Cell<T>; const GENERIC: Self::Output
 trait MaybeGeneric { type Output<T>; const WRAPPED: Self::Output<Cell<u8>>; }
 impl MaybeGeneric for Example { type Output<T> = Option<T>; const WRAPPED: Self::Output<Cell<u8>> = Some(Cell::new(9)); } // active
 struct Lookalike;
-impl Lookalike { const fn new<T>(_: T) -> Self { Self } }
+impl Lookalike { const fn new(_: Cell<u8>) -> Self { Self } }
 const LOCAL: Lookalike = Lookalike::new(Cell::new(10));
+mod custom {
+    struct Cell(u8);
+    impl Cell { const fn new(n: u8) -> Self { Self(n) } }
+    const PLAIN: Cell = Cell::new(11);
+}
+const PTR: *const Cell<u8> = core::ptr::null();
+const EMPTY: std::mem::MaybeUninit<Cell<u8>> = std::mem::MaybeUninit::uninit();
+#[allow(clippy::declare_interior_mutable_const)]
+const ALLOWED: Cell<u8> = Cell::new(12);
+#[expect(clippy::declare_interior_mutable_const)]
+const EXPECTED: Cell<u8> = Cell::new(13);
+fn main() {}
 """
 
 
@@ -63,8 +75,21 @@ def main():
             expected = compare(reference, original_source)
             quiet = compare(reference, edited)
             require("empty edit removes one warning", len(expected) - len(quiet), 1)
-            for compatibility in ("clippy", "nagz"):
+            for compatibility in ("clippy", "default"):
                 clippy = compatibility == "clippy"
+                incomplete = """#![allow(dead_code)]
+struct Example;
+impl Example { const LOST: Self = Self::Unknown(std::cell::Cell::new(1)); }
+fn main() {}
+"""
+                report = check(root, incomplete, {LINT}, Counter(), clippy=clippy, options=("--evidence",))
+                call = "Self::Unknown(std::cell::Cell::new(1))"
+                start = incomplete.encode().index(call.encode())
+                span = {"start": start, "end": start + len(call.encode())}
+                answers = [fact["answer"] for fact in report["evidence"]["main.rs"]
+                           if fact["ask"] == {"span": span, "want": "active_cell_initializer"}]
+                if answers != [{"unavailable": "unresolved"}]:
+                    raise ValueError(("unresolved evidence", span, answers))
                 original = check(root, original_source, {LINT}, expected,
                                  clippy=clippy)
                 updated = check(root, edited, {LINT}, quiet, clippy=clippy)
