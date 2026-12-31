@@ -56,5 +56,9 @@ fn excludes_nested_function_awaits_and_unrelated_trait_impl_shapes() {
         impl Contract for ! { async fn value(&self) { unreachable!() } }";
     let sites = findings(source);
     assert_eq!(sites.len(), 1);
-    assert!(sites.first().is_some_and(|site| site.starts_with("async fn value")));
+    assert!(
+        sites
+            .first()
+            .is_some_and(|site| site.starts_with("async fn value"))
+    );
 }
