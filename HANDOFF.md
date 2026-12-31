@@ -4,7 +4,11 @@
 
 ### Pointer formatting and c_void return types
 
-Draft PR #1082 joins #1083. Standard pointer placeholders now request
+PR #1082 joins #1083. Both pinned drivers and Whippy agree on the
+scoped full primary spans. The ordinary Clippy replay retained every
+prior match with no indexed extras, wrong levels or failed inputs.
+
+Standard pointer placeholders now request
 typed evidence for references to function items. A separate check resolves
 return type paths to standard c_void in free functions, foreign declarations
 and bare function pointer signatures.

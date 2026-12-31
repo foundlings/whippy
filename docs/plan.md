@@ -2,9 +2,14 @@
 
 ## Standard function references and c_void returns
 
-- [ ] #1076, PR #1082, Qew `0477hb41n`. Compare pointer formatting of function item references with both pinned drivers.
-- [ ] #1079, PR #1083, Qew `0477hyf9n`. Check direct standard c_void return types in written signatures.
-- [ ] Verify the full diagnostic spans, served edits, ordinary replay and default gate.
+- [x] #1076, PR #1082, Qew `0477hb41n`. Compare pointer formatting of function item references with both pinned drivers.
+- [x] #1079, PR #1083, Qew `0477hyf9n`. Check direct standard c_void return types in written signatures.
+- [x] Verify the full diagnostic spans, served edits, ordinary replay and default gate.
+
+## Verified suggested edits on arrayvec
+
+- [ ] #1080, Qew `0477i9850`. Match the complete manual_slice_fill edit and its applicability.
+- [ ] #1081, Qew `0477idh0y`. Match the canonical PartialOrd body edit on a resolved Ord implementation.
 
 ## Function item casts and borrowed iteration
 
