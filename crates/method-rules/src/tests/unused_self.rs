@@ -5,7 +5,7 @@ fn findings(source: &str) -> Vec<String> {
     tree.syntax()
         .descendants()
         .filter(|node| ast::Fn::can_cast(node.kind()))
-        .filter_map(super::check)
+        .filter_map(|node| super::check(&node))
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect()
 }

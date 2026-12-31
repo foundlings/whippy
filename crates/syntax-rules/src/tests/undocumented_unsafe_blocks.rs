@@ -6,6 +6,7 @@
 )]
 
 use super::{UnsafeBlock, check};
+use ra_ap_syntax::AstNode;
 use ra_ap_syntax::{Edition, SourceFile};
 
 #[test]

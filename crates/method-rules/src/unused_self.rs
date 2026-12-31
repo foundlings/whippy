@@ -86,16 +86,13 @@ fn exported_method(
     if visibility.pub_token().is_none() || visibility.visibility_inner().is_some() {
         return false;
     }
-    let Some(name) = implementation.self_ty().and_then(|ty| match ty {
-        ast::Type::PathType(path) => path.path()?.as_single_name_ref(),
-        _ => None,
-    }) else {
+    let Some(ast::Type::PathType(path)) = implementation.self_ty() else {
         return true;
     };
-    match exported_type(root, name.text()) {
-        Some(is_public) => is_public,
-        None => true,
-    }
+    let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+        return true;
+    };
+    exported_type(root, name.text()).unwrap_or(true)
 }
 
 /// Checks a written private method in an inherent implementation.

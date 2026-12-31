@@ -70,7 +70,7 @@ fn is_stub(expression: &ast::Expr) -> bool {
 
 fn has_stub_tail(function: &ast::Fn) -> bool {
     function.body().is_some_and(|body| {
-        body.expr().as_ref().is_some_and(is_stub)
+        body.tail_expr().as_ref().is_some_and(is_stub)
             || body.statements().last().is_some_and(|statement| {
                 let ast::Stmt::ExprStmt(statement) = statement else {
                     return false;

@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasModuleItem;
 use ra_ap_syntax::{
     AstNode, SyntaxNode, TextRange,
     ast::{self, HasName, HasVisibility},
@@ -66,7 +67,16 @@ fn public_export(item: ast::Item) -> Option<Export> {
         ast::Item::Static(item) => (item.visibility(), item.name(), ExportKind::Value),
         ast::Item::Struct(item) => (item.visibility(), item.name(), ExportKind::Value),
         ast::Item::Union(item) => (item.visibility(), item.name(), ExportKind::Value),
-        _ => return None,
+        ast::Item::AsmExpr(_)
+        | ast::Item::ExternBlock(_)
+        | ast::Item::ExternCrate(_)
+        | ast::Item::Impl(_)
+        | ast::Item::MacroCall(_)
+        | ast::Item::MacroDef(_)
+        | ast::Item::MacroRules(_)
+        | ast::Item::Trait(_)
+        | ast::Item::TypeAlias(_)
+        | ast::Item::Use(_) => return None,
     };
     visibility?;
     Some(Export {

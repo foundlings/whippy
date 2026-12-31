@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasGenericParams;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast::HasTypeBounds, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -57,8 +58,7 @@ pub fn check(node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
     };
     let name = declaration.text();
     let self_range = self_type.syntax().text_range();
-    let mut self_uses = 0;
-    let mut other_uses = 0;
+    let mut used_in_self = false;
     for lifetime in node.descendants().filter_map(ast::Lifetime::cast) {
         if is_declaration(&lifetime)
             || lifetime
@@ -67,13 +67,12 @@ pub fn check(node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
         {
             continue;
         }
-        if self_range.contains_range(lifetime.syntax().text_range()) {
-            self_uses += 1;
-        } else {
-            other_uses += 1;
+        if used_in_self || !self_range.contains_range(lifetime.syntax().text_range()) {
+            return;
         }
+        used_in_self = true;
     }
-    if self_uses == 1 && other_uses == 0 {
+    if used_in_self {
         candidates.push(Candidate {
             lint: &LINT,
             range: declaration.text_range(),

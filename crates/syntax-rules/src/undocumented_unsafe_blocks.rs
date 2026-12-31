@@ -1,4 +1,4 @@
-use ra_ap_syntax::{SyntaxKind, SyntaxNode, TextRange};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -22,10 +22,21 @@ impl UnsafeBlock {
         }
         let unsafe_token = node
             .children_with_tokens()
-            .filter_map(|element| element.into_token())
+            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
             .find(|token| token.kind() == SyntaxKind::UNSAFE_KW)?;
         let offset: usize = unsafe_token.text_range().start().into();
         let prefix = source.get(..offset)?;
+        // A comment may document the entire let statement on the following line.
+        let prefix = if let Some(binding) = node.parent().and_then(ast::LetStmt::cast)
+            && let Some(start) = binding
+                .let_token()
+                .map(|token| usize::from(token.text_range().start()))
+            && !source.get(start..offset)?.contains('\n')
+        {
+            source.get(..start)?
+        } else {
+            prefix
+        };
         let mut has_preceding_safety_comment = false;
         for line in prefix.lines().rev() {
             let comment = line.trim_start();

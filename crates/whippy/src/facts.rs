@@ -393,9 +393,6 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
-                    if ast::Fn::can_cast(node.kind()) {
-                        candidates.extend(whippy_method_rules::unused_self::check(node));
-                    }
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
                     if ast::IfExpr::can_cast(node.kind())
@@ -547,6 +544,7 @@ impl Extract for File {
                     eager_edits.extend(whippy_resolved_rules::eager_transmute::lazy_edit(node));
                     crate::pointers::collect(node, cast.as_ref(), &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
+                        candidates.extend(whippy_method_rules::unused_self::check(node));
                         printed_pointers.extend(whippy_syntax_rules::printed_pointer::Site::lower(node));
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
                         candidates.extend(whippy_syntax_rules::mut_from_ref::check(node));
