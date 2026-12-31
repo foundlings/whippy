@@ -1,5 +1,18 @@
 # Plan
 
+## Lint controls and ordinary replay (#915–#918)
+
+- [x] #907, Qew `0476g8z5y`, PR #915. Check private inherent async
+  methods with both pinned drivers and preserve native trait-only behavior.
+- [x] #909, Qew `0476heobs`, PR #916. Compare fallible conversions
+  with identical input and success types, including generic calls.
+- [x] #910, Qew `0476hfacj`, PR #917. Check mutable Vec parameters,
+  including shared forwarding, mutation, escape and unresolved uses.
+- [x] #908, Qew `0476heydo`, PR #918. Distinguish a written prefix
+  with one crossed field from ambiguous and parenthesized alternatives.
+- [x] Reconcile the combined replay with all 8,319 previous matches,
+  regenerate the coverage tables and run `sh scripts/gate.sh`.
+
 ## Syn private body edit (#549, PR #806, Qew `0473x65b6`)
 
 - [x] Verify the scanner and worker built at `671e50ac` and the published
@@ -9,7 +22,7 @@
   compare every report with the corresponding clean reference.
 - [x] Recount the raw scanner frames, peak RSS and report bytes.
   Check that edited inputs actually trigger extraction.
-- [ ] Publish the measurements and verification commands with the
+- [x] Publish the measurements and verification commands with the
   input and tool digests, then verify the merged public tree.
 
 ## Combined lint verification (#801)

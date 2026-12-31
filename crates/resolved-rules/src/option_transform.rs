@@ -393,6 +393,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback
                 | Want::IdentityConversion
+                | Want::NeedlessMutableVecReference
                 | Want::NeedlessQuestionMark
                 | Want::IteratorIdentity
                 | Want::IteratorCheck(_)

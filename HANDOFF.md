@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+### Four lint changes (#915–#918)
+
+The [ordinary replay](docs/clippy-scan.md) retained all 8,319 previous
+matches and added 26 across 943 sources. It left 2,093 unmatched sites,
+with no extras, wrong levels or failed inputs. Reproduce with
+`python3 scripts/scan_ui.py --verify` against the pinned suite and release
+pair. The default `sh scripts/gate.sh` checked the saved results.
+This comparison checks starts and levels. It does not establish fix parity.
+
+The [plan](docs/plan.md) links the four issues. Inherent async checks
+apply only in compatibility modes. Shared reads of mutable Vec parameters
+and fallible identity conversions need resolved evidence. For operation
+groupings, keep the nested product controls when changing prefix handling.
+
 ### Syn daemon and fresh-process checks (#806)
 
 The [three paired Syn runs](docs/syn-edits.md) used the release pair
@@ -26,8 +40,11 @@ reported eight selected diagnostics for relative imports, zero after
 editing and eight on reversal. With a crate-qualified glob, Clippy
 reported eight and nagz seven. Both dropped to zero and returned to
 their original counts. Both pinned tools also diagnose a nonempty
-inherent async method in an independent control. Whippy excludes it.
-Track the compatibility work in #907 (`0476g8z5y`).
+inherent async method in an independent control. For #907 (`0476g8z5y`),
+run `python3 scripts/check-unused-async-trait-impl.py --nagz "$NAGZ"`.
+The compatibility profiles cover written inherent methods with no arguments
+beyond an optional receiver, a primitive non-unit return type and a tail
+expression. The native rule still checks only trait implementations.
 
 The revised release pair passed `python3 scripts/check-enum-glob-use.py`
 after changing a root import to an explicit variant. The nested module
