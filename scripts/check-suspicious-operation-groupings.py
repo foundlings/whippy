@@ -43,6 +43,9 @@ fn cross_product(s1: &S, s2: &S) -> (i32, i32, i32) {
 fn unique_prefix(s1: &S, s2: &S) -> i32 {
     s1.a * s2.a + s1.b * s2.c + s1.c * s2.d
 }
+fn right_associated(s1: &S, s2: &S) -> i32 {
+    s1.a * s2.a + (s1.d * s2.b + s1.c * s2.c)
+}
 fn ambiguous(s1: &S, s2: &S) -> i32 {
     s1.b * s2.c + s1.c * s2.d + s1.a * s2.a
 }
@@ -54,13 +57,14 @@ def verify(folder, root, text, expected_count, *, clippy):
     expected = driver(folder, text, {LINT})
     actual_sites = locations(expected)
     require("original controls, repair and deny", expected_count, actual_sites.total())
-    if expected_count == 5:
+    if expected_count == 6:
         controls = Counter({
             Finding(LINT, "main.rs", 5, 20, "warning"): 1,
             Finding(LINT, "main.rs", 8, 33, "warning"): 1,
             Finding(LINT, "main.rs", 11, 19, "warning"): 1,
             Finding(LINT, "main.rs", 22, 20, "error"): 1,
             Finding(LINT, "main.rs", 34, 19, "warning"): 1,
+            Finding(LINT, "main.rs", 37, 20, "warning"): 1,
         })
         require("pinned original primary starts and levels", controls, actual_sites)
     else:
@@ -69,6 +73,7 @@ def verify(folder, root, text, expected_count, *, clippy):
             Finding(LINT, "main.rs", 11, 19, "warning"): 1,
             Finding(LINT, "main.rs", 22, 20, "error"): 1,
             Finding(LINT, "main.rs", 34, 19, "warning"): 1,
+            Finding(LINT, "main.rs", 37, 20, "warning"): 1,
         })
         require("repaired primary starts and levels", controls, actual_sites)
     report = check(root, text, {LINT}, expected, clippy=clippy)
@@ -88,7 +93,7 @@ def main():
         root = package(folder, edition=2024)
         path = root / "main.rs"
         for clippy in (False, True):
-            revisions = ((SOURCE, 5), (corrected, 4), (SOURCE, 5))
+            revisions = ((SOURCE, 6), (corrected, 5), (SOURCE, 6))
             reports = [verify(folder, root, text, count, clippy=clippy)
                        for text, count in revisions]
             compare_served(BINARY, root, folder / ("cache-clippy" if clippy else "cache-native"),

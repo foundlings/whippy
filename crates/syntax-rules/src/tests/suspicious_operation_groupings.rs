@@ -82,13 +82,21 @@ fn only_written_subchains_can_establish_a_unique_outlier() {
             let _ = s1.a * s2.a + s1.b * s2.c + s1.c * s2.d;
             let _ = s1.b * s2.c + s1.c * s2.d + s1.a * s2.a;
             let _ = s1.a * s2.a + (s1.b * s2.c + s1.c * s2.d);
-            let _ = s1.a * s2.a + (s1.b * s2.c + s1.c * s2.c);
+            let _ = s1.a * s2.a + (s1.d * s2.b + s1.c * s2.c);
         }
     "#;
     let actual = findings(source);
-    assert_eq!(actual.len(), 1);
-    assert_eq!(
-        actual.first().map(|range| usize::from(range.start())),
-        source.find("s1.b * s2.c")
-    );
+    assert_eq!(actual.len(), 2);
+    let starts: Vec<_> = actual
+        .iter()
+        .map(|range| usize::from(range.start()))
+        .collect();
+    let expected: Vec<_> = [
+        source.find("s1.b * s2.c"),
+        source.find("s1.d * s2.b"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    assert_eq!(starts, expected);
 }
