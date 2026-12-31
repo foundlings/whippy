@@ -250,8 +250,8 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 
 | Reference | Distinct reference lint names | Expected occurrences | Matched | Missed | Extra |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| rustc alone, built-ins | 29 | 31 | 31 | 0 | 1 |
-| Clippy driver, built-ins | 29 | 32 | 32 | 0 | 0 |
+| rustc alone, built-ins | 33 | 35 | 35 | 0 | 1 |
+| Clippy driver, built-ins | 33 | 36 | 36 | 0 | 0 |
 | Clippy driver, tool lints | 10 | 10 | 10 | 0 | 0 |
 
 Whippy matched both `clippy::blocks_in_conditions` and `unused_braces` at line 75, column 8. The comparison checks each diagnostic separately. The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.

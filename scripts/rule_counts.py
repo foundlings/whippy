@@ -57,6 +57,10 @@ def require_live_controls(expected, actual, registry):
         Site("irrefutable_let_patterns", "main.rs", 104, 8),
         Site("unused_comparisons", "main.rs", 105, 13),
         Site("for_loops_over_fallibles", "main.rs", 106, 17),
+        Site("double_negations", "main.rs", 109, 34),
+        Site("async_fn_in_trait", "main.rs", 112, 5),
+        Site("missing_abi", "main.rs", 115, 5),
+        Site("deprecated_where_clause_location", "main.rs", 122, 19),
     ])
     names = {site.lint for site in controls}
     if missing := names - set(registry):
