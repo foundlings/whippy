@@ -24,6 +24,12 @@ extern crate core as macro_base;
 #[allow(unused_extern_crates)]
 extern crate core as exempt_base;
 
+#[allow(clippy::useless_attribute)]
+mod locally_suppressed {
+    #[allow(unused_variables)]
+    extern crate core as suppressed_base;
+}
+
 #[allow(unused_variables)]
 fn ordinary_item() {}
 
@@ -56,13 +62,12 @@ fn main() {}
 '''
 
 
-def expected_for(reference: Path, source: str, *, clippy: bool) -> Counter:
+def expected_for(reference: Path, source: str) -> Counter:
     pinned = driver(reference, source, NAMES)
     expected_sites = Counter({4: 1, 7: 1})
     require("pinned extern crate primary starts", expected_sites,
             Counter(site.line for site in locations(pinned).elements()))
-    return Counter({record: count for record, count in pinned.items()
-                    if clippy or record[0].line != 7})
+    return pinned
 
 
 def main() -> None:
@@ -70,8 +75,8 @@ def main() -> None:
         reference = Path(directory).resolve()
         root = package(reference)
         original = {}
+        expected = expected_for(reference, SOURCE)
         for clippy in (False, True):
-            expected = expected_for(reference, SOURCE, clippy=clippy)
             original[clippy] = check(root, SOURCE, NAMES, expected, messages=True, clippy=clippy)
 
         for clippy in (False, True):
@@ -85,7 +90,7 @@ def main() -> None:
         require("lint level suppression", Counter(), locations(suppressed_expected))
         check(root, suppressed, NAMES, suppressed_expected)
         check(root, suppressed, NAMES, suppressed_expected, clippy=True)
-        print("matched direct, cfg_attr, exemption, suppression and served reversal controls")
+        print("matched direct, cfg_attr, exemptions, local and crate suppression, and served reversals")
 
 
 if __name__ == "__main__":
