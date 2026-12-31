@@ -4,7 +4,12 @@
 
 ### Compiler iteration and formatting diagnostics
 
-Draft PR #1073 joins #1074. The iteration checks use resolved core
+PR #1073 joins #1074. Both compiler drivers and Whippy match the three
+diagnostics in the shared Rust 2018 control. The ordinary Clippy replay
+retained every prior match without indexed extras, level differences or
+failed inputs.
+
+The iteration checks use resolved core
 IntoIterator and one implicit borrow. The format check distinguishes
 positional value references from explicit names and uses crate lint levels.
 

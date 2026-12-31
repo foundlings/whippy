@@ -7,7 +7,8 @@ class Live(unittest.TestCase):
     def test_live_controls(self):
         sites = reference(Path("corpus/control/main.rs"))
         modules = reference(Path("corpus/control/special-module/main.rs"))
-        names = {s.lint for s in [*sites, *modules]}
+        editions = reference(Path("corpus/control/compiler-editions/main.rs"), edition=2018)
+        names = {s.lint for s in [*sites, *modules, *editions]}
         required = {line.split("`")[1] for line in Path("docs/lint-status.md").read_text().splitlines()
                     if line.startswith("| `") and "::" not in line}
         required.update({"clippy::unwrap_used", "clippy::expect_used", "clippy::as_conversions",
