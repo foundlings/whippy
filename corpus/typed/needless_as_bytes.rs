@@ -32,6 +32,8 @@ mod extension {
         fn bytes(&self) -> &[u8] { &[9] }
     }
     fn observe(payload: String) {
+        let erased: &dyn Buffer = &payload;
+        let _ = erased.bytes().len();
         let _ = payload.bytes().is_empty(); // hit:payload
     }
 }
