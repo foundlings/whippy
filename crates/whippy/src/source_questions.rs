@@ -700,6 +700,16 @@ impl<'a> Active<'a> {
                 self.enabled(site.range, &whippy_resolved_rules::useless_conversion::LINT)
             })
             .map(whippy_resolved_rules::useless_conversion::Conversion::question);
+        let duplicated_trait_bounds = file
+            .duplicated_trait_bounds
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::trait_duplication_in_bounds::LINT,
+                )
+            })
+            .map(whippy_resolved_rules::trait_duplication_in_bounds::Site::question);
         let by_value = file
             .by_value
             .iter()
@@ -1033,6 +1043,7 @@ impl<'a> Active<'a> {
                     .map(whippy_resolved_rules::extraction::Site::question),
             )
             .chain(identity_conversions)
+            .chain(duplicated_trait_bounds)
             .chain(invocations)
             .chain(
                 file.derives
@@ -1096,6 +1107,12 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|site| every || self.includes(site.range))
                     .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
+                file.implicit_returns
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::implicit_return::LINT))
+                    .flat_map(|site| site.asks()),
             )
             .chain(
                 file.rc_buffer
