@@ -1709,6 +1709,9 @@ fn resolved_candidates(
     let file = &item.source.facts;
     let available = observations.get(relative, item.unit());
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
+    if let Some(facts) = available {
+        candidates.extend(file.printed_pointers.iter().flat_map(|site| site.candidates(facts)));
+    }
     candidates.extend(file.maybe_flow.candidates(item, available));
     candidates.extend(file.flow_checks.candidates(item, available));
     candidates.extend(

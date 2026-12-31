@@ -330,6 +330,7 @@ pub mod needless_maybe_sized;
 pub mod redundant_static_lifetimes;
 pub mod type_repetition_in_bounds;
 pub mod not_unsafe_ptr_arg_deref;
+pub mod printed_pointer;
 pub mod mut_from_ref;
 pub mod nonnull_unchecked_on_box_ptr;
 pub mod manual_dangling_ptr;

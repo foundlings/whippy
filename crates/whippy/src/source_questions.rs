@@ -1064,6 +1064,18 @@ impl<'a> Active<'a> {
                 )
                 .chain(divisions)
                 .chain(
+                    file.printed_pointers
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range(),
+                                    &whippy_syntax_rules::not_unsafe_ptr_arg_deref::LINT,
+                                )
+                        })
+                        .map(whippy_syntax_rules::printed_pointer::Site::ask),
+                )
+                .chain(
                     file.remainders
                         .iter()
                         .filter(|site| {

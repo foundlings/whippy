@@ -437,6 +437,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
                 | Want::WrittenIdentifierBinding
+                | Want::PrintedRawPointerOperations
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd

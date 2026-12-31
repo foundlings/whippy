@@ -167,6 +167,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
                 | Want::WrittenIdentifierBinding
+                | Want::PrintedRawPointerOperations
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd
