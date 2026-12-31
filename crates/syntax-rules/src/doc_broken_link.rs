@@ -1,7 +1,10 @@
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
-use crate::{doc_markup::{self, Markup, Role}, documentation::Form};
+use crate::{
+    doc_markup::{self, Markup, Role},
+    documentation::Form,
+};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::doc_broken_link",
@@ -66,7 +69,9 @@ fn broken_links(line: &str, mut report: impl FnMut(usize)) {
         let Some(url) = line.get(url_start..) else {
             continue;
         };
-        let destination = url.split_once("](").map_or(url, |(before_next, _)| before_next);
+        let destination = url
+            .split_once("](")
+            .map_or(url, |(before_next, _)| before_next);
         if !(destination.starts_with("http://") || destination.starts_with("https://"))
             || destination.contains(')')
         {

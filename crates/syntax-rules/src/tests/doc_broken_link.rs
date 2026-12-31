@@ -29,9 +29,21 @@ fn reports_only_http_links_split_between_adjacent_line_docs() {
                  // [ordinary](https://example\n// .invalid/path)\nfn g() {}";
     let observed = spans(source);
     assert_eq!(observed.len(), 3);
-    assert!(observed.first().is_some_and(|span| span.starts_with("[scheme](https://")));
-    assert!(observed.get(1).is_some_and(|span| span.starts_with("[host](https://example")));
-    assert!(observed.get(2).is_some_and(|span| span.starts_with("[http](http://")));
+    assert!(
+        observed
+            .first()
+            .is_some_and(|span| span.starts_with("[scheme](https://"))
+    );
+    assert!(
+        observed
+            .get(1)
+            .is_some_and(|span| span.starts_with("[host](https://example"))
+    );
+    assert!(
+        observed
+            .get(2)
+            .is_some_and(|span| span.starts_with("[http](http://"))
+    );
 }
 
 #[test]
@@ -39,7 +51,11 @@ fn reports_indented_line_doc_comments() {
     let source = "mod nested {\n    /// [indented](https://\n    /// example.invalid/path)\n    fn f() {}\n}";
     let observed = spans(source);
     assert_eq!(observed.len(), 1);
-    assert!(observed.first().is_some_and(|span| span.starts_with("[indented](https://")));
+    assert!(
+        observed
+            .first()
+            .is_some_and(|span| span.starts_with("[indented](https://"))
+    );
 }
 
 #[test]
