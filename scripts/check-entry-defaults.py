@@ -11,7 +11,7 @@ LINT = "clippy::unwrap_or_default"
 SOURCE = """#![warn(clippy::unwrap_or_default)]
 use std::collections::{BTreeMap, HashMap};
 struct Local;
-impl Local { fn or_insert(self, _: String) {} }
+impl Local { fn entry(self, _: u8) -> Self { self } fn or_insert(self, _: String) {} }
 fn borrowed(table: &mut HashMap<u32, String>) {
     table.entry(7).or_insert_with(Default::default); // hit
 }
@@ -29,7 +29,11 @@ fn main() {
     let number = Some(9);
     let _ = number.unwrap_or({ i32::default() }); // hit
     words.entry(5).or_insert(String::from("hello"));
-    Local.or_insert(String::new());
+    Local.entry(1).or_insert(String::new());
+    let other = Some(10);
+    let _ = other.unwrap_or({ println!("observable"); i32::default() });
+    let mut inferred = HashMap::new();
+    inferred.entry(0u8).or_insert(String::new());
 }
 """
 EDITED = SOURCE.replace('or_insert(String::new()); // hit', 'or_insert(String::from("x"));')

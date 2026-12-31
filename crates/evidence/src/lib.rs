@@ -853,6 +853,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    DefaultMethod(DefaultMethod),
     SliceBytes(Option<SliceBytes>),
     ProjectedBorrow(BorrowProjection),
     WrappedPointer(Box<WrappedPointer>),
@@ -892,6 +893,14 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum DefaultMethod {
+    Insert,
+    InsertWith,
+    Unwrap,
+    UnwrapElse,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -1184,6 +1193,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
@@ -1218,6 +1228,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
@@ -1252,6 +1263,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
@@ -1287,6 +1299,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::DefaultMethod(_)
                 | Answer::SliceBytes(_)
                 | Answer::ProjectedBorrow(_)
                 | Answer::WrappedPointer(_)
@@ -1310,6 +1323,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
@@ -1371,6 +1385,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
@@ -1405,6 +1420,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)

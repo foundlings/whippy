@@ -7,7 +7,7 @@ use ra_ap_syntax::{
     AstNode, AstToken, SourceFile,
     ast::{self, HasArgList, HasGenericArgs},
 };
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, DefaultMethod, Definition, Origin, Owner, Reason, Span};
 
 enum DefaultValue {
     Trait,
@@ -193,6 +193,155 @@ fn check(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<Container> {
     anchored.then_some(container)
 }
 
+fn anchored_map(sema: &Sema<'_>, receiver: ast::Expr) -> Option<()> {
+    let parent = binding_parent(sema, receiver)?;
+    if let Some(param) = ast::Param::cast(parent.clone()) {
+        return fully_written(&param.ty()?).then_some(());
+    }
+    let binding = ast::LetStmt::cast(parent)?;
+    if let Some(ty) = binding.ty() {
+        return fully_written(&ty).then_some(());
+    }
+    match binding.initializer()? {
+        ast::Expr::CallExpr(init) => {
+            let ast::Expr::PathExpr(path) = init.expr()? else {
+                return None;
+            };
+            path_arguments(&path.path()?).then_some(())
+        },
+        ast::Expr::MethodCallExpr(unwrap) if unwrap.name_ref()?.text() == "unwrap" => {
+            let ast::Expr::MethodCallExpr(get) = unwrap.receiver()? else {
+                return None;
+            };
+            if get.name_ref()?.text() != "get_mut"
+                || !matches!(extraction::container(sema, &unwrap)?, Container::Option)
+            {
+                return None;
+            }
+            let Definition::Method {
+                owner:
+                    Owner::Inherent {
+                        origin: Origin::Builtin,
+                        path,
+                    },
+                ..
+            } = definition::method(sema, &get)?
+            else {
+                return None;
+            };
+            matches!(
+                path.as_str(),
+                "collections::hash::map::HashMap" | "collections::btree::map::BTreeMap"
+            )
+            .then_some(())
+        },
+        _ => None,
+    }
+}
+
+fn entry_edit(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    arg: ast::Expr,
+) -> Option<DefaultMethod> {
+    let ast::Expr::MethodCallExpr(entry) = call.receiver()? else {
+        return None;
+    };
+    if entry.name_ref()?.text() != "entry" {
+        return None;
+    }
+    let Definition::Method {
+        owner: Owner::Inherent {
+            origin: Origin::Builtin,
+            path,
+        },
+        ..
+    } = definition::method(sema, &entry)?
+    else {
+        return None;
+    };
+    if !matches!(
+        path.as_str(),
+        "collections::hash::map::HashMap" | "collections::btree::map::BTreeMap"
+    ) {
+        return None;
+    }
+    anchored_map(sema, entry.receiver()?)?;
+    match (call.name_ref()?.text(), arg) {
+        ("or_insert", expr) => default_value(sema, expr).map(|_| DefaultMethod::Insert),
+        ("or_insert_with", ast::Expr::PathExpr(path)) => {
+            default_item(sema, &path).map(|_| DefaultMethod::InsertWith)
+        },
+        _ => None,
+    }
+}
+
+fn option_edit(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    arg: ast::Expr,
+) -> Option<DefaultMethod> {
+    if !matches!(extraction::container(sema, call)?, Container::Option) {
+        return None;
+    }
+    let receiver = call.receiver()?;
+    let name = call.name_ref()?;
+    if let ast::Expr::BlockExpr(block) = arg {
+        let body = block.stmt_list()?;
+        if name.text() != "unwrap_or"
+            || body.statements().next().is_some()
+            || !independent_type(sema, receiver, true)
+        {
+            return None;
+        }
+        let tail = body.tail_expr()?;
+        let ty = sema.type_of_expr(&tail)?.original;
+        return (ty.is_int_or_uint() && matches!(default_value(sema, tail)?, DefaultValue::Trait))
+            .then_some(DefaultMethod::Unwrap);
+    }
+    let binding = ast::LetStmt::cast(binding_parent(sema, receiver)?)?;
+    let ast::Expr::CallExpr(init) = binding.initializer()? else {
+        return None;
+    };
+    let ast::Expr::PathExpr(callee) = init.expr()? else {
+        return None;
+    };
+    let PathResolution::Def(ModuleDef::EnumVariant(variant)) =
+        sema.resolve_path(&callee.path()?)?
+    else {
+        return None;
+    };
+    if variant.name(sema.db).as_str() != "Some"
+        || !variant.module(sema.db).krate(sema.db).is_builtin(sema.db)
+    {
+        return None;
+    }
+    let payload = init.arg_list()?.args().next()?;
+    let ty = sema.type_of_expr(&payload)?.original;
+    let adt = ty.as_adt()?;
+    if definition::builtin_path(sema.db, ModuleDef::Adt(adt))? != "string::String"
+        || !matches!(default_value(sema, payload)?, DefaultValue::Constructor)
+    {
+        return None;
+    }
+    match (name.text(), arg) {
+        ("unwrap_or", expr) => default_value(sema, expr).map(|_| DefaultMethod::Unwrap),
+        ("unwrap_or_else", ast::Expr::PathExpr(path)) => {
+            default_item(sema, &path).map(|_| DefaultMethod::UnwrapElse)
+        },
+        _ => None,
+    }
+}
+
+fn edit(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<DefaultMethod> {
+    let arg = ungroup(call.arg_list()?.args().next()?)?;
+    match call.name_ref()?.text() {
+        "or_insert" | "or_insert_with" => entry_edit(sema, call, arg),
+        "unwrap_or" | "unwrap_or_else" => option_edit(sema, call, arg),
+        _ => None,
+    }
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = extraction::call(source, span)?;
     let holds = match check(sema, &call) {
@@ -200,5 +349,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         Some(Container::Result) => crate::written_msrv::supports(call.syntax(), (1, 16, 0))?,
         None => false,
     };
+    if !holds && let Some(method) = edit(sema, &call) {
+        return Ok(Answer::DefaultMethod(method));
+    }
     Ok(Answer::Holds(holds))
 }

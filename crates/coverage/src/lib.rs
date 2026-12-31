@@ -3709,7 +3709,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unwrap_or_default",
         status: Status::Partial {
-            gap: "Written Option and Result calls with proven default fallbacks, including selected Vec and String forms. Entry APIs, other constructors, generated and qualified calls, workspace MSRV and suggestions are unchecked",
+            gap: "Written Option and Result calls with proven default fallbacks, including selected Vec and String forms. Edits for typed standard map entries, local Some(String::new()) and bare numeric default blocks. Other constructors, generated calls and general suggestions remain unchecked",
         },
     },
     Lint {
