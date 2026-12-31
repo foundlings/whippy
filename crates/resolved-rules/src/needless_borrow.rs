@@ -147,20 +147,22 @@ impl Borrow {
                 && parent
                     .parent()
                     .is_some_and(|outer| ast::CallExpr::can_cast(outer.kind()))
-                && matches!(borrow.expr(), Some(ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))),
+                && matches!(
+                    borrow.expr(),
+                    Some(ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))
+                ),
         })
     }
 
     #[must_use]
+    pub fn generic_question(&self) -> Option<Ask> {
+        self.generic_temporary
+            .then(|| crate::ask(self.asked, Want::TemporaryGenericBorrow))
+    }
+
+    #[must_use]
     pub fn question(&self) -> Ask {
-        crate::ask(
-            self.asked,
-            if self.generic_temporary {
-                Want::TemporaryGenericBorrow
-            } else {
-                Want::NeedlessBorrow
-            },
-        )
+        crate::ask(self.asked, Want::NeedlessBorrow)
     }
 
     #[must_use]
@@ -200,11 +202,7 @@ impl Borrow {
         facts.holds(asked.span, asked.want).then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: if self.generic_temporary {
-                "the borrowed expression implements the required traits"
-            } else {
-                "this expression creates a reference which is immediately dereferenced by the compiler"
-            },
+            message: "this expression creates a reference which is immediately dereferenced by the compiler",
         })
     }
 }
