@@ -4,11 +4,11 @@
 
 ### Inferred cast targets and standard as_ptr casts
 
-Draft PR #1056 contains #1057 through a two-parent merge that preserves both
-lanes' change IDs. The default binary missed all eight intended indexed starts.
-Pinned original controls establish the expected positions, including independent
-lint levels on overlapping pointer casts. The combined release controls and
-ordinary replay are pending.
+PR #1056 combines #1057. The ordinary replay matched all eight intended
+Clippy starts, retained every previous match, and reached 8,790 matches
+and 1,648 misses. It recorded zero indexed extras, severity differences
+and failed inputs. The separate live multi-file control also exercises
+`special_module_name` against both pinned drivers.
 
 Run `python3 scripts/check-inferred-cast-controls.py` and
 `python3 scripts/check-as-ptr-cast-mut.py` after the release build. The typed

@@ -2,9 +2,9 @@
 
 ## Inferred cast targets and standard as_ptr casts
 
-- [ ] #1055, PR #1056, Qew `0477ahodm`. Check two written inferred cast target forms and recover six pinned starts.
-- [ ] #1054, PR #1057, Qew `0477ahx0g`. Check standard const-returning as_ptr methods cast to mutable pointers and recover two pinned starts.
-- [ ] Verify both deliveries together with original driver controls, focused tests and the ordinary replay.
+- [x] #1055, PR #1056, Qew `0477ahodm`. Check two written inferred cast target forms and recover six pinned starts.
+- [x] #1054, PR #1057, Qew `0477ahx0g`. Check standard const-returning as_ptr methods cast to mutable pointers and recover two pinned starts.
+- [x] Verify both deliveries together with original driver controls, focused tests and the ordinary replay.
 
 ## Macro divisors, discarded child handles and reserved module names
 
