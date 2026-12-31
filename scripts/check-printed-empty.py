@@ -11,10 +11,15 @@ SOURCE = r'''#![warn(clippy::comparison_to_empty)]
 #![allow(dead_code)]
 use std::ops::Deref;
 
-struct DerefToDerefToString;
-impl Deref for DerefToDerefToString {
-    type Target = String;
-    fn deref(&self) -> &Self::Target { static VALUE: String = String::new(); &VALUE }
+struct Label(&'static str);
+impl Deref for Label {
+    type Target = str;
+    fn deref(&self) -> &str { self.0 }
+}
+struct Caption(Label);
+impl Deref for Caption {
+    type Target = Label;
+    fn deref(&self) -> &Label { &self.0 }
 }
 struct Lookalike;
 impl PartialEq<&str> for Lookalike {
@@ -22,7 +27,7 @@ impl PartialEq<&str> for Lookalike {
 }
 
 fn controls(s: &str, s1: &&str, s2: &&&str, s3: &&&&str, s4: &&&&&str,
-            s5: &&&&&&str, s6: &&&&&&&str, d2s: &DerefToDerefToString,
+            s5: &&&&&&str, s6: &&&&&&&str, d2s: Caption,
             lookalike: Lookalike) {
     println!("{}", *s1 == ""); // warn
     println!("{}", **s2 == ""); // warn
@@ -64,16 +69,16 @@ def expected_at(reference, source):
 
 
 def main():
-    changed = SOURCE.replace('s == ""', 's == "x"', 1)
+    changed = SOURCE.replace(', s == ""', ', s == "x"', 1)
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
         root = package(folder)
         expected = expected_at(folder, SOURCE)
         changed_expected = expected_at(folder, changed)
         for clippy in (False, True):
-            original = check(root, SOURCE, {LINT}, expected, clippy=clippy)
+            original = check(root, SOURCE, {LINT}, expected, messages=True, clippy=clippy)
             edited = check(root, changed, {LINT}, changed_expected,
-                           clippy=clippy)
+                           messages=True, clippy=clippy)
             edits(root, (SOURCE, original), (changed, edited), clippy=clippy)
     print("Pinned printed empty-comparison controls and served reversal matched.")
 
