@@ -1,7 +1,7 @@
 //! Shared-read checks for private synchronous mutable Vec parameters.
 use ra_ap_hir::{Access, CallableKind, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition as IdeDefinition};
-use ra_ap_syntax::{AstNode, HasVisibility, NodeOrToken, SourceFile, SyntaxKind, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, SyntaxKind, ast, ast::{HasArgList,HasVisibility,HasName}};
 use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
@@ -18,7 +18,7 @@ fn forward_to_shared_vec(
         return Ok(false);
     };
     let Some(index) = arguments.args().position(|argument| {
-        argument.syntax().text_range().contains_range(path.syntax().text_range())
+        argument.syntax().text_range() == path.syntax().text_range()
     }) else {
         return Ok(false);
     };
@@ -29,8 +29,8 @@ fn forward_to_shared_vec(
     let CallableKind::Function(function) = callable.kind() else {
         return Ok(false);
     };
-    let parameter = function
-        .assoc_fn_params(sema.db)
+    let parameters = function.assoc_fn_params(sema.db);
+    let parameter = parameters
         .get(index)
         .ok_or(Reason::Unresolved)?;
     let parameter_type = parameter.ty();
@@ -45,7 +45,7 @@ fn shared_method(sema: &Sema<'_>, path: &ast::PathExpr) -> Result<bool, Reason> 
     };
     if !call
         .receiver()
-        .is_some_and(|receiver| receiver.syntax().text_range().contains_range(path.syntax().text_range()))
+        .is_some_and(|receiver| receiver.syntax().text_range() == path.syntax().text_range())
     {
         return Ok(false);
     }
@@ -91,7 +91,7 @@ fn function_used_outside_source(
         .usages(sema)
         .all()
         .iter()
-        .any(|(file, _)| *file != current_file)
+        .any(|(file, _)| file != current_file)
 }
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
@@ -131,7 +131,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let body = function.body().ok_or(Reason::NoNode)?;
-    let name = binding.name().ok_or(Reason::NoNode)?.text();
+    let identifier = binding.name().ok_or(Reason::NoNode)?;
+    let name = identifier.text();
     for token in body
         .syntax()
         .descendants_with_tokens()
