@@ -22,9 +22,6 @@ impl Bounded {
         let ast::Expr::RangeExpr(range) = loop_.iterable()? else {
             return None;
         };
-        if range.op_kind()? != ast::RangeOp::Exclusive {
-            return None;
-        }
         let mut bounds = range.syntax().children().filter_map(ast::Expr::cast);
         let start = bounds.next()?;
         let end = bounds.next()?;
@@ -35,12 +32,14 @@ impl Bounded {
         }
         let len_end = ast::MethodCallExpr::cast(end.syntax().clone()).is_some_and(|call| {
             call.name_ref().is_some_and(|name| name.text() == "len")
-                && call.arg_list().is_some_and(|args| args.args().next().is_none())
-                && call.receiver().is_some_and(|receiver| {
-                    matches!(receiver, ast::Expr::PathExpr(_))
-                })
+                && call
+                    .arg_list()
+                    .is_some_and(|args| args.args().next().is_none())
+                && call
+                    .receiver()
+                    .is_some_and(|receiver| matches!(receiver, ast::Expr::PathExpr(_)))
         });
-        if !has_output_macro(&body) && start.syntax().text() == "0" && len_end {
+        if len_end && range.op_kind()? != ast::RangeOp::Exclusive {
             return None;
         }
         let supported = simple(&end)
@@ -123,7 +122,7 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .children()
         .filter_map(ast::BlockExpr::cast)
         .next()?;
-    if has_output_macro(&body) {
+    if range.op_kind()? == ast::RangeOp::Exclusive && has_output_macro(&body) {
         return None;
     }
     if copies_indexed_value(&body, &pattern) {

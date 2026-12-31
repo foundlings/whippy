@@ -304,6 +304,7 @@ pub(crate) fn append<'a>(
                 );
             }
         }
+        let mut resolved_range_loops = BTreeSet::new();
         let type_complexity = file.complexity.type_candidates(&item.package.settings);
         let mut semantic = resolved_candidates(root, item, observations, &type_complexity);
         semantic.extend(
@@ -753,6 +754,8 @@ pub(crate) fn append<'a>(
                 if item.includes(site.range)
                     && let Some((candidate, message)) = site.check(facts)
                 {
+                    // A direct index may also have a syntax fallback at this range.
+                    resolved_range_loops.insert(site.range.start());
                     emit(
                         root,
                         item,
@@ -927,6 +930,11 @@ pub(crate) fn append<'a>(
             .chain(configured_notice.iter())
             .map(|candidate| (candidate, source_site(candidate)));
         for (candidate, site) in written.chain(other) {
+            if candidate.lint.name == whippy_resolved_rules::needless_range_loop::LINT.name
+                && resolved_range_loops.contains(&candidate.range.start())
+            {
+                continue;
+            }
             if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
                 && item.visit.target.mode != whippy_targets::Mode::Test
             {
