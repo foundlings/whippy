@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from rule_controls import Finding, check, driver, edits, package, require
+from rule_controls import Finding, check, driver, edits, locations, package, require
 
 LINT = "clippy::clear_with_drain"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
@@ -42,7 +42,7 @@ def expected(source, level):
 
 
 def require_unresolved(report):
-    token = b"drain"
+    token = b"missing.drain(..)"
     start = UNRESOLVED.encode().index(token)
     ask = {"span": {"start": start, "end": start + len(token)},
            "want": "clear_with_drain"}
@@ -77,23 +77,27 @@ def main():
             root = package(folder)
             require("default driver silence", Counter(), driver(driver_folder, DEFAULT, NAMES))
             pinned = driver(driver_folder, before, NAMES)
-            require(f"pinned {level} starts", wanted, pinned)
+            require(f"pinned {level} starts", wanted, locations(pinned))
             repaired_pinned = driver(driver_folder, after, NAMES)
-            require(f"pinned repaired {level} starts", repaired_wanted, repaired_pinned)
+            require(f"pinned repaired {level} starts", repaired_wanted,
+                    locations(repaired_pinned))
             require("explicit allow suppression", Counter(), driver(driver_folder, SUPPRESSED, NAMES))
             require("consumed expectation", Counter(), driver(driver_folder, EXPECTED, NAMES))
-            for clippy in (False, True):
+            for profile in ("clippy", "nagz"):
+                clippy = profile == "clippy"
+                nagz = profile == "nagz"
                 require("default Whippy silence", Counter(),
-                        check(root, DEFAULT, NAMES, Counter(), clippy=clippy))
-                check(root, SUPPRESSED, NAMES, Counter(), clippy=clippy)
-                check(root, EXPECTED, NAMES, Counter(), clippy=clippy)
-                original = check(root, before, NAMES, pinned, clippy=clippy)
-                changed = check(root, after, NAMES, repaired_pinned, clippy=clippy)
+                        check(root, DEFAULT, NAMES, Counter(), clippy=clippy, nagz=nagz))
+                check(root, SUPPRESSED, NAMES, Counter(), clippy=clippy, nagz=nagz)
+                check(root, EXPECTED, NAMES, Counter(), clippy=clippy, nagz=nagz)
+                original = check(root, before, NAMES, pinned, clippy=clippy, nagz=nagz)
+                changed = check(root, after, NAMES, repaired_pinned,
+                                clippy=clippy, nagz=nagz)
                 unresolved = check(root, UNRESOLVED, NAMES, Counter(), clippy=clippy,
-                                  options=("--evidence",))
+                                  nagz=nagz, options=("--evidence",))
                 require_unresolved(unresolved)
                 edits(root, (before, original), (after, changed), (before, original),
-                      clippy=clippy)
+                      clippy=clippy, nagz=nagz)
     print("clear_with_drain controls matched Rust 1.100 Clippy.")
 
 

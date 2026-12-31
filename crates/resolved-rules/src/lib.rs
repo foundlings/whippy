@@ -232,6 +232,7 @@ pub mod rc_clone_in_vec_init;
 pub mod useless_vec;
 pub mod extend_with_drain;
 pub mod drain_collect;
+pub mod clear_with_drain;
 pub mod written_types;
 pub mod dropping_copy_types;
 pub mod dropping_references;

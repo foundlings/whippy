@@ -208,6 +208,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::RepeatedReferenceCounted
                         | Want::ResultReturn
                         | Want::SameDrainCollection
+                        | Want::ClearWithDrain
                         | Want::StandardItem(_)
                         | Want::StandardRepeat
                         | Want::StandardVariant(_)

@@ -545,6 +545,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::clear_with_drain",
+        status: Status::Partial {
+            gap: "Direct discarded calls to resolved standard Vec, VecDeque and String drains over a full range, plus no-argument BinaryHeap, HashMap and HashSet drains. Aliases, arbitrary constants, macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",

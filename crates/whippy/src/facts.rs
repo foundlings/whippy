@@ -506,6 +506,11 @@ impl Extract for File {
                             extractions.extend(whippy_resolved_rules::ok_expect::lower(&call));
                             extractions.extend(whippy_resolved_rules::err_expect::lower(&call));
                             extractions.extend(whippy_resolved_rules::unwrap_or_default::lower(&call));
+                            if let Some(site) =
+                                whippy_resolved_rules::clear_with_drain::Site::lower(&call)
+                            {
+                                extractions.push(site);
+                            }
                         }
                     }
                     owned_views.extend(whippy_resolved_rules::cmp_owned::lower(node));
