@@ -57,10 +57,10 @@ def rustc_driver(folder, source, edition):
     return findings
 
 
-def compare_drivers(folder, source, expected, edition, label):
-    rustc = rustc_driver(folder, source, edition)
+def compare_drivers(rustc_folder, clippy_folder, source, expected, edition, label):
+    rustc = rustc_driver(rustc_folder, source, edition)
     require(f"{label} rustc sites", expected, rustc)
-    clippy_driver = driver(folder, source, NAMES, edition=edition)
+    clippy_driver = driver(clippy_folder, source, NAMES, edition=edition)
     require(f"{label} Clippy-driver sites", expected, locations(clippy_driver))
     return clippy_driver
 
@@ -87,10 +87,12 @@ def main():
                 driver_folder = folder / "driver"
                 driver_folder.mkdir()
                 root = package(folder, edition=edition)
-                before = compare_drivers(rustc_folder, source, wanted, edition,
+                before = compare_drivers(rustc_folder, driver_folder, source, wanted, edition,
                                          f"{edition} {level} original")
-                after = compare_drivers(rustc_folder, repaired, repaired_wanted, edition,
-                                        f"{edition} {level} repair")
+                after = compare_drivers(
+                    rustc_folder, driver_folder, repaired, repaired_wanted, edition,
+                    f"{edition} {level} repair",
+                )
                 for profile in ("native", "clippy"):
                     clippy = profile == "clippy"
                     original = check(root, source, NAMES, before, clippy=clippy)

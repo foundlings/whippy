@@ -29,6 +29,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "deprecated_where_clause_location",
+        status: Status::Partial {
+            gap: "Leading where clauses before equals in written associated type definitions in trait impls. Macro expansion, unstable defaults and compiler fixes are unchecked",
+        },
+    },
+    Lint {
         name: "double_negations",
         status: Status::Partial {
             gap: "Directly written adjacent unary minus expressions, reporting only the innermost pair in a chain. Macro expansions, pairs crossing macro boundaries and compiler fixes are unchecked",

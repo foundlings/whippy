@@ -19,7 +19,10 @@ trait Values {
 
 struct Holder<T>(T);
 
-impl<T: 'static> Values for Holder<T> {
+impl<T> Values for Holder<T>
+where
+    T: 'static,
+{
     type Single<'a> /* target */ where Self: 'a = &'a ();
     type Multi<U>
         /* target */ where U: Copy
