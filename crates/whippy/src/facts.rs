@@ -88,6 +88,7 @@ pub struct File {
     pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
+    pub rc_buffer: Vec<whippy_resolved_rules::rc_buffer::Site>,
     pub redundant_allocations: Vec<whippy_resolved_rules::redundant_allocation::Site>,
     pub interior_const_declarations:
         Vec<whippy_resolved_rules::declare_interior_mutable_const::Site>,
@@ -278,6 +279,7 @@ impl Extract for File {
         let mut box_collection = Vec::new();
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
+        let mut rc_buffer = Vec::new();
         let mut redundant_allocations = Vec::new();
         let mut interior_const_declarations = Vec::new();
         let mut interior_const_borrows = Vec::new();
@@ -711,6 +713,7 @@ impl Extract for File {
                         box_collection.extend(whippy_resolved_rules::box_collection::Site::lower(&ty));
                         linkedlist.extend(whippy_resolved_rules::linkedlist::Site::lower(&ty));
                         vec_box.extend(whippy_resolved_rules::vec_box::Site::lower(&ty));
+                        rc_buffer.extend(whippy_resolved_rules::rc_buffer::Site::lower(&ty));
                         redundant_allocations.extend(whippy_resolved_rules::redundant_allocation::Site::lower(&ty));
                         mutable_key_types.extend(whippy_resolved_rules::mutable_key_type::Site::lower(&ty));
                     }
@@ -1384,6 +1387,7 @@ impl Extract for File {
             box_collection,
             linkedlist,
             vec_box,
+            rc_buffer,
             redundant_allocations,
             interior_const_declarations,
             interior_const_borrows,

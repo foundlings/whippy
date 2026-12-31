@@ -180,6 +180,7 @@ pub mod box_collection;
 pub mod linkedlist;
 pub mod vec_box;
 pub mod redundant_allocation;
+pub mod rc_buffer;
 pub mod borrow_interior_mutable_const;
 pub mod declare_interior_mutable_const;
 pub mod implied_bounds_in_impls;

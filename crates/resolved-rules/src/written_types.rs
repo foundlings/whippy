@@ -13,6 +13,8 @@ pub enum Standard {
     LinkedList,
     Collection,
     PointerWrapper,
+    RefCounted,
+    Buffer,
     Result,
     KeyCollection,
     InteriorMutable,
@@ -38,6 +40,8 @@ impl Standard {
                 "HashSet",
             ],
             Self::PointerWrapper => &["Box", "Rc", "Arc"],
+            Self::RefCounted => &["Rc", "Arc"],
+            Self::Buffer => &["String", "PathBuf", "OsString", "Vec"],
             Self::Result => &["Result"],
             Self::KeyCollection => &["HashMap", "BTreeMap", "HashSet", "BTreeSet"],
             Self::InteriorMutable => &[
@@ -82,6 +86,15 @@ impl Standard {
             Self::PointerWrapper => {
                 matches!(path, "boxed::Box" | "rc::Rc" | "sync::Arc")
             },
+            Self::RefCounted => matches!(path, "rc::Rc" | "sync::Arc"),
+            Self::Buffer => matches!(
+                path,
+                "string::String"
+                    | "path::PathBuf"
+                    | "ffi::OsString"
+                    | "ffi::os_str::OsString"
+                    | "vec::Vec"
+            ),
             Self::Result => path == "result::Result",
             Self::KeyCollection => {
                 path.starts_with("collections::")

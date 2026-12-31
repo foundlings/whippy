@@ -2831,6 +2831,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::rc_buffer",
+        status: Status::Partial {
+            gap: "Direct standard Rc or Arc of standard String, PathBuf, OsString or Vec in private fields and non-trait function signatures. Aliases, nested type positions, trait signatures, exported types, generated types, custom configuration and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",

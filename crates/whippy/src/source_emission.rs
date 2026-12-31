@@ -1836,6 +1836,7 @@ fn resolved_candidates(
     );
     written_types.extend(file.linkedlist.iter().filter_map(|site| site.check(facts)));
     written_types.extend(file.vec_box.iter().filter_map(|site| site.check(facts)));
+    written_types.extend(file.rc_buffer.iter().filter_map(|site| site.check(facts)));
     written_types.extend(
         file.redundant_allocations
             .iter()

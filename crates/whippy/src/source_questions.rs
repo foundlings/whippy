@@ -1068,6 +1068,12 @@ impl<'a> Active<'a> {
                     .flat_map(|site| site.questions(&file.renames)),
             )
             .chain(
+                file.rc_buffer
+                    .iter()
+                    .filter(|site| every || self.includes(site.range))
+                    .flat_map(|site| site.questions(&file.renames)),
+            )
+            .chain(
                 file.box_default
                     .iter()
                     .filter(|site| {
