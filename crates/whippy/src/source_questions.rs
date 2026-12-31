@@ -681,6 +681,16 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| whippy_resolved_rules::needless_pass_by_value::question(*site));
+        let pattern_type_mismatches = file
+            .pattern_type_mismatches
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range(),
+                    &whippy_resolved_rules::pattern_type_mismatch::LINT,
+                )
+            })
+            .flat_map(whippy_resolved_rules::pattern_type_mismatch::Site::asks);
         let wildcards = file
             .matches
             .iter()
@@ -954,6 +964,7 @@ impl<'a> Active<'a> {
         );
         questions.extend(
             by_value
+            .chain(pattern_type_mismatches)
             .chain(references)
             .chain(discards)
             .chain(clonings)

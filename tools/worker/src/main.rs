@@ -32,6 +32,7 @@ mod constant;
 mod integer_boundary;
 mod consumption;
 mod parameter;
+mod pattern_type_mismatch;
 mod value_bounds;
 mod variants;
 mod candidate;
