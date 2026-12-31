@@ -544,6 +544,7 @@ pub enum StandardItem {
     ResultUnwrapErr,
     ResultUnwrapUnchecked,
     IteratorMethod,
+    SliceIsSortedByKey,
     Identity,
     MemoryReplace,
     MemorySwap,

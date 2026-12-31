@@ -116,6 +116,15 @@ pub fn of(
             Some(ModuleDef::Function(function))
                 if definition::builtin_trait_method(sema.db, function, "iter::traits::iterator::Iterator")
         ),
+        StandardItem::SliceIsSortedByKey => matches!(
+            resolved,
+            Some(ModuleDef::Function(function))
+                if function.module(sema.db).krate(sema.db).is_builtin(sema.db)
+                    && function.name(sema.db).as_str() == "is_sorted_by_key"
+                    && function.as_assoc_item(sema.db).is_some_and(|item|
+                        matches!(item.container(sema.db), AssocItemContainer::Impl(owner)
+                            if owner.trait_(sema.db).is_none() && owner.self_ty(sema.db).is_slice()))
+        ),
         StandardItem::Identity => matches!(
             resolved,
             Some(definition @ ModuleDef::Function(_))

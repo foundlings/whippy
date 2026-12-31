@@ -59,7 +59,7 @@ impl Sites {
         }
         for site in &self.ord_returns {
             if every || active.enabled(site.range, &unit_return_expecting_ord::LINT) {
-                asks.push(site.ask());
+                asks.extend(site.asks());
             }
         }
         for site in &self.arguments {
