@@ -19,8 +19,13 @@ pub(crate) fn collect(
                     .chain(rules::iter_count::lower(&call))
                     .chain(rules::suspicious_map::lower(&call)),
             ),
+            "collect" | "partition" | "max" | "max_by" | "max_by_key" | "min"
+            | "min_by" | "min_by_key" | "sum" | "product" | "last" => {
+                sites.extend(rules::infinite_iter::lower(&call));
+            },
             "into_iter" => sites.extend(rules::into_iter_on_ref::lower(&call)),
             "fold" => {
+                sites.extend(rules::infinite_iter::lower(&call));
                 sites.extend(rules::unnecessary_fold::lower(&call));
                 sites.extend(rules::manual_try_fold::lower(&call));
             },
@@ -38,7 +43,10 @@ pub(crate) fn collect(
                 sites.extend(rules::result_filter_map::lower(&call));
             },
             "map_err" => sites.extend(rules::manual_inspect::lower(&call)),
-            "for_each" => sites.extend(rules::inspect_for_each::lower(&call)),
+            "for_each" => {
+                sites.extend(rules::infinite_iter::lower(&call));
+                sites.extend(rules::inspect_for_each::lower(&call));
+            },
             "is_some" | "is_none" => {
                 sites.extend(rules::search_is_some::lower(&call));
                 sites.extend(rules::search_is_some::lower_string(&call));
