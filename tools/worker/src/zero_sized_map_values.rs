@@ -7,7 +7,7 @@ use crate::{answer::node, extraction::Sema, implicit_clone::builtin_type};
 
 pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let map = if let Some(path) = node::<ast::PathType>(source, span) {
-        written_type(sema, path).ok_or(Reason::UnknownType)?
+        written_type(sema, &path).ok_or(Reason::UnknownType)?
     } else {
         let call = node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
         let Some(whippy_evidence::Definition::Method {
@@ -48,8 +48,8 @@ fn standard_map(path: &str) -> bool {
     )
 }
 
-fn written_type<'db>(sema: &Sema<'db>, path: ast::PathType) -> Option<Type<'db>> {
-    if let Some(ty) = static_type(sema, &path) {
+fn written_type<'db>(sema: &Sema<'db>, path: &ast::PathType) -> Option<Type<'db>> {
+    if let Some(ty) = static_type(sema, path) {
         return Some(ty);
     }
     let exact = sema.resolve_type(&ast::Type::PathType(path.clone()))?;
@@ -88,7 +88,9 @@ fn static_type<'db>(sema: &Sema<'db>, written: &ast::PathType) -> Option<Type<'d
         .generic_args()
         .filter_map(|argument| match argument {
             ast::GenericArg::TypeArg(arg) => arg.ty(),
-            _ => None,
+            ast::GenericArg::AssocTypeArg(_)
+            | ast::GenericArg::ConstArg(_)
+            | ast::GenericArg::LifetimeArg(_) => None,
         })
         .position(|arg| arg.syntax() == written.syntax())?;
     ty.type_arguments().nth(index)

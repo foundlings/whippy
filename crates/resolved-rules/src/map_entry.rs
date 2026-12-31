@@ -29,6 +29,10 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(branch: &ast::IfExpr) -> Option<Self> {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only recognized key tests establish a map entry condition"
+        )]
         let (condition, hit) = match branch.condition()? {
             ast::Expr::PrefixExpr(prefix) if prefix.op_token()?.text() == "!" => {
                 (prefix.expr()?, Entry::Vacant)
@@ -62,9 +66,9 @@ impl Site {
                 return None;
             };
             let map = identifier(&receiver)?;
-            let first = Arm::parse(block, hit, &map, &key)?;
-            let second = Arm::parse(other, hit.reverse(), &map, &key)?;
-            let replacement = render(&map, &key, first, second, &indent(branch.syntax()))?;
+            let first = Arm::parse(&block, hit, &map, &key)?;
+            let second = Arm::parse(&other, hit.reverse(), &map, &key)?;
+            let replacement = render(&map, &key, &first, &second, &indent(branch.syntax()))?;
             return Some(Self {
                 range: code_range(branch.syntax()),
                 receiver: receiver.syntax().text_range(),
@@ -297,9 +301,9 @@ struct Arm {
 }
 
 impl Arm {
-    fn parse(block: ast::BlockExpr, entry: Entry, map: &str, key: &str) -> Option<Self> {
+    fn parse(block: &ast::BlockExpr, entry: Entry, map: &str, key: &str) -> Option<Self> {
         let mut changes = Vec::new();
-        let mut references = 0;
+        let mut references = 0usize;
         for node in block.syntax().descendants() {
             // Only unshadowed paths with no competing accesses can move into entry().
             if ast::Pat::can_cast(node.kind())
@@ -314,7 +318,7 @@ impl Arm {
                     return None;
                 }
                 if text == map || text == key {
-                    references += 1;
+                    references = references.checked_add(1)?;
                 }
             }
             let Some(call) = ast::MethodCallExpr::cast(node) else {
@@ -333,6 +337,10 @@ impl Arm {
                 return None;
             }
             let insert = format!("e.insert({})", value.syntax().text());
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Other syntax parents cannot preserve the insertion result"
+            )]
             let replacement = match call.syntax().parent()?.kind() {
                 ra_ap_syntax::SyntaxKind::EXPR_STMT => insert,
                 ra_ap_syntax::SyntaxKind::STMT_LIST => match entry {
@@ -342,7 +350,7 @@ impl Arm {
                 _ => return None,
             };
             let owner = call.syntax().ancestors().find_map(ast::BlockExpr::cast)?;
-            if owner != block {
+            if &owner != block {
                 let nested = owner.syntax().parent().and_then(ast::IfExpr::cast)?;
                 if block.stmt_list()?.tail_expr()? != ast::Expr::IfExpr(nested) {
                     return None;
@@ -350,11 +358,11 @@ impl Arm {
             }
             changes.push((owner, call.syntax().text_range(), replacement));
         }
-        if references != changes.len() * 2 {
+        if references != changes.len().checked_mul(2)? {
             return None;
         }
         if let [first, second] = changes.as_slice() {
-            if first.0 == second.0 || first.0 == block || second.0 == block {
+            if first.0 == second.0 || &first.0 == block || &second.0 == block {
                 return None;
             }
         } else if changes.len() > 2 {
@@ -363,7 +371,7 @@ impl Arm {
         let pattern = (!changes.is_empty()).then(|| entry.pattern());
         let mut body = block.syntax().text().to_string();
         for (_, range, text) in changes.into_iter().rev() {
-            let relative = range - block.syntax().text_range().start();
+            let relative = range.checked_sub(block.syntax().text_range().start())?;
             body.replace_range(
                 usize::from(relative.start())..usize::from(relative.end()),
                 &text,
@@ -373,7 +381,7 @@ impl Arm {
     }
 }
 
-fn render(map: &str, key: &str, first: Arm, second: Arm, pad: &str) -> Option<String> {
+fn render(map: &str, key: &str, first: &Arm, second: &Arm, pad: &str) -> Option<String> {
     let lookup = format!("{map}.entry({key})");
     match (first.pattern, second.pattern) {
         (None, None) => None,

@@ -137,13 +137,23 @@ pub(crate) fn closed_integer(
     let Some(next) = depth.checked_sub(1) else {
         return Ok(None);
     };
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other expressions have no supported constant value"
+    )]
     let number = match expr {
         Expr::Literal(literal) => match literal.kind() {
             LiteralKind::IntNumber(number) => number
                 .value()
                 .map_err(|_invalid| Reason::InvalidLiteral)
                 .map(|value| i128::try_from(value).ok())?,
-            _ => None,
+            LiteralKind::String(_)
+            | LiteralKind::ByteString(_)
+            | LiteralKind::CString(_)
+            | LiteralKind::FloatNumber(_)
+            | LiteralKind::Char(_)
+            | LiteralKind::Byte(_)
+            | LiteralKind::Bool(_) => None,
         },
         Expr::ParenExpr(paren) => {
             return closed_integer(sema, &paren.expr().ok_or(Reason::NoNode)?, next);

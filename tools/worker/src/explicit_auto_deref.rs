@@ -32,6 +32,10 @@ fn declaration(sema: &Sema<'_>, function: Function) -> Option<Function> {
 }
 
 fn closure_parameter<'db>(sema: &Sema<'db>, callee: ast::Expr, index: usize) -> Option<Type<'db>> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only a direct closure exposes its parameter syntax"
+    )]
     let closure = match ungroup(callee)? {
         ast::Expr::ClosureExpr(closure) => closure,
         ast::Expr::PathExpr(path) => {

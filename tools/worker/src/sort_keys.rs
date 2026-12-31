@@ -34,7 +34,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     };
     let direct = matches!(left, ast::Pat::IdentPat(_));
     let (Some((left_shape, left_names)), Some((right_shape, right_names))) =
-        (bindings(left), bindings(right))
+        (bindings(&left), bindings(&right))
     else {
         return Ok(Answer::Holds(false));
     };
@@ -68,6 +68,10 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
                 .is_some_and(|(inner, _)| inner.is_copy(db))
         }));
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only recognized comparator arguments identify the second key"
+    )]
     let rhs = match argument {
         ast::Expr::RefExpr(borrow) => borrow.expr().and_then(ungroup).ok_or(Reason::NoNode)?,
         _ => return Ok(Answer::Holds(false)),
@@ -103,10 +107,14 @@ enum Part {
 
 // Keep field labels, wildcards and delimiters in the shape. Only binding names
 // may vary, and each use in the comparator must map to the same position.
-fn bindings(pattern: ast::Pat) -> Option<(Vec<Part>, Vec<String>)> {
+fn bindings(pattern: &ast::Pat) -> Option<(Vec<Part>, Vec<String>)> {
     let mut names = Vec::new();
     let mut shape = Vec::new();
     for node in pattern.syntax().descendants().filter_map(ast::Pat::cast) {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Unsupported binding shapes cannot be compared by key"
+        )]
         match node {
             ast::Pat::IdentPat(binding) if binding.pat().is_none() => {},
             ast::Pat::TuplePat(_)
@@ -121,7 +129,7 @@ fn bindings(pattern: ast::Pat) -> Option<(Vec<Part>, Vec<String>)> {
     for token in pattern
         .syntax()
         .descendants_with_tokens()
-        .filter_map(|element| element.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .filter(|token| !token.kind().is_trivia())
     {
         if let Some(binding) = token
@@ -172,7 +180,7 @@ fn key(expression: &ast::Expr, parameter: &[String], other: &[String]) -> Option
     for token in expression
         .syntax()
         .descendants_with_tokens()
-        .filter_map(|element| element.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .filter(|token| !token.kind().is_trivia())
     {
         let local = token

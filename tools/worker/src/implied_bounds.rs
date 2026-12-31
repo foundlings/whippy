@@ -63,7 +63,9 @@ fn parameters(sema: &Sema<'_>, item: Trait) -> Result<Vec<ast::TypeParam>, Reaso
     list.generic_params()
         .map(|param| match param {
             ast::GenericParam::TypeParam(param) => Ok(param),
-            _ => Err(Reason::UnknownType),
+            ast::GenericParam::ConstParam(_) | ast::GenericParam::LifetimeParam(_) => {
+                Err(Reason::UnknownType)
+            },
         })
         .collect()
 }

@@ -182,6 +182,10 @@ fn arithmetic(expr: ast::Expr, proofs: &mut Vec<Proof>, depth: usize) -> Option<
     }
     let expr = crate::extraction::ungroup(expr)?;
     let range = expr.syntax().text_range();
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unsupported expression forms do not prove eager evaluation safe"
+    )]
     match expr {
         Expr::Literal(literal)
             if matches!(
@@ -200,16 +204,16 @@ fn arithmetic(expr: ast::Expr, proofs: &mut Vec<Proof>, depth: usize) -> Option<
             Some(Operand::Constant)
         },
         Expr::PrefixExpr(prefix) if prefix.op_kind()? == UnaryOp::Neg => {
-            let inner = arithmetic(prefix.expr()?, proofs, depth + 1)?;
+            let inner = arithmetic(prefix.expr()?, proofs, depth.checked_add(1)?)?;
             (inner == Operand::Constant).then_some(inner)
         },
         Expr::BinExpr(binary) => {
             let BinaryOp::ArithOp(op) = binary.op_kind()? else {
                 return None;
             };
-            let lhs = arithmetic(binary.lhs()?, proofs, depth + 1)?;
+            let lhs = arithmetic(binary.lhs()?, proofs, depth.checked_add(1)?)?;
             let rhs = crate::extraction::ungroup(binary.rhs()?)?;
-            let right = arithmetic(rhs.clone(), proofs, depth + 1)?;
+            let right = arithmetic(rhs.clone(), proofs, depth.checked_add(1)?)?;
             match op {
                 ArithOp::Add | ArithOp::Sub | ArithOp::Mul => {
                     if lhs == Operand::Runtime || right == Operand::Runtime {
@@ -227,7 +231,7 @@ fn arithmetic(expr: ast::Expr, proofs: &mut Vec<Proof>, depth: usize) -> Option<
                     }
                     return Some(lhs);
                 },
-                _ => return None,
+                ArithOp::BitXor | ArithOp::BitOr | ArithOp::BitAnd => return None,
             }
             Some(Operand::Constant)
         },

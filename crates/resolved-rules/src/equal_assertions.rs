@@ -48,7 +48,7 @@ impl Assertion {
             .syntax()
             .text_range()
             .cover(second.syntax().text_range())
-            + offset;
+            .checked_add(offset)?;
         Some(Self {
             message,
             bang: crate::span(bang),
@@ -92,7 +92,9 @@ impl Assertions {
                 .skip(1)
                 .filter(|e| !e.kind().is_trivia());
             if let Some(bang) = before.next().filter(|t| t.kind() == SyntaxKind::BANG)
-                && let Some(label) = before.next().and_then(|t| t.into_token())
+                && let Some(label) = before
+                    .next()
+                    .and_then(ra_ap_syntax::NodeOrToken::into_token)
                 && let Some(site) =
                     Assertion::lower(label.text(), bang.text_range(), &tree, edition)
             {

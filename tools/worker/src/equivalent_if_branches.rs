@@ -15,14 +15,14 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let tail = |block: ast::BlockExpr| block.stmt_list()?.tail_expr();
     Ok(Answer::Holds(
         match (branch.then_branch().and_then(tail), tail(right)) {
-            (Some(Expr::BinExpr(x)), Some(Expr::BinExpr(y))) => swapped(sema, x, y)?,
-            (Some(Expr::ForExpr(x)), Some(Expr::ForExpr(y))) => renamed(sema, x, y)?,
+            (Some(Expr::BinExpr(x)), Some(Expr::BinExpr(y))) => swapped(sema, &x, &y)?,
+            (Some(Expr::ForExpr(x)), Some(Expr::ForExpr(y))) => renamed(sema, &x, &y)?,
             _ => false,
         },
     ))
 }
 
-fn swapped(sema: &Sema<'_>, x: ast::BinExpr, y: ast::BinExpr) -> Result<bool, Reason> {
+fn swapped(sema: &Sema<'_>, x: &ast::BinExpr, y: &ast::BinExpr) -> Result<bool, Reason> {
     let (Some(Expr::PathExpr(a)), Some(Expr::PathExpr(b))) = (x.lhs(), x.rhs()) else {
         return Ok(false);
     };
@@ -52,7 +52,7 @@ fn swapped(sema: &Sema<'_>, x: ast::BinExpr, y: ast::BinExpr) -> Result<bool, Re
             }
             Ok(true)
         },
-        _ => Ok(false),
+        BinaryOp::LogicOp(_) | BinaryOp::ArithOp(_) | BinaryOp::Assignment { .. } => Ok(false),
     }
 }
 
@@ -82,7 +82,7 @@ fn local<'db>(sema: &Sema<'db>, token: &SyntaxToken) -> Result<Option<Local<'db>
     Ok(None)
 }
 
-fn renamed(sema: &Sema<'_>, x: ast::ForExpr, y: ast::ForExpr) -> Result<bool, Reason> {
+fn renamed(sema: &Sema<'_>, x: &ast::ForExpr, y: &ast::ForExpr) -> Result<bool, Reason> {
     fn tokens(expr: &ast::ForExpr) -> impl Iterator<Item = SyntaxToken> + use<> {
         expr.syntax()
             .descendants_with_tokens()
@@ -101,8 +101,8 @@ fn renamed(sema: &Sema<'_>, x: ast::ForExpr, y: ast::ForExpr) -> Result<bool, Re
         return Ok(false);
     }
     let mut pairs = Vec::new();
-    let mut rhs = tokens(&y);
-    for a in tokens(&x) {
+    let mut rhs = tokens(y);
+    for a in tokens(x) {
         let Some(b) = rhs.next() else {
             return Ok(false);
         };

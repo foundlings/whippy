@@ -27,6 +27,7 @@ fn method_receiver(call: &ast::MethodCallExpr, expected: &str) -> Option<ast::Me
     (receiver.name_ref()?.text() == expected).then_some(receiver)
 }
 
+#[must_use]
 pub fn predicate_chain(call: &ast::MethodCallExpr) -> Option<Site> {
     let name = call.name_ref()?;
     match name.text() {
@@ -72,6 +73,7 @@ pub fn predicate_chain(call: &ast::MethodCallExpr) -> Option<Site> {
     }
 }
 
+#[must_use]
 pub fn predicate_disjunction(none: &ast::MethodCallExpr) -> Option<Site> {
     let owner = none
         .syntax()
@@ -173,6 +175,10 @@ fn comparison_order(
     {
         return None;
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only a written variant constructor establishes the predicate"
+    )]
     let constructor = match crate::extraction::ungroup(variant.clone())? {
         ast::Expr::CallExpr(constructor) => constructor,
         ast::Expr::MacroExpr(call) => return Some((map, Operand::Expanded(call))),

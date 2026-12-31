@@ -22,7 +22,13 @@ fn offset(sema: &Sema<'_>, expr: ast::Expr, moving: &HashSet<Local<'_>>) -> Opti
     match sema.resolve_path(&path.path()?)? {
         PathResolution::Local(local) => Some(!moving.contains(&local)),
         PathResolution::Def(ModuleDef::Const(_)) => Some(true),
-        _ => Some(false),
+        PathResolution::Def(_)
+        | PathResolution::TypeParam(_)
+        | PathResolution::ConstParam(_)
+        | PathResolution::SelfType(_)
+        | PathResolution::BuiltinAttr(_)
+        | PathResolution::ToolModule(_)
+        | PathResolution::DeriveHelper(_) => Some(false),
     }
 }
 
@@ -55,13 +61,23 @@ fn index_binding<'db>(
 
 fn stable_base(sema: &Sema<'_>, expr: ast::Expr, moving: &HashSet<Local<'_>>) -> Option<bool> {
     let expr = extraction::ungroup(expr)?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unknown bases cannot be assumed stable across iterations"
+    )]
     match expr {
         ast::Expr::PathExpr(path) => {
             let path = path.path()?;
             match sema.resolve_path(&path)? {
                 PathResolution::Local(local) => Some(!moving.contains(&local)),
                 PathResolution::Def(ModuleDef::Const(_) | ModuleDef::Static(_)) => Some(true),
-                _ => Some(false),
+                PathResolution::Def(_)
+                | PathResolution::TypeParam(_)
+                | PathResolution::ConstParam(_)
+                | PathResolution::SelfType(_)
+                | PathResolution::BuiltinAttr(_)
+                | PathResolution::ToolModule(_)
+                | PathResolution::DeriveHelper(_) => Some(false),
             }
         },
         ast::Expr::IndexExpr(index) => {
@@ -93,11 +109,19 @@ fn indexed_value(sema: &Sema<'_>, expr: ast::Expr) -> Option<ast::IndexExpr> {
         if !crate::definition::builtin_trait_method(sema.db, method, "clone::Clone") {
             return None;
         }
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only recognized clone receivers prove a copy source"
+        )]
         return match extraction::ungroup(call.receiver()?)? {
             ast::Expr::IndexExpr(index) => Some(index),
             _ => None,
         };
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other expression shapes cannot prove a slice copy"
+    )]
     match expr {
         ast::Expr::IndexExpr(index) => Some(index),
         _ => None,

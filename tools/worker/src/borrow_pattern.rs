@@ -63,7 +63,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     };
     for token in scope
         .descendants_with_tokens()
-        .filter_map(|e| e.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .filter(|t| t.text() == name.as_str())
     {
         for expanded in sema.descend_into_macros(token) {

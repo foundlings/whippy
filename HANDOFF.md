@@ -8,8 +8,15 @@ Run `python3 scripts/check-test-prefix.py`. The pinned driver and Whippy
 agree on six review-only renames and four invalid suffixes without edits.
 The normal target stays quiet. Written references can overestimate
 collisions because the rule does not resolve bindings.
-The full gate stopped at strict Clippy (#791). Reproduce with
+The strict Clippy repair landed in #793. Verify the combined tree with
 `sh scripts/gate.sh --full` before completing #382.
+
+### Strict workspace checks (#791)
+
+Run `cargo clippy --locked --workspace --all-targets -- -D warnings`.
+The CLI, resolved rules and worker passed 423 tests with
+`cargo test --locked --release -p whippy-resolved-rules -p whippy-worker -p whippy --tests`.
+Recheck the combined full gate on the test rename branch (#792).
 
 ### Generic borrow lookup (#463)
 

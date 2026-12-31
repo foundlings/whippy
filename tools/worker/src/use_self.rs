@@ -28,6 +28,10 @@ pub(crate) fn impl_owner(node: &ra_ap_syntax::SyntaxNode) -> Option<ast::Impl> {
 }
 
 fn constructor(sema: &Sema<'_>, pat: &ast::Pat) -> Option<(Adt, Span)> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only patterns with a path name a self type"
+    )]
     let path = match pat {
         ast::Pat::PathPat(path) => path.path(),
         ast::Pat::TupleStructPat(tuple) => tuple.path(),
@@ -49,7 +53,15 @@ fn constructor(sema: &Sema<'_>, pat: &ast::Pat) -> Option<(Adt, Span)> {
         ModuleDef::EnumVariant(variant) => {
             (Adt::Enum(variant.parent_enum(sema.db)), path.qualifier()?)
         },
-        _ => return None,
+        ModuleDef::Module(_)
+        | ModuleDef::Function(_)
+        | ModuleDef::Adt(_)
+        | ModuleDef::Const(_)
+        | ModuleDef::Static(_)
+        | ModuleDef::Trait(_)
+        | ModuleDef::TypeAlias(_)
+        | ModuleDef::BuiltinType(_)
+        | ModuleDef::Macro(_) => return None,
     };
     if replaced
         .as_single_name_ref()

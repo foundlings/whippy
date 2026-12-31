@@ -47,7 +47,7 @@ fn entry_edit_requires_independent_insertions() {
         .filter_map(|branch| {
             Site::lower(&branch)?
                 .replacement(&whippy_evidence::Facts::default())
-                .map(|text| text.into_owned())
+                .map(std::borrow::Cow::into_owned)
         })
         .collect::<Vec<_>>();
     assert_eq!(

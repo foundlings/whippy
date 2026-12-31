@@ -7,13 +7,13 @@ fn literal(expr: ast::Expr) -> Result<Option<u128>, Reason> {
     if let ast::Expr::Literal(value) = expr
         && let ast::LiteralKind::IntNumber(n) = value.kind()
     {
-        return n.value().map(Some).map_err(|_| Reason::InvalidLiteral);
+        return n.value().map(Some).map_err(|_parse| Reason::InvalidLiteral);
     }
     Ok(None)
 }
 
 fn count(sema: &Sema<'_>, mut expr: ast::Expr) -> Result<Option<u128>, Reason> {
-    for _ in 0..16 {
+    for _ in 0u8..16 {
         let Some(local) = local_of(sema, &expr)? else {
             return literal(expr);
         };
@@ -53,7 +53,9 @@ fn vector_length(
         return Ok(None);
     };
     match array.kind() {
-        ast::ArrayExprKind::ElementList(items) => Ok(Some(items.count() as u128)),
+        ast::ArrayExprKind::ElementList(items) => Ok(Some(
+            u128::try_from(items.count()).map_err(|_overflow| Reason::UnknownType)?,
+        )),
         ast::ArrayExprKind::Repeat { repeat, .. } => literal(repeat.ok_or(Reason::NoNode)?),
     }
 }
@@ -77,7 +79,9 @@ fn length(sema: &Sema<'_>, iter: ast::Expr) -> Result<Option<u128>, Reason> {
         .strip_references()
         .as_array(sema.db)
     {
-        return Ok(Some(len as u128));
+        return Ok(Some(
+            u128::try_from(len).map_err(|_overflow| Reason::UnknownType)?,
+        ));
     }
     vector_length(sema, source, Recovery::Optional)
 }
@@ -99,6 +103,7 @@ pub(crate) fn check(
     ))
 }
 
+#[derive(Clone, Copy)]
 enum Recovery {
     Required,
     Optional,

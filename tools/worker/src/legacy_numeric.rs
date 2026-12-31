@@ -50,7 +50,14 @@ fn resolve(sema: &Sema<'_>, path: &ast::Path) -> Option<Answer> {
                 });
             Some(Answer::Listed(path))
         },
-        _ => Some(Answer::Listed(None)),
+        PathResolution::Def(_)
+        | PathResolution::Local(_)
+        | PathResolution::TypeParam(_)
+        | PathResolution::ConstParam(_)
+        | PathResolution::SelfType(_)
+        | PathResolution::BuiltinAttr(_)
+        | PathResolution::ToolModule(_)
+        | PathResolution::DeriveHelper(_) => Some(Answer::Listed(None)),
     }
 }
 

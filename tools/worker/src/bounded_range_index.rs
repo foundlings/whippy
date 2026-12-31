@@ -25,7 +25,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     for token in body
         .syntax()
         .descendants_with_tokens()
-        .filter_map(|part| part.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == binding_name.text())
     {
         let Some(tokens) = written_or_formatted(sema, token) else {
@@ -71,7 +71,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     for token in body
         .syntax()
         .descendants_with_tokens()
-        .filter_map(|part| part.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == collection)
     {
         let Some(tokens) = written_or_formatted(sema, token) else {
@@ -140,6 +140,10 @@ fn indexed_collection<'db>(
         {
             return None;
         }
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only path and nested index bases identify a collection"
+        )]
         match base {
             ast::Expr::PathExpr(base) => {
                 let name = base.path()?.as_single_name_ref()?.text().to_string();
@@ -152,6 +156,10 @@ fn indexed_collection<'db>(
             },
             ast::Expr::IndexExpr(inner) => {
                 let selector = inner.index().and_then(crate::extraction::ungroup)?;
+                #[expect(
+                    clippy::wildcard_enum_match_arm,
+                    reason = "Unknown selectors do not establish an indexed axis"
+                )]
                 match selector {
                     ast::Expr::Literal(literal) if index_use == RangeIndexUse::SingleAxis => {
                         rows.push(literal.syntax().text().to_string());

@@ -62,6 +62,10 @@ pub(crate) fn answer(sema: &Sema<'_>, call: &ast::CallExpr) -> Result<Answer, Re
     };
     let (from, raw) = pointer.as_raw_ptr().ok_or(Reason::UnknownType)?;
     let name = field.name(sema.db);
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other pointer expressions require parenthesized projection"
+    )]
     let projection = match &argument {
         ast::Expr::PathExpr(_)
         | ast::Expr::CallExpr(_)

@@ -60,6 +60,10 @@ fn inspect(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<Option<MapOr>,
         }
         // The written rule separately proves that removing the block
         // preserves evaluation of every nontrivial statement.
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only recognized callback bodies expose a predicate tail"
+        )]
         let tail = match &body {
             ast::Expr::BlockExpr(block) => block.tail_expr(),
             _ => None,

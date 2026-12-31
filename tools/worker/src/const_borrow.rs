@@ -41,6 +41,10 @@ enum Place {
 
 fn constant_place(sema: &Sema<'_>, mut place: ast::Expr) -> Result<Option<Place>, Reason> {
     let mut projections = Vec::new();
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unknown projections do not prove a constant place"
+    )]
     loop {
         place = match place {
             ast::Expr::PathExpr(path) => {
@@ -224,6 +228,10 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, asked: Span) -> Result<An
     if !reference_context(&operation) {
         return Ok(none());
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only recognized operations borrow the constant"
+    )]
     let (place, range) = match operation {
         ast::Expr::RefExpr(reference) if reference.raw_token().is_none() => {
             let operand = reference.expr().ok_or(Reason::NoNode)?;

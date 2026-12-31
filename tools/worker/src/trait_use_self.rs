@@ -54,7 +54,7 @@ fn declaration_allows(
                 .is_some_and(|ty| ty.syntax().text_range().contains_range(node.text_range())));
         },
         ast::AssocItem::Fn(function) => function,
-        _ => return Ok(false),
+        ast::AssocItem::Const(_) | ast::AssocItem::MacroCall(_) => return Ok(false),
     };
     let db = sema.db;
     let function_def = sema.to_def(&function).ok_or(Reason::Unresolved)?;

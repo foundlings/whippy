@@ -480,7 +480,7 @@ fn bound(condition: Expr, result: Expr) -> Option<Bound> {
             ordering: Ordering::Greater,
             ..
         } => Edge::Upper,
-        _ => return None,
+        CmpOp::Eq { .. } => return None,
     };
     Some(Bound { edge, input, limit })
 }

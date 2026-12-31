@@ -14,7 +14,7 @@ use ra_ap_syntax::{
 use whippy_evidence::{Reason, SliceBytes, SliceLibrary, Span};
 
 fn operand(sema: &Sema<'_>, mut expr: Expr) -> Option<Expr> {
-    for _ in 0..16 {
+    for _ in 0u8..16 {
         let Expr::PathExpr(path) = expr else {
             return Some(expr);
         };
@@ -100,9 +100,9 @@ pub(crate) fn of(
         }
     }
     let mut ty = resolved_type(sema, &receiver)?;
-    let mut references = 0;
+    let mut references = 0u32;
     while let Some((target, _)) = ty.as_reference() {
-        references += 1;
+        references = references.checked_add(1).ok_or(Reason::UnknownType)?;
         ty = target;
     }
     if ty.as_slice() != Some(element) {

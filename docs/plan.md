@@ -8,6 +8,15 @@
   match and the same 128 are missing.
 - [ ] Pass the full integration gate for Qew `0472j6d6x` (#382).
 
+## Strict workspace checks (#791)
+
+- [x] Restore `cargo clippy --locked --workspace --all-targets -- -D warnings`.
+  On dee2ec5d the same command with `--no-deps -p PACKAGE` in place of
+  `--workspace` reports 85 distinct sites in whippy-resolved-rules, 81 in
+  whippy-worker and six in whippy. Count each path, line, column and lint once.
+- [x] Run release tests for all three packages and verify the saved ordinary
+  UI records with `python3 scripts/scan_ui.py --verify`. Qew `0475xrd7f`.
+
 ## Generic borrow lookup
 
 - [x] Skip file lookup for 100 ineligible calls and retain both eligible

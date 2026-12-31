@@ -9,7 +9,7 @@ struct LoopStack {
     remaining_expansions: u8,
 }
 
-fn name(lifetime: ast::Lifetime) -> String {
+fn name(lifetime: &ast::Lifetime) -> String {
     lifetime.syntax().text().to_string()
 }
 
@@ -21,7 +21,7 @@ fn loop_label(node: &SyntaxNode) -> Option<Option<String>> {
     } else {
         ast::WhileExpr::cast(node.clone())?.label()
     };
-    Some(label.and_then(|label| label.lifetime()).map(name))
+    Some(label.and_then(|label| label.lifetime()).as_ref().map(name))
 }
 
 fn separate_body(node: &SyntaxNode) -> bool {
@@ -52,7 +52,11 @@ fn supported_expansion(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<SyntaxN
     let supported = match item.kind(sema.db) {
         MacroKind::Declarative => local || standard,
         MacroKind::DeclarativeBuiltIn => standard,
-        _ => false,
+        MacroKind::Derive
+        | MacroKind::DeriveBuiltIn
+        | MacroKind::Attr
+        | MacroKind::AttrBuiltIn
+        | MacroKind::ProcMacro => false,
     };
     supported
         .then(|| sema.expand_macro_call(call))
@@ -91,14 +95,14 @@ impl LoopStack {
             if self.labels.len() == 1 {
                 return false;
             }
-            if let Some(label) = exit.lifetime().map(name)
+            if let Some(label) = exit.lifetime().as_ref().map(name)
                 && self.labels.first().and_then(Option::as_ref) == Some(&label)
             {
                 return false;
             }
         }
         if let Some(next) = ast::ContinueExpr::cast(node.clone())
-            && let Some(label) = next.lifetime().map(name)
+            && let Some(label) = next.lifetime().as_ref().map(name)
             && !self
                 .labels
                 .iter()

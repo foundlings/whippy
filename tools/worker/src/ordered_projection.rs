@@ -64,9 +64,9 @@ fn delegates(
     let arg = argument(&call)?;
     Ok(if reversed {
         named(&receiver, "self")
-            && matches!(arg,Expr::RefExpr(r) if r.expr().is_some_and(|e|projected(&e,&name.text(),field)))
+            && matches!(arg,Expr::RefExpr(r) if r.expr().is_some_and(|e|projected(&e,name.text(),field)))
     } else {
-        projected(&receiver, "self", field) && named(&arg, &name.text())
+        projected(&receiver, "self", field) && named(&arg, name.text())
     })
 }
 

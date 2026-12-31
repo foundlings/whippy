@@ -105,7 +105,7 @@ impl Edit {
 
     #[must_use]
     pub fn written(node: &SyntaxNode) -> Option<Self> {
-        Self::lower(ast::CastExpr::cast(node.clone())?, false, &Some)
+        Self::lower(&ast::CastExpr::cast(node.clone())?, false, &Some)
     }
 
     pub fn assertion(
@@ -117,12 +117,12 @@ impl Edit {
             expr.syntax()
                 .descendants()
                 .filter_map(ast::CastExpr::cast)
-                .filter_map(|cast| Self::lower(cast, true, source)),
+                .filter_map(|cast| Self::lower(&cast, true, source)),
         );
     }
 
     fn lower(
-        cast: ast::CastExpr,
+        cast: &ast::CastExpr,
         assertion: bool,
         source: &dyn Fn(TextRange) -> Option<TextRange>,
     ) -> Option<Self> {
@@ -147,6 +147,10 @@ impl Edit {
             }
         } else {
             let ty = crate::cast_input::primitive(target)?;
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Other operand shapes require the general cast check"
+            )]
             match &operand {
                 ast::Expr::PathExpr(_) if borrowed || assertion => {
                     if borrowed {
@@ -166,6 +170,10 @@ impl Edit {
                     text = format!("({text})");
                 },
                 _ => {
+                    #[expect(
+                        clippy::wildcard_enum_match_arm,
+                        reason = "Only operators with known precedence can be unwrapped"
+                    )]
                     let (op, inner) = match &operand {
                         ast::Expr::PrefixExpr(p)
                             if p.op_kind() == Some(ast::UnaryOp::Neg)
@@ -263,7 +271,12 @@ impl Description {
                 },
                 ast::LiteralKind::IntNumber(_) => return Some(Self::Integer(name)),
                 ast::LiteralKind::FloatNumber(_) => return Some(Self::Float(name)),
-                _ => {},
+                ast::LiteralKind::String(_)
+                | ast::LiteralKind::ByteString(_)
+                | ast::LiteralKind::CString(_)
+                | ast::LiteralKind::Char(_)
+                | ast::LiteralKind::Byte(_)
+                | ast::LiteralKind::Bool(_) => {},
             }
         }
         Some(Self::Same(name))

@@ -40,7 +40,7 @@ impl Search<'_> {
                     }
                     exit
                 },
-                _ => Exit::Other,
+                ast::Stmt::Item(_) | ast::Stmt::LetStmt(_) => Exit::Other,
             };
             if before != start && self.calls.len() != before {
                 return None;
@@ -57,6 +57,10 @@ impl Search<'_> {
     }
 
     fn expr(&mut self, expr: ast::Expr) -> Option<Exit> {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Unrecognized expressions prevent a value-only entry rewrite"
+        )]
         match expr {
             ast::Expr::BlockExpr(block) => self.block(&block),
             ast::Expr::IfExpr(branch) => {
@@ -109,8 +113,8 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
         semis: Vec::new(),
     };
     let mut exit = search.block(block)?;
-    let mut uses = 0;
-    let mut keys = 0;
+    let mut uses = 0usize;
+    let mut keys = 0usize;
     let mut captures_entry = false;
     for node in block.syntax().descendants() {
         if ast::MacroCall::can_cast(node.kind())
@@ -135,8 +139,8 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
         }
         if let Some(path) = ast::PathExpr::cast(node) {
             let text = path.syntax().text();
-            uses += usize::from(text == map);
-            keys += usize::from(text == key);
+            uses = uses.checked_add(usize::from(text == map))?;
+            keys = keys.checked_add(usize::from(text == key))?;
             captures_entry |= text == "e";
         }
     }
@@ -155,6 +159,10 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
         && stmt.expr()?.syntax().text_range() == call.call.syntax().text_range()
     {
         let value = call.value.syntax().text();
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Other inserted expressions stay inside the lazy closure"
+        )]
         return Some(Edit::Value(match call.value {
             ast::Expr::PathExpr(_) | ast::Expr::Literal(_) => {
                 format!("{lookup}.or_insert({value});")
@@ -170,6 +178,10 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
     }
     for Insertion { call, value } in search.calls {
         let value = value.syntax().text();
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only statements, statement lists and match arms preserve the insertion result here"
+        )]
         let replacement = match exit {
             Exit::Value => value.to_string(),
             // A vacant entry yields a mutable reference. The original
@@ -188,7 +200,7 @@ pub(super) fn lower(map: &str, key: &str, block: &ast::BlockExpr) -> Option<Edit
     edits.sort_by_key(|(range, _)| range.start());
     let mut body = block.syntax().text().to_string();
     for (range, text) in edits.into_iter().rev() {
-        let relative = range - block.syntax().text_range().start();
+        let relative = range.checked_sub(block.syntax().text_range().start())?;
         body.replace_range(
             usize::from(relative.start())..usize::from(relative.end()),
             &text,
