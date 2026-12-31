@@ -614,10 +614,7 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::cast_nan_to_int::check(node));
                         candidates.extend(whippy_syntax_rules::manual_dangling_ptr::check(node));
                         dangling_sites.extend(whippy_syntax_rules::manual_dangling_ptr::Site::lower(node));
-                        function_casts.extend(whippy_syntax_rules::fn_to_numeric_cast::check(node));
-                        function_casts.extend(
-                            whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node),
-                        );
+                        function_casts.extend(whippy_syntax_rules::function_cast::Site::lower(node));
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
                     }
                     if let Some(value) = cast {

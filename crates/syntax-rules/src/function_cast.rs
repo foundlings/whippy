@@ -13,6 +13,8 @@ pub(crate) enum Target {
 pub struct Site {
     pub range: TextRange,
     operand: Span,
+    written: String,
+    destination: String,
     kind: Target,
 }
 
@@ -37,7 +39,12 @@ impl Site {
             "i64" | "u64" | "i128" | "u128" | "isize" => Target::Wide,
             _ => return None,
         };
+        if crate::assignment_binding::primitive(&expression).is_some() {
+            return None;
+        }
         Some(Self {
+            destination: target,
+            written: expression.syntax().text().to_string(),
             range: cast.syntax().text_range(),
             operand: span(expression.syntax().text_range()),
             kind,
@@ -58,6 +65,18 @@ impl Site {
             span: self.operand,
             want: Want::FunctionPointerCast,
         }
+    }
+
+    #[must_use]
+    pub fn message(&self) -> String {
+        let suffix = match self.kind {
+            Target::Wide => "",
+            Target::Truncating => ", which truncates the value",
+        };
+        format!(
+            "casting function pointer `{}` to `{}`{suffix}",
+            self.written, self.destination
+        )
     }
 
     #[must_use]

@@ -1,3 +1,4 @@
+#[cfg(test)]
 use ra_ap_syntax::SyntaxNode;
 use whippy_levels::{Level, Lint};
 
@@ -7,6 +8,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+#[cfg(test)]
 #[must_use]
 pub(crate) fn check(node: &SyntaxNode) -> Option<crate::function_cast::Site> {
     let site = crate::function_cast::Site::lower(node)?;
