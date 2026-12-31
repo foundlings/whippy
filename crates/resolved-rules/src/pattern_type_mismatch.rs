@@ -25,7 +25,10 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         if node.ancestors().any(|ancestor| {
-            matches!(ancestor.kind(), SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_DEF)
+            matches!(
+                ancestor.kind(),
+                SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_DEF | SyntaxKind::MACRO_RULES
+            )
         }) {
             return None;
         }
@@ -76,8 +79,21 @@ impl Site {
     }
 
     #[must_use]
-    pub fn check(&self, _facts: &Facts) -> Option<Candidate> {
-        None
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        self.patterns.iter().find_map(|pattern| {
+            let reported = if facts.holds(pattern.shared.span, pattern.shared.want) {
+                true
+            } else if facts.holds(pattern.mutable.span, pattern.mutable.want) {
+                true
+            } else {
+                false
+            };
+            reported.then_some(Candidate {
+                lint: &LINT,
+                range: pattern.range,
+                message: "type of pattern does not match the expression type",
+            })
+        })
     }
 }
 

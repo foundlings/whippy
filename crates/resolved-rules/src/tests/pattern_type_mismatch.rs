@@ -1,5 +1,5 @@
 use super::Site;
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{Edition, SourceFile, TextRange};
 use whippy_evidence::{Answer, Fact, Facts, PatternReference, Provenance};
 
 fn sites(text: &str) -> Vec<Site> {
@@ -12,14 +12,31 @@ fn sites(text: &str) -> Vec<Site> {
         .collect()
 }
 
-fn findings(sites: &[Site], reference: PatternReference) -> usize {
+fn findings(
+    sites: &[Site],
+    source: &str,
+    reference: PatternReference,
+    positive_patterns: &[&str],
+) -> usize {
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
     let facts = sites
         .iter()
         .flat_map(Site::asks)
         .map(|ask| Fact {
             ask,
             provenance: Provenance::Source,
-            answer: Answer::Holds(ask.want == whippy_evidence::Want::PatternAdjustment(reference)),
+            answer: Answer::Holds(
+                ask.want == whippy_evidence::Want::PatternAdjustment(reference)
+                    && positive_patterns.iter().any(|pattern| {
+                        parsed
+                            .tree()
+                            .syntax()
+                            .text()
+                            .slice(TextRange::new(ask.span.start.into(), ask.span.end.into()))
+                            .to_string()
+                            == *pattern
+                    }),
+            ),
         })
         .collect::<Facts>();
     sites
@@ -37,38 +54,73 @@ fn recovers_written_match_let_and_parameter_controls() {
             if let Some(_) = value {}\
             while let Some(_) = value { break; }\
             let (_left, _right) = pair;\
+            let closure = |(_left, _right): &(i32, i32)| ();\
+            let _ = closure;\
         }\
     ";
     let sites = sites(source);
-    assert_eq!(findings(&sites, PatternReference::Shared), 5);
+    assert_eq!(
+        findings(
+            &sites,
+            source,
+            PatternReference::Shared,
+            &["(_left, _right)", "Some(_)"],
+        ),
+        6
+    );
 }
 
 #[test]
 fn emits_once_for_a_match_and_accepts_mutable_adjustments() {
     let source = "fn f(value: &mut Option<i32>) { match value { Some(_) => (), None => () } }";
     let sites = sites(source);
-    assert_eq!(findings(&sites, PatternReference::Mutable), 1);
+    assert_eq!(
+        findings(&sites, source, PatternReference::Mutable, &["Some(_)"],),
+        1
+    );
 }
 
 #[test]
 fn includes_nested_patterns_and_or_alternatives() {
     let source = "\
         enum Value<'a> { A(&'a Option<i32>), B }\
-        fn f(value: &Value<'_>) {\
+        struct Record<'a> { nested: &'a Option<i32> }\
+        struct Tuple<'a>(&'a Option<i32>);\
+        fn f(value: &Value<'_>, record: &Record<'_>, tuple: &Tuple<'_>, pair: &(i32, i32)) {\
             if let Value::A(Some(_)) | Value::B = value {}\
+            let Record { nested: Some(_) } = record;\
+            let Tuple(Some(_)) = tuple;\
+            let (_left, _right) = pair;\
         }\
     ";
     let sites = sites(source);
-    assert_eq!(findings(&sites, PatternReference::Shared), 1);
+    assert_eq!(
+        findings(
+            &sites,
+            source,
+            PatternReference::Shared,
+            &[
+                "Value::A(Some(_)) | Value::B",
+                "Value::A(Some(_))",
+                "Record { nested: Some(_) }",
+                "Tuple(Some(_))",
+                "(_left, _right)",
+                "Some(_)"
+            ],
+        ),
+        4
+    );
 }
 
 #[test]
 fn does_not_create_sites_for_for_patterns_or_macros() {
     let source = "\
+        const VALUES: &[Option<i32>] = &[];\
+        const VALUE: &Option<i32> = &None;\
         macro_rules! check { ($value:expr) => { match $value { Some(_) => (), _ => () } } }\
-        fn f(values: &[Option<i32>], value: &Option<i32>) {\
-            for Some(_) in values {}\
-            check!(value);\
+        fn f() {\
+            for Some(_) in VALUES {}\
+            check!(VALUE);\
         }\
     ";
     assert!(sites(source).is_empty());

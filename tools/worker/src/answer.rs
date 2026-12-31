@@ -430,8 +430,8 @@ pub fn answer(
         Want::SameArms => crate::same_arms::of(sema, source, ask.span),
         Want::Parameter => crate::parameter::of(sema, source, ask.span),
         Want::ByValue => crate::consumption::needless(sema, source, ask.span),
-        Want::PatternAdjustment(_) => {
-            crate::pattern_type_mismatch::adjustment(sema, source, ask.span, ask.want)
+        Want::PatternAdjustment(reference) => {
+            crate::pattern_type_mismatch::adjustment(sema, source, ask.span, reference)
         }
         Want::EnumVariantCast => {
             crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Variant)
