@@ -12,7 +12,7 @@ fn reports(source: &str, parameter_type: &str) -> usize {
                 .asks()
                 .into_iter()
                 .map(|ask| {
-                    let answer = if ask == site.parameter {
+                    let answer = if ask == site.parameter || ask == site.boundary {
                         Answer::Holds(true)
                     } else {
                         Answer::Type(Type::Integer(parameter_type.to_owned()))

@@ -19,6 +19,7 @@ pub struct Site {
     pub range: TextRange,
     parameter: Ask,
     parameter_type: Ask,
+    boundary: Ask,
     bound_type: Ask,
 }
 
@@ -34,20 +35,22 @@ impl Site {
         }
         let left = comparison.lhs()?;
         let right = comparison.rhs()?;
-        if !matches!(left, ast::Expr::PathExpr(_)) || !maximum_cast(&right) {
+        if !matches!(left, ast::Expr::PathExpr(_)) {
             return None;
         }
+        let boundary_range = maximum_cast(&right)?;
         let range = comparison.syntax().text_range();
         Some(Self {
             range,
             parameter: ask(left.syntax().text_range(), Want::Parameter),
             parameter_type: ask(left.syntax().text_range(), Want::Type),
+            boundary: ask(boundary_range, Want::IntegerBoundary),
             bound_type: ask(right.syntax().text_range(), Want::Type),
         })
     }
 
-    pub fn asks(&self) -> [Ask; 3] {
-        [self.parameter, self.parameter_type, self.bound_type]
+    pub fn asks(&self) -> [Ask; 4] {
+        [self.parameter, self.parameter_type, self.boundary, self.bound_type]
     }
 
     #[must_use]
@@ -59,6 +62,9 @@ impl Site {
             return None;
         };
         if !UNSIGNED.contains(&parameter_type.as_str()) {
+            return None;
+        }
+        if facts.answer(self.boundary.span, self.boundary.want) != Some(&Answer::Holds(true)) {
             return None;
         }
         let Type::Integer(bound_type) = facts.type_of(self.bound_type.span)? else {
@@ -96,20 +102,16 @@ fn ask(range: TextRange, want: Want) -> Ask {
     }
 }
 
-fn maximum_cast(expression: &ast::Expr) -> bool {
+fn maximum_cast(expression: &ast::Expr) -> Option<TextRange> {
     let ast::Expr::CastExpr(cast) = expression else {
-        return false;
+        return None;
     };
-    let Some(target) = cast.ty() else {
-        return false;
-    };
+    let target = cast.ty()?;
     let target_name = target.syntax().text().to_string();
     if !INTEGERS.contains(&target_name.as_str()) {
-        return false;
+        return None;
     }
-    let Some(value) = cast.expr() else {
-        return false;
-    };
+    let value = cast.expr()?;
     let compact = value
         .syntax()
         .text()
@@ -117,11 +119,9 @@ fn maximum_cast(expression: &ast::Expr) -> bool {
         .chars()
         .filter(|character| !character.is_whitespace())
         .collect::<String>();
-    let Some((primitive, member)) = compact.split_once("::") else {
-        return false;
-    };
-    INTEGERS.contains(&primitive)
-        && (member == "MAX" || member == "max_value()")
+    let (primitive, member) = compact.split_once("::")?;
+    (INTEGERS.contains(&primitive) && (member == "MAX" || member == "max_value()"))
+        .then_some(value.syntax().text_range())
 }
 
 #[cfg(test)]
