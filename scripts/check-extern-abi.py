@@ -1,7 +1,6 @@
 """Compare omitted ABI declarations with rustc, clippy-driver and Whippy."""
 from collections import Counter
 import json
-import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -36,13 +35,14 @@ def rustc(directory, source, edition):
     observed = Counter()
     for raw in run.stderr.splitlines():
         message = json.loads(raw)
-        if message.get("code", {}).get("code") != LINT:
-            if message.get("level") == "error":
+        if (message.get("code") or {}).get("code") != LINT:
+            if message["level"] == "error" and not message["message"].startswith("aborting due to "):
                 raise ValueError(message)
             continue
         span, = (entry for entry in message["spans"] if entry["is_primary"])
         observed[Finding(LINT, "main.rs", span["line_start"], span["column_start"],
                          message["level"])] += 1
+    require("rustc status", int(any(site.level == "error" for site in observed)), run.returncode)
     return observed
 
 
@@ -51,6 +51,7 @@ def verify(directory, edition):
     root = package(directory, edition=edition)
     source = SOURCE.read_text()
     warnings = expected(source, "warning")
+    require("original count", 3, warnings.total())
     pinned_clippy = driver(directory, source, NAMES, edition=edition)
     require("clippy-driver original sites", warnings, locations(pinned_clippy))
     require("rustc original sites", warnings, rustc(directory, source, edition))
@@ -67,6 +68,7 @@ def verify(directory, edition):
 
         edited = source.replace("extern fn omitted_function() {} // expect",
                                 "extern \"C\" fn omitted_function() {}")
+        require("repaired count", 2, expected(edited, "warning").total())
         edited_expected = driver(directory, edited, NAMES, edition=edition)
         require("clippy-driver edited sites", expected(edited, "warning"),
                 locations(edited_expected))
