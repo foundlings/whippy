@@ -1,6 +1,8 @@
 //! Textual scope of block-local macro_rules declarations.
 use ra_ap_vfs::FileId;
-use ra_ap_hir::{HasSource, HirFileId, Macro, ModuleDef, ScopeDef, Semantics};
+use ra_ap_hir::{
+    HasSource, HirFileId, Macro, ModuleDef, PathResolution, SemanticsScope, ScopeDef, Semantics,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, ast};
 
@@ -106,4 +108,32 @@ pub(crate) fn boolean_call(
         .ok_or(Reason::UnknownType)?
         .original
         .is_bool())
+}
+
+/// Resolve a local in an operand parsed outside its macro expansion.
+pub(crate) fn binding<'db>(
+    scope: &SemanticsScope<'db>,
+    path: &ast::Path,
+) -> Option<ra_ap_hir::Local<'db>> {
+    if let Some(PathResolution::Local(local)) = scope.speculative_resolve(path) {
+        return Some(local);
+    }
+    // Parsed fragments lack the hygiene context of a template's local.
+    // Only use a unique visible local for a bare identifier.
+    if path.qualifier().is_some() || path.coloncolon_token().is_some() {
+        return None;
+    }
+    let name = path.segment()?.name_ref()?;
+    let mut locals = Vec::new();
+    scope.process_all_names(&mut |key, def| {
+        if key.as_str() == name.text()
+            && let ra_ap_hir::ScopeDef::Local(local) = def
+        {
+            locals.push(local);
+        }
+    });
+    let [local] = locals.as_slice() else {
+        return None;
+    };
+    Some(*local)
 }

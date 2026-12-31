@@ -89,6 +89,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::FloatClamp(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)

@@ -117,10 +117,11 @@ impl Site {
             return None;
         }
         let Some(Answer::Definition(Definition::Method {
-            owner: Owner::Inherent {
-                origin: Origin::Builtin,
-                path,
-            },
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
             name,
         })) = facts.answer(definition.span, definition.want)
         else {

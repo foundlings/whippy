@@ -40,11 +40,12 @@ fn lowers_the_reviewed_direct_fallback_shapes() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::Site::lower)
+        .filter_map(|call| super::Site::lower(&call))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 14);
     assert!(sites.iter().all(|site| {
         site.questions()
+            .into_iter()
             .any(|ask| ask.want == Want::EagerFallback)
     }));
 }
@@ -68,7 +69,7 @@ fn ignores_non_fallback_methods_and_non_call_values() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::Site::lower)
+        .filter_map(|call| super::Site::lower(&call))
         .count();
     assert_eq!(count, 0);
 }
@@ -84,7 +85,7 @@ fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .find_map(super::Site::lower)
+        .find_map(|call| super::Site::lower(&call))
         .ok_or("missing direct fallback site")?;
     let facts = |eager: bool, default: bool| {
         site.questions()

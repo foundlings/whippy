@@ -3,11 +3,7 @@ use ra_ap_hir::{ModuleDef, PathResolution};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
-pub fn of(
-    sema: &Sema<'_>,
-    source: &SourceFile,
-    span: Span,
-) -> Result<Answer, Reason> {
+pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expression = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     if expression.syntax().descendants().any(|child| {
         ast::ReturnExpr::can_cast(child.kind())
@@ -29,10 +25,7 @@ fn expensive_call(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reaso
             let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
                 return Err(Reason::Unresolved);
             };
-            match callee
-                .path()
-                .and_then(|path| sema.resolve_path(&path))
-            {
+            match callee.path().and_then(|path| sema.resolve_path(&path)) {
                 Some(PathResolution::Def(ModuleDef::Function(function))) => {
                     if !function.is_const(sema.db) {
                         return Ok(true);

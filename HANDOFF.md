@@ -2,6 +2,33 @@
 
 ## Current checkpoint
 
+### Trailing commas (#920, PR #924, Qew `0476kkh1z`)
+
+The combined [ordinary replay](docs/clippy-scan.md) for #923 and #924
+retained 8,374 earlier matches and added 48. Run
+`python3 scripts/scan_ui.py --verify` to reproduce 8,422 matches,
+2,016 misses and no extras, wrong levels or failed inputs.
+
+`python3 scripts/check-unnecessary-trailing-comma.py` compares seven
+original sites, six after repair and seven after reversal. The check
+covers resolved standard println calls. Other format macros, aliases
+and fixes remain outside this delivery.
+
+### Mutable calls in debug assertions (#914, PR #923, Qew `0476ive2j`)
+
+Run `python3 scripts/check-debug-assert-with-mut-call.py` for 12 original
+findings, 11 after repair and 12 on reversal at warn and deny in both
+profiles. An unresolved receiver has its own coverage gap. Run
+`cargo test --locked -p whippy-worker debug_assert_mutation` for the
+eight prelude calls before a local macro declaration. Later invocations
+of the local macro must stay quiet. The fallback resolves direct calls
+and local receivers at the invocation offset. It cannot recover arbitrary
+expansions or infer every receiver type. In the shadowing fixture both
+profiles match Clippy's eight starts and retain an unresolved gap for
+the outer closure call.
+
+The combined replay includes all 28 pinned debug assertion starts.
+
 ### Implicit reference patterns (#913, PR #919)
 
 The [ordinary replay](docs/clippy-scan.md) gained all 29 scoped pattern
