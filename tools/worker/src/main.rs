@@ -95,6 +95,7 @@ mod boxed_defaults;
 mod eager_deref;
 mod eager_fallback;
 mod vector;
+mod slice_vec_collect;
 mod useless_vec;
 mod reach;
 mod record_update;

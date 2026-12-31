@@ -350,6 +350,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ArrayInsteadOfVector
                 | Want::ClearWithDrain
                 | Want::SameDrainCollection
+                | Want::SliceVecCollect
                 | Want::MustUse
                 | Want::MustUseType
                 | Want::ThreadLocalConstCalls(_)

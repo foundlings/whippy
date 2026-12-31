@@ -22,10 +22,6 @@ pub(crate) fn is_map(answer: Option<&Answer>) -> bool {
     )
 }
 
-pub(crate) fn is_vector(answer: Option<&Answer>) -> bool {
-    is_builtin(answer, &["vec::Vec"])
-}
-
 pub(crate) fn is_clearable(answer: Option<&Answer>) -> bool {
     is_builtin(
         answer,
