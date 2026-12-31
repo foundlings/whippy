@@ -1,6 +1,6 @@
 # Decisions in the pinned Rust implementations
 
-The links cover 603 Clippy checks and 29 built-in lints. Each row names a
+The links cover 604 Clippy checks and 29 built-in lints. Each row names a
 decision or limitation to check when reading the two implementations.
 See [coverage](lint-status.md) and [measurements](measurements.md) for the
 tested scope. A reference alone establishes no behavior.
