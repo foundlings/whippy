@@ -395,6 +395,11 @@ impl Extract for File {
                             whippy_resolved_rules::manual_is_variant_and::comparison(node),
                         );
                     }
+                    if ast::BinExpr::can_cast(node.kind()) || ast::MethodCallExpr::can_cast(node.kind()) {
+                        needless_nonzero_get.extend(
+                            whippy_resolved_rules::needless_nonzero_get::Site::lower(node).filter(|site| whippy_syntax_rules::msrv::supports_at(node, site.minimum())),
+                        );
+                    }
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
@@ -408,9 +413,6 @@ impl Extract for File {
                         if let Some(site) = whippy_resolved_rules::mut_mutex_lock::Site::lower(node) {
                             mut_mutex_lock.push(site);
                         }
-                        needless_nonzero_get.extend(
-                            whippy_resolved_rules::needless_nonzero_get::Site::lower(node).filter(|site| whippy_syntax_rules::msrv::supports_at(node, site.minimum())),
-                        );
                         unnecessary_fallible_conversions.extend(
                             whippy_resolved_rules::unnecessary_fallible_conversions::Site::lower(node),
                         );

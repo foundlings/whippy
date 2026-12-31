@@ -86,7 +86,8 @@
 - [x] Resolve eleven transmute_ptr_to_ref diagnostics on pointer wrappers. Qew `0475p6020`.
 - [x] Resolve ten impossible_comparisons warnings across ordered bounds. Qew `0475pmp5a`.
 - [x] Resolve ten deref_addrof warnings and edits on repeat arrays and projected borrows. Qew `0475qkv0k`.
-- [ ] Resolve ten needless_nonzero_get operator warnings and edits. Qew `0475qvc47`.
+- [x] Resolve ten needless_nonzero_get operator warnings and edits. Qew `0475qvc47`.
+- [ ] Resolve nine written manual_slice_size_calculation warnings and edits. Qew `0475r76f3`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

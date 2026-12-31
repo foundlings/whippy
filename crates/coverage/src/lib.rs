@@ -2281,7 +2281,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_nonzero_get",
         status: Status::Partial {
-            gap: "Direct standard NonZero get calls immediately used by same-result integer methods. Operators, type aliases, trait collisions, const stability, comments, generated code and fixes are unchecked",
+            gap: "Direct standard NonZero get calls immediately used by same-result integer methods. Unsigned division and remainder operators include MSRV checks and comment-aware removal edits. Method fixes, trait collisions and expanded expressions remain unchecked",
         },
     },
     Lint {

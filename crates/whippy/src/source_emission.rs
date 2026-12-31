@@ -601,6 +601,28 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.needless_nonzero_get {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::needless_nonzero_get::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.operator_edit(
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        manifest_msrv,
+                    )
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Removal(edit),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.ownership {
                 if item.includes(site.range)
                     && let Some((candidate, replacement)) = site.projected_edit(facts)
@@ -1001,6 +1023,7 @@ struct FindingKey<'a> {
 enum Site<'a> {
     Source(Option<&'a str>),
     SourceMessage(&'a str),
+    Removal(whippy_resolved_rules::needless_nonzero_get::Removal),
     SourceEdit(&'a str, &'a str),
     ReviewEdit(&'a str, &'a str),
     UnspecifiedEdit(&'a str),
@@ -1044,6 +1067,7 @@ fn emit<'a>(
         Site::SourceAt(offset) => *offset,
         Site::Source(_)
         | Site::SourceMessage(_)
+        | Site::Removal(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(..)
@@ -1060,6 +1084,7 @@ fn emit<'a>(
         Site::BindingPrimarySpans(spans) => Some(*spans),
         Site::Source(_)
         | Site::SourceMessage(_)
+        | Site::Removal(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(..)
@@ -1076,9 +1101,18 @@ fn emit<'a>(
         Site::Changes(changes) => Some(*changes),
         _ => None,
     };
+    use whippy_resolved_rules::needless_nonzero_get::Removal;
+    let edit_range = match &site {
+        Site::Removal(Removal::Machine(range) | Removal::Review(range)) => *range,
+        _ => candidate.range,
+    };
     let unspecified = matches!(&site, Site::UnspecifiedEdit(_));
-    let review_edit = matches!(&site, Site::ReviewEdit(..));
+    let review_edit = matches!(
+        &site,
+        Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))
+    );
     let replacement = match &site {
+        Site::Removal(_) => Some(""),
         Site::SourceEdit(_, text) | Site::ReviewEdit(_, text) | Site::UnspecifiedEdit(text) => {
             Some(*text)
         },
@@ -1093,6 +1127,7 @@ fn emit<'a>(
     let (decision, reason, place) = match site {
         Site::SourceAt(_)
         | Site::SourceMessage(_)
+        | Site::Removal(_)
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(..)
@@ -1184,7 +1219,7 @@ fn emit<'a>(
         .or(replacement)
         .or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {
-        source_range(file, candidate.range, &site.path)
+        source_range(file, edit_range, &site.path)
             .map(|source| diagnostic::Suggestion {
                 applicability: if unspecified {
                     diagnostic::Applicability::Unspecified
