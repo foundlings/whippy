@@ -151,6 +151,8 @@ pub enum FloatAccuracy {
 pub enum Want {
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
+    /// Whether a constant's active written initializer constructs a standard Cell.
+    ActiveCellInitializer,
     /// Whether the value or element must be initialized before it can be used.
     RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.

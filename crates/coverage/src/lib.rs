@@ -649,7 +649,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::declare_interior_mutable_const",
         status: Status::Partial {
-            gap: "Written constants with a resolved standard cell or atomic type. Empty Option and MaybeUninit initializers and direct Self projections are skipped. Full constant evaluation, nested projections and aliases are incomplete",
+            gap: "Written constants with a resolved standard cell or atomic type. Recognizes active Cell constructors in direct Self and associated-type initializers. Indirect constants, macro expansions, aliases, full constant evaluation and fixes remain unchecked",
         },
     },
     Lint {
