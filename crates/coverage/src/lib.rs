@@ -3755,6 +3755,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_self",
+        status: Status::Partial {
+            gap: "Written private methods in direct inherent implementations with explicit or typed receivers, excluding direct receiver uses and bodies containing macros. Export reachability through aliases, receiver capture in macro expansions and automatic edits are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unused_unit",
         status: Status::Partial {
             gap: "Direct function return types explicitly written as empty tuples. Callable outputs, unit expressions, never-type fallback and macro expansion remain unchecked",

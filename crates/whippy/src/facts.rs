@@ -391,6 +391,9 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    if ast::Fn::can_cast(node.kind()) {
+                        candidates.extend(whippy_method_rules::unused_self::check(node));
+                    }
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
                     if ast::IfExpr::can_cast(node.kind())
