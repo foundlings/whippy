@@ -48,6 +48,6 @@ fn read_callbacks_are_selected_for_semantic_checks() {
             "values.iter().cloned().any(|item| item.len() > 0)",
         ),
     ] {
-        crate::iterator_steps::control(lower, snippet, Some(primary));
+        control(lower, &format!("fn f() {{ let _ = {snippet}; }}"), Some(primary));
     }
 }

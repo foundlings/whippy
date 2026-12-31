@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 from edit_observations import compare_served
 from nagz_differential import Finding, require
-from rule_controls import BINARY, check, driver, package
+from rule_controls import BINARY, check, driver, locations, package
 
 LINT = "clippy::redundant_iter_cloned"
 SOURCE = Path("corpus/typed/redundant_iter_cloned_reads.rs")
@@ -18,7 +18,7 @@ def marked(text, marker, level):
     for line_number, line in enumerate(text.splitlines(), 1):
         if not line.rstrip().endswith(f"// {marker}"):
             continue
-        start = line.find("values")
+        start = line.find("Custom" if "Custom.cloned" in line else "values")
         if start < 0:
             raise ValueError(("marked callback has no iterator expression", line_number, line))
         findings[Finding(LINT, "main.rs", line_number, start + 1, level)] += 1
@@ -29,7 +29,7 @@ def reference(directory, text, level):
     raw = driver(directory, text, {LINT})
     require("positive marker count", POSITIVE_COUNT, sum(marked(text, "hit", level).values()))
     require("quiet control count", QUIET_COUNT, len(marked(text, "quiet", level)))
-    require("exact original driver starts", marked(text, "hit", level), raw)
+    require("exact original driver starts", marked(text, "hit", level), locations(raw))
     return raw
 
 
@@ -82,7 +82,7 @@ def main():
                 severity = "warning" if level == "warn" else "error"
                 expected = reference(driver_directory, original, severity)
                 quiet = driver(driver_directory, repaired, {LINT})
-                require("clean driver after edit", Counter(), quiet)
+                require("five retained driver starts", marked(repaired, "hit", severity), locations(quiet))
                 before = check(root, original, {LINT}, expected, clippy=clippy)
                 after = check(root, repaired, {LINT}, quiet, clippy=clippy)
                 compare_served(
