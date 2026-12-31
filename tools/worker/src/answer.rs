@@ -480,6 +480,8 @@ pub fn answer(
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))
             .map(Answer::Constant),
+        Want::TimeDurationNanoseconds => Ok(Answer::Constant(whippy_evidence::Constant::Unknown)),
+        Want::StandardSubMethod => Ok(Answer::Holds(false)),
         Want::Constant => node::<ast::Expr>(source, ask.span)
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::of(sema, &expr))

@@ -194,6 +194,10 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Evaluate a directly written standard Duration constructor as nanoseconds.
+    TimeDurationNanoseconds,
+    /// Whether a written method call resolves to the standard Sub trait.
+    StandardSubMethod,
     /// Whether a written MIN or MAX denotes an inherent primitive integer bound.
     IntegerBoundary,
     /// A named integer at the end of a written range or standalone pattern.
