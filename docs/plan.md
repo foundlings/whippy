@@ -5,9 +5,9 @@
 - [x] Verify the scanner and worker built at `671e50ac` and the published
   Syn 3.0.10 revision and lock digest. The helper tests pass with
   `python3 -m unittest discover -s scripts -p test_benchmark_syn_edits.py`.
-- [ ] Run the [three paired samples](syn-edits.md) sequentially and
+- [x] Run the [three paired samples](syn-edits.md) sequentially and
   compare every report with the corresponding clean reference.
-- [ ] Recount the raw scanner frames, peak RSS and report bytes.
+- [x] Recount the raw scanner frames, peak RSS and report bytes.
   Check that edited inputs actually trigger extraction.
 - [ ] Publish the measurements and verification commands with the
   input and tool digests, then verify the merged public tree.

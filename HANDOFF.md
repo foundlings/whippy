@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Syn daemon and fresh-process checks (#806)
+
+The [three paired Syn runs](docs/syn-edits.md) used the release pair
+at `671e50ac`. The independent report check verified all 18 reports
+against clean output and found no inspected build artifacts. The daemon
+extracted facts on zero visits for an unchanged scan and on one visit
+per edit or reversal. Each fresh process extracted facts on 80 visits
+after a disk-cache seed. The edit preserved the diagnostics, so check
+the counters as well as report equality. Shared-host timings do not
+establish a latency target.
+
 ### Eight additional opt-in rules (#899–#906)
 
 The eight PRs landed in #899 at `99934a65a337`. A fresh public clone

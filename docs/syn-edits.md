@@ -92,6 +92,54 @@ establish a general latency guarantee.
 | Original | 78.33 | 73.73 | 1.05 | 1,572,274,176 | 191 | 111 | 80 |
 | Edited | 128.03 | 75.59 | 1.70 | 1,603,862,528 | 191 | 111 | 80 |
 
+## Paired observations
+
+All three sessions reused facts on 191 of 191 visits without a change.
+Each edit and reversal extracted facts once and reused them on the
+other 190 visits. A new process with a seeded disk cache still extracted
+facts 80 times on each edited scan. Fact hits include repeated visits
+within a scan, so the 111 fresh hits do not establish persistent reuse.
+
+All 18 reports from the three pairs matched their clean counterparts
+byte for byte, including 69 diagnostics, 648 coverage records and 37
+configuration gaps. The lockfile and build artifact checks passed.
+
+Elapsed times are observations from the shared host. The served process
+resource totals cover the entire session. Extraction work can overlap
+across threads, so its cumulative time can exceed wall time.
+
+| Pair | Request | Elapsed ms | Visits | Reads | Parses | Extractions | Fact hits | Traversal ms | Extraction ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | seed | 208915.18 | 191 | 191 | 80 | 80 | 111 | 148568.47 | 178310.88 |
+| 1 | no-change | 8627.84 | 191 | 191 | 0 | 0 | 191 | 46.55 | 0.0 |
+| 1 | body-edit | 34984.88 | 191 | 191 | 1 | 1 | 190 | 2538.54 | 2459.54 |
+| 1 | reversal | 28357.13 | 191 | 191 | 1 | 1 | 190 | 4450.81 | 4384.0 |
+| 1 | fresh edit | 179476.09 | 191 | 191 | 80 | 80 | 111 | 148445.7 | 196210.69 |
+| 2 | seed | 218797.82 | 191 | 191 | 80 | 80 | 111 | 184349.54 | 239283.18 |
+| 2 | no-change | 1256.35 | 191 | 191 | 0 | 0 | 191 | 13.45 | 0.0 |
+| 2 | body-edit | 6271.64 | 191 | 191 | 1 | 1 | 190 | 464.34 | 453.71 |
+| 2 | reversal | 5240.92 | 191 | 191 | 1 | 1 | 190 | 448.5 | 439.38 |
+| 2 | fresh edit | 396253.52 | 191 | 191 | 80 | 80 | 111 | 333639.52 | 443126.61 |
+| 3 | seed | 202447.61 | 191 | 191 | 80 | 80 | 111 | 183167.52 | 281246.89 |
+| 3 | no-change | 2610.7 | 191 | 191 | 0 | 0 | 191 | 34.59 | 0.0 |
+| 3 | body-edit | 8984.16 | 191 | 191 | 1 | 1 | 190 | 666.44 | 633.32 |
+| 3 | reversal | 7575.3 | 191 | 191 | 1 | 1 | 190 | 1991.15 | 1942.87 |
+| 3 | fresh edit | 108833.68 | 191 | 191 | 80 | 80 | 111 | 84913.96 | 125032.18 |
+
+| Pair | Process | User CPU s | System CPU s | Peak RSS bytes |
+| --- | --- | --- | --- | --- |
+| 1 | served session | 87.34 | 8.13 | 1818017792 |
+| 1 | fresh edit | 99.62 | 2.89 | 1185447936 |
+| 2 | served session | 110.52 | 5.09 | 1825439744 |
+| 2 | fresh edit | 112.37 | 2.51 | 1551106048 |
+| 3 | served session | 105.89 | 5.73 | 1827454976 |
+| 3 | fresh edit | 74.92 | 1.07 | 1548681216 |
+
+| Input | Diagnostics | Coverage records | Configuration gaps | Report SHA-256 |
+| --- | --- | --- | --- | --- |
+| baseline | 69 | 648 | 37 | `48f8d07bad293ee3081926118f8dcaea3b7eff12c8a06b133495d7125e69b5c8` |
+| edited | 69 | 648 | 37 | `48f8d07bad293ee3081926118f8dcaea3b7eff12c8a06b133495d7125e69b5c8` |
+
 ## Independent report check
 
 Set `RUN` to the results directory printed by the helper. The following
