@@ -109,9 +109,9 @@ impl Site {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let [definition, eager, default] = self.questions();
         if !facts.holds(eager.span, eager.want)
-            || matches!(
+            || !matches!(
                 facts.answer(default.span, default.want),
-                Some(Answer::DefaultMethod(_))
+                Some(Answer::Holds(false))
             )
         {
             return None;

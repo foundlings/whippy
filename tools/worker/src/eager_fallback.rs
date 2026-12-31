@@ -31,6 +31,12 @@ fn expensive_call(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reaso
                         return Ok(true);
                     }
                 },
+                Some(PathResolution::Local(_)) => {
+                    let callee = ast::Expr::PathExpr(callee);
+                    sema.resolve_expr_as_callable(&callee)
+                        .ok_or(Reason::Unresolved)?;
+                    return Ok(true);
+                },
                 Some(PathResolution::Def(ModuleDef::Adt(_) | ModuleDef::EnumVariant(_))) => {},
                 _ => return Err(Reason::Unresolved),
             }
