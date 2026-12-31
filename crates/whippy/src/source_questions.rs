@@ -581,7 +581,7 @@ impl<'a> Active<'a> {
             .filter(|site| {
                 every || self.enabled(site.range, &whippy_resolved_rules::const_is_empty::LINT)
             })
-            .map(whippy_resolved_rules::const_is_empty::Site::question);
+            .flat_map(whippy_resolved_rules::const_is_empty::Site::questions);
         let manual_hash_ones = file
             .manual_hash_ones
             .iter()
