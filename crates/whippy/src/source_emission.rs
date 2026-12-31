@@ -1310,7 +1310,33 @@ pub(crate) fn append<'a>(
                 continue;
             }
             if item.includes(candidate.range) {
-                emit(root, item, candidate, site, diagnostics, &mut emitted);
+                let manual_changes = (candidate.lint.name
+                    == whippy_invocation_rules::manual_assert_eq::LINT.name)
+                    .then(|| {
+                        file.invocations
+                            .iter()
+                            .find(|invocation| invocation.range == candidate.range)?
+                            .manual_assert_edits(candidate.range)
+                            .map(|edits| {
+                                edits.changes.map(|edit| whippy_resolved_rules::SourceEdit {
+                                    range: edit.range,
+                                    replacement: edit.replacement.to_owned(),
+                                })
+                            })
+                    })
+                    .flatten();
+                if let Some(changes) = manual_changes {
+                    emit(
+                        root,
+                        item,
+                        candidate,
+                        Site::Changes(&changes),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else {
+                    emit(root, item, candidate, site, diagnostics, &mut emitted);
+                }
             }
         }
     }

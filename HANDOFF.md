@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Manual assertion equality (in progress)
+
+Qew `0477pon4f` has a pinned original control at
+`scripts/check-manual-assert-eq.py` and an invocation rule with worker
+`AssertionComparison` evidence. It requires direct standard assertion macros,
+written equality or inequality, Debug and Sized operands, raw-pointer and
+byte-buffer exclusions, constant inequality guards, no explicit messages and
+no const context. The rule builds the two machine-applicable edits from the
+written macro and comparison spans. Focused checks, semver comparison and the
+default gate have not yet been run by the lead.
+
 ### Semver library comparison
 
 PR #1105 combines #1106 and #1107. The independent default and pedantic

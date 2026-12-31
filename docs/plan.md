@@ -1,5 +1,10 @@
 # Plan
 
+## Manual assertion equality
+
+- [ ] Qew `0477pon4f`. Detect direct standard assert and debug_assert equality comparisons with typed Debug, raw-pointer, byte-buffer, const and message guards, and match both machine-applicable edits.
+- [ ] Compare exact semver 1.0.28 test sites, focused controls, served repairs and reversals, replay and the default gate.
+
 ## Standard function references and c_void returns
 
 - [x] #1076, PR #1082, Qew `0477hb41n`. Compare pointer formatting of function item references with both pinned drivers.
