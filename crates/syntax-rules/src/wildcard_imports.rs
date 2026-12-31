@@ -74,10 +74,21 @@ impl Imports {
             return;
         }
         if let Some(reference) = ast::NameRef::cast(node.clone()) {
-            self.references.push(Reference {
-                range: reference.syntax().text_range(),
-                name: reference.text().to_string(),
-            });
+            let qualified = reference
+                .syntax()
+                .ancestors()
+                .find_map(ast::Path::cast)
+                .is_some_and(|path| path.qualifier().is_some());
+            let imported = reference
+                .syntax()
+                .ancestors()
+                .any(|ancestor| ast::Use::can_cast(ancestor.kind()));
+            if !qualified && !imported {
+                self.references.push(Reference {
+                    range: reference.syntax().text_range(),
+                    name: reference.text().to_string(),
+                });
+            }
             return;
         }
         let Some(import) = ast::Use::cast(node.clone()) else {
