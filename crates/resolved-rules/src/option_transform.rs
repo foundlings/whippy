@@ -3,7 +3,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasAttrs, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, Type, Want};
+use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, StandardVariant, Type, Want};
 use whippy_levels::Lint;
 
 use crate::{ask, code_range, extraction::ungroup};
@@ -31,6 +31,7 @@ pub(crate) enum Proof {
     NamedMethod(Ask, Container, &'static str),
     Unadjusted(Ask, Container),
     Standard(Ask, StandardItem),
+    Variant(Ask, StandardVariant),
     OptionType(Ask),
     SameOptionTypes(Ask),
     StringValue(Ask),
@@ -78,6 +79,10 @@ impl Proof {
 
     pub(crate) fn unadjusted(node: &impl AstNode, container: Container) -> Self {
         Self::Unadjusted(ask(node.syntax().text_range(), Want::Type), container)
+    }
+
+    pub(crate) fn variant(node: &impl AstNode, variant: StandardVariant) -> Self {
+        Self::Variant(ask(node.syntax().text_range(), Want::StandardVariant(variant)), variant)
     }
 
     pub(crate) fn standard(node: &impl AstNode, item: StandardItem) -> Self {
@@ -137,6 +142,7 @@ impl Proof {
             | Self::NamedMethod(ask, _, _)
             | Self::Unadjusted(ask, _)
             | Self::Standard(ask, _)
+            | Self::Variant(ask, _)
             | Self::OptionType(ask)
             | Self::SameOptionTypes(ask)
             | Self::StringValue(ask)
@@ -167,6 +173,7 @@ impl Proof {
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if container.includes(path)
             ),
             Self::Standard(ask, item) => facts.holds(ask.span, Want::StandardItem(item)),
+            Self::Variant(ask, variant) => facts.holds(ask.span, Want::StandardVariant(variant)),
             Self::OptionType(ask) => matches!(
                 facts.type_of(ask.span),
                 Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "option::Option"

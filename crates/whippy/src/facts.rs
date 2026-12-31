@@ -466,6 +466,11 @@ impl Extract for File {
                     {
                         if_let_mutex.push(site);
                     }
+                    if ast::IfExpr::can_cast(node.kind()) {
+                        option_transforms.extend(
+                            whippy_resolved_rules::if_then_some_else_none::lower(node),
+                        );
+                    }
                     if ast::LetStmt::can_cast(node.kind()) {
                         if let Some(site) = whippy_resolved_rules::let_underscore_lock::Site::lower(node) {
                             let_underscore_lock.push(site);
