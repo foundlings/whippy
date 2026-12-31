@@ -15,6 +15,20 @@ Run `python3 scripts/clippy_catalog.py --check` against the generated
 inventory. Of 832 Clippy names, 630 have partial coverage and 202 remain
 untracked. Keep the batch open until the UI replay and per-PR checks pass.
 
+The borrowed Result controls in `python3 scripts/check-projection-boundaries.py`
+and `python3 scripts/check-manual-ok-err.py` passed with the development
+pair at `69a49c39`. Repeat on the release pair. Check
+`python3 scripts/check-printed-empty.py` even when the ordinary replay
+passes. Pruning expansion can hide the macro identity needed by that rule.
+
+### Eight additional opt-in rules (#899–#906)
+
+These drafts share a base in #801. See [the plan](docs/plan.md) for
+the per-PR commands and Qew IDs. Preserve all branch histories when
+joining them. Keep the reference comparisons separate for crate-qualified
+wildcard imports and record Clippy's additional finding on a non-empty
+inherent async method. The trait implementation control excludes it.
+
 ### Test name suggestions (#382)
 
 Run `python3 scripts/check-test-prefix.py`. The pinned driver and Whippy
