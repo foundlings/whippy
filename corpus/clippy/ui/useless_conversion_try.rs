@@ -1,4 +1,4 @@
-#![warn(clippy::useless_conversion)]
+#![deny(clippy::useless_conversion)]
 #![expect(clippy::unnecessary_fallible_conversions)]
 
 use std::convert::{TryFrom, TryInto};
@@ -23,7 +23,7 @@ fn fallible_identity(value: String) -> Result<String, std::convert::Infallible> 
     //~^ useless_conversion
     let _: String = TryInto::<String>::try_into(value.clone()).unwrap();
     //~^ useless_conversion
-    let _ = String::try_from(format!("{}", value)).unwrap();
+    let _: String = format!("{}", value).try_into().unwrap();
     //~^ useless_conversion
     match value.try_into() {
         //~^ useless_conversion
