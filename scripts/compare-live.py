@@ -13,7 +13,7 @@ rustc = [site for site, level in reference_levels(source, compiler_only=True, de
 require_rustc_only(expected, rustc)
 if Site("clippy::unwrap_used", "main.rs", 30, 17) not in expected:
     raise ValueError("missing live control")
-folder, report, actual = scan(source)
+folder, report, actual = scan(source, modules=("lib.rs",))
 names = {row["name"] for row in report["coverage"]}
 if not names:
     raise ValueError("missing registry")

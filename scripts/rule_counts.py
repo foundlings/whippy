@@ -64,6 +64,7 @@ def require_live_controls(expected, actual, registry):
         Site("drop_bounds", "main.rs", 125, 19),
         Site("dyn_drop", "main.rs", 127, 24),
         Site("invalid_nan_comparisons", "main.rs", 130, 5),
+        Site("special_module_name", "main.rs", 133, 1),
     ])
     names = {site.lint for site in controls}
     if missing := names - set(registry):

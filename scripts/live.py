@@ -58,10 +58,12 @@ def reference_levels(path, *, invocation_sites=True, deny_warnings=False, test=F
     return sites
 
 
-def scan(source, *, test=False, deny_warnings=True):
+def scan(source, *, test=False, deny_warnings=True, modules=()):
     folder = Path(tempfile.mkdtemp(prefix="live.", dir="scratch"))
     print(folder, flush=True)
     shutil.copyfile(source, folder / source.name)
+    for module in modules:
+        shutil.copyfile(source.parent / module, folder / module)
     warning_level = "deny" if deny_warnings else "warn"
     (folder / "Cargo.toml").write_text(f"""
 [workspace]
