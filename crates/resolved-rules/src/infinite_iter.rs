@@ -31,7 +31,11 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             "last",
         ],
     )?;
-    if method_name(call)? == "collect" && !standard_collection(call) {
+    if call
+        .name_ref()
+        .is_some_and(|name| name.text() == "collect")
+        && !standard_collection(call)
+    {
         return None;
     }
     infinite_source(crate::iterator_map_site::bare(call.receiver()?)?).then_some(())?;
@@ -44,45 +48,46 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     ))
 }
 
-fn method_name(call: &ast::MethodCallExpr) -> Option<String> {
-    call.name_ref().map(|name| name.text().to_string())
-}
-
 fn standard_collection(call: &ast::MethodCallExpr) -> bool {
-    if call.generic_arg_list().is_some_and(|arguments| {
-        let text = arguments.syntax().text().to_string();
-        standard_collection_type(&text)
-    }) {
-        return true;
+    if let Some(arguments) = call.generic_arg_list() {
+        let mut arguments = arguments.generic_args();
+        if let Some(ast::GenericArg::TypeArg(type_argument)) = arguments.next()
+            && arguments.next().is_none()
+            && type_argument.ty().is_some_and(standard_collection_type)
+        {
+            return true;
+        }
     }
     let mut parent = call.syntax().parent();
     while let Some(node) = parent {
         if let Some(local) = ast::LetStmt::cast(node.clone()) {
-            return local.ty().is_some_and(|ty| {
-                let text = ty.syntax().text().to_string();
-                standard_collection_type(&text)
-            });
+            return local.ty().is_some_and(standard_collection_type);
         }
         parent = node.parent();
     }
     false
 }
 
-fn standard_collection_type(text: &str) -> bool {
-    const COLLECTIONS: [&str; 8] = [
-        "BinaryHeap",
-        "BTreeMap",
-        "BTreeSet",
-        "HashMap",
-        "HashSet",
-        "LinkedList",
-        "Vec",
-        "VecDeque",
-    ];
-    text.split(|character: char| {
-        !character.is_ascii_alphanumeric() && character != '_'
-    })
-    .any(|part| COLLECTIONS.contains(&part))
+fn standard_collection_type(ty: ast::Type) -> bool {
+    let ast::Type::PathType(path) = ty else {
+        return false;
+    };
+    path.path()
+        .and_then(|path| path.segment())
+        .and_then(|segment| segment.name_ref())
+        .is_some_and(|name| {
+            matches!(
+                name.text(),
+                "BinaryHeap"
+                    | "BTreeMap"
+                    | "BTreeSet"
+                    | "HashMap"
+                    | "HashSet"
+                    | "LinkedList"
+                    | "Vec"
+                    | "VecDeque"
+            )
+        })
 }
 
 fn infinite_source(expression: ast::Expr) -> bool {
