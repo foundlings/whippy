@@ -22,7 +22,7 @@ fn resolved(imports: &Imports) -> Facts {
             let usage_facts = imports
                 .module_for(site)
                 .into_iter()
-                .flat_map(|module| imports.usages(site, module))
+                .flat_map(|module| imports.usages(module))
                 .map(|(ask, kind)| Fact {
                     ask,
                     provenance: Provenance::Source,

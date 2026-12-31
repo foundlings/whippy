@@ -137,7 +137,6 @@ impl Imports {
 
     fn usages<'a>(
         &'a self,
-        site: &Site,
         module: &'a Module,
     ) -> impl Iterator<Item = (Ask, ExportKind)> + 'a {
         self.references.iter().filter_map(move |reference| {
@@ -155,7 +154,10 @@ impl Imports {
             .iter()
             .filter_map(|site| {
                 let module = self.module_for(site)?;
-                Some(std::iter::once(site.resolution).chain(self.usages(site, module)))
+                Some(
+                    std::iter::once(site.resolution)
+                        .chain(self.usages(module).map(|(usage, _)| usage)),
+                )
             })
             .flatten()
             .collect()
@@ -171,7 +173,7 @@ impl Imports {
                 else {
                     return None;
                 };
-                self.usages(site, module).any(|(usage, kind)| match kind {
+                self.usages(module).any(|(usage, kind)| match kind {
                     ExportKind::Value => {
                         matches!(facts.definition(usage.span), Some(Definition::Item(Item::Value)))
                     }
