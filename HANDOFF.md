@@ -1589,3 +1589,21 @@ driver with external macro lines blanked for the driver comparison.
 Line 64 and 9,311 unrelated diagnostics stayed unchanged. The original
 fixture still misses the external macro receiver on line 44.
 Next is #776 for field reassignments, Qew 0475rm4g1.
+
+## Default field assignments (#776)
+
+Qew 0475rm4g1. Control yuytyxyw and implementation xrkkolll.
+`python3 scripts/check-default-fields.py` matched five warnings, four
+after making the RHS read the binding and five on reversal in both
+profiles. `python3 scripts/check-container_idioms.py` passed nine
+collection controls and map_uses. One focused test passed with
+`cargo test --release --locked -p whippy-resolved-rules --lib field_reassign_with_default`.
+`python3 scripts/compare-ui.py --keep-replay` matched 6,684 sites and
+6,693 with `--compat clippy`, both with zero extras. All 7,450 unrelated
+native rows and 7,459 compatible and denied rows stayed unchanged.
+`python3 scripts/scan_ui.py --write --keep-replay` matched 8,040 sites,
+2,398 misses and zero extras. All eleven field assignments matched the
+pinned starts and messages without edits. The driver comparison blanked
+unrelated procedural macros while preserving line numbers. The original
+scan preserved line 57 and 9,320 unrelated diagnostics.
+Before #778, audit open ledger deliveries and epic end conditions.

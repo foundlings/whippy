@@ -88,7 +88,8 @@
 - [x] Resolve ten deref_addrof warnings and edits on repeat arrays and projected borrows. Qew `0475qkv0k`.
 - [x] Resolve ten needless_nonzero_get operator warnings and edits. Qew `0475qvc47`.
 - [x] Resolve nine written manual_slice_size_calculation warnings and edits. Qew `0475r76f3`.
-- [ ] Resolve ten field_reassign_with_default warnings. Qew `0475rm4g1`.
+- [x] Resolve ten field_reassign_with_default warnings. Qew `0475rm4g1`.
+- [ ] Resolve ten unwrap_or_default warnings and edits. Qew `0475ry76f`.
 
 - [x] Compare common written match arm tails with shared binding and
   drop-order evidence. Check the four pinned ordinary sites and validate

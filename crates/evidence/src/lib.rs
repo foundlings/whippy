@@ -249,6 +249,7 @@ pub enum Want {
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     DefaultTraitAccess,
+    DefaultFieldUpdate,
     /// Whether the written zero-argument call is equivalent to the type's Default method.
     DefaultEquivalentConstructor,
     /// Whether a written empty string or slice has a shared borrowed type with an empty default.

@@ -1,6 +1,6 @@
 use crate::{ask, code_range};
 use ra_ap_syntax::{
-    AstNode, SyntaxNode, TextRange, ast,
+    AstNode, TextRange, ast,
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
@@ -18,65 +18,47 @@ pub struct Site {
 }
 
 impl Site {
-    #[must_use]
-    pub fn lower(list: &ast::StmtList) -> Option<Self> {
-        let statements = list.statements().collect::<Vec<_>>();
-        for pair in statements.windows(2) {
-            let [ast::Stmt::LetStmt(local), ast::Stmt::ExprStmt(statement)] = pair else {
-                continue;
-            };
-            let Some(ast::Pat::IdentPat(binding)) = local.pat() else {
-                continue;
-            };
-            let Some(name) = binding.name() else {
-                continue;
-            };
-            let Some(initializer) = local.initializer() else {
-                continue;
-            };
-            let ast::Expr::CallExpr(call) = &initializer else {
-                continue;
-            };
-            let Some(args) = call.arg_list() else {
-                continue;
-            };
-            if args.args().next().is_some() || !is_default_path(call) {
-                continue;
+    pub fn lower(list: &ast::StmtList) -> impl Iterator<Item = Self> + use<> {
+        let mut statements = list.statements().peekable();
+        std::iter::from_fn(move || {
+            while let Some(statement) = statements.next() {
+                let ast::Stmt::LetStmt(local) = statement else {
+                    continue;
+                };
+                let Some((name, initializer)) = default_binding(local) else {
+                    continue;
+                };
+                let mut first = None;
+                let mut dependent = false;
+                while let Some(assignment) = statements.peek().and_then(|s| field_write(s, &name)) {
+                    first.get_or_insert_with(|| code_range(assignment.syntax()));
+                    dependent |= assignment.rhs().is_none_or(|rhs| {
+                        rhs.syntax()
+                            .descendants_with_tokens()
+                            .filter_map(|token| token.into_token())
+                            .any(|token| {
+                                token.kind() == ra_ap_syntax::SyntaxKind::IDENT
+                                    && token.text() == name
+                            })
+                    });
+                    statements.next();
+                }
+                if !dependent && let Some(range) = first {
+                    return Some(Self { range, initializer });
+                }
             }
-            let Some(assignment) = statement.expr() else {
-                continue;
-            };
-            let ast::Expr::BinExpr(assignment) = assignment else {
-                continue;
-            };
-            if assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None }) {
-                continue;
-            }
-            let Some(ast::Expr::FieldExpr(field)) = assignment.lhs() else {
-                continue;
-            };
-            let Some(ast::Expr::PathExpr(receiver)) = field.expr() else {
-                continue;
-            };
-            if receiver.path()?.as_single_name_ref()?.text() != name.text() {
-                continue;
-            }
-            return Some(Self {
-                range: code_range(assignment.syntax()),
-                initializer: initializer.syntax().text_range(),
-            });
-        }
-        None
+            None
+        })
     }
 
     #[must_use]
     pub fn ask(&self) -> whippy_evidence::Ask {
-        ask(self.initializer, Want::DefaultTraitAccess)
+        ask(self.initializer, Want::DefaultFieldUpdate)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.answer(self.ask().span, Want::DefaultTraitAccess),
+        matches!(facts.answer(self.ask().span, Want::DefaultFieldUpdate),
             Some(whippy_evidence::Answer::Holds(true)))
         .then_some(Candidate {
             lint: &LINT,
@@ -97,9 +79,40 @@ fn is_default_path(call: &ast::CallExpr) -> bool {
     })
 }
 
-#[must_use]
-pub fn collect(node: &SyntaxNode) -> Option<Site> {
-    Site::lower(&ast::StmtList::cast(node.clone())?)
+fn default_binding(local: ast::LetStmt) -> Option<(String, TextRange)> {
+    let ast::Pat::IdentPat(binding) = local.pat()? else {
+        return None;
+    };
+    let ast::Expr::CallExpr(call) = local.initializer()? else {
+        return None;
+    };
+    if call.arg_list()?.args().next().is_some() || !is_default_path(&call) {
+        return None;
+    }
+    Some((
+        binding.name()?.text().to_string(),
+        call.syntax().text_range(),
+    ))
+}
+
+fn field_write(statement: &ast::Stmt, name: &str) -> Option<ast::BinExpr> {
+    let ast::Stmt::ExprStmt(statement) = statement else {
+        return None;
+    };
+    statement.semicolon_token()?;
+    let ast::Expr::BinExpr(assignment) = statement.expr()? else {
+        return None;
+    };
+    if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None }) {
+        return None;
+    }
+    let ast::Expr::FieldExpr(field) = assignment.lhs()? else {
+        return None;
+    };
+    let ast::Expr::PathExpr(receiver) = field.expr()? else {
+        return None;
+    };
+    (receiver.path()?.as_single_name_ref()?.text() == name).then_some(assignment)
 }
 
 #[cfg(test)]
