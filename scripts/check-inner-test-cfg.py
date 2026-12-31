@@ -39,14 +39,14 @@ mod unloaded;
 #[test]
 fn test_target_loads_node() {}
 ''')
-    write(root, "tests/node.rs", f'''#![cfg({condition})]
+    write(root, "tests/node/mod.rs", f'''#![cfg({condition})]
 #![cfg(test)]
 
 fn disabled_body_is_not_checked() {{
     unsafe {{ std::ptr::read(&0) }};
 }}
 ''')
-    write(root, "tests/unloaded.rs", '''#![cfg(not_a_known_condition)]
+    write(root, "tests/unloaded/mod.rs", '''#![cfg(not_a_known_condition)]
 
 fn unloaded_body_is_not_checked() {
     unsafe { std::ptr::read(&0) };
@@ -97,14 +97,14 @@ with tempfile.TemporaryDirectory(prefix="inner-test-cfg.") as folder:
     oracle = Path(folder).resolve() / "oracle"
     inspected = oracle.with_name("inspected")
     project(oracle, "test")
-    enabled_expected = Counter({Finding("unsafe_code", "tests/node.rs", 5, 5, "warning"): 1})
+    enabled_expected = Counter({Finding("unsafe_code", "tests/node/mod.rs", 5, 5, "warning"): 1})
     require("pinned enabled body", enabled_expected, cargo(oracle))
     project(oracle, "not_a_known_condition")
-    expected = Counter({Finding(LINT, "tests/node.rs", 1, 8, "warning"): 1})
+    expected = Counter({Finding(LINT, "tests/node/mod.rs", 1, 8, "warning"): 1})
     require("pinned Cargo", expected, cargo(oracle))
     shutil.copytree(oracle, inspected)
     clean = scan(inspected, expected)
-    source = inspected / "tests/node.rs"
+    source = inspected / "tests/node/mod.rs"
     initial_text = source.read_text()
 
     project(oracle, "declared_flag")

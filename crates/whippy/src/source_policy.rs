@@ -389,7 +389,7 @@ pub fn check(
                     if source.activation == whippy_modules::Activation::Active {
                         source.facts.duration_constructors
                     } else {
-                        whippy_resolved_rules::duration_suboptimal_units::Constructors::default()
+                        whippy_resolved_rules::duration_suboptimal_units::Constructors::Stable
                     },
                 ),
                 Origin::External { parent, range, .. } => {
