@@ -931,7 +931,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::enum_glob_use",
         status: Status::Partial {
-            gap: "Private written globs of std or core cmp Ordering and root enums imported through self or crate. Other enum paths, aliases, external modules, resolution-sensitive paths, generated uses and fixes remain unchecked",
+            gap: "Private written globs of std or core cmp Ordering and root enums imported through self or crate, with same-module uses and simple explicit imports. Other enum paths, aliases, external modules, resolution-sensitive paths, generated uses and fixes remain unchecked",
         },
     },
     Lint {
@@ -3649,7 +3649,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::undocumented_unsafe_blocks",
         status: Status::Partial {
-            gap: "Written user unsafe blocks with an immediately preceding contiguous line-comment block containing // SAFETY:. Inner comments, block comments, attributes between the comment and block, generated blocks, unsafe impls and Clippy comment-placement configuration are unchecked",
+            gap: "Written unsafe blocks with // SAFETY: in preceding line comments, including same-line let initializers and direct assignment values. Inner comments, block comments, attributes between the comment and block, generated blocks, unsafe impls and Clippy comment-placement configuration are unchecked",
         },
     },
     Lint {
