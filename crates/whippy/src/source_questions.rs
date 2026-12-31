@@ -258,6 +258,14 @@ impl<'a> Active<'a> {
                         .is_some_and(|(range, lint)| self.enabled(range, lint))
             })
             .flat_map(whippy_syntax_rules::unused_imports::Import::asks);
+        let wildcard_imports = file
+            .wildcard_imports
+            .asks()
+            .into_iter()
+            .filter(|(range, _)| {
+                every || self.enabled(*range, &whippy_syntax_rules::wildcard_imports::LINT)
+            })
+            .map(|(_, ask)| ask);
         let casts = file.lossless_casts.iter().flat_map(|cast| {
             use whippy_resolved_rules::{cast_lossless, cast_possible_truncation};
             let truncation = cast.is_runtime()
@@ -1038,6 +1046,7 @@ impl<'a> Active<'a> {
         );
         questions.extend(
             imports
+                .chain(wildcard_imports)
                 .chain(
                     file.parameters
                         .iter()

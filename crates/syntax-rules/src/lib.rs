@@ -113,6 +113,7 @@ pub mod match_bool;
 pub mod spellings;
 pub mod dead_code;
 pub mod unused_imports;
+pub mod wildcard_imports;
 pub mod unused_variables;
 pub mod unused_async;
 pub mod unused_parens;

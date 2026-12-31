@@ -164,6 +164,7 @@ pub struct File {
     pub unreferenced: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
+    pub wildcard_imports: whippy_syntax_rules::wildcard_imports::Imports,
     pub boolean_parameters: Vec<whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
     pub complexity: crate::complexity::Metrics,
@@ -336,6 +337,7 @@ impl Extract for File {
         let mut declarations = Vec::new();
         let mut callings = Vec::new();
         let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
+        let mut wildcard_imports = whippy_syntax_rules::wildcard_imports::Imports::default();
         let mut single_component_imports =
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
@@ -821,6 +823,7 @@ impl Extract for File {
                         whippy_resolved_rules::manual_hash_one::Site::lower(node),
                     );
                     imports.observe(node);
+                    wildcard_imports.observe(node);
                     if parsed.key.edition.at_least_2018() {
                         single_component_imports.observe(node);
                     }
@@ -1413,6 +1416,7 @@ impl Extract for File {
             declarations,
             callings,
             imports: imports.finish(&words),
+            wildcard_imports,
             boolean_parameters,
             signatures,
             complexity,

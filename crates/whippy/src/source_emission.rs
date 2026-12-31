@@ -1884,6 +1884,7 @@ fn resolved_candidates(
                     .filter(|_| !opaque)
                     .filter_map(|import| import.check(facts)),
             )
+            .chain(file.wildcard_imports.check(facts))
             .chain(
                 file.parameters
                     .iter()
