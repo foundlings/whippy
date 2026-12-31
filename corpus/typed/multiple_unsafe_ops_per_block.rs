@@ -129,4 +129,12 @@ fn raw_address(value: &mut u8) {
     unsafe { let _pointer = &raw mut *value; }
 }
 
+fn plain_nested() {
+    unsafe {
+        //~^ multiple_unsafe_ops_per_block
+        call();
+        { call(); }
+    }
+}
+
 fn main() {}

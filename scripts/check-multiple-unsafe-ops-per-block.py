@@ -18,11 +18,10 @@ EXPECTED_STARTS = Counter({
     (68, 5): 1,
     (76, 5): 1,
     (84, 5): 1,
+    (133, 5): 1,
 })
-SPLIT = """fn two_calls() {
+SPLIT = """    unsafe { call(); }
     unsafe { call(); }
-    unsafe { call(); }
-}
 """
 
 
@@ -72,24 +71,29 @@ def main():
         )
         split_expected = driver(root, split, NAMES)
         split_starts = Counter((site.line, site.column) for site, _message in split_expected.elements())
-        expected_after_split = Counter({
-            (20, 5): 1,
-            (33, 5): 1,
-            (41, 5): 1,
-            (49, 5): 1,
-            (57, 5): 1,
-            (65, 5): 1,
-            (73, 5): 1,
-            (81, 5): 1,
-        })
+        expected_after_split = Counter(
+            (line - 3 if line > 28 else line, col)
+            for line, col in EXPECTED_STARTS.elements() if line != 28
+        )
         if split_starts != expected_after_split:
             raise ValueError(f"split repair findings differ: {split_starts}")
+        unknown = """#![warn(clippy::multiple_unsafe_ops_per_block)]
+unsafe fn call() {}
+fn main() { unsafe { call(); missing(); call(); } }
+"""
+        for profile in (False, True):
+            report = check(project, unknown, NAMES, Counter(), clippy=profile)
+            gaps = [gap for gap in report["configuration_gaps"]
+                    if gap.get("name") == LINT and gap.get("reason") == "unresolved"
+                    and gap.get("path") == "main.rs"]
+            if report["outcome"] != "incomplete" or len(gaps) != 1:
+                raise ValueError(("unknown unsafe operations", report["configuration_gaps"]))
         original_report = check(project, text, NAMES, expected, messages=True)
         split_report = check(project, split, NAMES, split_expected, messages=True)
-        edits(project, (text, original_report), (split, split_report))
+        edits(project, (text, original_report), (split, split_report), (text, original_report))
         original_clippy = check(project, text, NAMES, expected, messages=True, clippy=True)
         split_clippy = check(project, split, NAMES, split_expected, messages=True, clippy=True)
-        edits(project, (text, original_clippy), (split, split_clippy), clippy=True)
+        edits(project, (text, original_clippy), (split, split_clippy), (text, original_clippy), clippy=True)
 
 
 if __name__ == "__main__":
