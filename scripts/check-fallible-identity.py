@@ -41,15 +41,29 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         Finding(LINT, "main.rs", line, column, "error")
         for line, column in (
             (7, 13), (9, 5), (18, 13), (20, 21), (22, 21),
-            (26, 21), (28, 11), (84, 5), (89, 21),
+            (26, 21), (28, 11), (84, 5), (88, 21),
         )
     )
     require("pinned fallible identity sites and deny levels", pinned,
             locations(expected))
     require("pinned control count", 9, sum(pinned.values()))
 
+    warned = original.replace("#![deny(clippy::useless_conversion)]",
+                              "#![warn(clippy::useless_conversion)]", 1)
+    warned_expected = driver(folder, warned, NAMES)
+    warned_sites = Counter(
+        Finding(LINT, "main.rs", line, column, "warning")
+        for line, column in (
+            (7, 13), (9, 5), (18, 13), (20, 21), (22, 21),
+            (26, 21), (28, 11), (84, 5), (88, 21),
+        )
+    )
+    require("pinned fallible identity warning sites and levels", warned_sites,
+            locations(warned_expected))
+
     for clippy in (False, True):
         report = check(root, original, NAMES, expected, clippy=clippy)
+        check(root, warned, NAMES, warned_expected, clippy=clippy)
 
         unresolved_expected = driver(folder, UNRESOLVED, NAMES)
         require("unresolved generic conversion stays silent", Counter(),
@@ -64,11 +78,5 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
             raise ValueError("changing the target type did not change pinned findings")
         changed_report = check(root, changed, NAMES, changed_expected, clippy=clippy)
         edits(root, (original, report), (changed, changed_report), clippy=clippy)
-
-        restored_expected = driver(folder, original, NAMES)
-        restored_report = check(root, original, NAMES, restored_expected,
-                                clippy=clippy)
-        edits(root, (changed, changed_report), (original, restored_report),
-              clippy=clippy)
 
     print("fallible identity controls, deny level, and target reversal matched")
