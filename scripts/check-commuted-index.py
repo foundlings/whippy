@@ -12,6 +12,7 @@ NAMES = {LINT}
 SOURCE = """#![allow(dead_code)]
 #![warn(clippy::self_assignment)]
 
+#[derive(Clone, Copy)]
 struct Offset(u32);
 impl std::ops::Add<usize> for Offset {
     type Output = usize;
@@ -28,7 +29,7 @@ fn controls(mut values: [u8; 32], index: usize, different: usize) {
     values[index + 10] = values[11 + index]; // different offset
     values[index - 10] = values[10 - index]; // subtraction
     values[index + 10] = values[10 + different]; // different local
-    values[index + 10] = values[10 + index]; // repeated same expression
+    values[index + 10] = values[10 + index]; // commuted repeated same expression
     values[index + 10] = values[10 + index]; // commuted again
     values[index + 10] = values[index + 10]; // exact index
 }
