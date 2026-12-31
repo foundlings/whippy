@@ -1,5 +1,13 @@
 # Plan
 
+## Trailing commas in println calls (#920, PR #924, Qew `0476kkh1z`)
+
+- [x] Compare seven original starts, six after repair and seven after
+  reversal in both profiles with Rust 1.100.
+- [x] Verify all 20 pinned starts, horizontal spacing, line breaks,
+  shadowing, qualified paths and nested concatenation.
+- [x] Verify the combined replay with PR #923 and run `sh scripts/gate.sh`.
+
 ## Debug assertion mutable calls (#914, PR #923, Qew `0476ive2j`)
 
 - [x] Match all 28 pinned primary starts in
