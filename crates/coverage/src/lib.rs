@@ -2689,7 +2689,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::panicking_unwrap",
         status: Status::Partial {
-            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including implied conjunctions, disjunctions, negation and standard reference adapters. Direct Option field unwraps allow disjoint sibling writes. Indirect projections, generated calls, ambiguous mutations and suggestions are unchecked",
+            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including direct standard print and format arguments with immutable Option or Result locals. Implied conjunctions, disjunctions, negation, standard reference adapters and direct Option field unwraps support disjoint sibling writes. Indirect projections, nested expansions, ambiguous mutations and suggestions are unchecked",
         },
     },
     Lint {

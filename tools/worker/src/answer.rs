@@ -343,6 +343,9 @@ pub fn answer(
         Want::GuardedMacroUnwrap(range) => {
             crate::checked_unwrap::in_macro(sema, source, context.file, ask.span, range)
         },
+        Want::PanickingMacroUnwrap(range) => {
+            crate::checked_unwrap::panicking_in_macro(sema, source, ask.span, range)
+        },
         Want::BorrowedUnwrap => crate::panicking_extraction::borrowed(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
         Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),

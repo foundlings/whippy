@@ -418,6 +418,7 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    extractions.extend(whippy_resolved_rules::panicking_unwrap::lower_macro(node));
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
                     if ast::IfExpr::can_cast(node.kind())
