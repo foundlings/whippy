@@ -6,9 +6,16 @@ use ra_ap_syntax::{
 
 pub struct Item {
     pub scope: TextRange,
+    pub kind: OwnerKind,
     pub attributes: Vec<Attribute>,
     pub function: Option<ImplicitRustFunction>,
     pub first_outer: Option<TextRange>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum OwnerKind {
+    ExternCrate,
+    Other,
 }
 
 pub struct ImplicitRustFunction(pub TextRange);
@@ -33,6 +40,7 @@ pub struct Attribute {
     pub form: Form,
     pub style: ast::AttrKind,
     pub range: TextRange,
+    pub source: TextRange,
     pub presence: Presence,
 }
 
@@ -122,6 +130,7 @@ impl Item {
                     form: Form::DocComment,
                     style: comment.kind(),
                     range: comment.syntax().text_range(),
+                    source: comment.syntax().text_range(),
                     presence: Presence::Written,
                 }),
             }
@@ -135,8 +144,17 @@ impl Item {
             || attributes.first().is_some_and(
                 |attr| matches!(&attr.form, Form::List(arguments) if arguments.len() > 1),
             );
-        (repeated || function.is_some()).then(|| Self {
+        let conditional_extern = ast::ExternCrate::can_cast(node.kind())
+            && attributes
+                .iter()
+                .any(|attr| matches!(attr.presence, Presence::Conditional(_)));
+        (repeated || function.is_some() || conditional_extern).then(|| Self {
             scope: Self::scope(node),
+            kind: if ast::ExternCrate::can_cast(node.kind()) {
+                OwnerKind::ExternCrate
+            } else {
+                OwnerKind::Other
+            },
             attributes,
             function,
             first_outer,
@@ -171,6 +189,7 @@ fn lower(
                 form: Form::Condition,
                 style,
                 range,
+                source,
                 presence,
             });
             return;
@@ -219,6 +238,7 @@ fn lower(
             Presence::Written => source,
             Presence::Conditional(_) => range,
         },
+        source,
         presence,
     });
 }

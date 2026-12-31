@@ -39,13 +39,17 @@ fn extern_crate_lint_levels_and_clippy_cfg_payloads() -> Result<(), Box<dyn std:
         .filter_map(ast::Attr::cast)
         .filter_map(super::check)
         .collect();
-    let conditional: Vec<_> = parsed
+    let external = parsed
         .tree()
         .syntax()
         .descendants()
-        .filter_map(ast::Attr::cast)
-        .filter_map(super::check_clippy_cfg_attr)
-        .collect();
+        .filter_map(ast::ExternCrate::cast)
+        .find(|item| item.syntax().text().to_string().contains("conditional"))
+        .ok_or("conditional extern crate")?;
+    let facts = crate::attribute_facts::Item::lower(external.syntax())
+        .ok_or("conditional extern crate facts")?;
+    let inactive = super::check_active(facts.kind, facts.active(|_| false));
+    let conditional = super::check_active(facts.kind, facts.active(|_| true));
     let direct_text: Vec<_> = direct
         .iter()
         .map(|candidate| {
@@ -63,6 +67,7 @@ fn extern_crate_lint_levels_and_clippy_cfg_payloads() -> Result<(), Box<dyn std:
         })
         .collect::<Result<_, _>>()?;
     assert_eq!(direct_text, ["#[allow(dead_code)]"]);
+    assert!(inactive.is_empty());
     assert_eq!(conditional_text, ["#[cfg_attr(clippy, allow(dead_code))]"]);
     Ok(())
 }

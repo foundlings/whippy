@@ -11,10 +11,10 @@ NAMES = {LINT}
 SOURCE = r'''#![warn(clippy::useless_attribute)]
 #![allow(dead_code)]
 
-#[allow(unused_variables)]
+#[allow(dead_code)]
 extern crate core as base;
 
-#[cfg_attr(clippy, allow(unused_variables))]
+#[cfg_attr(clippy, allow(dead_code))]
 extern crate core as conditional_base;
 
 #[allow(unused_imports)]
@@ -26,11 +26,11 @@ extern crate core as exempt_base;
 
 #[allow(clippy::useless_attribute)]
 mod locally_suppressed {
-    #[allow(unused_variables)]
+    #[allow(dead_code)]
     extern crate core as suppressed_base;
 }
 
-#[allow(unused_variables)]
+#[allow(dead_code)]
 fn ordinary_item() {}
 
 #[allow(unused_imports)]
@@ -43,7 +43,7 @@ CLEAN = r'''#![warn(clippy::useless_attribute)]
 
 extern crate core as base;
 
-#[cfg_attr(not(clippy), allow(unused_variables))]
+#[cfg_attr(not(clippy), allow(dead_code))]
 extern crate core as conditional_base;
 
 #[allow(unused_imports)]

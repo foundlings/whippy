@@ -60,48 +60,56 @@ pub fn check(attr: &ast::Attr) -> Option<Candidate> {
     })
 }
 
-/// Finds a Clippy-only conditional lint level. Callers emit this candidate only
-/// when the Clippy compatibility profile activates `cfg(clippy)`.
 #[must_use]
-pub fn check_clippy_cfg_attr(attr: &ast::Attr) -> Option<Candidate> {
-    let ast::Meta::CfgAttrMeta(group) = attr.meta()? else {
-        return None;
-    };
-    if !group.cfg_predicate().is_some_and(|predicate| {
-        matches!(predicate, ast::CfgPredicate::CfgAtom(atom)
-            if atom.ident_token().is_some_and(|ident| ident.text() == "clippy")
-                && atom.eq_token().is_none())
-    }) {
-        return None;
+pub fn check_active<'a>(
+    kind: crate::attribute_facts::OwnerKind,
+    attributes: impl Iterator<Item = &'a crate::attribute_facts::Attribute>,
+) -> Vec<Candidate> {
+    if kind != crate::attribute_facts::OwnerKind::ExternCrate {
+        return Vec::new();
     }
-    let parent = attr.syntax().parent()?;
-    let external = ast::ExternCrate::cast(parent.clone());
-    if external.is_none() {
-        return None;
-    }
-    let skip_unused_imports = external.as_ref().is_some_and(|item| {
-        item.attrs().any(|attribute| attribute.simple_name().as_deref() == Some("macro_use"))
-    });
-    for meta in group.metas() {
-        let ast::Meta::TokenTreeMeta(meta) = meta else {
-            continue;
-        };
-        let Some(name) = meta.path().map(|path| path.syntax().text().to_string()) else {
-            continue;
-        };
-        if lint_level(&name)
-            && meta.token_tree().is_some_and(|tree| {
-                lint_list_exemptions(&tree, false, skip_unused_imports) == Some(false)
-            })
-        {
-            return Some(Candidate {
+    let attributes: Vec<_> = attributes.collect();
+    let skip_unused_imports = attributes.iter().any(|attribute| attribute.path == "macro_use");
+    attributes
+        .iter()
+        .filter_map(|attribute| {
+            if !matches!(
+                attribute.presence,
+                crate::attribute_facts::Presence::Conditional(_)
+            ) || !lint_level(&attribute.path)
+            {
+                return None;
+            }
+            let crate::attribute_facts::Form::List(arguments) = &attribute.form else {
+                return None;
+            };
+            let mut recognized = false;
+            for argument in arguments {
+                let (namespace, lint) = match argument.tokens.as_slice() {
+                    [lint] => (None, lint.as_str()),
+                    [namespace, separator, lint] if separator == "::" => {
+                        (Some(namespace.as_str()), lint.as_str())
+                    },
+                    [namespace, first, second, lint] if first == ":" && second == ":" => {
+                        (Some(namespace.as_str()), lint.as_str())
+                    },
+                    _ => return None,
+                };
+                recognized = true;
+                if namespace.is_none()
+                    && (lint == "unused_extern_crates"
+                        || (skip_unused_imports && lint == "unused_imports"))
+                {
+                    return None;
+                }
+            }
+            recognized.then_some(Candidate {
                 lint: &LINT,
-                range: attr.syntax().text_range(),
+                range: attribute.source,
                 message: "useless lint attribute",
-            });
-        }
-    }
-    None
+            })
+        })
+        .collect()
 }
 
 fn lint_level(name: &str) -> bool {

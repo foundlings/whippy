@@ -280,6 +280,10 @@ pub(crate) fn append<'a>(
             {
                 continue;
             }
+            attribute_candidates.extend(whippy_syntax_rules::useless_attribute::check_active(
+                attributes.kind,
+                active.clone(),
+            ));
             whippy_syntax_rules::duplicated_attributes::check(
                 active.clone(),
                 &mut attribute_candidates,
@@ -905,18 +909,10 @@ pub(crate) fn append<'a>(
                 );
             }
         }
-        let clippy_attributes = (item.profile == crate::profile::Profile::Clippy)
-            .then_some(file.clippy_attribute_candidates.iter())
-            .into_iter()
-            .flatten();
-        let attributes = file
-            .attribute_candidates
-            .iter()
-            .chain(clippy_attributes)
-            .filter(|candidate| {
-                item.visit.target.mode == whippy_targets::Mode::Test
-                    || !file.in_test_scope(candidate.range)
-            });
+        let attributes = file.attribute_candidates.iter().filter(|candidate| {
+            item.visit.target.mode == whippy_targets::Mode::Test
+                || !file.in_test_scope(candidate.range)
+        });
         let written = file
             .candidates
             .iter()

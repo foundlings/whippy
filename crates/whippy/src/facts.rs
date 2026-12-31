@@ -170,7 +170,6 @@ pub struct File {
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
-    pub clippy_attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
     pub if_let_mutex: Vec<whippy_resolved_rules::if_let_mutex::Site>,
     pub let_underscore_lock: Vec<whippy_resolved_rules::let_underscore_lock::Site>,
@@ -357,7 +356,6 @@ impl Extract for File {
         let mut ownership = Vec::new();
         let type_names = whippy_resolved_rules::type_names::TypeNames::collect(&parsed.file);
         let mut attribute_candidates = Vec::new();
-        let mut clippy_attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut trait_impls = Vec::new();
         let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
@@ -1107,9 +1105,6 @@ impl Extract for File {
             let ast::AnyAttr::Attr(attr) = attr else {
                 continue;
             };
-            clippy_attribute_candidates.extend(
-                whippy_syntax_rules::useless_attribute::check_clippy_cfg_attr(&attr),
-            );
             if let Some(meta) = attr.meta() {
                 attribute_candidates.extend(whippy_syntax_rules::unnecessary_clippy_cfg::check_all(&attr));
                 attribute_candidates.extend(whippy_syntax_rules::blanket_clippy_restriction_lints::check(&attr));
@@ -1335,7 +1330,6 @@ impl Extract for File {
             result_wrappers,
             method_sites,
             attribute_candidates,
-            clippy_attribute_candidates,
             requests,
             if_let_mutex,
             let_underscore_lock,
