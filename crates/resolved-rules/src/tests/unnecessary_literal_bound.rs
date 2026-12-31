@@ -11,7 +11,7 @@ fn accepts_only_elided_str_returns_with_literal_exit_values() {
              fn mixed(&self, flag: bool) -> &str { if flag { return self.0; } \"fixed\" }\
              fn static_value(&self) -> &'static str { \"fixed\" }\
              fn conditional(&self, flag: bool) -> &str { if flag { \"one\" } else { \"two\" } }\
-             fn nested(&self) -> &str { let inner = || -> &str { self.0 }; let _ = inner; \"fixed\" }\
+             fn nested(&self) -> &str { fn inner<'b>(value: &'b str) -> &str { return value; } let _ = inner; let closure = || -> &str { self.0 }; let _ = closure; \"fixed\" }\
          }\
          trait Label { fn label(&self) -> &str; }\
          impl Label for u8 { fn label(&self) -> &str { \"label\" } }",

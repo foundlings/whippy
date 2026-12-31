@@ -8,6 +8,7 @@ from rule_controls import check, driver, edits, locations, package
 
 NAME = "clippy::unnecessary_literal_bound"
 SOURCE = '''#![allow(dead_code)]
+#![warn(clippy::unnecessary_literal_bound)]
 struct Holder<'a>(&'a str);
 impl<'a> Holder<'a> {
     fn direct(&self) -> &str { "fixed" }
@@ -25,6 +26,8 @@ impl<'a> Holder<'a> {
         if choose { "first" } else { "second" }
     }
     fn nested(&self) -> &str {
+        fn inner<'b>(value: &'b str) -> &str { return value; }
+        let _ = inner;
         let inner = || -> &str { self.0 };
         let _ = inner;
         "fixed"
@@ -42,10 +45,10 @@ EDITED = SOURCE.replace('fn direct(&self) -> &str { "fixed" }',
     'fn direct(&self) -> &str { self.0 }').replace(
     'fn label(&self) -> &str { "label" }', 'fn label(&self) -> &str { "changed" }')
 EXPECTED = Counter([
-    Finding(NAME, "main.rs", 4, 24, "warning"),
-    Finding(NAME, "main.rs", 5, 26, "warning"),
-    Finding(NAME, "main.rs", 25, 40, "warning"),
-    Finding(NAME, "main.rs", 29, 15, "error"),
+    Finding(NAME, "main.rs", 5, 25, "warning"),
+    Finding(NAME, "main.rs", 6, 41, "warning"),
+    Finding(NAME, "main.rs", 28, 40, "warning"),
+    Finding(NAME, "main.rs", 32, 15, "error"),
 ])
 
 with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
@@ -55,9 +58,9 @@ with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
     changed = driver(reference_dir, EDITED, {NAME})
     require("literal-only return bounds", EXPECTED, locations(original))
     require("served return edits", Counter([
-        Finding(NAME, "main.rs", 5, 26, "warning"),
-        Finding(NAME, "main.rs", 25, 40, "warning"),
-        Finding(NAME, "main.rs", 29, 15, "error"),
+        Finding(NAME, "main.rs", 6, 41, "warning"),
+        Finding(NAME, "main.rs", 28, 40, "warning"),
+        Finding(NAME, "main.rs", 32, 15, "error"),
     ]), locations(changed))
     for compat in (False, True):
         first = check(root, SOURCE, {NAME}, original, messages=True, clippy=compat)
@@ -65,7 +68,7 @@ with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
         edits(root, (SOURCE, first), (EDITED, second), clippy=compat)
         default_source = SOURCE.replace("#![warn(clippy::unnecessary_literal_bound)]\n", "")
         default_driver = driver(reference_dir, default_source, {NAME})
-        default_expected = Counter([Finding(NAME, "main.rs", 29, 15, "error")])
+        default_expected = Counter([Finding(NAME, "main.rs", 32, 15, "error")])
         check(root, default_source, {NAME}, default_driver, messages=True, clippy=compat)
         require("default allow with explicit deny", locations(default_expected),
                 locations(default_driver))
