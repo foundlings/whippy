@@ -29,8 +29,7 @@ fn locally_allowed(pointer: *const u8) -> u8 { unsafe { *pointer } }
 
 def main():
     with tempfile.TemporaryDirectory(prefix="undocumented-unsafe.", dir="scratch") as name:
-        root = Path(name)
-        package(root)
+        root = package(Path(name))
         (root / "main.rs").write_text(SOURCE)
         expected = driver(root, SOURCE, NAMES)
         if sum(expected.values()) != 2:
@@ -39,7 +38,10 @@ def main():
         check(root, SOURCE, NAMES, expected, clippy=True)
 
         clean = SOURCE.replace("    // This comment describes the surrounding function.\n", "")
-        edits(root, clean, SOURCE)
+        clean_expected = driver(root, clean, NAMES)
+        clean_report = check(root, clean, NAMES, clean_expected)
+        changed_report = check(root, SOURCE, NAMES, expected)
+        edits(root, (clean, clean_report), (SOURCE, changed_report))
 
         default_allow = SOURCE.replace("#![warn(clippy::undocumented_unsafe_blocks)]\n", "")
         default_expected = driver(root, default_allow, NAMES)

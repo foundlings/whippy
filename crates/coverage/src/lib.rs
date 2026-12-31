@@ -3623,6 +3623,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::undocumented_unsafe_blocks",
+        status: Status::Partial {
+            gap: "Written user unsafe blocks with an immediately preceding contiguous line-comment block containing // SAFETY:. Inner comments, block comments, attributes between the comment and block, generated blocks, unsafe impls and Clippy comment-placement configuration are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_owned_empty_strings",
         status: Status::Partial {
             gap: "Resolved String::new and String::from with a direct empty string literal, passed by shared reference where the adjusted argument type is str. Other empty constructors, macro expansions and suggestions are unchecked",

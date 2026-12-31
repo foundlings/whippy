@@ -11,6 +11,7 @@ pub mod nonstandard_macro_braces;
 pub mod macro_metavars_in_unsafe;
 mod constant_context;
 pub mod unsafe_code;
+pub mod undocumented_unsafe_blocks;
 pub mod as_conversions;
 pub mod let_and_return;
 pub mod needless_continue;
