@@ -31,11 +31,18 @@ fn matches_standard_hash_types_and_direct_iterators_after_reference_peeling() ->
     let source = "fn f(map: &HashMap<u8, u8>, set: HashSet<u8>, iter: HashIter) { for _ in map {} for _ in &set {} for _ in iter {} }";
     let sites = sites(source);
     assert_eq!(sites.len(), 3);
-    let map = facts(
-        sites.first().ok_or("missing map loop")?,
-        "collections::hash::map::HashMap",
-        Origin::Builtin,
-    );
+    let map_site = sites.first().ok_or("missing map loop")?;
+    let map = [Fact {
+        ask: map_site.ask(),
+        answer: Answer::Type(Type::Reference(Box::new(Type::Adt {
+            origin: Origin::Builtin,
+            path: "collections::hash::map::HashMap".into(),
+            arguments: Vec::new(),
+        }))),
+        provenance: Provenance::Source,
+    }]
+    .into_iter()
+    .collect();
     assert!(sites.first().ok_or("missing map loop")?.check(&map).is_some());
     let set = facts(
         sites.get(1).ok_or("missing set loop")?,
@@ -63,5 +70,39 @@ fn rejects_ordered_types_wrappers_and_unknown_evidence() -> Result<(), &'static 
         assert!(site.check(&facts(site, path, origin)).is_none());
     }
     assert!(sites.iter().all(|site| site.check(&Facts::default()).is_none()));
+    Ok(())
+}
+
+#[test]
+fn recognizes_each_direct_standard_hash_iterator_type() -> Result<(), &'static str> {
+    let sites = sites("fn f(a: A, b: B, c: C, d: D, e: E, f: F, g: G, h: H, i: I, j: J) { for _ in a {} for _ in b {} for _ in c {} for _ in d {} for _ in e {} for _ in f {} for _ in g {} for _ in h {} for _ in i {} for _ in j {} }");
+    let paths = [
+        "collections::hash::map::HashMap",
+        "collections::hash::set::HashSet",
+        "collections::hash::map::Keys",
+        "collections::hash::map::Values",
+        "collections::hash::map::ValuesMut",
+        "collections::hash::map::Iter",
+        "collections::hash::map::IterMut",
+        "collections::hash::map::Drain",
+        "collections::hash::set::Iter",
+        "collections::hash::set::Drain",
+    ];
+    assert_eq!(sites.len(), paths.len());
+    for (site, path) in sites.iter().zip(paths) {
+        assert!(site.check(&facts(site, path, Origin::Builtin)).is_some());
+    }
+    Ok(())
+}
+
+#[test]
+fn the_candidate_covers_the_complete_for_expression() -> Result<(), &'static str> {
+    let source = "fn f(map: HashMap<u8, u8>) { for (key, value) in map { let _ = (key, value); } }";
+    let site = sites(source).into_iter().next().ok_or("missing loop")?;
+    let loop_text = "for (key, value) in map { let _ = (key, value); }";
+    let start = source.find(loop_text).ok_or("missing for expression")?;
+    let end = start + loop_text.len();
+    assert_eq!(u32::from(site.range.start()), start as u32);
+    assert_eq!(u32::from(site.range.end()), end as u32);
     Ok(())
 }

@@ -208,6 +208,7 @@ pub mod unnecessary_sort_by;
 pub mod map_entry;
 pub mod field_reassign_with_default;
 pub mod for_kv_map;
+pub mod iter_over_hash_type;
 pub mod iter_cloned_collect;
 pub mod manual_clear;
 pub mod manual_slice_fill;

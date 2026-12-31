@@ -24,6 +24,7 @@ pub enum Site {
     FieldDefault(whippy_resolved_rules::field_reassign_with_default::Site),
     Retain(whippy_resolved_rules::manual_retain::Site),
     ForMap(whippy_resolved_rules::for_kv_map::Site),
+    HashIteration(whippy_resolved_rules::iter_over_hash_type::Site),
     ClonedCollect(whippy_resolved_rules::iter_cloned_collect::Site),
     ManualClear(whippy_resolved_rules::manual_clear::Site),
     ManualMemcpy(whippy_resolved_rules::manual_memcpy::Site),
@@ -130,6 +131,10 @@ impl Site {
                     whippy_resolved_rules::for_kv_map::Site::lower(&loop_).map(Self::ForMap),
                 );
                 sites.extend(
+                    whippy_resolved_rules::iter_over_hash_type::Site::lower(&loop_)
+                        .map(Self::HashIteration),
+                );
+                sites.extend(
                     whippy_resolved_rules::manual_slice_fill::Site::lower(&loop_)
                         .map(Self::SliceFill),
                 );
@@ -205,6 +210,7 @@ impl Site {
             ),
             Self::Retain(site) => (site.range, &whippy_resolved_rules::manual_retain::LINT),
             Self::ForMap(site) => (site.range, &whippy_resolved_rules::for_kv_map::LINT),
+            Self::HashIteration(site) => (site.range, &whippy_resolved_rules::iter_over_hash_type::LINT),
             Self::ClonedCollect(site) => (
                 site.range,
                 &whippy_resolved_rules::iter_cloned_collect::LINT,
@@ -263,6 +269,7 @@ impl Site {
             Self::FieldDefault(site) => asks.push(site.ask()),
             Self::Retain(site) => asks.push(site.ask()),
             Self::ForMap(site) => asks.push(site.ask()),
+            Self::HashIteration(site) => asks.push(site.ask()),
             Self::ClonedCollect(site) => site.asks(asks),
             Self::ManualClear(site) => asks.push(site.ask()),
             Self::ManualPopIf(site) => asks.push(site.ask()),
@@ -307,6 +314,7 @@ impl Site {
             Self::FieldDefault(site) => site.check(facts),
             Self::Retain(site) => site.check(facts),
             Self::ForMap(site) => site.check(facts),
+            Self::HashIteration(site) => site.check(facts),
             Self::ClonedCollect(site) => site.check(facts),
             Self::ManualClear(site) => site.check(facts),
             Self::SliceFill(site) => site.check(facts),
