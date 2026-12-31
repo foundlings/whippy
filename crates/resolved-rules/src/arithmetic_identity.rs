@@ -56,7 +56,8 @@ impl Operand {
             Some(Value::IntegerLiteral { magnitude, sign }) => matches_literal(*magnitude, *sign),
             None | Some(Value::Boolean(_)) => false,
             Some(
-                Value::BuiltinBoundary { .. }
+                Value::FloatLiteral(_)
+                | Value::BuiltinBoundary { .. }
                 | Value::Named(_)
                 | Value::Negated(_)
                 | Value::Not(_)

@@ -55,27 +55,46 @@ impl Site {
     pub(crate) fn check(&self, facts: &Facts, allow_comparison_to_zero: bool) -> Option<Candidate> {
         let left = read_type(facts, self.left_range)?;
         let right = read_type(facts, self.right_range)?;
-        let ty = IntegerType::from_type(left)?;
-        if left != right || !matches!(ty, IntegerType::Signed(_)) {
+        if left != right {
             return None;
         }
-        let value = |value: &Value| value.integer(ty, facts);
+        let ty = IntegerType::from_type(left);
+        let float_width = match left {
+            whippy_evidence::Type::Float(width) if width == "f32" || width == "f64" => {
+                Some(width == "f32")
+            },
+            _ => None,
+        };
+        if !ty.is_some_and(|ty| matches!(ty, IntegerType::Signed(_))) && float_width.is_none() {
+            return None;
+        }
+        let integer_value = |value: &Value| value.integer(ty?, facts);
+        let float_value = |value: &Value| value.float(float_width?);
         if allow_comparison_to_zero
             && self
                 .comparison_operand
                 .as_ref()
-                .and_then(value)
-                .is_some_and(Integer::zero)
+                .is_some_and(|operand| integer_value(operand).is_some_and(Integer::zero))
         {
             return None;
         }
         let operands = self
             .left
             .as_ref()
-            .and_then(value)
-            .zip(self.right.as_ref().and_then(value));
+            .and_then(integer_value)
+            .zip(self.right.as_ref().and_then(integer_value));
+        let float_operands = self
+            .left
+            .as_ref()
+            .and_then(float_value)
+            .zip(self.right.as_ref().and_then(float_value));
         let message = if let Some((Integer::Signed(left), Integer::Signed(right))) = operands {
             if (left < 0) == (right < 0) {
+                return None;
+            }
+            "you are using modulo operator on constants with different signs"
+        } else if let Some((left, right)) = float_operands {
+            if (left < 0.0) == (right < 0.0) {
                 return None;
             }
             "you are using modulo operator on constants with different signs"

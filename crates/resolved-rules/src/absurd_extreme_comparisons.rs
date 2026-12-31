@@ -44,7 +44,7 @@ impl Comparison {
                 }
                 Value::IntegerLiteral { magnitude, sign } => literal_extreme(*magnitude, *sign),
                 Value::BuiltinBoundary { .. } => matches!(crate::operator_value::strip(expr.clone()), Some(Expr::PathExpr(_))),
-                Value::Boolean(_) | Value::Negated(_)
+                Value::FloatLiteral(_) | Value::Boolean(_) | Value::Negated(_)
                 | Value::Not(_) | Value::Calculated { .. } => true,
             }),
         }
