@@ -224,6 +224,9 @@ nice -n 15 python3 scripts/check-visibility.py
 nice -n 15 python3 scripts/check-cfg-names.py
 nice -n 15 python3 scripts/check-cfg-features.py
 nice -n 15 python3 scripts/check-dead-functions.py
+nice -n 15 python3 scripts/check-doc-broken-link.py
+nice -n 15 python3 scripts/check-manual-assert.py
+nice -n 15 python3 scripts/check-undocumented-unsafe-blocks.py
 nice -n 15 python3 scripts/check-overlap.py
 nice -n 15 python3 scripts/check-arm-values.py
 nice -n 15 python3 scripts/compare-ui.py --both

@@ -180,7 +180,7 @@ establish overhead on a large workspace.
 
 Run `WHIPPY_NAGZ=/path/to/nagz python3 scripts/check-levels.py` with the [pinned binary](nagz-inventory.md). Independent Clippy and nagz controls check `-A`, `-W`, `-D` and `-F` on one eight-argument function. Both exit with 0, 0, 1 and 1 in that order. The profiles preserve their respective columns 1 and 8. The remaining controls check Clippy precedence, group ordering, warnings, manifest and source overrides, expectations, argument errors, repeated requests and severity changes on cached semantic answers.
 
-`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. The profile produced 5,289 warnings and 247 errors for 472 selected names. With warnings denied, all 5,536 matched Clippy occurrences were errors at the same locations. The 1,606 missing occurrences, suggestions and untested configurations remain open.
+`python3 scripts/compare-ui.py --compat clippy` also runs the same cases with `-Dwarnings`. In an earlier snapshot, the profile produced 5,289 warnings and 247 errors for 472 selected names. With warnings denied, all 5,536 matched Clippy occurrences were errors at the same locations. That run missed 1,606 occurrences and did not establish suggestion or configuration coverage.
 
 ## Boolean predicates
 
@@ -226,7 +226,9 @@ check levels, edits and reversal independently of the UI baseline.
 | `python3 scripts/check-constructor-visibility.py` | Two reachable constructors before and after the public alias changes |
 
 `python3 scripts/scan_ui.py --verify` includes 943 ordinary sources, even for names
-outside the registry. The [broader replay](clippy-scan.md) found 5,544 of 10,438
+outside the registry. See the [current ordinary replay](clippy-scan.md) for matches, misses and failed scans.
+
+**Earlier snapshot.** The ordinary replay found 5,544 of 10,438
 indexed primary sites with matching levels and no extra Clippy sites. It missed
 4,892 sites, including 3,171 for unregistered names. Two further sites were
 unobserved because the parser rejected experimental `async use` closures in
@@ -326,7 +328,15 @@ The redundant field name fixture contributes eight direct matches and one templa
 
 The UI workspace includes the pinned `macros.rs` path dependency. Restoring it accounts for ten additional matches with unchanged lint logic. The pinned auxiliary `proc_macros.rs` and locked Serde dependency let the worker resolve both disallowed derives. Run `python3 scripts/check-derives.py` to compare direct and aliased locations and verify that only the Clippy reference executes the control macro.
 
-`python3 scripts/compare-ui.py` scores 7,142 occurrences across 472 registered Clippy names. Each name has at least one matched site. Whippy found every selected occurrence for 299 names. Another 66 locations for 9 unregistered checks appear in `unscored_reference` in comparison.json. This sample covers a subset of the [driver catalog](clippy-catalog.md). Run `python3 scripts/clippy_suite.py --check` for the [release-wide file counts](clippy-suite.md), including expectations and fixes outside the selection. The [reference index](clippy-references.md) identifies additional expected locations for independent scans. The [baseline](../corpus/control/ui-matches.json) protects 5,527 occurrences at 5,522 distinct lint and location pairs. The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
+For each registered Clippy lint, `scripts/ui_coverage_routes.py` looks first for
+a selected UI example, then for an indexed ordinary source location. If neither
+exists, the lint needs an independent driver control in the combined gate.
+Run `PYTHONPATH=scripts python3 -m unittest test_ui_cases` to check these routes.
+A route identifies a test population. Consult the replay results for actual matches.
+
+**Earlier snapshot.** `python3 scripts/compare-ui.py` scored 7,142 occurrences across 472 registered Clippy names. Each of those names had at least one matched site. Whippy found every selected occurrence for 299 names. Another 66 locations for 9 unregistered checks appear in `unscored_reference` in comparison.json. This sample covers a subset of the [driver catalog](clippy-catalog.md). Run `python3 scripts/clippy_suite.py --check` for the [release-wide file counts](clippy-suite.md), including expectations and fixes outside the selection. The [reference index](clippy-references.md) identifies additional expected locations for independent scans. At that point the [baseline](../corpus/control/ui-matches.json) protected 5,527 occurrences at 5,522 distinct lint and location pairs.
+
+The primary-location comparison leaves severity, wording and suggestions unscored. The comparison allows new matches. To review a candidate, run `python3 scripts/compare-ui.py --write-baseline scratch/candidate.json` with a new path and compare it to the checked-in file. Review each added location before replacing the baseline.
 
 `python3 scripts/check-replay.py` checks a standalone [itoa module](../corpus/holdout/NOTICE.txt) and the [arrayvec source tree](../corpus/holdout/arrayvec/NOTICE.txt) in synthetic packages. Clippy and Whippy must agree on both grouped and assertion argument divisions in itoa and one division in arrayvec. The comparison also requires all five primary sites on itoa and all 17 on arrayvec without a missing, extra or changed-level finding. The [project comparison](project-comparison.md) reports missing edits separately. `python3 scripts/test_replay.py` checks missing and extra duplicates, shifted primary locations and a different lint at the same location.
 
