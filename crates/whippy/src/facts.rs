@@ -789,7 +789,10 @@ impl Extract for File {
                     whippy_resolved_rules::operator_site::Site::lower(node, &mut operators, || {
                         whippy_syntax_rules::msrv::supports_at(node, (1, 47))
                     });
-                    masks.extend(whippy_resolved_rules::bit_mask::Comparison::lower(node));
+                    if let Some(mask) = whippy_resolved_rules::bit_mask::Comparison::lower(node) {
+                        candidates.extend(whippy_resolved_rules::verbose_bit_mask::lower(node));
+                        masks.push(mask);
+                    }
                     computing.extend(whippy_resolved_rules::Computing::lower(node));
                     indexing.extend(whippy_resolved_rules::indexing_slicing::Access::lower(node));
                     enumerations.extend(whippy_resolved_rules::Enumeration::lower(node));

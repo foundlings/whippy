@@ -3865,7 +3865,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::verbose_bit_mask",
         status: Status::Partial {
-            gap: "Equality-to-zero comparisons of resolved integer bitwise AND with low contiguous masks greater than the default threshold. Generated expressions, configurable thresholds and suggestions are unchecked",
+            gap: "Written bitwise AND with a trailing contiguous low-bit integer literal above the default threshold compared to a literal zero on the right. Generated expressions, configurable thresholds and suggestions are unchecked",
         },
     },
     Lint {

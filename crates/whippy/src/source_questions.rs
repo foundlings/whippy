@@ -818,8 +818,6 @@ impl<'a> Active<'a> {
                                 site.range,
                                 &whippy_resolved_rules::ineffective_bit_mask::LINT,
                             )
-                            || self
-                                .enabled(site.range, &whippy_resolved_rules::verbose_bit_mask::LINT)
                     })
                     .flat_map(whippy_resolved_rules::bit_mask::Comparison::asks),
             )

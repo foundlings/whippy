@@ -43,7 +43,7 @@ struct Arm {
     comparison: CmpOp,
 }
 
-fn strip(mut expr: Expr) -> Option<Expr> {
+pub(crate) fn strip(mut expr: Expr) -> Option<Expr> {
     while let Expr::ParenExpr(paren) = expr {
         expr = paren.expr()?;
     }
@@ -186,6 +186,5 @@ impl Comparison {
             .or_else(|| self.other.as_ref()?.prove(facts))?;
         crate::bad_bit_mask::check(&proof, self.range, verdict)
             .or_else(|| crate::ineffective_bit_mask::check(&proof, self.range))
-            .or_else(|| crate::verbose_bit_mask::check(&proof, self.range))
     }
 }
