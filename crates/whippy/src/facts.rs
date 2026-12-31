@@ -1239,7 +1239,8 @@ impl Extract for File {
         }
         equal_assertions.finish(parsed.file.syntax(), &mut equal_operands);
         candidates.extend(whippy_syntax_rules::unused_async::collect(
-            parsed.file.syntax(), &async_functions,
+            parsed.file.syntax(),
+            &async_functions,
         ));
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());

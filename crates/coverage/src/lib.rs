@@ -245,12 +245,6 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
-        name: "clippy::checked_conversions",
-        status: Status::Partial {
-            gap: "Direct unsigned integer function parameters compared with cast primitive maxima using <=, including MAX, max_value() and conjunctions. General expressions, non-maximum bounds, signed parameter ranges, configured MSRV and fixes are unchecked",
-        },
-    },
-    Lint {
         name: "clippy::assert_is_empty",
         status: Status::Partial {
             gap: "Direct standard assert and debug_assert predicates without a message on strings, slices, arrays and vectors with printable and comparable elements. Generated predicates, macro aliases and fixes are unchecked",
@@ -530,6 +524,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::chars_next_cmp",
         status: Status::Partial {
             gap: "Written standard str chars().next() comparisons to Some(character), including inequality. Nonliteral character expressions, other Option forms and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::checked_conversions",
+        status: Status::Partial {
+            gap: "Direct unsigned integer function parameters compared with cast primitive maxima using <=, including MAX, max_value() and conjunctions. General expressions, non-maximum bounds, signed parameter ranges, configured MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -2471,12 +2471,6 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
-        name: "clippy::unnecessary_literal_bound",
-        status: Status::Partial {
-            gap: "Written functions and methods returning elided shared str references with a direct string-literal tail and only literal explicit returns. Conditional tail expressions, generated code, other string type spellings and lifetime-resolved aliases remain unchecked",
-        },
-    },
-    Lint {
         name: "clippy::non_canonical_partial_ord_impl",
         status: Status::Partial {
             gap: "Written same-type PartialOrd implementations on types proven Ord, with resolved standard comparison calls. Generated methods and fixes are unchecked",
@@ -3578,6 +3572,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_lazy_evaluations",
         status: Status::Partial {
             gap: "Direct safe literals, paths, fields and standard variant values in supported Option and Result fallback methods. Checks primitive arithmetic in bool::then with constant operands and selected runtime operands. Preserves bind_instead_of_map priority. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_literal_bound",
+        status: Status::Partial {
+            gap: "Written functions and methods returning elided shared str references with a direct string-literal tail and only literal explicit returns. Conditional tail expressions, generated code, other string type spellings and lifetime-resolved aliases remain unchecked",
         },
     },
     Lint {
