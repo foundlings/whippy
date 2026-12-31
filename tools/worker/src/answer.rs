@@ -140,6 +140,9 @@ pub fn answer(
         Want::PrintedRawPointerOperations => {
             crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
         },
+        Want::StandardAssignOperator => {
+            crate::standard_assign_operator::of(sema, source, ask.span)
+        },
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),

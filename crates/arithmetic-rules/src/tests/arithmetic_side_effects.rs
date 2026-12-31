@@ -51,6 +51,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::StandardSubMethod => Answer::Holds(false),
                         Want::WrittenIdentifierBinding
                         | Want::PrintedRawPointerOperations
+                        | Want::StandardAssignOperator
                         | Want::FloatAccuracy(_)
                         | Want::FloatPower
                         | Want::FloatMulAdd

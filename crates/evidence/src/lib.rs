@@ -163,6 +163,8 @@ pub enum Want {
     ExplicitWrite,
     /// Written raw pointer operations in standard print macro arguments.
     PrintedRawPointerOperations,
+    /// Whether a written assignment resolves to a standard owned-string or wrapping Add.
+    StandardAssignOperator,
     /// Resolve a directly written trait implementation in its own generic environment.
     TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.

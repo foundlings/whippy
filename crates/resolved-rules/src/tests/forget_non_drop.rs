@@ -32,6 +32,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::Receiver
                 | Want::LocalFloatInfinities
                 | Want::StringSlice
+                | Want::StandardAssignOperator
                 | Want::UselessAsRef
                 | Want::OptionAsRefClone
                 | Want::CStringLength

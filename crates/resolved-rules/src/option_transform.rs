@@ -449,6 +449,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::ResultIfLetPropagation
                 | Want::WrittenIdentifierBinding
                 | Want::PrintedRawPointerOperations
+                | Want::StandardAssignOperator
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd

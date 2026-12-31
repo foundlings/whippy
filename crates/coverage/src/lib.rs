@@ -259,7 +259,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::assign_op_pattern",
         status: Status::Partial {
-            gap: "Written primitive operands with local type evidence, including built-in indexing and dereferences. Overloaded operators, complex inferred types, expansions and fixes are unchecked",
+            gap: "Written primitive operands and selected standard String, Cow and Wrapping Add assignments when typed resolution proves both Add and matching AddAssign. Direct local targets must occur exactly once. Generic operator bounds, projections, index targets, const stability, other overloaded types, expansions and fixes remain unchecked; unresolved operator evidence is reported as unanswered",
         },
     },
     Lint {

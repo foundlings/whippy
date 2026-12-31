@@ -123,6 +123,30 @@ pub(crate) fn append<'a>(
                     ));
                 }
             }
+            for site in &file.typed_assign_ops {
+                let ask = site.question();
+                if matches!(facts.answer(ask.span, ask.want), Some(Answer::Unavailable(_))) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_syntax_rules::assign_op_pattern::LINT.name.to_owned(),
+                    ));
+                }
+                if item.enabled(site.range, &whippy_syntax_rules::assign_op_pattern::LINT)
+                    && let Some(candidate) = site.check(facts)
+                    && item.includes(candidate.range)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::Source(None),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             let settings = item.package.settings.as_ref();
             for site in &file.field_sites {
                 if let Some(candidate) = site.check(facts, item.package.settings.as_ref())
