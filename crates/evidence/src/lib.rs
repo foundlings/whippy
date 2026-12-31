@@ -328,6 +328,8 @@ pub enum Want {
     ByValue,
     /// Whether a private synchronous `&mut Vec` parameter is only shared-read.
     NeedlessMutableVecReference,
+    /// Whether the first adjustment for a written pattern is a reference.
+    PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
     /// Whether a function is reachable through public names outside its crate.

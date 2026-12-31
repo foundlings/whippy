@@ -33,6 +33,7 @@ mod integer_boundary;
 mod consumption;
 mod needless_pass_by_ref_mut;
 mod parameter;
+mod pattern_type_mismatch;
 mod value_bounds;
 mod variants;
 mod candidate;
