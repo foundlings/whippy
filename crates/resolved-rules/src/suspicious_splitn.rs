@@ -1,4 +1,4 @@
-use crate::string_sites::{fact, range, Site};
+use crate::string_sites::{fact, range, Message, Site};
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasArgList},
@@ -23,7 +23,21 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     let mut args = call.arg_list()?.args();
     let count = args.next()?;
     args.next()?;
-    if args.next().is_some() || !matches!(count.syntax().text().to_string().as_str(), "0" | "1") {
+    if args.next().is_some() {
+        return None;
+    }
+    let literal_count = match &count {
+        ast::Expr::Literal(literal) => match literal.kind() {
+            ast::LiteralKind::IntNumber(number) => number.value().ok(),
+            _ => None,
+        },
+        _ => None,
+    };
+    if literal_count.is_some_and(|value| value > 1) {
+        return None;
+    }
+    let dynamic_count = literal_count.is_none();
+    if dynamic_count && !matches!(count, ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_)) {
         return None;
     }
     if matches!(
@@ -32,10 +46,40 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     ) {
         return None;
     }
-    Some(Site::new(
+    let method = name.as_str();
+    let (zero_message, one_message) = match method {
+        "splitn" => (
+            "`splitn` called with `0` splits",
+            "`splitn` called with `1` split",
+        ),
+        "rsplitn" => (
+            "`rsplitn` called with `0` splits",
+            "`rsplitn` called with `1` split",
+        ),
+        "splitn_mut" => (
+            "`splitn_mut` called with `0` splits",
+            "`splitn_mut` called with `1` split",
+        ),
+        "rsplitn_mut" => (
+            "`rsplitn_mut` called with `0` splits",
+            "`rsplitn_mut` called with `1` split",
+        ),
+        _ => return None,
+    };
+    let message = match literal_count {
+        Some(0) => Message::Static(zero_message),
+        Some(1) => Message::Static(one_message),
+        Some(_) => return None,
+        None => Message::IntegerChoice {
+            range: count.syntax().text_range(),
+            zero: zero_message,
+            one: one_message,
+        },
+    };
+    Some(Site::with_message(
         &LINT,
         range(&call),
-        "split limit makes this iterator unhelpful",
+        message,
         [fact(&call, StringFact::SplitMethod)],
     ))
 }
