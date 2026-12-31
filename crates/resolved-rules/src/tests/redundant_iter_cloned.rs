@@ -26,9 +26,9 @@ fn custom_count_and_clone_methods_are_not_selected() {
 #[test]
 fn read_callbacks_are_selected_for_semantic_checks() {
     let lower = |node: &ra_ap_syntax::SyntaxNode| {
-        redundant_iter_cloned::lower_read_callback(
-            &ra_ap_syntax::ast::MethodCallExpr::cast(node.clone())?,
-        )
+        redundant_iter_cloned::lower_read_callback(&ra_ap_syntax::ast::MethodCallExpr::cast(
+            node.clone(),
+        )?)
     };
     for (snippet, primary) in [
         (
@@ -48,6 +48,10 @@ fn read_callbacks_are_selected_for_semantic_checks() {
             "values.iter().cloned().any(|item| item.len() > 0)",
         ),
     ] {
-        control(lower, &format!("fn f() {{ let _ = {snippet}; }}"), Some(primary));
+        control(
+            lower,
+            &format!("fn f() {{ let _ = {snippet}; }}"),
+            Some(primary),
+        );
     }
 }

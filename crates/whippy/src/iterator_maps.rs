@@ -35,7 +35,6 @@ pub(crate) fn collect(
                 sites.extend(rules::iter_out_of_bounds::lower(&call));
             },
             "map" => {
-                sites.extend(rules::redundant_iter_cloned::lower_read_callback(&call));
                 candidates.extend(rules::map_with_unused_argument_over_ranges::lower(
                     &call,
                     || whippy_syntax_rules::msrv::supports_at(node, (1, 28)),
@@ -53,17 +52,12 @@ pub(crate) fn collect(
                 sites.extend(rules::manual_inspect::lower(&call));
             },
             "for_each" => {
-                sites.extend(rules::redundant_iter_cloned::lower_read_callback(&call));
                 sites.extend(rules::infinite_iter::lower(&call));
                 sites.extend(rules::inspect_for_each::lower(&call));
             },
             "is_some" | "is_none" => {
                 sites.extend(rules::search_is_some::lower(&call));
                 sites.extend(rules::search_is_some::lower_string(&call));
-            },
-            "all" | "any" => {
-                sites.extend(rules::map_all_any_identity::lower(&call));
-                sites.extend(rules::redundant_iter_cloned::lower_read_callback(&call));
             },
             "filter_map" => {
                 sites.extend(rules::iter_kv_map::lower(&call));
@@ -82,6 +76,7 @@ pub(crate) fn collect(
                 sites.extend(rules::map_flatten::lower(&call));
                 sites.extend(rules::lines_filter_map_ok::lower(&call));
             },
+            "all" | "any" => sites.extend(rules::map_all_any_identity::lower(&call)),
             _ => {},
         }
         if matches!(

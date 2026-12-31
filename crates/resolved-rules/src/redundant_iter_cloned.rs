@@ -1,5 +1,5 @@
 use crate::iterator_steps::{Site, inner, no_arguments};
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::IteratorCheck;
 use whippy_levels::{Level, Lint};
 
@@ -26,7 +26,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
 
 #[must_use]
 pub fn lower_read_callback(call: &ast::MethodCallExpr) -> Option<Site> {
-    let name = call.name_ref()?.text();
+    let method = call.name_ref()?;
+    let name = method.text();
     if !matches!(name, "map" | "for_each" | "all" | "any") {
         return None;
     }
