@@ -4,7 +4,7 @@ from pathlib import Path
 
 from live import reference, reference_levels, scan
 from oracle import Site, compare
-from rule_counts import counts, describe, require_compiler_controls, require_rustc_only
+from rule_counts import counts, describe, require_live_controls, require_rustc_only
 
 source = Path("corpus/control/main.rs")
 expected = reference(source)
@@ -17,7 +17,7 @@ folder, report, actual = scan(source)
 names = {row["name"] for row in report["coverage"]}
 if not names:
     raise ValueError("missing registry")
-require_compiler_controls(expected, actual, names)
+require_live_controls(expected, actual, names)
 result = compare(expected, actual, names)
 summary = {family: counts(result, family) for family in ("rustc", "clippy")}
 for family, totals in summary.items():

@@ -21,8 +21,8 @@ def describe(family, score):
             f"matched {score['matched']}, missed {score['missed']}, extras {score['extras']}")
 
 
-def require_compiler_controls(expected, actual, registry):
-    """Pin the compiler portion of corpus/control/main.rs, including repeated sites."""
+def require_live_controls(expected, actual, registry):
+    """Pin compiler sites and the Clippy warning overlapping unused_braces."""
     controls = Counter([
         Site("unexpected_cfgs", "main.rs", 7, 7),
         Site("unused_variables", "main.rs", 28, 25),
@@ -43,6 +43,7 @@ def require_compiler_controls(expected, actual, registry):
         Site("non_shorthand_field_patterns", "main.rs", 73, 20),
         Site("unused_parens", "main.rs", 74, 8),
         Site("unused_braces", "main.rs", 75, 8),
+        Site("clippy::blocks_in_conditions", "main.rs", 75, 8),
         Site("unused_labels", "main.rs", 76, 5),
         Site("unused_doc_comments", "main.rs", 77, 5),
         Site("path_statements", "main.rs", 79, 5),
@@ -59,13 +60,18 @@ def require_compiler_controls(expected, actual, registry):
     ])
     names = {site.lint for site in controls}
     if missing := names - set(registry):
-        raise ValueError(("missing compiler coverage", sorted(missing)))
-    reference = Counter(site for site in expected if not site.lint.startswith("clippy::"))
-    observed = Counter(site for site in actual if not site.lint.startswith("clippy::"))
+        raise ValueError(("missing live coverage", sorted(missing)))
+
+    def selected(sites):
+        return Counter(site for site in sites
+                       if site.lint in names or not site.lint.startswith("clippy::"))
+
+    reference = selected(expected)
+    observed = selected(actual)
     if reference != controls:
-        raise ValueError(("rustc control drift", controls - reference, reference - controls))
+        raise ValueError(("live control drift", controls - reference, reference - controls))
     if observed != controls:
-        raise ValueError(("rustc regression", controls - observed, observed - controls))
+        raise ValueError(("live regression", controls - observed, observed - controls))
 
 
 def require_rustc_only(driver, rustc):
