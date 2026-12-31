@@ -1,43 +1,83 @@
-use super::lower;
-use crate::option_transform::control;
-use ra_ap_syntax::AstNode;
-use whippy_evidence::{StandardVariant, Want};
+use crate::option_transform::{Proof, Site};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use whippy_evidence::StandardVariant;
 
-#[test]
-fn written_option_variants_require_resolution() {
-    control(
-        |node| ra_ap_syntax::ast::IfExpr::cast(node.clone()).and_then(|_| lower(node)).into_iter().collect(),
-        "fn example(enabled: bool) { if enabled { Some(1) } else { None }; }",
-        "fn example(enabled: bool) { if enabled { Local::Some(1) } else { Local::None }; }",
-        "Some",
-        Want::StandardVariant(StandardVariant::OptionSome),
-    );
-}
+pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
+    name: "clippy::if_then_some_else_none",
+    groups: &["clippy::all", "clippy::style", "clippy::restriction"],
+    default: whippy_levels::Level::Allow,
+};
 
-#[test]
-fn accepts_statements_and_rejects_control_flow_and_other_shapes() {
-    let positives = [
-        "fn f(b: bool) { if b { let value = 1; Some(value) } else { None }; }",
-        "fn f(b: bool) { if b { Some(1) } else { None }; }",
-    ];
-    for source in positives {
-        assert_eq!(count(source), 1, "{source}");
+#[must_use]
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    let expression = ast::IfExpr::cast(node.clone())?;
+    let then_branch = expression.then_branch()?;
+    let ast::ElseBranch::Block(else_branch) = expression.else_branch()? else {
+        return None;
+    };
+    if !is_variant_tail(&then_branch, "Some")
+        || !is_variant_tail(&else_branch, "None")
+        || else_branch.statements().next().is_some()
+        || has_escaping_control_flow(&then_branch)
+        || in_const_context(node)
+    {
+        return None;
     }
-    let negatives = [
-        "fn f(b: bool) { if b { Some(1) } else if !b { Some(2) } else { None }; }",
-        "fn f(b: bool) { if b { Some(1) } else { log(); None }; }",
-        "fn f(b: bool, x: Option<()>) { if b { x?; Some(1) } else { None }; }",
-        "const fn f(b: bool) -> Option<u8> { if b { Some(1) } else { None } }",
-        "#[clippy::msrv = \"1.49\"] fn f(b: bool) { if b { Some(1) } else { None }; }",
-        "fn f(b: bool) { if b { None } else { Some(1) }; }",
-        "fn f(b: bool) { if b { Some(1) } else { other_none() }; }",
-    ];
-    for source in negatives {
-        assert_eq!(count(source), 0, "{source}");
+    let some = variant_path(&then_branch)?;
+    let none = variant_path(&else_branch)?;
+    Site::new(
+        node,
+        &LINT,
+        "this could be simplified with `bool::then`",
+        [
+            Proof::variant(&some, StandardVariant::OptionSome),
+            Proof::variant(&none, StandardVariant::OptionNone),
+        ],
+    )
+    .with_minimum(node, (1, 50))
+}
+
+fn is_variant_tail(block: &ast::BlockExpr, expected: &str) -> bool {
+    variant_path(block)
+        .and_then(|path| path.path()?.segment()?.name_ref())
+        .is_some_and(|name| name.text() == expected)
+}
+
+fn variant_path(block: &ast::BlockExpr) -> Option<ast::PathExpr> {
+    match block.tail_expr()? {
+        ast::Expr::CallExpr(call) => ast::PathExpr::cast(call.expr()?.syntax().clone()),
+        ast::Expr::PathExpr(path) => Some(path),
+        _ => None,
     }
 }
 
-fn count(source: &str) -> usize {
-    let parsed = ra_ap_syntax::SourceFile::parse(source, ra_ap_syntax::Edition::Edition2024);
-    parsed.tree().syntax().descendants().filter(|node| ra_ap_syntax::ast::IfExpr::can_cast(node.kind()) && lower(node).is_some()).count()
+fn has_escaping_control_flow(branch: &ast::BlockExpr) -> bool {
+    branch.syntax().descendants().any(|node| {
+        let inside_closure = node
+            .ancestors()
+            .skip(1)
+            .take_while(|ancestor| ancestor != branch.syntax())
+            .any(|ancestor| ast::ClosureExpr::can_cast(ancestor.kind()));
+        !inside_closure
+            && (ast::ReturnExpr::can_cast(node.kind())
+                || ast::TryExpr::can_cast(node.kind())
+                || ast::AwaitExpr::can_cast(node.kind())
+                || ast::YieldExpr::can_cast(node.kind()))
+    })
 }
+
+fn in_const_context(node: &SyntaxNode) -> bool {
+    node.ancestors().any(|ancestor| {
+        ast::Fn::cast(ancestor.clone()).is_some_and(|function| function.const_token().is_some())
+            || ast::BlockExpr::cast(ancestor.clone())
+                .is_some_and(|block| block.const_token().is_some())
+            || ast::ClosureExpr::cast(ancestor.clone())
+                .is_some_and(|closure| closure.const_token().is_some())
+            || ancestor.kind() == ra_ap_syntax::SyntaxKind::CONST
+            || ancestor.kind() == ra_ap_syntax::SyntaxKind::STATIC
+    })
+}
+
+#[cfg(test)]
+#[path = "tests/if_then_some_else_none.rs"]
+mod tests;
