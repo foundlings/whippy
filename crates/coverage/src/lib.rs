@@ -2813,6 +2813,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ptr_cast_constness",
+        status: Status::Partial {
+            gap: "Explicit raw pointer as casts with changed mutability, identical resolved pointees and effective MSRV 1.65 or newer. Pointees containing lifetimes are rejected because semantic type equality erases regions. Null helpers, method forms, inferred pointer targets, macro expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::ptr_eq",
         status: Status::Partial {
             gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",

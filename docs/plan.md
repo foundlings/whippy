@@ -8,6 +8,8 @@
 - [x] #971, PR #977, Qew `0476vt75d`. Check Option conversions to empty or singleton slices.
 - [x] #972, PR #979, Qew `0476vth6v`. Check clones before read-only iterator callbacks.
 - [x] #973, PR #978, Qew `0476vwm86`. Add the opt-in function-to-integer cast restriction.
+- [ ] #985, Qew `0476y9jq9`. Check direct raw-pointer constness casts with
+  matching pointees, lifetime-erasure guard, and MSRV 1.65 evidence.
 
 ## Function casts, identity maps and arithmetic
 
