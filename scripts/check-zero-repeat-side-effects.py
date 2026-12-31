@@ -54,7 +54,7 @@ fn positives() {
     // Original position control.
     // Original position control.
     // Original position control.
-    drop((vec![observe(); 0]));
+    drop(vec![observe(); 0]);
     let _ = vec![observe(); 1];
     let _ = vec![observe(); COUNT];
     let _ = vec![7u16; 0];
