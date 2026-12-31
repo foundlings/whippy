@@ -23,6 +23,30 @@ fn requires_matching_format_trait_and_self_formatting() {
         1
     );
     assert_eq!(
+        count(
+            "struct Item; impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, \"{}\", **&&*self) } }"
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            "struct Item; impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, \"{}\", &&**&&*self) } }"
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            "struct Item; impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, \"{}\", &**self) } }"
+        ),
+        0
+    );
+    assert_eq!(
+        count(
+            "struct Item; impl std::fmt::Display for Item { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, \"{}\", **self) } }"
+        ),
+        0
+    );
+    assert_eq!(
         count("fn fmt(&self) { println!(\"{}\", self.to_string()); }"),
         0
     );

@@ -38,7 +38,10 @@ pub(crate) fn checks<'a>(
         if is_self(expression.clone()) {
             return Some(Check {
                 lint: &LINT,
-                message: "using `self` in a formatting implementation will cause infinite recursion",
+                message: match formatting {
+                    whippy_evidence::FormattingTrait::Display => "using `self` as `Display` in `impl Display` will cause infinite recursion",
+                    whippy_evidence::FormattingTrait::Debug => "using `self` as `Debug` in `impl Debug` will cause infinite recursion",
+                },
                 range: format.range,
                 evidence: Some(question(
                     implementation.syntax().text_range(),
@@ -68,8 +71,14 @@ pub(crate) fn checks<'a>(
     })
 }
 
+#[derive(Clone, Copy)]
+enum SelfOperator {
+    Borrow,
+    Dereference,
+}
+
 fn is_self(mut expression: ast::Expr) -> bool {
-    let mut dereferenced = false;
+    let mut operators = Vec::new();
     loop {
         #[expect(
             clippy::wildcard_enum_match_arm,
@@ -86,23 +95,39 @@ fn is_self(mut expression: ast::Expr) -> bool {
                 let Some(inner) = reference.expr() else {
                     return false;
                 };
+                operators.push(SelfOperator::Borrow);
                 expression = inner;
             },
-            ast::Expr::PrefixExpr(prefix)
-                if prefix.op_kind() == Some(ast::UnaryOp::Deref) && !dereferenced =>
-            {
+            ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
                 let Some(inner) = prefix.expr() else {
                     return false;
                 };
-                dereferenced = true;
+                operators.push(SelfOperator::Dereference);
                 expression = inner;
             },
             ast::Expr::PathExpr(path) => {
-                return path
+                let is_self = path
                     .path()
                     .and_then(|path| path.segment())
                     .and_then(|segment| segment.name_ref())
                     .is_some_and(|name| name.text() == "self");
+                if !is_self {
+                    return false;
+                }
+                let mut references = 1usize;
+                for operator in operators.into_iter().rev() {
+                    match operator {
+                        SelfOperator::Borrow => {
+                            let Some(next) = references.checked_add(1) else {
+                                return false;
+                            };
+                            references = next;
+                        },
+                        SelfOperator::Dereference if references > 0 => references -= 1,
+                        SelfOperator::Dereference => return false,
+                    }
+                }
+                return true;
             },
             _ => return false,
         }
