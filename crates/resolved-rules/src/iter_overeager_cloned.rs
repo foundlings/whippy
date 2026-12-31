@@ -68,8 +68,8 @@ impl Delayed {
             };
             format!(".{adapter}({adjusted}).cloned()")
         } else {
-            let suffix =
-                TextRange::new(cloned.syntax().text_range().end(), full.end()) - full.start();
+            let suffix = TextRange::new(cloned.syntax().text_range().end(), full.end())
+                .checked_sub(full.start())?;
             format!("{}.cloned()", call.syntax().text().slice(suffix))
         };
         Some(Self {

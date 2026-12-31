@@ -88,6 +88,10 @@ fn lower(call: &ast::MethodCallExpr) -> Option<Comparison> {
     if !matches!(stable_other, ast::Expr::Literal(_)) {
         return None;
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only casts and method receivers need wrapping here"
+    )]
     let wrap = call
         .syntax()
         .parent()
@@ -145,12 +149,13 @@ impl Site {
             return None;
         };
         Some(Self {
-            range: crate::code_range(call.syntax()) + offset,
-            method: method.syntax().text_range() + offset,
+            range: crate::code_range(call.syntax()).checked_add(offset)?,
+            method: method.syntax().text_range().checked_add(offset)?,
             fallback: TextRange::new(
                 default.syntax().text_range().start(),
                 mapping.syntax().text_range().start(),
-            ) + offset,
+            )
+            .checked_add(offset)?,
             default_true,
             comparison: lower(call),
             msrv: written_msrv::inherited(scope)?,
@@ -183,13 +188,12 @@ impl Site {
         if open.text_range().end() > close.text_range().start() {
             return;
         }
-        let source = node
-            .text()
-            .slice(
-                TextRange::new(open.text_range().end(), close.text_range().start())
-                    - node.text_range().start(),
-            )
-            .to_string();
+        let Some(relative) = TextRange::new(open.text_range().end(), close.text_range().start())
+            .checked_sub(node.text_range().start())
+        else {
+            return;
+        };
+        let source = node.text().slice(relative).to_string();
         let expr = ast::Expr::parse(&source, edition);
         if !expr.errors().is_empty() {
             return;
@@ -204,10 +208,12 @@ impl Site {
         }
     }
 
+    #[must_use]
     pub fn question(&self) -> Ask {
         crate::ask(self.range, Want::MapOr)
     }
 
+    #[must_use]
     pub fn check(
         &self,
         facts: &Facts,

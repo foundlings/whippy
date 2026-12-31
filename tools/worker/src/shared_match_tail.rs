@@ -24,6 +24,10 @@ fn references<'db>(sema: &Sema<'db>, tail: &ast::Expr) -> Result<Vec<Reference<'
                         .map(Reference::Path),
                 );
             }
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Only paths, method calls and fields contribute resolved references here"
+            )]
             match ast::Expr::cast(node)? {
                 ast::Expr::PathExpr(path) => Some(
                     path.path()

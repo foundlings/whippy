@@ -17,6 +17,10 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let source = crate::iterator_map_site::bare(call.receiver()?)?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only iterator constructors and iter calls have a known length here"
+    )]
     match source {
         ast::Expr::MethodCallExpr(iter) if iter.name_ref()?.text() == "iter" => {
             if let ast::Expr::ArrayExpr(array) = crate::iterator_map_site::bare(iter.receiver()?)?
@@ -24,7 +28,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
                 && let ast::Expr::Literal(literal) = count
                 && let ast::LiteralKind::IntNumber(number) = literal.kind()
                 && let Ok(n) = number.value()
-                && n <= items.count() as u128
+                && n <= u128::try_from(items.count()).ok()?
             {
                 return None;
             }
@@ -32,7 +36,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         ast::Expr::CallExpr(_) => {},
         _ => return None,
     }
-    let message = match &*call.name_ref()?.text() {
+    let message = match call.name_ref()?.text() {
         "skip" => "this `.skip()` call skips more items than the iterator will produce",
         "take" => "this `.take()` call takes more items than the iterator will produce",
         _ => return None,

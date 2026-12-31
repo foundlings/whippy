@@ -185,10 +185,10 @@ impl Site {
         let mut unit = self.unit;
         let mut promoted = false;
         while let Some((larger, factor)) = unit.next(constructors, version) {
-            if value % factor != 0 {
+            if value.checked_rem(factor)? != 0 {
                 break;
             }
-            value /= factor;
+            value = value.checked_div(factor)?;
             unit = larger;
             promoted = true;
         }

@@ -24,6 +24,7 @@ enum Edit {
 }
 
 impl Borrow {
+    #[must_use]
     pub fn macro_patterns(node: &SyntaxNode) -> Vec<Self> {
         let Some(call) = ast::MacroCall::cast(node.clone()) else {
             return Vec::new();
@@ -35,7 +36,7 @@ impl Borrow {
         for token in tree
             .syntax()
             .descendants_with_tokens()
-            .filter_map(|it| it.into_token())
+            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         {
             if token.kind() != ra_ap_syntax::SyntaxKind::REF_KW {
                 continue;

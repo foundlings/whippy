@@ -18,6 +18,10 @@ enum Callback {
     Closure(Option<crate::SourceEdit>),
 }
 fn reduce(expr: ast::Expr) -> Option<String> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other closure bodies cannot yield the expected unit expression"
+    )]
     match expr {
         ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_) => Some(expr.to_string()),
         ast::Expr::BlockExpr(block) if block.modifier().is_none() => {
@@ -55,12 +59,20 @@ impl Site {
             range: statement.syntax().text_range(),
             replacement: format!("if let Some({name}) = {receiver} {{ {body} }}"),
         };
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Unsupported callback shapes have no safe rewrite"
+        )]
         let callback = match callback {
             ast::Expr::ClosureExpr(closure) => {
                 let pat = closure.param_list()?.params().next()?.pat()?;
                 Callback::Closure(reduce(closure.body()?).map(|body| edit(pat.to_string(), body)))
             },
             ast::Expr::PathExpr(path) => {
+                #[expect(
+                    clippy::wildcard_enum_match_arm,
+                    reason = "Only paths and fields supply a name for the binding"
+                )]
                 let name = match &receiver {
                     ast::Expr::FieldExpr(_) => receiver.to_string().replace('.', "_"),
                     ast::Expr::PathExpr(_) => format!("_{receiver}"),

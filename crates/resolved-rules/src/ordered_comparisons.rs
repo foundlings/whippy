@@ -35,6 +35,10 @@ fn array(expr: &ast::ArrayExpr) -> Option<Vec<u128>> {
 }
 
 fn float_candidate(expr: &Expr) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only float literals and paths request floating point bound evidence"
+    )]
     match expr {
         Expr::Literal(value) => matches!(value.kind(), ast::LiteralKind::FloatNumber(_)),
         Expr::PathExpr(_) => true,
@@ -97,6 +101,10 @@ impl Bounds {
                     let (l, r) = integers.as_ref()?;
                     return l.integer(ty, facts)?.compare(r.integer(ty, facts)?);
                 }
+                #[expect(
+                    clippy::wildcard_enum_match_arm,
+                    reason = "Unrelated evidence cannot prove an ordered comparison"
+                )]
                 match facts.answer(question.span, question.want)? {
                     Answer::FloatClamp(ClampOrder::Equal) => Some(std::cmp::Ordering::Equal),
                     Answer::FloatClamp(ClampOrder::Increasing) => Some(if *reversed {

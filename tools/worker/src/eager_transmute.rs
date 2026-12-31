@@ -39,6 +39,10 @@ fn same_place(sema: &Sema<'_>, left: ast::Expr, right: ast::Expr) -> Result<bool
 }
 
 fn guarded(sema: &Sema<'_>, value: &ast::Expr, condition: ast::Expr) -> Result<bool, Reason> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other conditions use the general place comparison"
+    )]
     match ungroup(condition).ok_or(Reason::NoNode)? {
         ast::Expr::BinExpr(binary) => {
             Ok(guarded(sema, value, binary.lhs().ok_or(Reason::NoNode)?)?
@@ -116,8 +120,12 @@ pub(super) fn check(
     {
         return Ok(false);
     }
-    let from = input.layout(sema.db).map_err(|_| Reason::UnknownLayout)?;
-    let to = output.layout(sema.db).map_err(|_| Reason::UnknownLayout)?;
+    let from = input
+        .layout(sema.db)
+        .map_err(|_layout| Reason::UnknownLayout)?;
+    let to = output
+        .layout(sema.db)
+        .map_err(|_layout| Reason::UnknownLayout)?;
     if from.size() != to.size() || to.niches().is_none() {
         return Ok(false);
     }
@@ -155,6 +163,10 @@ fn excludes_zero(sema: &Sema<'_>, ty: &Type<'_>) -> Result<bool, Reason> {
     if fields.next().is_some() {
         return Err(Reason::UnknownLayout);
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unsupported types have no known transmute validity pattern"
+    )]
     let pattern = match ty {
         ast::Type::PatternType(pattern) => pattern,
         ast::Type::MacroType(mac) => {
@@ -178,5 +190,5 @@ fn excludes_zero(sema: &Sema<'_>, ty: &Type<'_>) -> Result<bool, Reason> {
     let token = start.syntax().first_token().ok_or(Reason::NoNode)?;
     use ra_ap_syntax::AstToken;
     let literal = ast::IntNumber::cast(token).ok_or(Reason::InvalidLiteral)?;
-    Ok(literal.value().map_err(|_| Reason::InvalidLiteral)? != 0)
+    Ok(literal.value().map_err(|_parse| Reason::InvalidLiteral)? != 0)
 }

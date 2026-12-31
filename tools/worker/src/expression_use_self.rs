@@ -31,6 +31,10 @@ fn replaceable_path(
     expression: &ast::Expr,
     receiver: &Type<'_>,
 ) -> Option<ast::Path> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only expressions with a path name a self type"
+    )]
     let path = match expression {
         ast::Expr::RecordExpr(record) => record.path()?,
         ast::Expr::PathExpr(path) => path.path()?,
@@ -49,7 +53,16 @@ fn replaceable_path(
         {
             path.qualifier()
         },
-        _ => None,
+        ModuleDef::Module(_)
+        | ModuleDef::Function(_)
+        | ModuleDef::Adt(_)
+        | ModuleDef::EnumVariant(_)
+        | ModuleDef::Const(_)
+        | ModuleDef::Static(_)
+        | ModuleDef::Trait(_)
+        | ModuleDef::TypeAlias(_)
+        | ModuleDef::BuiltinType(_)
+        | ModuleDef::Macro(_) => None,
     };
     let result = || result_type(sema, expression);
     if let Some(direct) = direct {
@@ -65,7 +78,14 @@ fn replaceable_path(
     let item = match definition {
         ModuleDef::Function(function) => function.as_assoc_item(sema.db)?,
         ModuleDef::Const(constant) => constant.as_assoc_item(sema.db)?,
-        _ => return None,
+        ModuleDef::Module(_)
+        | ModuleDef::Adt(_)
+        | ModuleDef::EnumVariant(_)
+        | ModuleDef::Static(_)
+        | ModuleDef::Trait(_)
+        | ModuleDef::TypeAlias(_)
+        | ModuleDef::BuiltinType(_)
+        | ModuleDef::Macro(_) => return None,
     };
     let AssocItemContainer::Impl(owner) = item.container(sema.db) else {
         return None;

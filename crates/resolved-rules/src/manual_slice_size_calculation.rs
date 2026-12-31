@@ -96,7 +96,7 @@ impl Site {
         };
         let prefix = match info.references {
             0 => "&".to_owned(),
-            n @ 1..=128 => "*".repeat(usize::try_from(n - 1).ok()?),
+            n @ 1..=128 => "*".repeat(usize::try_from(n.checked_sub(1)?).ok()?),
             _ => return None,
         };
         Some(format!(

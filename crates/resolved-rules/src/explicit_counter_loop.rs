@@ -63,7 +63,7 @@ impl Iteration {
         }
         if let ast::Expr::MethodCallExpr(call) = expr
             && matches!(
-                &*call.name_ref()?.text(),
+                call.name_ref()?.text(),
                 "iter"
                     | "iter_mut"
                     | "into_iter"
@@ -173,6 +173,7 @@ impl Site {
             .chain(self.copy)
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, String, String)> {
         // Clippy checks for a contiguous copy before considering counters.
         if let Some(copy) = self.copy

@@ -87,6 +87,10 @@ impl Site {
             if call.arg_list()?.args().next().is_some() {
                 return None;
             }
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Other limits require the ordinary expression check"
+            )]
             let expansion = match ungroup(limit)? {
                 ast::Expr::MacroExpr(expr) => Some(crate::ask(
                     expr.macro_call()?.syntax().text_range(),
@@ -118,7 +122,9 @@ impl Site {
         let negate = match op {
             BinaryOp::CmpOp(CmpOp::Eq { negated }) => negated,
             BinaryOp::CmpOp(CmpOp::Ord { strict, .. }) => bound == SmallInteger::Zero || !strict,
-            _ => return None,
+            BinaryOp::LogicOp(_) | BinaryOp::ArithOp(_) | BinaryOp::Assignment { .. } => {
+                return None;
+            },
         };
         let prefix = if negate { "!" } else { "" };
         let replacement = format!("{prefix}{}.is_empty()", receiver.syntax().text());

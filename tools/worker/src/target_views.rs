@@ -77,6 +77,14 @@ pub(crate) fn retry(
     }
     let timer = std::time::Instant::now();
     let (graph, proc_macros) = snapshot.crate_graph();
+    // Leave ambiguous replies untouched if a disabled macro cannot be indexed.
+    let Ok(macro_indices) = proc_macros
+        .iter()
+        .map(|id| usize::try_from(id.into_raw().into_u32()))
+        .collect::<Result<Vec<_>, _>>()
+    else {
+        return;
+    };
     let mut isolated = false;
     for ((package, target), group) in targets {
         let Some(root) = binary_root(snapshot, package, target) else {
@@ -88,12 +96,9 @@ pub(crate) fn retry(
         let keep = graph.transitive_deps(owner).collect::<Vec<_>>();
         let mut slice = graph.clone();
         let remapped = slice.remove_crates_except(&keep);
-        let disabled = proc_macros.iter().filter_map(|id| {
-            remapped
-                .get(id.into_raw().into_u32() as usize)
-                .copied()
-                .flatten()
-        });
+        let disabled = macro_indices
+            .iter()
+            .filter_map(|&index| remapped.get(index).copied().flatten());
         apply_graph(&mut snapshot.db, slice, disabled);
         isolated = true;
         let mut cache = crate::view::Cache::default();

@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### Strict workspace checks (#791)
+
+Run `cargo clippy --locked --workspace --all-targets -- -D warnings`.
+The CLI, resolved rules and worker passed 423 tests with
+`cargo test --locked --release -p whippy-resolved-rules -p whippy-worker -p whippy --tests`.
+Recheck the combined full gate on the test rename branch (#792).
+
 ### Generic borrow lookup (#463)
 
 The syntax rule now rejects ineligible calls before file lookup.

@@ -46,6 +46,10 @@ pub fn lazy_edit(node: &SyntaxNode) -> Option<LazyEdit> {
         return None;
     }
     let insertion = ra_ap_syntax::TextRange::empty(arg.syntax().text_range().start());
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only recognized argument wrappers can be peeled"
+    )]
     loop {
         arg = match arg {
             ast::Expr::BlockExpr(block) => block.stmt_list()?.tail_expr()?,

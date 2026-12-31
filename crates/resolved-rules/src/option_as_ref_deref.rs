@@ -62,6 +62,10 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<(Site, Projection)> {
         proofs.push(Proof::standard(path, item));
     } else {
         let (parameter, body) = closure(argument.clone())?;
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Other callback bodies cannot establish a dereference"
+        )]
         match empty_blocks(body)? {
             ast::Expr::RefExpr(reference)
                 if reference.raw_token().is_none()

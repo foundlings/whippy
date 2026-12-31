@@ -114,7 +114,7 @@ pub(crate) fn compare(
             OldFile::Text(text) => nagz_print::read(&text, edition, &package.levels)?,
         };
         let head = nagz_print::read(&text, edition, &package.levels)?;
-        scan.scope.parsed_visits += 1;
+        scan.scope.parsed_visits = scan.scope.parsed_visits.saturating_add(1);
         if old.incomplete || head.incomplete {
             scan.configuration_gaps.insert(Gap::NagzBaseSource {
                 path: relative.to_owned(),

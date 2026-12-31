@@ -84,13 +84,21 @@ fn independent_argument(sema: &Sema<'_>, expr: &SyntaxNode) -> bool {
     let Some(call) = args.syntax().parent().and_then(ast::Expr::cast) else {
         return false;
     };
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other expressions do not resolve a string conversion call"
+    )]
     let function = match call {
         ast::Expr::CallExpr(ref call) => call
             .expr()
             .and_then(|callee| sema.resolve_expr_as_callable(&callee))
             .and_then(|callable| match callable.kind() {
                 CallableKind::Function(function) => Some(function),
-                _ => None,
+                CallableKind::TupleStruct(_)
+                | CallableKind::TupleEnumVariant(_)
+                | CallableKind::Closure(_)
+                | CallableKind::FnPtr
+                | CallableKind::FnImpl(_) => None,
             }),
         ast::Expr::MethodCallExpr(ref call) => sema.resolve_method_call(call),
         _ => None,

@@ -80,7 +80,7 @@ pub(crate) fn check(
         if !body
             .syntax()
             .descendants_with_tokens()
-            .filter_map(|part| part.into_token())
+            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
             .filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == name.text())
             .all(|token| shared_use(sema, token, binding_local))
         {
@@ -112,7 +112,7 @@ fn shared_use(sema: &Sema<'_>, token: ra_ap_syntax::SyntaxToken, binding: Local<
                 && expanded
                     .parent_ancestors()
                     .find_map(ast::PathExpr::cast)
-                    .is_none_or(|path| shared_path(sema, path, binding))
+                    .is_none_or(|path| shared_path(sema, &path, binding))
         });
     }
     node.ancestors()
@@ -123,10 +123,10 @@ fn shared_use(sema: &Sema<'_>, token: ra_ap_syntax::SyntaxToken, binding: Local<
                 || ast::PathExpr::can_cast(node.kind())
         })
         .find_map(ast::PathExpr::cast)
-        .is_none_or(|path| shared_path(sema, path, binding))
+        .is_none_or(|path| shared_path(sema, &path, binding))
 }
 
-fn shared_path(sema: &Sema<'_>, path: ast::PathExpr, binding: Local<'_>) -> bool {
+fn shared_path(sema: &Sema<'_>, path: &ast::PathExpr, binding: Local<'_>) -> bool {
     if local(sema, ast::Expr::PathExpr(path.clone())) != Some(binding) {
         return true;
     }

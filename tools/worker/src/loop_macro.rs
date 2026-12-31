@@ -14,7 +14,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         if tokens
             .syntax()
             .descendants_with_tokens()
-            .filter_map(|t| t.into_token())
+            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
             .any(|t| {
                 matches!(t.text(), "continue" | "return" | "!")
                     || (t.text() == "break" && name.as_str() != "asm")

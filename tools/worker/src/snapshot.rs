@@ -130,7 +130,7 @@ impl Snapshot {
         let start = std::time::Instant::now();
         self.project.set_test = set_test;
         let (graph, proc_macros) = self.crate_graph();
-        crate::target_views::apply_graph(&mut self.db, graph, proc_macros.into_iter());
+        crate::target_views::apply_graph(&mut self.db, graph, proc_macros);
         crate::trace::phase(
             start,
             match mode {

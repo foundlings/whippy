@@ -48,7 +48,7 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         if let Some(binary) = ast::BinExpr::cast(node.clone()) {
-            return Self::operator(binary);
+            return Self::operator(&binary);
         }
         let outer = ast::MethodCallExpr::cast(node.clone())?;
         let method_name_node = outer.name_ref()?;
@@ -89,7 +89,7 @@ impl Site {
         })
     }
 
-    fn operator(binary: ast::BinExpr) -> Option<Self> {
+    fn operator(binary: &ast::BinExpr) -> Option<Self> {
         use ast::{BinaryOp, ArithOp};
         let operation = match binary.op_kind()? {
             BinaryOp::ArithOp(ArithOp::Div) => Operator::Divide,
@@ -100,7 +100,10 @@ impl Site {
             BinaryOp::Assignment {
                 op: Some(ArithOp::Rem),
             } => Operator::RemainderAssign,
-            _ => return None,
+            BinaryOp::LogicOp(_)
+            | BinaryOp::ArithOp(_)
+            | BinaryOp::CmpOp(_)
+            | BinaryOp::Assignment { .. } => return None,
         };
         let ast::Expr::MethodCallExpr(get) = binary.rhs()? else {
             return None;

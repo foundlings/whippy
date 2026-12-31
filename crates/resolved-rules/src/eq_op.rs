@@ -107,6 +107,10 @@ impl Operation {
 }
 
 fn numeric_shape(value: &Expr) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other operands lack a supported numeric syntax shape"
+    )]
     match value {
         Expr::Literal(value) => matches!(value.kind(), ast::LiteralKind::IntNumber(_)),
         Expr::BinExpr(value) => matches!(value.op_kind(), Some(BinaryOp::ArithOp(_))),

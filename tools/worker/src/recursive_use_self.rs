@@ -16,6 +16,10 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         .ancestors()
         .find_map(ast::Item::cast)
         .ok_or(Reason::NoNode)?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other owners cannot establish recursive self parameters"
+    )]
     let (adt, parameters) = match owner {
         ast::Item::Struct(owner) => (
             sema.to_def(&owner).map(Adt::Struct),
@@ -74,7 +78,7 @@ fn identity(parameter: ast::GenericParam, argument: ast::GenericArg) -> bool {
                     };
                     expr.path()?.as_single_name_ref()
                 }),
-                _ => None,
+                ast::GenericArg::AssocTypeArg(_) | ast::GenericArg::LifetimeArg(_) => None,
             };
             name.zip(parameter.name())
                 .is_some_and(|(a, b)| a.text() == b.text())

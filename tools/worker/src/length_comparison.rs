@@ -85,5 +85,5 @@ pub fn literal(
     let ast::LiteralKind::IntNumber(number) = value.kind() else {
         return Ok(false);
     };
-    Ok(number.value().map_err(|_| Reason::NoNode)? == bound)
+    Ok(number.value().map_err(|_parse| Reason::NoNode)? == bound)
 }

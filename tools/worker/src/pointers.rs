@@ -67,7 +67,7 @@ pub fn answer(
         | (PointerCheck::MissingTransmuteAnnotations, ast::Expr::CallExpr(call))
         | (PointerCheck::TransmuteIntToNonZero, ast::Expr::CallExpr(call))
         | (PointerCheck::TransmuteIntToBool, ast::Expr::CallExpr(call)) => {
-            transmute(sema, call, check)?
+            transmute(sema, &call, check)?
         },
         (PointerCheck::SliceElementSizeTransmute, ast::Expr::CastExpr(cast)) => {
             slice_element_size(sema, cast)?
@@ -599,14 +599,14 @@ pub(crate) fn has_lifetime(
 
 fn transmute(
     sema: &Semantic<'_>,
-    call: ast::CallExpr,
+    call: &ast::CallExpr,
     check: PointerCheck,
 ) -> Result<bool, Reason> {
-    if builtin(sema, &call).as_deref() != Some("intrinsics::transmute") {
+    if builtin(sema, call).as_deref() != Some("intrinsics::transmute") {
         return Ok(false);
     }
     let argument = sole_argument(call.arg_list())?;
-    let generic_arguments = path(&call).and_then(|path| {
+    let generic_arguments = path(call).and_then(|path| {
         path.segment()
             .and_then(|segment| segment.generic_arg_list())
     });
@@ -705,7 +705,7 @@ fn transmute(
         },
         PointerCheck::UnsoundCollectionTransmute => collection_layout_differs,
         PointerCheck::EagerTransmute => {
-            crate::eager_transmute::check(sema, &call, &argument, &input, &output)?
+            crate::eager_transmute::check(sema, call, &argument, &input, &output)?
         },
         PointerCheck::NullComparison
         | PointerCheck::PointerEquality

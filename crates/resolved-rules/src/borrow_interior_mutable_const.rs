@@ -22,6 +22,10 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only a written borrow or projection can identify a constant place"
+        )]
         let (expression, range) = match ast::Expr::cast(node.clone())? {
             ast::Expr::RefExpr(reference) => (reference.expr()?, node.text_range()),
             ast::Expr::MethodCallExpr(call) => {
@@ -97,6 +101,10 @@ impl Site {
 }
 
 fn place(mut expr: ast::Expr) -> Option<ast::Path> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unrecognized projections cannot identify a constant path"
+    )]
     loop {
         expr = match expr {
             ast::Expr::PathExpr(path) => return path.path(),
