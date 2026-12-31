@@ -1587,9 +1587,19 @@ impl<'a> Active<'a> {
             |range, lint| every || self.enabled(range, lint),
         ));
         questions.extend(file.flow_checks.asks(self, every));
+        let manifest_msrv = self
+            .visit
+            .target
+            .package
+            .rust_version
+            .as_ref()
+            .map(|version| (version.major, version.minor));
         questions.extend(
             file.operators
                 .iter()
+                .filter(|site| {
+                    site.supports_msrv(self.package.settings.msrv.as_deref(), manifest_msrv)
+                })
                 .flat_map(|site| site.asks(|range, lint| every || self.enabled(range, lint))),
         );
         questions.extend(crate::iterator_steps::asks(self, every));

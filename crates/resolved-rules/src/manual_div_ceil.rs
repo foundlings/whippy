@@ -22,6 +22,7 @@ pub struct Site {
     adjustment: Adjustment,
     integer_roundings_feature: bool,
     shared_reference_divisor: bool,
+    msrv: crate::written_msrv::Msrv,
 }
 
 enum Adjustment {
@@ -50,6 +51,7 @@ impl Site {
         {
             return None;
         }
+        let msrv = crate::written_msrv::inherited(binary.syntax())?;
         let divisor = strip(binary.rhs()?)?;
         if let Some(magnitude) = negative_magnitude(&divisor) {
             return Self::lower_negative(binary, &divisor, magnitude);
@@ -85,6 +87,7 @@ impl Site {
                     "int_roundings",
                 ),
                 shared_reference_divisor: false,
+                msrv,
             });
         }
         if literal.is_some_and(|(value, _)| value == 0)
@@ -103,6 +106,7 @@ impl Site {
                 adjustment: proof,
                 integer_roundings_feature,
                 shared_reference_divisor: false,
+                msrv,
             });
         }
         let Expr::BinExpr(adjustment) = numerator else {
@@ -162,6 +166,7 @@ impl Site {
             adjustment: proof,
             integer_roundings_feature,
             shared_reference_divisor,
+            msrv,
         })
     }
 
@@ -205,7 +210,20 @@ impl Site {
             adjustment: Adjustment::NegativeLiteral,
             integer_roundings_feature: true,
             shared_reference_divisor: false,
+            msrv: crate::written_msrv::inherited(binary.syntax())?,
         })
+    }
+
+    /// Apply Clippy's effective MSRV after the nearest written item override.
+    #[must_use]
+    pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        match self.msrv {
+            crate::written_msrv::Msrv::Explicit(major, minor) => (major, minor) >= (1, 73),
+            crate::written_msrv::Msrv::Unspecified => match configured {
+                Some(text) => crate::written_msrv::parse(text).is_some_and(|v| v >= (1, 73)),
+                None => manifest.is_none_or(|v| v >= (1, 73)),
+            },
+        }
     }
 
     #[must_use]
