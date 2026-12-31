@@ -25,9 +25,12 @@ def marked(source, level):
         if "// target" not in line:
             continue
         before_marker = line.partition("// target")[0]
-        start = before_marker.rfind("[^")
-        if start < 0:
-            raise ValueError(("missing footnote marker", number, line))
+        equals = before_marker.find("=")
+        if equals < 0:
+            raise ValueError(("missing doc literal", number, line))
+        start = equals + 1
+        while start < len(before_marker) and before_marker[start].isspace():
+            start += 1
         findings[Finding(LINT, "main.rs", number, start + 1, level)] += 1
     return findings
 

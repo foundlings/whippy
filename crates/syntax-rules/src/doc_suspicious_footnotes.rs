@@ -15,45 +15,29 @@ pub static LINT: Lint<'static> = Lint {
 
 fn label(tail: &str) -> Option<(&str, &str)> {
     let (id, suffix) = tail.split_once(']')?;
-    (!id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit())).then_some((id, suffix))
+    (!id.is_empty() && id.len() <= 63 && id.bytes().all(|byte| byte.is_ascii_digit()))
+        .then_some((id, suffix))
 }
 
 pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
     if !markup.lines.iter().any(|line| line.text.contains("[^")) {
         return;
     }
-    // Cooked escapes can change the interpretation of later definitions, and
-    // a raw attribute in a raw fragment group has an ambiguous primary span.
-    if markup.lines.iter().any(|line| {
-        matches!(
+    let mut definitions = HashSet::new();
+    let mut references = Vec::new();
+    markup.prose(|line, _, start, code| {
+        if matches!(
             line.form,
             Form::Literal {
                 spelling: LiteralSpelling::CookedWithEscapes,
                 ..
             }
-        )
-    }) {
-        return;
-    }
-    let grouped_raw = markup
-        .lines
-        .iter()
-        .filter(|line| {
-            matches!(
-                line.form,
-                Form::Literal {
-                    spelling: LiteralSpelling::Raw,
-                    ..
-                }
-            )
-        })
-        .nth(1)
-        .is_some();
-    let mut definitions = HashSet::new();
-    let mut references = Vec::new();
-    markup.prose(|line, _, start, code| {
+        ) && line.source_map.is_none()
+        {
+            return;
+        }
         for (offset, _) in line.text.match_indices("[^") {
-            if doc_markup::escaped(line.text, offset)
+            if line.text.as_bytes().get(offset.saturating_sub(1)) == Some(&b'\\')
                 || doc_markup::inside_range(start.saturating_add(offset), code)
             {
                 continue;
@@ -69,16 +53,12 @@ pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
                     .is_some_and(|prefix| prefix.trim().is_empty())
             {
                 definitions.insert(id);
-            } else if !(grouped_raw
-                && matches!(
-                    line.form,
-                    Form::Literal {
-                        spelling: LiteralSpelling::Raw,
-                        ..
-                    }
-                ))
-                && let Some(range) = line.range(offset, id.len().saturating_add(3))
-            {
+            } else if let Some(range) = line.range(offset, id.len().saturating_add(3)) {
+                let range = if matches!(line.form, Form::Literal { .. }) {
+                    line.fragment
+                } else {
+                    range
+                };
                 references.push((id, range));
             }
         }

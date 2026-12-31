@@ -847,7 +847,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::doc_suspicious_footnotes",
         status: Status::Partial {
-            gap: "Unresolved numeric labels in simple written documentation. Complex Markdown layouts, raw literal groups, escaped literals and conditional or generated attributes are unchecked",
+            gap: "Unresolved numeric labels in raw doc attributes and cooked literals containing only newline and backslash escapes, with definitions collected across fragments. Conditional or generated attributes, unsupported escapes, complex Markdown layouts and fixes are unchecked",
         },
     },
     Lint {

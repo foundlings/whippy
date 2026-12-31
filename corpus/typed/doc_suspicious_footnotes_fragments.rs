@@ -9,8 +9,9 @@
 #[doc = r#"Raw missing [^5]."#] // target
 pub fn raw_fragments() {}
 
-#[doc = "Cooked resolved [^3].\n\n[^3]: Defined after an escaped newline.\n\nCooked missing [^4]."] // target
+#[doc = "Café resolved [^3].\n\n[^3]: Defined after an escaped newline.\n\nCooked missing [^4]."] // target
 #[doc = "Escaped backslash \\[^7] and inline code `[^8]`." ]
+#[doc = "Two escaped backslashes \\\\[^12]."]
 #[doc = r#"Oversized [^9999999999999999999999999999999999999999999999999999999999999999]."#]
 pub fn cooked_fragments() {}
 
