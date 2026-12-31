@@ -2056,6 +2056,13 @@ fn resolved_candidates(
         return Vec::new();
     };
     let file = &item.source.facts;
+    let manifest_msrv = item
+        .visit
+        .target
+        .package
+        .rust_version
+        .as_ref()
+        .map(|version| (version.major, version.minor));
     let available = observations.get(relative, item.unit());
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     if let Some(facts) = available {
@@ -2862,13 +2869,18 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             ),
     );
-    candidates.extend(file.operators.iter().flat_map(|site| {
-        site.check(
-            facts,
-            item.profile.clamp_bound_order(),
-            item.package.settings.allow_comparison_to_zero,
-        )
-    }));
+    candidates.extend(
+        file.operators
+            .iter()
+            .filter(|site| site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv))
+            .flat_map(|site| {
+                site.check(
+                    facts,
+                    item.profile.clamp_bound_order(),
+                    item.package.settings.allow_comparison_to_zero,
+                )
+            }),
+    );
     candidates.extend(
         file.diverging_sub_expressions
             .iter()

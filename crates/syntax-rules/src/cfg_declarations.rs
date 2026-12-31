@@ -6,7 +6,7 @@ use ra_ap_syntax::{
     ast::{self, HasArgList, LiteralKind},
 };
 
-enum Names {
+enum Accepted {
     Listed(BTreeSet<String>),
     Any,
 }
@@ -18,8 +18,9 @@ enum Features {
 }
 
 pub struct Declarations {
-    names: Names,
+    names: Accepted,
     features: Features,
+    docsrs_values: Accepted,
 }
 
 #[derive(Debug)]
@@ -55,8 +56,9 @@ impl Declarations {
         features: impl Iterator<Item = &'a str>,
     ) -> Result<Self, Unrecognized> {
         let mut this = Self {
-            names: Names::Listed(BTreeSet::new()),
+            names: Accepted::Listed(BTreeSet::new()),
             features: Features::Named(features.map(str::to_owned).collect()),
+            docsrs_values: Accepted::Listed(BTreeSet::new()),
         };
         for declaration in declarations {
             this.extend(declaration)?;
@@ -78,19 +80,21 @@ impl Declarations {
         let args = arguments(&expr, "cfg").ok_or(Unrecognized::Form)?;
         let mut inputs = args.args().enumerate().peekable();
         let mut feature = false;
+        let mut docsrs = false;
         while let Some((index, input)) = inputs.next() {
             if let Some(key) = name(&input) {
-                if let Names::Listed(names) = &mut self.names {
+                if let Accepted::Listed(names) = &mut self.names {
                     names.insert(key.text().to_owned());
                 }
                 feature |= key.text() == "feature";
+                docsrs |= key.text() == "docsrs";
             } else if inputs.peek().is_some() {
                 return Err(Unrecognized::Form);
             } else if index == 0 {
                 if !marker(&input, "any") {
                     return Err(Unrecognized::Form);
                 }
-                self.names = Names::Any;
+                self.names = Accepted::Any;
             } else {
                 let values = arguments(&input, "values").ok_or(Unrecognized::Form)?;
                 let mut items = values.args().enumerate().peekable();
@@ -98,7 +102,7 @@ impl Declarations {
                     if marker(&value, "any") && (position > 0 || items.peek().is_some()) {
                         return Err(Unrecognized::Form);
                     }
-                    self.add_value(&value, feature)?;
+                    self.add_value(&value, feature, docsrs)?;
                 }
                 return Ok(());
             }
@@ -109,10 +113,18 @@ impl Declarations {
         Ok(())
     }
 
-    fn add_value(&mut self, value: &ast::Expr, feature: bool) -> Result<(), Unrecognized> {
+    fn add_value(
+        &mut self,
+        value: &ast::Expr,
+        feature: bool,
+        docsrs: bool,
+    ) -> Result<(), Unrecognized> {
         if marker(value, "any") {
             if feature {
                 self.features = Features::Any;
+            }
+            if docsrs {
+                self.docsrs_values = Accepted::Any;
             }
         } else if marker(value, "none") {
             if feature {
@@ -127,7 +139,10 @@ impl Declarations {
             if feature
                 && let Features::Named(names) | Features::NamedOrBare(names) = &mut self.features
             {
-                names.insert(decoded.into_owned());
+                names.insert(decoded.as_ref().to_owned());
+            }
+            if docsrs && let Accepted::Listed(values) = &mut self.docsrs_values {
+                values.insert(decoded.into_owned());
             }
         } else {
             return Err(Unrecognized::Form);
@@ -143,8 +158,8 @@ impl Declarations {
 
     pub(crate) fn permits_name(&self, name: &str) -> bool {
         match &self.names {
-            Names::Any => true,
-            Names::Listed(names) => names.contains(name),
+            Accepted::Any => true,
+            Accepted::Listed(names) => names.contains(name),
         }
     }
 
@@ -153,6 +168,13 @@ impl Declarations {
             Features::Any => true,
             Features::Named(names) => value.is_some_and(|name| names.contains(name)),
             Features::NamedOrBare(names) => value.is_none_or(|name| names.contains(name)),
+        }
+    }
+
+    pub(crate) fn permits_docsrs_value(&self, value: Option<&str>) -> bool {
+        match &self.docsrs_values {
+            Accepted::Any => true,
+            Accepted::Listed(values) => value.is_none_or(|value| values.contains(value)),
         }
     }
 }

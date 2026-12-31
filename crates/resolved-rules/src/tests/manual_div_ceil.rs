@@ -68,6 +68,17 @@ fn reports_with_divisor_type(source: &str, divisor_type: Type) -> bool {
     site.check(&facts).is_some()
 }
 
+fn msrv_supports(source: &str, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::BinExpr::cast)
+        .find_map(|binary| Site::lower(&binary))
+        .is_some_and(|site| site.supports_msrv(configured, manifest))
+}
+
 #[test]
 fn matches_one_less_than_the_divisor() {
     assert!(lowers("(x + (8 - 1)) / 8"));
@@ -76,6 +87,25 @@ fn matches_one_less_than_the_divisor() {
     assert!(lowers("(x + 8 - 1) / 8"));
     assert!(!lowers("(x + (7 - 1)) / 8"));
     assert!(!lowers("(x + 6) / 8"));
+}
+
+#[test]
+fn honors_effective_msrv_precedence() {
+    let source = "fn f(x: u32) { let _ = (x + 3) / 4; }";
+    assert!(!msrv_supports(source, None, Some((1, 72))));
+    assert!(msrv_supports(source, None, Some((1, 73))));
+    assert!(!msrv_supports(source, Some("1.72"), Some((1, 73))));
+    assert!(msrv_supports(source, Some("1.73"), Some((1, 72))));
+    assert!(!msrv_supports(
+        "#[clippy::msrv = \"1.72\"] fn f(x: u32) { let _ = (x + 3) / 4; }",
+        Some("1.73"),
+        Some((1, 73)),
+    ));
+    assert!(msrv_supports(
+        "#[clippy::msrv = \"1.73\"] fn f(x: u32) { let _ = (x + 3) / 4; }",
+        Some("1.72"),
+        Some((1, 72)),
+    ));
 }
 
 #[test]

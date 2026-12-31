@@ -19,6 +19,9 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let mut terminated = false;
     for statement in statements {
         if terminated {
+            if matches!(statement, ast::Stmt::Item(_)) {
+                continue;
+            }
             let range = statement.syntax().text_range();
             candidates.push(Candidate {
                 lint: &LINT,

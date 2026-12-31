@@ -2,6 +2,23 @@
 
 ## Current checkpoint
 
+### Semver library comparison
+
+PR #1105 combines #1106 and #1107. The independent default and pedantic
+comparisons on semver 1.0.28 library mode each went from five extra Whippy
+diagnostics to zero. The comparison used a checksum-verified registry
+archive and removed the offline-unavailable benchmark dependency from both
+copies. The fixes honor the effective MSRV for manual_div_ceil, recognize
+Cargo's bare docsrs cfg, and skip local items when selecting the first
+unreachable statement. The original driver controls are
+`scripts/check-div-ceil-package-msrv.py`, `scripts/check-cargo-docsrs.py`,
+and `scripts/check-unreachable-after-item.py`.
+
+The separate test-target comparison still has one missing rustc cfg
+diagnostic in default mode. Pedantic mode also has three missing
+manual_assert_eq diagnostics and six missing edits. Test-target mode
+attribution remains unresolved for some records.
+
 ### Standard iteration and Option branches
 
 PR #1102 combines #1103 and #1104. The ordinary replay adds the 13
@@ -10,13 +27,6 @@ iteration sites, plus three occurrences in separate fixtures. The
 explicit-iteration rule honors the Rust 1.47
 minimum for arrays longer than 32 elements. Custom IntoIterator
 projections and generated receivers remain open.
-
-The independent default and pedantic comparisons of the semver 1.0.28
-library each have five extra Whippy diagnostics. The comparison used
-an offline manifest with the benchmark dependency removed and selected
-the library mode in both reports. The reproducible gaps are package
-MSRV in manual_div_ceil, bare docsrs vocabulary, and item declarations
-after a direct exit. See Qew `0477noh88`, `0477nrney`, and `0477nrue1`.
 
 ### Formatting, returned closures and arrayvec edits
 

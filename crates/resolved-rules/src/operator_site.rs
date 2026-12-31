@@ -37,6 +37,15 @@ pub enum Site {
 }
 
 impl Site {
+    /// Whether package and configuration MSRV settings permit this operator lint.
+    #[must_use]
+    pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        match self {
+            Self::ManualDivCeil(site) => site.supports_msrv(configured, manifest),
+            _ => true,
+        }
+    }
+
     pub fn literal_macro_target(
         &self,
         enabled: impl Fn(TextRange, &'static Lint<'static>) -> bool,
