@@ -141,6 +141,30 @@ impl<'a> Active<'a> {
                     .filter(|site| every || self.enabled(site.range, site.lint))
                     .flat_map(whippy_resolved_rules::string_sites::Site::questions),
             );
+            asks.extend(
+                file.string_additions
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range(),
+                                &whippy_resolved_rules::string_add::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::string_add::Site::questions),
+            );
+            asks.extend(
+                file.string_add_assignments
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(
+                                site.range,
+                                &whippy_resolved_rules::string_add_assign::LINT,
+                            )
+                    })
+                    .flat_map(whippy_resolved_rules::string_sites::Site::questions),
+            );
         }
         if asks.is_empty() {
             return None;

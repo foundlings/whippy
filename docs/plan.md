@@ -1,5 +1,11 @@
 # Plan
 
+## String addition precedence
+
+- [ ] #952, Qew `0476srt4z`. Distinguish standard String addition from
+  direct-local self-assignment and verify precedence when both lints are
+  enabled.
+
 ## Unsafe operations, loop returns, clone assignments and unwraps
 
 - [x] #938, PR #946, Qew `0476pmreb`. Count resolved operations in

@@ -571,6 +571,32 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.string_additions {
+                let range = site.range();
+                if item.includes(range)
+                    && item.enabled(range, &whippy_resolved_rules::string_add::LINT)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    if site.is_self_assignment(facts)
+                        && item.enabled(
+                            range,
+                            &whippy_resolved_rules::string_add_assign::LINT,
+                        )
+                    {
+                        continue;
+                    }
+                    semantic.push(candidate);
+                }
+            }
+            semantic.extend(file.string_add_assignments.iter().filter_map(|site| {
+                (item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::string_add_assign::LINT,
+                    ))
+                .then(|| site.check(facts))
+                .flatten()
+            }));
             semantic.extend(
                 file.character_casts
                     .iter()

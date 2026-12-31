@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### String addition precedence (#952, Qew `0476srt4z`)
+
+The red controls and implementation commits cover standard String additions,
+direct-local self-assignment, lint precedence, custom additions and unknown
+types. The lead still needs to run `python3 scripts/check-string-add-pair.py`
+and the workspace gate.
+
 ### Unsafe blocks, tail loops, clone assignments and formatted unwraps
 
 Qew joined PRs #948, #949 and #950 into #946. The [ordinary replay](docs/clippy-scan.md)

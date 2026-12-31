@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
-from rule_controls import Finding, check, driver, edits, locations, package, require
+from rule_controls import check, driver, edits, locations, package, require
 
 SOURCE = Path("corpus/typed/string_add_pair.rs")
 ADD = "clippy::string_add"
@@ -30,12 +30,12 @@ def expected_markers(source, add, assign, level):
     expected = Counter()
     for line_number, line in enumerate(source.splitlines(), 1):
         if line.rstrip().endswith("// add") and add != "allow":
-            expected[Finding(ADD, "main.rs", line_number, 1, level)] += 1
+            expected[ADD, line_number, level] += 1
         if line.rstrip().endswith("// pair"):
             if assign == "allow" and add != "allow":
-                expected[Finding(ADD, "main.rs", line_number, 1, level)] += 1
+                expected[ADD, line_number, level] += 1
             elif assign != "allow":
-                expected[Finding(ASSIGN, "main.rs", line_number, 1, level)] += 1
+                expected[ASSIGN, line_number, level] += 1
     return expected
 
 
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
             expected = driver(folder, text, NAMES)
             marked = expected_markers(text, add_level, assign_level, severity)
             observed = Counter(
-                Finding(site.lint, site.path, site.line, 1, site.level)
+                (site.lint, site.line, site.level)
                 for site in locations(expected).elements()
             )
             require(f"raw driver marker counts ({add_level}, {assign_level}, {severity})",
