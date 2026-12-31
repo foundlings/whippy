@@ -26,13 +26,15 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
         })
         .collect();
     root.descendants()
-        .filter_map(ast::Use::cast)
-        .filter(|item| item.visibility().is_none())
-        .filter_map(|item| {
-            let text = item.syntax().text().to_string();
-            let path = text.strip_prefix("use ")?.strip_suffix(";")?.trim();
-            let target = path.strip_suffix("::*")?;
-            let ordering = matches!(target, "std::cmp::Ordering" | "core::cmp::Ordering");
+        .filter_map(ast::UseTree::cast)
+        .filter(|tree| tree.use_tree_list().is_none() && tree.star_token().is_some())
+        .filter_map(|tree| {
+            let item = tree.syntax().ancestors().find_map(ast::Use::cast)?;
+            if item.visibility().is_some() {
+                return None;
+            }
+            let target = tree.path()?.syntax().text().to_string();
+            let ordering = matches!(target.as_str(), "std::cmp::Ordering" | "core::cmp::Ordering");
             let enumeration = if let Some(name) = target.strip_prefix("self::") {
                 if item
                     .syntax()
@@ -51,6 +53,26 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
             if !ordering && enumeration.is_none() {
                 return None;
             }
+            let enum_name = target.rsplit("::").next()?;
+            let explicit_variants: Vec<String> = root
+                .descendants()
+                .filter_map(ast::UseTree::cast)
+                .filter(|candidate| {
+                    candidate.use_tree_list().is_none()
+                        && candidate.star_token().is_none()
+                        && candidate.rename().is_none()
+                })
+                .filter_map(|candidate| candidate.path())
+                .filter_map(|path| {
+                    let path = path.syntax().text().to_string();
+                    let (imported_enum, variant) = path.rsplit_once("::")?;
+                    let same_enum = imported_enum == target
+                        || imported_enum == enum_name
+                        || imported_enum.strip_prefix("self::") == Some(enum_name)
+                        || imported_enum.strip_prefix("crate::") == Some(enum_name);
+                    same_enum.then(|| variant.to_owned())
+                })
+                .collect();
             let used = root.descendants().filter_map(ast::NameRef::cast).any(|name| {
                 let name_is_variant = if ordering {
                     matches!(name.text(), "Less" | "Equal" | "Greater")
@@ -60,6 +82,7 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                     })
                 };
                 name_is_variant
+                    && !explicit_variants.iter().any(|variant| variant == name.text())
                     && !name
                         .syntax()
                         .ancestors()
@@ -67,7 +90,7 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
             });
             used.then_some(Candidate {
                 lint: &LINT,
-                range: item.syntax().text_range(),
+                range: tree.syntax().text_range(),
                 message: "usage of wildcard import for enum variants",
             })
         })
