@@ -45,3 +45,28 @@ fn inspect(pointer: *const u8) -> (u8, u8, u8) {
         Ok("unsafe { *pointer }")
     );
 }
+
+#[test]
+fn safety_comment_covers_only_the_following_assignment() {
+    let source = "fn read(p: *const (u8, u8)) {
+        let (a, b);
+        // SAFETY: p points to two initialized bytes.
+        (a, b) = unsafe { *p };
+        let c;
+        c = unsafe { *p };
+    }";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    assert!(parsed.errors().is_empty());
+    let starts: Vec<usize> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| UnsafeBlock::lower(&node, source))
+        .filter_map(check)
+        .map(|candidate| candidate.range.start().into())
+        .collect();
+    assert_eq!(
+        starts,
+        source.rfind("unsafe").into_iter().collect::<Vec<_>>()
+    );
+}
