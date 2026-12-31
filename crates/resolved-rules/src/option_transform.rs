@@ -296,6 +296,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::UnadjustedOrSamePayload(_)
                 | Want::SameReferent(_)
                 | Want::SameLocal(_)
+                | Want::StandardSubMethod
                 | Want::UselessAsRef
                 | Want::OptionAsRefClone
                 | Want::StringSlice => Answer::Holds(standard),
@@ -317,6 +318,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FileIo(_)
                 | Want::Constant
                 | Want::DirectConstant
+                | Want::TimeDurationNanoseconds
                 | Want::IntegerBoundary
                 | Want::PatternInteger
                 | Want::UnsignedOperands
@@ -474,7 +476,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter
-                | Want::UnnecessaryCastSource => Answer::Holds(false),
+                | Want::UnnecessaryCastSource
+                | Want::RedundantPubCrate => Answer::Holds(false),
             },
             provenance: Provenance::Source,
         })

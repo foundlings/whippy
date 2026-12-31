@@ -47,7 +47,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     answer: match ask.want {
                         Want::CompoundResultUnwrap
                         | Want::OptionIfLetExtraction
-                        | Want::ResultIfLetPropagation => Answer::Holds(false),
+                        | Want::ResultIfLetPropagation
+                        | Want::StandardSubMethod => Answer::Holds(false),
                         Want::WrittenIdentifierBinding
                         | Want::PrintedRawPointerOperations
                         | Want::FloatAccuracy(_)
@@ -78,11 +79,13 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FloatPowiAddend
                         | Want::RenamedTraitParameter
                         | Want::UnnecessaryCastSource
-                        | Want::BooleanConstant(_)
-                        | Want::TraitBoundDuplicates => {
+                        | Want::RedundantPubCrate
+                        | Want::TraitBoundDuplicates
+                        | Want::BooleanConstant(_) => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::Constant => Answer::Constant(if first { left } else { right }),
+                        Want::TimeDurationNanoseconds => Answer::Constant(Constant::Unknown),
                         Want::Type
                         | Want::Receiver
                         | Want::Definition
@@ -121,7 +124,6 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::DebugDiscardedVariant
                         | Want::StandardDefaultFallback
                         | Want::IdentityConversion
-                        | Want::TraitBoundDuplicates
                         | Want::EagerFallback
                         | Want::NeedlessMutableVecReference
                         | Want::IteratorIdentity

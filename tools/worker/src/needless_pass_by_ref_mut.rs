@@ -1,4 +1,4 @@
-//! Shared-read checks for private synchronous mutable Vec parameters.
+//! Check unused mutable references and shared-only Vec uses in private synchronous functions.
 use ra_ap_hir::{Access, CallableKind, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition as IdeDefinition};
 use ra_ap_syntax::{
@@ -117,25 +117,27 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let binding = crate::answer::node::<ast::IdentPat>(source, span).ok_or(Reason::NoNode)?;
     let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
     let parameter_type = local.ty(sema.db);
-    let Some(vec_type) = parameter_type.as_reference_inner() else {
+    if parameter_type.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let Some(inner_type) = parameter_type.as_reference_inner() else {
         return Ok(Answer::Holds(false));
     };
-    if !parameter_type.is_mutable_reference()
-        || !crate::collection_use::standard(sema, &vec_type, &["vec::Vec"])
-    {
+    if !parameter_type.is_mutable_reference() {
         return Ok(Answer::Holds(false));
     }
+    if inner_type.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let vec_type =
+        crate::collection_use::standard(sema, &inner_type, &["vec::Vec"]).then_some(inner_type);
     let function = binding
         .syntax()
         .ancestors()
         .find_map(ast::Fn::cast)
         .ok_or(Reason::NoNode)?;
     if function.async_token().is_some()
-        || function
-            .syntax()
-            .descendants_with_tokens()
-            .filter_map(NodeOrToken::into_token)
-            .any(|token| token.kind() == SyntaxKind::UNSAFE_KW)
+        || function.unsafe_token().is_some()
         || function.visibility().is_some()
     {
         return Ok(Answer::Holds(false));
@@ -150,13 +152,24 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let body = function.body().ok_or(Reason::NoNode)?;
+    if body
+        .syntax()
+        .descendants()
+        .filter_map(ast::BlockExpr::cast)
+        .any(|block| block.unsafe_token().is_some())
+    {
+        return Ok(Answer::Holds(false));
+    }
     let identifier = binding.name().ok_or(Reason::NoNode)?;
-    let name = identifier.text();
+    let written = identifier.text();
+    let name = written.trim_start_matches("r#");
     for token in body
         .syntax()
         .descendants_with_tokens()
         .filter_map(NodeOrToken::into_token)
-        .filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == name)
+        .filter(|token| {
+            token.kind() == SyntaxKind::IDENT && token.text().trim_start_matches("r#") == name
+        })
     {
         if token.text_range() == binding.syntax().text_range() {
             continue;
@@ -179,7 +192,12 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         }
         match sema.resolve_path(&path.path().ok_or(Reason::NoNode)?) {
             Some(PathResolution::Local(found)) if found == local => {
-                if shared_method(sema, &path)? || forward_to_shared_vec(sema, &path, &vec_type)? {
+                let shared_read = if let Some(vec_type) = &vec_type {
+                    shared_method(sema, &path)? || forward_to_shared_vec(sema, &path, vec_type)?
+                } else {
+                    false
+                };
+                if shared_read {
                     continue;
                 }
                 return Ok(Answer::Holds(false));

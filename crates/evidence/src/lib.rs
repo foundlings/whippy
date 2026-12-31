@@ -183,6 +183,8 @@ pub enum Want {
     CStringLength,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether written `pub(crate)` visibility is redundant at an item site.
+    RedundantPubCrate,
     /// Whether a written if expression is a standard collection pop-if pattern.
     ManualPopIf,
     /// Whether a directly written regex pattern is accepted by regex-syntax.
@@ -194,6 +196,10 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Evaluate a directly written standard Duration constructor as nanoseconds.
+    TimeDurationNanoseconds,
+    /// Whether a written method call resolves to the standard Sub trait.
+    StandardSubMethod,
     /// Whether a written MIN or MAX denotes an inherent primitive integer bound.
     IntegerBoundary,
     /// A named integer at the end of a written range or standalone pattern.
