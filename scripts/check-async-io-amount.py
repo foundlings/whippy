@@ -86,6 +86,21 @@ def require_driver(directory, source, externs, dependency_dir, level, anchors=PO
     return observed
 
 
+def require_amount_unresolved(report, source, call):
+    offset = source.index(call)
+    start = len(source[:offset].encode("utf-8"))
+    span = {"start": start, "end": start + len(call.encode("utf-8"))}
+    facts = report.get("evidence", {}).get("main.rs", [])
+    matches = [
+        fact for fact in facts
+        if fact.get("ask", {}).get("span") == span
+        and fact.get("ask", {}).get("want") == {"file_io": "amount"}
+    ]
+    expected = {"unavailable": "unresolved"}
+    if len(matches) != 1 or matches[0].get("answer") != expected:
+        raise ValueError(("FileIo::Amount unresolved fact", span, matches))
+
+
 def setup_project(parent):
     root = parent / "whippy-ui-scan"
     root.mkdir()
@@ -124,15 +139,20 @@ def main():
                                        "warning", edited_anchors)
 
         for clippy_profile in (False, True):
-            incomplete = """#![allow(dead_code)]
-async fn unresolved(io: &mut Missing) { io.write(b"unknown").await.unwrap(); }
+            unresolved_source = """#![allow(dead_code)]
+async fn unresolved_known_receiver() {
+    let mut value = 1u8;
+    value.write(b"no such method").await.unwrap();
+}
 fn main() {}
 """
-            unresolved = check(project, incomplete, NAMES, Counter(), clippy=clippy_profile)
-            if not any(gap["kind"] == "unanswered" and gap.get("path") == "main.rs"
-                       and gap.get("reason") == "unresolved"
-                       for gap in unresolved["configuration_gaps"]):
-                raise ValueError(("missing async I/O evidence gap", unresolved["configuration_gaps"]))
+            unresolved = check(
+                project, unresolved_source, NAMES, Counter(), clippy=clippy_profile,
+                options=("--evidence",),
+            )
+            require_amount_unresolved(
+                unresolved, unresolved_source, 'value.write(b"no such method")'
+            )
             before = check(project, source, NAMES, pinned, clippy=clippy_profile)
             check(project, denied, NAMES, pinned_denied, clippy=clippy_profile)
             after = check(project, edited, NAMES, pinned_edited, clippy=clippy_profile)
