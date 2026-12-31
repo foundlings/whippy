@@ -225,8 +225,7 @@ impl Fragment {
         let form = self.form;
         let fragment = self.source;
         let contents = self.contents;
-        text
-            .split_inclusive('\n')
+        text.split_inclusive('\n')
             .chain(text.is_empty().then_some(""))
             .enumerate()
             .scan(0usize, move |position, (index, chunk)| {
@@ -237,7 +236,10 @@ impl Fragment {
                 let indent = raw.len().checked_sub(line.len())?;
                 let line_start = text_start.checked_add(indent)?;
                 let source_map = if let Some(source_map) = source_map {
-                    Some(source_map.get(line_start..line_start.checked_add(line.len())?.checked_add(1)?)?)
+                    Some(
+                        source_map
+                            .get(line_start..line_start.checked_add(line.len())?.checked_add(1)?)?,
+                    )
                 } else {
                     None
                 };
@@ -322,7 +324,7 @@ fn literal(value: &ast::KeyValueMeta) -> Option<Fragment> {
     } else {
         None
     };
-    let decoded = source_map.as_ref().map(|_| decoded.into_owned());
+    let decoded = escaped.then(|| decoded.into_owned());
     Some(Fragment {
         decoded,
         source_map,
@@ -375,11 +377,14 @@ fn decoded_source_map(raw: &str, decoded: &str, contents: TextSize) -> Option<Ve
         source_offset = source_offset.checked_add(source_length)?;
         for byte in 1..=encoded.len() {
             let mapped_offset = if source_length == encoded.len() {
-                source_offset.checked_sub(source_length)?.checked_add(byte)?
+                source_offset
+                    .checked_sub(source_length)?
+                    .checked_add(byte)?
             } else {
                 source_offset
             };
-            source_map.push(contents.checked_add(TextSize::from(u32::try_from(mapped_offset).ok()?))?);
+            source_map
+                .push(contents.checked_add(TextSize::from(u32::try_from(mapped_offset).ok()?))?);
         }
         output_offset = output_end;
     }

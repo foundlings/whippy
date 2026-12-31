@@ -34,7 +34,7 @@ def marked(source, level):
 def main():
     unsupported = '''#![warn(clippy::doc_suspicious_footnotes)]
 #[doc = "Unsupported escape\\t[^99]."]
-fn unsupported() {}
+pub fn unsupported() {}
 fn main() {}
 '''
     for level, severity in (("warn", "warning"), ("deny", "error")):
