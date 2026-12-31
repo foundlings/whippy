@@ -78,12 +78,13 @@ pub fn lower_macro(node: &SyntaxNode) -> Vec<Site> {
     };
     let test = match condition {
         ast::Expr::MethodCallExpr(test) => Some(test),
-        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Not) => {
-            prefix.expr().and_then(crate::extraction::ungroup).and_then(|expr| match expr {
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Not) => prefix
+            .expr()
+            .and_then(crate::extraction::ungroup)
+            .and_then(|expr| match expr {
                 ast::Expr::MethodCallExpr(test) => Some(test),
                 _ => None,
-            })
-        },
+            }),
         _ => None,
     };
     if !test
@@ -100,7 +101,9 @@ pub fn lower_macro(node: &SyntaxNode) -> Vec<Site> {
             let [receiver, dot, method, left, right] = part else {
                 return None;
             };
-            let previous = index.checked_sub(1).and_then(|previous| tokens.get(previous));
+            let previous = index
+                .checked_sub(1)
+                .and_then(|previous| tokens.get(previous));
             let nested = receiver
                 .parent_ancestors()
                 .filter_map(ast::MacroCall::cast)

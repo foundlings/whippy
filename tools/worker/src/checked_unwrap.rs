@@ -1,6 +1,6 @@
 //! Confirm the identity of a guarded place or a local macro expansion.
 use crate::extraction::{self, Sema};
-use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast};
+use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -108,7 +108,8 @@ fn formatted(
     let branch = block.syntax().parent().and_then(ast::IfExpr::cast)?;
     let taken = if branch.then_branch()? == block {
         true
-    } else if matches!(branch.else_branch(), Some(ast::ElseBranch::Block(other)) if other == block) {
+    } else if matches!(branch.else_branch(), Some(ast::ElseBranch::Block(other)) if other == block)
+    {
         false
     } else {
         return None;
@@ -134,18 +135,19 @@ fn formatted(
         },
         _ => return None,
     };
-    let predicate = test.name_ref()?.text();
+    let predicate = test.name_ref()?;
     let Some(owner) = extraction::container(sema, &test) else {
-        let ty = sema.type_of_expr(test.receiver()?)?.original;
+        let ty = sema.type_of_expr(&test.receiver()?)?.original;
         return (!ty.contains_unknown()).then_some(FormattedUnwrap::Unrelated);
     };
-    let safe_when_true = match (owner, predicate) {
-        (extraction::Container::Option, "is_some")
-        | (extraction::Container::Result, "is_ok") => true,
-        (extraction::Container::Option, "is_none")
-        | (extraction::Container::Result, "is_err") => false,
-        _ => return Some(FormattedUnwrap::Unrelated),
-    };
+    let safe_when_true =
+        match (owner, predicate.text()) {
+            (extraction::Container::Option, "is_some")
+            | (extraction::Container::Result, "is_ok") => true,
+            (extraction::Container::Option, "is_none")
+            | (extraction::Container::Result, "is_err") => false,
+            _ => return Some(FormattedUnwrap::Unrelated),
+        };
     let Some(local) = extraction::local(sema, test.receiver()?) else {
         return Some(FormattedUnwrap::Unrelated);
     };
