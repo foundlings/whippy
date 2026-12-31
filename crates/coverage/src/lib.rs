@@ -1535,6 +1535,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_assert",
+        status: Status::Partial {
+            gap: "Single-line conditions with a direct panic! using one string literal and no else branch. Shadowing is conservatively excluded when a preceding visible panic macro definition is in the enclosing syntax scope; semantic macro resolution, edits, expansions, non-string panic arguments and multiline conditions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_async_fn",
         status: Status::Partial {
             gap: "One async block tail with an opaque standard Future return and directly written lifetime bounds. Complex captures, aliases and generated signatures remain unchecked",

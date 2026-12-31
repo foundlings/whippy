@@ -22,6 +22,11 @@ pub(crate) struct Sites {
 impl Sites {
     pub(crate) fn observe(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
         self.future_calls.observe(node);
+        if let Some(branch) = ast::IfExpr::cast(node.clone())
+            && let Some(candidate) = whippy_syntax_rules::manual_assert::check(&branch)
+        {
+            candidates.push(candidate);
+        }
         self.infinite_loops.extend(infinite_loop::Site::lower(node));
         if ast::StmtList::can_cast(node.kind()) {
             candidates.extend(whippy_syntax_rules::unreachable_code::check(node));

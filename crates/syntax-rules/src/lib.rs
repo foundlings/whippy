@@ -19,6 +19,7 @@ pub mod needless_borrowed_reference;
 pub mod needless_question_mark;
 mod maybe_flow_support;
 pub mod manual_map;
+pub mod manual_assert;
 pub mod manual_filter;
 pub mod question_mark;
 pub mod unnecessary_unwrap;
