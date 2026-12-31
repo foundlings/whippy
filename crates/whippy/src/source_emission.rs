@@ -1967,6 +1967,11 @@ fn resolved_candidates(
     let Some(facts) = available else {
         return candidates;
     };
+    candidates.extend(file.wrapped_bool_guards.iter().filter_map(|site| {
+        item.enabled(site.range, &whippy_syntax_rules::needless_bool::LINT)
+            .then(|| site.check(facts))
+            .flatten()
+    }));
     let target = match item.visit.target.mode {
         whippy_targets::Mode::Normal => whippy_method_rules::Target::Normal,
         whippy_targets::Mode::Test => whippy_method_rules::Target::Test,

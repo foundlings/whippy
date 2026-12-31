@@ -29,3 +29,56 @@ fn spans_written_forms() {
         ]
     );
 }
+
+#[test]
+fn reports_opposite_wrapped_boolean_guards() {
+    let parsed = SourceFile::parse(
+        r#"struct Local(bool);
+enum Choice { Left(bool), Right(bool) }
+fn option(x: bool) -> Option<bool> {
+    if x { return Some(false); }
+    Some(true)
+}
+fn result(x: bool) -> Result<bool, ()> {
+    if x { return Ok(true); }
+    Ok(false)
+}
+fn local(x: bool) -> Local {
+    if x { return Local(false); }
+    Local(true)
+}
+fn mismatched(x: bool) -> Choice {
+    if x { return Choice::Left(false); }
+    Choice::Right(true)
+}
+fn same(x: bool) -> Option<bool> {
+    if x { return Some(true); }
+    Some(true)
+}
+fn call(x: bool) -> bool {
+    if x { return make(false); }
+    make(true)
+}
+fn make(x: bool) -> bool { x }
+"#,
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let tree = parsed.tree();
+    let spans: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+        .filter_map(super::WrappedGuard::lower)
+        .map(|site| tree.syntax().text().slice(site.range).to_string())
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            "if x { return Some(false); }\n    Some(true)",
+            "if x { return Ok(true); }\n    Ok(false)",
+            "if x { return Local(false); }\n    Local(true)",
+            "if x { return Choice::Left(false); }\n    Choice::Right(true)",
+        ]
+    );
+}

@@ -3,6 +3,7 @@ mod standard_trait;
 mod operator_reference;
 mod regex_pattern;
 mod answer;
+mod same_boolean_constructor;
 mod diverging_call;
 mod ascii_receiver;
 mod pointer_pairs;

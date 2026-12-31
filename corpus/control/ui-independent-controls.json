@@ -120,6 +120,10 @@
     "scripts/check-branch_forms.py"
   ],
   [
+    "clippy::needless_bool",
+    "scripts/check-wrapped-bool.py"
+  ],
+  [
     "clippy::needless_ifs",
     "scripts/check-branch_forms.py"
   ],

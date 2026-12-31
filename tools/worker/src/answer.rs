@@ -122,6 +122,9 @@ pub fn answer(
                 .ok_or(Reason::Unresolved),
             None => definition(sema, source, ask.span),
         },
+        Want::SameBooleanConstructor(second) => {
+            crate::same_boolean_constructor::of(sema, source, ask.span, second)
+        },
         Want::UncheckedSibling => crate::unchecked_sibling::of(sema, source, ask.span),
         Want::RedundantPubCrate => crate::redundant_pub_crate::of(sema, context, source, ask.span),
         Want::RegexPattern => crate::regex_pattern::of(source, ask.span),
