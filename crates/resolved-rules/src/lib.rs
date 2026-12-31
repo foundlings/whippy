@@ -301,6 +301,7 @@ pub mod large_enum_variant;
 pub mod let_underscore_must_use;
 pub mod match_same_arms;
 pub mod pattern_type_mismatch;
+pub mod used_underscore_binding;
 pub mod mod_module_files;
 pub mod self_named_module_files;
 pub mod wildcard_enum_match_arm;
