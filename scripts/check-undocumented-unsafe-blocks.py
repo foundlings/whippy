@@ -37,7 +37,7 @@ def require_two_distinct_starts(findings):
         for (site, _message), count in findings.items()
         for _ in range(count)
     )
-    expected = Counter({("main.rs", 13, 5): 1, ("main.rs", 21, 5): 1})
+    expected = Counter({("main.rs", 5, 5): 1, ("main.rs", 13, 5): 1})
     if starts != expected or any(count != 1 for count in findings.values()):
         raise ValueError(f"expected anchored original starts {expected}, found {starts}")
 
