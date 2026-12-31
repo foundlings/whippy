@@ -166,6 +166,10 @@ pub fn answer(
         },
         Want::ExhaustiveType => crate::pattern_shape::exhaustive_type(sema, source, ask.span),
         Want::NegatablePredicate => crate::predicate_negation::of(sema, source, ask.span),
+        Want::LocalBooleanCall => {
+            let call = node::<ast::MacroCall>(source, ask.span).ok_or(Reason::NoNode)?;
+            crate::macro_scope::boolean_call(sema, context.file, &call).map(Answer::Holds)
+        },
         Want::Boolean => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;

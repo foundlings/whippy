@@ -372,6 +372,8 @@ pub enum Want {
     NegatablePredicate,
     /// Whether an expression has the primitive boolean type before adjustments.
     Boolean,
+    /// A visible local declarative macro expands directly to a Boolean call.
+    LocalBooleanCall,
     /// Whether a written expression evaluates to the specified constant boolean.
     BooleanConstant(bool),
     /// Whether the braced pattern names an accessible unit enum variant.
