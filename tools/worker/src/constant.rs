@@ -218,10 +218,16 @@ pub fn direct(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constan
     if let Some(argument) = expr.syntax().parent().and_then(ast::ConstArg::cast)
         && let Some(variant) = argument.syntax().parent().and_then(ast::Variant::cast)
     {
-        if argument.syntax().descendants().any(|node| ast::MacroCall::can_cast(node.kind())) {
+        if argument
+            .syntax()
+            .descendants()
+            .any(|node| ast::MacroCall::can_cast(node.kind()))
+        {
             return Err(Reason::UnknownDiscriminant);
         }
-        return sema.to_def(&variant).ok_or(Reason::Unresolved)?
+        return sema
+            .to_def(&variant)
+            .ok_or(Reason::Unresolved)?
             .eval(sema.db)
             .map(Constant::Integer)
             .map_err(|_error| Reason::UnknownDiscriminant);
