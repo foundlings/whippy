@@ -61,6 +61,21 @@ fn header_edits(
         else { ch == '_' || ch.is_alphanumeric() }
     }) { return None; }
     let root = expression.syntax().ancestors().last()?;
+    if name == "self" {
+        let owner = expression.syntax().ancestors().find(|node| {
+            ast::Impl::can_cast(node.kind()) || ast::Trait::can_cast(node.kind())
+        })?;
+        let owner_text = owner.text().to_string();
+        let owner_header = owner_text.split('{').next()?;
+        let sized_bound = owner_header
+            .split(|character: char| !character.is_alphanumeric() && character != '_')
+            .any(|word| word == "Sized");
+        if owner_header.contains("?Sized")
+            || (ast::Trait::can_cast(owner.kind()) && !sized_bound)
+        {
+            return None;
+        }
+    }
     let loop_end = expression.syntax().text_range().end();
     let receiver_range = receiver.syntax().text_range();
     if root.descendants().any(|node| {
