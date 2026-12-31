@@ -1,7 +1,10 @@
 //! Shared-read checks for private synchronous mutable Vec parameters.
 use ra_ap_hir::{Access, CallableKind, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, defs::Definition as IdeDefinition};
-use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, SyntaxKind, ast, ast::{HasArgList,HasVisibility,HasName}};
+use ra_ap_syntax::{
+    AstNode, NodeOrToken, SourceFile, SyntaxKind, ast,
+    ast::{HasArgList, HasVisibility, HasName},
+};
 use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
@@ -17,9 +20,10 @@ fn forward_to_shared_vec(
     let Some(arguments) = call.arg_list() else {
         return Ok(false);
     };
-    let Some(index) = arguments.args().position(|argument| {
-        argument.syntax().text_range() == path.syntax().text_range()
-    }) else {
+    let Some(index) = arguments
+        .args()
+        .position(|argument| argument.syntax().text_range() == path.syntax().text_range())
+    else {
         return Ok(false);
     };
     let expression = call.expr().ok_or(Reason::NoNode)?;
@@ -30,9 +34,7 @@ fn forward_to_shared_vec(
         return Ok(false);
     };
     let parameters = function.assoc_fn_params(sema.db);
-    let parameter = parameters
-        .get(index)
-        .ok_or(Reason::Unresolved)?;
+    let parameter = parameters.get(index).ok_or(Reason::Unresolved)?;
     let parameter_type = parameter.ty();
     Ok(parameter_type
         .as_reference_inner()
@@ -40,7 +42,11 @@ fn forward_to_shared_vec(
 }
 
 fn shared_method(sema: &Sema<'_>, path: &ast::PathExpr) -> Result<bool, Reason> {
-    let Some(call) = path.syntax().ancestors().find_map(ast::MethodCallExpr::cast) else {
+    let Some(call) = path
+        .syntax()
+        .ancestors()
+        .find_map(ast::MethodCallExpr::cast)
+    else {
         return Ok(false);
     };
     if !call
@@ -55,7 +61,11 @@ fn shared_method(sema: &Sema<'_>, path: &ast::PathExpr) -> Result<bool, Reason> 
         .is_some_and(|receiver| receiver.access(sema.db) == Access::Shared))
 }
 
-fn function_item_used(sema: &Sema<'_>, source: &SourceFile, function: ModuleDef) -> Result<bool, Reason> {
+fn function_item_used(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    function: ModuleDef,
+) -> Result<bool, Reason> {
     for tree in source.syntax().descendants().filter_map(ast::UseTree::cast) {
         if tree
             .path()
@@ -64,16 +74,25 @@ fn function_item_used(sema: &Sema<'_>, source: &SourceFile, function: ModuleDef)
             return Ok(true);
         }
     }
-    for path in source.syntax().descendants().filter_map(ast::PathExpr::cast) {
+    for path in source
+        .syntax()
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+    {
         if sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
             != Some(PathResolution::Def(function))
         {
             continue;
         }
-        let direct_call = path.syntax().parent().and_then(ast::CallExpr::cast).is_some_and(|call| {
-            call.expr()
-                .is_some_and(|callee| callee.syntax().text_range() == path.syntax().text_range())
-        });
+        let direct_call = path
+            .syntax()
+            .parent()
+            .and_then(ast::CallExpr::cast)
+            .is_some_and(|call| {
+                call.expr().is_some_and(|callee| {
+                    callee.syntax().text_range() == path.syntax().text_range()
+                })
+            });
         if !direct_call {
             return Ok(true);
         }
@@ -142,15 +161,20 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         if token.text_range() == binding.syntax().text_range() {
             continue;
         }
-        let Some(path) = token.parent().and_then(|parent| {
-            parent.ancestors().find_map(ast::PathExpr::cast)
-        }) else {
+        let Some(path) = token
+            .parent()
+            .and_then(|parent| parent.ancestors().find_map(ast::PathExpr::cast))
+        else {
             return Err(Reason::Unresolved);
         };
-        if path.syntax().ancestors().take_while(|node| node != function.syntax()).any(|node| {
-            ast::ClosureExpr::can_cast(node.kind())
-                || node.kind() == SyntaxKind::TOKEN_TREE
-        }) {
+        if path
+            .syntax()
+            .ancestors()
+            .take_while(|node| node != function.syntax())
+            .any(|node| {
+                ast::ClosureExpr::can_cast(node.kind()) || node.kind() == SyntaxKind::TOKEN_TREE
+            })
+        {
             return Ok(Answer::Holds(false));
         }
         match sema.resolve_path(&path.path().ok_or(Reason::NoNode)?) {
