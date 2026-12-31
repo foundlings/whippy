@@ -965,6 +965,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::needless_arbitrary_self_type::check(node));
                     whippy_syntax_rules::multiple_bound_locations::check(node, &mut candidates);
                     whippy_syntax_rules::extra_unused_lifetimes::check(node, &mut candidates);
+                    whippy_syntax_rules::elidable_lifetime_names::check(node, &mut candidates);
                     whippy_syntax_rules::redundant_static_lifetimes::check(node, &mut candidates);
                     whippy_syntax_rules::needless_maybe_sized::check(node, &mut candidates);
                     whippy_syntax_rules::type_repetition_in_bounds::check(node, &mut candidates);

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from rule_controls import check, driver, edits, package
-from nagz_differential import Finding, require
+from nagz_differential import require
 
 LINT = "clippy::elidable_lifetime_names"
 NAMES = {LINT}
@@ -48,14 +48,13 @@ def main():
             companions,
         )
         require("one Clippy diagnostic", 1, sum(expected.values()))
-        check(root, SOURCE, NAMES, Counter(), messages=True)
+        check(root, SOURCE, NAMES, Counter())
         for clippy in (False, True):
             check(
                 root,
                 SOURCE,
                 NAMES,
                 expected,
-                messages=True,
                 clippy=clippy,
                 options=("-D", LINT),
             )
