@@ -1477,6 +1477,14 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
         );
         questions.extend(
+            file.or_fun_calls
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT)
+                })
+                .flat_map(whippy_resolved_rules::or_fun_call::Site::questions),
+        );
+        questions.extend(
             file.owned_views
                 .iter()
                 .filter(|site| every || self.enabled(site.range, site.lint))

@@ -128,6 +128,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::DebugDiscardedVariant
                 | Want::StandardDefaultFallback
                 | Want::IdentityConversion
+                | Want::EagerFallback
                 | Want::NeedlessMutableVecReference
                 | Want::NeedlessQuestionMark
                 | Want::IteratorIdentity

@@ -2621,6 +2621,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::or_fun_call",
+        status: Status::Partial {
+            gap: "Direct calls in selected standard Option and Result fallback positions, including map_or, ok_or, or, and, get_or_insert and unwrap_or. Requires resolved container methods and a typed non-const call guard; unknown call targets, entry APIs, indexed arguments, outer method chains, macros, nested expressions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::or_then_unwrap",
         status: Status::Partial {
             gap: "Standard Option and Result or and unwrap chains with a directly written successful constructor. Generated constructors and fixes are unchecked",
