@@ -65,7 +65,7 @@ fn lowers_written_local_receivers_for_worker_evidence() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(Site::lower)
+        .filter_map(|node| Site::lower(&node))
         .collect();
     assert_eq!(sites.len(), 2);
     assert!(sites.iter().all(|site| {

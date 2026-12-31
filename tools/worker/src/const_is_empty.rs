@@ -43,7 +43,7 @@ fn value(sema: &Sema<'_>, expression: ast::Expr, depth: u8) -> Result<Option<boo
                 return Ok(None);
             };
             let source = local.primary_source(sema.db);
-            if source.source.file_id.is_macro() || has_cfg_context(source.value.syntax()) {
+            if source.source.file_id.is_macro() || has_cfg_context(source.source.value.syntax()) {
                 return Ok(None);
             }
             let Some(initializer) = crate::constant::initializer(sema, local) else {

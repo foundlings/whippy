@@ -65,7 +65,7 @@ fn excluded_values(unknown: &str) {
         let _ = value.is_empty();
     }
 
-    let _ = env!("CARGO_PKG_NAME").is_empty();
+    let _ = option_env!("WHIPPY_FIXTURE_UNUSED").unwrap_or_default().is_empty();
 }
 
 struct Lookalike;

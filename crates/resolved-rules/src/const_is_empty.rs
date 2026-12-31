@@ -37,7 +37,9 @@ impl Site {
                 .syntax()
                 .children_with_tokens()
                 .filter_map(ra_ap_syntax::NodeOrToken::into_token)
-                .find(|token| matches!(token.kind(), SyntaxKind::STRING | SyntaxKind::BYTE_STRING))?;
+                .find(|token| {
+                    matches!(token.kind(), SyntaxKind::STRING | SyntaxKind::BYTE_STRING)
+                })?;
             if token.kind() == SyntaxKind::BYTE_STRING {
                 Method::Bytes
             } else {
