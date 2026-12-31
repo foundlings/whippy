@@ -19,6 +19,7 @@ EXPECTED_STARTS = Counter({
     (76, 5): 1,
     (84, 5): 1,
     (133, 5): 1,
+    (144, 5): 1,
 })
 SPLIT = """    unsafe { call(); }
     unsafe { call(); }

@@ -138,3 +138,22 @@ fn plain_nested() {
 }
 
 fn main() {}
+
+fn referenced_pointer(f: &unsafe fn()) {
+    #[allow(unused_unsafe)]
+    unsafe {
+        //~^ multiple_unsafe_ops_per_block
+        f();
+        f();
+    }
+}
+
+#[derive(Copy, Clone)]
+struct Payload { value: u32 }
+union Choice { payload: Payload }
+fn raw_projection(choice: Choice) {
+    unsafe {
+        _ = &raw const choice.payload.value;
+        _ = &raw const choice.payload.value;
+    }
+}
