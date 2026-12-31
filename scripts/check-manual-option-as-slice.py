@@ -73,11 +73,11 @@ fn main() {}
     with tempfile.TemporaryDirectory(prefix="manual-option-as-slice.", dir="scratch") as name:
         folder = Path(name).resolve()
         project = package(folder)
-        pinned = driver(project, source, NAMES)
+        pinned = driver(folder, source, NAMES)
         require("original positive and quiet control starts", expected, locations(pinned))
-        pinned_denied = driver(project, denied_source, NAMES)
+        pinned_denied = driver(folder, denied_source, NAMES)
         require("deny changes severity only", denied_expected, locations(pinned_denied))
-        pinned_repaired = driver(project, repaired, NAMES)
+        pinned_repaired = driver(folder, repaired, NAMES)
         require(
             "repair removes exactly one original positive",
             repaired_expected,
@@ -85,6 +85,10 @@ fn main() {}
         )
 
         for clippy in (False, True):
+            clean = check(project, source, NAMES, pinned, clippy=clippy, messages=True)
+            check(project, denied_source, NAMES, pinned_denied, clippy=clippy, messages=True)
+            changed = check(project, repaired, NAMES, pinned_repaired, clippy=clippy, messages=True)
+            edits(project, (source, clean), (repaired, changed), (source, clean), clippy=clippy)
             unresolved_report = check(
                 project,
                 unresolved,
@@ -94,10 +98,6 @@ fn main() {}
                 options=("--evidence",),
             )
             unavailable_from_ref(unresolved_report, unresolved)
-            clean = check(project, source, NAMES, pinned, clippy=clippy, messages=True)
-            check(project, denied_source, NAMES, pinned_denied, clippy=clippy, messages=True)
-            changed = check(project, repaired, NAMES, pinned_repaired, clippy=clippy, messages=True)
-            edits(project, (source, clean), (repaired, changed), clippy=clippy)
 
     print("Seven original positive starts and all quiet controls matched.")
     print("The unresolved from_ref identity is checked at its exact ask span.")

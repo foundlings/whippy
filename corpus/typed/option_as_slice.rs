@@ -51,7 +51,7 @@ fn quiet_controls(value: Option<u8>, local: LocalOption, other: &u8) {
         None => &[],
     };
     let _ = local.as_ref().map_or(&[][..], std::slice::from_ref);
-    let _ = value.as_ref().map_or_else(&[][..], from_ref);
+    let _ = value.as_ref().map_or_else(Default::default, from_ref);
 }
 
 #[allow(clippy::manual_option_as_slice)]
