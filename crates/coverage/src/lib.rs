@@ -3305,6 +3305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_operation_groupings",
+        status: Status::Partial {
+            gap: "Checks a single mismatched field in related comparisons or products. Other operand shapes, overloaded operator resolution, generated expressions and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_splitn",
         status: Status::Partial {
             gap: "Standard str and slice splitn and rsplitn with limits zero or one, including selected block-local usize constants and literal addition. Direct empty string and array literals are skipped. Other empty values, arbitrary constants and expansions remain unchecked",
