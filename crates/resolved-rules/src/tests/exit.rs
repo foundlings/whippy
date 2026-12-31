@@ -47,7 +47,9 @@ fn rejects_lookalikes_and_calls_without_one_argument() {
 
 #[test]
 fn skips_associated_functions_like_the_driver() {
-    let found = sites("struct Service; impl Service { fn main() { std::process::exit(4); } fn quit() { std::process::exit(5); } }");
+    let found = sites(
+        "struct Service; impl Service { fn main() { std::process::exit(4); } fn quit() { std::process::exit(5); } }",
+    );
     assert!(found.is_empty());
 }
 

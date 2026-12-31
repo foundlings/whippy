@@ -29,24 +29,19 @@ impl Site {
             return None;
         };
         let written = callee.path()?.syntax().text().to_string();
-        if !matches!(written.as_str(), "std::process::exit" | "::std::process::exit") {
+        if !matches!(
+            written.as_str(),
+            "std::process::exit" | "::std::process::exit"
+        ) {
             return None;
         }
-        let in_main_item = call
-            .syntax()
-            .ancestors()
-            .find_map(ast::Fn::cast)
-            .is_some_and(|function| {
-                function.name().is_some_and(|name| name.text() == "main")
-                    && function
-                        .syntax()
-                        .parent()
-                        .is_some_and(|parent| {
-                            ast::ItemList::can_cast(parent.kind())
-                                || ast::SourceFile::can_cast(parent.kind())
-                        })
-            });
-        if in_main_item {
+        let owner = call.syntax().ancestors().find_map(ast::Item::cast)?;
+        let ast::Item::Fn(function) = owner else {
+            return None;
+        };
+        if function.name()?.text() == "main"
+            || ast::AssocItemList::can_cast(function.syntax().parent()?.kind())
+        {
             return None;
         }
         let range = call.syntax().text_range();
@@ -73,11 +68,13 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.definition.span, self.definition.want).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "usage of `process::exit`",
-        })
+        facts
+            .holds(self.definition.span, self.definition.want)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "usage of `process::exit`",
+            })
     }
 }
 
