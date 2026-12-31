@@ -44,16 +44,24 @@ fn main() {}
 '''
 ALLOW = '''#![allow(dead_code)]
 #![warn(special_module_name)]
-#[allow(special_module_name)] mod lib;
+#[allow(special_module_name)] mod lib; // site: warn
 mod main; // site: warn
 fn main() {}
 '''
 EXPECT = '''#![allow(dead_code)]
 #![warn(special_module_name)]
-#[expect(special_module_name)] mod lib;
+#[expect(special_module_name)] mod lib; // site: warn
 mod main; // site: warn
 fn main() {}
 '''
+CRATE_ALLOW = '''#![allow(dead_code)]
+#![allow(special_module_name)]
+mod lib;
+mod main;
+fn main() {}
+'''
+CRATE_EXPECT = CRATE_ALLOW.replace("#![allow(special_module_name)]",
+                                   "#![expect(special_module_name)]")
 DENY = '''#![allow(dead_code)]
 #![deny(special_module_name)]
 mod lib; // site: deny
@@ -71,6 +79,8 @@ CASES = (
     (CFG_DISABLED, {"src/main.rs": ""}),
     (ALLOW, {"src/lib.rs": "", "src/main.rs": ""}),
     (EXPECT, {"src/lib.rs": "", "src/main.rs": ""}),
+    (CRATE_ALLOW, {"src/lib.rs": "", "src/main.rs": ""}),
+    (CRATE_EXPECT, {"src/lib.rs": "", "src/main.rs": ""}),
     (DENY, {"src/lib.rs": "", "src/main.rs": ""}),
 )
 
