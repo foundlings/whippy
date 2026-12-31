@@ -29,6 +29,10 @@ fn borrowed(node: &SyntaxNode) -> Option<ast::Expr> {
 #[must_use]
 pub fn projected(node: &SyntaxNode) -> Option<ast::Expr> {
     let value = borrowed(node)?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other operands do not establish a removable borrow"
+    )]
     match &value {
         ast::Expr::ArrayExpr(a) if matches!(a.kind(), ast::ArrayExprKind::Repeat { .. }) => {
             Some(value)

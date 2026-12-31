@@ -101,7 +101,7 @@ impl Site {
             let edit = Rewrite::lower(
                 branch.input,
                 depth,
-                field,
+                &field,
                 &mapped,
                 branch.fallback.is_none(),
                 branch.braces,
@@ -201,7 +201,7 @@ enum Block {
     Unsafe,
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Context {
     Plain,
     Enclosing,
@@ -272,7 +272,7 @@ impl Rewrite {
     fn lower(
         mut input: ast::Expr,
         depth: usize,
-        field: ast::Pat,
+        field: &ast::Pat,
         mapped: &ast::Expr,
         wild: bool,
         braces: bool,
@@ -287,7 +287,7 @@ impl Rewrite {
             return None;
         }
         let mut questions = vec![crate::pattern_sites::ask(&input, Want::Type)];
-        let (parameter, borrow) = if let ast::Pat::IdentPat(binding) = &field {
+        let (parameter, borrow) = if let ast::Pat::IdentPat(binding) = field {
             if binding.pat().is_some() {
                 return None;
             }
@@ -390,6 +390,10 @@ impl Rewrite {
 }
 
 fn simple_field(field: &ast::Pat) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only simple binding patterns are eligible for this rewrite"
+    )]
     match field {
         ast::Pat::IdentPat(binding) => {
             binding.pat().is_none()

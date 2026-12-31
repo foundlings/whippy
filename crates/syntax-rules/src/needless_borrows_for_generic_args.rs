@@ -10,6 +10,11 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     default: whippy_levels::Level::Warn,
 };
 
+#[cfg(test)]
+std::thread_local! {
+    static LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     if let Some(method) = ast::MethodCallExpr::cast(node.clone()) {
         return command_arguments(&method, node);
@@ -17,6 +22,13 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let Some(call) = ast::CallExpr::cast(node.clone()) else {
         return Vec::new();
     };
+    if !call.arg_list().is_some_and(|list| {
+        list.args()
+            .filter_map(shared_borrow)
+            .any(|expression| matches!(expression, ast::Expr::PathExpr(_)))
+    }) {
+        return Vec::new();
+    }
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
         return Vec::new();
     };
@@ -30,6 +42,8 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
     let Some(name) = callee.path().and_then(|path| path.as_single_name_ref()) else {
         return Vec::new();
     };
+    #[cfg(test)]
+    LOOKUPS.with(|count| count.set(count.get().saturating_add(1)));
     let Some(root) = node.ancestors().last() else {
         return Vec::new();
     };
@@ -128,14 +142,7 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
             {
                 return None;
             }
-            let ast::Expr::RefExpr(reference) = argument.clone() else {
-                return None;
-            };
-            if reference.mut_token().is_some() {
-                return None;
-            }
-            let value = reference.expr()?;
-            let ast::Expr::PathExpr(path) = value else {
+            let ast::Expr::PathExpr(path) = shared_borrow(argument.clone())? else {
                 return None;
             };
             let spelling = path.path()?.as_single_name_ref()?;
@@ -173,18 +180,36 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
 }
 
 fn command_arguments(method: &ast::MethodCallExpr, node: &SyntaxNode) -> Vec<Candidate> {
+    if !method.name_ref().is_some_and(|name| name.text() == "args") {
+        return Vec::new();
+    }
+    let candidates = method
+        .arg_list()
+        .into_iter()
+        .flat_map(|list| list.args())
+        .filter_map(|argument| {
+            string_array(shared_borrow(argument.clone())?).then_some(Candidate {
+                lint: &LINT,
+                range: argument.syntax().text_range(),
+                message: "the borrowed expression implements the required traits",
+            })
+        })
+        .collect::<Vec<_>>();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    #[cfg(test)]
+    LOOKUPS.with(|count| count.set(count.get().saturating_add(1)));
     if !crate::msrv::supports_at(node, (1, 53)) {
         return Vec::new();
     }
-    if !method.name_ref().is_some_and(|name| name.text() == "args")
-        || !method.receiver().is_some_and(|receiver| {
-            receiver
-                .syntax()
-                .text()
-                .to_string()
-                .contains("Command::new")
-        })
-    {
+    if !method.receiver().is_some_and(|receiver| {
+        receiver
+            .syntax()
+            .text()
+            .to_string()
+            .contains("Command::new")
+    }) {
         return Vec::new();
     }
     let Some(root) = node.ancestors().last() else {
@@ -217,24 +242,17 @@ fn command_arguments(method: &ast::MethodCallExpr, node: &SyntaxNode) -> Vec<Can
     }) {
         return Vec::new();
     }
-    method
-        .arg_list()
-        .into_iter()
-        .flat_map(|list| list.args())
-        .filter_map(|argument| {
-            let ast::Expr::RefExpr(reference) = argument.clone() else {
-                return None;
-            };
-            if reference.mut_token().is_some() || !string_array(reference.expr()?) {
-                return None;
-            }
-            Some(Candidate {
-                lint: &LINT,
-                range: argument.syntax().text_range(),
-                message: "the borrowed expression implements the required traits",
-            })
-        })
-        .collect()
+    candidates
+}
+
+fn shared_borrow(argument: ast::Expr) -> Option<ast::Expr> {
+    let ast::Expr::RefExpr(reference) = argument else {
+        return None;
+    };
+    if reference.mut_token().is_some() {
+        return None;
+    }
+    reference.expr()
 }
 
 fn string_array(expression: ast::Expr) -> bool {

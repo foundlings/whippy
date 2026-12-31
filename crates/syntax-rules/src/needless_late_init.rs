@@ -48,7 +48,7 @@ fn binding(local: &ast::LetStmt) -> Option<ast::IdentPat> {
 
 fn mentions(node: &SyntaxNode, name: &str) -> bool {
     node.descendants_with_tokens()
-        .filter_map(|part| part.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .any(|t| t.text() == name)
 }
 
@@ -116,7 +116,7 @@ impl Site {
         let expr = usage(&local, name.text(), &mut site)?;
         let mut common = None;
         for arm in branches(expr.clone())? {
-            let Some(group) = suffix(arm, &mut site.exits)? else {
+            let Some(group) = suffix(&arm, &mut site.exits)? else {
                 continue;
             };
             if common.as_ref().is_some_and(|g| g != &group) {
@@ -182,9 +182,9 @@ fn branches(mut expr: Expr) -> Option<Vec<Expr>> {
 }
 
 // A later read prevents moving the earlier assignment into a tuple.
-fn suffix(arm: Expr, exits: &mut Vec<Ask>) -> Option<Option<Vec<String>>> {
+fn suffix(arm: &Expr, exits: &mut Vec<Ask>) -> Option<Option<Vec<String>>> {
     let mut expressions = Vec::new();
-    if let Expr::BlockExpr(block) = &arm {
+    if let Expr::BlockExpr(block) = arm {
         let body = block.stmt_list()?;
         if let Some(tail) = body.tail_expr() {
             expressions.push(tail)
@@ -204,6 +204,10 @@ fn suffix(arm: Expr, exits: &mut Vec<Ask>) -> Option<Option<Vec<String>>> {
     let mut used = std::collections::HashSet::new();
     for expr in expressions {
         if names.is_empty() {
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "All other expressions still require the assignment check below"
+            )]
             match &expr {
                 Expr::ReturnExpr(_) | Expr::BreakExpr(_) | Expr::ContinueExpr(_) => {
                     return Some(None);

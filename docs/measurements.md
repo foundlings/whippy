@@ -116,6 +116,36 @@ The generic by-value comparison checks both mixed bound orders and distinguishes
 
 For timings set `WHIPPY_TRACE=1` and use `/usr/bin/time -l` on macOS. Record toolchain, changed path count, CPU, elapsed time, peak RSS, diagnostics and gaps. Compare identical inputs with a fresh WHIPPY_CACHE_DIR and on reuse. Worker phase times overlap across threads. A traversal-only run omits inference and policy evaluation.
 
+## Generic borrow lookup
+
+For #463 the test `lookup_requires_a_candidate_argument` measured 100
+expensive lookups before filtering and zero afterwards on 100 ineligible
+calls. The direct Copy borrow and Command array each retain one lookup
+and one warning. Reproduce with `cargo test --release --locked -p whippy-syntax-rules --lib lookup_requires_a_candidate_argument`.
+
+Use the published Syn 3.0.10 source (revision
+`97ec37dda8a893a460066da694fd1eb7cb30538a`, Cargo.lock SHA-256
+`a520598f761ea734d76b2f256a5a44d5116018c3b5ea86ee6aee8f6c00e83b77`)
+outside the workspace. Build whippy and whippy-worker in release mode
+with Rust 1.100 and run three separate processes per revision.
+
+```sh
+WHIPPY_METRICS=1 WHIPPY_CACHE_DIR="" WHIPPY_THREADS=2 RAYON_NUM_THREADS=2 \
+  RUSTUP_TOOLCHAIN=1.100 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 \
+  CARGO_TARGET_DIR="$PWD/target" target/release/whippy "$syn" --message-format=json
+```
+
+| Revision | Wall seconds | Summed extraction seconds |
+| --- | --- | --- |
+| b75d4a34 | 61.29, 60.90, 62.64 | 65.55, 64.58, 66.57 |
+| Filtered | 55.70, 64.53, 106.36 | 53.11, 68.78, 120.37 |
+
+All six JSON reports agreed, with 69 diagnostics and 37 configuration
+gaps. The scanner summed 80 extractions across threads, so extraction
+time can exceed elapsed time. Median elapsed time rose from 61.29 to
+64.53 seconds. Whippy ran serially but another project's tests overlapped
+the slowest sample. These results establish no end-to-end speedup.
+
 ## Scanner traversal metrics
 
 Set `WHIPPY_METRICS=1` to emit a `whippy.scanner.v1` JSON record

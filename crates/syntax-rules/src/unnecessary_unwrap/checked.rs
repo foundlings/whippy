@@ -16,6 +16,7 @@ pub struct Checked {
 }
 
 impl Checked {
+    #[must_use]
     pub fn candidate(&self, facts: &Facts) -> Option<Candidate> {
         holds(facts, self.question).then_some(Candidate {
             lint: &LINT,
@@ -24,6 +25,7 @@ impl Checked {
         })
     }
 
+    #[must_use]
     pub fn message(&self) -> String {
         format!(
             "called `unwrap` on `{}` after checking its variant with `{}`",
@@ -34,6 +36,10 @@ impl Checked {
     pub fn branch(node: &SyntaxNode) -> Option<Self> {
         let branch = ast::IfExpr::cast(node.clone())?;
         let condition = support::plain_expr(branch.condition()?)?;
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only explicit presence tests establish the branch guard"
+        )]
         let (test, block) = match condition {
             ast::Expr::MethodCallExpr(test)
                 if matches!(test.name_ref()?.text(), "is_some" | "is_ok") =>
@@ -69,7 +75,7 @@ impl Checked {
             .statements()
             .map(|stmt| match stmt {
                 ast::Stmt::ExprStmt(s) => s.expr(),
-                _ => None,
+                ast::Stmt::Item(_) | ast::Stmt::LetStmt(_) => None,
             })
             .chain(body.tail_expr().map(Some));
         let first = statements.next()??;
@@ -135,6 +141,10 @@ impl Checked {
         if call.name_ref()?.text() != "unwrap" || call.arg_list()?.args().next().is_some() {
             return None;
         }
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Unsupported receiver shapes cannot establish a place"
+        )]
         let base = match call.receiver()? {
             ast::Expr::MethodCallExpr(view) if view.name_ref()?.text() == "as_ref" => {
                 view.receiver()?
@@ -170,6 +180,10 @@ fn place(mut value: ast::Expr) -> Option<Vec<String>> {
 
 fn independent(statement: ast::Expr, receiver: &ast::Expr) -> Option<bool> {
     let path = place(receiver.clone())?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only recognized uses can prove the place remains guarded"
+    )]
     match statement {
         ast::Expr::BinExpr(assign)
             if assign.op_kind() == Some(ast::BinaryOp::Assignment { op: None })
@@ -200,7 +214,7 @@ fn independent(statement: ast::Expr, receiver: &ast::Expr) -> Option<bool> {
 fn tokens(tree: &ast::TokenTree) -> Vec<SyntaxToken> {
     tree.syntax()
         .descendants_with_tokens()
-        .filter_map(|e| e.into_token())
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
         .filter(|t| !t.kind().is_trivia())
         .collect()
 }
@@ -258,6 +272,7 @@ impl Template {
         None
     }
 
+    #[must_use]
     pub fn invocation(&self, call: &ast::MacroCall) -> Option<Checked> {
         if call.path()?.as_single_name_ref()?.text() != self.name {
             return None;

@@ -181,6 +181,10 @@ impl Site {
             ]);
         } else {
             let argument = support::constructor_argument(&returned, "Err")?;
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Other argument forms do not prove forwarding"
+            )]
             let forwarded = match &argument {
                 ast::Expr::MethodCallExpr(call) if call.arg_list()?.args().next().is_none() => {
                     Some(call.receiver()?)
@@ -471,7 +475,7 @@ fn payload(pattern: &ast::Pat) -> Option<ast::IdentPat> {
 fn identity(binding: &ast::IdentPat, body: &ast::Expr) -> bool {
     binding.name().is_some_and(|name| {
         support::plain_expr(body.clone())
-            .is_some_and(|value| support::same_written_name(&value, &name.text()))
+            .is_some_and(|value| support::same_written_name(&value, name.text()))
     })
 }
 

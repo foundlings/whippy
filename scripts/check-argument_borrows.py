@@ -1,8 +1,11 @@
 """Compare written borrow and owned-parameter controls with pinned Clippy."""
+import json
 from pathlib import Path
+import os
+import subprocess
 from tempfile import TemporaryDirectory
 
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import BINARY, check, driver, edits, locations, package, require
 
 SHORT_NAMES = (
     "op_ref",
@@ -50,6 +53,50 @@ fn main() {}
 '''
 
 
+GENERIC_BORROW = "clippy::needless_borrows_for_generic_args"
+DEMAND_SOURCE = r"""#![allow(dead_code)]
+#![warn(clippy::needless_borrows_for_generic_args)]
+use std::process::Command;
+fn copy<T: Copy>(_: T) {}
+fn accepts_mut(_: &mut u32) {}
+fn named_argument(value: u32) { copy(&value); }
+fn value_argument(value: u32) {
+    DEMAND_CALLS
+}
+fn mutable_argument(mut value: u32) { accepts_mut(&mut value); }
+fn command_value() { Command::new("git").args(["status"]); }
+fn command_borrow() { Command::new("git").args(&["status"]); }
+#[clippy::msrv = "1.52.0"]
+fn older_command() { Command::new("git").args(&["status"]); }
+struct LocalCommand;
+impl LocalCommand { fn args(&self, _: &[&str]) {} }
+fn local_command() { LocalCommand.args(&["status"]); }
+fn main() {}
+""".replace("DEMAND_CALLS", "copy(value);\n    " * 160)
+
+
+def check_generic_demand(root):
+    reference = driver(root.parent, DEMAND_SOURCE, {GENERIC_BORROW})
+    expected_lines = {number for number, line in enumerate(DEMAND_SOURCE.splitlines(), 1)
+                      if line.startswith(("fn named_argument", "fn command_borrow"))}
+    require("demand fixture exact positive lines", expected_lines,
+            {site.line for site in locations(reference)})
+    report = check(root, DEMAND_SOURCE, {GENERIC_BORROW}, reference, clippy=True)
+    measured = subprocess.run(
+        [BINARY, root, "--compat=clippy", "--message-format=json"], capture_output=True,
+        timeout=180, env=dict(os.environ, WHIPPY_METRICS="1", WHIPPY_CACHE_DIR="",
+                              CARGO_NET_OFFLINE="true"))
+    observed = json.loads(measured.stdout)
+    if measured.returncode != 0 or observed != report:
+        changed = [key for key in report if observed.get(key) != report[key]]
+        raise ValueError(("scanner metrics changed the demand fixture report",
+                          measured.returncode, changed))
+    prefix = b"whippy.scanner.v1 "
+    record, = [json.loads(line.removeprefix(prefix)) for line in measured.stderr.splitlines()
+               if line.startswith(prefix)]
+    print("Generic-borrow demand extraction:", record["fact_extraction_ns"], "ns")
+
+
 def configured(level):
     attribute = "#![warn(" + ", ".join("clippy::" + name for name in SHORT_NAMES) + ")]"
     replacement = "#![" + level + "(" + ", ".join("clippy::" + name for name in SHORT_NAMES) + ")]"
@@ -59,6 +106,7 @@ def configured(level):
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory).resolve())
+        check_generic_demand(root)
         expected = driver(root.parent, SOURCE, NAMES)
         observed = {site.lint for site in locations(expected)}
         require("one original positive for every requested lint", NAMES, observed)

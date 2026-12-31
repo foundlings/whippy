@@ -38,7 +38,12 @@ impl Complement {
     fn matches(&self, facts: &Facts, width: i128) -> bool {
         let expected = match self {
             Self::Subtract(_) => width,
-            Self::Xor(_) => width - 1,
+            Self::Xor(_) => {
+                let Some(mask) = width.checked_sub(1) else {
+                    return false;
+                };
+                mask
+            },
         };
         integer(facts, self.question()) == Some(expected)
     }
@@ -86,7 +91,7 @@ fn projection(expr: &ast::MacroExpr) -> Option<()> {
     let tokens = |tree: ast::TokenTree| {
         tree.syntax()
             .descendants_with_tokens()
-            .filter_map(|t| t.into_token())
+            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
             .filter(|t| !t.kind().is_trivia())
             .collect::<Vec<_>>()
     };
@@ -108,7 +113,10 @@ fn projection(expr: &ast::MacroExpr) -> Option<()> {
             .last()
     })?;
     let body = tokens(definition.token_tree()?);
-    let words = body.iter().map(|t| t.text()).collect::<Vec<_>>();
+    let words = body
+        .iter()
+        .map(ra_ap_syntax::SyntaxToken::text)
+        .collect::<Vec<_>>();
     let [
         "{",
         "(",
@@ -202,6 +210,7 @@ impl Site {
             .chain(self.complement.as_ref().map(|(c, _)| c.question()))
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, String)> {
         let Answer::Type(Type::Integer(ty)) = facts.answer(self.result.span, self.result.want)?
         else {
