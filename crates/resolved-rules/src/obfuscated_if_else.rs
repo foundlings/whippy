@@ -28,7 +28,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         _ => return None,
     };
     let receiver = crate::extraction::ungroup(then.receiver()?)?;
-    let direct_boolean = match receiver {
+    let direct_boolean = match &receiver {
         ast::Expr::Literal(literal) => matches!(
             literal.syntax().text().to_string().as_str(),
             "true" | "false"
@@ -37,6 +37,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
             matches!(binary.op_kind(), Some(ast::BinaryOp::CmpOp(_)))
         },
         ast::Expr::PathExpr(_) => true,
+        ast::Expr::PrefixExpr(prefix) => matches!(prefix.op_kind(), Some(ast::UnaryOp::Deref)),
         _ => false,
     };
     if !direct_boolean {
@@ -60,6 +61,7 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         "this method chain can be written more clearly with `if .. else ..`",
         [
             Proof::standard(&then, then_item),
+            Proof::boolean(&receiver),
             Proof::named_method(call, Container::Option, unwrap_method),
         ],
     ))
