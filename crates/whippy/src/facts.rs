@@ -1242,11 +1242,11 @@ impl Extract for File {
             parsed.file.syntax(),
             &async_functions,
         ));
+        placeholder_names.finish(&test_scopes, &mut candidates);
+        candidates.extend(single_component_imports.finish());
         candidates.extend(whippy_syntax_rules::enum_glob_use::collect(
             parsed.file.syntax(),
         ));
-        placeholder_names.finish(&test_scopes, &mut candidates);
-        candidates.extend(single_component_imports.finish());
         let method_sites = trait_methods.finish(&mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         let result_wrappers = naming.finish(&mut candidates);
