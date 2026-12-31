@@ -6,8 +6,7 @@ fn accepts_direct_string_panics_and_rejects_near_misses() {
         r#"fn check(flag: bool) {
     if flag { panic!("first"); }
     if !flag { panic!("second") }
-    if flag { panic!("first"); }
-    if !flag { panic!("second") }
+    if let true = flag { panic!("let condition"); }
     if flag { panic!(format!("nested")); }
     if flag { work(); panic!("extra"); }
     if flag { todo!("other macro"); }

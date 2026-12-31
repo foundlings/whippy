@@ -15,7 +15,8 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
         return None;
     }
     let condition = branch.condition()?;
-    if condition.syntax().text().to_string().contains('\n')
+    if matches!(&condition, ast::Expr::LetExpr(_))
+        || condition.syntax().text().to_string().contains('\n')
         || branch.syntax().ancestors().skip(1).any(|ancestor| {
             ancestor.children().filter_map(ast::MacroRules::cast).any(|definition| {
                 definition.name().is_some_and(|name| name.text() == "panic")
