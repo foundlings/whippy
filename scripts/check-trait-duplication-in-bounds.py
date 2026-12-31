@@ -44,8 +44,15 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         check(root, denied, NAMES, denied_expected, clippy=clippy)
 
         unresolved = check(root, UNRESOLVED, NAMES, Counter(), clippy=clippy)
-        if unresolved["outcome"] != "incomplete" or not unresolved["configuration_gaps"]:
-            raise ValueError("unresolved trait evidence was not reported")
+        gaps = [
+            gap for gap in unresolved["configuration_gaps"]
+            if gap["kind"] == "unexpanded"
+            and gap["path"] == "main.rs"
+            and gap["name"] == LINT
+            and gap["reason"] == "unresolved"
+        ]
+        if unresolved["outcome"] != "incomplete" or len(gaps) != 1 or gaps[0]["count"] != 1:
+            raise ValueError(("unresolved trait evidence was not reported", gaps))
         if any(diagnostic["code"] == LINT for diagnostic in unresolved["diagnostics"]):
             raise ValueError("unresolved trait bounds produced a lint")
 

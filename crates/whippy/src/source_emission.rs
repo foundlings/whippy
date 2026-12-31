@@ -2484,6 +2484,11 @@ fn resolved_candidates(
                 file.identity_conversions
                     .iter()
                     .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.duplicated_trait_bounds
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
             ),
     );
     candidates.extend(file.operators.iter().flat_map(|site| {

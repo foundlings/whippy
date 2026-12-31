@@ -3497,6 +3497,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::trait_duplication_in_bounds",
+        status: Status::Partial {
+            gap: "Resolved duplicate trait bounds with matching primitive type arguments in one written bound list. Cross-list checks, trait objects, associated bindings, projections, const bounds, macro expansion and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::type_complexity",
         status: Status::Partial {
             gap: "Scores written signatures, fields, constants and local annotations and gives them priority over nested collection checks. Desugared type forms and expanded declarations are unchecked",

@@ -127,6 +127,8 @@ pub struct File {
     pub or_fun_calls: Vec<whippy_resolved_rules::or_fun_call::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
+    pub duplicated_trait_bounds:
+        Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
@@ -313,6 +315,7 @@ impl Extract for File {
         let mut or_fun_calls = Vec::new();
         let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
+        let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
         let mut exits = Vec::new();
@@ -805,6 +808,11 @@ impl Extract for File {
                     crate::iterator_steps::lower(node, &mut iterator_steps);
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
+                    if let Some(site) =
+                        whippy_resolved_rules::trait_duplication_in_bounds::Site::lower(node)
+                    {
+                        duplicated_trait_bounds.push(site);
+                    }
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
                     needless_mutable_vec_references.extend(
                         whippy_resolved_rules::NeedlessMutableVecReference::lower(node),
@@ -1430,6 +1438,7 @@ impl Extract for File {
             or_fun_calls,
             owned_views,
             identity_conversions,
+            duplicated_trait_bounds,
             file_options,
             system_calls,
             exits,

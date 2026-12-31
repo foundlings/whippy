@@ -316,6 +316,8 @@ pub enum Want {
     StandardDefaultFallback,
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
+    /// Duplicate resolved traits inside one written type-bound list.
+    TraitBoundDuplicates,
     /// Whether a directly written fallback contains a non-const call without closure-changing control flow.
     EagerFallback,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.

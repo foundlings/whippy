@@ -351,6 +351,7 @@ pub mod manual_pattern_char_comparison;
 pub mod manual_strip;
 pub mod char_indices_as_byte_indices;
 pub mod trait_impl;
+pub mod trait_duplication_in_bounds;
 pub mod non_canonical_clone_impl;
 pub mod unnecessary_literal_bound;
 pub mod non_canonical_partial_ord_impl;
