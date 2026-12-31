@@ -482,10 +482,10 @@ pub fn answer(
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))
             .map(Answer::Constant),
-        Want::TimeDurationNanoseconds => {
-            crate::time_duration::nanoseconds(sema, source, ask.span)
+        Want::TimeDurationNanoseconds => crate::time_duration::nanoseconds(sema, source, ask.span),
+        Want::StandardSubMethod => {
+            crate::time_duration::standard_sub_method(sema, source, ask.span)
         },
-        Want::StandardSubMethod => crate::time_duration::standard_sub_method(sema, source, ask.span),
         Want::Constant => node::<ast::Expr>(source, ask.span)
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::of(sema, &expr))

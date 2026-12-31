@@ -83,9 +83,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::Constant => Answer::Constant(if first { left } else { right }),
-                        Want::TimeDurationNanoseconds => {
-                            Answer::Constant(Constant::Unknown)
-                        },
+                        Want::TimeDurationNanoseconds => Answer::Constant(Constant::Unknown),
                         Want::Type
                         | Want::Receiver
                         | Want::Definition
