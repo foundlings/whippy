@@ -59,6 +59,10 @@ fn positives() {
     let _ = vec![observe(); COUNT];
     let _ = vec![7u16; 0];
     vec![observe(); 0];
+    let _ = vec![observe(); 0 + 0];
+    let _ = vec![observe(), 0];
+    macro_rules! generated { () => { vec![observe(); 0] } }
+    generated!();
 }
 #[allow(clippy::zero_repeat_side_effects)]
 fn suppressed() { let _ = vec![observe(); 0]; }
