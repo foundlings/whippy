@@ -37,3 +37,41 @@ fn lowers_positive_shape_and_rejects_negative_shape() {
         .count();
     assert_eq!(negative_count, 0);
 }
+
+
+#[test]
+fn lowers_shared_forwarding_shapes_for_result_and_keeps_changed_values_quiet() {
+    let source = SourceFile::parse(
+        r#"
+        fn f() {
+            let direct: Result<i32, ()> = Ok(1);
+            direct.map_or_else(|error| error, |value| value);
+            let temporary: Result<i32, ()> = Ok(2);
+            temporary.map_or_else(|error| error, |value| {
+                let forwarded = value;
+                let forwarded_again = forwarded;
+                return forwarded_again;
+            });
+            let tuple: Result<(i32, bool), ()> = Ok((3, true));
+            tuple.map_or_else(|error| error, |value| {
+                let forwarded = value;
+                let (number, flag) = forwarded;
+                return (number, flag);
+            });
+            let destructured: Result<(i32, bool), ()> = Ok((4, false));
+            destructured.map_or_else(|error| error, |(number, flag)| (number, flag));
+            let changed: Result<i32, ()> = Ok(5);
+            changed.map_or_else(|error| error, |value| { let forwarded = value + 1; forwarded });
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 4);
+}
