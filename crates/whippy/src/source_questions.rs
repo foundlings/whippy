@@ -1281,6 +1281,21 @@ impl<'a> Active<'a> {
                             whippy_resolved_rules::float_equality_without_abs::Comparison::asks,
                         ),
                 )
+                .chain(
+                    file.nan_comparisons
+                        .iter()
+                        .copied()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::invalid_nan_comparisons::LINT,
+                                )
+                        })
+                        .flat_map(
+                            whippy_resolved_rules::invalid_nan_comparisons::Comparison::asks,
+                        ),
+                )
                 .chain(character_casts)
                 .chain(format_literals)
                 .chain(sign_loss)

@@ -317,6 +317,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::TraitImplementation(_)
                 | Want::LocalFloatInfinities
                 | Want::CStringLength
+                | Want::PrimitiveNanConstant
                 | Want::Definition
                 | Want::ManualPopIf
                 | Want::RegexPattern

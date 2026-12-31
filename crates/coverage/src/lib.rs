@@ -71,6 +71,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "invalid_nan_comparisons",
+        status: Status::Partial {
+            gap: "Written comparisons with resolved primitive f32::NAN or f64::NAN on either side, including direct references and parenthesized operands. Deprecated module constants, user constants, local bindings, block-wrapped or computed operands, f16 and f128, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "irrefutable_let_patterns",
         status: Status::Partial {
             gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
