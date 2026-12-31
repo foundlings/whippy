@@ -73,11 +73,7 @@ fn is_shadowed_mutable_borrow(node: &SyntaxNode, name: &str) -> bool {
         return false;
     }
 
-    let Some(statement_list) = reference
-        .syntax()
-        .ancestors()
-        .find_map(ast::StmtList::cast)
-    else {
+    let Some(statement_list) = reference.syntax().ancestors().find_map(ast::StmtList::cast) else {
         return false;
     };
     let reference_start = reference.syntax().text_range().start();
