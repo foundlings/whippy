@@ -109,6 +109,7 @@
     "clippy::needless_return",
     "clippy::no_mangle_with_rust_abi",
     "clippy::non_ascii_literal",
+    "clippy::cfg_not_test",
     "clippy::non_minimal_cfg",
     "clippy::nonsensical_open_options",
     "clippy::nonstandard_macro_braces",

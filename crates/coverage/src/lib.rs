@@ -2429,6 +2429,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cfg_not_test",
+        status: Status::Partial {
+            gap: "Written cfg attributes with odd negation depth around test are checked on active scopes. cfg_attr, inner attributes, generated predicates, custom cfg evaluation and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::non_minimal_cfg",
         status: Status::Partial {
             gap: "Written singleton all and any, and empty all, reached through all and any in cfg predicates, even on inactive inline items. Negations, cfg_attr and macro predicates, inactive external files and fixes are unchecked",
