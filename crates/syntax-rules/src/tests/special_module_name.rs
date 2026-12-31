@@ -7,7 +7,7 @@ fn finds_only_out_of_line_special_names_directly_in_the_source_file() -> Result<
     let candidates = tree
         .syntax()
         .descendants()
-        .filter_map(super::check)
+        .filter_map(|node| super::check(&node))
         .collect::<Vec<_>>();
     assert_eq!(candidates.len(), 2);
     for (candidate, expected) in candidates.iter().zip(["mod lib;", "mod main;"]) {
@@ -27,7 +27,7 @@ fn excludes_path_overrides() {
     assert!(
         tree.syntax()
             .descendants()
-            .filter_map(super::check)
+            .filter_map(|node| super::check(&node))
             .next()
             .is_none()
     );
