@@ -46,6 +46,18 @@ fn into_future(future: impl IntoFuture<Output = u8>) {
     let _ = async { future.await };
 }
 
+fn borrowed(s: String) {
+    let _ = async { async { s.len() }.await };
+}
+
+fn await_in_async<FN, F>(f: FN) -> impl Future<Output = u8>
+where
+    FN: FnOnce() -> F,
+    F: Future<Output = u8>,
+{
+    async { async { f().await + 1 }.await }
+}
+
 fn make_future<F: Future>(future: F) -> F { future }
 
 #[allow(clippy::redundant_async_block)]
@@ -69,6 +81,9 @@ fn move_parameter(future: impl Future<Output = u8>) -> impl Future<Output = u8> 
 fn multiple(future: impl Future<Output = u8>) { let _ = future; }
 fn calls(future: impl Future<Output = u8>) { let _ = future; }
 fn into_future(future: impl IntoFuture<Output = u8>) { let _ = future; }
+fn borrowed(s: String) { let _ = s; }
+fn await_in_async<FN, F>(f: FN) -> impl Future<Output = u8>
+where FN: FnOnce() -> F, F: Future<Output = u8>, { async { 1 } }
 fn make_future<F: Future>(future: F) -> F { future }
 fn locally_allowed(future: impl Future<Output = u8>) { let _ = future; }
 fn main() {}
@@ -81,6 +96,7 @@ def expected(source, level="warning"):
         "async { future.await }",
         "async { inner.await }",
         "async { async { 3 }.await }",
+        "async { async { f().await + 1 }.await }",
         "async move { future.await }",
     ):
         offset = source.index(anchor)
@@ -115,7 +131,7 @@ def main():
             report = check(root, SOURCE, NAMES, pinned, clippy=clippy_profile)
             check(root, suppressed_source, NAMES, suppressed, clippy=clippy_profile)
             clean_driver = driver(folder, CLEAN, NAMES)
-            require("quiet negative cases", Counter(), locations(clean_driver))
+        require("quiet negative cases", Counter(), locations(clean_driver))
             clean_report = check(root, CLEAN, NAMES, clean_driver, clippy=clippy_profile)
             edits(root, (SOURCE, report), (CLEAN, clean_report), clippy=clippy_profile)
         print("redundant async block starts, exclusions, allow and served reversal matched in both profiles")
