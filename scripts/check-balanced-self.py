@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from rule_controls import Finding, locations, require
+from rule_controls import Finding, check, edits, locations, package, require
 
 LINT = "clippy::recursive_format_impl"
 SOURCE = '''#![allow(dead_code)]
@@ -118,6 +118,25 @@ def main() -> None:
                 Counter({line_at(quiet_source, 'write!(f, "{}", &*self)'): 1,
                          line_at(quiet_source, 'write!(f, "{:?}", &*self)', recursive_debug): 1}),
                 locations(quiet))
+        root = package(folder)
+        original = check(root, SOURCE, {LINT}, observed, messages=True)
+        quiet_report = check(root, quiet_source, {LINT}, quiet, messages=True)
+        edits(root, (SOURCE, original), (quiet_source, quiet_report))
+        display_positive = Counter({
+            line_at(SOURCE, 'write!(f, "{}", **&&*self)'): 1,
+            line_at(SOURCE, 'write!(f, "{}", &&**&&*self)'): 1,
+        })
+        allowed_source = SOURCE.replace(
+            "impl Display for Text {\n    fn fmt",
+            "impl Display for Text {\n    #[allow(clippy::recursive_format_impl)]\n    fn fmt",
+        )
+        allowed = original_driver(folder, allowed_source)
+        require("local allow", locations(observed) - display_positive, locations(allowed))
+        check(root, allowed_source, {LINT}, allowed, messages=True)
+        check(root, allowed_source, {LINT}, allowed, messages=True, clippy=True)
+        original_compat = check(root, SOURCE, {LINT}, observed, messages=True, clippy=True)
+        quiet_compat = check(root, quiet_source, {LINT}, quiet, messages=True, clippy=True)
+        edits(root, (SOURCE, original_compat), (quiet_source, quiet_compat), clippy=True)
         print("pinned Clippy confirms balanced recursive self controls and quiet negatives")
 
 
