@@ -204,11 +204,7 @@ impl Site {
         let Some(condition) = wrapper.arg_list().and_then(|args| args.args().next()) else {
             return;
         };
-        let Some(offset) = open
-            .text_range()
-            .end()
-            .checked_sub(TextSize::from(2))
-        else {
+        let Some(offset) = open.text_range().end().checked_sub(TextSize::from(2)) else {
             return;
         };
         for call in condition
