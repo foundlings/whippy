@@ -5,8 +5,8 @@ use ra_ap_syntax::{
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{
-    Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, Type, UnsignedOperand,
-    UnsignedOperands, Want,
+    Answer, Ask, Constant, Definition, Facts, Origin, Owner, Span, TemplateArithmetic,
+    TemplateArithmeticOp, Type, UnsignedOperand, UnsignedOperands, Want,
 };
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -35,6 +35,7 @@ enum Shape {
         argument: Span,
         borrowed: bool,
     },
+    MacroExpansion,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -148,7 +149,25 @@ fn direct_call(mut expr: ast::Expr) -> bool {
 
 impl Operation {
     #[must_use]
+    pub fn is_macro_expansion(&self) -> bool {
+        matches!(self.shape, Shape::MacroExpansion)
+    }
+
+    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if let Some(expression) = ast::MacroExpr::cast(node.clone()) {
+            let call = expression.macro_call()?;
+            if in_test_function(node) {
+                return None;
+            }
+            let range = call.syntax().text_range();
+            return Some(Self {
+                range,
+                expression: span(call.syntax()),
+                placement: Placement::Root,
+                shape: Shape::MacroExpansion,
+            });
+        }
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             let name = call.name_ref()?;
             let division = matches!(
@@ -355,6 +374,12 @@ impl Operation {
                     },
                 ];
             },
+            Shape::MacroExpansion => {
+                return vec![Ask {
+                    span: self.expression,
+                    want: Want::Expansion,
+                }];
+            },
         };
         let resolves_overload = self.placement == Placement::Root
             || matches!(
@@ -407,6 +432,14 @@ impl Operation {
                     Some(Answer::Constant(Constant::Runtime | Constant::Integer(0)))
                 )
             },
+            Shape::MacroExpansion => facts
+                .expansion(self.expression)
+                .is_some_and(|expansion| {
+                    expansion
+                        .arithmetic
+                        .iter()
+                        .any(template_arithmetic_risk)
+                }),
             Shape::Binary { op, .. }
                 if let Some(risky) = unsigned_risk(facts, self.expression, op) =>
             {
@@ -492,6 +525,36 @@ impl Operation {
             covered = Some(candidate.range);
             Some(candidate)
         })
+    }
+}
+
+fn template_arithmetic_risk(operation: &TemplateArithmetic) -> bool {
+    if operation.constant_context {
+        return false;
+    }
+    let left_type = base(&operation.left);
+    let right_type = base(&operation.right);
+    let op = match operation.op {
+        TemplateArithmeticOp::Add => ArithOp::Add,
+        TemplateArithmeticOp::Sub => ArithOp::Sub,
+        TemplateArithmeticOp::Mul => ArithOp::Mul,
+        TemplateArithmeticOp::Div => ArithOp::Div,
+        TemplateArithmeticOp::Rem => ArithOp::Rem,
+    };
+    match (left_type, right_type) {
+        (Type::Integer(left), Type::Integer(right)) if left == right => {
+            let (Ok(left), Ok(right)) = (&operation.left_constant, &operation.right_constant) else {
+                return false;
+            };
+            risky(op, *left, *right)
+        },
+        (Type::Float(left), Type::Float(right))
+            if left == right && matches!(left.as_str(), "f16" | "f128") =>
+        {
+            true
+        },
+        (left, right) if operation.overloaded => custom(left) || custom(right),
+        _ => false,
     }
 }
 
