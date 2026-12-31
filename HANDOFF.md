@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Pointer formatting and c_void return types
+
+PR #1082 joins #1083. Both pinned drivers and Whippy agree on the
+scoped full primary spans. The ordinary Clippy replay retained every
+prior match with no indexed extras, wrong levels or failed inputs.
+
+Standard pointer placeholders now request
+typed evidence for references to function items. A separate check resolves
+return type paths to standard c_void in free functions, foreign declarations
+and bare function pointer signatures.
+
+Run `python3 scripts/check-function-item-references.py` and
+`python3 scripts/check-c-void-returns.py` to compare full primary spans,
+lint levels and served reversals. Generic Pointer bounds, transmute,
+unresolved aliases, generated signatures and fixes remain gaps.
+
 ### Function item casts and borrowed iteration
 
 PR #1077 joins #1078. The ordinary Clippy replay recovered four indexed

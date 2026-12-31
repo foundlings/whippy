@@ -35,6 +35,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "c_void_returns",
+        status: Status::Partial {
+            gap: "Written free functions, foreign declarations and bare function pointer return types that name standard c_void directly or via a renamed import. Associated items, aliases, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
@@ -86,6 +92,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "function_casts_as_integer",
         status: Status::Partial {
             gap: "Written free and associated function items and local function item bindings cast to primitive integer types. Type aliases, inferred targets, expanded casts and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "function_item_references",
+        status: Status::Partial {
+            gap: "Direct and locally bound references to free or associated function items used with pointer formatting in resolved standard print, println and format macros. Function pointers, pointer references, nonfunction references, shadowed macros, other formatting macros, transmute, raw casts, Pointer bounds, external expansions and fixes are unchecked",
         },
     },
     Lint {

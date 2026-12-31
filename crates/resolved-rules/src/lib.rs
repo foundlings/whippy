@@ -197,6 +197,7 @@ pub mod result_large_err;
 pub mod mutable_key_type;
 pub mod zero_sized_map_values;
 pub mod result_unit_err;
+pub mod c_void_returns;
 pub mod extra_unused_type_parameters;
 pub mod large_const_arrays;
 pub mod box_default;
