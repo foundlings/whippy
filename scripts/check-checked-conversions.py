@@ -61,16 +61,21 @@ def verify(directory):
     require("pinned positive count", 6, reference.total())
     native = check(root, WARN_SOURCE, NAMES, reference, clippy=False)
     actual = check(root, WARN_SOURCE, NAMES, reference, clippy=True)
+    require("checked conversions default to allow", Counter(), locations(driver(directory, SOURCE, NAMES)))
     check(root, SOURCE, NAMES, Counter(), clippy=False)
     check(root, SOURCE, NAMES, Counter(), clippy=True)
     denied = SOURCE.replace("fn maximum", "#![deny(clippy::checked_conversions)]\nfn maximum")
     deny_reference = driver(directory, denied, NAMES)
+    require("explicit deny preserves sites",
+            Counter({site._replace(level="error"): n for site, n in expected.items()}),
+            locations(deny_reference))
     check(root, denied, NAMES, deny_reference, clippy=False)
     check(root, denied, NAMES, deny_reference, clippy=True)
     suppressed = WARN_SOURCE.replace("fn maximum(value", "#[allow(clippy::checked_conversions)]\nfn maximum(value").split("fn negatives", 1)[0] + "fn main() {}\n"
     suppressed_reference = driver(directory, suppressed, NAMES)
     require("local suppression", Counter(), locations(suppressed_reference))
-    check(root, suppressed, NAMES, Counter(), clippy=True)
+    for profile in (False, True):
+        check(root, suppressed, NAMES, suppressed_reference, clippy=profile)
     changed = WARN_SOURCE.replace("value <= i32::MAX as u32;", "value < i32::MAX as u32;", 1)
     edited_reference = driver(directory, changed, NAMES)
     require("edited pinned control count", 5, edited_reference.total())
