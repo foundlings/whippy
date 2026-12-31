@@ -3757,7 +3757,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_option_map_or_else",
         status: Status::Partial {
-            gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
+            gap: "Builtin Option map_or_else with direct identity closures, exact local temporary forwarding, flat tuple destructuring and reconstruction, explicit tail returns, or the resolved convert::identity function. Side effects, changed or shadowed values, component reordering, macros and fixes are unchecked",
         },
     },
     Lint {

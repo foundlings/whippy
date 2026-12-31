@@ -69,3 +69,41 @@ fn lowers_local_forwarding_tuple_reconstruction_and_return_shapes() {
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
 }
+
+
+#[test]
+fn lowers_standard_identity_and_explicit_return_but_rejects_changed_local() {
+    let source = SourceFile::parse(
+        r#"
+        fn f() {
+            let standard = Some(1);
+            standard.map_or_else(|| 0, std::convert::identity);
+            let returned = Some(2);
+            returned.map_or_else(|| 0, |value| {
+                let forwarded = value;
+                return forwarded;
+            });
+            let returned_tuple = Some((3, true));
+            returned_tuple.map_or_else(|| (0, false), |value| {
+                let forwarded = value;
+                let (number, flag) = forwarded;
+                return (number, flag);
+            });
+            let changed = Some(4);
+            changed.map_or_else(|| 0, |value| {
+                let forwarded = value + 1;
+                forwarded
+            });
+        }
+        "#,
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(super::lower)
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 3);
+}
