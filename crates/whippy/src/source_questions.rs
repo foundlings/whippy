@@ -723,6 +723,16 @@ impl<'a> Active<'a> {
                 )
             })
             .flat_map(whippy_resolved_rules::pattern_type_mismatch::Site::asks);
+        let underscore_binding_uses = file
+            .underscore_binding_uses
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range(),
+                    &whippy_resolved_rules::used_underscore_binding::LINT,
+                )
+            })
+            .flat_map(whippy_resolved_rules::used_underscore_binding::Site::asks);
         let wildcards = file
             .matches
             .iter()
@@ -998,6 +1008,7 @@ impl<'a> Active<'a> {
             by_value
             .chain(needless_mutable_vec_references)
             .chain(pattern_type_mismatches)
+            .chain(underscore_binding_uses)
             .chain(references)
             .chain(discards)
             .chain(clonings)
@@ -1476,6 +1487,14 @@ impl<'a> Active<'a> {
                             && self.option_transform_available(site))
                 })
                 .flat_map(whippy_resolved_rules::option_transform::Site::questions),
+        );
+        questions.extend(
+            file.or_fun_calls
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT)
+                })
+                .flat_map(whippy_resolved_rules::or_fun_call::Site::questions),
         );
         questions.extend(
             file.owned_views

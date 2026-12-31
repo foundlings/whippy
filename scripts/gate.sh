@@ -316,6 +316,8 @@ nice -n 15 python3 scripts/check-needless-pass-by-ref-mut.py
 nice -n 15 python3 scripts/check-pattern-type-mismatch.py
 nice -n 15 python3 scripts/check-debug-assert-with-mut-call.py
 nice -n 15 python3 scripts/check-unnecessary-trailing-comma.py
+nice -n 15 python3 scripts/check-used-underscore-binding.py
+nice -n 15 python3 scripts/check-or-fun-call.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py
 nice -n 15 python3 scripts/check-endian-bytes.py

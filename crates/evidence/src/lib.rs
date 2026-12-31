@@ -318,6 +318,8 @@ pub enum Want {
     StandardDefaultFallback,
     /// Whether a core conversion call or mapping has identical input and output types.
     IdentityConversion,
+    /// Whether a directly written fallback contains a non-const call without closure-changing control flow.
+    EagerFallback,
     /// Whether removing an identity IntoIterator call preserves the receiver's use.
     /// Whether a core constructor wraps a question-mark operand of exactly the same type.
     OptionIfLetExtraction,
@@ -332,6 +334,8 @@ pub enum Want {
     ByValue,
     /// Whether a private synchronous `&mut Vec` parameter is only shared-read.
     NeedlessMutableVecReference,
+    /// Whether a written path reads a single-underscore local binding.
+    UnderscoreBindingUse,
     /// Whether the first adjustment for a written pattern is a reference.
     PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.
