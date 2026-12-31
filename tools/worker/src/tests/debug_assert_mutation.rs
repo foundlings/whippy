@@ -1,9 +1,7 @@
 use std::{fs, path::Path};
 
-use ra_ap_syntax::{AstNode, Edition, SourceFile, ast, ast::HasName};
-use whippy_evidence::{
-    Answer, Ask, DebugAssertionMutations, Mode, Query, Response, Span, Unit, Want,
-};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use whippy_evidence::{Answer, Ask, Mode, Query, Response, Span, Unit, Want};
 
 #[test]
 fn resolves_mutable_arguments_and_receivers_only_in_assertion_operands() -> anyhow::Result<()> {
@@ -84,47 +82,20 @@ fn main() {
     let Response::Facts { facts } = reply else {
         anyhow::bail!("missing debug assertion evidence: {reply:?}")
     };
-    let findings = facts
-        .iter()
-        .filter_map(|fact| match &fact.answer {
-            Answer::DebugAssertionMutations(evidence) => Some(evidence),
-            Answer::Type(_)
-            | Answer::Definition(_)
-            | Answer::ManualPopIf(_)
-            | Answer::Constant(_)
-            | Answer::UnsignedOperands(_)
-            | Answer::Indexing(_)
-            | Answer::Expansion(_)
-            | Answer::Listed(_)
-            | Answer::SharedIf(_)
-            | Answer::Holds(_)
-            | Answer::Wildcard(_)
-            | Answer::CloneEffect(_)
-            | Answer::Offsets(_)
-            | Answer::Spans(_)
-            | Answer::IteratorArgument
-            | Answer::DisplayReceiver(_)
-            | Answer::EnumCast(_)
-            | Answer::DefaultMethod(_)
-            | Answer::SliceBytes(_)
-            | Answer::ProjectedBorrow(_)
-            | Answer::WrappedPointer(_)
-            | Answer::FloatClamp(_)
-            | Answer::FloatPower(_)
-            | Answer::Sizes(_)
-            | Answer::MapOr(_)
-            | Answer::AsciiComparison(_)
-            | Answer::AsciiReceiver(_)
-            | Answer::BoundedRangeIndex { .. }
-            | Answer::Unavailable(_) => None,
-        })
-        .collect::<Vec<&DebugAssertionMutations>>();
-    let calls = findings
-        .iter()
-        .flat_map(|evidence| &evidence.calls)
-        .map(|span| source.get(usize::try_from(span.start)?..usize::try_from(span.end)?))
-        .collect::<Option<Vec<_>>>()
-        .ok_or_else(|| anyhow::anyhow!("mutable call span is outside the source"))?;
+    let mut calls = Vec::new();
+    for fact in &facts {
+        let Answer::DebugAssertionMutations(evidence) = &fact.answer else {
+            anyhow::bail!("missing assertion mutation evidence: {:?}", fact.answer);
+        };
+        for span in &evidence.calls {
+            let range = usize::try_from(span.start)?..usize::try_from(span.end)?;
+            calls.push(
+                source
+                    .get(range)
+                    .ok_or_else(|| anyhow::anyhow!("invalid call span {span:?}"))?,
+            );
+        }
+    }
     anyhow::ensure!(
         calls.iter().any(|call| call.contains("mutate(&mut value)"))
             && calls.iter().any(|call| call.contains("mutate(reference)")),
@@ -139,7 +110,11 @@ fn main() {
         "standard mutable receiver was missed: {calls:?}"
     );
     anyhow::ensure!(
-        calls.iter().filter(|call| call.contains("values.pop()")).count() == 2,
+        calls
+            .iter()
+            .filter(|call| call.contains("values.pop()"))
+            .count()
+            == 2,
         "chained mutable calls were missed or duplicated: {calls:?}"
     );
     anyhow::ensure!(
@@ -147,7 +122,11 @@ fn main() {
         "explicit mutable borrows were missed after coercion: {calls:?}"
     );
     anyhow::ensure!(
-        calls.iter().filter(|call| call.contains("mutate(&mut value)")).count() == 3,
+        calls
+            .iter()
+            .filter(|call| call.contains("mutate(&mut value)"))
+            .count()
+            == 3,
         "format arguments or block and closure bodies were misclassified: {calls:?}"
     );
     anyhow::ensure!(

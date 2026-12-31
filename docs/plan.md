@@ -14,6 +14,41 @@
   report with clean output in both profiles.
 - [ ] Regenerate coverage and run `sh scripts/gate.sh`.
 
+## Implicit reference patterns (#913, PR #919, Qew `0476i7358`)
+
+- [x] Compare written patterns with Rust 1.100 in both profiles using
+  `python3 scripts/check-pattern-type-mismatch.py`. Check suppression,
+  unresolved types and the served repair and reversal.
+- [x] Verify 29 written starts across the five pattern fixtures. The
+  for-loop and two local macro sites in `syntax.rs` remain uncovered.
+- [x] Compare the full replay with the 8,345 previous matches and verify
+  regenerated coverage with `sh scripts/gate.sh`.
+
+## Lint controls and ordinary replay (#915–#918)
+
+- [x] #907, Qew `0476g8z5y`, PR #915. Check private inherent async
+  methods with both pinned drivers and preserve native trait-only behavior.
+- [x] #909, Qew `0476heobs`, PR #916. Compare fallible conversions
+  with identical input and success types, including generic calls.
+- [x] #910, Qew `0476hfacj`, PR #917. Check mutable Vec parameters,
+  including shared forwarding, mutation, escape and unresolved uses.
+- [x] #908, Qew `0476heydo`, PR #918. Distinguish a written prefix
+  with one crossed field from ambiguous and parenthesized alternatives.
+- [x] Reconcile the combined replay with all 8,319 previous matches,
+  regenerate the coverage tables and run `sh scripts/gate.sh`.
+
+## Syn private body edit (#549, PR #806, Qew `0473x65b6`)
+
+- [x] Verify the scanner and worker built at `671e50ac` and the published
+  Syn 3.0.10 revision and lock digest. The helper tests pass with
+  `python3 -m unittest discover -s scripts -p test_benchmark_syn_edits.py`.
+- [x] Run the [three paired samples](syn-edits.md) sequentially and
+  compare every report with the corresponding clean reference.
+- [x] Recount the raw scanner frames, peak RSS and report bytes.
+  Check that edited inputs actually trigger extraction.
+- [x] Publish the measurements and verification commands with the
+  input and tool digests, then verify the merged public tree.
+
 ## Combined lint verification (#801)
 
 - [x] Reproduce 25 missing primary starts across #879 through #884.
@@ -24,11 +59,12 @@
   `python3 scripts/check-manual-ok-err.py`.
 - [x] Check each PR against its original controls and verify the combined
   `python3 scripts/scan_ui.py --write` results against the frozen baseline.
-- [ ] Verify the public tree and record landing evidence for each Qew item.
+- [x] Verify the public tree and record landing evidence for each Qew item.
+  All 44 heads landed at `767d2104779d`.
 
 ## Eight additional opt-in rules (#899–#906)
 
-Each draft carries its own control. The last column counts missing primary
+Each PR carries its own control. The last column counts missing primary
 starts on the first failing comparison against the release pair built at
 `91308f43`. Run each command with the corresponding PR's control script.
 
@@ -49,7 +85,8 @@ starts on the first failing comparison against the release pair built at
 - [x] Recover the 25 required UI starts listed in the PRs and preserve the
   accepted replay from #801. Check for lost, extra and duplicate findings
   and changed severity with `python3 scripts/scan_ui.py --write`.
-- [ ] Verify the combined head, merge and record evidence per issue.
+- [x] Verify the combined head, merge and record evidence per issue.
+  All eight heads landed at `99934a65a337`.
 
 ## Test name suggestions
 

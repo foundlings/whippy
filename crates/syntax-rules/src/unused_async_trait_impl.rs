@@ -1,4 +1,4 @@
-//! Async methods in trait implementations with no await in their own future.
+//! Async trait and compatibility-profile inherent methods with no own await.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -16,6 +16,47 @@ fn is_trait_implementation(function: &ast::Fn) -> bool {
         .and_then(|items| items.parent())
         .and_then(ast::Impl::cast)
         .is_some_and(|implementation| implementation.trait_().is_some())
+}
+
+fn is_inherent_implementation(function: &ast::Fn) -> bool {
+    function
+        .syntax()
+        .parent()
+        .and_then(|items| items.parent())
+        .and_then(ast::Impl::cast)
+        .is_some_and(|implementation| implementation.trait_().is_none())
+}
+
+fn has_supported_arguments(function: &ast::Fn) -> bool {
+    function
+        .param_list()
+        .is_some_and(|parameters| parameters.params().next().is_none())
+}
+
+fn has_non_unit_output(function: &ast::Fn) -> bool {
+    function
+        .ret_type()
+        .and_then(|return_type| return_type.ty())
+        .is_some_and(|output| {
+            matches!(
+                output.syntax().text().to_string().as_str(),
+                "u8" | "u16"
+                    | "u32"
+                    | "u64"
+                    | "u128"
+                    | "usize"
+                    | "i8"
+                    | "i16"
+                    | "i32"
+                    | "i64"
+                    | "i128"
+                    | "isize"
+                    | "f32"
+                    | "f64"
+                    | "bool"
+                    | "char"
+            )
+        })
 }
 
 fn has_never_receiver(function: &ast::Fn) -> bool {
@@ -95,6 +136,35 @@ pub fn collect(functions: &[ast::Fn]) -> Vec<Candidate> {
                 return None;
             }
             let body = function.body()?;
+            Some(Candidate {
+                lint: &LINT,
+                range: TextRange::new(
+                    async_token.text_range().start(),
+                    body.syntax().text_range().end(),
+                ),
+                message: "unused `async` for async trait impl function with no `.await` statements",
+            })
+        })
+        .collect()
+}
+
+/// Find written inherent async methods with a value tail in compatibility profiles.
+#[must_use]
+pub fn collect_inherent(functions: &[ast::Fn]) -> Vec<Candidate> {
+    functions
+        .iter()
+        .filter_map(|function| {
+            let async_token = function.async_token()?;
+            if !is_inherent_implementation(function)
+                || !has_supported_arguments(function)
+                || !has_non_unit_output(function)
+                || has_direct_await(function)
+                || has_stub_tail(function)
+            {
+                return None;
+            }
+            let body = function.body()?;
+            body.tail_expr()?;
             Some(Candidate {
                 lint: &LINT,
                 range: TextRange::new(

@@ -1,8 +1,6 @@
 use super::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
-use whippy_evidence::{
-    Answer, DebugAssertionMutations, Fact, Facts, Provenance, Span, Want,
-};
+use whippy_evidence::{Answer, DebugAssertionMutations, Fact, Facts, Provenance, Span, Want};
 
 fn site(text: &str) -> Option<Site> {
     let source = SourceFile::parse(text, Edition::Edition2024);
@@ -65,7 +63,11 @@ fn emits_each_worker_verified_mutable_call_and_preserves_unknowns() {
     .collect::<Facts>();
     let findings = site.check(&facts);
     assert_eq!(findings.len(), 1);
-    assert!(findings.first().is_some_and(|finding| finding.range == range));
+    assert!(
+        findings
+            .first()
+            .is_some_and(|finding| finding.range == range)
+    );
     assert_eq!(site.unresolved(&facts).len(), 1);
     assert!(site.check(&Facts::default()).is_empty());
 }

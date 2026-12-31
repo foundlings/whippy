@@ -2,6 +2,7 @@
 use crate::{
     answer::node,
     definition::{self, builtin_trait_method},
+    extraction::{self, Container},
 };
 use ra_ap_hir::{AsAssocItem, CallableKind, Function, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -58,13 +59,45 @@ fn equal_types(
     Ok(Answer::Holds(output == input))
 }
 
+fn equal_fallible_types(
+    sema: &Sema<'_>,
+    expression: &ast::Expr,
+    input: &ast::Expr,
+) -> Result<Answer, Reason> {
+    let output = sema
+        .type_of_expr(expression)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if output.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if extraction::typed_container(sema, &output) != Some(Container::Result) {
+        return Ok(Answer::Holds(false));
+    }
+    let success = output.type_arguments().next().ok_or(Reason::UnknownType)?;
+    let input = sema
+        .type_of_expr(input)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if input.contains_unknown() || success.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Holds(success == input))
+}
+
 fn core_conversion(sema: &Sema<'_>, function: Function) -> bool {
     let owner = match function.name(sema.db).as_str() {
         "into" => "convert::Into",
         "from" => "convert::From",
+        "try_into" => "convert::TryInto",
+        "try_from" => "convert::TryFrom",
         _ => return false,
     };
     builtin_trait_method(sema.db, function, owner)
+}
+
+fn fallible(function: Function, sema: &Sema<'_>) -> bool {
+    matches!(function.name(sema.db).as_str(), "try_into" | "try_from")
 }
 
 fn mapping(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<Answer, Reason> {
@@ -122,13 +155,18 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             return mapping(sema, &call);
         }
         let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
-        if function.name(sema.db).as_str() != "into"
-            || !builtin_trait_method(sema.db, function, "convert::Into")
+        if !matches!(function.name(sema.db).as_str(), "into" | "try_into")
+            || !core_conversion(sema, function)
         {
             return Ok(Answer::Holds(false));
         }
         let input = call.receiver().ok_or(Reason::NoNode)?;
-        return equal_types(sema, &ast::Expr::MethodCallExpr(call), &input);
+        let expression = ast::Expr::MethodCallExpr(call);
+        return if fallible(function, sema) {
+            equal_fallible_types(sema, &expression, &input)
+        } else {
+            equal_types(sema, &expression, &input)
+        };
     }
 
     let call = node::<ast::CallExpr>(source, span).ok_or(Reason::NoNode)?;
@@ -141,8 +179,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     else {
         return Ok(Answer::Holds(false));
     };
-    if function.name(sema.db).as_str() != "from"
-        || !builtin_trait_method(sema.db, function, "convert::From")
+    if !matches!(function.name(sema.db).as_str(), "from" | "try_from")
+        || !core_conversion(sema, function)
         || aliases_type(sema, &path)
     {
         return Ok(Answer::Holds(false));
@@ -152,5 +190,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if arguments.next().is_some() {
         return Ok(Answer::Holds(false));
     }
-    equal_types(sema, &ast::Expr::CallExpr(call), &input)
+    let expression = ast::Expr::CallExpr(call);
+    if fallible(function, sema) {
+        equal_fallible_types(sema, &expression, &input)
+    } else {
+        equal_types(sema, &expression, &input)
+    }
 }

@@ -7,6 +7,7 @@ use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
     BindingPrimarySpans(Vec<TextRange>),
+    CompatibilityOnly,
     TestRename(String),
 }
 
@@ -129,6 +130,8 @@ pub struct File {
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
+    pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
+    pub pattern_type_mismatches: Vec<whippy_resolved_rules::pattern_type_mismatch::Site>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
@@ -311,6 +314,8 @@ impl Extract for File {
         let mut system_calls = Vec::new();
         let mut exits = Vec::new();
         let mut by_value = Vec::new();
+        let mut needless_mutable_vec_references = Vec::new();
+        let mut pattern_type_mismatches = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
         let mut records = Vec::new();
@@ -792,6 +797,12 @@ impl Extract for File {
                     identity_conversions
                         .extend(whippy_resolved_rules::useless_conversion::Conversion::lower(node));
                     by_value.extend(whippy_resolved_rules::ByValue::lower(node));
+                    needless_mutable_vec_references.extend(
+                        whippy_resolved_rules::NeedlessMutableVecReference::lower(node),
+                    );
+                    if let Some(site) = whippy_resolved_rules::pattern_type_mismatch::Site::lower(node) {
+                        pattern_type_mismatches.push(site);
+                    }
                     updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
                     records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
@@ -1007,6 +1018,9 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::suspicious_else_formatting::check(
                         node, parsed.text,
                     ));
+                    candidates.extend(
+                        whippy_syntax_rules::suspicious_operation_groupings::lower(node),
+                    );
                     whippy_syntax_rules::possible_missing_else::check(
                         node, parsed.text, &mut candidates,
                     );
@@ -1270,6 +1284,13 @@ impl Extract for File {
         candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
             &async_functions,
         ));
+        for candidate in
+            whippy_syntax_rules::unused_async_trait_impl::collect_inherent(&async_functions)
+        {
+            let index = candidates.len();
+            candidates.push(candidate);
+            candidate_details.insert(index, CandidateDetail::CompatibilityOnly);
+        }
         placeholder_names.finish(&test_scopes, &mut candidates);
         wildcard_imports.finish(parsed.file.syntax());
         candidates.extend(single_component_imports.finish());
@@ -1400,6 +1421,8 @@ impl Extract for File {
             system_calls,
             exits,
             by_value,
+            needless_mutable_vec_references,
+            pattern_type_mismatches,
             object_lifetimes,
             updates,
             records,

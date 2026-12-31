@@ -284,9 +284,7 @@ pub fn answer(
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
         Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
-        Want::DebugAssertionMutation => {
-            crate::debug_assert_mutation::of(sema, source, ask.span)
-        },
+        Want::DebugAssertionMutation => crate::debug_assert_mutation::of(sema, source, ask.span),
         Want::AssertionEmptiness => crate::assertion_emptiness::of(sema, source, ask.span),
         Want::CollectionUse(kind) => crate::collection_use::of(sema, source, ask.span, kind),
         Want::NeedlessCollect(kind) => crate::needless_collect::of(sema, source, ask.span, kind),
@@ -433,6 +431,10 @@ pub fn answer(
         Want::SameArms => crate::same_arms::of(sema, source, ask.span),
         Want::Parameter => crate::parameter::of(sema, source, ask.span),
         Want::ByValue => crate::consumption::needless(sema, source, ask.span),
+        Want::NeedlessMutableVecReference => {
+            crate::needless_pass_by_ref_mut::of(sema, source, ask.span)
+        },
+        Want::PatternAdjustment => crate::pattern_type_mismatch::adjustment(sema, source, ask.span),
         Want::EnumVariantCast => {
             crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Variant)
         },

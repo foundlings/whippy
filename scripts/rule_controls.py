@@ -75,12 +75,16 @@ def locations(messages):
     return counts
 
 
-def check(root, text, names, expected, *, messages=False, clippy=False, options=()):
+def check(root, text, names, expected, *, messages=False, clippy=False, nagz=False, options=()):
+    if clippy and nagz:
+        raise ValueError("select one compatibility profile")
+    profile = "clippy" if clippy else "nagz" if nagz else None
     (root / "main.rs").write_text(text)
     process = subprocess.run(
-        [BINARY, root, "--message-format=json", *options, *(["--compat=clippy"] if clippy else [])], capture_output=True, timeout=180,
+        [BINARY, root, "--message-format=json", *options,
+         *([f"--compat={profile}"] if profile else [])], capture_output=True, timeout=180,
         env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"))
-    findings = parse_whippy(process.returncode, process.stdout, profile=clippy)
+    findings = parse_whippy(process.returncode, process.stdout, profile=profile is not None)
     actual = Counter({s: count for s, count in findings.items() if s.lint in names})
     require("primary locations and levels", locations(expected), actual)
     report = json.loads(process.stdout)
@@ -93,8 +97,15 @@ def check(root, text, names, expected, *, messages=False, clippy=False, options=
     return report
 
 
-def edits(root, original, changed, *, clippy=False):
+def edits(root, *states, clippy=False, nagz=False):
+    if clippy and nagz:
+        raise ValueError("select one compatibility profile")
+    if len(states) < 2:
+        raise ValueError("served edit control needs at least two states")
+    if len(states) == 2:
+        states = (states[0], states[1], states[0])
     compare_served(BINARY, root, root.parent / "cache", root / "main.rs",
-                   [original, changed, original], clippy=clippy)
+                   list(states),
+                   profile="clippy" if clippy else "nagz" if nagz else None)
     if (root / "target").exists():
         raise ValueError("unexpected served build output")

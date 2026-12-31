@@ -83,12 +83,7 @@ fn adjusted_mutable(sema: &Sema<'_>, expr: &ast::Expr) -> Option<bool> {
     (!adjusted.is_unknown()).then(|| adjusted.is_mutable_reference())
 }
 
-fn observe_mutability(
-    sema: &Sema<'_>,
-    expr: &ast::Expr,
-    mutable: &mut bool,
-    unknown: &mut bool,
-) {
+fn observe_mutability(sema: &Sema<'_>, expr: &ast::Expr, mutable: &mut bool, unknown: &mut bool) {
     match adjusted_mutable(sema, expr) {
         Some(true) => *mutable = true,
         Some(false) => {},
@@ -199,7 +194,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     }
     let ranges = argument_ranges(&call, count).ok_or(Reason::NoNode)?;
     let origin = sema.original_range(call.syntax()).file_id;
-    let arguments = call.token_tree().ok_or(Reason::NoNode)?.syntax().text_range();
+    let arguments = call
+        .token_tree()
+        .ok_or(Reason::NoNode)?
+        .syntax()
+        .text_range();
     let mut calls = Vec::new();
     let mut unresolved = Vec::new();
     for range in ranges {
@@ -207,8 +206,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             start: range.start().into(),
             end: range.end().into(),
         };
-        let (found, unknown) = operand_mutations(sema, source, operand_span, origin, arguments)
-            .ok_or(Reason::Unresolved)?;
+        let (found, unknown) =
+            operand_mutations(sema, source, operand_span, origin.into(), arguments)
+                .ok_or(Reason::Unresolved)?;
         calls.extend(found);
         unresolved.extend(unknown);
     }

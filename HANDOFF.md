@@ -9,6 +9,73 @@ gate. The original UI controls and pinned probes remain in the base workspace.
 
 ## Current checkpoint
 
+### Implicit reference patterns (#913, PR #919)
+
+The [ordinary replay](docs/clippy-scan.md) gained all 29 scoped pattern
+starts and retained 8,345 previous matches. Run
+`python3 scripts/scan_ui.py --verify` with the release pair to check
+8,374 matches and 2,064 misses. There were no extras, wrong levels or
+failed inputs. The remaining pattern misses are the for-loop at line 71
+and local macro sites at lines 124 and 145 of `syntax.rs`.
+`python3 scripts/check-pattern-type-mismatch.py` checks nine findings,
+the eight after repair, reversal and unanswered evidence in both profiles.
+
+### Four lint changes (#915–#918)
+
+The [ordinary replay](docs/clippy-scan.md) retained all 8,319 previous
+matches and added 26 across 943 sources. It left 2,093 unmatched sites,
+with no extras, wrong levels or failed inputs. Reproduce with
+`python3 scripts/scan_ui.py --verify` against the pinned suite and release
+pair. The default `sh scripts/gate.sh` checked the saved results.
+This comparison checks starts and levels. It does not establish fix parity.
+
+The [plan](docs/plan.md) links the four issues. Inherent async checks
+apply only in compatibility modes. Shared reads of mutable Vec parameters
+and fallible identity conversions need resolved evidence. For operation
+groupings, keep the nested product controls when changing prefix handling.
+
+### Syn daemon and fresh-process checks (#806)
+
+The [three paired Syn runs](docs/syn-edits.md) used the release pair
+at `671e50ac`. The independent report check verified all 18 reports
+against clean output and found no inspected build artifacts. The daemon
+extracted facts on zero visits for an unchanged scan and on one visit
+per edit or reversal. Each fresh process extracted facts on 80 visits
+after a disk-cache seed. The edit preserved the diagnostics, so check
+the counters as well as report equality. Shared-host timings do not
+establish a latency target.
+
+### Eight additional opt-in rules (#899–#906)
+
+The eight PRs landed in #899 at `99934a65a337`. A fresh public clone
+passed `sh scripts/gate.sh`. See [the plan](docs/plan.md)
+for the per-PR controls and Qew IDs. The generated Clippy catalog has
+638 partial and 194 untracked lint names. No lint is marked exact.
+
+Run `python3 scripts/check-import-and-method-edits.py "$NAGZ"`.
+With the release pair, both references and their Whippy profiles
+reported eight selected diagnostics for relative imports, zero after
+editing and eight on reversal. With a crate-qualified glob, Clippy
+reported eight and nagz seven. Both dropped to zero and returned to
+their original counts. Both pinned tools also diagnose a nonempty
+inherent async method in an independent control. For #907 (`0476g8z5y`),
+run `python3 scripts/check-unused-async-trait-impl.py --nagz "$NAGZ"`.
+The compatibility profiles cover written inherent methods with no arguments
+beyond an optional receiver, a primitive non-unit return type and a tail
+expression. The native rule still checks only trait implementations.
+
+The revised release pair passed `python3 scripts/check-enum-glob-use.py`
+after changing a root import to an explicit variant. The nested module
+still uses its glob.
+Keep `ui/unnecessary_safety_comment.rs` line 120 quiet in the full
+replay. The comment above the destructuring assignment covers its
+unsafe value. The corrected `python3 scripts/scan_ui.py` replay kept all
+8,287 matches from #801 and added 32, including all 25 required sites.
+The 8,319 matches left 2,119 misses and no extra diagnostics, failed
+inputs or wrong levels. A fresh clone of the public ledger at `9e73b226`
+confirmed passing observations and main-branch completions for all 52
+items across #801 and #899. Their issue and PR mirrors were verified.
+
 ### Combined lint verification (#801)
 
 The 44-PR union landed at `767d2104779d`. A fresh public clone passed
@@ -19,9 +86,8 @@ compatibility profiles, disappeared after edits and returned after reversal.
 These controls compare counts, primary starts and levels. They do not
 establish full coverage of suggestions or semantic behavior.
 
-Run `python3 scripts/clippy_catalog.py --check` against the generated
-inventory. Of 832 Clippy names, 630 have partial coverage and 202 remain
-untracked. All 44 PR checklists passed before merge.
+At that revision `python3 scripts/clippy_catalog.py --check` verified
+630 partially covered Clippy names and 202 untracked names. All 44 PR checklists passed before merge.
 
 The release pair built at `c5ee2cad` passed
 `python3 scripts/check-projection-boundaries.py` and
@@ -34,34 +100,9 @@ The release replay (`python3 scripts/scan_ui.py --write`) retained all
 8,050 baseline matches and added 237, including all 211 required starts.
 It also retained all 8,277 matches from the rejected replay, recovered
 the three missing `manual_ok_err` sites and removed all ten extras.
-Across 943 sources, 2,151 occurrences remain unmatched. There were no
-wrong levels, failed inputs or extra diagnostics. Use this result as
-the baseline for #899. The scan compares primary starts and severity only.
-
-### Eight additional opt-in rules (#899–#906)
-
-The eight drafts are combined in #899. See [the plan](docs/plan.md)
-for the per-PR controls and Qew IDs. The generated Clippy catalog has
-638 partial and 194 untracked lint names. No lint is marked exact.
-
-Run `python3 scripts/check-import-and-method-edits.py "$NAGZ"`.
-With the release pair, both references and their Whippy profiles
-reported eight selected diagnostics for relative imports, zero after
-editing and eight on reversal. With a crate-qualified glob, Clippy
-reported eight and nagz seven. Both dropped to zero and returned to
-their original counts. Both pinned tools also diagnose a nonempty inherent async method
-in an independent control. Whippy excludes it. Track the compatibility
-work in #907 (`0476g8z5y`).
-
-The revised release pair passed `python3 scripts/check-enum-glob-use.py`
-after changing a root
-import to an explicit variant. The nested module still uses its glob.
-Keep `ui/unnecessary_safety_comment.rs` line 120 quiet in the full
-replay. The comment above the destructuring assignment covers its
-unsafe value. The corrected `python3 scripts/scan_ui.py` replay kept all
-8,287 matches from #801 and added 32, including all 25 required sites.
-There were 2,119 misses and no extra diagnostics, failed inputs or
-wrong levels.
+Across 943 sources, 2,151 occurrences remained unmatched. There were no
+wrong levels, failed inputs or extra diagnostics. This was the
+baseline for #899. The scan compares primary starts and severity only.
 
 ### Test name suggestions (#382)
 

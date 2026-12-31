@@ -2375,6 +2375,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_pass_by_ref_mut",
+        status: Status::Partial {
+            gap: "Private synchronous free functions and inherent methods with directly named mutable Vec references. Resolved shared-receiver method calls and direct calls to shared Vec-reference parameters are checked; mutation, returns, aliases, unresolved uses, unsafe bodies, function-item uses, closures, async code, trait methods, receivers, macros, other collection types and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_pass_by_value",
         status: Status::Partial {
             gap: "Parameters of free functions and inherent methods bound by a plain name, including direct shared borrows in single-argument standard dbg! calls. Named and impl Trait inputs check reference implementations for plain inline bounds or one primitive or unit argument with an optional lifetime. Standard Borrow and RangeBounds are exempt. Dependent arguments, separate where bounds and patterns remain incomplete",
@@ -2666,6 +2672,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::partialeq_to_none",
         status: Status::Partial {
             gap: "Direct written equality or inequality with one unqualified None operand and a resolved builtin Option expression. Qualified or referenced None forms, macro expansions and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::pattern_type_mismatch",
+        status: Status::Partial {
+            gap: "The first implicit shared or mutable reference adjustment in written match arms, if or while let, initialized let, and function or closure parameter patterns, including nested constructors and alternatives. For-loop desugaring, macro patterns, unavailable type evidence, explicit dereferences without another adjustment and fixes are unchecked",
         },
     },
     Lint {
@@ -3311,6 +3323,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::suspicious_operation_groupings",
+        status: Status::Partial {
+            gap: "Checks a single mismatched field in related comparisons or products. Other operand shapes, overloaded operator resolution, generated expressions and suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::suspicious_splitn",
         status: Status::Partial {
             gap: "Standard str and slice splitn and rsplitn with limits zero or one, including selected block-local usize constants and literal addition. Direct empty string and array literals are skipped. Other empty values, arbitrary constants and expansions remain unchecked",
@@ -3775,7 +3793,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unused_async_trait_impl",
         status: Status::Partial {
-            gap: "Written async methods in trait implementations with no direct await in their own future, excluding nested async blocks, nested functions, syntactically uninhabited never-type receivers, and todo or unimplemented stubs. Other uninhabited parameter types and aliases, trait declarations, inherent methods, expanded macro output, async-trait attribute expansion and fixes remain unchecked. Pinned Clippy also warns on a non-empty inherent async method returning a value; Whippy deliberately excludes inherent methods",
+            gap: "Written trait implementation methods with no direct await in their own future, excluding nested async blocks, nested functions, syntactically uninhabited never-type receivers, and todo or unimplemented stubs. Clippy and nagz compatibility profiles also check written inherent methods with no explicit parameters beyond an optional receiver, a directly written primitive non-unit output, a tail expression and no todo or unimplemented stub. Other argument shapes, output aliases, trait declarations, macro expansions, async-trait attribute expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -3865,7 +3883,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_conversion",
         status: Status::Partial {
-            gap: "Direct core From and Into conversions, redundant IntoIterator method calls, and identity From and Into items passed to Option, Result, ControlFlow, or Iterator mapping. Direct call arguments also support single-use generic parameters with a sole core IntoIterator bound, including borrowed and copied dereference targets producing the same iterator. Selected free functions with one additional unary trait obligation are checked by substitution. Other bounds, moves through dereference, other mappings, generated calls and suggestions are unchecked",
+            gap: "Direct core From and Into conversions, TryFrom calls and TryInto methods with matching input and Result success types, redundant IntoIterator method calls, and identity From and Into items passed to Option, Result, ControlFlow, or Iterator mapping. Direct call arguments also support single-use generic parameters with a sole core IntoIterator bound, including borrowed and copied dereference targets producing the same iterator. Selected free functions with one additional unary trait obligation are checked by substitution. Other bounds, moves through dereference, other mappings, generated calls and suggestions are unchecked",
         },
     },
     Lint {

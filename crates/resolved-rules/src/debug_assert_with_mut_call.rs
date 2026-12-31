@@ -1,7 +1,7 @@
 //! Calls that require mutable arguments inside debug assertions.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, DebugAssertionMutations, Facts, Span, Want};
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -85,35 +85,37 @@ impl Site {
     pub fn unresolved<'a>(self, facts: &'a Facts) -> &'a [Span] {
         match facts.answer(self.question().span, Want::DebugAssertionMutation) {
             Some(Answer::DebugAssertionMutations(evidence)) => &evidence.unresolved,
-            Some(Answer::Type(_)
-            | Answer::Definition(_)
-            | Answer::ManualPopIf(_)
-            | Answer::Constant(_)
-            | Answer::UnsignedOperands(_)
-            | Answer::Indexing(_)
-            | Answer::Expansion(_)
-            | Answer::Listed(_)
-            | Answer::SharedIf(_)
-            | Answer::Holds(_)
-            | Answer::Wildcard(_)
-            | Answer::CloneEffect(_)
-            | Answer::Offsets(_)
-            | Answer::Spans(_)
-            | Answer::IteratorArgument
-            | Answer::DisplayReceiver(_)
-            | Answer::EnumCast(_)
-            | Answer::DefaultMethod(_)
-            | Answer::SliceBytes(_)
-            | Answer::ProjectedBorrow(_)
-            | Answer::WrappedPointer(_)
-            | Answer::FloatClamp(_)
-            | Answer::FloatPower(_)
-            | Answer::Sizes(_)
-            | Answer::MapOr(_)
-            | Answer::AsciiComparison(_)
-            | Answer::AsciiReceiver(_)
-            | Answer::BoundedRangeIndex { .. }
-            | Answer::Unavailable(_))
+            Some(
+                Answer::Type(_)
+                | Answer::Definition(_)
+                | Answer::ManualPopIf(_)
+                | Answer::Constant(_)
+                | Answer::UnsignedOperands(_)
+                | Answer::Indexing(_)
+                | Answer::Expansion(_)
+                | Answer::Listed(_)
+                | Answer::SharedIf(_)
+                | Answer::Holds(_)
+                | Answer::Wildcard(_)
+                | Answer::CloneEffect(_)
+                | Answer::Offsets(_)
+                | Answer::Spans(_)
+                | Answer::IteratorArgument
+                | Answer::DisplayReceiver(_)
+                | Answer::EnumCast(_)
+                | Answer::DefaultMethod(_)
+                | Answer::SliceBytes(_)
+                | Answer::ProjectedBorrow(_)
+                | Answer::WrappedPointer(_)
+                | Answer::FloatClamp(_)
+                | Answer::FloatPower(_)
+                | Answer::Sizes(_)
+                | Answer::MapOr(_)
+                | Answer::AsciiComparison(_)
+                | Answer::AsciiReceiver(_)
+                | Answer::BoundedRangeIndex { .. }
+                | Answer::Unavailable(_),
+            )
             | None => &[],
         }
     }

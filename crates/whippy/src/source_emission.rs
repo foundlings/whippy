@@ -949,8 +949,16 @@ pub(crate) fn append<'a>(
             .candidates
             .iter()
             .enumerate()
-            .map(|(index, candidate)| {
+            .filter_map(|(index, candidate)| {
                 use crate::facts::CandidateDetail;
+                if item.profile == crate::profile::Profile::Native
+                    && matches!(
+                        file.candidate_details.get(&index),
+                        Some(CandidateDetail::CompatibilityOnly)
+                    )
+                {
+                    return None;
+                }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => {
                         Site::BindingPrimarySpans(spans)
@@ -958,9 +966,9 @@ pub(crate) fn append<'a>(
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
-                    None => source_site(candidate),
+                    Some(CandidateDetail::CompatibilityOnly) | None => source_site(candidate),
                 };
-                (candidate, site)
+                Some((candidate, site))
             });
         let configured_notice = item.configured_restriction_notice();
         let other = semantic
@@ -2341,6 +2349,11 @@ fn resolved_candidates(
                 whippy_resolved_rules::match_wildcard_for_single_variants::check(*site, facts)
             }))
             .chain(
+                file.pattern_type_mismatches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.matches
                     .iter()
                     .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
@@ -2419,6 +2432,13 @@ fn resolved_candidates(
             .chain(file.by_value.iter().filter_map(|site| {
                 whippy_resolved_rules::needless_pass_by_value::check(*site, facts)
             }))
+            .chain(
+                file.needless_mutable_vec_references
+                    .iter()
+                    .filter_map(|site| {
+                        whippy_resolved_rules::needless_pass_by_ref_mut::check(*site, facts)
+                    }),
+            )
             .chain(
                 file.clonings.iter().filter_map(|cloning| {
                     whippy_resolved_rules::clone_on_copy::check(*cloning, facts)
