@@ -30,9 +30,9 @@ starts on the first failing comparison against the release pair built at
 | #898 | #906 | `0476d906t` | `python3 scripts/check-elidable-lifetime-names.py` | 1 |
 
 - [x] Reproduce the baseline misses and verify each pinned positive.
-- [ ] Compare clean scans and served edit reversals in both profiles.
-- [ ] Check the pinned binary comparisons and document differing results.
-- [ ] Recover the 25 required UI starts listed in the PRs and preserve the
+- [x] Compare clean scans and served edit reversals in both profiles.
+- [x] Check the pinned binary comparisons and document differing results.
+- [x] Recover the 25 required UI starts listed in the PRs and preserve the
   accepted replay from #801. Check for lost, extra and duplicate findings
   and changed severity with `python3 scripts/scan_ui.py --write`.
 - [ ] Verify the combined head, merge and record evidence per issue.

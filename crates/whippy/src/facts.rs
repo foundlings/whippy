@@ -164,6 +164,7 @@ pub struct File {
     pub unreferenced: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
+    pub wildcard_imports: whippy_syntax_rules::wildcard_imports::Imports,
     pub boolean_parameters: Vec<whippy_syntax_rules::fn_params_excessive_bools::BooleanParameters>,
     pub signatures: Vec<whippy_syntax_rules::too_many_arguments::Signature>,
     pub complexity: crate::complexity::Metrics,
@@ -336,6 +337,7 @@ impl Extract for File {
         let mut declarations = Vec::new();
         let mut callings = Vec::new();
         let mut imports = whippy_syntax_rules::unused_imports::Imports::default();
+        let mut wildcard_imports = whippy_syntax_rules::wildcard_imports::Imports::default();
         let mut single_component_imports =
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
@@ -542,6 +544,7 @@ impl Extract for File {
                     eager_edits.extend(whippy_resolved_rules::eager_transmute::lazy_edit(node));
                     crate::pointers::collect(node, cast.as_ref(), &mut pointers, &mut candidates);
                     if ast::Fn::can_cast(kind) {
+                        candidates.extend(whippy_method_rules::unused_self::check(node));
                         printed_pointers.extend(whippy_syntax_rules::printed_pointer::Site::lower(node));
                         candidates.extend(whippy_syntax_rules::not_unsafe_ptr_arg_deref::check(node));
                         candidates.extend(whippy_syntax_rules::mut_from_ref::check(node));
@@ -821,6 +824,7 @@ impl Extract for File {
                         whippy_resolved_rules::manual_hash_one::Site::lower(node),
                     );
                     imports.observe(node);
+                    wildcard_imports.observe(node);
                     if parsed.key.edition.at_least_2018() {
                         single_component_imports.observe(node);
                     }
@@ -852,6 +856,16 @@ impl Extract for File {
                     }
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
+                    if let Some(site) =
+                        whippy_syntax_rules::undocumented_unsafe_blocks::UnsafeBlock::lower(
+                            node,
+                            parsed.text,
+                        )
+                    {
+                        candidates.extend(whippy_syntax_rules::undocumented_unsafe_blocks::check(
+                            site,
+                        ));
+                    }
                     marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
                         node, parsed.text,
                     ));
@@ -862,6 +876,11 @@ impl Extract for File {
                     {
                         candidates.extend(whippy_syntax_rules::empty_docs::check(&document));
                         let markup = whippy_syntax_rules::doc_markup::Markup::lower(&document);
+                        whippy_syntax_rules::doc_broken_link::check(
+                            &markup,
+                            parsed.text,
+                            &mut candidates,
+                        );
                         whippy_syntax_rules::doc_lazy_continuation::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_nested_refdefs::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_overindented_list_items::check(&markup, &mut candidates);
@@ -965,6 +984,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::needless_arbitrary_self_type::check(node));
                     whippy_syntax_rules::multiple_bound_locations::check(node, &mut candidates);
                     whippy_syntax_rules::extra_unused_lifetimes::check(node, &mut candidates);
+                    whippy_syntax_rules::elidable_lifetime_names::check(node, &mut candidates);
                     whippy_syntax_rules::redundant_static_lifetimes::check(node, &mut candidates);
                     whippy_syntax_rules::needless_maybe_sized::check(node, &mut candidates);
                     whippy_syntax_rules::type_repetition_in_bounds::check(node, &mut candidates);
@@ -1242,8 +1262,15 @@ impl Extract for File {
             parsed.file.syntax(),
             &async_functions,
         ));
+        candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
+            &async_functions,
+        ));
         placeholder_names.finish(&test_scopes, &mut candidates);
+        wildcard_imports.finish(parsed.file.syntax());
         candidates.extend(single_component_imports.finish());
+        candidates.extend(whippy_syntax_rules::enum_glob_use::collect(
+            parsed.file.syntax(),
+        ));
         let method_sites = trait_methods.finish(&mut candidates);
         let words = whippy_syntax_rules::spellings::Spellings::new(parsed.text);
         let result_wrappers = naming.finish(&mut candidates);
@@ -1395,6 +1422,7 @@ impl Extract for File {
             declarations,
             callings,
             imports: imports.finish(&words),
+            wildcard_imports,
             boolean_parameters,
             signatures,
             complexity,

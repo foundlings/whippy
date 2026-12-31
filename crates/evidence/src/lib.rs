@@ -293,6 +293,8 @@ pub enum Want {
     SameType(Span),
     /// Accept an unadjusted argument or a reborrow matching the inferred payload type.
     UnadjustedOrSamePayload(Span),
+    /// Does the written path resolve to a direct member of the module imported by this glob?
+    GlobMember(Span),
     /// Whether two expression types have equal referents and the first has no fewer references.
     SameReferent(Span),
     /// Whether two written paths resolve to the same local binding.

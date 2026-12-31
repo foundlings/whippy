@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 630 partial, 0 unsupported and 202 untracked.
+Of 832 driver lints, 0 are exact, 638 partial, 0 unsupported and 194 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -124,7 +124,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::disallowed_script_idents` | allow | clippy::restriction | untracked |
 | `clippy::disallowed_types` | warn | clippy::default, clippy::style | partial |
 | `clippy::diverging_sub_expression` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::doc_broken_link` | allow | clippy::pedantic | untracked |
+| `clippy::doc_broken_link` | allow | clippy::pedantic | partial |
 | `clippy::doc_comment_double_space_linebreaks` | allow | clippy::pedantic | partial |
 | `clippy::doc_include_without_cfg` | allow | clippy::restriction | partial |
 | `clippy::doc_lazy_continuation` | warn | clippy::default, clippy::style | partial |
@@ -147,7 +147,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::duration_suboptimal_units` | allow | clippy::pedantic | partial |
 | `clippy::duration_subsec` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::eager_transmute` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::elidable_lifetime_names` | allow | clippy::pedantic | untracked |
+| `clippy::elidable_lifetime_names` | allow | clippy::pedantic | partial |
 | `clippy::else_if_without_else` | allow | clippy::restriction | partial |
 | `clippy::empty_docs` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::empty_drop` | allow | clippy::restriction | untracked |
@@ -158,7 +158,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::empty_loop` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::empty_structs_with_brackets` | allow | clippy::restriction | partial |
 | `clippy::enum_clike_unportable_variant` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::enum_glob_use` | allow | clippy::pedantic | untracked |
+| `clippy::enum_glob_use` | allow | clippy::pedantic | partial |
 | `clippy::enum_variant_names` | warn | clippy::default, clippy::style | partial |
 | `clippy::eq_op` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::equatable_if_let` | allow | clippy::nursery | untracked |
@@ -620,7 +620,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::return_and_then` | allow | clippy::restriction | untracked |
 | `clippy::return_self_not_must_use` | allow | clippy::pedantic | untracked |
 | `clippy::reversed_empty_ranges` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::same_functions_in_if_condition` | allow | clippy::pedantic | untracked |
+| `clippy::same_functions_in_if_condition` | allow | clippy::pedantic | partial |
 | `clippy::same_item_push` | warn | clippy::default, clippy::style | partial |
 | `clippy::same_length_and_capacity` | allow | clippy::pedantic | untracked |
 | `clippy::same_name_method` | allow | clippy::restriction | untracked |
@@ -727,7 +727,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unbuffered_bytes` | warn | clippy::default, clippy::perf | partial |
 | `clippy::unchecked_time_subtraction` | allow | clippy::pedantic | untracked |
 | `clippy::unconditional_recursion` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::undocumented_unsafe_blocks` | allow | clippy::restriction | untracked |
+| `clippy::undocumented_unsafe_blocks` | allow | clippy::restriction | partial |
 | `clippy::unicode_not_nfc` | allow | clippy::pedantic | partial |
 | `clippy::unimplemented` | allow | clippy::restriction | untracked |
 | `clippy::uninhabited_references` | allow | clippy::nursery | untracked |
@@ -783,14 +783,14 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unseparated_literal_suffix` | allow | clippy::restriction | partial |
 | `clippy::unsound_collection_transmute` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::unused_async` | allow | clippy::pedantic | partial |
-| `clippy::unused_async_trait_impl` | allow | clippy::pedantic | untracked |
+| `clippy::unused_async_trait_impl` | allow | clippy::pedantic | partial |
 | `clippy::unused_enumerate_index` | warn | clippy::default, clippy::style | partial |
 | `clippy::unused_format_specs` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::unused_io_amount` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::unused_peekable` | allow | clippy::nursery | untracked |
 | `clippy::unused_result_ok` | allow | clippy::restriction | untracked |
 | `clippy::unused_rounding` | allow | clippy::nursery | untracked |
-| `clippy::unused_self` | allow | clippy::pedantic | untracked |
+| `clippy::unused_self` | allow | clippy::pedantic | partial |
 | `clippy::unused_trait_names` | allow | clippy::restriction | untracked |
 | `clippy::unused_unit` | warn | clippy::default, clippy::style | partial |
 | `clippy::unusual_byte_groupings` | warn | clippy::default, clippy::style | partial |
@@ -825,7 +825,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::while_let_on_iterator` | warn | clippy::default, clippy::style | partial |
 | `clippy::wildcard_dependencies` | allow | clippy::cargo | untracked |
 | `clippy::wildcard_enum_match_arm` | allow | clippy::restriction | partial |
-| `clippy::wildcard_imports` | allow | clippy::pedantic | untracked |
+| `clippy::wildcard_imports` | allow | clippy::pedantic | partial |
 | `clippy::wildcard_in_or_patterns` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::with_capacity_zero` | allow | clippy::pedantic | untracked |
 | `clippy::write_literal` | warn | clippy::default, clippy::style | partial |

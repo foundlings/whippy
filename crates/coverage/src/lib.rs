@@ -743,6 +743,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_broken_link",
+        status: Status::Partial {
+            gap: "Simple Markdown HTTP and HTTPS links whose URL spans adjacent line doc comments. Generated doc expressions, block comments, inline code spans, reference links, whitespace-sensitive destinations, nondefault parser settings and automatic edits are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_comment_double_space_linebreaks",
         status: Status::Partial {
             gap: "First hard break in simple written paragraphs. Complex Markdown containers, attributes and additional span highlights are unchecked",
@@ -869,6 +875,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::elidable_lifetime_names",
+        status: Status::Partial {
+            gap: "One unbounded impl lifetime used exactly once in its self type, including trait impls. Impl blocks with multiple lifetime parameters, lifetime bounds, where uses, repeated references, macro token trees, nested same-name lifetime shadowing, automatic edits and other lifetime contexts are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::else_if_without_else",
         status: Status::Partial {
             gap: "Direct final else-if branches without a terminating else. Generated chains and fixes are unchecked",
@@ -914,6 +926,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::enum_clike_unportable_variant",
         status: Status::Partial {
             gap: "Pointer-sized enum discriminants outside the portable 32-bit range, including literals and selected binary or named values evaluated by the worker. Target-width gating, implicit values, macros and unresolved expressions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::enum_glob_use",
+        status: Status::Partial {
+            gap: "Private written globs of std or core cmp Ordering and root enums imported through self or crate, with same-module uses and simple explicit imports. Other enum paths, aliases, external modules, resolution-sensitive paths, generated uses and fixes remain unchecked",
         },
     },
     Lint {
@@ -3011,6 +3029,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::same_functions_in_if_condition",
+        status: Status::Partial {
+            gap: "Repeated complete written conditions containing direct function or method calls, including call chains and literal comparisons, in adjacent if/else-if chains. Resolution-based equivalence, different spellings of the same receiver or arguments, generated expressions and secondary locations are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::same_item_push",
         status: Status::Partial {
             gap: "A written for loop with one literal Vec::push; worker evidence confirms standard Vec and its push method. Named constant values, immutable variables, multiple pushes with identical values, loop mutation and generated control flow are unchecked",
@@ -3623,6 +3647,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::undocumented_unsafe_blocks",
+        status: Status::Partial {
+            gap: "Written unsafe blocks with // SAFETY: in preceding line comments, including same-line let initializers and direct assignment values. Inner comments, block comments, attributes between the comment and block, generated blocks, unsafe impls and Clippy comment-placement configuration are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_owned_empty_strings",
         status: Status::Partial {
             gap: "Resolved String::new and String::from with a direct empty string literal, passed by shared reference where the adjusted argument type is str. Other empty constructors, macro expansions and suggestions are unchecked",
@@ -3737,6 +3767,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_async_trait_impl",
+        status: Status::Partial {
+            gap: "Written async methods in trait implementations with no direct await in their own future, excluding nested async blocks, nested functions, syntactically uninhabited never-type receivers, and todo or unimplemented stubs. Other uninhabited parameter types and aliases, trait declarations, inherent methods, expanded macro output, async-trait attribute expansion and fixes remain unchecked. Pinned Clippy also warns on a non-empty inherent async method returning a value; Whippy deliberately excludes inherent methods",
+        },
+    },
+    Lint {
         name: "clippy::unused_enumerate_index",
         status: Status::Partial {
             gap: "Standard enumerate consumed by loops and selected iterator methods, directly or through an immutable local initializer. Other bindings, generated code and fixes are unchecked",
@@ -3752,6 +3788,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unused_io_amount",
         status: Status::Partial {
             gap: "A written statement or wildcard pattern has to discard a standard read or write count. Async extension methods and expanded control flow are outside this check. Generated calls and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unused_self",
+        status: Status::Partial {
+            gap: "Non-exported methods in direct inherent implementations, including pub methods on private nominal types, with explicit or typed receivers. Direct exported types are excluded; re-export reachability, macro expansion and automatic edits are unchecked",
         },
     },
     Lint {
@@ -3896,6 +3938,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::wildcard_enum_match_arm",
         status: Status::Partial {
             gap: "Final unguarded catch-alls for several variants or open enums. Excludes standard Option and Result and doc-hidden variants of foreign non-exhaustive enums. Complex subpatterns, configured arms and generated matches remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::wildcard_imports",
+        status: Status::Partial {
+            gap: "Used private crate-qualified and unqualified glob imports that resolve to direct public functions, structs, enums, unions, constants, statics and modules in an inline module in the same file. Nested and external modules, reexported children, competing same-name imports, test-super exceptions, enum globs, macro expansions, generated imports, suggestions and configuration are unchecked",
         },
     },
     Lint {

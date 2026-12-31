@@ -114,6 +114,28 @@ pub fn builtin_trait_method(db: &RootDatabase, function: ra_ap_hir::Function, pa
     })
 }
 
+pub fn glob_member(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &ra_ap_syntax::SourceFile,
+    usage: whippy_evidence::Span,
+    import: whippy_evidence::Span,
+) -> Result<whippy_evidence::Answer, whippy_evidence::Reason> {
+    use crate::answer::node;
+    use ra_ap_hir::PathResolution;
+    use whippy_evidence::{Answer, Reason};
+    let tree = node::<ast::UseTree>(source, import).ok_or(Reason::NoNode)?;
+    let path = tree.path().ok_or(Reason::NoNode)?;
+    let PathResolution::Def(ModuleDef::Module(module)) =
+        sema.resolve_path(&path).ok_or(Reason::Unresolved)?
+    else {
+        return Ok(Answer::Holds(false));
+    };
+    let reference = node::<ast::Path>(source, usage).ok_or(Reason::NoNode)?;
+    let resolution = sema.resolve_path(&reference).ok_or(Reason::Unresolved)?;
+    Ok(Answer::Holds(matches!(resolution, PathResolution::Def(def)
+        if def.module(sema.db) == Some(module))))
+}
+
 pub fn import(sema: &Semantics<'_, RootDatabase>, tree: &ast::UseTree) -> Option<Definition> {
     if tree.star_token().is_some() || tree.use_tree_list().is_some() || tree.rename().is_some() {
         return None;

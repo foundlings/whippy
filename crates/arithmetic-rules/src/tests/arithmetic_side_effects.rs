@@ -227,6 +227,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::EagerDeref
                         | Want::SameLocal(_)
                         | Want::SameType(_)
+                        | Want::GlobMember(_)
                         | Want::UnadjustedOrSamePayload(_)
                         | Want::DropsCopy => Answer::Type(Type::Integer(
                             if first { "u8" } else { right_type }.into(),

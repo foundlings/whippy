@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 582 names are registered in this build
-and 167 are untracked. Untracked names account for 1,579
+749 distinct Clippy names. 588 names are registered in this build
+and 161 are untracked. Untracked names account for 1,528
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,287 | 0 | 2,151 | 0 | 0 |
+| 8,319 | 0 | 2,119 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -82,7 +82,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `untracked` | 234 |
+| `untracked` | 226 |
 | `unanswered` | 221 |
 | `unchecked_expectation` | 187 |
 | `unexpanded` | 68 |
@@ -209,7 +209,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::duration_suboptimal_units` | yes | 22 | 0 | 2 | 0 | 0 |
 | `clippy::duration_subsec` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::eager_transmute` | yes | 17 | 0 | 0 | 0 | 0 |
-| `clippy::elidable_lifetime_names` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::elidable_lifetime_names` | yes | 1 | 0 | 2 | 0 | 0 |
 | `clippy::else_if_without_else` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::empty_docs` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::empty_drop` | no | 0 | 0 | 2 | 0 | 0 |
@@ -220,7 +220,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::empty_loop` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::empty_structs_with_brackets` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::enum_clike_unportable_variant` | yes | 9 | 0 | 0 | 0 | 0 |
-| `clippy::enum_glob_use` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::enum_glob_use` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::enum_variant_names` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::eq_op` | yes | 42 | 0 | 0 | 0 | 0 |
 | `clippy::erasing_op` | yes | 5 | 0 | 0 | 0 | 0 |
@@ -640,7 +640,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::return_and_then` | no | 0 | 0 | 17 | 0 | 0 |
 | `clippy::return_self_not_must_use` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::reversed_empty_ranges` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::same_functions_in_if_condition` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::same_functions_in_if_condition` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::same_item_push` | yes | 1 | 0 | 5 | 0 | 0 |
 | `clippy::same_length_and_capacity` | no | 0 | 0 | 2 | 0 | 0 |
 | `clippy::same_name_method` | no | 0 | 0 | 6 | 0 | 0 |
@@ -789,14 +789,14 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unseparated_literal_suffix` | yes | 8 | 0 | 2 | 0 | 0 |
 | `clippy::unsound_collection_transmute` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::unused_async` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::unused_async_trait_impl` | no | 0 | 0 | 8 | 0 | 0 |
+| `clippy::unused_async_trait_impl` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unused_enumerate_index` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unused_format_specs` | yes | 22 | 0 | 4 | 0 | 0 |
 | `clippy::unused_io_amount` | yes | 21 | 0 | 7 | 0 | 0 |
 | `clippy::unused_peekable` | no | 0 | 0 | 8 | 0 | 0 |
 | `clippy::unused_result_ok` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::unused_rounding` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::unused_self` | no | 0 | 0 | 9 | 0 | 0 |
+| `clippy::unused_self` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::unusual_byte_groupings` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::unwrap_in_result` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::unwrap_or_default` | yes | 36 | 0 | 0 | 0 | 0 |
@@ -828,7 +828,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::while_let_loop` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::while_let_on_iterator` | yes | 32 | 0 | 2 | 0 | 0 |
 | `clippy::wildcard_enum_match_arm` | yes | 7 | 0 | 1 | 0 | 0 |
-| `clippy::wildcard_imports` | no | 0 | 0 | 22 | 0 | 0 |
+| `clippy::wildcard_imports` | yes | 5 | 0 | 17 | 0 | 0 |
 | `clippy::wildcard_in_or_patterns` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::write_literal` | yes | 32 | 0 | 0 | 0 | 0 |
 | `clippy::write_with_newline` | yes | 9 | 0 | 0 | 0 | 0 |
