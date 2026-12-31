@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
-    ast::{self, HasAttrs, HasName},
+    ast::{self, HasAttrs, HasGenericArgs, HasGenericParams, HasName},
 };
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
