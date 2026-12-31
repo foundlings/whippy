@@ -3,9 +3,10 @@ use ra_ap_syntax::{Edition, SourceFile};
 
 fn count(source: &str) -> usize {
     let file = SourceFile::parse(source, Edition::CURRENT).tree();
+    let names = MapNames::collect(&file);
     file.syntax()
         .descendants()
-        .filter_map(|node| lower(&node))
+        .filter_map(|node| lower(&node, &names))
         .count()
 }
 
