@@ -2,12 +2,21 @@
 
 ## Current checkpoint
 
-### Pending combined replay
+### Async I/O, temporary borrows, constants and assignments
 
-Targeted checks passed for discarded async I/O counts (#954), temporary
-String borrows (#957), active Cell initializers (#958), standard compound
-assignments (#959) and String addition precedence (#952). Run the combined
-ordinary replay and gate before counting those gains on main.
+Qew joined #957, #958, #959 and #960 into #954. The [ordinary replay](docs/clippy-scan.md)
+retained all 8,569 previous starts and added 23. Of 10,438 indexed occurrences,
+8,592 matched and 1,846 remained missing. There were no indexed extras,
+level mismatches or failed files. This comparison covers starts and levels.
+Suggestions, fixes and expansion behavior still need separate checks.
+
+Reproduce the focused comparisons with the release binaries.
+
+- `python3 scripts/check-async-io-amount.py`
+- `python3 scripts/check-needless-borrows-for-generic-args-temporary.py`
+- `python3 scripts/check-cell-projection-const.py`
+- `python3 scripts/check-assign-standard.py`
+- `python3 scripts/check-string-add-pair.py`
 
 ### Unsafe blocks, tail loops, clone assignments and formatted unwraps
 

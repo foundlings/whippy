@@ -2,11 +2,11 @@
 
 ## Async I/O, borrows, constants and assignments
 
-- [ ] #941, PR #954, Qew `0476q4t3d`. Resolve discarded futures and Tokio I/O amounts.
-- [ ] #944, PR #957, Qew `0476r5n3a`. Check temporary String arguments with standard AsRef bounds.
-- [ ] #945, PR #958, Qew `0476r9g7m`. Detect active Cell constructors in associated constants.
-- [ ] #947, PR #959, Qew `0476rmkdu`. Verify standard Add and AddAssign implementations.
-- [ ] #952, Qew `0476srt4z`. Distinguish String addition and self-assignment.
+- [x] #941, PR #954, Qew `0476q4t3d`. Resolve discarded futures and Tokio I/O amounts.
+- [x] #944, PR #957, Qew `0476r5n3a`. Check temporary String arguments with standard AsRef bounds.
+- [x] #945, PR #958, Qew `0476r9g7m`. Detect active Cell constructors in associated constants.
+- [x] #947, PR #959, Qew `0476rmkdu`. Verify standard Add and AddAssign implementations.
+- [x] #952, PR #960, Qew `0476srt4z`. Distinguish String addition and self-assignment.
 
 ## Unsafe operations, loop returns, clone assignments and unwraps
 
