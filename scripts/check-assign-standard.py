@@ -17,7 +17,6 @@ ASSIGN_DRIVER = Counter({
 })
 STRING_DRIVER = Counter({(6, 5): 1, (9, 5): 1})
 NEGATIVE_DRIVER = Counter({(44, 5): 1})
-ASSIGN_SELECTED = ASSIGN_DRIVER.copy()
 
 
 def starts(findings):
@@ -29,12 +28,36 @@ def require_level(label, findings, expected):
         raise ValueError(f"{label} had a non-{expected} finding")
 
 
-def at(findings, selected):
-    return Counter({
-        (site, message): count
-        for (site, message), count in findings.items()
-        if (site.line, site.column) in selected
-    })
+def ask_span(source):
+    encoded = source.encode()
+    generic = encoded.index(b"fn unresolved<T>")
+    expression = b"value = value + rhs;"
+    start = encoded.index(expression, generic)
+    end = start + len(expression) - 1
+    line = encoded[:start].count(b"\n") + 1
+    line_start = encoded.rfind(b"\n", 0, start) + 1
+    column = start - line_start + 1
+    if line != 44 or column != 5:
+        raise ValueError(("generic source location changed", line, column))
+    return {"start": start, "end": end}, (line, column)
+
+
+def unanswered_fact(report, span):
+    facts = report.get("evidence", {}).get("main.rs", [])
+    matches = [
+        fact
+        for fact in facts
+        if fact.get("ask") == {
+            "span": span,
+            "want": "standard_assign_operator",
+        }
+    ]
+    expected_answer = {"unavailable": "unknown_type"}
+    if len(matches) != 1 or matches[0].get("answer") != expected_answer:
+        raise ValueError(
+            "generic operator did not retain its exact unavailable ask: "
+            f"span={span}, matches={matches}"
+        )
 
 
 def denied(text):
@@ -64,76 +87,32 @@ def main():
         for findings in (raw_assign, raw_string, raw_negative):
             require_level("warning driver", findings, "warning")
 
-        selected_assign = at(raw_assign, set(ASSIGN_SELECTED))
-        selected_string = raw_string
-        selected_negative = Counter()
-        for text, expected in (
-            (assign, selected_assign),
-            (string, selected_string),
-            (negative, selected_negative),
-        ):
-            check(project, text, NAMES, expected, messages=True)
-            check(project, text, NAMES, expected, messages=True, clippy=True)
-
-        for text, raw, selected in (
-            (assign, raw_assign, set(ASSIGN_SELECTED)),
-            (string, raw_string, set(STRING_DRIVER)),
-            (negative, raw_negative, set()),
-        ):
+        span, _ = ask_span(negative)
+        for text, raw in ((assign, raw_assign), (string, raw_string), (negative, raw_negative)):
             denied_text = denied(text)
             denied_raw = driver(root, denied_text, NAMES)
             require("deny changes only severity", starts(raw), starts(denied_raw))
             require_level("deny driver", denied_raw, "error")
-            expected = at(denied_raw, selected)
-            check(project, denied_text, NAMES, expected, messages=True)
-            check(project, denied_text, NAMES, expected, messages=True, clippy=True)
+            for clippy in (False, True):
+                for source, findings in ((text, raw), (denied_text, denied_raw)):
+                    if text == negative:
+                        report = check(project, source, NAMES, Counter(), clippy=clippy,
+                                       options=("--evidence",))
+                        unanswered_fact(report, span)
+                    else:
+                        check(project, source, NAMES, findings, messages=True, clippy=clippy)
 
-        report = check(project, negative, NAMES, selected_negative, messages=True)
-        gaps = [
-            gap for gap in report.get("configuration_gaps", [])
-            if gap.get("kind") == "unanswered"
-            and gap.get("name") == LINT
-            and gap.get("path") == "main.rs"
-            and gap.get("reason") == "unknown_type"
-        ]
-        if report.get("outcome") != "incomplete" or len(gaps) != 1 or gaps[0].get("count") != 1:
-            raise ValueError(f"generic operator evidence was not recorded as unanswered: {gaps}")
-
-        assign_repair = assign.replace('    text = text + " right";', '    text += " right";', 1)
-        raw_repair = driver(root, assign_repair, NAMES)
-        repaired_expected = at(raw_repair, set(ASSIGN_SELECTED) - {(16, 5)})
-        original_report = check(project, assign, NAMES, selected_assign, messages=True)
-        repaired_report = check(project, assign_repair, NAMES, repaired_expected, messages=True)
-        edits(project, (assign, original_report), (assign_repair, repaired_report))
-        original_clippy = check(project, assign, NAMES, selected_assign, messages=True, clippy=True)
-        repaired_clippy = check(
-            project, assign_repair, NAMES, repaired_expected, messages=True, clippy=True
-        )
-        edits(
-            project,
-            (assign, original_clippy),
-            (assign_repair, repaired_clippy),
-            clippy=True,
-        )
-
-        string_repair = string.replace('    text = text + ".";', '    text += ".";', 1)
-        string_repaired = driver(root, string_repair, NAMES)
-        string_expected = at(string_repaired, {(9, 5)})
-        string_report = check(project, string, NAMES, selected_string, messages=True)
-        string_repaired_report = check(
-            project, string_repair, NAMES, string_expected, messages=True
-        )
-        edits(project, (string, string_report), (string_repair, string_repaired_report))
-        string_clippy = check(project, string, NAMES, selected_string, messages=True, clippy=True)
-        string_repaired_clippy = check(
-            project, string_repair, NAMES, string_expected, messages=True, clippy=True
-        )
-        edits(
-            project,
-            (string, string_clippy),
-            (string_repair, string_repaired_clippy),
-            clippy=True,
-        )
+        for text, old, new, original, removed in (
+            (assign, 'text = text + " right";', 'text += " right";', raw_assign, (16, 5)),
+            (string, 'text = text + ".";', 'text += ".";', raw_string, (6, 5)),
+        ):
+            repaired = text.replace(old, new, 1)
+            changed = driver(root, repaired, NAMES)
+            require("exact repaired starts", starts(original) - Counter({removed: 1}), starts(changed))
+            for clippy in (False, True):
+                before = check(project, text, NAMES, original, messages=True, clippy=clippy)
+                after = check(project, repaired, NAMES, changed, messages=True, clippy=clippy)
+                edits(project, (text, before), (repaired, after), clippy=clippy)
 
 
 if __name__ == "__main__":
