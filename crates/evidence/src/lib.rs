@@ -959,8 +959,6 @@ pub enum Answer {
     WrappedPointer(Box<WrappedPointer>),
     Type(Type),
     Definition(Definition),
-    /// Whether two written tuple constructor calls resolve to the same HIR item kind and identity.
-    SameBooleanConstructor(bool),
     ManualPopIf(Option<ManualPopIf>),
     FloatPower(PowerFindings),
     FloatClamp(ClampOrder),
@@ -1358,7 +1356,6 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
-            | Answer::SameBooleanConstructor(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1396,7 +1393,6 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
-            | Answer::SameBooleanConstructor(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1434,7 +1430,6 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
-            | Answer::SameBooleanConstructor(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1473,7 +1468,6 @@ impl Facts {
                 | Answer::AsciiComparison(_)
                 | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
-                | Answer::SameBooleanConstructor(_)
                 | Answer::Unavailable(_),
             )
             | None => &[],
@@ -1513,7 +1507,6 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
-            | Answer::SameBooleanConstructor(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1565,7 +1558,6 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
-            | Answer::SameBooleanConstructor(_)
             | Answer::Unavailable(_) => None,
         }
     }
@@ -1603,7 +1595,6 @@ impl Facts {
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
             | Answer::UnsafeOperations(_)
-            | Answer::SameBooleanConstructor(_)
             | Answer::Unavailable(_) => None,
         }
     }

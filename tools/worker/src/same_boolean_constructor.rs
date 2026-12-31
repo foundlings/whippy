@@ -29,5 +29,5 @@ pub(crate) fn of(
         ) => first == second,
         _ => false,
     };
-    Ok(Answer::SameBooleanConstructor(same))
+    Ok(Answer::Holds(same))
 }

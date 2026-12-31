@@ -34,14 +34,10 @@ fn contains_comment(block: &ast::BlockExpr) -> bool {
 }
 
 fn span_has_comment(node: &ra_ap_syntax::SyntaxNode, range: TextRange) -> bool {
-    node.ancestors()
-        .last()
-        .is_some_and(|root| {
-            root.descendants_with_tokens().any(|element| {
-                element.kind() == SyntaxKind::COMMENT
-                    && element.text_range().intersect(range).is_some()
-            })
-        })
+    std::iter::successors(node.first_token(), ra_ap_syntax::SyntaxToken::next_token)
+        .take_while(|token| token.text_range().start() < range.end())
+        .any(|token| token.kind() == SyntaxKind::COMMENT
+            && token.text_range().start() >= range.start())
 }
 
 fn outcome(block: &ast::BlockExpr) -> Option<Branch> {
@@ -180,7 +176,7 @@ impl WrappedGuard {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         if !matches!(
             facts.answer(span(self.first), Want::SameBooleanConstructor(span(self.second))),
-            Some(Answer::SameBooleanConstructor(true))
+            Some(Answer::Holds(true))
         ) {
             return None;
         }
@@ -211,7 +207,7 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
                 (Branch::Value(a), Branch::Value(b)) => {
                     (a, b)
                 },
-                (Branch::Return { value: a, constructor: left }, Branch::Return { value: b, constructor: right }) if left == right => (a, b),
+                (Branch::Return { value: a, constructor: None }, Branch::Return { value: b, constructor: None }) => (a, b),
                 _ => return None,
             };
             let message = match (a, b) {
