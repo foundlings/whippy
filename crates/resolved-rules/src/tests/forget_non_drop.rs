@@ -72,6 +72,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::RepeatVectorCapacity
                 | Want::RepeatedReferenceCounted
                 | Want::ArrayInsteadOfVector
+                | Want::ClearWithDrain
                 | Want::SameDrainCollection
                 | Want::MustUse
                 | Want::MustUseType

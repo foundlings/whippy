@@ -49,6 +49,7 @@ mod initialization;
 mod documentation;
 mod cast_limits;
 mod cast_operand;
+mod clear_with_drain;
 mod function_pointer_cast;
 mod trait_result_cast;
 mod unnecessary_cast;

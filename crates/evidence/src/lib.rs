@@ -253,6 +253,8 @@ pub enum Want {
     ArrayInsteadOfVector,
     /// The original collection and the collected drain have equal standard types.
     SameDrainCollection,
+    /// Whether a discarded drain call covers the same resolved standard collection.
+    ClearWithDrain,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
     /// The statement value's type independently requires use.
