@@ -55,6 +55,13 @@ with TemporaryDirectory(dir="scratch") as temporary:
         'excessive-nesting-threshold = 4\n'
     )
     configurations = [initial, changed, initial]
+    # A combined mutation can mask stale results if just one setting invalidates the cache.
+    isolated = Counter()
+    baseline = set(initial.splitlines())
+    for before, current, after in zip(configurations, configurations[1:], configurations[2:]):
+        if before == after == initial and len(baseline - set(current.splitlines())) == 1:
+            isolated.update(baseline - set(current.splitlines()))
+    require("one isolated reversal per policy", Counter(baseline), isolated)
     reports = {False: [], True: []}
     for index, text in enumerate(configurations):
         configuration.write_text(text)
