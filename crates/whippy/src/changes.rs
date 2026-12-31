@@ -231,16 +231,11 @@ impl Changes {
             let Some(relative) = file.strip_prefix(root).ok().and_then(Path::to_str) else {
                 continue;
             };
+            // The shared Git helper already treats every pathspec literally.
             let tracked = git(
                 root,
                 "ls-tree",
-                &[
-                    "-z",
-                    "--name-only",
-                    &self.commit,
-                    "--",
-                    &format!(":(literal){relative}"),
-                ],
+                &["-z", "--name-only", &self.commit, "--", relative],
             )?;
             let original = if tracked.is_empty() {
                 None
