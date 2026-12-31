@@ -21,7 +21,8 @@ NEGATIVE = """trait Marker {}
 struct Single<'a>(&'a u8);
 struct Pair<'a, 'b>(&'a u8, &'b u8);
 impl<'a> Marker for Single<'a> where Single<'a>: Marker {}
-impl<'a, 'b> Marker for Pair<'a, 'b> {}
+impl<'a> Marker for Single<'a> where 'a: 'static {}
+impl<'a, 'b> Marker for Pair<'a, 'a> {}
 fn main() {}
 """
 
