@@ -42,6 +42,12 @@ fn excluded_values(unknown: &str) {
     }
     let _ = conditional.is_empty();
 
+    let shadowed = "";
+    {
+        let shadowed = if true { "" } else { "content" };
+        let _ = shadowed.is_empty();
+    }
+
     #[cfg(any())]
     let cfg_value = "";
     #[cfg(not(any()))]

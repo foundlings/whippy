@@ -655,7 +655,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::const_is_empty",
         status: Status::Partial {
-            gap: "Direct string, raw string and byte string literal receivers calling the standard string or slice is_empty method. Propagated const and local values, arrays, slices and macro-produced expressions remain unchecked",
+            gap: "Direct string and byte string literals plus immutable local chains initialized from them, with standard is_empty evidence and active use-site cfg. Cfg-dependent initializers, named constants, arrays, const blocks, macro expansion and fixes remain unchecked",
         },
     },
     Lint {

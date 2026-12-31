@@ -1,7 +1,7 @@
 use ra_ap_syntax::ast::HasArgList as _;
 use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, Span, StringFact, Want};
+use whippy_evidence::{Answer, Ask, Facts, Span, StringFact, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -12,9 +12,16 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    asked: TextRange,
-    empty: bool,
-    fact: StringFact,
+    call: TextRange,
+    receiver: TextRange,
+    method: Method,
+}
+
+#[derive(Clone, Copy)]
+enum Method {
+    String,
+    Bytes,
+    Either,
 }
 
 impl Site {
@@ -25,23 +32,27 @@ impl Site {
             return None;
         }
         let receiver = call.receiver()?;
-        let literal = ast::Literal::cast(receiver.syntax().clone())?;
-        let token = literal
-            .syntax()
-            .children_with_tokens()
-            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
-            .find(|token| matches!(token.kind(), SyntaxKind::STRING | SyntaxKind::BYTE_STRING))?;
-        let empty = empty_literal(token.kind(), token.text());
-        let fact = if token.kind() == SyntaxKind::BYTE_STRING {
-            StringFact::ByteLength
+        let method = if let Some(literal) = ast::Literal::cast(receiver.syntax().clone()) {
+            let token = literal
+                .syntax()
+                .children_with_tokens()
+                .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+                .find(|token| matches!(token.kind(), SyntaxKind::STRING | SyntaxKind::BYTE_STRING))?;
+            if token.kind() == SyntaxKind::BYTE_STRING {
+                Method::Bytes
+            } else {
+                Method::String
+            }
+        } else if ast::PathExpr::can_cast(receiver.syntax().kind()) {
+            Method::Either
         } else {
-            StringFact::StrMethod
+            return None;
         };
         Some(Self {
             range: node.text_range(),
-            asked: node.text_range(),
-            empty,
-            fact,
+            call: node.text_range(),
+            receiver: receiver.syntax().text_range(),
+            method,
         })
     }
 
@@ -49,57 +60,68 @@ impl Site {
     pub fn question(&self) -> Ask {
         Ask {
             span: Span {
-                start: self.asked.start().into(),
-                end: self.asked.end().into(),
+                start: self.call.start().into(),
+                end: self.call.end().into(),
             },
-            want: Want::StringFact(self.fact),
+            want: Want::StringFact(match self.method {
+                Method::Bytes => StringFact::ByteLength,
+                Method::String | Method::Either => StringFact::StrMethod,
+            }),
         }
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts
-            .holds(self.question().span, self.question().want)
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: if self.empty {
-                    "this expression always evaluates to true"
-                } else {
-                    "this expression always evaluates to false"
-                },
-            })
+    pub fn questions(&self) -> Vec<Ask> {
+        let mut questions = vec![self.question()];
+        if matches!(self.method, Method::Either) {
+            questions.push(Ask {
+                span: self.question().span,
+                want: Want::StringFact(StringFact::ByteLength),
+            });
+        }
+        questions.push(Ask {
+            span: Span {
+                start: self.receiver.start().into(),
+                end: self.receiver.end().into(),
+            },
+            want: Want::StringEmptiness,
+        });
+        questions
     }
-}
 
-fn empty_literal(kind: SyntaxKind, source: &str) -> bool {
-    #[expect(
-        clippy::wildcard_enum_match_arm,
-        reason = "all non-string syntax kinds share the non-raw-literal path"
-    )]
-    let raw = match kind {
-        SyntaxKind::STRING => source.strip_prefix('r'),
-        SyntaxKind::BYTE_STRING => source.strip_prefix("br"),
-        _ => None,
-    };
-    if let Some(rest) = raw {
-        let Some((hashes, content)) = rest.split_once('"') else {
-            return false;
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let method_matches = match self.method {
+            Method::String => facts.holds(self.question().span, self.question().want),
+            Method::Bytes => facts.holds(self.question().span, self.question().want),
+            Method::Either => {
+                facts.holds(self.question().span, self.question().want)
+                    || facts.holds(
+                        self.question().span,
+                        Want::StringFact(StringFact::ByteLength),
+                    )
+            },
         };
-        let Some((content, suffix)) = content.rsplit_once('"') else {
-            return false;
+        if !method_matches {
+            return None;
+        }
+        let receiver = Span {
+            start: self.receiver.start().into(),
+            end: self.receiver.end().into(),
         };
-        return content.is_empty() && hashes.bytes().all(|byte| byte == b'#') && suffix == hashes;
+        let Answer::Holds(empty) = facts.answer(receiver, Want::StringEmptiness)? else {
+            return None;
+        };
+        Some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: if *empty {
+                "this expression always evaluates to true"
+            } else {
+                "this expression always evaluates to false"
+            },
+        })
     }
-    let prefix = if kind == SyntaxKind::BYTE_STRING {
-        "b\""
-    } else {
-        "\""
-    };
-    source
-        .strip_prefix(prefix)
-        .and_then(|content| content.strip_suffix('"'))
-        .is_some_and(str::is_empty)
 }
 
 #[cfg(test)]
