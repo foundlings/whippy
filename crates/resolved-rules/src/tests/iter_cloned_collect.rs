@@ -19,7 +19,5 @@ fn requires_direct_iter_clone_or_copy_collect_chains() {
     sites[0].asks(&mut asks);
     assert_eq!(asks.len(), 1);
     assert_eq!(asks[0].want, Want::SliceVecCollect);
-    assert!(sites[0]
-        .check(&whippy_evidence::Facts::default())
-        .is_none());
+    assert!(sites[0].check(&whippy_evidence::Facts::default()).is_none());
 }

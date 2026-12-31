@@ -5,7 +5,7 @@ use crate::{
 };
 use ra_ap_hir::{ModuleDef, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
@@ -48,27 +48,35 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let Some(ast::Expr::MethodCallExpr(iter)) = clone_or_copy.receiver() else {
         return Ok(Answer::Holds(false));
     };
-    if !collect.name_ref().is_some_and(|name| name.text() == "collect")
+    if !collect
+        .name_ref()
+        .is_some_and(|name| name.text() == "collect")
         || !clone_or_copy
             .name_ref()
             .is_some_and(|name| matches!(name.text(), "cloned" | "copied"))
         || !iter.name_ref().is_some_and(|name| name.text() == "iter")
-        || collect.arg_list().is_none_or(|args| args.args().next().is_some())
+        || collect
+            .arg_list()
+            .is_none_or(|args| args.args().next().is_some())
         || clone_or_copy
             .arg_list()
             .is_none_or(|args| args.args().next().is_some())
-        || iter.arg_list().is_none_or(|args| args.args().next().is_some())
+        || iter
+            .arg_list()
+            .is_none_or(|args| args.args().next().is_some())
     {
         return Ok(Answer::Holds(false));
     }
     let iter_function = sema.resolve_method_call(&iter).ok_or(Reason::Unresolved)?;
     if iter_function.name(sema.db).as_str() != "iter"
-        || !iter_function.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        || !iter_function
+            .module(sema.db)
+            .krate(sema.db)
+            .is_builtin(sema.db)
     {
         return Ok(Answer::Holds(false));
     }
-    if !standard_iterator_call(sema, &collect)? || !standard_iterator_call(sema, &clone_or_copy)?
-    {
+    if !standard_iterator_call(sema, &collect)? || !standard_iterator_call(sema, &clone_or_copy)? {
         return Ok(Answer::Holds(false));
     }
     let source_expr = iter.receiver().ok_or(Reason::NoNode)?;

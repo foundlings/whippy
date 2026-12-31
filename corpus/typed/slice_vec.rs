@@ -6,11 +6,11 @@ use std::iter::FromIterator;
 #[derive(Clone)]
 struct Example(u8);
 
-struct Custom<T>(std::marker::PhantomData<T>);
-
-impl FromIterator<Example> for Custom<u16> {
-    fn from_iter<I: IntoIterator<Item = Example>>(_iter: I) -> Self {
-        Self(std::marker::PhantomData)
+impl FromIterator<Example> for Vec<u16> {
+    fn from_iter<I: IntoIterator<Item = Example>>(iter: I) -> Self {
+        iter.into_iter()
+            .map(|example| u16::from(example.0))
+            .collect()
     }
 }
 
@@ -61,7 +61,7 @@ fn controls() {
     let _: Vec<u8> = fixed.iter().cloned().collect(); // lint
 
     let examples = [Example(1), Example(2)];
-    let _: Custom<u16> = examples.iter().cloned().collect(); // quiet
+    let _: Vec<u16> = examples.iter().cloned().collect(); // quiet
     let _: HashSet<i32> = values.iter().cloned().collect(); // quiet
     let _: VecDeque<i32> = values.iter().cloned().collect(); // quiet
     let _: lookalike::Vec<i32> = values.iter().cloned().collect(); // quiet

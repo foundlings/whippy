@@ -54,7 +54,9 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = ask(self.collect, Want::SliceVecCollect);
-        facts.holds(question.span, question.want).then_some(Candidate {
+        facts
+            .holds(question.span, question.want)
+            .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
                 message: if self.copied {
