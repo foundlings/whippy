@@ -16,8 +16,21 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if node.ancestors().any(|ancestor| {
+            matches!(
+                ancestor.kind(),
+                SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_DEF | SyntaxKind::MACRO_RULES
+            )
+        }) {
+            return None;
+        }
         let path = ast::PathExpr::cast(node.clone())?;
-        let name = path.path()?.segment()?.name_ref()?.text();
+        let path = path.path()?;
+        if path.qualifier().is_some() || path.coloncolon_token().is_some() {
+            return None;
+        }
+        let text = path.segment()?.name_ref()?.text();
+        let name = text.strip_prefix("r#").unwrap_or(text);
         (name.starts_with('_') && !name.starts_with("__")).then(|| Self {
             range: node.text_range(),
             ask: crate::ask(node.text_range(), Want::UnderscoreBindingUse),

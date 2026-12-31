@@ -434,6 +434,9 @@ pub fn answer(
             crate::needless_pass_by_ref_mut::of(sema, source, ask.span)
         },
         Want::PatternAdjustment => crate::pattern_type_mismatch::adjustment(sema, source, ask.span),
+        Want::UnderscoreBindingUse => {
+            crate::underscore_binding::of(sema, source, ask.span)
+        },
         Want::EnumVariantCast => {
             crate::enum_cast::of(sema, source, ask.span, crate::enum_cast::Source::Variant)
         },

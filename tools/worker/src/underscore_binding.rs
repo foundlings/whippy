@@ -1,0 +1,141 @@
+use ra_ap_hir::{PathResolution, Semantics};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast, ast::HasAttrs};
+use whippy_evidence::{Answer, Reason, Span, Type};
+
+fn lint_is_suppressed(node: &SyntaxNode) -> bool {
+    node.ancestors()
+        .filter_map(|ancestor| {
+            ast::IdentPat::cast(ancestor.clone())
+                .map(|pattern| pattern.attrs().collect::<Vec<_>>())
+                .or_else(|| {
+                    ast::LetStmt::cast(ancestor.clone())
+                        .map(|statement| statement.attrs().collect::<Vec<_>>())
+                })
+                .or_else(|| {
+                    ast::Param::cast(ancestor)
+                        .map(|parameter| parameter.attrs().collect::<Vec<_>>())
+                })
+        })
+        .flatten()
+        .any(|attribute| {
+            matches!(attribute.simple_name().as_deref(), Some("allow" | "expect"))
+                && attribute
+                    .syntax()
+                    .text()
+                    .to_string()
+                    .contains("clippy::used_underscore_binding")
+        })
+}
+
+fn definition_suppresses(
+    sema: &Semantics<'_, RootDatabase>,
+    local: ra_ap_hir::Local<'_>,
+) -> Result<bool, Reason> {
+    let sources = local.sources(sema.db);
+    if sources.is_empty() {
+        return Err(Reason::Unresolved);
+    }
+    Ok(sources.into_iter().any(|source| {
+        let Some(pattern) = source.as_ident_pat() else {
+            return false;
+        };
+        lint_is_suppressed(pattern.syntax())
+    }))
+}
+
+fn projected_field_use(
+    sema: &Semantics<'_, RootDatabase>,
+    cursor: &SyntaxNode,
+    field: &ast::FieldExpr,
+) -> Result<Option<SyntaxNode>, Reason> {
+    let base = field.expr().ok_or(Reason::NoNode)?;
+    if base.syntax().text_range() != cursor.text_range() {
+        return Ok(None);
+    }
+    let adjustments = sema.expr_adjustments(&base).ok_or(Reason::UnknownType)?;
+    if adjustments.is_empty() {
+        Ok(Some(field.syntax().clone()))
+    } else {
+        Ok(None)
+    }
+}
+
+fn primitive_compound_target(
+    sema: &Semantics<'_, RootDatabase>,
+    lhs: &ast::Expr,
+) -> Result<bool, Reason> {
+    let ty = sema.type_of_expr(lhs).ok_or(Reason::UnknownType)?.original;
+    if ty.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(matches!(
+        crate::types::convert(sema.db, &ty, 1),
+        Type::Integer(_) | Type::Float(_)
+    ))
+}
+
+fn used(
+    sema: &Semantics<'_, RootDatabase>,
+    path: &ast::PathExpr,
+) -> Result<bool, Reason> {
+    let mut cursor = path.syntax().clone();
+    loop {
+        let Some(parent) = cursor.parent() else {
+            return Ok(true);
+        };
+        if let Some(field) = ast::FieldExpr::cast(parent.clone()) {
+            match projected_field_use(sema, &cursor, &field)? {
+                Some(projected) => {
+                    cursor = projected;
+                    continue;
+                },
+                None => return Ok(true),
+            }
+        }
+        if let Some(binary) = ast::BinExpr::cast(parent.clone())
+            && let Some(ast::BinaryOp::Assignment { op }) = binary.op_kind()
+        {
+            let lhs = binary.lhs().ok_or(Reason::NoNode)?;
+            if lhs.syntax().text_range() != cursor.text_range() {
+                return Ok(true);
+            }
+            return match op {
+                None => Ok(false),
+                Some(_) => Ok(!primitive_compound_target(sema, &lhs)?),
+            };
+        }
+        return Ok(true);
+    }
+}
+
+pub(crate) fn of(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let path = crate::answer::node::<ast::PathExpr>(source, span).ok_or(Reason::NoNode)?;
+    let written = path.path().ok_or(Reason::NoNode)?;
+    let text = written
+        .segment()
+        .and_then(|segment| segment.name_ref())
+        .ok_or(Reason::NoNode)?
+        .text();
+    let name = text.strip_prefix("r#").unwrap_or(text);
+    if written.qualifier().is_some()
+        || written.coloncolon_token().is_some()
+        || !name.starts_with('_')
+        || name.starts_with("__")
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let local = match sema.resolve_path(&written) {
+        Some(PathResolution::Local(local)) => local,
+        Some(_) => return Ok(Answer::Holds(false)),
+        None => return Err(Reason::Unresolved),
+    };
+    if definition_suppresses(sema, local)? {
+        return Ok(Answer::Holds(false));
+    }
+    Ok(Answer::Holds(used(sema, &path)?))
+}

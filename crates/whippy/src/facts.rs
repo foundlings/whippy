@@ -131,6 +131,7 @@ pub struct File {
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
     pub pattern_type_mismatches: Vec<whippy_resolved_rules::pattern_type_mismatch::Site>,
+    pub underscore_binding_uses: Vec<whippy_resolved_rules::used_underscore_binding::Site>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
@@ -314,6 +315,7 @@ impl Extract for File {
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
         let mut pattern_type_mismatches = Vec::new();
+        let mut underscore_binding_uses = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
         let mut records = Vec::new();
@@ -797,6 +799,9 @@ impl Extract for File {
                     );
                     if let Some(site) = whippy_resolved_rules::pattern_type_mismatch::Site::lower(node) {
                         pattern_type_mismatches.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::used_underscore_binding::Site::lower(node) {
+                        underscore_binding_uses.push(site);
                     }
                     updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
                     records.extend(crate::record::Record::lower(node));
@@ -1417,6 +1422,7 @@ impl Extract for File {
             by_value,
             needless_mutable_vec_references,
             pattern_type_mismatches,
+            underscore_binding_uses,
             object_lifetimes,
             updates,
             records,

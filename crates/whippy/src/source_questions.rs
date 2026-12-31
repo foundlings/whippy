@@ -701,6 +701,16 @@ impl<'a> Active<'a> {
                 )
             })
             .flat_map(whippy_resolved_rules::pattern_type_mismatch::Site::asks);
+        let underscore_binding_uses = file
+            .underscore_binding_uses
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range(),
+                    &whippy_resolved_rules::used_underscore_binding::LINT,
+                )
+            })
+            .flat_map(whippy_resolved_rules::used_underscore_binding::Site::asks);
         let wildcards = file
             .matches
             .iter()
@@ -976,6 +986,7 @@ impl<'a> Active<'a> {
             by_value
             .chain(needless_mutable_vec_references)
             .chain(pattern_type_mismatches)
+            .chain(underscore_binding_uses)
             .chain(references)
             .chain(discards)
             .chain(clonings)

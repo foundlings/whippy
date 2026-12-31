@@ -2675,6 +2675,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::used_underscore_binding",
+        status: Status::Partial {
+            gap: "Resolved written local and parameter path reads with one leading underscore are checked using Clippy's field projection and assignment rules. Underscore fields, items, macro or derived expansions, unresolved paths, unavailable adjustments and broader borrow or alias analysis remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::path_ends_with_ext",
         status: Status::Partial {
             gap: "Standard Path::ends_with with a short alphanumeric dot suffix is checked. Dotfile allowlist, computed arguments, configuration and expanded calls are unchecked",

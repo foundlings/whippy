@@ -400,6 +400,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::Parameter
                 | Want::ByValue
                 | Want::PatternAdjustment
+                | Want::UnderscoreBindingUse
                 | Want::MustUseCandidate
                 | Want::ExportedFunction
                 | Want::ResultReturn
