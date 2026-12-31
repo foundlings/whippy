@@ -1,5 +1,9 @@
 # Plan
 
+## Explicit closure error layouts
+
+- [x] #1043, PR #1045, Qew `04776ev5s`. Check explicitly typed closure returns.
+
 ## Dynamic format counts, shared divisors and strings
 
 - [x] #1038, PR #1042, Qew `04775iygm`. Check unsigned division through a shared reference.
