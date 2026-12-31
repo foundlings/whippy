@@ -23,7 +23,13 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     } else {
         return None;
     };
-    if !unwaited(&expression) {
+    let unwaited_child = if direct_call {
+        let block = expression.ancestors().find_map(ast::BlockExpr::cast)?;
+        !exits_unconditionally_after(&expression, &block)
+    } else {
+        unwaited(&expression)
+    };
+    if !unwaited_child {
         return None;
     }
     let range = expression.text_range();
@@ -53,21 +59,22 @@ fn prove(facts: &Facts, asks: Questions) -> bool {
     let child = asks.receiver_type.is_some_and(|ask| {
         matches!(facts.type_of(ask.span), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "process::Child")
     });
-    let standard_spawn = asks.definition.is_none_or(|ask| {
-        inherent(facts.definition(ask.span), "process::Command", "spawn")
-    });
+    let standard_spawn = asks
+        .definition
+        .is_none_or(|ask| inherent(facts.definition(ask.span), "process::Command", "spawn"));
     child && standard_spawn
 }
 
 fn directly_discarded(expression: &ra_ap_syntax::SyntaxNode) -> bool {
-    if let Some(statement) = expression.ancestors().find_map(ast::LetStmt::cast) {
+    let Some(parent) = expression.parent() else {
+        return false;
+    };
+    if let Some(statement) = ast::LetStmt::cast(parent.clone()) {
         return statement.initializer().is_some_and(|initializer| {
             initializer.syntax().text_range() == expression.text_range()
         }) && matches!(statement.pat(), Some(ast::Pat::WildcardPat(_)));
     }
-    expression
-        .ancestors()
-        .find_map(ast::ExprStmt::cast)
+    ast::ExprStmt::cast(parent)
         .and_then(|statement| statement.expr())
         .is_some_and(|written| written.syntax().text_range() == expression.text_range())
 }

@@ -48,7 +48,7 @@ def main():
         after = repaired.replace("#![warn(", f"#![{level}(", 1)
         wanted = expected(before, severity)
         repaired_wanted = expected(after, severity)
-        require(f"{level} positive starts", 2, sum(wanted.values()))
+        require(f"{level} positive starts", 3, sum(wanted.values()))
         require(f"{level} repaired starts", 2, sum(repaired_wanted.values()))
         with TemporaryDirectory(dir="scratch") as temporary:
             folder = Path(temporary).resolve()
