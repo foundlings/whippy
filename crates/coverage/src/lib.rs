@@ -3803,6 +3803,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::verbose_bit_mask",
+        status: Status::Partial {
+            gap: "Equality-to-zero comparisons of resolved integer bitwise AND with low contiguous masks greater than the default threshold. Generated expressions, configurable thresholds and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::waker_clone_wake",
         status: Status::Partial {
             gap: "Direct clone().wake() method chains whose clone result has the standard Waker type. Other call shapes, macro expansion and unavailable type answers remain unchecked",

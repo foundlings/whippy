@@ -243,6 +243,7 @@ pub mod unwrap_or_default;
 pub mod bit_mask;
 pub mod bad_bit_mask;
 pub mod ineffective_bit_mask;
+pub mod verbose_bit_mask;
 pub mod indexing_slicing;
 pub mod out_of_bounds_indexing;
 pub mod integer_division;
