@@ -10,6 +10,7 @@ fn lowers_explicit_print_arguments_with_original_source_ranges() {
         let _invocation = whippy_invocation_rules::Invocation::lower_with_arguments(
             &node,
             Edition::Edition2024,
+            &whippy_invocation_rules::FormatWrappers::default(),
             |_, _| {},
             |expr, source| {
                 lowered.extend(whippy_resolved_rules::comparison_to_empty::Site::printed(

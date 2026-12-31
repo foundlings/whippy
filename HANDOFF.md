@@ -2,12 +2,21 @@
 
 ## Current checkpoint
 
-### In progress
+### Boolean chains, formatting, slices, clones and casts
 
-The [next five checks](docs/plan.md) cover Boolean chains, formatting wrappers,
-Option slices, iterator cloning and opt-in function casts. Each has separate
-Qew terms. Run the original controls and compare the combined replay against
-the 8,624 recorded starts before marking them complete.
+The [ordinary replay](docs/clippy-scan.md) retained 8,624 starts and added 42.
+Of 10,438 indexed occurrences, 8,666 matched and 1,772 remained missing.
+No indexed extras, level mismatches or failed files were observed.
+These counts cover starts and levels. End spans, fixes and expansions need separate checks.
+
+Reproduce the original controls with release binaries.
+
+- `python3 scripts/check-obfuscated-bool-then.py`
+- `python3 scripts/check-boolean-receiver.py`
+- `python3 scripts/check-manual-option-as-slice.py`
+- `python3 scripts/check-fn-to-numeric-cast-any.py`
+- `python3 scripts/check-redundant-iter-cloned-reads.py`
+- `python3 scripts/check-format-tag.py`
 
 ### Function casts, identity maps and arithmetic
 

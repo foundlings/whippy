@@ -2,11 +2,12 @@
 
 ## Boolean chains, formatting, slices, clones and casts
 
-- [ ] #967, Qew `0476vj2ch`. Check comparison receivers and lazy fallbacks on Boolean chains.
-- [ ] #970, Qew `0476vsvd4`. Recognize marked local formatting wrappers.
-- [ ] #971, Qew `0476vt75d`. Check Option conversions to empty or singleton slices.
-- [ ] #972, Qew `0476vth6v`. Check clones before read-only iterator callbacks.
-- [ ] #973, Qew `0476vwm86`. Add the opt-in function-to-integer cast restriction.
+- [x] #967, PR #975, Qew `0476vj2ch`. Check comparison receivers and lazy fallbacks on Boolean chains.
+- [x] #974, PR #976, Qew `0476wd70b`. Check Boolean receivers before method adjustments.
+- [x] #970, PR #980, Qew `0476vsvd4`. Recognize marked local formatting wrappers.
+- [x] #971, PR #977, Qew `0476vt75d`. Check Option conversions to empty or singleton slices.
+- [x] #972, PR #979, Qew `0476vth6v`. Check clones before read-only iterator callbacks.
+- [x] #973, PR #978, Qew `0476vwm86`. Add the opt-in function-to-integer cast restriction.
 
 ## Function casts, identity maps and arithmetic
 

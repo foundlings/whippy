@@ -517,6 +517,7 @@ pub enum IteratorCheck {
     WhileLet,
     UnboundedRange,
     RedundantClonedItems,
+    RedundantClonedCallback,
     SliceIteratorNext,
     ReverseNext,
     DoubleEndedLast,
@@ -559,6 +560,7 @@ pub enum IteratorMap {
 #[serde(rename_all = "snake_case")]
 pub enum StandardItem {
     BoolThen,
+    BoolThenSome,
     IntegerNextMultipleOf,
     OptionSome,
     OptionSomeBooleanMacro,
@@ -601,6 +603,7 @@ pub enum StandardItem {
     OptionAsDerefMut,
     DerefProjection,
     OptionTake,
+    SliceFromRef,
     AsRef,
     AsMut,
     StringNew,

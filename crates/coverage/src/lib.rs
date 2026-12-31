@@ -1091,6 +1091,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::fn_to_numeric_cast_any",
+        status: Status::Partial {
+            gap: "Function items, typed function pointers and explicit function pointer casts to written primitive integers including usize. Aliases, expanded casts, inferred targets and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::fn_to_numeric_cast_with_truncation",
         status: Status::Partial {
             gap: "Written path operands resolved as function items or function pointers cast to i8, u8, i16, u16, i32 or u32 on the current 64-bit target. usize, other destinations, non-path expressions, macros, unresolved types, cross-target widths and fixes remain unchecked",
@@ -1117,7 +1123,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::format_in_format_args",
         status: Status::Partial {
-            gap: "Written standard formatting calls with directly nested standard format calls in plain, unaliased placeholders. Custom formatting macros, generated formats and fixes are unchecked",
+            gap: "Written standard formatting calls and same-file macro_rules wrappers marked clippy::format_args that forward a token tail to println. Wrapper recognition requires one unambiguous local definition with a leading expr capture and repeated tt tail. Other wrapper shapes, generated formats, debug placeholders and fixes are unchecked",
         },
     },
     Lint {
@@ -1813,7 +1819,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_option_as_slice",
         status: Status::Partial {
-            gap: "Builtin Option as_ref followed by map_or with an empty slice spelling and a fully qualified from_ref path. Match, if-let, other fallback forms, aliases, package MSRV and fixes are unchecked",
+            gap: "Direct Option as_ref conversions through two-branch matches, if-let, map_or, map_or_else and map with unwrap_or_default. Standard from_ref aliases, standard Default fallbacks, direct empty-slice forms and one literal-array zero-range shape are checked. Other empty-slice expressions, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -2575,7 +2581,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::obfuscated_if_else",
         status: Status::Partial {
-            gap: "Direct literal-Boolean then or then_some chains ending in Option unwrap_or, unwrap_or_else or unwrap_or_default with builtin unwrap methods. Other Boolean expressions, eager evaluation effects and fixes are unchecked",
+            gap: "Direct Boolean literals, comparisons, named values or explicit dereferences using builtin bool::then or bool::then_some, ending in builtin Option unwrap_or, unwrap_or_else, or unwrap_or_default. Split chains, macro expansions, other receiver expressions, non-closure then arguments, unsupported unwrap_or_else fallbacks, and fixes are unchecked",
         },
     },
     Lint {
@@ -2965,7 +2971,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_iter_cloned",
         status: Status::Partial {
-            gap: "Direct standard Iterator cloned followed by count. Other consumers, item-usage analysis and cloned calls separated by adapters are unchecked",
+            gap: "Direct standard Iterator cloned followed by count, plus map, for_each, all and any closures with shared reads of an inferred String parameter. Shared method receivers, core assert reads and move closures capturing derived values are covered. Moves, mutation, capturing the parameter by value, nonclosure callbacks, custom iterators, other consumers, generalized ownership analysis and intervening adapters are unchecked",
         },
     },
     Lint {
