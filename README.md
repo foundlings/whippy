@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/whip.gif" alt="Whippy’s animated whip" width="128" />
+</p>
+
 # Whippy
 
 Whippy is an independent linter for Rust. It looks for diagnostics you would see from Clippy and rustc **without compiling the project you inspect**. Use it to review a change while another part of the workspace is broken, or to check a project before paying for a full build.
