@@ -90,6 +90,7 @@ def scan(root, expected):
     return json.loads(run.stdout)
 
 
+Path("scratch").mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir="scratch", prefix="inner-test-cfg.") as folder:
     root = Path(folder).resolve()
     project(root, "not_a_known_condition")
