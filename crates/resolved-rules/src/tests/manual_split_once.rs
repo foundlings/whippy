@@ -59,6 +59,20 @@ fn recognizes_adjacent_split_iterator_extractions() {
 }
 
 #[test]
+fn recognizes_repeatedly_shadowed_iterator_names() {
+    let source = "fn probe(s: &str) -> Option<()> {\
+        let mut iter = s.splitn(2, '.');\
+        let left = iter.next().unwrap();\
+        let right = iter.next().unwrap();\
+        let mut iter = s.rsplitn(2, '.');\
+        let right = iter.next().unwrap();\
+        let left = iter.next().unwrap();\
+        Some(())\
+    }";
+    assert_eq!(indirect_reports(source), 2);
+}
+
+#[test]
 fn rejects_indirect_split_boundary_cases() {
     let source = "fn probe(s: &str) -> Option<()> {\
         let mut adapted = s.splitn(2, '.').map(|part| part);\
@@ -81,6 +95,25 @@ fn rejects_indirect_split_boundary_cases() {
         Some(())\
     }";
     assert_eq!(indirect_reports(source), 0);
+}
+
+#[test]
+fn stops_at_shadow_bindings_and_checks_their_initializers_and_tail() {
+    let shadow_initializer = "fn probe(s: &str) {\
+        let mut iter = s.splitn(2, '.');\
+        let left = iter.next().unwrap();\
+        let right = iter.next().unwrap();\
+        let mut iter = iter;\
+        let last = iter.next();\
+    }";
+    let tail_use = "fn probe(s: &str) {\
+        let mut iter = s.splitn(2, '.');\
+        let left = iter.next().unwrap();\
+        let right = iter.next().unwrap();\
+        iter\
+    }";
+    assert_eq!(indirect_reports(shadow_initializer), 0);
+    assert_eq!(indirect_reports(tail_use), 0);
 }
 
 #[test]

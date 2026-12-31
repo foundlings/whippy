@@ -77,24 +77,21 @@ fn lower_indirect(node: &SyntaxNode) -> Option<Site> {
     }
     let local = next.syntax().ancestors().find_map(ast::LetStmt::cast)?;
     let list = local.syntax().ancestors().find_map(ast::StmtList::cast)?;
-    let statements = list.statements().collect::<Vec<_>>();
-    let current = statements.iter().position(|statement| {
-        matches!(statement, ast::Stmt::LetStmt(candidate) if candidate.syntax() == local.syntax())
-    })?;
-    let second = indirect_use(&statements[current])?;
-    if second.extraction != Extraction::Unwrap && second.extraction != Extraction::QuestionMark {
+    let ast::Stmt::LetStmt(second_statement) = ast::Stmt::cast(local.syntax().clone())? else {
         return None;
-    }
-    let first_index = current.checked_sub(1)?;
-    let first = indirect_use(&statements[first_index])?;
+    };
+    let second = indirect_use(&second_statement)?;
+    let first_node = local.syntax().prev_sibling()?;
+    let first_statement = ast::Stmt::cast(first_node.clone())?;
+    let first = indirect_use(&first_statement)?;
     if first.iterator != second.iterator
         || first.binding == second.binding
         || first.extraction != second.extraction
     {
         return None;
     }
-    let iterator_index = first_index.checked_sub(1)?;
-    let ast::Stmt::LetStmt(iterator_local) = &statements[iterator_index] else {
+    let iterator_node = first_node.prev_sibling()?;
+    let ast::Stmt::LetStmt(iterator_local) = ast::Stmt::cast(iterator_node)? else {
         return None;
     };
     let iterator_pattern = iterator_local.pat()?;
@@ -104,7 +101,7 @@ fn lower_indirect(node: &SyntaxNode) -> Option<Site> {
     {
         return None;
     }
-    let split = ast::MethodCallExpr::cast(iterator_local.init()?.syntax().clone())?;
+    let split = ast::MethodCallExpr::cast(iterator_local.initializer()?.syntax().clone())?;
     if !matches!(split.name_ref()?.text(), "splitn" | "rsplitn") {
         return None;
     }
@@ -118,13 +115,7 @@ fn lower_indirect(node: &SyntaxNode) -> Option<Site> {
     if !crate::written_msrv::supports_at(node, (1, 52)) {
         return None;
     }
-    let iterator_uses = list
-        .syntax()
-        .descendants()
-        .filter_map(ast::PathExpr::cast)
-        .filter(|path| path.syntax().text() == first.iterator.as_str())
-        .count();
-    if iterator_uses != 2 {
+    if iterator_used_after(local.syntax(), &first.iterator, &list) {
         return None;
     }
     let reverse = split.name_ref()?.text() == "rsplitn";
@@ -150,7 +141,7 @@ fn indirect_use(statement: &ast::Stmt) -> Option<IndirectUse> {
     if binding.mut_token().is_some() || binding.at_token().is_some() {
         return None;
     }
-    let initializer = local.init()?;
+    let initializer = local.initializer()?;
     let (expression, extraction) = match initializer {
         ast::Expr::TryExpr(try_expression) => (try_expression.expr()?, Extraction::QuestionMark),
         ast::Expr::MethodCallExpr(unwrap)
@@ -171,6 +162,32 @@ fn indirect_use(statement: &ast::Stmt) -> Option<IndirectUse> {
         iterator: path.syntax().text().to_string(),
         extraction,
     })
+}
+
+fn iterator_used_after(statement: &SyntaxNode, name: &str, list: &ast::StmtList) -> bool {
+    let mut sibling = statement.next_sibling();
+    while let Some(node) = sibling {
+        sibling = node.next_sibling();
+        if let Some(local) = ast::LetStmt::cast(node.clone())
+            && let Some(ast::Pat::IdentPat(binding)) = local.pat()
+            && binding.name().is_some_and(|binding_name| binding_name.text() == name)
+        {
+            return local
+                .initializer()
+                .is_some_and(|initializer| refers_to_name(initializer.syntax(), name));
+        }
+        if refers_to_name(&node, name) {
+            return true;
+        }
+    }
+    list.tail_expr()
+        .is_some_and(|tail| refers_to_name(tail.syntax(), name))
+}
+
+fn refers_to_name(node: &SyntaxNode, name: &str) -> bool {
+    node.descendants()
+        .filter_map(ast::PathExpr::cast)
+        .any(|path| path.syntax().text() == name)
 }
 
 #[cfg(test)]
