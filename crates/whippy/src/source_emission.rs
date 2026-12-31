@@ -1039,6 +1039,14 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    } else if let crate::collection_checks::Site::SliceFill(fill) = site {
+                        let (text, has_comments) = fill.replacement();
+                        let edit = if has_comments {
+                            Site::ReviewEdit(candidate.message, text)
+                        } else {
+                            Site::SourceEdit(candidate.message, text)
+                        };
+                        emit(root, item, &candidate, edit, diagnostics, &mut emitted);
                     } else if let crate::collection_checks::Site::MapEntry(entry) = site
                         && let Some(text) = entry.replacement(facts)
                     {
