@@ -9,7 +9,7 @@ from rule_controls import BINARY, check, driver, locations, package
 
 LINT = "clippy::map_identity"
 SOURCE = Path("corpus/typed/map_err_identity.rs")
-POSITIVE_COUNT = 1
+POSITIVE_COUNT = 2
 QUIET_COUNT = 6
 
 
@@ -66,7 +66,7 @@ def main():
     )
     if edited == source:
         raise ValueError("missing served map_err identity edit")
-    require("edited quiet marker count", QUIET_COUNT + POSITIVE_COUNT, len(marked(edited, "quiet")))
+    require("edited quiet marker count", QUIET_COUNT + 1, len(marked(edited, "quiet")))
     unresolved = (
         "#![allow(dead_code)]\n#![warn(clippy::map_identity)]\n"
         "fn unresolved(input: Missing) { let _ = input.map_err(|error| error); }\nfn main() {}"
@@ -82,10 +82,10 @@ def main():
                 repaired = at_level(edited, level)
                 severity = "warning" if level == "warn" else "error"
                 expected = reference(driver_dir, original, severity)
-                no_findings = driver(driver_dir, repaired, {LINT})
-                require("clean driver after edit", Counter(), locations(no_findings))
+                remaining = driver(driver_dir, repaired, {LINT})
+                require("one standard identity after edit", Counter({site: n for site, n in locations(expected).items() if "std::convert::identity" in original.splitlines()[site.line - 1]}), locations(remaining))
                 before = check(root, original, {LINT}, expected, clippy=clippy)
-                after = check(root, repaired, {LINT}, no_findings, clippy=clippy)
+                after = check(root, repaired, {LINT}, remaining, clippy=clippy)
                 compare_served(
                     BINARY,
                     root,
@@ -97,7 +97,7 @@ def main():
             report = check(root, unresolved, {LINT}, Counter(), clippy=clippy,
                            options=("--evidence",))
             unanswered_fact(report, unresolved)
-    print("One map_err identity start, quiet controls, exact unanswered evidence and reversals matched.")
+    print("Two map_err identity starts, quiet controls, exact unanswered evidence and reversals matched.")
 
 
 if __name__ == "__main__":
