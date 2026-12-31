@@ -8,7 +8,7 @@ from rule_controls import check, driver, edits, package, require
 
 LINT = "clippy::manual_assert"
 MESSAGE = "only a `panic!` in `if`-then statement"
-SOURCE = '''#![allow(dead_code, clippy::manual_assert)]
+SOURCE = '''#![allow(dead_code)]
 #[warn(clippy::manual_assert)]
 fn positive(flag: bool) {
     if flag { // positive
@@ -35,6 +35,7 @@ fn default_allow(flag: bool) {
         panic!("allow by default");
     }
 }
+#[warn(clippy::manual_assert)]
 fn excluded(flag: bool) {
     if flag { // else
         panic!("no");
@@ -55,7 +56,7 @@ fn main() {}
 '''
 
 
-def expected(text, *, driver_only=False):
+def expected(text):
     result = Counter()
     for number, line in enumerate(text.splitlines(), 1):
         marker = line.partition("// ")[2]
@@ -72,8 +73,10 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
-        require("pinned manual_assert", expected(SOURCE, driver_only=True),
+        require("pinned manual_assert", expected(SOURCE),
                 driver(directory, SOURCE, {LINT}))
+        require("edited manual_assert", expected(changed), driver(directory, changed, {LINT}))
+        require("one warning removed", 1, expected(SOURCE).total() - expected(changed).total())
         for clippy in (False, True):
             original = check(root, SOURCE, {LINT}, expected(SOURCE), messages=True, clippy=clippy)
             edited = check(root, changed, {LINT}, expected(changed), messages=True, clippy=clippy)
