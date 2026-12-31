@@ -50,12 +50,12 @@ fn rejects_custom_wrapper_and_non_buffer() -> Result<(), &'static str> {
         .collect();
     assert!(custom.check(&custom_facts).is_none());
 
-    let non_buffer = site("struct Holder { value: Rc<u8> }")?;
+    let non_buffer = site("struct Holder { value: Rc<String> }")?;
     let non_buffer_facts = non_buffer
         .questions(&[])
         .zip([
             Answer::Listed(Some("rc::Rc".into())),
-            Answer::Listed(Some("primitive::u8".into())),
+            Answer::Listed(Some("local::String".into())),
         ])
         .map(|(ask, answer)| Fact {
             ask,
@@ -65,4 +65,10 @@ fn rejects_custom_wrapper_and_non_buffer() -> Result<(), &'static str> {
         .collect();
     assert!(non_buffer.check(&non_buffer_facts).is_none());
     Ok(())
+}
+
+#[test]
+fn follows_restriction_defaults() {
+    assert_eq!(super::LINT.default, whippy_levels::Level::Allow);
+    assert_eq!(super::LINT.groups, &["clippy::restriction"]);
 }

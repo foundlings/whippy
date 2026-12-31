@@ -63,3 +63,5 @@ mod shadowed {
     struct Rc<T>(T);
     struct Custom { value: Rc<String> }
 }
+
+fn main() {}

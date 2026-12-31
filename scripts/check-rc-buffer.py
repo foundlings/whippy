@@ -50,6 +50,9 @@ def main():
             actual_sites = locations(expected_driver)
             wanted_sites = marked(before, "warning" if level == "warn" else "error")
             require(f"pinned {level} starts", wanted_sites, actual_sites)
+            require(f"pinned {level} after repair",
+                    marked(after, "warning" if level == "warn" else "error"),
+                    locations(edited_driver))
             for clippy in (False, True):
                 report = check(root, before, {LINT}, expected_driver, messages=True, clippy=clippy)
                 changed = check(root, after, {LINT}, edited_driver, messages=True, clippy=clippy)
