@@ -124,6 +124,7 @@ pub struct File {
     >,
     pub expect_messages: Vec<whippy_resolved_rules::expect_fun_call::Site>,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
+    pub or_fun_calls: Vec<whippy_resolved_rules::or_fun_call::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
@@ -132,6 +133,7 @@ pub struct File {
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
     pub pattern_type_mismatches: Vec<whippy_resolved_rules::pattern_type_mismatch::Site>,
+    pub underscore_binding_uses: Vec<whippy_resolved_rules::used_underscore_binding::Site>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
     pub records: Vec<crate::record::Record>,
@@ -308,6 +310,7 @@ impl Extract for File {
         let mut option_projections = std::collections::HashMap::new();
         let mut expect_messages = Vec::new();
         let mut option_transforms = Vec::new();
+        let mut or_fun_calls = Vec::new();
         let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut file_options = Vec::new();
@@ -316,6 +319,7 @@ impl Extract for File {
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
         let mut pattern_type_mismatches = Vec::new();
+        let mut underscore_binding_uses = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
         let mut records = Vec::new();
@@ -458,6 +462,11 @@ impl Extract for File {
                         explicit_writes.extend(whippy_invocation_rules::explicit_write::lower(node));
                         crate::option_transforms::collect(node, &mut option_transforms, &mut option_projections);
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                            if let Some(site) =
+                                whippy_resolved_rules::or_fun_call::Site::lower(&call)
+                            {
+                                or_fun_calls.push(site);
+                            }
                             expect_messages.extend(whippy_resolved_rules::expect_fun_call::lower(&call));
                             extractions.extend(whippy_resolved_rules::unnecessary_literal_unwrap::lower(&call));
                             extractions.extend(whippy_resolved_rules::panicking_unwrap::lower(&call));
@@ -802,6 +811,9 @@ impl Extract for File {
                     );
                     if let Some(site) = whippy_resolved_rules::pattern_type_mismatch::Site::lower(node) {
                         pattern_type_mismatches.push(site);
+                    }
+                    if let Some(site) = whippy_resolved_rules::used_underscore_binding::Site::lower(node) {
+                        underscore_binding_uses.push(site);
                     }
                     updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
                     records.extend(crate::record::Record::lower(node));
@@ -1415,6 +1427,7 @@ impl Extract for File {
             option_projections,
             expect_messages,
             option_transforms,
+            or_fun_calls,
             owned_views,
             identity_conversions,
             file_options,
@@ -1423,6 +1436,7 @@ impl Extract for File {
             by_value,
             needless_mutable_vec_references,
             pattern_type_mismatches,
+            underscore_binding_uses,
             object_lifetimes,
             updates,
             records,
