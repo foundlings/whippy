@@ -1,11 +1,11 @@
 use super::{LINT, Site};
-use ra_ap_syntax::SourceFile;
-use whippy_candidate::Candidate;
+use ra_ap_syntax::{AstNode, SourceFile};
 use whippy_evidence::{Answer, Ask, Fact, Facts, Provenance, Span, StandardItem, Want};
 
 fn sites(source: &str) -> Vec<Site> {
     let file = SourceFile::parse(source, ra_ap_syntax::Edition::CURRENT);
-    file.syntax()
+    file.tree()
+        .syntax()
         .descendants()
         .filter_map(|node| Site::lower(&node))
         .collect()
@@ -15,9 +15,8 @@ fn sites(source: &str) -> Vec<Site> {
 fn targets_qualified_calls_outside_main_and_asks_for_builtin_identity() {
     let source = "fn stop() { std::process::exit(4); } fn main() { std::process::exit(0); }";
     let found = sites(source);
-    let site = found.iter().next();
-    assert!(site.is_some());
-    let Some(site) = site else {
+    assert_eq!(found.len(), 1);
+    let Some(site) = found.first() else {
         return;
     };
     let (range, lint) = site.target();
@@ -57,7 +56,8 @@ fn skips_associated_functions_like_the_driver() {
 fn requires_positive_standard_item_evidence() {
     let source = "fn stop() { std::process::exit(4); }";
     let found = sites(source);
-    let Some(site) = found.iter().next() else {
+    assert_eq!(found.len(), 1);
+    let Some(site) = found.first() else {
         return;
     };
     let (range, _) = site.target();
@@ -74,12 +74,12 @@ fn requires_positive_standard_item_evidence() {
         answer: Answer::Holds(true),
     }]);
     assert_eq!(
-        site.check(&facts),
-        Some(Candidate {
-            lint: &LINT,
-            range,
-            message: "usage of `process::exit`",
-        })
+        site.check(&facts).map(|candidate| (
+            candidate.lint.name,
+            candidate.range,
+            candidate.message
+        )),
+        Some((LINT.name, range, "usage of `process::exit`")),
     );
     let shadowed = Facts::from_iter([Fact {
         ask,

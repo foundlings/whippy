@@ -6,7 +6,7 @@ fn reports(source: &str, parameter_type: &str) -> usize {
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
     tree.syntax()
         .descendants()
-        .filter_map(Site::lower)
+        .filter_map(|node| Site::lower(&node))
         .filter(|site| {
             let facts: Facts = site
                 .asks()

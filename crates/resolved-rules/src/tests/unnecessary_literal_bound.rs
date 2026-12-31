@@ -22,7 +22,7 @@ fn accepts_only_elided_str_returns_with_literal_exit_values() {
         .syntax()
         .descendants()
         .filter_map(ast::Fn::cast)
-        .filter_map(super::lower)
+        .filter_map(|function| super::lower(&function))
         .map(|candidate| source.syntax().text().slice(candidate.range).to_string())
         .collect::<Vec<_>>();
     assert_eq!(found, ["&str", "&str", "&str", "&str"]);
@@ -41,7 +41,7 @@ fn no_literal_bound_is_reported_without_a_literal_tail() {
         .syntax()
         .descendants()
         .filter_map(ast::Fn::cast)
-        .filter_map(super::lower)
+        .filter_map(|function| super::lower(&function))
         .count();
     assert_eq!(found, 0);
 }
