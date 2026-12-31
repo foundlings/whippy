@@ -143,7 +143,36 @@ pub fn answer(
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::UnitMapCallback => crate::option_map_unit_fn::of(sema, source, ask.span),
         Want::Unit => {
-            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let expr = if let Some(expr) = node::<ast::Expr>(source, ask.span) {
+                expr
+            } else {
+                let range = TextRange::new(ask.span.start.into(), ask.span.end.into());
+                let call = source
+                    .syntax()
+                    .covering_element(range)
+                    .ancestors()
+                    .find_map(ast::MacroCall::cast)
+                    .ok_or(Reason::NoNode)?;
+                let name = call
+                    .path()
+                    .and_then(|path| path.segment())
+                    .and_then(|segment| segment.name_ref())
+                    .ok_or(Reason::NoNode)?;
+                if !matches!(
+                    name.text(),
+                    "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne"
+                ) {
+                    return Err(Reason::NoNode);
+                }
+                if !crate::assertion_division::core_macro(sema, &call, name.text())
+                    .ok_or(Reason::Unresolved)?
+                {
+                    return Ok(Answer::Holds(false));
+                }
+                sema.expand_macro_call(&call).ok_or(Reason::Unresolved)?;
+                crate::macro_operand::written_operand(sema, source, ask.span, Some)
+                    .ok_or(Reason::NoNode)?
+            };
             let ty = sema
                 .type_of_expr(&expr)
                 .ok_or(Reason::UnknownType)?

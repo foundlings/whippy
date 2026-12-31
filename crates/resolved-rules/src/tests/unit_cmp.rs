@@ -2,7 +2,7 @@ use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
 #[test]
-fn asks_both_operands_and_requires_unit_evidence() -> Result<(), &'static str> {
+fn asks_left_operand_and_requires_unit_evidence() -> Result<(), &'static str> {
     let tree = SourceFile::parse(
         "fn f() { let _ = left() == right(); }",
         Edition::Edition2024,
@@ -14,7 +14,7 @@ fn asks_both_operands_and_requires_unit_evidence() -> Result<(), &'static str> {
         .find_map(|node| super::Site::lower(&node))
         .ok_or("comparison missing")?;
     let asks: Vec<_> = site.asks().collect();
-    assert_eq!(asks.len(), 2);
+    assert_eq!(asks.len(), 1);
     assert!(site.check(&Facts::default()).is_none());
     let facts = asks
         .into_iter()
@@ -29,7 +29,7 @@ fn asks_both_operands_and_requires_unit_evidence() -> Result<(), &'static str> {
 }
 
 #[test]
-fn lowers_standard_assertions_and_skips_shadowed_or_explicit_unit_macros()
+fn lowers_standard_assertions_and_excludes_explicit_unit_macros()
 -> Result<(), &'static str> {
     let tree = SourceFile::parse(
         r#"
@@ -53,11 +53,23 @@ fn f() {
         .descendants()
         .filter_map(|node| super::Site::lower(&node))
         .collect();
-    assert_eq!(sites.len(), 5);
+    assert_eq!(sites.len(), 6);
     for site in sites.iter().take(4) {
         let asks: Vec<_> = site.asks().collect();
-        assert_eq!(asks.len(), 2);
+        assert_eq!(asks.len(), 1);
         assert!(site.check(&Facts::default()).is_none());
     }
+    let shadowed = sites.last().ok_or("shadowed macro site missing")?;
+    let asks: Vec<_> = shadowed.asks().collect();
+    assert_eq!(asks.len(), 1);
+    let facts = asks
+        .into_iter()
+        .map(|ask| Fact {
+            ask,
+            answer: Answer::Holds(false),
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(shadowed.check(&facts).is_none());
     Ok(())
 }
