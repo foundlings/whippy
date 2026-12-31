@@ -29,8 +29,7 @@ fn asks_left_operand_and_requires_unit_evidence() -> Result<(), &'static str> {
 }
 
 #[test]
-fn lowers_standard_assertions_and_excludes_explicit_unit_macros()
--> Result<(), &'static str> {
+fn lowers_standard_assertions_and_excludes_explicit_unit_macros() -> Result<(), &'static str> {
     let tree = SourceFile::parse(
         r#"
 fn unit() {}

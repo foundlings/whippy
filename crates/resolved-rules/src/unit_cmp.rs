@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, Edition, TextRange, ast, ast::BinaryOp};
+use ra_ap_syntax::{AstNode, Edition, TextRange, ast, ast::BinaryOp, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
@@ -83,11 +83,11 @@ impl Site {
             },
             Want::Unit,
         ) == Some(&Answer::Holds(true)))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "comparison of unit values is constant",
-            })
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "comparison of unit values is constant",
+        })
     }
 }
 
