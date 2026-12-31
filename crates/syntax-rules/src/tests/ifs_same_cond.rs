@@ -40,6 +40,17 @@ fn repeated_contains_requires_an_immutable_local_string_and_literal_argument() {
         if changing.contains("needle") {} else if changing.contains("needle") {}
         if text.contains("needle") {} else if text.contains("other") {}
         if text.contains(&String::from("needle")) {} else if text.contains(&String::from("needle")) {}
+    }
+    mod shadowed {
+        struct String;
+        impl String {
+            fn from(_: &str) -> Self { Self }
+            fn contains(&self, _: &str) -> bool { true }
+        }
+        fn f() {
+            let text = String::from("needle");
+            if text.contains("needle") {} else if text.contains("needle") {}
+        }
     }"#;
     let parsed = SourceFile::parse(source, Edition::Edition2024);
     let mut candidates = Vec::new();

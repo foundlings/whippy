@@ -33,7 +33,8 @@ pub(crate) fn stable(expression: &ast::Expr) -> bool {
                     let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
                         return false;
                     };
-                    immutable_string_local(expression, name.text())
+                    !string_name_is_shadowed(expression)
+                        && immutable_string_local(expression, name.text())
                 })
         },
         Expr::FieldExpr(field) => field.expr().is_some_and(|inner| stable(&inner)),
@@ -51,6 +52,32 @@ pub(crate) fn stable(expression: &ast::Expr) -> bool {
         },
         _ => false,
     }
+}
+
+fn string_name_is_shadowed(expression: &ast::Expr) -> bool {
+    let Some(items) = expression
+        .syntax()
+        .ancestors()
+        .find_map(ast::ItemList::cast)
+    else {
+        return true;
+    };
+    items.syntax().children().any(|item| {
+        let shadows_type = ast::Struct::cast(item.clone())
+            .and_then(|item| item.name())
+            .is_some_and(|name| name.text() == "String")
+            || ast::Enum::cast(item.clone())
+                .and_then(|item| item.name())
+                .is_some_and(|name| name.text() == "String")
+            || ast::TypeAlias::cast(item.clone())
+                .and_then(|item| item.name())
+                .is_some_and(|name| name.text() == "String");
+        let shadows_import = ast::Use::cast(item).is_some_and(|item| {
+            let written = item.syntax().text().to_string();
+            written.contains("String") && !written.contains("std::string::String")
+        });
+        shadows_type || shadows_import
+    })
 }
 
 fn immutable_string_local(expression: &ast::Expr, name: &str) -> bool {
