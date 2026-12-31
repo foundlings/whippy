@@ -108,6 +108,7 @@ pub struct File {
     pub large_result_errors: Vec<whippy_resolved_rules::result_large_err::Site>,
     pub mutable_key_types: Vec<whippy_resolved_rules::mutable_key_type::Site>,
     pub unit_result_errors: Vec<whippy_resolved_rules::result_unit_err::Site>,
+    pub c_void_returns: Vec<whippy_resolved_rules::c_void_returns::Site>,
     pub vector_sites: Vec<whippy_resolved_rules::vector::Site>,
     pub memory_sites: Vec<whippy_resolved_rules::memory_init::Site>,
     pub box_default: Vec<whippy_resolved_rules::box_default::Site>,
@@ -321,6 +322,7 @@ impl Extract for File {
         let mut large_result_errors = Vec::new();
         let mut mutable_key_types = Vec::new();
         let mut unit_result_errors = Vec::new();
+        let mut c_void_returns = Vec::new();
         let mut vector_sites = Vec::new();
         let mut memory_sites = Vec::new();
         let mut box_default = Vec::new();
@@ -448,6 +450,9 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    if let Some(site) = whippy_resolved_rules::c_void_returns::Site::lower(node) {
+                        c_void_returns.push(site);
+                    }
                     if ast::MacroCall::can_cast(node.kind()) || ast::MacroRules::can_cast(node.kind()) {
                         macro_paren_sites.extend(whippy_syntax_rules::double_parens::macro_sites(node));
                     }
@@ -1548,6 +1553,7 @@ impl Extract for File {
             large_result_errors,
             mutable_key_types,
             unit_result_errors,
+            c_void_returns,
             box_default,
             vector_sites,
             memory_sites,
