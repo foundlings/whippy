@@ -146,6 +146,7 @@ pub fn answer(
             crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
         },
         Want::StandardAssignOperator => crate::standard_assign_operator::of(sema, source, ask.span),
+        Want::OperatorReference => crate::operator_reference::of(sema, source, ask.span),
         Want::UnsafeOperations => crate::unsafe_operations::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),

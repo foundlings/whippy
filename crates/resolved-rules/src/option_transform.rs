@@ -318,6 +318,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LocalFloatInfinities
                 | Want::CStringLength
                 | Want::LocalMacroInvocations
+                | Want::OperatorReference
                 | Want::PrimitiveNanConstant
                 | Want::Definition
                 | Want::ManualPopIf
