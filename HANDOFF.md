@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Typed operator references
+
+PR #1048 added written right shared borrow checks for addition, multiplication
+and bitwise and, using standard trait and Copy evidence with the recursive
+implementation guard. The ordinary replay reached 8,780 matches and 1,658
+misses with zero indexed extras, wrong levels or failed files.
+Run `python3 scripts/check-typed-op-ref.py` for original driver and served
+controls. Comparisons and macro-produced operands remain unchecked.
+
 ### Explicit closure error layouts
 
 PR #1045 recovered the explicit closure at `ui/result_large_err.rs:148:25`.
