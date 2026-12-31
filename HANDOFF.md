@@ -2,6 +2,21 @@
 
 ## Current checkpoint
 
+### Ledger review at 53f1cc7e
+
+After #776, Qew and GitHub agree on 22 open items, including five epics.
+The 87-item review completed 57, closed seven as covered, dropped prebuilt
+macro execution and narrowed 13 deliveries. The fixed list in #160 ends
+with nine deliveries. It does not establish general Clippy parity.
+
+At the review, the ordinary replay had 8,040 matches and 2,398 misses. On 68cd2da90b0e,
+`python3 scripts/compare-project.py` matched 205 target starts and ten
+edit parts with 128 missing. Cold and warm reports agreed. The edit gate
+passed. The full gate still needs corrections in `check-version_policy.py`
+(#291), `check-query-reuse.py` (#293) and `check-database.py` (#294).
+Keep the existing query and shard assertions. Run builds only from the
+default workspace with four jobs and one target directory.
+
 - Qew `0473vwc81` matches all 14 targeted squared-power sites. The
   pinned original controls and served reversal preserve two simultaneous
   warnings, quiet custom methods, and hypotenuse precedence. The full
@@ -226,7 +241,7 @@
 
 [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249) separates [edit and integration checks](CONTRIBUTING.md#choose-the-check-you-need). Run `sh scripts/gate.sh` for edits. The lead runs focused checks or `--full` against shared builds. The quick path verifies only formatting and saved data.
 
-[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) verified the first 78 child links and their reviewed terms. Qew 0470umq59 requires one PR per agent for the next batch. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
+[Qew epic C](https://github.com/foundlings/whippy/issues/160) lists the active deliveries. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) verified the first 78 child links and their reviewed terms. Qew 0470umq59 verified 20 separate merged PRs for #220 through #239. Preserve each red and green jj change, link the issue and Qew ID, and tick only verified checks. Keep the issue open until the integrated local and public gates pass.
 
 The 20 deliveries for issues #220 through #239 add 133 Clippy and 19
 built-in checks. The project comparison adds three more Clippy checks.
@@ -1606,4 +1621,20 @@ native rows and 7,459 compatible and denied rows stayed unchanged.
 pinned starts and messages without edits. The driver comparison blanked
 unrelated procedural macros while preserving line numbers. The original
 scan preserved line 57 and 9,320 unrelated diagnostics.
-Before #778, audit open ledger deliveries and epic end conditions.
+The ledger review is recorded at the top of this file.
+
+## Entry defaults (#778)
+
+Qew 0475ry76f. Red xkpoqlnt and green slupwvoo.
+`python3 scripts/check-entry-defaults.py` compared eight suggestions,
+seven after a nonempty insertion and eight after reversal in both modes.
+`cargo test --release --locked -p whippy-resolved-rules --lib unwrap_or_default`
+passed two controls. `python3 scripts/compare-ui.py --keep-replay` matched
+6,694 sites and 6,703 with `--compat clippy`, both with zero extras.
+The selected native, compatible and denied reports retained every prior
+diagnostic. All ten new method edits match the pinned driver.
+
+`python3 scripts/scan_ui.py --write --keep-replay` reached 8,050 ordinary
+matches, 2,388 misses and zero extras. The 36 default fallback sites include
+seven new `or_default()` and three new `unwrap_or_default()` edits. The
+other 9,331 diagnostic rows stayed identical to the #776 checkpoint.
