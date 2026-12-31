@@ -28,7 +28,7 @@ def reference(directory, text, expected_count, *, level="warning"):
     for (site, _message), count in raw.items():
         findings[site] += count
     require("reviewed positive markers", expected_count, len(positives))
-    require("reviewed quiet controls", 5, len(quiet))
+    require("reviewed quiet controls", 10 - expected_count, len(quiet))
     require("one finding per marked line", Counter(positives),
             Counter(site.line for site in findings.elements()))
     require(
@@ -86,10 +86,15 @@ def main():
                 "#![warn(clippy::needless_borrows_for_generic_args)]\n"
                 "fn caller() { unresolved_callee(&String::new()); }\nfn main() {}"
             )
-            report = check(root, unresolved, {LINT}, Counter(), clippy=clippy)
-            if not any(gap["kind"] == "unanswered" for gap in report["configuration_gaps"]):
-                raise ValueError("missing unresolved-callee evidence gap")
-    print("Four handwritten temporary-borrow positives, controls and served reversal matched.")
+            report = check(root, unresolved, {LINT}, Counter(), clippy=clippy, options=("--evidence",))
+            call = "&String::new()"
+            start = unresolved.encode().index(call.encode())
+            span = {"start": start, "end": start + len(call.encode())}
+            answers = [fact["answer"] for fact in report["evidence"]["main.rs"]
+                       if fact["ask"] == {"span": span, "want": "temporary_generic_borrow"}]
+            if answers != [{"unavailable": "unresolved"}]:
+                raise ValueError(("unresolved evidence", span, answers))
+    print("Five handwritten temporary-borrow positives, controls and served reversal matched.")
 
 
 if __name__ == "__main__":
