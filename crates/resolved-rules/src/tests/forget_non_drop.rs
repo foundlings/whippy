@@ -61,6 +61,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::EnumValueCast
                 | Want::Expansion
                 | Want::Listed
+                | Want::StandardTrait(_)
                 | Want::BuiltinTypePath
                 | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget

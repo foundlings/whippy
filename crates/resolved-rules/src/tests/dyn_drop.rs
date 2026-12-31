@@ -15,9 +15,10 @@ fn asks_for_standard_drop_in_borrowed_and_boxed_objects() -> Result<(), &'static
     assert_eq!(sites.len(), 2);
     for site in sites {
         let asks = site.asks();
-        assert!(asks.iter().any(|ask| {
-            ask.want == Want::StandardTrait(StandardTrait::Drop)
-        }));
+        assert!(
+            asks.iter()
+                .any(|ask| { ask.want == Want::StandardTrait(StandardTrait::Drop) })
+        );
         let facts = asks
             .into_iter()
             .map(|ask| Fact {

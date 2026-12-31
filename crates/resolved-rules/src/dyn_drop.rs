@@ -1,5 +1,8 @@
 //! Standard Drop trait objects in borrowed parameters and boxed aliases.
-use ra_ap_syntax::{SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange,
+    ast::{self, HasGenericArgs},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, StandardTrait, Want};
 use whippy_levels::{Level, Lint};
@@ -31,7 +34,10 @@ impl Site {
             return None;
         };
         let range = path_type.syntax().text_range();
-        let object = bound.syntax().ancestors().find_map(ast::DynTraitType::cast)?;
+        let object = bound
+            .syntax()
+            .ancestors()
+            .find_map(ast::DynTraitType::cast)?;
         let parent = object.syntax().parent()?;
         if ast::RefType::can_cast(parent.kind()) {
             let borrowed_parameter = parent
@@ -67,7 +73,10 @@ impl Site {
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        let mut asks = vec![crate::ask(self.range, Want::StandardTrait(StandardTrait::Drop))];
+        let mut asks = vec![crate::ask(
+            self.range,
+            Want::StandardTrait(StandardTrait::Drop),
+        )];
         asks.extend(
             self.box_path
                 .map(|range| crate::ask(range, Want::BuiltinTypePath)),

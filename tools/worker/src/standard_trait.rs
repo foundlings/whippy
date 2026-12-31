@@ -1,6 +1,6 @@
 use crate::{answer::node, extraction::Sema};
 use ra_ap_hir::{LangItem, ModuleDef, PathResolution, Trait};
-use ra_ap_syntax::{SourceFile, ast};
+use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span, StandardTrait};
 
 pub fn of(

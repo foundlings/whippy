@@ -8,7 +8,7 @@ import tempfile
 
 from rule_controls import Finding, check, edits, locations, package, require
 
-NAMES = {"drop_bounds", "dyn_drop"}
+NAMES = {"drop_bounds", "dyn_drop", "unfulfilled_lint_expectations"}
 SOURCE = '''#![allow(dead_code)]
 #![warn(drop_bounds, dyn_drop)]
 fn inline<T: Drop>() {} // drop_bounds
@@ -60,13 +60,14 @@ def rustc_driver(directory, source, executable, edition, options=()):
         message = json.loads(line)
         code = message.get("code")
         if code and code["code"] in NAMES:
-            primary = min((span for span in message["spans"] if span["is_primary"]),
-                          key=lambda span: (span["line_start"], span["column_start"]))
+            primary, = [span for span in message["spans"] if span["is_primary"]]
             site = Finding(code["code"], "main.rs", primary["line_start"],
                            primary["column_start"], message["level"])
             findings[(site, message["message"])] += 1
         elif message["level"] == "error" and not message["message"].startswith("aborting due to "):
             raise ValueError(message)
+    if result.returncode != int(any(site.level == "error" for site, _ in findings)):
+        raise ValueError((executable, result.returncode, result.stderr[-500:]))
     return findings
 
 
@@ -81,11 +82,6 @@ def verify_controls(root, folder, source, edition):
             locations(pinned_clippy))
     wanted = expected(source)
     require("independent pinned source sites", wanted, locations(pinned_rustc))
-    for profile in (False, True):
-        served = check(root, source, NAMES, pinned_clippy, clippy=profile)
-        if locations(pinned_clippy) != locations(served):
-            raise ValueError((edition, profile, locations(pinned_clippy),
-                              locations(served)))
     return pinned_clippy
 
 

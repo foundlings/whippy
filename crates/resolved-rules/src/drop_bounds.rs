@@ -1,5 +1,5 @@
 //! Standard Drop bounds on free-function type parameters and where predicates.
-use ra_ap_syntax::{SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardTrait, Want};
 use whippy_levels::{Level, Lint};
@@ -28,9 +28,11 @@ impl Site {
             return None;
         }
         let function = bound.syntax().ancestors().find_map(ast::Fn::cast)?;
-        if function.syntax().parent().is_some_and(|parent| {
-            ast::AssocItemList::can_cast(parent.kind())
-        }) {
+        if function
+            .syntax()
+            .parent()
+            .is_some_and(|parent| ast::AssocItemList::can_cast(parent.kind()))
+        {
             return None;
         }
         let ast::Type::PathType(path_type) = bound.ty()? else {
@@ -48,7 +50,11 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.question().span, Want::StandardTrait(StandardTrait::Drop))
+        facts
+            .holds(
+                self.question().span,
+                Want::StandardTrait(StandardTrait::Drop),
+            )
             .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
