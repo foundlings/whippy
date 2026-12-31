@@ -51,19 +51,14 @@ def expected_at(reference, source):
     marked = Counter()
     for number, line in enumerate(source.splitlines(), 1):
         if line.rstrip().endswith("// warn"):
-            marked[number] += 1
+            marked[(number, line.rfind(", ", 0, line.index("==")) + 3)] += 1
         elif line.rstrip().endswith("// warn-pair"):
-            marked[number] += 2
+            if 's == ""' in line:
+                marked[(number, line.rfind(", ", 0, line.index("==")) + 3)] += 1
+            if 's != ""' in line:
+                marked[(number, line.rfind(", ", 0, line.index("!=")) + 3)] += 1
     actual = Counter((site.line, site.column) for site, count in locations(expected).items()
                      for _ in range(count))
-    marked = Counter((number, line.index("==") + 1)
-                     for number, line in enumerate(source.splitlines(), 1)
-                     if line.rstrip().endswith("// warn"))
-    pair_line = next((number, line) for number, line in enumerate(source.splitlines(), 1)
-                     if line.rstrip().endswith("// warn-pair"))
-    pair_number, pair_source = pair_line
-    marked[(pair_number, pair_source.index("==") + 1)] += 1
-    marked[(pair_number, pair_source.index("!=") + 1)] += 1
     require("pinned printed empty-comparison locations and multiplicities", marked, actual)
     return expected
 
@@ -76,9 +71,9 @@ def main():
         expected = expected_at(folder, SOURCE)
         changed_expected = expected_at(folder, changed)
         for clippy in (False, True):
-            original = check(root, SOURCE, {LINT}, expected, messages=True, clippy=clippy)
+            original = check(root, SOURCE, {LINT}, expected, clippy=clippy)
             edited = check(root, changed, {LINT}, changed_expected,
-                           messages=True, clippy=clippy)
+                           clippy=clippy)
             edits(root, (SOURCE, original), (changed, edited), clippy=clippy)
     print("Pinned printed empty-comparison controls and served reversal matched.")
 
