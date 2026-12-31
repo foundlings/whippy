@@ -33,7 +33,7 @@ impl Site {
     }
 
     #[must_use]
-    pub fn question(self) -> Ask {
+    pub fn question(&self) -> Ask {
         self.ask
     }
 
@@ -43,10 +43,13 @@ impl Site {
         else {
             return None;
         };
-        (*count > 1).then_some((Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "unsafe block contains multiple unsafe operations",
-        }, *count))
+        (*count > 1).then_some((
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "unsafe block contains multiple unsafe operations",
+            },
+            *count,
+        ))
     }
 }

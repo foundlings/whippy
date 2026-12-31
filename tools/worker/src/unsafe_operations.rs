@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::HashSet;
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast};
@@ -18,14 +18,34 @@ pub fn of(
     if info.original.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    let operations = sema.get_unsafe_ops_for_unsafe_block(block);
+
     let nested_blocks = block
         .syntax()
         .descendants()
         .filter_map(ast::BlockExpr::cast)
-        .filter(|nested| nested.syntax() != block.syntax())
+        .filter(|nested| nested.unsafe_token().is_some() && nested.syntax() != block.syntax())
         .map(|nested| nested.syntax().text_range())
         .collect::<Vec<_>>();
+    for node in block.syntax().descendants() {
+        if nested_blocks
+            .iter()
+            .any(|range| range.contains_range(node.text_range()))
+        {
+            continue;
+        }
+        if let Some(call) = ast::CallExpr::cast(node.clone()) {
+            let callee = call.expr().ok_or(Reason::NoNode)?;
+            sema.resolve_expr_as_callable(&callee)
+                .ok_or(Reason::Unresolved)?;
+        }
+        if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+            sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+        }
+        if ast::MacroCall::can_cast(node.kind()) || ast::AsmExpr::can_cast(node.kind()) {
+            return Err(Reason::Unresolved);
+        }
+    }
+    let operations = sema.get_unsafe_ops_for_unsafe_block(block);
     let count = operations
         .iter()
         .filter(|operation| {
@@ -35,7 +55,7 @@ pub fn of(
                 .any(|nested| nested.contains_range(range))
         })
         .map(|operation| operation.value.text_range())
-        .collect::<BTreeSet<_>>()
+        .collect::<HashSet<_>>()
         .len();
     Ok(Answer::UnsafeOperations(count))
 }

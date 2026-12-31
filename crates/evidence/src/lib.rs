@@ -1514,6 +1514,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::UnsafeOperations(_)
             | Answer::Unavailable(_) => None,
         }
     }
