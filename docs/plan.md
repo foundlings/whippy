@@ -22,8 +22,16 @@
 
 ## Explicit iteration and Option branch diagnostics
 
-- [ ] #1091, Qew `0477kuodv`. Match explicit iter and iter_mut over standard containers.
-- [ ] #1092, Qew `0477kuv3a`. Match written if expressions that construct Some or None.
+- [x] #1091, PR #1104, Qew `0477kuodv`. Match explicit iter and iter_mut over standard containers.
+- [x] #1092, PR #1103, Qew `0477kuv3a`. Match written if expressions that construct Some or None.
+
+- [x] #1098, PR #1102, Qew `0477n9z49`. Match written iteration over standard hash types.
+
+## Semver library comparison
+
+- [ ] Qew `0477noh88`. Apply package and scoped MSRV to manual_div_ceil.
+- [ ] Qew `0477nrney`. Recognize Cargo's bare docsrs configuration.
+- [ ] Qew `0477nrue1`. Skip item declarations before selecting unreachable statements.
 
 ## Function item casts and borrowed iteration
 
