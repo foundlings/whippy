@@ -4,8 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from profile_controls import compare_profiles
-from rule_controls import check, driver, edits, package
+from rule_controls import Finding, check, driver, edits, locations, package, require
 
 source = Path("corpus/typed/as_ptr_cast_mut.rs")
 lint = "clippy::as_ptr_cast_mut"
@@ -22,16 +21,7 @@ for name, location in indexed.items():
     if record["state"] != "indexed" or record["sources"].get(name) != [[lint, *location]]:
         raise ValueError((name, location, record))
 
-known = Counter((lint, line, 13, level) for line, level in [
-    (20, "warning"),
-    (21, "warning"),
-    (24, "warning"),
-    (27, "warning"),
-    (35, "warning"),
-    (53, "error"),
-])
-compare_profiles(source, (lint,), Counter(), known)
-
+sites = ((20, 13), (21, 22), (24, 13), (27, 13), (35, 13), (53, 13))
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
@@ -41,9 +31,23 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         "let _ = string.as_ptr() as *const u8;",
         1,
     )
-    states = []
-    for text in (original, changed, original):
-        expected = driver(root, text, {lint})
-        report = check(root, text, {lint}, expected, clippy=True)
-        states.append((text, report))
-    edits(root, *states, clippy=True)
+    for level in ("warn", "deny"):
+        text = original.replace("#![warn(", f"#![{level}(")
+        expected = driver(folder, text, {lint})
+        require("pinned cast positions", Counter(
+            Finding(lint, "main.rs", line, column,
+                    "error" if level == "deny" or line == 53 else "warning")
+            for line, column in sites
+        ), locations(expected))
+        for clippy in (False, True):
+            check(root, text, {lint}, expected, clippy=clippy)
+
+    for clippy in (False, True):
+        states = []
+        for text in (original, changed, original):
+            expected = driver(folder, text, {lint})
+            report = check(root, text, {lint}, expected, clippy=clippy)
+            states.append((text, report))
+        edits(root, *states, clippy=clippy)
+
+print("Standard as_ptr cast starts, levels and served reversals matched.")

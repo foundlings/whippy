@@ -18,7 +18,7 @@ impl ValueReceiver {
 fn main() {
     let mut string = String::new();
     let _ = string.as_ptr() as *mut u8;
-    let _ = string.as_ptr() as *mut _;
+    let _: *mut i8 = string.as_ptr() as *mut _;
 
     let mut vector = Vec::<u8>::new();
     let _ = vector.as_ptr() as *mut u8;
