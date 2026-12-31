@@ -1,5 +1,5 @@
 use crate::extraction::{self, Container, Sema};
-use ra_ap_hir::Local;
+use ra_ap_hir::{Field, Local, TupleField};
 use ra_ap_syntax::{
     AstNode, SourceFile, SyntaxKind, SyntaxNode,
     ast::{self, BinaryOp, ElseBranch, LogicOp, UnaryOp},
@@ -10,6 +10,140 @@ use whippy_evidence::{Answer, Reason, Span};
 enum Side {
     Value,
     Error,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FieldSegment<'db> {
+    Named(Field),
+    Tuple(TupleField<'db>),
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct FieldPlace<'db> {
+    root: Local<'db>,
+    fields: Vec<FieldSegment<'db>>,
+}
+
+fn field_place<'db>(sema: &Sema<'db>, mut expr: ast::Expr) -> Option<FieldPlace<'db>> {
+    let mut fields = Vec::new();
+    loop {
+        match expr {
+            ast::Expr::FieldExpr(field) => {
+                let resolved = sema.resolve_field(&field)?;
+                fields.push(if let Some(named) = resolved.left() {
+                    FieldSegment::Named(*named)
+                } else {
+                    FieldSegment::Tuple(*resolved.right()?)
+                });
+                expr = field.expr()?;
+            }
+            ast::Expr::PathExpr(path) => {
+                let ast::PathResolution::Local(root) = sema.resolve_path(&path.path()?)? else {
+                    return None;
+                };
+                fields.reverse();
+                return Some(FieldPlace { root, fields });
+            }
+            ast::Expr::ParenExpr(paren) => expr = paren.expr()?,
+            _ => return None,
+        }
+    }
+}
+
+fn field_is_mutation(
+    sema: &Sema<'_>,
+    expr: ast::Expr,
+    place: &FieldPlace<'_>,
+) -> bool {
+    let overlaps = |other: &FieldPlace<'_>| {
+        if other.root != place.root {
+            return false;
+        }
+        let common = other.fields.iter().zip(&place.fields).all(|(left, right)| left == right);
+        common
+    };
+    let Some(other) = field_place(sema, expr.clone()) else {
+        return false;
+    };
+    if !overlaps(&other) {
+        return false;
+    }
+    expr.syntax().ancestors().skip(1).any(|parent| {
+        if let Some(binary) = ast::BinExpr::cast(parent.clone()) {
+            return binary.op_kind().is_some_and(|op| matches!(op, BinaryOp::Assignment { .. }))
+                && binary.lhs().is_some_and(|lhs| lhs.syntax().text_range().contains_range(expr.syntax().text_range()));
+        }
+        false
+    })
+}
+
+fn field_untouched(sema: &Sema<'_>, syntax: &SyntaxNode, place: &FieldPlace<'_>) -> bool {
+    !syntax.descendants().any(|node| {
+        ast::MacroCall::can_cast(node.kind())
+            || ast::RefExpr::cast(node.clone()).is_some_and(|reference| {
+                reference.mut_token().is_some()
+                    && reference
+                        .expr()
+                        .and_then(|expr| field_place(sema, expr))
+                        .is_some_and(|other| {
+                            other.root == place.root
+                                && other.fields.iter().zip(&place.fields).all(|(left, right)| left == right)
+                        })
+            })
+            || ast::FieldExpr::cast(node.clone()).is_some_and(|field| {
+                field_is_mutation(sema, ast::Expr::FieldExpr(field), place)
+            })
+            || ast::PathExpr::cast(node.clone()).is_some_and(|path| {
+                !path
+                    .syntax()
+                    .parent()
+                    .is_some_and(|parent| ast::FieldExpr::can_cast(parent.kind()))
+                    && field_is_mutation(sema, ast::Expr::PathExpr(path), place)
+            })
+            || ast::MethodCallExpr::cast(node.clone()).is_some_and(|method| {
+                let receiver = method.receiver();
+                let overlaps = receiver
+                    .and_then(|receiver| field_place(sema, receiver))
+                    .is_some_and(|other| {
+                        other.root == place.root
+                            && other.fields.iter().zip(&place.fields).all(|(left, right)| left == right)
+                    });
+                overlaps
+                    && !method.name_ref().is_some_and(|name| {
+                        matches!(name.text(), "is_some" | "is_none" | "unwrap" | "expect")
+                    })
+            })
+    })
+}
+
+fn field_panics(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
+    if selected(call)? != Side::Value {
+        return None;
+    }
+    let place = field_place(sema, call.receiver()?)?;
+    if place.fields.is_empty()
+        || extraction::typed_container(sema, &sema.type_of_expr(&call.receiver()?)?.original)?
+            != Container::Option
+    {
+        return None;
+    }
+    let block = call.syntax().ancestors().skip(1).find_map(ast::BlockExpr::cast)?;
+    let guard = block.syntax().parent().and_then(ast::IfExpr::cast)?;
+    let taken = guard.then_branch()? == block;
+    let ast::Expr::MethodCallExpr(test) = extraction::ungroup(guard.condition()?)? else {
+        return Some(false);
+    };
+    let checked = field_place(sema, test.receiver()?)?;
+    let is_none = test.name_ref()?.text() == "is_none"
+        && extraction::container(sema, &test)? == Container::Option;
+    let is_some = test.name_ref()?.text() == "is_some"
+        && extraction::container(sema, &test)? == Container::Option;
+    Some(
+        checked == place
+            && ((is_none && taken) || (is_some && !taken))
+            && field_untouched(sema, guard.condition()?.syntax(), &place)
+            && field_untouched(sema, block.syntax(), &place),
+    )
 }
 
 fn receiver<'db>(
@@ -240,7 +374,8 @@ pub fn borrowed(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answ
 }
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let call = extraction::call(source, span)?;
     Ok(Answer::Holds(
-        check(sema, &extraction::call(source, span)?) == Some(true),
+        check(sema, &call) == Some(true) || field_panics(sema, &call) == Some(true),
     ))
 }
