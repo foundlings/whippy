@@ -21,3 +21,10 @@ fn recognizes_only_direct_unchecked_utf8_extraction() {
         "fn f(bytes: &[u8]) -> &str { unsafe { custom(bytes).unwrap_unchecked() } }"
     ));
 }
+
+#[test]
+fn lowers_direct_inherent_calls() {
+    assert!(lowered(
+        "unsafe { value.read(input).unwrap_unchecked() }; unsafe { Value::make(input).unwrap_unchecked() }"
+    ));
+}

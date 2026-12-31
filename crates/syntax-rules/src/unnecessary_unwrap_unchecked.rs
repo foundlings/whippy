@@ -13,8 +13,10 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    checked: Ask,
-    unchecked: Ask,
+    checked: Option<Ask>,
+    option_unchecked: Ask,
+    result_unchecked: Ask,
+    sibling: Ask,
 }
 
 impl Site {
@@ -27,38 +29,54 @@ impl Site {
             return None;
         }
         let receiver = support::plain_expr(unwrapping.receiver()?)?;
-        let ast::Expr::CallExpr(checked) = receiver else {
-            return None;
+        let checked = match &receiver {
+            ast::Expr::CallExpr(checked) => {
+                let ast::Expr::PathExpr(path) = checked.expr()? else {
+                    return None;
+                };
+                (path.path()?.segment()?.name_ref()?.text() == "from_utf8").then_some(Ask {
+                    span: crate::pattern_sites::span(checked.syntax().text_range()),
+                    want: Want::StringFact(StringFact::FromUtf8),
+                })
+            },
+            ast::Expr::MethodCallExpr(_) => None,
+            _ => return None,
         };
-        let ast::Expr::PathExpr(path) = checked.expr()? else {
-            return None;
-        };
-        if path.path()?.segment()?.name_ref()?.text() != "from_utf8" {
-            return None;
-        }
         Some(Self {
             range: unwrapping.syntax().text_range(),
-            checked: Ask {
-                span: crate::pattern_sites::span(checked.syntax().text_range()),
-                want: Want::StringFact(StringFact::FromUtf8),
+            checked,
+            option_unchecked: support::item(&unwrapping, StandardItem::OptionUnwrapUnchecked),
+            result_unchecked: support::item(&unwrapping, StandardItem::ResultUnwrapUnchecked),
+            sibling: Ask {
+                span: crate::pattern_sites::span(receiver.syntax().text_range()),
+                want: Want::UncheckedSibling,
             },
-            unchecked: support::item(&unwrapping, StandardItem::ResultUnwrapUnchecked),
         })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [self.checked, self.unchecked].into_iter()
+        self.checked
+            .into_iter()
+            .chain([self.sibling, self.option_unchecked, self.result_unchecked])
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !self.questions().all(|ask| holds(facts, ask)) {
+        let matches = if let Some(checked) = self.checked {
+            holds(facts, checked) && holds(facts, self.result_unchecked)
+        } else {
+            holds(facts, self.sibling)
+                && [self.option_unchecked, self.result_unchecked]
+                    .into_iter()
+                    .any(|ask| holds(facts, ask))
+        };
+        if !matches {
             return None;
         }
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "use the matching unchecked UTF-8 conversion",
+            message: "use the matching unchecked sibling",
         })
     }
 }

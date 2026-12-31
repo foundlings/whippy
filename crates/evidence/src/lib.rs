@@ -203,6 +203,8 @@ pub enum Want {
     PrimitiveNanConstant,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether a direct call's local inherent item has a matching unsafe sibling.
+    UncheckedSibling,
     /// Whether written `pub(crate)` visibility is redundant at an item site.
     RedundantPubCrate,
     /// Whether a written if expression is a standard collection pop-if pattern.
