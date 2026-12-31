@@ -10,8 +10,26 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 #[must_use]
-pub fn check(_node: &SyntaxNode) -> Option<Candidate> {
-    None
+pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+    let outer = ast::PrefixExpr::cast(node.clone())?;
+    if outer.op_kind() != Some(ast::UnaryOp::Neg) {
+        return None;
+    }
+    let ast::Expr::PrefixExpr(inner) = outer.expr()? else {
+        return None;
+    };
+    if inner.op_kind() != Some(ast::UnaryOp::Neg) {
+        return None;
+    }
+    let operand = inner.expr()?;
+    if matches!(operand, ast::Expr::PrefixExpr(next) if next.op_kind() == Some(ast::UnaryOp::Neg)) {
+        return None;
+    }
+    Some(Candidate {
+        lint: &LINT,
+        range: outer.syntax().text_range(),
+        message: "consecutive unary negations resemble a prefix decrement",
+    })
 }
 
 #[cfg(test)]

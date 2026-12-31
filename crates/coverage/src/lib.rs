@@ -23,6 +23,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "double_negations",
+        status: Status::Partial {
+            gap: "Directly written adjacent unary minus expressions, reporting only the innermost pair in a chain. Macro expansions, pairs crossing macro boundaries and compiler fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dropping_copy_types",
         status: Status::Partial {
             gap: "Direct standard mem::drop of resolved Copy values in written one-argument calls. Reference arguments, ptr::drop_in_place, macro expansion and unknown Copy answers are not checked. Match-arm exemption uses a conservative syntax side-effect heuristic",
