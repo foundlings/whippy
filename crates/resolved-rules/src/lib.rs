@@ -55,6 +55,7 @@ pub mod size_of_ref;
 pub mod cast_slice_from_raw_parts;
 pub mod zst_offset;
 pub mod ptr_as_ptr;
+pub mod ptr_cast_constness;
 pub mod ptr_offset_with_cast;
 pub mod ptr_eq;
 pub mod pointer_site;

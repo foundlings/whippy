@@ -55,6 +55,9 @@ pub fn answer(
         (PointerCheck::SameMutabilityCast, ast::Expr::CastExpr(cast)) => {
             crate::ptr_as_ptr::check(sema, cast)?
         },
+        (PointerCheck::PointerConstnessCast, ast::Expr::CastExpr(cast)) => {
+            pointer_constness_cast(sema, &cast)?
+        },
         (PointerCheck::RedundantCast, ast::Expr::CastExpr(cast)) => {
             crate::redundant_raw_pointer_cast::check(sema, cast)?
         },
@@ -791,9 +794,40 @@ fn transmute(
         | PointerCheck::WrittenReferenceCast
         | PointerCheck::ImplicitRawBorrow
         | PointerCheck::SameMutabilityCast
+        | PointerCheck::PointerConstnessCast
         | PointerCheck::PointerDerivedSwap => false,
     };
     Ok(result)
+}
+
+fn pointer_constness_cast(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
+    let operand = cast.expr().ok_or(Reason::NoNode)?;
+    let input = sema
+        .type_of_expr(&operand)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let output = sema
+        .type_of_expr(&ast::Expr::CastExpr(cast.clone()))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if input.contains_unknown() || output.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let Some((from_pointee, from_mutability)) = input.as_raw_ptr() else {
+        return Ok(false);
+    };
+    let Some((to_pointee, to_mutability)) = output.as_raw_ptr() else {
+        return Ok(false);
+    };
+    if from_mutability == to_mutability || from_pointee != to_pointee {
+        return Ok(false);
+    }
+    if crate::pointers::has_lifetime(sema.db, &from_pointee, &mut 64)?
+        || crate::pointers::has_lifetime(sema.db, &to_pointee, &mut 64)?
+    {
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 #[derive(Clone, Copy)]
