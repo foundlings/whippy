@@ -361,19 +361,14 @@ impl Format<'_> {
         &self,
     ) -> impl Iterator<Item = (whippy_evidence::FormattingTrait, ast::Expr)> + '_ {
         self.template.placeholders.iter().flat_map(|placeholder| {
-            let Some(formatting) = placeholder.formatting else {
-                return Vec::new();
+            let value = match &placeholder.value {
+                Value::Argument(index) => Some(*index),
+                _ => None,
             };
-            let mut indices = Vec::with_capacity(placeholder.format_counts.len() + 1);
-            if let Value::Argument(index) = &placeholder.value {
-                indices.push(*index);
-            }
-            indices.extend(placeholder.format_counts.iter().copied());
-            indices
+            value
                 .into_iter()
-                .filter_map(|index| self.expression(index))
-                .map(move |expression| (formatting, expression))
-                .collect::<Vec<_>>()
+                .chain(placeholder.format_counts.iter().copied())
+                .filter_map(|index| Some((placeholder.formatting?, self.expression(index)?)))
         })
     }
 }
