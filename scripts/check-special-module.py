@@ -149,7 +149,9 @@ def main():
                     original = clippy if compatibility else rustc
                     check(root, source, NAMES, original, clippy=compatibility)
 
-            edit_root = package(folder / "edit")
+            edit_directory = folder / "edit"
+            edit_directory.mkdir()
+            edit_root = package(edit_directory)
             before = '''#![allow(dead_code)]\n#![warn(special_module_name)]\nmod lib; // site: warn\nfn main() {}\n'''
             after = before.replace("mod lib; // site: warn", "mod library;")
             reverted = before

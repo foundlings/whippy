@@ -125,6 +125,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "special_module_name",
+        status: Status::Partial {
+            gap: "Active written out-of-line mod lib and mod main declarations at crate roots, excluding direct path overrides. Nested declarations, external module files, cfg-disabled declarations, macro-generated declarations and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "unexpected_cfgs",
         status: Status::Partial {
             gap: "Reached cfg and cfg_attr names and Cargo feature values. Other values, cfg! calls, build script declarations, custom flags, generated attributes and fixes remain unchecked",

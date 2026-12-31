@@ -198,6 +198,7 @@ pub struct File {
     pub struct_field_affixes:
         std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub special_module_names: Vec<whippy_syntax_rules::special_module_name::Site>,
     pub operator_references: Vec<whippy_syntax_rules::op_ref::TypedSite>,
     /// Additional diagnostic evidence keyed by the index of the corresponding written candidate.
     pub(crate) candidate_details: std::collections::BTreeMap<usize, CandidateDetail>,
@@ -405,6 +406,7 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut special_module_names = Vec::new();
         let mut operator_references = Vec::new();
         let mut binding_findings = Vec::new();
         let mut candidate_details = std::collections::BTreeMap::new();
@@ -558,6 +560,9 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
                     candidates.extend(whippy_syntax_rules::double_negations::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
+                    if let Some(site) = whippy_syntax_rules::special_module_name::lower(node) {
+                        special_module_names.push(site);
+                    }
                     candidates.extend(
                         whippy_syntax_rules::deprecated_where_clause_location::check(node),
                     );
@@ -1595,6 +1600,7 @@ impl Extract for File {
             doc_contracts,
             struct_field_affixes,
             candidates,
+            special_module_names,
             operator_references,
             candidate_details,
             result_wrappers,
