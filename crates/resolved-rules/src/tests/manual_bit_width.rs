@@ -26,5 +26,8 @@ fn reports(answer: Answer) -> Option<bool> {
 fn requires_positive_matching_type_evidence() {
     assert_eq!(reports(Answer::Holds(true)), Some(true));
     assert_eq!(reports(Answer::Holds(false)), Some(false));
-    assert_eq!(reports(Answer::Unavailable(Reason::UnknownType)), Some(false));
+    assert_eq!(
+        reports(Answer::Unavailable(Reason::UnknownType)),
+        Some(false)
+    );
 }
