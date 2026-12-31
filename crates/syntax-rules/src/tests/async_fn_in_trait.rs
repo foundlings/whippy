@@ -10,7 +10,10 @@ fn reports_required_and_provided_methods_at_the_async_token() -> Result<(), &'st
     assert_eq!(candidates.len(), 2);
     for candidate in candidates {
         let start = usize::from(candidate.range.start());
-        let line_start = text[..start].rfind('\n').map_or(0, |index| index + 1);
+        let line_start = text
+            .get(..start)
+            .and_then(|prefix| prefix.rfind('\n'))
+            .map_or(0, |index| index + 1);
         assert_eq!(text.get(start..start + 5), Some("async"));
         assert!(line_start < start);
     }
@@ -27,7 +30,7 @@ fn excludes_traits_without_explicit_public_reachability() {
 }
 
 #[test]
-fn excludes_impl_methods_and_free_functions() {
+fn excludes_impl_methods_and_free_functions() -> Result<(), &'static str> {
     let text = "pub trait Contract { async fn call(&self); }\n\
         pub struct Service;\n\
         impl Service { pub async fn inherent(&self) {} }\n\
@@ -36,6 +39,8 @@ fn excludes_impl_methods_and_free_functions() {
     let tree = SourceFile::parse(text, Edition::Edition2024).tree();
     let candidates = super::collect(tree.syntax());
     assert_eq!(candidates.len(), 1);
-    let start = usize::from(candidates[0].range.start());
+    let candidate = candidates.first().ok_or("missing trait declaration finding")?;
+    let start = usize::from(candidate.range.start());
     assert_eq!(text.get(start..start + 5), Some("async"));
+    Ok(())
 }

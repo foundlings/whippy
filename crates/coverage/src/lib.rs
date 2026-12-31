@@ -17,6 +17,12 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "async_fn_in_trait",
+        status: Status::Partial {
+            gap: "Written async methods, required or provided, in explicitly public traits at crate root or nested through explicitly public inline modules. Restricted visibility and private modules are excluded. Re-exports, external modules, generated items, cfg-dependent reachability and nightly return-type notation remain unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",

@@ -1,4 +1,5 @@
 #![crate_type = "lib"]
+#![allow(dead_code)]
 #![warn(async_fn_in_trait)]
 
 pub trait RootRequired {

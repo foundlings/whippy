@@ -25,7 +25,7 @@ def expected(source, level):
     return findings
 
 
-def rustc(directory, source, text):
+def rustc(directory, text):
     path = directory / "main.rs"
     path.write_text(text)
     with tempfile.TemporaryDirectory(dir="scratch") as output:
@@ -47,13 +47,17 @@ def rustc(directory, source, text):
     return observed
 
 
-def scan(root, text, findings):
+def scan(root, text, findings, *, clippy=False):
     (root / "main.rs").write_text(text)
+    command = [BINARY, root, "--message-format=json"]
+    if clippy:
+        command.append("--compat=clippy")
     run = subprocess.run(
-        [BINARY, root, "--message-format=json"], capture_output=True, timeout=180,
+        command, capture_output=True, timeout=180,
         env=dict(os.environ, WHIPPY_CACHE_DIR="", CARGO_NET_OFFLINE="true"),
     )
-    require("Whippy", findings, parse_whippy(run.returncode, run.stdout))
+    require("Whippy Clippy profile" if clippy else "Whippy native profile", findings,
+            parse_whippy(run.returncode, run.stdout, profile=clippy))
     return json.loads(run.stdout)
 
 
@@ -72,18 +76,24 @@ def verify(directory):
     require("pinned rustc original sites", warnings, pinned)
     require("pinned rustc warn control", warnings, rustc(directory, original))
     clean = scan(root, original, warnings)
+    clean_clippy = scan(root, original, warnings, clippy=True)
 
     denied = original.replace("#![warn(async_fn_in_trait)]", "#![deny(async_fn_in_trait)]")
     errors = expected(denied, "error")
     require("pinned rustc deny control", errors, rustc(directory, denied))
-    deny_report = scan(root, denied, errors)
+    scan(root, denied, errors)
+    scan(root, denied, errors, clippy=True)
 
     edited = original.replace("async fn required(&self); // expect", "fn required(&self);")
     edited_findings = expected(edited, "warning")
     require("pinned rustc edited control", edited_findings, rustc(directory, edited))
     edited_report = scan(root, edited, edited_findings)
+    edited_clippy = scan(root, edited, edited_findings, clippy=True)
     compare_served(BINARY, root, directory / "cache", root / "main.rs",
                    [(original, clean), (edited, edited_report), (original, clean)])
+    compare_served(BINARY, root, directory / "clippy-cache", root / "main.rs",
+                   [(original, clean_clippy), (edited, edited_clippy), (original, clean_clippy)],
+                   profile="clippy")
     if (root / "target").exists():
         raise ValueError("unexpected build artifacts in inspected fixture")
     print("public async trait controls matched pinned rustc, deny, and served reversal")
