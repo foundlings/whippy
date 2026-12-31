@@ -1201,7 +1201,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::implicit_return",
         status: Status::Partial {
-            gap: "Written final expression leaves in functions with explicit return types and in closures, including if/else branches, match arms, async bodies and awaited leaves. Unknown tail types are reported unresolved. Outer async block diagnostics, loop exits, expansions and suggestions are unchecked",
+            gap: "Written final expression leaves in functions with explicit return types and in closures, including if/else branches, match arms, async bodies and awaited leaves, plus valued breaks targeting tail loop expressions including labeled outer targets. Unknown tail types are reported unresolved. Outer async block diagnostics, macro expansions and suggestions are unchecked",
         },
     },
     Lint {

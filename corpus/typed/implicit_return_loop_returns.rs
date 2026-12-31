@@ -70,9 +70,19 @@ fn non_tail_loop() -> i32 {
 
 fn shadowed_block_label() {
     'target: loop {
-        'target: {
-            break 'target;
-        }
+        'target: { break 'target 13; }
+    }
+}
+
+fn explicit_return() -> i32 {
+    loop {
+        return 14;
+    }
+}
+
+fn async_boundary() {
+    loop {
+        let _future = async { loop { break 15; } };
     }
 }
 
