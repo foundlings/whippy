@@ -34,10 +34,10 @@ def main():
         root = package(folder)
         expected = driver(folder, SOURCE, NAMES)
         expected_sites = Counter({
-            Finding(NAME, "main.rs", 5, 30, "warning"): 1,
+            Finding(NAME, "main.rs", 5, 27, "warning"): 1,
             Finding(NAME, "main.rs", 8, 38, "warning"): 1,
-            Finding(NAME, "main.rs", 12, 30, "warning"): 1,
-            Finding(NAME, "main.rs", 13, 47, "warning"): 1,
+            Finding(NAME, "main.rs", 12, 28, "warning"): 1,
+            Finding(NAME, "main.rs", 13, 41, "warning"): 1,
         })
         require("pinned elided positive controls", expected_sites, locations(expected))
         clean_expected = driver(folder, CLEAN, NAMES)

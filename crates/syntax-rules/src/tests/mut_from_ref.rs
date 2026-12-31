@@ -36,3 +36,25 @@ fn a_matching_mutable_input_or_generic_lifetime_blocks_the_finding() {
         0
     );
 }
+
+#[test]
+fn matches_elided_shared_receivers_and_single_inputs() {
+    let source = SourceFile::parse(
+        "struct Value; impl Value { fn receiver(&self) -> &mut Self { unsafe { unimplemented!() } } }\
+         trait Convert { fn convert(value: &Value) -> &mut Value; }\
+         impl Convert for Value { fn convert(value: &Value) -> &mut Value { unsafe { unimplemented!() } } }\
+         fn input(value: &u8) -> &mut u8 { unsafe { unimplemented!() } }\
+         unsafe fn unsafe_input(value: &u8) -> &mut u8 { unimplemented!() }\
+         fn safe_input(value: &u8) -> &mut u8 { unimplemented!() }\
+         fn mutable_input(shared: &u8, output: &mut u8) -> &mut u8 { output }\
+         fn unrelated<'a>(shared: &'a u8, output: &'static mut u8) -> &'static mut u8 { output }",
+        Edition::CURRENT,
+    );
+    let findings = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| check(&node))
+        .count();
+    assert_eq!(findings, 4);
+}
