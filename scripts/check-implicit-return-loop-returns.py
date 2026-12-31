@@ -52,7 +52,7 @@ def main():
             require(f"pinned repaired {level} starts", marked(after, severity), locations(after_driver))
             for clippy in (False, True):
                 unresolved = (
-                    "#![warn(clippy::implicit_return)]\n#![allow(dead_code)]\n"
+                    "#![warn(clippy::implicit_return)]\n#![allow(dead_code, clippy::never_loop)]\n"
                     "fn unknown() -> Missing { loop { break missing(); } } fn main() {}\n"
                 )
                 report = check(root, unresolved, {LINT}, Counter(), clippy=clippy)
