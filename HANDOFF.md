@@ -2,6 +2,19 @@
 
 ## Current checkpoint
 
+### Dynamic format counts, shared divisors and strings
+
+PR #1041 combines #1042 and #1044. The ordinary Clippy replay retained
+all previous matches and recorded 8,776 matches and 1,662 misses
+with zero indexed extras, severity differences or failed files. Run
+`python3 scripts/scan_ui.py --verify` for the indexed comparison.
+
+The focused commands are `python3 scripts/check-format-counts.py`,
+`python3 scripts/check-div-ref.py` and `python3 scripts/check-empty-const.py`.
+They cover written dynamic format counts, a single shared unsigned divisor
+reference, and immutable local strings. Macro expansion and fixes remain
+outside the scope of these changes.
+
 ### Getter, documentation, macro and compiler warnings
 
 The ordinary replay kept every prior indexed match and reached 8,764 of 10,438.

@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,764 | 0 | 1,674 | 0 | 0 |
+| 8,776 | 0 | 1,662 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -82,9 +82,9 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `unanswered` | 225 |
+| `unanswered` | 241 |
 | `untracked` | 198 |
-| `unchecked_expectation` | 183 |
+| `unchecked_expectation` | 182 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -166,7 +166,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::comparison_chain` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::comparison_to_empty` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::confusing_method_to_numeric_cast` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::const_is_empty` | yes | 6 | 0 | 5 | 0 | 0 |
+| `clippy::const_is_empty` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::copy_iterator` | no | 0 | 0 | 1 | 0 | 0 |
 | `clippy::crate_in_macro_def` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::create_dir` | no | 0 | 0 | 5 | 0 | 0 |
@@ -373,7 +373,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_clear` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::manual_contains` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::manual_dangling_ptr` | yes | 11 | 0 | 0 | 0 | 0 |
-| `clippy::manual_div_ceil` | yes | 45 | 0 | 5 | 0 | 0 |
+| `clippy::manual_div_ceil` | yes | 46 | 0 | 4 | 0 | 0 |
 | `clippy::manual_filter` | yes | 21 | 0 | 0 | 0 | 0 |
 | `clippy::manual_filter_map` | yes | 16 | 0 | 2 | 0 | 0 |
 | `clippy::manual_find` | yes | 16 | 0 | 0 | 0 | 0 |
@@ -808,7 +808,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::used_underscore_items` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::useless_asref` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::useless_attribute` | yes | 3 | 0 | 0 | 0 | 0 |
-| `clippy::useless_borrows_in_formatting` | yes | 38 | 0 | 6 | 0 | 0 |
+| `clippy::useless_borrows_in_formatting` | yes | 44 | 0 | 0 | 0 | 0 |
 | `clippy::useless_concat` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::useless_conversion` | yes | 60 | 0 | 0 | 0 | 0 |
 | `clippy::useless_format` | yes | 26 | 0 | 4 | 0 | 0 |
