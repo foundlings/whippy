@@ -43,7 +43,6 @@ pub(crate) fn append<'a>(
         if matches!(item.source.origin, whippy_modules::Origin::Root) {
             for (candidate, cfg) in &file.special_module_names {
                 if item.includes(candidate.range)
-                    && item.enabled(candidate.range, candidate.lint)
                     && matches!(
                         cfg.select(&item.visit.target.options),
                         Ok(Selection::Active(paths)) if paths.is_empty()
@@ -53,7 +52,7 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         candidate,
-                        Site::Source(None),
+                        Site::Crate,
                         diagnostics,
                         &mut emitted,
                     );
@@ -69,7 +68,7 @@ pub(crate) fn append<'a>(
                     invocation.range == candidate.range && invocation.standard_matches(facts)
                 })
             {
-                Site::CrateMacro
+                Site::Crate
             } else {
                 Site::Source(None)
             }
@@ -1304,7 +1303,7 @@ enum Site<'a> {
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     BindingPrimarySpans(&'a [TextRange]),
-    CrateMacro,
+    Crate,
     Expansion(Location),
     Condition(TextRange),
     Written(TextRange),
@@ -1347,7 +1346,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_)
-        | Site::CrateMacro
+        | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -1364,7 +1363,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::SourceAt(_)
-        | Site::CrateMacro
+        | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -1399,7 +1398,7 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::SourceAt(_)
         | Site::BindingPrimarySpans(_)
-        | Site::CrateMacro
+        | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
         | Site::Written(_)
@@ -1416,7 +1415,7 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
-        Site::CrateMacro => (
+        Site::Crate => (
             item.crate_context
                 .record(candidate.range, &item.package.levels, candidate.lint),
             None,
