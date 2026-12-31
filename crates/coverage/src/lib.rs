@@ -1729,7 +1729,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_div_ceil",
         status: Status::Partial {
-            gap: "Written integer division with one-less adjustments, including an identical explicitly typed shared reference parameter to a primitive unsigned divisor. Other reference forms, aliases, macro expansion and fixes remain unchecked",
+            gap: "Written integer division with one-less adjustments, including an identical explicitly typed shared reference parameter to a primitive unsigned divisor and a zero-argument same-file declarative divisor macro whose selected expansion is one integer literal. Other reference forms, aliases, other macro shapes, external macro definitions and fixes remain unchecked",
         },
     },
     Lint {

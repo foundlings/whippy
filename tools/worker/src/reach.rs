@@ -26,6 +26,7 @@ pub struct Reach {
     /// Every name under which a target itself can be written.
     spellings: HashSet<String>,
     templates: HashSet<String>,
+    literal_macros: BTreeSet<whippy_evidence::Span>,
 }
 
 #[derive(Clone, Copy)]
@@ -280,7 +281,13 @@ impl Reach {
             names: names.clone(),
             defined: found.into_keys().collect(),
             interesting,
+            literal_macros: targets.literal_macros.clone(),
         }
+    }
+
+    /// Exact source calls that a rule has asked to inspect as literal macros.
+    pub fn literal_macro(&self, at: whippy_evidence::Span) -> bool {
+        self.literal_macros.contains(&at)
     }
 
     /// Whether an invocation written with this name can be a target itself.

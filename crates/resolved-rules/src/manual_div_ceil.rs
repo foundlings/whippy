@@ -29,6 +29,7 @@ enum Adjustment {
     NegativeLiteral,
     SameLocal(Ask),
     StandardMultiple(Ask),
+    MacroLiteral { ask: Ask, one_less: u128, unsuffixed: bool },
 }
 
 impl Adjustment {
@@ -36,6 +37,7 @@ impl Adjustment {
         match *self {
             Self::Literal | Self::NegativeLiteral => None,
             Self::SameLocal(ask) | Self::StandardMultiple(ask) => Some(ask),
+            Self::MacroLiteral { ask, .. } => Some(ask),
         }
     }
 }
@@ -53,6 +55,34 @@ impl Site {
             return Self::lower_negative(binary, &divisor, magnitude);
         }
         let literal = literal_integer(divisor.clone());
+        if literal.is_none() && let Some(call) = zero_argument_local_macro(&divisor) {
+            let Expr::BinExpr(adjustment) = strip(binary.lhs()?)? else {
+                return None;
+            };
+            if adjustment.op_kind()? != BinaryOp::ArithOp(ArithOp::Add) {
+                return None;
+            }
+            let left = strip(adjustment.lhs()?)?;
+            let right = strip(adjustment.rhs()?)?;
+            let (base, one_less, unsuffixed) = if let Some((value, unsuffixed)) = literal_integer(right.clone()) {
+                (left, value, unsuffixed)
+            } else {
+                let (value, unsuffixed) = literal_integer(left.clone())?;
+                (right, value, unsuffixed)
+            };
+            return Some(Self {
+                range: location(binary.syntax()),
+                dividend: base.syntax().text_range(),
+                divisor: divisor.syntax().text_range(),
+                adjustment: Adjustment::MacroLiteral {
+                    ask: crate::ask(call.syntax().text_range(), Want::Expansion),
+                    one_less,
+                    unsuffixed,
+                },
+                integer_roundings_feature: crate::operator_site::crate_has_feature(binary.syntax(), "int_roundings"),
+                shared_reference_divisor: false,
+            });
+        }
         if literal.is_some_and(|(value, _)| value == 0)
             || (literal.is_none() && !matches!(divisor, Expr::PathExpr(_)))
         {
@@ -186,12 +216,34 @@ impl Site {
         asks
     }
 
+    pub fn literal_macro_target(&self) -> Option<TextRange> {
+        match &self.adjustment {
+            Adjustment::MacroLiteral { ask, .. } => Some(TextRange::new(
+                ra_ap_syntax::TextSize::from(ask.span.start),
+                ra_ap_syntax::TextSize::from(ask.span.end),
+            )),
+            _ => None,
+        }
+    }
+
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         if let Some(ask) = self.adjustment.question()
+            && !matches!(self.adjustment, Adjustment::MacroLiteral { .. })
             && !facts.holds(ask.span, ask.want)
         {
             return None;
+        }
+        if let Adjustment::MacroLiteral { ask, one_less, unsuffixed } = &self.adjustment {
+            let expected = one_less.checked_add(1)?;
+            let expansion = facts.expansion(ask.span)?;
+            if expansion.integer_literals.iter().filter(|literal| {
+                literal.at == ask.span
+                    && literal.magnitude == expected
+                    && literal.unsuffixed == *unsuffixed
+            }).count() != 1 {
+                return None;
+            }
         }
         let dividend = facts.type_of(crate::ask(self.dividend, Want::Type).span)?;
         let divisor = facts.type_of(crate::ask(self.divisor, Want::Type).span)?;
@@ -219,6 +271,24 @@ impl Site {
             message: "manual implementation of `div_ceil`",
         })
     }
+
+}
+
+fn zero_argument_local_macro(expression: &Expr) -> Option<ast::MacroCall> {
+    let Expr::MacroExpr(expression) = expression else {
+        return None;
+    };
+    let call = expression.macro_call()?;
+    let path = call.path()?;
+    if path.qualifier().is_some()
+        || path.coloncolon_token().is_some()
+        || !call.token_tree().is_some_and(|tree| {
+            matches!(tree.syntax().text().to_string().as_str(), "()" | "[]" | "{}")
+        })
+    {
+        return None;
+    }
+    Some(call)
 }
 
 fn shared_unsigned_parameter(binary: &ast::BinExpr, divisor: &Expr) -> bool {

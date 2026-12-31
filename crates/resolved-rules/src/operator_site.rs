@@ -37,6 +37,18 @@ pub enum Site {
 }
 
 impl Site {
+    pub fn literal_macro_target(
+        &self,
+        enabled: impl Fn(TextRange, &'static Lint<'static>) -> bool,
+    ) -> Option<TextRange> {
+        match self {
+            Self::ManualDivCeil(site) if enabled(self.range(), &crate::manual_div_ceil::LINT) => {
+                site.literal_macro_target()
+            },
+            _ => None,
+        }
+    }
+
     pub fn lower(
         node: &SyntaxNode,
         questions: &mut Vec<Self>,

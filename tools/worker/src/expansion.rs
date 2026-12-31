@@ -8,6 +8,7 @@ use ra_ap_syntax::{
 };
 use whippy_evidence::{
     Definition, Expansion, Location, Provenance, Site, Skipped, Span, TemplateArithmetic,
+    TemplateIntegerLiteral,
     TemplateArithmeticOp, Type, Unexpanded, Written,
 };
 
@@ -86,6 +87,7 @@ impl Walk<'_, '_> {
             return;
         };
         let at = self.written(call.syntax(), depth);
+        let literal_target = at.is_some_and(|at| self.reach.literal_macro(at));
         self.out.sites.push(Site {
             at: at.unwrap_or(self.invocation),
             written: if at.is_some() {
@@ -100,6 +102,15 @@ impl Walk<'_, '_> {
         });
         if item.kind(self.sema.db) == MacroKind::ProcMacro {
             self.skip(&name, Skipped::ProcMacro);
+            return;
+        }
+        if literal_target
+            && (depth != 0 || crate::macro_scope::local(self.sema, item, self.file).is_none()
+                || !call.token_tree().is_some_and(|tree| {
+                    matches!(tree.syntax().text().to_string().as_str(), "()" | "[]" | "{}")
+                }))
+        {
+            self.skip(&name, Skipped::Unresolved);
             return;
         }
         if depth >= DEPTH {
@@ -126,7 +137,10 @@ impl Walk<'_, '_> {
         let template = (templates.any() && self.reach.reaches_template(resolved, &arguments))
             .then(|| crate::macro_scope::local(self.sema, item, self.file))
             .flatten();
-        if template.is_none() && !self.reach.matters(resolved, &arguments, self.unwraps) {
+        if !literal_target
+            && template.is_none()
+            && !self.reach.matters(resolved, &arguments, self.unwraps)
+        {
             if depth == 0 {
                 self.out.pruned = true;
             }
@@ -156,6 +170,21 @@ impl Walk<'_, '_> {
         if self.tokens > TOKENS {
             self.skip(&name, Skipped::TooLarge);
             return;
+        }
+        if literal_target
+            && let Some(expr) = expanded.value.descendants().find_map(ast::Expr::cast)
+            && expanded.value.text_range() == expr.syntax().text_range()
+            && let ast::Expr::Literal(literal) = expr
+            && let ast::LiteralKind::IntNumber(number) = literal.kind()
+            && let Ok(magnitude) = number.value()
+            && let Some(at) = at
+        {
+            let (_, _, suffix) = number.split_into_parts();
+            self.out.integer_literals.push(TemplateIntegerLiteral {
+                at,
+                magnitude,
+                unsuffixed: suffix.is_empty(),
+            });
         }
         self.stack.push(key);
         self.nodes(
@@ -358,6 +387,9 @@ pub(crate) fn definition(
 /// Read from the source alone: neither this invocation nor anything it could
 /// expand to concerns a rule, so it is not even resolved.
 pub fn irrelevant(context: &Context<'_>, call: &ast::MacroCall) -> bool {
+    if context.reach.literal_macro(span(call.syntax().text_range())) {
+        return false;
+    }
     let Some(name) = call
         .path()
         .and_then(|path| path.segment())
