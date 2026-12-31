@@ -14,15 +14,15 @@ SOURCE = '''#![warn(clippy::arithmetic_side_effects)]
 #![allow(dead_code)]
 macro_rules! add_one { ($value:expr) => { $value + 1_u32 }; }
 macro_rules! forward_cast { ($value:expr) => { add_one!($value as u32) }; }
-mod external_source;
-use external_source::external_add;
+macro_rules! constant_add { () => { 1_u32 + 2_u32 }; }
+use arithmetic_macros::external_add;
 fn local(value: u32, other: u32) { let _ = forward_cast!(value); }
 fn external(value: u32, other: u32) { let _ = external_add!(other as u32); }
-const CONSTANT: u32 = 1_u32 + 2_u32;
+const CONSTANT: u32 = constant_add!();
 fn main() {}
 '''
-HELPER = '''macro_rules! external_add { ($value:expr) => { $value + 1_u32 }; }
-pub(crate) use external_add;
+PROVIDER = '''#[macro_export]
+macro_rules! external_add { ($value:expr) => { $value + 1_u32 }; }
 '''
 
 
@@ -32,12 +32,16 @@ def key(path, line, column, severity, origin):
 
 def driver(root, source):
     main = root / "main.rs"
-    helper = root / "external_source.rs"
+    provider = root / "arithmetic_macros.rs"
+    library = root / "libarithmetic_macros.rlib"
     main.write_text(source)
-    helper.write_text(HELPER)
+    provider.write_text(PROVIDER)
+    subprocess.run(["rustc", "--edition=2024", "--crate-name=arithmetic_macros",
+                    "--crate-type=rlib", "-o", library, provider],
+                   check=True, timeout=180)
     run = subprocess.run(
         ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
-         "--out-dir", root, main],
+         "--out-dir", root, f"--extern=arithmetic_macros={library}", main],
         capture_output=True, text=True, timeout=180,
         env=dict(os.environ, CLIPPY_CONF_DIR=str(root)),
     )
@@ -73,8 +77,8 @@ def scan(root, source, profile, expected):
             continue
         primary = row["primary_spans"][0]
         actual[key(Path(row["path"]).name, primary["line"], primary["column"],
-                   row["severity"], "macro-call" if row["line"] in (7, 8) else "written")] += 1
-    require((profile, "diagnostic sites"), EXPECTED, actual)
+                   row["severity"], "macro-call" if row["line"] == 6 else "written")] += 1
+    require((profile, "diagnostic sites"), expected, actual)
     return report
 
 
@@ -82,13 +86,21 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch", prefix="arithmetic-macros.") as directory:
         folder = Path(directory).resolve()
         root = package(folder)
-        (root / "external_source.rs").write_text(HELPER)
+        dependency = root / "arithmetic_macros"
+        dependency.mkdir()
+        (dependency / "Cargo.toml").write_text(
+            '[package]\nname="arithmetic_macros"\nversion="0.1.0"\nedition="2024"\n'
+            '[lib]\npath="lib.rs"\ntest=false\n')
+        (dependency / "lib.rs").write_text(PROVIDER)
+        with (root / "Cargo.toml").open("a") as manifest:
+            manifest.write('\n[dependencies]\narithmetic_macros={path="arithmetic_macros"}\n')
+        subprocess.run(["cargo", "generate-lockfile", "--offline", "--quiet"],
+                       cwd=root, check=True, timeout=180)
         observed = driver(root, SOURCE)
         expected = Counter({
             key("main.rs", line, SOURCE.splitlines()[line - 1].index(marker) + 1,
                 "warning", "macro-call"): 1
-            for line, marker in ((7, "forward_cast!(value)"),
-                                 (8, "external_add!(other as u32)"))
+            for line, marker in ((6, "forward_cast!(value)"),)
         })
         require("pinned macro origins, starts, severities and multiplicity", expected, observed)
         root_source = root / "main.rs"
@@ -104,7 +116,7 @@ def main():
                            [(SOURCE, reports[profile]), (changed, changed_report),
                             (SOURCE, reports[profile])],
                            clippy=profile == "clippy")
-        print("nested local macro and cast controls match pinned Clippy; native and Clippy served edit reversals match")
+        print("nested local macro and cast controls match pinned Clippy; external macro and macro-expanded const stay quiet; native and Clippy served edit reversals match")
 
 
 if __name__ == "__main__":
