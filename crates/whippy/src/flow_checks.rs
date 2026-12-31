@@ -13,6 +13,7 @@ pub(crate) struct Sites {
     future_calls: crate::future_calls::Sites,
     irrefutable: Vec<irrefutable_let_patterns::Site>,
     comparisons: Vec<unused_comparisons::Comparison>,
+    checked_conversions: Vec<whippy_resolved_rules::checked_conversions::Site>,
     fallible_loops: Vec<for_loops_over_fallibles::Site>,
     spin_loops: Vec<missing_spin_loop::Site>,
     pop_loops: Vec<manual_while_let_some::Site>,
@@ -33,6 +34,10 @@ impl Sites {
         if ast::BinExpr::can_cast(node.kind()) {
             self.comparisons
                 .extend(unused_comparisons::Comparison::lower(node));
+            self.checked_conversions.extend(
+                whippy_resolved_rules::checked_conversions::Site::lower(node)
+                    .filter(|_| whippy_syntax_rules::msrv::supports_at(node, (1, 34))),
+            );
         }
         if ast::ForExpr::can_cast(node.kind()) {
             self.fallible_loops
@@ -67,6 +72,14 @@ impl Sites {
                         every || item.enabled(site.range, &unused_comparisons::LINT)
                     })
                     .map(unused_comparisons::Comparison::question),
+            )
+            .chain(
+                self.checked_conversions
+                    .iter()
+                    .filter(move |site| {
+                        every || item.enabled(site.range, &whippy_resolved_rules::checked_conversions::LINT)
+                    })
+                    .flat_map(whippy_resolved_rules::checked_conversions::Site::asks),
             )
             .chain(
                 self.future_calls
@@ -108,6 +121,11 @@ impl Sites {
             .iter()
             .filter_map(|site| site.check(facts))
             .chain(self.comparisons.iter().filter_map(|site| site.check(facts)))
+            .chain(
+                self.checked_conversions
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
             .chain(
                 self.fallible_loops
                     .iter()

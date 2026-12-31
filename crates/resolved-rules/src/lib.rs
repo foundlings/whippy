@@ -259,6 +259,7 @@ pub mod unnecessary_first_then_check;
 pub mod unnecessary_get_then_check;
 pub mod unnecessary_min_or_max;
 pub mod absurd_extreme_comparisons;
+pub mod checked_conversions;
 pub mod erasing_op;
 pub mod identity_op;
 pub mod neg_multiply;
