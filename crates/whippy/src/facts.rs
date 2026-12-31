@@ -150,6 +150,7 @@ pub struct File {
     /// What the observation mode asks about every method call.
     pub calls: Vec<whippy_evidence::Ask>,
     pub regex_sites: Vec<whippy_syntax_rules::regex_pattern::Site>,
+    pub dangling_sites: Vec<whippy_syntax_rules::manual_dangling_ptr::Site>,
     pub unreferenced: Vec<TextRange>,
     pub parameters: Vec<whippy_syntax_rules::unused_variables::Parameter>,
     pub imports: Vec<whippy_syntax_rules::unused_imports::Import>,
@@ -244,6 +245,7 @@ impl Extract for File {
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut regex_sites = Vec::new();
+        let mut dangling_sites = Vec::new();
         let mut template_casts = false;
         let mut template_fields = false;
         let mut explicit_writes = Vec::new();
@@ -538,6 +540,7 @@ impl Extract for File {
                     if ast::CastExpr::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::cast_nan_to_int::check(node));
                         candidates.extend(whippy_syntax_rules::manual_dangling_ptr::check(node));
+                        dangling_sites.extend(whippy_syntax_rules::manual_dangling_ptr::Site::lower(node));
                         candidates.extend(whippy_syntax_rules::fn_to_numeric_cast::check(node));
                         candidates.extend(whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node));
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
@@ -1235,6 +1238,7 @@ impl Extract for File {
             arithmetic: operations,
             calls,
             regex_sites,
+            dangling_sites,
             template_casts,
             template_fields,
             derives,

@@ -103,3 +103,32 @@ pub fn smaller_than(
         .map_err(|_layout_error| Reason::UnknownLayout)?;
     Ok(Answer::Holds(layout.size() < bytes))
 }
+
+pub fn alignment(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+    requested: u64,
+) -> Result<Answer, Reason> {
+    let expression = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let pointer = sema
+        .type_of_expr(&expression)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let ty = pointer.remove_raw_ptr().ok_or(Reason::UnknownType)?;
+    if ty.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    let krate = sema
+        .scope(expression.syntax())
+        .ok_or(Reason::Unresolved)?
+        .krate();
+    let sized = Trait::lang(sema.db, krate, LangItem::Sized).ok_or(Reason::Unresolved)?;
+    if !ty.impls_trait(sema.db, sized, &[]) {
+        return Err(Reason::UnknownLayout);
+    }
+    let layout = ty
+        .layout(sema.db)
+        .map_err(|_layout_error| Reason::UnknownLayout)?;
+    Ok(Answer::Holds(layout.align() >= requested))
+}

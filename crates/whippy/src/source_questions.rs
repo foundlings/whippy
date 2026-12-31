@@ -797,6 +797,14 @@ impl<'a> Active<'a> {
                 })
                 .flat_map(whippy_syntax_rules::regex_pattern::Site::asks),
         );
+        questions.extend(
+            file.dangling_sites
+                .iter()
+                .filter(|site| {
+                    every || self.enabled(site.range(), &whippy_syntax_rules::manual_dangling_ptr::LINT)
+                })
+                .map(whippy_syntax_rules::manual_dangling_ptr::Site::question),
+        );
         questions.extend(matches
             .chain(
                 file.overlaps

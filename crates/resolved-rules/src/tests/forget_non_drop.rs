@@ -58,6 +58,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
+                | Want::PointeeAlignmentAtLeast(_)
                 | Want::BoxDefault
                 | Want::SizedBox
                 | Want::EmptyVector

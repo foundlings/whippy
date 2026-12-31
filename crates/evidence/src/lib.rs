@@ -219,6 +219,8 @@ pub enum Want {
     WrittenTypeSmallerThan(u64),
     /// Whether the written type implements Sized in scope, including generic bounds.
     WrittenTypeSized,
+    /// Whether the pointee of a written raw pointer has at least this alignment.
+    PointeeAlignmentAtLeast(u64),
     /// Whether a boxed value is a standard default with a known expected type.
     BoxDefault,
     /// Whether this assignment destination is a standard Box with a sized payload.
