@@ -59,4 +59,8 @@ fn suppressed(value: Option<u8>) {
     let _ = value.as_ref().map_or(&[][..], std::slice::from_ref);
 }
 
+fn borrowed(value: &Option<u8>) {
+    let _ = value.as_ref().map_or(&[][..], std::slice::from_ref);
+}
+
 fn main() {}
