@@ -12,32 +12,39 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn collect(file: &SyntaxNode) -> Vec<Candidate> {
     let mut candidates = Vec::new();
-    for trait_item in file.descendants().filter_map(ast::Trait::cast) {
-        if !explicitly_public(trait_item.visibility())
-            || trait_item
-                .syntax()
-                .ancestors()
-                .skip(1)
-                .filter_map(ast::Module::cast)
-                .any(|module| !explicitly_public(module.visibility()))
-        {
-            continue;
-        }
-        let Some(items) = trait_item.assoc_item_list() else {
-            continue;
-        };
-        for item in items.assoc_items() {
-            let ast::AssocItem::Fn(method) = item else {
+    let mut scopes = vec![file.clone()];
+    while let Some(scope) = scopes.pop() {
+        for node in scope.children() {
+            if let Some(module) = ast::Module::cast(node.clone()) {
+                if explicitly_public(module.visibility())
+                    && let Some(items) = module.item_list()
+                {
+                    scopes.push(items.syntax().clone());
+                }
+                continue;
+            }
+            let Some(trait_item) = ast::Trait::cast(node) else {
                 continue;
             };
-            let Some(async_token) = method.async_token() else {
+            if !explicitly_public(trait_item.visibility()) {
+                continue;
+            }
+            let Some(items) = trait_item.assoc_item_list() else {
                 continue;
             };
-            candidates.push(Candidate {
-                lint: &LINT,
-                range: async_token.text_range(),
-                message: "use of `async fn` in definition of a publicly-reachable trait",
-            });
+            for item in items.assoc_items() {
+                let ast::AssocItem::Fn(method) = item else {
+                    continue;
+                };
+                let Some(async_token) = method.async_token() else {
+                    continue;
+                };
+                candidates.push(Candidate {
+                    lint: &LINT,
+                    range: async_token.text_range(),
+                    message: "use of `async fn` in definition of a publicly-reachable trait",
+                });
+            }
         }
     }
     candidates
