@@ -1,4 +1,4 @@
-//! Direct projections from an owned Result into an Option.
+//! Direct projections from an owned or borrowed Result into an Option.
 use crate::{
     maybe_flow_support as support,
     pattern_sites::{ask, holds, unparenthesized},
@@ -108,7 +108,11 @@ impl Site {
                 variant,
                 support::constructor_ask(&success, "Some")?,
                 support::unit_variant_ask(&failure, "None")?,
-                ask(&mapped, Want::UnadjustedExpression),
+                // Reborrowing can adjust the expression without changing the Option payload.
+                ask(
+                    &mapped,
+                    Want::UnadjustedOrSamePayload(crate::pattern_sites::span(range)),
+                ),
             ],
         })
     }
@@ -119,13 +123,17 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let mut input = facts.type_of(self.input_type.span)?;
+        while let Type::Reference(inner) = input {
+            input = inner;
+        }
         if !self
             .questions
             .iter()
             .all(|question| holds(facts, *question))
-            || !matches!(facts.type_of(self.input_type.span), Some(Type::Adt {
+            || !matches!(input, Type::Adt {
                 origin: Origin::Builtin, path, ..
-            }) if path == "result::Result")
+            } if path == "result::Result")
         {
             return None;
         }

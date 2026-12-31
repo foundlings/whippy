@@ -315,6 +315,9 @@ pub fn answer(
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
         },
+        Want::UnadjustedOrSamePayload(other) => {
+            crate::expression_relation::unadjusted_or_same_payload(sema, source, ask.span, other)
+        },
         Want::SameLocal(other) => {
             crate::expression_relation::same_local(sema, source, ask.span, other)
         },

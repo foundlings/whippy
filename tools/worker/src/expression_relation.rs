@@ -31,6 +31,29 @@ pub fn same_type(
     ))
 }
 
+pub fn unadjusted_or_same_payload(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    value: Span,
+    container: Span,
+) -> Result<Answer, Reason> {
+    let expression = crate::answer::node::<ast::Expr>(source, value).ok_or(Reason::NoNode)?;
+    let info = sema.type_of_expr(&expression).ok_or(Reason::UnknownType)?;
+    if info.original.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if !info.has_adjustment() {
+        return Ok(Answer::Holds(true));
+    }
+    let value = info.original;
+    let container = original(sema, source, container)?;
+    let argument = container
+        .type_arguments()
+        .next()
+        .ok_or(Reason::UnknownType)?;
+    Ok(Answer::Holds(value == argument))
+}
+
 pub fn same_referent(
     sema: &Semantics<'_, RootDatabase>,
     source: &SourceFile,

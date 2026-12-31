@@ -291,6 +291,8 @@ pub enum Want {
     OwnedComparison(Span),
     /// Whether two expression types are identical after inference.
     SameType(Span),
+    /// Accept an unadjusted argument or a reborrow matching the inferred payload type.
+    UnadjustedOrSamePayload(Span),
     /// Whether two expression types have equal referents and the first has no fewer references.
     SameReferent(Span),
     /// Whether two written paths resolve to the same local binding.
