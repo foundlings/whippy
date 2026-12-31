@@ -72,6 +72,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::format_push_string::LINT.name
                     || name == whippy_resolved_rules::return_and_then::LINT.name
                     || name == whippy_resolved_rules::iter_over_hash_type::LINT.name
+                    || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
+                    || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
@@ -2941,6 +2943,25 @@ fn resolved_candidates(
             .iter()
             .filter(|site| item.enabled(site.range, &whippy_resolved_rules::mut_mutex_lock::LINT))
             .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.explicit_iter_loops
+            .iter()
+            .filter(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::explicit_iter_loop::LINT)
+            })
+            .filter_map(|site| {
+                site.check(
+                    facts,
+                    item.package.settings.msrv.as_deref(),
+                    item.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|version| (version.major, version.minor)),
+                )
+            }),
     );
     candidates.extend(
         file.iterator_maps

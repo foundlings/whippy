@@ -33,6 +33,7 @@ pub struct File {
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
+    pub explicit_iter_loops: Vec<whippy_resolved_rules::explicit_iter_loop::Site>,
     pub cast_descriptions:
         std::collections::HashMap<TextRange, whippy_resolved_rules::unnecessary_cast::Description>,
     pub cast_edits: Vec<whippy_resolved_rules::unnecessary_cast::Edit>,
@@ -246,6 +247,7 @@ impl Extract for File {
         let mut printed_pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
         let mut counters = Vec::new();
+        let mut explicit_iter_loops = Vec::new();
         let mut cast_descriptions = std::collections::HashMap::new();
         let mut cast_edits = Vec::new();
         let mut abs_casts = Vec::new();
@@ -465,6 +467,11 @@ impl Extract for File {
                         && let Some(site) = whippy_resolved_rules::if_let_mutex::Site::lower(node, parsed.key.edition)
                     {
                         if_let_mutex.push(site);
+                    }
+                    if ast::IfExpr::can_cast(node.kind()) {
+                        option_transforms.extend(
+                            whippy_resolved_rules::if_then_some_else_none::lower(node),
+                        );
                     }
                     if ast::LetStmt::can_cast(node.kind()) {
                         if let Some(site) = whippy_resolved_rules::let_underscore_lock::Site::lower(node) {
@@ -866,6 +873,13 @@ impl Extract for File {
                             node,
                         ),
                     );
+                    if let Some(loop_expression) = ast::ForExpr::cast(node.clone()) {
+                        if let Some(site) =
+                            whippy_resolved_rules::explicit_iter_loop::Site::lower(loop_expression)
+                        {
+                            explicit_iter_loops.push(site);
+                        }
+                    }
                     crate::iterator_maps::collect(
                         node,
                         &mut iterator_maps,
@@ -1476,6 +1490,7 @@ impl Extract for File {
             printed_pointers,
             strlen_on_c_strings,
             counters,
+            explicit_iter_loops,
             cast_descriptions,
             cast_edits,
             abs_casts,
