@@ -42,8 +42,7 @@ pub(crate) fn collect(
         {
             sites.push(site);
         }
-        if cast.is_none_or(whippy_resolved_rules::cast_lossless::Cast::may_be_slice)
-        {
+        if cast.is_none_or(whippy_resolved_rules::cast_lossless::Cast::may_be_slice) {
             cast_slice_different_sizes::collect(node, sites);
         }
     } else if ast::RefExpr::can_cast(kind) {
