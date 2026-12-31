@@ -1,6 +1,9 @@
 use ra_ap_hir::{ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::RangeItem};
+use ra_ap_syntax::{
+    SourceFile, ast,
+    ast::{HasArgList, RangeItem},
+};
 use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'a> = Semantics<'a, RootDatabase>;
@@ -23,10 +26,11 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     }
     let resolved = crate::definition::method(sema, &call).ok_or(Reason::Unresolved)?;
     let whippy_evidence::Definition::Method {
-        owner: whippy_evidence::Owner::Inherent {
-            origin: whippy_evidence::Origin::Builtin,
-            path: method_path,
-        },
+        owner:
+            whippy_evidence::Owner::Inherent {
+                origin: whippy_evidence::Origin::Builtin,
+                path: method_path,
+            },
         name,
     } = resolved
     else {
@@ -68,11 +72,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     Ok(Answer::Holds(holds))
 }
 
-fn full_range(
-    sema: &Sema<'_>,
-    argument: ast::Expr,
-    receiver: &ast::Expr,
-) -> Result<bool, Reason> {
+fn full_range(sema: &Sema<'_>, argument: ast::Expr, receiver: &ast::Expr) -> Result<bool, Reason> {
     let Some(ast::Expr::RangeExpr(range)) = crate::vector::unparen(argument) else {
         return Ok(false);
     };
@@ -112,7 +112,9 @@ fn matching_length_receiver(
         return Ok(false);
     };
     if length.name_ref().is_none_or(|name| name.text() != "len")
-        || length.arg_list().is_none_or(|list| list.args().next().is_some())
+        || length
+            .arg_list()
+            .is_none_or(|list| list.args().next().is_some())
     {
         return Ok(false);
     }

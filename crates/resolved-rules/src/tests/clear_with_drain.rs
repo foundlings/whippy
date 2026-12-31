@@ -8,7 +8,7 @@ fn site(body: &str) -> Option<crate::extraction::Site> {
         .syntax()
         .descendants()
         .filter_map(MethodCallExpr::cast)
-        .find_map(super::lower)
+        .find_map(|call| super::lower(&call))
 }
 
 #[test]
@@ -19,7 +19,7 @@ fn checks_a_direct_drain_statement_and_asks_semantics() -> Result<(), &'static s
         .syntax()
         .descendants()
         .filter_map(MethodCallExpr::cast)
-        .find_map(super::lower)
+        .find_map(|call| super::lower(&call))
         .ok_or("missing direct drain statement")?;
     let question = candidate.question();
     assert_eq!(question.want, Want::ClearWithDrain);
