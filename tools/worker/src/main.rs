@@ -374,3 +374,6 @@ mod formatting_borrow_tests;
 #[cfg(test)]
 #[path = "tests/unnecessary_to_owned.rs"]
 mod unnecessary_to_owned_tests;
+#[cfg(test)]
+#[path = "tests/function_item_cast.rs"]
+mod function_item_cast_tests;
