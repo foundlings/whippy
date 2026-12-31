@@ -1,5 +1,8 @@
 //! A direct panic in a simple if branch can be written as an assertion.
-use ra_ap_syntax::{AstNode, TextRange, ast};
+use ra_ap_syntax::{
+    AstNode, AstToken, TextRange,
+    ast::{self, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 

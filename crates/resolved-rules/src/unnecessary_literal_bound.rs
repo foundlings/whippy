@@ -11,7 +11,7 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn lower(function: &ast::Fn) -> Option<Candidate> {
     let return_type = function.ret_type()?.ty()?;
-    let ast::Type::RefType(reference) = return_type else {
+    let ast::Type::RefType(reference) = &return_type else {
         return None;
     };
     if reference.lifetime().is_some() || reference.mut_token().is_some() {
