@@ -54,7 +54,7 @@ needless_borrow = "warn"
 '''
 
 
-def clippy_driver(inspected):
+def clippy_driver(inspected, options=()):
     root = inspected.parent / "oracle"
     root.mkdir(exist_ok=True)
     for filename in ("Cargo.toml", "main.rs"):
@@ -62,7 +62,7 @@ def clippy_driver(inspected):
     result = subprocess.run(
         ["clippy-driver", "--crate-name", "priority_control", "--edition=2024",
          "--crate-type=bin", "--emit=metadata", "--error-format=json", "--out-dir",
-         str(root), str(root / "main.rs")],
+         str(root), *options, str(root / "main.rs")],
         cwd=root,
         capture_output=True,
         timeout=180,
@@ -162,10 +162,15 @@ def main():
         (root / "main.rs").write_text(SOURCE)
 
         driver_base = clippy_driver(root)
-        if sum(driver_base.values()) != 2:
-            raise ValueError(("expected package and workspace conflict controls", driver_base))
-        if {site.path for site in driver_base} != {"Cargo.toml"}:
-            raise ValueError(("driver controls did not point into Cargo.toml", driver_base))
+        errors = Counter(Finding(LINT, "Cargo.toml", line, 1, "error") for line in (14, 18))
+        warnings = Counter(Finding(LINT, "Cargo.toml", line, 1, "warning") for line in (14, 18))
+        require("bare driver priority errors", errors, driver_base)
+        # Cargo forwards package lint levels, but does not inherit the workspace table here.
+        package_flags = ("-Wclippy::all", "-Aclippy::needless_return")
+        configured = clippy_driver(root, package_flags)
+        require("Cargo priority warnings", warnings, configured)
+        require("explicit deny", errors, clippy_driver(root, (*package_flags, f"-D{LINT}")))
+        require("explicit allow", Counter(), clippy_driver(root, (*package_flags, f"-A{LINT}")))
 
         reports = []
         for profile in (False, True):
