@@ -1,5 +1,16 @@
 # Plan
 
+## Array fills, byte lengths, callbacks and declarations
+
+- [x] #1010, PR #1021, Qew `04771m7bg`. Recognize complete array fill loops and stable values from Rust 1.50.
+- [x] #1011, PR #1018, Qew `04771m7ek`. Check string byte lengths in standard println arguments and on concrete String receivers.
+- [x] #1012, PR #1016, Qew `04771m70f`. Share temporary and tuple forwarding checks between Result and Option.
+- [x] #1013, PR #1020, Qew `04771m7bz`. Resolve repeated Vec pushes from immutable bindings and named integers.
+- [x] #1014, PR #1017, Qew `04771pw72`. Report omitted ABIs on functions, function pointers and extern blocks.
+- [x] #1015, PR #1019, Qew `04771pwap`. Check leading where clauses in associated type definitions.
+- [x] #1022, PR #1023, Qew `04772qj1p`. Pin four more compiler warnings in the live comparison.
+- [x] #1024, PR #1025, Qew `047737jbx`. Compare arrayvec library and test diagnostics separately.
+
 ## Iterator callbacks, chunk sizes and built-in warnings
 
 - [x] #996, PR #1007, Qew `0476zy51z`. Check matching collection elements and start the diagnostic at the end of the receiver.
