@@ -9,7 +9,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
+pub fn check(markup: &Markup<'_>, source: &str, candidates: &mut Vec<Candidate>) {
     for ((line, next), (role, next_role)) in markup
         .lines
         .iter()
@@ -20,7 +20,8 @@ pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
             || *next_role != Role::Prose
             || line.form != Form::Line
             || next.form != Form::Line
-            || !adjacent_fragments(line.fragment, next.fragment)
+            || !adjacent_fragments(source, line.fragment, next.fragment)
+            || next.text.trim_start().starts_with(')')
         {
             continue;
         }
@@ -39,11 +40,18 @@ pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
     }
 }
 
-fn adjacent_fragments(previous: ra_ap_syntax::TextRange, next: ra_ap_syntax::TextRange) -> bool {
-    let Some(gap) = next.start().checked_sub(previous.end()) else {
+fn adjacent_fragments(
+    source: &str,
+    previous: ra_ap_syntax::TextRange,
+    next: ra_ap_syntax::TextRange,
+) -> bool {
+    let Some(gap) = source.get(usize::from(previous.end())..usize::from(next.start())) else {
         return false;
     };
-    gap == ra_ap_syntax::TextSize::of("\n") || gap == ra_ap_syntax::TextSize::of("\r\n")
+    let Some(indentation) = gap.strip_prefix("\r\n").or_else(|| gap.strip_prefix('\n')) else {
+        return false;
+    };
+    indentation.bytes().all(|byte| matches!(byte, b' ' | b'\t'))
 }
 
 fn broken_links(line: &str, mut report: impl FnMut(usize)) {
