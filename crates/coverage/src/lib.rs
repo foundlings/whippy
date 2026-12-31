@@ -1907,12 +1907,6 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
-        name: "clippy::map_with_unused_argument_over_ranges",
-        status: Status::Partial {
-            gap: "Direct bounded integer range map calls with a one-parameter wildcard closure. Named unused parameters, nonliteral bounds, unbounded ranges and fixes are unchecked",
-        },
-    },
-    Lint {
         name: "clippy::map_or_identity",
         status: Status::Partial {
             gap: "Standard Option and Result with a direct parameter-forwarding closure or core identity function. Destructuring, local aliases inside closures, expansion and fixes are unchecked",
@@ -1922,6 +1916,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
             gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Caller expressions in standard formatting macros and complete default chains forwarded by local macros use exact source mappings. Other macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_with_unused_argument_over_ranges",
+        status: Status::Partial {
+            gap: "Direct bounded integer range map calls with a one-parameter wildcard closure. Named unused parameters, nonliteral bounds, unbounded ranges and fixes are unchecked",
         },
     },
     Lint {

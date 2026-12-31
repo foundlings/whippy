@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, ast::{self, HasArgList, RangeItem}};
+use ra_ap_syntax::{
+    AstNode,
+    ast::{self, HasArgList, RangeItem},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
