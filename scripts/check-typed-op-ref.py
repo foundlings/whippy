@@ -37,7 +37,7 @@ impl Mul<A> for A {
         let two = 2;
         let three = 3;
         let _ = two + &three; // site: right
-        self * &rhs;
+        self * &rhs
     }
 }
 #[allow(clippy::op_ref)]

@@ -32,7 +32,7 @@ fn asks_about_right_borrows_on_supported_operators() -> Result<(), &'static str>
     let sites = tree
         .syntax()
         .descendants()
-        .filter_map(super::TypedSite::lower)
+        .filter_map(|node| super::TypedSite::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 3);
     for site in sites {
@@ -48,9 +48,11 @@ fn asks_about_right_borrows_on_supported_operators() -> Result<(), &'static str>
         let Some(source) = text.get(start..) else {
             return Err("invalid source range");
         };
-        assert!(source.starts_with("left + &right")
-            || source.starts_with("left * &right")
-            || source.starts_with("left & &right"));
+        assert!(
+            source.starts_with("left + &right")
+                || source.starts_with("left * &right")
+                || source.starts_with("left & &right")
+        );
     }
     Ok(())
 }

@@ -46,11 +46,9 @@ impl TypedSite {
         let binary = ast::BinExpr::cast(node.clone())?;
         if !matches!(
             binary.op_kind(),
-            Some(
-                ast::BinaryOp::ArithOp(
-                    ast::ArithOp::Add | ast::ArithOp::Mul | ast::ArithOp::BitAnd
-                )
-            )
+            Some(ast::BinaryOp::ArithOp(
+                ast::ArithOp::Add | ast::ArithOp::Mul | ast::ArithOp::BitAnd
+            ))
         ) {
             return None;
         }

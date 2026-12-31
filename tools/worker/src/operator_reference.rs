@@ -3,11 +3,7 @@ use ra_ap_hir::{AssocItemContainer, AsAssocItem, Impl, LangItem, Trait};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
-pub fn of(
-    sema: &Sema<'_>,
-    source: &SourceFile,
-    span: Span,
-) -> Result<Answer, Reason> {
+pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let binary = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
     let Some(lang_item) = lang_item(&binary) else {
         return Ok(Answer::Holds(false));
@@ -48,7 +44,7 @@ pub fn of(
     if resolved_trait != Some(expected) || !right_type.is_copy(db) {
         return Ok(Answer::Holds(false));
     }
-    if recursive_operator_impl(sema, &binary, expected, left_type.clone(), right_type.clone())? {
+    if recursive_operator_impl(sema, &binary, expected, &left_type, &right_type)? {
         return Ok(Answer::Holds(false));
     }
     Ok(Answer::Holds(left_type.impls_trait(
@@ -74,8 +70,8 @@ fn recursive_operator_impl(
     sema: &Sema<'_>,
     binary: &ast::BinExpr,
     expected: Trait,
-    left_type: ra_ap_hir::Type<'_>,
-    right_type: ra_ap_hir::Type<'_>,
+    left_type: &ra_ap_hir::Type<'_>,
+    right_type: &ra_ap_hir::Type<'_>,
 ) -> Result<bool, Reason> {
     let Some(function) = binary.syntax().ancestors().find_map(ast::Fn::cast) else {
         return Ok(false);
@@ -103,6 +99,6 @@ fn recursive_operator_impl(
     if self_type.contains_unknown() || other_type.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    Ok((self_type == left_type && other_type == right_type)
-        || (self_type == right_type && other_type == left_type))
+    Ok((&self_type == left_type && &other_type == right_type)
+        || (&self_type == right_type && &other_type == left_type))
 }
