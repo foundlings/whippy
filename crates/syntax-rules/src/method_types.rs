@@ -10,6 +10,7 @@ use crate::method_signature::{bare_name, exportable, scope};
 #[derive(Default)]
 pub struct WrittenTypes {
     declarations: HashMap<(TextSize, String), Declaration>,
+    ambiguous_declarations: HashSet<(TextSize, String)>,
     implementations: HashMap<(TextSize, String), Vec<ast::Impl>>,
     shadows: HashSet<(TextSize, String)>,
     standard_imports: HashSet<(TextSize, String, String)>,
@@ -118,6 +119,9 @@ impl WrittenTypes {
         };
         let key = (owner, name);
         self.shadows.insert(key.clone());
+        if self.declarations.contains_key(&key) {
+            self.ambiguous_declarations.insert(key.clone());
+        }
         self.declarations.insert(
             key,
             Declaration {
@@ -165,6 +169,15 @@ impl WrittenTypes {
     #[must_use]
     pub fn declaration(&self, node: &SyntaxNode, name: &str) -> Option<&Declaration> {
         self.declarations.get(&(scope(node)?, name.to_owned()))
+    }
+
+    #[must_use]
+    pub fn unique_declaration(&self, node: &SyntaxNode, name: &str) -> Option<&Declaration> {
+        let key = (scope(node)?, name.to_owned());
+        if self.ambiguous_declarations.contains(&key) {
+            return None;
+        }
+        self.declarations.get(&key)
     }
 
     #[must_use]

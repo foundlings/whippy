@@ -2155,7 +2155,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::misnamed_getters",
         status: Status::Partial {
-            gap: "Single-expression self field accessors when two written local record field types match. Resolved aliases, dereference coercions and expanded accessors remain unchecked",
+            gap: "Single-expression self field accessors with matching written local record field types, including one same-file explicitly qualified core::ops::Deref or std::ops::Deref layer with a unique non-generic target. Aliases, longer chains, conditional or ambiguous declarations and expanded accessors remain unchecked",
         },
     },
     Lint {
