@@ -1813,7 +1813,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_option_as_slice",
         status: Status::Partial {
-            gap: "Builtin Option as_ref followed by map_or with an empty slice spelling and a fully qualified from_ref path. Match, if-let, other fallback forms, aliases, package MSRV and fixes are unchecked",
+            gap: "Direct Option as_ref conversions through two-branch matches, if-let, map_or, map_or_else and map with unwrap_or_default. Standard from_ref aliases, standard Default fallbacks, direct empty-slice forms and one literal-array zero-range shape are checked. Other empty-slice expressions, expansions and fixes are unchecked",
         },
     },
     Lint {

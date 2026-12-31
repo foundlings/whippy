@@ -460,6 +460,9 @@ impl Extract for File {
                             whippy_resolved_rules::needless_nonzero_get::Site::lower(node).filter(|site| whippy_syntax_rules::msrv::supports_at(node, site.minimum())),
                         );
                     }
+                    if ast::MatchExpr::can_cast(node.kind()) || ast::IfExpr::can_cast(node.kind()) {
+                        option_transforms.extend(whippy_resolved_rules::manual_option_as_slice::lower(node));
+                    }
                     if ast::MethodCallExpr::can_cast(node.kind())
                         || ast::CallExpr::can_cast(node.kind())
                     {
