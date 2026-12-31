@@ -53,3 +53,16 @@ fn requires_typed_primitive_constant_evidence() -> Result<(), &'static str> {
     assert!(site.check(&positive).is_some());
     Ok(())
 }
+
+#[test]
+fn ordinary_comparisons_need_no_nan_queries() {
+    let source = SourceFile::parse(
+        "fn compare(a: f64, b: f64) { let _ = a < b; let _ = a != f64::INFINITY; let _ = f64::NAN >= b; }",
+        Edition::Edition2024,
+    );
+    let queries = source.tree().syntax().descendants()
+        .filter_map(|node| super::Comparison::lower(&node))
+        .flat_map(super::Comparison::asks)
+        .count();
+    assert_eq!(queries, 1);
+}
