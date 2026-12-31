@@ -7,7 +7,7 @@ from rule_controls import check, driver, edits, locations, package
 from nagz_differential import Finding, require
 
 LINT = "clippy::unused_async_trait_impl"
-INHERENT_CLIPPY = Finding(LINT, "main.rs", 34, 5, "warning")
+INHERENT_CLIPPY = Finding(LINT, "main.rs", 25, 5, "warning")
 SOURCE = """#![warn(clippy::unused_async_trait_impl)]
 #![allow(dead_code)]
 use std::future::Future;
@@ -76,7 +76,7 @@ def main():
         initial_native = check(root, SOURCE, {LINT}, intended, messages=True)
         initial_clippy = check(root, SOURCE, {LINT}, intended,
                                messages=True, clippy=True)
-        changed_source = SOURCE.replace("async fn value(&self) -> u32 { 4 }",
+        changed_source = SOURCE.replace("async fn value(&self) -> u32 { 4 } // warn",
                                         "fn value(&self) -> impl Future<Output = u32> { std::future::ready(4) }", 1)
         changed_expected = expected(changed_source, reference)
         changed_intended = whippy_expected(changed_expected)
