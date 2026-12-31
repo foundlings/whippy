@@ -402,3 +402,4 @@ nice -n 15 python3 scripts/check-c-void-returns.py
 nice -n 15 python3 scripts/check-manual-fill-edits.py
 nice -n 15 python3 scripts/check-partial-ord-edits.py
 nice -n 15 python3 scripts/check-clone-from-edits.py
+nice -n 15 python3 scripts/check-while-iterator-edit.py

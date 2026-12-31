@@ -4153,7 +4153,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::while_let_on_iterator",
         status: Status::Partial {
-            gap: "Require a stable Iterator::next receiver, a standard Some pattern and a body that does not reuse the iterator. Macro uses are conservatively inferred from tokens, and receivers rooted in statics or complex indices are unchecked. General macro expansion and fixes are unchecked",
+            gap: "Written Iterator::next loops with a standard Some pattern and no body reuse. Header edits cover direct sized owned locals or mutable self with resolved uses after the loop. Field, reference-local, unsized, complex index and macro-origin edits remain unchecked",
         },
     },
     Lint {

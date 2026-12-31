@@ -17,6 +17,7 @@ pub struct Site {
     edit: Option<crate::SourceEdit>,
     borrowed_edit: Option<crate::SourceEdit>,
     edit_questions: Vec<Ask>,
+    edit_proof: Option<Ask>,
     always_borrow: bool,
 }
 
@@ -37,6 +38,7 @@ impl Site {
             edit: None,
             borrowed_edit: None,
             edit_questions: Vec::new(),
+            edit_proof: None,
             always_borrow: false,
         }
     }
@@ -63,6 +65,10 @@ impl Site {
         questions: Vec<Ask>,
         always_borrow: bool,
     ) -> Self {
+        self.edit_proof = Some(ask(
+            self.asked,
+            Want::IteratorCheck(IteratorCheck::WhileLetEdit),
+        ));
         self.edit = Some(edit);
         self.borrowed_edit = Some(borrowed_edit);
         self.edit_questions = questions;
@@ -77,7 +83,10 @@ impl Site {
 
     #[must_use]
     pub fn source_edit(&self, facts: &Facts) -> Option<&crate::SourceEdit> {
-        self.check(facts)?;
+        let proof = self.edit_proof?;
+        if !facts.holds(proof.span, proof.want) {
+            return None;
+        }
         let mut borrowed = self.always_borrow;
         for question in &self.edit_questions {
             match facts.answer(question.span, question.want) {
@@ -86,11 +95,17 @@ impl Site {
                 _ => return None,
             }
         }
-        if borrowed { self.borrowed_edit.as_ref() } else { self.edit.as_ref() }
+        if borrowed {
+            self.borrowed_edit.as_ref()
+        } else {
+            self.edit.as_ref()
+        }
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        std::iter::once(self.question()).chain(self.edit_questions.iter().copied())
+        std::iter::once(self.question())
+            .chain(self.edit_proof)
+            .chain(self.edit_questions.iter().copied())
     }
 
     #[must_use]

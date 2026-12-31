@@ -69,4 +69,3 @@ pub(crate) fn asks<'a>(active: &'a Active<'_>, every: bool) -> impl Iterator<Ite
         .filter(move |site| every || active.enabled(site.range, site.lint))
         .flat_map(Site::questions)
 }
-
