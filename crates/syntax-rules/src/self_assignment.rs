@@ -10,7 +10,7 @@ pub static LINT: Lint<'static> = Lint {
 
 use crate::assignment_syntax::{Assignment, index_number, local_name, same_place};
 use crate::tail_position::unparenthesized;
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasName};
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
@@ -30,8 +30,10 @@ fn same_place_with_commuted_index(
     left: &ast::Expr,
     right: &ast::Expr,
 ) -> bool {
-    let (Some(left), Some(right)) = (unparenthesized(left.clone()), unparenthesized(right.clone()))
-    else {
+    let (Some(left), Some(right)) = (
+        unparenthesized(left.clone()),
+        unparenthesized(right.clone()),
+    ) else {
         return false;
     };
     match (&left, &right) {
@@ -39,32 +41,28 @@ fn same_place_with_commuted_index(
             left.name_ref()
                 .zip(right.name_ref())
                 .is_some_and(|(left, right)| left.text() == right.text())
-                && left
-                    .expr()
-                    .zip(right.expr())
-                    .is_some_and(|(left, right)| {
-                        same_place_with_commuted_index(assignment, &left, &right)
-                    })
+                && left.expr().zip(right.expr()).is_some_and(|(left, right)| {
+                    same_place_with_commuted_index(assignment, &left, &right)
+                })
         },
         (ast::Expr::PrefixExpr(left), ast::Expr::PrefixExpr(right))
             if left.op_kind() == Some(ast::UnaryOp::Deref)
                 && right.op_kind() == Some(ast::UnaryOp::Deref) =>
         {
-            left.expr()
-                .zip(right.expr())
-                .is_some_and(|(left, right)| {
-                    same_place_with_commuted_index(assignment, &left, &right)
-                })
+            left.expr().zip(right.expr()).is_some_and(|(left, right)| {
+                same_place_with_commuted_index(assignment, &left, &right)
+            })
         },
         (ast::Expr::IndexExpr(left), ast::Expr::IndexExpr(right)) => {
-            left.base()
-                .zip(right.base())
+            left.base().zip(right.base()).is_some_and(|(left, right)| {
+                same_place_with_commuted_index(assignment, &left, &right)
+            }) && left
+                .index()
+                .zip(right.index())
                 .is_some_and(|(left, right)| {
-                    same_place_with_commuted_index(assignment, &left, &right)
-                })
-                && left.index().zip(right.index()).is_some_and(|(left, right)| {
                     same_place(&left, &right)
                         || commuted_usize_addition(assignment, &left, &right)
+                        || commuted_usize_addition(assignment, &right, &left)
                 })
         },
         _ => same_place(&left, &right),
@@ -72,9 +70,10 @@ fn same_place_with_commuted_index(
 }
 
 fn commuted_usize_addition(assignment: &SyntaxNode, left: &ast::Expr, right: &ast::Expr) -> bool {
-    let (Some(ast::Expr::BinExpr(left)), Some(ast::Expr::BinExpr(right))) =
-        (unparenthesized(left.clone()), unparenthesized(right.clone()))
-    else {
+    let (Some(ast::Expr::BinExpr(left)), Some(ast::Expr::BinExpr(right))) = (
+        unparenthesized(left.clone()),
+        unparenthesized(right.clone()),
+    ) else {
         return false;
     };
     if left.op_kind() != Some(ast::BinaryOp::ArithOp(ast::ArithOp::Add))
@@ -94,10 +93,11 @@ fn commuted_usize_addition(assignment: &SyntaxNode, left: &ast::Expr, right: &as
         return false;
     };
     local == other_local
+        && matches!(left_offset, ast::Expr::Literal(_))
+        && matches!(right_offset, ast::Expr::Literal(_))
         && parameter_is_explicit_usize(assignment, &local)
-        && index_number(&left_offset).is_some_and(|left_offset| {
-            index_number(&right_offset) == Some(left_offset)
-        })
+        && index_number(&left_offset)
+            .is_some_and(|left_offset| index_number(&right_offset) == Some(left_offset))
 }
 
 fn parameter_is_explicit_usize(assignment: &SyntaxNode, name: &str) -> bool {
