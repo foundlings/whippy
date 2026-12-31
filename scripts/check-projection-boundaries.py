@@ -34,6 +34,9 @@ fn shared(input: &Result<u8, ()>) -> Option<&u8> {
 fn unique(input: &mut Result<u8, ()>) -> Option<&mut u8> {
     match input { Ok(x) => Some(x), Err(_) => None }
 }
+fn coerced(input: &Result<[u8; 2], ()>) -> Option<&[u8]> {
+    match input { Ok(x) => Some(x), Err(_) => None }
+}
 fn main() {}
 """
 RANGE = "map_with_unused_argument_over_ranges"
