@@ -28,7 +28,7 @@ def reference(directory, text, expected_count, *, level="warning"):
     for (site, _message), count in raw.items():
         findings[site] += count
     require("reviewed positive markers", expected_count, len(positives))
-    require("reviewed quiet controls", 10 - expected_count, len(quiet))
+    require("reviewed quiet controls", 11 - expected_count, len(quiet))
     require("one finding per marked line", Counter(positives),
             Counter(site.line for site in findings.elements()))
     require(

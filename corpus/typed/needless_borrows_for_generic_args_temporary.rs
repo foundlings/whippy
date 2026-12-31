@@ -12,6 +12,7 @@ fn immediate_temporaries() {
     takes_text(&"text".to_owned()); // hit
     takes_text(&"text".to_string()); // hit
     takes_bytes(&"bytes".to_string()); // hit
+    let _ = std::fs::write::<_, &String>("x", &String::new()); // quiet
     let named = String::new();
     takes_text(&named); // quiet
     let _ = named;
