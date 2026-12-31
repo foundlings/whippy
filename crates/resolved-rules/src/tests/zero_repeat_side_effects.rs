@@ -23,7 +23,6 @@ fn reports_zero_repeat_calls_and_keeps_quiet_expressions() {
     );
 }
 
-
 #[test]
 fn reports_standard_vec_repeats_at_the_containing_statement_start() {
     let parsed = SourceFile::parse(

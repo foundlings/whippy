@@ -66,6 +66,7 @@ nice -n 15 python3 scripts/rustc_catalog.py --check
 nice -n 15 python3 -m unittest discover -s scripts
 if [ -n "${WHIPPY_NAGZ:-}" ]; then
     nice -n 15 python3 scripts/compare-nagz.py "$WHIPPY_NAGZ" --check
+    nice -n 15 python3 scripts/check-nagz-wrapped-bool.py "$WHIPPY_NAGZ"
 fi
 nice -n 15 python3 scripts/compare-live.py
 nice -n 15 python3 scripts/check-parameters.py
@@ -388,3 +389,5 @@ nice -n 15 python3 scripts/check-inferred-cast-controls.py
 nice -n 15 python3 scripts/check-as-ptr-cast-mut.py
 nice -n 15 python3 scripts/check-never-calls.py
 nice -n 15 python3 scripts/check-unchecked-sibling.py
+nice -n 15 python3 scripts/check-zero-repeat-side-effects.py
+nice -n 15 python3 scripts/check-wrapped-bool.py

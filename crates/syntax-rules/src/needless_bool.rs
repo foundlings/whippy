@@ -13,7 +13,10 @@ pub static LINT: Lint<'static> = Lint {
 #[derive(Clone)]
 enum Branch {
     Value(bool),
-    Return { value: bool, constructor: Option<TextRange> },
+    Return {
+        value: bool,
+        constructor: Option<TextRange>,
+    },
 }
 
 fn boolean(expr: ast::Expr) -> Option<bool> {
@@ -36,8 +39,9 @@ fn contains_comment(block: &ast::BlockExpr) -> bool {
 fn span_has_comment(node: &ra_ap_syntax::SyntaxNode, range: TextRange) -> bool {
     std::iter::successors(node.first_token(), ra_ap_syntax::SyntaxToken::next_token)
         .take_while(|token| token.text_range().start() < range.end())
-        .any(|token| token.kind() == SyntaxKind::COMMENT
-            && token.text_range().start() >= range.start())
+        .any(|token| {
+            token.kind() == SyntaxKind::COMMENT && token.text_range().start() >= range.start()
+        })
 }
 
 fn single_expression(block: &ast::BlockExpr) -> Option<ast::Expr> {
@@ -75,7 +79,11 @@ fn preceding_if_body(previous: &ra_ap_syntax::SyntaxNode) -> Option<ast::BlockEx
     let ast::Expr::IfExpr(branch) = statement.expr()? else {
         return None;
     };
-    branch.else_token().is_none().then(|| branch.then_branch()).flatten()
+    branch
+        .else_token()
+        .is_none()
+        .then(|| branch.then_branch())
+        .flatten()
 }
 
 fn preceding_guard(previous: &ra_ap_syntax::SyntaxNode) -> bool {
@@ -87,7 +95,9 @@ fn preceding_guard(previous: &ra_ap_syntax::SyntaxNode) -> bool {
 fn preceding_exit_guard(previous: &ra_ap_syntax::SyntaxNode) -> bool {
     preceding_if_body(previous)
         .and_then(|body| single_expression(&body))
-        .is_some_and(|expression| matches!(expression, ast::Expr::ReturnExpr(exit) if exit.expr().is_some()))
+        .is_some_and(
+            |expression| matches!(expression, ast::Expr::ReturnExpr(exit) if exit.expr().is_some()),
+        )
 }
 
 fn wrapped_boolean(expr: ast::Expr) -> Option<(Option<TextRange>, bool)> {
@@ -170,8 +180,15 @@ impl WrappedGuard {
         if first_value == second_value {
             return None;
         }
-        let range = TextRange::new(branch.if_token()?.text_range().start(), tail.syntax().text_range().end());
-        (!span_has_comment(branch.syntax(), range)).then_some(Self { range, first, second })
+        let range = TextRange::new(
+            branch.if_token()?.text_range().start(),
+            tail.syntax().text_range().end(),
+        );
+        (!span_has_comment(branch.syntax(), range)).then_some(Self {
+            range,
+            first,
+            second,
+        })
     }
 
     #[must_use]
@@ -185,7 +202,10 @@ impl WrappedGuard {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         if !matches!(
-            facts.answer(span(self.first), Want::SameBooleanConstructor(span(self.second))),
+            facts.answer(
+                span(self.first),
+                Want::SameBooleanConstructor(span(self.second))
+            ),
             Some(Answer::Holds(true))
         ) {
             return None;
@@ -214,10 +234,17 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
     let (range, message) = match branch.else_branch() {
         Some(ast::ElseBranch::Block(block)) => {
             let (a, b) = match (then, outcome(&block)?) {
-                (Branch::Value(a), Branch::Value(b)) => {
-                    (a, b)
-                },
-                (Branch::Return { value: a, constructor: None }, Branch::Return { value: b, constructor: None }) => (a, b),
+                (Branch::Value(a), Branch::Value(b)) => (a, b),
+                (
+                    Branch::Return {
+                        value: a,
+                        constructor: None,
+                    },
+                    Branch::Return {
+                        value: b,
+                        constructor: None,
+                    },
+                ) => (a, b),
                 _ => return None,
             };
             let message = match (a, b) {

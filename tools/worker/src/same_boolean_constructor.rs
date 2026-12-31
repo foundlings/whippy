@@ -23,10 +23,9 @@ pub(crate) fn of(
         .ok_or(Reason::Unresolved)?;
     let same = match (first_callable.kind(), second_callable.kind()) {
         (CallableKind::TupleStruct(first), CallableKind::TupleStruct(second)) => first == second,
-        (
-            CallableKind::TupleEnumVariant(first),
-            CallableKind::TupleEnumVariant(second),
-        ) => first == second,
+        (CallableKind::TupleEnumVariant(first), CallableKind::TupleEnumVariant(second)) => {
+            first == second
+        },
         _ => false,
     };
     Ok(Answer::Holds(same))
