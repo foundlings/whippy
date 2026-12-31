@@ -136,9 +136,9 @@ pub fn answer(
             crate::formatting_borrow::answer(sema, source, ask.span, kind)
         },
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
-        Want::PrintedRawPointerOperations => crate::printed_pointer::of(
-            sema, source, ask.span, &mut context.exported.borrow_mut(),
-        ),
+        Want::PrintedRawPointerOperations => {
+            crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
+        },
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),

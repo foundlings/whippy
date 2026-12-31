@@ -86,8 +86,14 @@ pub(crate) fn boolean_call(
     if item.is_proc_macro() || local(sema, item, file).is_none() {
         return Ok(false);
     }
-    let root = sema.expand_macro_call(call).ok_or(Reason::Unresolved)?.value;
-    let expr = root.descendants().find_map(ast::Expr::cast).ok_or(Reason::NoNode)?;
+    let root = sema
+        .expand_macro_call(call)
+        .ok_or(Reason::Unresolved)?
+        .value;
+    let expr = root
+        .descendants()
+        .find_map(ast::Expr::cast)
+        .ok_or(Reason::NoNode)?;
     if root.text_range() != expr.syntax().text_range() {
         return Ok(false);
     }
@@ -95,5 +101,9 @@ pub(crate) fn boolean_call(
     if !matches!(expr, ast::Expr::CallExpr(_)) {
         return Ok(false);
     }
-    Ok(sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?.original.is_bool())
+    Ok(sema
+        .type_of_expr(&expr)
+        .ok_or(Reason::UnknownType)?
+        .original
+        .is_bool())
 }

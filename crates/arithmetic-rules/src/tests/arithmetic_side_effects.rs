@@ -39,7 +39,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
             .asks(&[])
             .into_iter()
             .map(|ask| {
-                let first = ask.span.start == operation.asks(&[]).first().map_or(0, |a| a.span.start);
+                let first =
+                    ask.span.start == operation.asks(&[]).first().map_or(0, |a| a.span.start);
                 Fact {
                     ask,
                     provenance: Provenance::Source,
@@ -47,7 +48,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         Want::CompoundResultUnwrap
                         | Want::OptionIfLetExtraction
                         | Want::ResultIfLetPropagation => Answer::Holds(false),
-                        Want::WrittenIdentifierBinding | Want::PrintedRawPointerOperations
+                        Want::WrittenIdentifierBinding
+                        | Want::PrintedRawPointerOperations
                         | Want::FloatAccuracy(_)
                         | Want::FloatPower
                         | Want::FloatMulAdd

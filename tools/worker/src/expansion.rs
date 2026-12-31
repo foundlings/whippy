@@ -2,7 +2,10 @@
 use ra_ap_hir::{MacroKind, ModuleDef, Semantics};
 use ra_ap_hir_expand::files::InMacroFile;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::{ArithOp, BinaryOp, HasArgList}};
+use ra_ap_syntax::{
+    AstNode, SyntaxKind, SyntaxNode, ast,
+    ast::{ArithOp, BinaryOp, HasArgList},
+};
 use whippy_evidence::{
     Definition, Expansion, Location, Provenance, Site, Skipped, Span, TemplateArithmetic,
     TemplateArithmeticOp, Type, Unexpanded, Written,
@@ -212,7 +215,8 @@ impl Walk<'_, '_> {
             if templates.arithmetic
                 && let Some(template) = template
                 && let Some(binary) = ast::BinExpr::cast(node.clone())
-                && let Some(operation) = template_arithmetic(self.sema, self.file, template, &binary)
+                && let Some(operation) =
+                    template_arithmetic(self.sema, self.file, template, &binary)
             {
                 self.out.arithmetic.push(operation);
             }
@@ -300,19 +304,21 @@ fn template_arithmetic(
     let right = binary.rhs()?;
     let left_type = sema.type_of_expr(&left)?.original;
     let right_type = sema.type_of_expr(&right)?.original;
-    let constant_context = sema.ancestors_with_macros(binary.syntax().clone()).any(|node| {
-        matches!(
-            node.kind(),
-            SyntaxKind::CONST
-                | SyntaxKind::STATIC
-                | SyntaxKind::CONST_ARG
-                | SyntaxKind::ARRAY_TYPE
-                | SyntaxKind::VARIANT
-        ) || matches!(node.kind(), SyntaxKind::FN | SyntaxKind::BLOCK_EXPR)
-            && node
-                .children_with_tokens()
-                .any(|token| token.kind() == SyntaxKind::CONST_KW)
-    });
+    let constant_context = sema
+        .ancestors_with_macros(binary.syntax().clone())
+        .any(|node| {
+            matches!(
+                node.kind(),
+                SyntaxKind::CONST
+                    | SyntaxKind::STATIC
+                    | SyntaxKind::CONST_ARG
+                    | SyntaxKind::ARRAY_TYPE
+                    | SyntaxKind::VARIANT
+            ) || matches!(node.kind(), SyntaxKind::FN | SyntaxKind::BLOCK_EXPR)
+                && node
+                    .children_with_tokens()
+                    .any(|token| token.kind() == SyntaxKind::CONST_KW)
+        });
     Some(TemplateArithmetic {
         op,
         left: crate::types::convert(sema.db, &left_type, 4),

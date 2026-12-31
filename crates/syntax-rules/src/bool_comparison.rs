@@ -44,7 +44,10 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let mut proof = Proof::default();
     for operand in [left, right] {
         if let Expr::MacroExpr(expression) = operand {
-            proof.require(expression.macro_call()?.syntax().text_range(), whippy_evidence::Want::LocalBooleanCall);
+            proof.require(
+                expression.macro_call()?.syntax().text_range(),
+                whippy_evidence::Want::LocalBooleanCall,
+            );
         } else {
             proof.boolean(operand)?;
         }

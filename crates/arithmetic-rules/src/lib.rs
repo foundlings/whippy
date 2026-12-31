@@ -433,15 +433,11 @@ impl Operation {
             {
                 false
             },
-            Shape::Negation { operand, .. }
-                if is_allowed_at(facts, operand, allowed_types) =>
-            {
+            Shape::Negation { operand, .. } if is_allowed_at(facts, operand, allowed_types) => {
                 false
             },
             Shape::OperatorMethod {
-                receiver,
-                argument,
-                ..
+                receiver, argument, ..
             } if is_allowed_at(facts, receiver, allowed_types)
                 || is_allowed_at(facts, argument, allowed_types) =>
             {
@@ -467,14 +463,12 @@ impl Operation {
                     Some(Answer::Constant(Constant::Runtime | Constant::Integer(0)))
                 )
             },
-            Shape::MacroExpansion => facts
-                .expansion(self.expression)
-                .is_some_and(|expansion| {
-                    expansion
-                        .arithmetic
-                        .iter()
-                        .any(|operation| template_arithmetic_risk(operation, allowed_types))
-                }),
+            Shape::MacroExpansion => facts.expansion(self.expression).is_some_and(|expansion| {
+                expansion
+                    .arithmetic
+                    .iter()
+                    .any(|operation| template_arithmetic_risk(operation, allowed_types))
+            }),
             Shape::Binary { op, .. }
                 if let Some(risky) = unsigned_risk(facts, self.expression, op) =>
             {
@@ -598,7 +592,8 @@ fn template_arithmetic_risk(operation: &TemplateArithmetic, allowed_types: &[Str
     };
     match (left_type, right_type) {
         (Type::Integer(left), Type::Integer(right)) if left == right => {
-            let (Ok(left), Ok(right)) = (&operation.left_constant, &operation.right_constant) else {
+            let (Ok(left), Ok(right)) = (&operation.left_constant, &operation.right_constant)
+            else {
                 return false;
             };
             risky(op, *left, *right)

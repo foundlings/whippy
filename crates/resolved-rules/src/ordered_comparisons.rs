@@ -53,9 +53,12 @@ enum Purpose {
 }
 
 fn float_literal(expr: &Expr) -> bool {
-    let literal = |value: &Expr| matches!(value, Expr::Literal(lit)
-        if matches!(lit.kind(), ast::LiteralKind::FloatNumber(_)));
-    literal(expr) || matches!(expr, Expr::PrefixExpr(prefix)
+    let literal = |value: &Expr| {
+        matches!(value, Expr::Literal(lit)
+        if matches!(lit.kind(), ast::LiteralKind::FloatNumber(_)))
+    };
+    literal(expr)
+        || matches!(expr, Expr::PrefixExpr(prefix)
         if prefix.op_kind() == Some(ast::UnaryOp::Neg)
             && prefix.expr().as_ref().is_some_and(literal))
 }
@@ -217,7 +220,8 @@ impl Conjunction {
                 if same_place(&left_subject, right_subject)
                     && let Some(left) = Bound::lower(&left_subject, &left_const, left_op)
                     && let Some(right) = Bound::lower(right_subject, right_const, *right_op)
-                    && let Some(bounds) = Bounds::lower(&left_const, right_const, &left, &right, purpose)
+                    && let Some(bounds) =
+                        Bounds::lower(&left_const, right_const, &left, &right, purpose)
                 {
                     return Some(Self {
                         range,
@@ -270,7 +274,8 @@ impl Conjunction {
         if read_type(facts, self.left.constant)? != ty {
             return None;
         }
-        self.prove(facts).filter(|proof| !float || !proof.constants.is_eq())
+        self.prove(facts)
+            .filter(|proof| !float || !proof.constants.is_eq())
     }
 
     pub(crate) fn prove(&self, facts: &Facts) -> Option<Comparison> {

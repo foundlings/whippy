@@ -39,10 +39,18 @@ pub fn of(
         CollectionUse::EmptyStringComparison => {
             let expr = crate::macro_operand::written_operand(sema, source, span, Some)
                 .ok_or(Reason::NoNode)?;
-            let ty = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?.original.strip_references();
-            ty.is_str() || standard(sema, &ty, &["string::String"])
+            let ty = sema
+                .type_of_expr(&expr)
+                .ok_or(Reason::UnknownType)?
+                .original
+                .strip_references();
+            ty.is_str()
+                || standard(sema, &ty, &["string::String"])
                 || (standard(sema, &ty, &["borrow::Cow"])
-                    && ty.type_arguments().next().is_some_and(|inner| inner.is_str()))
+                    && ty
+                        .type_arguments()
+                        .next()
+                        .is_some_and(|inner| inner.is_str()))
         },
         CollectionUse::Length
         | CollectionUse::SliceOrDequeGet

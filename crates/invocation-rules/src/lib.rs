@@ -128,7 +128,9 @@ impl Invocation {
             visit(left, &source);
             visit(right, &source);
         }
-        if call.path().and_then(|path| path.segment()?.name_ref())
+        if call
+            .path()
+            .and_then(|path| path.segment()?.name_ref())
             .is_some_and(|name| name.text() == "println")
             && tokens.iter().any(|token| token.text() == "\"\"")
             && let Some(parsed) = parse()

@@ -37,7 +37,10 @@ fn arithmetic_starts(source: &str, mode: Mode) -> anyhow::Result<serde_json::Val
         path: "src/main.rs".into(),
         digest: blake3::hash(source.as_bytes()),
         targets: Default::default(),
-        asks: operations.iter().flat_map(|operation| operation.asks(&[])).collect(),
+        asks: operations
+            .iter()
+            .flat_map(|operation| operation.asks(&[]))
+            .collect(),
     });
     let Response::Facts { facts } = reply else {
         anyhow::bail!("no arithmetic evidence: {reply:?}")

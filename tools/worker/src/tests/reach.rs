@@ -104,7 +104,7 @@ fn arithmetic_template_reach_preserves_nested_call_edges() {
         ["macro_rules! add { ($x:expr) => { $x + 1_u32 } }
           macro_rules! forward { ($x:expr) => { add!($x) } }
           macro_rules! quiet { ($x:expr) => { $x } }"]
-            .into_iter(),
+        .into_iter(),
     );
     assert!(reach.reaches_template("forward", "(value)"));
     assert!(!reach.reaches_template("quiet", "(value)"));

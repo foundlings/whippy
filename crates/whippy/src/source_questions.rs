@@ -351,11 +351,7 @@ impl<'a> Active<'a> {
             });
         let manual_bit_widths = bit_widths
             .filter(|site| {
-                every
-                    || self.enabled(
-                        site.range,
-                        &whippy_resolved_rules::manual_bit_width::LINT,
-                    )
+                every || self.enabled(site.range, &whippy_resolved_rules::manual_bit_width::LINT)
             })
             .filter_map(|site| {
                 site.manual_question(
@@ -832,7 +828,11 @@ impl<'a> Active<'a> {
             file.dangling_sites
                 .iter()
                 .filter(|site| {
-                    every || self.enabled(site.range(), &whippy_syntax_rules::manual_dangling_ptr::LINT)
+                    every
+                        || self.enabled(
+                            site.range(),
+                            &whippy_syntax_rules::manual_dangling_ptr::LINT,
+                        )
                 })
                 .map(whippy_syntax_rules::manual_dangling_ptr::Site::question),
         );
@@ -1599,11 +1599,12 @@ impl<'a> Active<'a> {
                 .invocations
                 .iter()
                 .any(|invocation| self.template_casts(invocation)),
-            template_arithmetic: file.template_arithmetic && file.arithmetic.iter().any(|operation| {
-                self.arithmetic()
-                    && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
-                    && operation.is_macro_expansion()
-            }),
+            template_arithmetic: file.template_arithmetic
+                && file.arithmetic.iter().any(|operation| {
+                    self.arithmetic()
+                        && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
+                        && operation.is_macro_expansion()
+                }),
             listed: self
                 .package
                 .settings
