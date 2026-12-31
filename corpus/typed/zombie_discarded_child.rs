@@ -10,6 +10,14 @@ pub fn discard_call() {
     child(); // lint
 }
 
+pub fn discard_inside_initializer() {
+    let value = {
+        child(); // lint
+        7
+    };
+    let _ = value;
+}
+
 pub fn discard_wildcard() {
     let _ = child(); // lint
 }

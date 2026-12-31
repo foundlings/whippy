@@ -33,7 +33,7 @@ def expected(source, level):
 
 
 def main():
-    require("typed positive markers", 2, SOURCE.count("// lint"))
+    require("typed positive markers", 3, SOURCE.count("// lint"))
     require("typed quiet markers", 5, SOURCE.count("// quiet"))
     repaired = SOURCE.replace(
         "    child(); // lint",
@@ -49,7 +49,7 @@ def main():
         wanted = expected(before, severity)
         repaired_wanted = expected(after, severity)
         require(f"{level} positive starts", 2, sum(wanted.values()))
-        require(f"{level} repaired starts", 1, sum(repaired_wanted.values()))
+        require(f"{level} repaired starts", 2, sum(repaired_wanted.values()))
         with TemporaryDirectory(dir="scratch") as temporary:
             folder = Path(temporary).resolve()
             driver_folder = folder / "driver"
