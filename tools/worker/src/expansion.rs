@@ -182,12 +182,9 @@ impl Walk<'_, '_> {
             && let Ok(magnitude) = number.value()
             && let Some(at) = at
         {
-            let (_, _, suffix) = number.split_into_parts();
-            self.out.integer_literals.push(TemplateIntegerLiteral {
-                at,
-                magnitude,
-                unsuffixed: suffix.is_empty(),
-            });
+            self.out
+                .integer_literals
+                .push(TemplateIntegerLiteral { at, magnitude });
         }
         self.stack.push(key);
         self.nodes(

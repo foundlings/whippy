@@ -29,11 +29,7 @@ enum Adjustment {
     NegativeLiteral,
     SameLocal(Ask),
     StandardMultiple(Ask),
-    MacroLiteral {
-        ask: Ask,
-        one_less: u128,
-        unsuffixed: bool,
-    },
+    MacroLiteral { ask: Ask, one_less: u128 },
 }
 
 impl Adjustment {
@@ -70,13 +66,12 @@ impl Site {
             }
             let left = strip(adjustment.lhs()?)?;
             let right = strip(adjustment.rhs()?)?;
-            let (base, one_less, unsuffixed) =
-                if let Some((value, unsuffixed)) = literal_integer(right.clone()) {
-                    (left, value, unsuffixed)
-                } else {
-                    let (value, unsuffixed) = literal_integer(left.clone())?;
-                    (right, value, unsuffixed)
-                };
+            let (base, one_less) = if let Some((value, _)) = literal_integer(right.clone()) {
+                (left, value)
+            } else {
+                let (value, _) = literal_integer(left.clone())?;
+                (right, value)
+            };
             return Some(Self {
                 range: location(binary.syntax()),
                 dividend: base.syntax().text_range(),
@@ -84,7 +79,6 @@ impl Site {
                 adjustment: Adjustment::MacroLiteral {
                     ask: crate::ask(call.syntax().text_range(), Want::Expansion),
                     one_less,
-                    unsuffixed,
                 },
                 integer_roundings_feature: crate::operator_site::crate_has_feature(
                     binary.syntax(),
@@ -244,22 +238,13 @@ impl Site {
         {
             return None;
         }
-        if let Adjustment::MacroLiteral {
-            ask,
-            one_less,
-            unsuffixed,
-        } = &self.adjustment
-        {
+        if let Adjustment::MacroLiteral { ask, one_less } = &self.adjustment {
             let expected = one_less.checked_add(1)?;
             let expansion = facts.expansion(ask.span)?;
             if expansion
                 .integer_literals
                 .iter()
-                .filter(|literal| {
-                    literal.at == ask.span
-                        && literal.magnitude == expected
-                        && literal.unsuffixed == *unsuffixed
-                })
+                .filter(|literal| literal.at == ask.span && literal.magnitude == expected)
                 .count()
                 != 1
             {

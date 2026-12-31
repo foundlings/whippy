@@ -1154,7 +1154,6 @@ pub struct TemplateIntegerLiteral {
     pub at: Span,
     #[serde(with = "integer_text")]
     pub magnitude: u128,
-    pub unsuffixed: bool,
 }
 
 mod integer_text {
