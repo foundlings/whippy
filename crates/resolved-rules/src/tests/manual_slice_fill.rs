@@ -15,3 +15,18 @@ fn accepts_constant_fill_on_typed_primitive_parameter_only() {
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
 }
+
+#[test]
+fn asks_about_complete_array_fills_and_stable_copy_values() {
+    let source = SourceFile::parse(
+        "fn run(values: &mut [u8; 4]) { let fill = 7; for index in 0..values.len() { values[index] = fill; } for slot in values { *slot = 0; } }",
+        Edition::Edition2024,
+    );
+    let sites = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| ast::ForExpr::cast(node).and_then(|loop_| Site::lower(&loop_)))
+        .collect::<Vec<_>>();
+    assert_eq!(sites.len(), 2);
+}
