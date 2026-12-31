@@ -185,7 +185,9 @@ fn loop_returns(target: &SyntaxNode, body: Option<ast::BlockExpr>, sites: &mut V
 }
 
 fn targets_loop(jump: &ast::BreakExpr, target: &SyntaxNode) -> bool {
-    let label = jump.lifetime().map(|lifetime| lifetime.syntax().text().to_string());
+    let label = jump
+        .lifetime()
+        .map(|lifetime| lifetime.syntax().text().to_string());
     for node in jump.syntax().ancestors() {
         if let Some(block) = ast::BlockExpr::cast(node.clone()) {
             if block.async_token().is_some() {
@@ -195,7 +197,7 @@ fn targets_loop(jump: &ast::BreakExpr, target: &SyntaxNode) -> bool {
                 && block.label().is_some_and(|candidate| {
                     candidate
                         .lifetime()
-                        .is_some_and(|name| name.syntax().text() == label)
+                        .is_some_and(|name| name.syntax().text() == label.as_str())
                 })
             {
                 return false;
@@ -222,7 +224,7 @@ fn targets_loop(jump: &ast::BreakExpr, target: &SyntaxNode) -> bool {
             if !loop_label.is_some_and(|candidate| {
                 candidate
                     .lifetime()
-                    .is_some_and(|name| name.syntax().text() == label)
+                    .is_some_and(|name| name.syntax().text() == label.as_str())
             }) {
                 continue;
             }

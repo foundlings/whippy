@@ -40,11 +40,7 @@ fn ignores_breaks_inside_closure_bodies() {
         "fn value() -> u8 { loop { let _ = || loop { break 0; }; break 1; } }",
         Edition::Edition2024,
     );
-    let function = parsed
-        .tree()
-        .syntax()
-        .descendants()
-        .find_map(ast::Fn::cast);
+    let function = parsed.tree().syntax().descendants().find_map(ast::Fn::cast);
     let found = function.as_ref().map_or_else(Vec::new, Site::function);
     assert_eq!(found.len(), 1);
 }
