@@ -362,10 +362,13 @@ fn has_unknown_macro(sema: &Sema<'_>, block: &ast::BlockExpr) -> Result<bool, Re
 }
 
 fn empty_builtin_panic(sema: &Sema<'_>, call: &ast::MacroCall) -> Result<bool, Reason> {
-    let Some(item) = crate::macro_operand::builtin_macro(sema, call) else {
+    let Some(item) = crate::macro_scope::written_macro(sema, call) else {
         return Ok(false);
     };
-    if item.name(sema.db).as_str() != "panic" {
+    if !item.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        || item.is_proc_macro()
+        || item.name(sema.db).as_str() != "panic"
+    {
         return Ok(false);
     }
     let tree = call.token_tree().ok_or(Reason::NoNode)?;
