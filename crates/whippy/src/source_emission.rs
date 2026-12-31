@@ -586,6 +586,22 @@ pub(crate) fn append<'a>(
                     semantic.push(candidate);
                 }
             }
+            for site in &file.extractions {
+                if item.includes(site.range)
+                    && item.enabled(site.range, site.lint)
+                    && let Some((candidate, replacement)) =
+                        whippy_resolved_rules::unwrap_or_default::edit(site, facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.rotations {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_syntax_rules::manual_rotate::LINT)

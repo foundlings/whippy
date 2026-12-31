@@ -12,6 +12,10 @@
 
 ## Breadth for large Rust projects
 
+- [x] Compare standard entry defaults, String option fallbacks and a bare
+  integer default block through edited and restored scans in #778.
+  Run `python3 scripts/check-entry-defaults.py`. Qew `0475ry76f`.
+
 - [x] Verify ordinary ownership diagnostics for borrowed HashSet removal keys,
   borrowed loop items, custom string conversions and the single opaque return.
   Qew `0474ik77v`, `0474iwne5`, `0474jdr2a` and `0474k0799`.
@@ -138,13 +142,14 @@ a token, query or configuration to a single group.
 - [x] Recheck the [frozen project's remaining sites](project-comparison.md#rechecking-the-frozen-workspace) against the pinned driver. Track [Boolean predicates](https://github.com/foundlings/whippy/issues/243), [stable sorting](https://github.com/foundlings/whippy/issues/245), [success wrappers](https://github.com/foundlings/whippy/issues/246), [debug formatting](https://github.com/foundlings/whippy/issues/247) and [Unicode literals](https://github.com/foundlings/whippy/issues/248) independently.
 - [x] Keep the [edit gate](../CONTRIBUTING.md#choose-the-check-you-need) free of builds and tests. Verify command selection and failure handling with `python3 -m unittest discover -s scripts -p test_gate.py`. [Qew 0470xrx82](https://github.com/foundlings/whippy/issues/249).
 - [x] Track each delivery in the [breadth checklist](https://github.com/foundlings/whippy/issues/160) and keep its verified results separate from pending checks. [Qew 0470uhies](https://github.com/foundlings/whippy/issues/240) covers the initial cross-check.
-- [ ] Review [one PR per agent](https://github.com/foundlings/whippy/issues/241) for the next 20 assignments. Include per-rule controls, Qew and issue links, preserved change IDs and the observed verification results.
+- [x] Review [one PR per agent](https://github.com/foundlings/whippy/issues/241) for #220 through #239. Include per-rule controls, Qew and issue links, preserved change IDs and the observed verification results.
 - [x] Compare 133 additional Clippy and 19 built-in checks in 20 parallel Qew issues. [Both selected profiles](measurements.md) retain all earlier sites.
 - [x] Check the 29 built-in names and declared auxiliary sources with [the shared compiler controls](measurements.md#live-compiler-controls). [Qew 04715cpfj](https://github.com/foundlings/whippy/issues/250).
-- [x] Restrict map key and unit argument queries in [#293](https://github.com/foundlings/whippy/issues/293) and [#294](https://github.com/foundlings/whippy/issues/294). Preserve the cache replay assertions.
+- [x] Restrict map key and unit argument queries in [#293](https://github.com/foundlings/whippy/issues/293) and [#294](https://github.com/foundlings/whippy/issues/294). The direct demand controls pass.
+- [ ] Restore the exact per-file question sets in #293 and the disk shard census in #294 without changing expected counts.
 - [x] Resolve bare pattern names, map components and direct retain assignments in issues #295 through #298. Keep the [measured comparisons](measurements.md#checking-the-expanded-rules) and the original quiet cases.
 - [x] Check direct unit constructors, numeric casts and scoped aliases against the pinned driver in [#300](https://github.com/foundlings/whippy/issues/300), [#301](https://github.com/foundlings/whippy/issues/301) and [#302](https://github.com/foundlings/whippy/issues/302). Preserve edit reversals and the original module and policy checks.
-- [ ] Validate the 121 proposed default Clippy checks in issues #273 through #292 against independent controls and the broad replay.
+- [ ] Finish the 121-name review in #273 through #292. The four open comparisons cover imported Hash (#280), recursive equality (#282), isolated policy mutations (#290) and manifest severity (#291).
 - [x] Reconcile all 53 written `min_ident_chars` sites with the ordinary index and both selected profiles. Keep the independent trait implementation comparison and its five TOML sites in Qew `0473rtjch`. [Issue #532](https://github.com/foundlings/whippy/issues/532) and Qew `0473rgt1g`.
 - [x] Land the remaining trait implementation parameter and verify all five TOML sites. [Issue #533](https://github.com/foundlings/whippy/issues/533) and Qew `0473rtjch`.
 - [x] Recover the 25 primitive exponential and logarithm diagnostics and verify the crate-wide `no_std` exemption. [Issue #537](https://github.com/foundlings/whippy/issues/537) and Qew `0473tpy4k`.
@@ -242,7 +247,7 @@ Use Clippy as the per-rule diagnostic reference. Use only published nagz documen
 - [x] Compare written closure return coercions and inferred return controls using `python3 scripts/check-auto-deref-closure-returns.py`. Qew `0474gusd3` tracks the fixture delta.
 - [x] Compare nested borrows, generic Deref returns and typed match arms using `python3 scripts/check-auto-deref-contexts.py`. Qew `0474h3x64` tracks the final four pinned fixture sites.
 - [x] Classify every pinned stderr file and validate [reference locations](clippy-references.md) against the selected controls with `python3 scripts/clippy_index.py --verify`.
-- [ ] Pin each release and independently inventory lint names, groups, levels, configuration, expectations, diagnostics and fixes.
+- [x] Pin both release inventories and record unknown behavior separately under #26.
 - [ ] Verify every applicable Clippy UI case and compare nagz with original positive and negative controls. Check macros and type-dependent behavior without running project code.
 - [ ] Compare each tool on independent projects, including workspace and changed-file scans. Check multiplicity, location, severity and fixes. Document conflicting behavior and verify compatible modes before claiming parity.
 
