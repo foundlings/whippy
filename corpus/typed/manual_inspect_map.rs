@@ -24,6 +24,7 @@ fn returned_binding_with_borrowed_capture() {
     });
 }
 
+#[derive(Debug)]
 struct CellRecord(std::cell::Cell<u32>);
 
 fn shared_cell_update() {
@@ -42,7 +43,7 @@ macro_rules! panic {
 fn quiet_controls() {
     let _ = Some(CellRecord(std::cell::Cell::new(3))).map(|record| { // quiet
         let alias = &record;
-        if record.0.get() > 1 { alias.0.set(0); } else { println!("unchanged"); }
+        if record.0.get() > 1 { alias.0.set(0); } else { println!("{record:?}"); }
         record
     });
     let _ = Some(0).map(|value| { if value == 0 { panic!(); } value }); // quiet
