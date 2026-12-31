@@ -36,11 +36,12 @@ def expected(source, level):
 
 
 def require_unresolved(report):
-    gaps = [gap for gap in report["configuration_gaps"]
-            if gap["kind"] == "unanswered" and gap["path"] == "main.rs"
-            and gap["reason"] == "unknown_type"]
-    if report["outcome"] != "incomplete" or len(gaps) != 1:
-        raise ValueError(("unresolved cast type was not retained as one exact evidence gap", gaps))
+    path = b"missing_callback"
+    start = UNRESOLVED.encode().index(path)
+    ask = {"span": {"start": start, "end": start + len(path)}, "want": "function_pointer_cast"}
+    answers = [fact["answer"] for fact in report["evidence"]["main.rs"] if fact["ask"] == ask]
+    if answers != [{"unavailable": "unresolved"}]:
+        raise ValueError(("unknown cast operand", ask, answers))
     if any(item["code"] in NAMES for item in report["diagnostics"]):
         raise ValueError("unresolved cast type produced a function-cast lint")
 
@@ -50,9 +51,9 @@ def main():
     require("explicit negative marker count", 7, SOURCE.count("// quiet"))
     SCRATCH = Path("scratch")
     SCRATCH.mkdir(exist_ok=True)
-    repaired = SOURCE.replace("callback as i64; // wide", "callback as usize;", 1)
+    repaired = SOURCE.replace("callback as i64; // wide", "callback as u16; // trunc", 1)
     if repaired == SOURCE:
-        raise ValueError("the served edit did not replace a selected cast")
+        raise ValueError("the served edit did not cross the pointer width")
 
     for level in ("warn", "deny"):
         severity = "warning" if level == "warn" else "error"
@@ -61,7 +62,7 @@ def main():
         wanted = expected(before, severity)
         repaired_wanted = expected(after, severity)
         require(f"{level} exact marker starts", 14, sum(wanted.values()))
-        require(f"{level} repaired marker starts", 13, sum(repaired_wanted.values()))
+        require(f"{level} repaired marker starts", 14, sum(repaired_wanted.values()))
         with TemporaryDirectory(dir=SCRATCH) as temporary:
             folder = Path(temporary).resolve()
             driver_folder = folder / "driver"
@@ -72,11 +73,8 @@ def main():
             repaired_pinned = driver(driver_folder, after, NAMES)
             require(f"pinned repaired {level} raw findings and messages", repaired_wanted, repaired_pinned)
             for clippy in (False, True):
-                report = check(root, before, NAMES, pinned, clippy=clippy)
-                changed = check(root, after, NAMES, repaired_pinned, clippy=clippy)
-                check(root, before.replace("#![warn(", "#![deny(", 1), NAMES,
-                      driver(driver_folder, before.replace("#![warn(", "#![deny(", 1), NAMES),
-                      clippy=clippy)
+                report = check(root, before, NAMES, pinned, messages=True, clippy=clippy)
+                changed = check(root, after, NAMES, repaired_pinned, messages=True, clippy=clippy)
                 unresolved = check(root, UNRESOLVED, NAMES, Counter(), clippy=clippy,
                                    options=("--evidence",))
                 require_unresolved(unresolved)
