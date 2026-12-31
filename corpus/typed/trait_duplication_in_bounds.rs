@@ -1,7 +1,5 @@
 #![warn(clippy::trait_duplication_in_bounds)]
 
-use std::clone::Clone;
-
 trait Family<T> {}
 
 fn repeated_function<T: Clone + Clone + Clone + Copy>(_: T) {}
@@ -39,6 +37,18 @@ mod local {
 fn repeated_qualified_path<T: std::clone::Clone + Clone + local::Clone>(_: T) {}
 
 fn distinct_arguments<T: Family<u64> + Family<u32>>(_: T) {}
+
+type Wide = u64;
+
+fn distinct_alias_argument<T: Family<u64> + Family<Wide>>(_: T) {}
+
+fn associated_binding<T: Iterator<Item: Clone + Clone>>(_: T) {}
+
+fn projected_subject<T: Iterator>()
+where
+    T::Item: Clone + Clone,
+{
+}
 
 fn distinct_subjects<T: Clone, U: Clone>(_: T, _: U) {}
 
