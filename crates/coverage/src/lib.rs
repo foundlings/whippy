@@ -17,9 +17,21 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "array_into_iter",
+        status: Status::Partial {
+            gap: "Direct written owned array into_iter methods that resolve to core IntoIterator and are implicitly borrowed in Rust 2015 or 2018. Borrowed receivers, UFCS, inherent methods, complex dereferences, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "async_fn_in_trait",
         status: Status::Partial {
             gap: "Written async methods, required or provided, in explicitly public traits at crate root or nested through explicitly public inline modules. Restricted visibility and private modules are excluded. Re-exports, external modules, generated items, cfg-dependent reachability and nightly return-type notation remain unchecked",
+        },
+    },
+    Lint {
+        name: "boxed_slice_into_iter",
+        status: Status::Partial {
+            gap: "Direct written owned Box<[T]> into_iter methods that resolve to core IntoIterator and are implicitly borrowed in Rust 2015, 2018 or 2021. Borrowed receivers, UFCS, inherent methods, complex dereferences, expansions and fixes are unchecked",
         },
     },
     Lint {

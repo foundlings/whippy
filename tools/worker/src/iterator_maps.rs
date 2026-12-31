@@ -1041,6 +1041,12 @@ pub fn of(
         return crate::enumerate_discard::of(sema, source, span);
     }
     let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    if matches!(
+        kind,
+        IteratorMap::ShadowedArrayIntoIter | IteratorMap::ShadowedBoxedSliceIntoIter
+    ) {
+        return Ok(Answer::Holds(shadowed_into_iter(sema, &call, kind)?));
+    }
     let owner = match method_owner(sema, &call) {
         Err(Reason::Unresolved) if kind == IteratorMap::OutOfBounds => {
             return crate::iter_out_of_bounds::recovered_vector(sema, &call);
@@ -1140,7 +1146,10 @@ pub fn of(
             argument(&call)?,
         )?)),
         IteratorMap::FilterMapBoolThen => Ok(Answer::Holds(boolean_then(sema, argument(&call)?)?)),
-        IteratorMap::UnusedEnumerateIndex | IteratorMap::ManualFlatten => Err(Reason::NoNode),
+        IteratorMap::UnusedEnumerateIndex
+        | IteratorMap::ManualFlatten
+        | IteratorMap::ShadowedArrayIntoIter
+        | IteratorMap::ShadowedBoxedSliceIntoIter => Err(Reason::NoNode),
         IteratorMap::CollectionCount => Ok(Answer::Holds(collection_count(sema, &call, owner)?)),
         IteratorMap::InfiniteConsumer => Ok(Answer::Holds(infinite_consumer(
             sema, source, &call, owner,
@@ -1152,4 +1161,48 @@ pub fn of(
         IteratorMap::EagerClone => Ok(Answer::Holds(eager_clone(sema, &call, owner)?)),
         IteratorMap::OutOfBounds => crate::iter_out_of_bounds::check(sema, &call, owner),
     }
+}
+
+fn shadowed_into_iter(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    kind: IteratorMap,
+) -> Result<bool, Reason> {
+    use ra_ap_hir::{Adjust, AutoBorrow};
+
+    let Some(function) = sema.resolve_method_call(call) else {
+        return Ok(false);
+    };
+    if !crate::definition::builtin_trait_method(
+        sema.db,
+        function,
+        "iter::traits::collect::IntoIterator",
+    ) {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let info = sema.type_of_expr(&receiver).ok_or(Reason::UnknownType)?;
+    let Some(adjusted) = info.adjusted else {
+        return Ok(false);
+    };
+    let Some(adjustments) = sema.expr_adjustments(&receiver) else {
+        return Err(Reason::UnknownType);
+    };
+    if !matches!(adjustments.as_slice(), [step] if matches!(step.kind, Adjust::Borrow(AutoBorrow::Ref(_)))) {
+        return Ok(false);
+    }
+    match kind {
+        IteratorMap::ShadowedArrayIntoIter => Ok(info.original.is_array()
+            && adjusted.as_reference().is_some_and(|(inner, _)| inner.is_array())),
+        IteratorMap::ShadowedBoxedSliceIntoIter => Ok(boxed_slice(sema, &info.original)
+            && adjusted
+                .as_reference()
+                .is_some_and(|(inner, _)| boxed_slice(sema, &inner))),
+        _ => Ok(false),
+    }
+}
+
+fn boxed_slice(sema: &Sema<'_>, ty: &ra_ap_hir::Type<'_>) -> bool {
+    crate::implicit_clone::builtin_type(sema, ty).as_deref() == Some("boxed::Box")
+        && ty.type_arguments().next().is_some_and(|pointee| pointee.is_slice())
 }

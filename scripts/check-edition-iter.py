@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 
 from edit_observations import compare_served
-from nagz_differential import Finding, require
+from nagz_differential import require
 from rule_controls import BINARY, check, driver, locations, package
 
 NAMES = {"array_into_iter", "boxed_slice_into_iter"}
@@ -56,7 +56,6 @@ with tempfile.TemporaryDirectory(dir="scratch") as temporary:
                  for level in ("warn", "deny", "allow")]
         cases.append(("expect", expect_source(SOURCE, edition), None))
         for profile in ("native", "clippy"):
-            reports = []
             for level, text, severity in cases:
                 pinned = driver(folder, text, NAMES, edition=edition)
                 expected = locations(pinned)
@@ -67,7 +66,6 @@ with tempfile.TemporaryDirectory(dir="scratch") as temporary:
                         raise ValueError((edition, level, expected))
                 report = check(root, text, NAMES, pinned,
                                clippy=profile == "clippy")
-                reports.append((text, report))
             original = with_level(SOURCE, "warn")
             edited = original.replace("data.into_iter()", "data.iter()", 1)
             original_pinned = driver(folder, original, NAMES, edition=edition)

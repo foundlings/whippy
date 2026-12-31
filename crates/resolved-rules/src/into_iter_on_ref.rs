@@ -10,6 +10,18 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
+pub static ARRAY_LINT: Lint<'static> = Lint {
+    name: "array_into_iter",
+    groups: &[],
+    default: Level::Warn,
+};
+
+pub static BOXED_SLICE_LINT: Lint<'static> = Lint {
+    name: "boxed_slice_into_iter",
+    groups: &[],
+    default: Level::Warn,
+};
+
 #[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     if call.name_ref()?.text() != "into_iter" {
@@ -47,6 +59,33 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         &LINT,
         "`into_iter` called on a reference",
     ))
+}
+
+#[must_use]
+pub fn lower_shadowed(call: &ast::MethodCallExpr) -> Option<[Site; 2]> {
+    let name = call.name_ref()?;
+    if name.text() != "into_iter" {
+        return None;
+    }
+    if !matches!(ungroup(call.receiver()?)?, ast::Expr::PathExpr(_) | ast::Expr::ArrayExpr(_)) {
+        return None;
+    }
+    Some([
+        Site::new(
+            call.syntax().text_range(),
+            name.syntax().text_range(),
+            IteratorMap::ShadowedArrayIntoIter,
+            &ARRAY_LINT,
+            "`into_iter` on an array in an earlier edition iterates by reference",
+        ),
+        Site::new(
+            call.syntax().text_range(),
+            name.syntax().text_range(),
+            IteratorMap::ShadowedBoxedSliceIntoIter,
+            &BOXED_SLICE_LINT,
+            "`into_iter` on a boxed slice in an earlier edition iterates by reference",
+        ),
+    ])
 }
 
 #[cfg(test)]

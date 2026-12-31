@@ -379,6 +379,7 @@ nice -n 15 python3 scripts/check-primitive-methods.py
 nice -n 15 python3 scripts/check-endian-bytes.py
 nice -n 15 python3 scripts/check-resolved.py
 nice -n 15 python3 scripts/check-iterator-arguments.py
+nice -n 15 python3 scripts/check-edition-iter.py
 nice -n 15 python3 scripts/check-borrow-receivers.py
 nice -n 15 python3 scripts/check-nested-lifetimes.py
 nice -n 15 python3 scripts/check-macro-reexports.py

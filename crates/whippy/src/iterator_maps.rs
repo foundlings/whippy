@@ -24,7 +24,14 @@ pub(crate) fn collect(
             | "min_by_key" | "sum" | "product" | "last" => {
                 sites.extend(rules::infinite_iter::lower(&call));
             },
-            "into_iter" => sites.extend(rules::into_iter_on_ref::lower(&call)),
+            "into_iter" => {
+                sites.extend(rules::into_iter_on_ref::lower(&call));
+                sites.extend(
+                    rules::into_iter_on_ref::lower_shadowed(&call)
+                        .into_iter()
+                        .flatten(),
+                );
+            },
             "fold" => {
                 sites.extend(rules::infinite_iter::lower(&call));
                 sites.extend(rules::unnecessary_fold::lower(&call));

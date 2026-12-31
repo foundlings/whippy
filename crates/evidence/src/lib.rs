@@ -579,6 +579,8 @@ pub enum IteratorMap {
     EagerClone,
     PredicateMap,
     BorrowedIntoIter,
+    ShadowedArrayIntoIter,
+    ShadowedBoxedSliceIntoIter,
     OutOfBounds,
     SearchIsSome,
     MapIdentity,
