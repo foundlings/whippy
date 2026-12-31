@@ -2669,6 +2669,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::pattern_type_mismatch",
+        status: Status::Partial {
+            gap: "The first implicit shared or mutable reference adjustment in written match arms, if or while let, initialized let, and function or closure parameter patterns, including nested constructors and alternatives. For-loop desugaring, macro patterns, unavailable type evidence, explicit dereferences without another adjustment and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::path_ends_with_ext",
         status: Status::Partial {
             gap: "Standard Path::ends_with with a short alphanumeric dot suffix is checked. Dotfile allowlist, computed arguments, configuration and expanded calls are unchecked",

@@ -2316,6 +2316,11 @@ fn resolved_candidates(
                 whippy_resolved_rules::match_wildcard_for_single_variants::check(*site, facts)
             }))
             .chain(
+                file.pattern_type_mismatches
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.matches
                     .iter()
                     .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),

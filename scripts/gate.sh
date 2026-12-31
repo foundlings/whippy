@@ -313,6 +313,7 @@ nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py
 nice -n 15 python3 scripts/check-suspicious-operation-groupings.py
 nice -n 15 python3 scripts/check-needless-pass-by-ref-mut.py
+nice -n 15 python3 scripts/check-pattern-type-mismatch.py
 nice -n 15 python3 scripts/check-method-forwarding.py
 nice -n 15 python3 scripts/check-primitive-methods.py
 nice -n 15 python3 scripts/check-endian-bytes.py
