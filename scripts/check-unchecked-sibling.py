@@ -68,12 +68,12 @@ with TemporaryDirectory(dir="scratch") as tmp:
         print(level, actual, flush=True)
 
     suppressed = source.replace("#![warn(", "#![allow(")
-    pinned = driver(folder, suppressed, {lint})
-    require("allow", Counter(), locations(pinned))
+    suppressed_expected = driver(folder, suppressed, {lint})
+    require("allow", Counter(), locations(suppressed_expected))
     changed = source.replace("Record::primary(&record, 3).unwrap_unchecked()",
                              "Record::primary_unchecked(&record, 3)")
     for clippy in (False, True):
-        check(root, suppressed, {lint}, pinned, clippy=clippy)
+        check(root, suppressed, {lint}, suppressed_expected, clippy=clippy)
         states = []
         for text in (source, changed, source):
             pinned = driver(folder, text, {lint})
