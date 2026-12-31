@@ -149,7 +149,7 @@ a token, query or configuration to a single group.
 - [x] Restore the unchanged per-file requests in #293 and #782. Check the [disk census](measurements.md#incremental-evidence-checks) separately in #294 for 14 normal and 19 test answers. The former combined count omitted the normal graph.
 - [x] Resolve bare pattern names, map components and direct retain assignments in issues #295 through #298. Keep the [measured comparisons](measurements.md#checking-the-expanded-rules) and the original quiet cases.
 - [x] Check direct unit constructors, numeric casts and scoped aliases against the pinned driver in [#300](https://github.com/foundlings/whippy/issues/300), [#301](https://github.com/foundlings/whippy/issues/301) and [#302](https://github.com/foundlings/whippy/issues/302). Preserve edit reversals and the original module and policy checks.
-- [ ] Finish the 121-name review in #273 through #292. The remaining comparison covers isolated policy mutations (#290).
+- [x] Finish the 121-name review in #273 through #292. Run `python3 scripts/check-policy_settings.py` for the four independent policy reversals, malformed values and level overrides in #290. These controls cover selected cases for each name.
 - [x] Verify renamed operands in direct recursive equality (#282) with `python3 scripts/check-recursive_calls.py`. Compare pointer equality and served reversals in both profiles.
 - [x] Compare direct and grouped standard Hash imports with qualified Borrow implementations in #280. Run `python3 scripts/check-trait_contracts.py` for both profiles and served reversals.
 - [x] Verify package and workspace conflict levels under Cargo settings and explicit deny and allow overrides in #291 with `python3 scripts/check-version_policy.py`.

@@ -2,13 +2,21 @@
 
 ## Current checkpoint
 
+### Policy settings (#290)
+
+`python3 scripts/check-policy_settings.py` compares 11 configuration
+states in each profile, including individual removals and reversals for
+renames, fields, invalid types across await and nesting depth. All four
+malformed values fail setup with `clippy_config_parse`. This finishes
+the selected comparisons in #273 through #292. The remaining #160
+deliveries are #357 and #365.
+
 ### Recursive equality (#282)
 
 `python3 scripts/check-recursive_calls.py` matches the pinned warning
 for direct comparisons with either `rhs` or `other`. Both profiles stay
 quiet on pointer equality and match clean reports on reversal. The rule
 still needs resolved trait and operand identity for general cases.
-The remaining comparison in #273 through #292 is #290.
 
 ### Imported Hash (#280)
 
