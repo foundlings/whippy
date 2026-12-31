@@ -62,6 +62,12 @@ def clippy(root, flags):
     return sites
 
 
+def verify_access(output, expected):
+    for mode, row in batches(output, {"normal", "test"}).items():
+        if row["access"] != expected:
+            raise ValueError((mode, expected, row))
+
+
 def levels(directory):
     root, oracle = directory / "scan", directory / "reference"
     prepare(root)
@@ -133,8 +139,7 @@ def levels(directory):
         flags = [option, method]
         sites, cached, process = whippy(root, flags, cache=directory / "cache")
         require(flags, Counter([Finding(method, "src/lib.rs", 1, 36, severity)]), sites)
-        if batches(process.stderr, {"normal"})["normal"]["access"] != access:
-            raise ValueError((option, access, process.stderr[:250]))
+        verify_access(process.stderr, access)
         if cached != whippy(root, flags)[1]:
             raise ValueError(("changed cached report", option))
     if (root / "target").exists():
@@ -143,5 +148,6 @@ def levels(directory):
           ", ordering, scopes, serving and cached severity checked")
 
 
-with tempfile.TemporaryDirectory(dir="scratch") as directory:
-    levels(Path(directory).resolve())
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(dir="scratch") as directory:
+        levels(Path(directory).resolve())

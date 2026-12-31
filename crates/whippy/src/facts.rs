@@ -5,6 +5,11 @@ use whippy_scopes::Scope;
 use whippy_source::Parsed;
 use crate::diagnostic::Position;
 
+pub(crate) enum CandidateDetail {
+    BindingPrimarySpans(Vec<TextRange>),
+    TestRename(String),
+}
+
 pub struct File {
     pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) await_sites: Vec<whippy_resolved_rules::await_holding_invalid_type::Site>,
@@ -170,8 +175,8 @@ pub struct File {
     pub struct_field_affixes:
         std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
-    /// Primary spans keyed by the index of the corresponding written candidate.
-    pub binding_primary_spans: std::collections::BTreeMap<usize, Vec<TextRange>>,
+    /// Additional diagnostic evidence keyed by the index of the corresponding written candidate.
+    pub(crate) candidate_details: std::collections::BTreeMap<usize, CandidateDetail>,
     pub result_wrappers: Vec<whippy_syntax_rules::unnecessary_wraps::CheckedResult>,
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
@@ -354,7 +359,7 @@ impl Extract for File {
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
         let mut binding_findings = Vec::new();
-        let mut binding_primary_spans = std::collections::BTreeMap::new();
+        let mut candidate_details = std::collections::BTreeMap::new();
         let mut struct_field_affixes = std::collections::HashMap::new();
         let mut control_flow = crate::control_flow::Sites::default();
         let mut maybe_flow = crate::maybe_flow::Sites::default();
@@ -1094,10 +1099,15 @@ impl Extract for File {
                     if let Some(function) = ast::Fn::cast(node.clone()) {
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
                         for finding in binding_findings.drain(..) {
-                            binding_primary_spans.insert(candidates.len(), finding.primary_spans);
+                            candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(finding.primary_spans));
                             candidates.push(finding.candidate);
                         }
-                        candidates.extend(whippy_syntax_rules::redundant_test_prefix::check(&function));
+                        if let Some(candidate) = whippy_syntax_rules::redundant_test_prefix::check(&function) {
+                            if let Some(rename) = whippy_syntax_rules::redundant_test_prefix::replacement(&function) {
+                                candidate_details.insert(candidates.len(), CandidateDetail::TestRename(rename));
+                            }
+                            candidates.push(candidate);
+                        }
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
@@ -1375,7 +1385,7 @@ impl Extract for File {
             doc_contracts,
             struct_field_affixes,
             candidates,
-            binding_primary_spans,
+            candidate_details,
             result_wrappers,
             method_sites,
             attribute_candidates,

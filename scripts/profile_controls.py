@@ -11,9 +11,9 @@ from live import reference_levels
 from mode_requests import capture_protocol
 
 
-def scan(root, profile, cache, expected, lints):
+def scan(root, profile, cache, expected, lints, *, levels=()):
     flags = [f"--compat={profile}"] if profile else []
-    result = subprocess.run(["target/release/whippy", root, "--message-format=json", *flags],
+    result = subprocess.run(["target/release/whippy", root, "--message-format=json", *levels, *flags],
                             capture_output=True, env=dict(os.environ, WHIPPY_CACHE_DIR=str(cache),
                             WHIPPY_TRACE="1", CARGO_NET_OFFLINE="true"), timeout=150)
     status = 1 if profile is None else int(any(level == "error" for *_, level in expected))
@@ -27,19 +27,47 @@ def scan(root, profile, cache, expected, lints):
     return report, result.stderr.count(b"semantic cache hit")
 
 
-def verify_query_identity(root):
+# Isolate the explicit numeric lint from differing profile defaults.
+NUMERIC_LEVELS = ("-A", "clippy::all", "-A", "unused_must_use")
+NUMERIC_SPANS = ((59, 89), (94, 115), (120, 150), (184, 202), (233, 317),
+                 (322, 355), (360, 392), (397, 428), (559, 638))
+
+
+def verify_numeric_requests(requests):
+    native, clippy, nagz = requests
+    if native != nagz or native[0] != clippy[0]:
+        raise ValueError("expected one graph and identical native and nagz requests")
+    for (_, queries), want in ((native, "numeric_fallback"), (clippy, "clippy_closure_outputs")):
+        if [q["unit"]["mode"] for q in queries] != ["normal", "test"]:
+            raise ValueError("expected one normal and one test request")
+        if queries[0]["unit"]["cfg"] == queries[1]["unit"]["cfg"]:
+            raise ValueError("normal and test cfg identities must differ")
+        expected = [{"span": {"start": start, "end": end}, "want": want}
+                    for start, end in NUMERIC_SPANS]
+        for query, original in zip(queries, native[1], strict=True):
+            if query != dict(original, asks=expected):
+                raise ValueError(("unexpected numeric request", query))
+
+
+def verify_query_identity(root, lints, native, driver):
     requests = []
     for flags in ((), ("--compat=clippy",), ("--compat=nagz",)):
-        _, _, payload = capture_protocol(root, *flags)
+        _, _, payload = capture_protocol(root, *NUMERIC_LEVELS, *flags)
         graph, *queries = map(json.loads, payload.splitlines())
-        query, = queries
-        if query["unit"]["mode"] != "normal":
-            raise ValueError("expected one normal-mode numeric closure request")
-        requests.append((graph, query))
-    native, clippy, nagz = requests
-    if native[0] != clippy[0] or native != nagz or native[1] == clippy[1]:
-        raise ValueError("native and nagz must share the request that differs in Clippy")
-    print("Native and nagz request identity and the distinct Clippy request checked.")
+        requests.append((graph, queries))
+    verify_numeric_requests(requests)
+    cache = root / "numeric-cache"
+    default, _ = scan(root, None, "", native, lints, levels=NUMERIC_LEVELS)
+    reference, _ = scan(root, "clippy", "", driver, lints, levels=NUMERIC_LEVELS)
+    for profile, expected, baseline, wanted in [
+        (None, native, default, 0), ("clippy", driver, reference, 0),
+        ("clippy", driver, reference, 2), ("nagz", native, default, 2),
+        (None, native, default, 2),
+    ]:
+        report, hits = scan(root, profile, cache, expected, lints, levels=NUMERIC_LEVELS)
+        if report != baseline or hits != wanted:
+            raise ValueError(("isolated numeric cache", profile, hits, wanted, report == baseline))
+    print("Both numeric modes share native and nagz requests and distinguish Clippy.")
 
 
 def compare_profiles(source, lints, native, known, *, verify_requests=False):
@@ -56,19 +84,19 @@ def compare_profiles(source, lints, native, known, *, verify_requests=False):
         (root / "Cargo.lock").write_text(
             'version = 4\n[[package]]\nname = "profile_probe"\nversion = "0.1.0"\n')
         if verify_requests:
-            verify_query_identity(root)
+            verify_query_identity(root, lints, native, driver)
         cache = root / "cache"
         default, _ = scan(root, None, "", native, lints)
         reference, _ = scan(root, "clippy", "", driver, lints)
-        for profile, expected, baseline, warm in [
-            (None, native, default, False), ("clippy", driver, reference, False),
-            ("clippy", driver, reference, True),
-            # The shard store retains the byte-identical native request.
-            ("nagz", native, default, True),
-            (None, native, default, True),
+        nagz, _ = scan(root, "nagz", "", native, lints)
+        # Distinct default lint sets can require distinct worker questions.
+        for profile, expected, baseline, wanted in [
+            (None, native, default, (0,)), ("clippy", driver, reference, (0,)),
+            ("clippy", driver, reference, (2,)), ("nagz", native, nagz, (0,)),
+            ("nagz", native, nagz, (2,)), (None, native, default, (1, 2)),
         ]:
             report, hits = scan(root, profile, cache, expected, lints)
-            if report != baseline or bool(hits) != warm:
-                raise ValueError(("profile cache", profile, hits, warm, report == baseline))
+            if report != baseline or hits not in wanted:
+                raise ValueError(("profile cache", profile, hits, wanted, report == baseline))
         print(source.name, native.total(), "native", driver.total(), "Clippy, cache switches checked")
         return reference
