@@ -35,3 +35,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         "map with zero-sized value type",
     ))
 }
+
+#[cfg(test)]
+#[path = "tests/zero_sized_map_values.rs"]
+mod tests;
