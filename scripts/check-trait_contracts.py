@@ -82,3 +82,35 @@ with TemporaryDirectory(dir="scratch") as directory:
     edits(root, (SOURCE, original), (escalated, escalated_report))
     edits(root, (SOURCE, original_clippy), (escalated, escalated_clippy), clippy=True)
     print("six default positives, clean negatives, suppression, escalation and served edits in both profiles")
+
+HASH = "clippy::impl_hash_borrow_with_str_and_bytes"
+IMPORTED = """#![warn(clippy::impl_hash_borrow_with_str_and_bytes)]
+use std::hash::{Hasher, Hash};
+struct Label(String);
+impl Hash for Label {
+    fn hash<H: Hasher>(&self, state: &mut H) { self.0.hash(state); }
+}
+impl std::borrow::Borrow<str> for Label { fn borrow(&self) -> &str { &self.0 } }
+impl std::borrow::Borrow<[u8]> for Label { fn borrow(&self) -> &[u8] { self.0.as_bytes() } }
+fn main() {}
+"""
+QUALIFIED = IMPORTED.replace("impl Hash", "impl std::hash::Hash")
+SINGLE = "".join(line for line in IMPORTED.splitlines(True) if "Borrow<[u8]>" not in line)
+LOCAL = IMPORTED.replace("use std::hash::{Hasher, Hash};", """use std::hash::Hasher;
+trait Hash { fn hash<H: Hasher>(&self, state: &mut H); }
+mod unrelated { use std::hash::{Hasher, Hash}; }""").replace("self.0.hash(state)", "state.write(self.0.as_bytes())")
+
+with TemporaryDirectory(dir="scratch") as directory:
+    root = package(Path(directory))
+    cases = (QUALIFIED, IMPORTED, SINGLE, LOCAL)
+    references = [driver(root.parent, text, {HASH}) for text in cases]
+    for expected, count in zip(references, (1, 1, 0, 0), strict=True):
+        require("Hash implementation sites", Counter({(4, 6, "warning"): count}) if count else Counter(),
+                Counter((s.line, s.column, s.level) for s in locations(expected).elements()))
+    for compat in (False, True):
+        reports = [(text, check(root, text, {HASH}, expected, clippy=compat))
+                   for text, expected in zip(cases, references, strict=True)]
+        qualified, imported, single, local = reports
+        for changed in (qualified, single, local):
+            edits(root, imported, changed, clippy=compat)
+    print("Hash spelling, missing byte borrow and local trait reversals matched in both profiles")
