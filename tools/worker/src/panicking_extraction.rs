@@ -1,5 +1,5 @@
 use crate::extraction::{self, Container, Sema};
-use ra_ap_hir::{Field, Local, TupleField};
+use ra_ap_hir::{Adt, Field, Local, Variant};
 use ra_ap_syntax::{
     AstNode, SourceFile, SyntaxKind, SyntaxNode,
     ast::{self, BinaryOp, ElseBranch, LogicOp, UnaryOp},
@@ -12,137 +12,113 @@ enum Side {
     Error,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum FieldSegment<'db> {
-    Named(Field),
-    Tuple(TupleField<'db>),
-}
-
-#[derive(Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 struct FieldPlace<'db> {
     root: Local<'db>,
-    fields: Vec<FieldSegment<'db>>,
+    fields: Vec<Field>,
 }
 
 fn field_place<'db>(sema: &Sema<'db>, mut expr: ast::Expr) -> Option<FieldPlace<'db>> {
     let mut fields = Vec::new();
     loop {
-        match expr {
+        match extraction::ungroup(expr)? {
             ast::Expr::FieldExpr(field) => {
-                let resolved = sema.resolve_field(&field)?;
-                fields.push(if let Some(named) = resolved.left() {
-                    FieldSegment::Named(*named)
-                } else {
-                    FieldSegment::Tuple(*resolved.right()?)
-                });
-                expr = field.expr()?;
-            }
-            ast::Expr::PathExpr(path) => {
-                let ast::PathResolution::Local(root) = sema.resolve_path(&path.path()?)? else {
+                let member = sema.resolve_field(&field)?.left()?;
+                let Variant::Struct(parent) = member.parent_def(sema.db) else {
                     return None;
                 };
+                expr = field.expr()?;
+                // Reject automatic dereference and projections through unions.
+                if sema.type_of_expr(&expr)?.original.as_adt()? != Adt::Struct(parent) {
+                    return None;
+                }
+                fields.push(member);
+            },
+            path @ ast::Expr::PathExpr(_) => {
                 fields.reverse();
-                return Some(FieldPlace { root, fields });
-            }
-            ast::Expr::ParenExpr(paren) => expr = paren.expr()?,
+                return Some(FieldPlace {
+                    root: extraction::local(sema, path)?,
+                    fields,
+                });
+            },
             _ => return None,
         }
     }
 }
 
-fn field_is_mutation(
-    sema: &Sema<'_>,
-    expr: ast::Expr,
-    place: &FieldPlace<'_>,
+// A separate field is harmless only when a complete projection diverges
+// from the guarded place. A use of the root or any prefix may mutate it.
+fn field_untouched<'db>(
+    sema: &Sema<'db>,
+    block: &ast::BlockExpr,
+    place: &FieldPlace<'db>,
+    receiver: &ast::Expr,
 ) -> bool {
-    let overlaps = |other: &FieldPlace<'_>| {
-        if other.root != place.root {
+    block.syntax().descendants().all(|node| {
+        if ast::MacroCall::can_cast(node.kind()) {
             return false;
         }
-        let common = other.fields.iter().zip(&place.fields).all(|(left, right)| left == right);
-        common
-    };
-    let Some(other) = field_place(sema, expr.clone()) else {
-        return false;
-    };
-    if !overlaps(&other) {
-        return false;
-    }
-    expr.syntax().ancestors().skip(1).any(|parent| {
-        if let Some(binary) = ast::BinExpr::cast(parent.clone()) {
-            return binary.op_kind().is_some_and(|op| matches!(op, BinaryOp::Assignment { .. }))
-                && binary.lhs().is_some_and(|lhs| lhs.syntax().text_range().contains_range(expr.syntax().text_range()));
+        let Some(path) = ast::PathExpr::cast(node) else {
+            return true;
+        };
+        if receiver
+            .syntax()
+            .text_range()
+            .contains_range(path.syntax().text_range())
+        {
+            return true;
         }
-        false
-    })
-}
-
-fn field_untouched(sema: &Sema<'_>, syntax: &SyntaxNode, place: &FieldPlace<'_>) -> bool {
-    !syntax.descendants().any(|node| {
-        ast::MacroCall::can_cast(node.kind())
-            || ast::RefExpr::cast(node.clone()).is_some_and(|reference| {
-                reference.mut_token().is_some()
-                    && reference
-                        .expr()
-                        .and_then(|expr| field_place(sema, expr))
-                        .is_some_and(|other| {
-                            other.root == place.root
-                                && other.fields.iter().zip(&place.fields).all(|(left, right)| left == right)
-                        })
-            })
-            || ast::FieldExpr::cast(node.clone()).is_some_and(|field| {
-                field_is_mutation(sema, ast::Expr::FieldExpr(field), place)
-            })
-            || ast::PathExpr::cast(node.clone()).is_some_and(|path| {
-                !path
-                    .syntax()
-                    .parent()
-                    .is_some_and(|parent| ast::FieldExpr::can_cast(parent.kind()))
-                    && field_is_mutation(sema, ast::Expr::PathExpr(path), place)
-            })
-            || ast::MethodCallExpr::cast(node.clone()).is_some_and(|method| {
-                let receiver = method.receiver();
-                let overlaps = receiver
-                    .and_then(|receiver| field_place(sema, receiver))
-                    .is_some_and(|other| {
-                        other.root == place.root
-                            && other.fields.iter().zip(&place.fields).all(|(left, right)| left == right)
-                    });
-                overlaps
-                    && !method.name_ref().is_some_and(|name| {
-                        matches!(name.text(), "is_some" | "is_none" | "unwrap" | "expect")
-                    })
-            })
+        match path.path().and_then(|name| sema.resolve_path(&name)) {
+            None => return false,
+            Some(ra_ap_hir::PathResolution::Local(local)) if local == place.root => {},
+            Some(_) => return true,
+        }
+        let mut expr = ast::Expr::PathExpr(path);
+        while let Some(parent) = expr.syntax().parent().and_then(ast::Expr::cast) {
+            if !matches!(parent, ast::Expr::FieldExpr(_) | ast::Expr::ParenExpr(_)) {
+                break;
+            }
+            expr = parent;
+        }
+        field_place(sema, expr).is_some_and(|other| {
+            other
+                .fields
+                .iter()
+                .zip(&place.fields)
+                .any(|(left, right)| left != right)
+        })
     })
 }
 
 fn field_panics(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
-    if selected(call)? != Side::Value {
+    if call.name_ref()?.text() != "unwrap" {
         return None;
     }
-    let place = field_place(sema, call.receiver()?)?;
-    if place.fields.is_empty()
-        || extraction::typed_container(sema, &sema.type_of_expr(&call.receiver()?)?.original)?
-            != Container::Option
+    let receiver = call.receiver()?;
+    if !matches!(receiver, ast::Expr::FieldExpr(_))
+        || extraction::container(sema, call)? != Container::Option
     {
         return None;
     }
-    let block = call.syntax().ancestors().skip(1).find_map(ast::BlockExpr::cast)?;
+    let place = field_place(sema, receiver.clone())?;
+    let block = call
+        .syntax()
+        .ancestors()
+        .skip(1)
+        .take_while(|node| !matches!(node.kind(), SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN))
+        .find_map(ast::BlockExpr::cast)?;
     let guard = block.syntax().parent().and_then(ast::IfExpr::cast)?;
     let taken = guard.then_branch()? == block;
     let ast::Expr::MethodCallExpr(test) = extraction::ungroup(guard.condition()?)? else {
-        return Some(false);
+        return None;
     };
-    let checked = field_place(sema, test.receiver()?)?;
-    let is_none = test.name_ref()?.text() == "is_none"
-        && extraction::container(sema, &test)? == Container::Option;
-    let is_some = test.name_ref()?.text() == "is_some"
-        && extraction::container(sema, &test)? == Container::Option;
     Some(
-        checked == place
-            && ((is_none && taken) || (is_some && !taken))
-            && field_untouched(sema, guard.condition()?.syntax(), &place)
-            && field_untouched(sema, block.syntax(), &place),
+        matches!(
+            (test.name_ref()?.text(), taken),
+            ("is_none", true) | ("is_some", false)
+        ) && extraction::container(sema, &test)? == Container::Option
+            && field_place(sema, test.receiver()?)? == place
+            && field_untouched(sema, &block, &place, &receiver),
     )
 }
 
