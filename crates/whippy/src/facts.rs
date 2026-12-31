@@ -130,8 +130,7 @@ pub struct File {
     pub or_fun_calls: Vec<whippy_resolved_rules::or_fun_call::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
-    pub duplicated_trait_bounds:
-        Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
+    pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,

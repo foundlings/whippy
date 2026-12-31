@@ -64,12 +64,14 @@ fn identity<'db>(
         return Ok(None);
     };
     let path = ty.path().ok_or(Reason::NoNode)?;
+    let segment = path.segment().ok_or(Reason::NoNode)?;
+    // Parenthesized Fn inputs and outputs are separate from generic_arg_list.
+    if segment.parenthesized_arg_list().is_some() || segment.return_type_syntax().is_some() {
+        return Ok(None);
+    }
     let trait_ = sema.resolve_trait(&path).ok_or(Reason::Unresolved)?;
     let mut arguments = Vec::new();
-    if let Some(list) = path
-        .segment()
-        .and_then(|segment| segment.generic_arg_list())
-    {
+    if let Some(list) = segment.generic_arg_list() {
         for argument in list.generic_args() {
             let ast::GenericArg::TypeArg(argument) = argument else {
                 return Ok(None);

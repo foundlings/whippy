@@ -347,9 +347,7 @@ pub fn answer(
         Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
         Want::StandardDefaultFallback => crate::default_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
-        Want::TraitBoundDuplicates => {
-            crate::trait_bound_duplicates::of(sema, source, ask.span)
-        },
+        Want::TraitBoundDuplicates => crate::trait_bound_duplicates::of(sema, source, ask.span),
         Want::EagerFallback => crate::eager_fallback::of(sema, source, ask.span),
         Want::IteratorCheck(check) => crate::iterator_steps::of(sema, source, ask.span, check),
         Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),
