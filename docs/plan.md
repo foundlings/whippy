@@ -6,7 +6,7 @@
   suffixes against the driver with `python3 scripts/check-test-prefix.py`.
 - [x] Compare all 205 frozen target records cold and warm. Ten edit parts
   match and the same 128 are missing.
-- [ ] Pass the full integration gate for Qew `0472j6d6x` (#382).
+- [x] Pass `sh scripts/gate.sh --full` for Qew `0472j6d6x` (#382) on #792.
 
 ## Strict workspace checks (#791)
 
