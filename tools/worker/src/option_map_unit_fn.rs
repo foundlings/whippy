@@ -4,7 +4,7 @@ use whippy_evidence::{Answer, Reason, Span, Type};
 
 pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    if !matches!(method_owner(sema, &call)?, Some(Container::Option)) {
+    if !matches!(method_owner(sema, &call)?, Some(Container::Option | Container::Result)) {
         return Ok(Answer::Holds(false));
     }
     let callback = argument(&call)?;

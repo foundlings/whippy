@@ -11,7 +11,6 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     receiver: TextRange,
-    output: TextRange,
 }
 impl Site {
     #[must_use]
@@ -22,15 +21,14 @@ impl Site {
         }
         let statement = ast::ExprStmt::cast(node.parent()?)?;
         statement.semicolon_token()?;
-        let callback = call.arg_list()?.args().next()?;
-        let ast::Expr::ClosureExpr(closure) = callback else {
+        let mut args = call.arg_list()?.args();
+        args.next()?;
+        if args.next().is_some() {
             return None;
-        };
-        let body = closure.body()?;
+        }
         Some(Self {
             range: node.text_range(),
             receiver: call.receiver()?.syntax().text_range(),
-            output: body.syntax().text_range(),
         })
     }
     #[must_use]
@@ -45,23 +43,23 @@ impl Site {
             },
             Ask {
                 span: Span {
-                    start: self.output.start().into(),
-                    end: self.output.end().into(),
+                    start: self.range.start().into(),
+                    end: self.range.end().into(),
                 },
-                want: Want::Unit,
+                want: Want::UnitMapCallback,
             },
         ]
     }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let [receiver, output] = self.asks();
+        let [receiver, callback] = self.asks();
         let standard_result = matches!(facts.answer(receiver.span, receiver.want), Some(Answer::Type(Type::Adt { origin: Origin::Builtin, path, .. })) if path.ends_with("::Result"));
-        (standard_result && facts.answer(output.span, output.want) == Some(&Answer::Holds(true)))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "`Result::map` callback returns unit",
-            })
+        let unit_callback = matches!(facts.answer(callback.span, callback.want), Some(Answer::Holds(true) | Answer::Type(Type::Never)));
+        (standard_result && unit_callback).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "`Result::map` callback returns unit",
+        })
     }
 }
 #[cfg(test)]

@@ -45,8 +45,6 @@ def main():
     with TemporaryDirectory(dir="scratch") as directory:
         reference = Path(directory).resolve()
         root = package(reference)
-        original = SOURCE, check(root, SOURCE, {LINT}, expected(reference, SOURCE), messages=True)
-        changed = EDITED, check(root, EDITED, {LINT}, expected(reference, EDITED), messages=True)
         for clippy in (False, True):
             first = SOURCE, check(root, SOURCE, {LINT}, expected(reference, SOURCE), messages=True, clippy=clippy)
             second = EDITED, check(root, EDITED, {LINT}, expected(reference, EDITED), messages=True, clippy=clippy)
