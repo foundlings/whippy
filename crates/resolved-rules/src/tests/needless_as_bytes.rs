@@ -13,4 +13,5 @@ fn recognizes_written_string_byte_lengths_in_println_arguments() {
         "println!(\"len = {}\", \"text\".as_bytes().len());",
         &LINT
     ));
+    assert!(reports("println!(\"empty = {}\", value.bytes().is_empty());", &LINT));
 }

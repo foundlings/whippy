@@ -42,6 +42,7 @@ impl Message {
 #[derive(Clone, Copy)]
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
+    MacroOperand(TextRange, whippy_evidence::MacroOperand),
     SameLocal(TextRange, TextRange),
     ConstantOne(TextRange),
     StandardItem(TextRange, StandardItem),
@@ -52,6 +53,7 @@ impl Requirement {
     fn question(self) -> Ask {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
+            Self::MacroOperand(range, operand) => crate::ask(range, Want::MacroOperand(operand)),
             Self::SameLocal(left, right) => crate::ask(left, Want::SameLocal(crate::span(right))),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
@@ -63,6 +65,10 @@ impl Requirement {
         let question = self.question();
         match self {
             Self::Fact(..) => facts.holds(question.span, question.want),
+            Self::MacroOperand(..) => matches!(
+                facts.answer(question.span, question.want),
+                Some(Answer::Holds(true))
+            ),
             Self::SameLocal(..) => facts.holds(question.span, question.want),
             Self::ConstantOne(_) => matches!(
                 facts.answer(question.span, question.want),
@@ -170,6 +176,9 @@ pub(crate) fn range(node: &impl AstNode) -> TextRange {
 /// Narrow dispatch inside the scanner's existing traversal.
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
+    if let Some(call) = ast::MacroCall::cast(node.clone()) {
+        return crate::needless_as_bytes::lower_macro(&call);
+    }
     if ast::ForExpr::can_cast(node.kind()) {
         return crate::char_indices_as_byte_indices::lower(node)
             .into_iter()
