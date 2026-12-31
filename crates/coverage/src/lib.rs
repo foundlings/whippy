@@ -1135,7 +1135,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::impl_hash_borrow_with_str_and_bytes",
         status: Status::Partial {
-            gap: "Direct same-spelled self types with written Hash, Borrow<str> and Borrow<[u8]> paths. Type aliases, imported trait aliases, generic normalization and resolved trait identity are unchecked",
+            gap: "Same-scope implementations with qualified or directly imported Hash and qualified Borrow<str> and Borrow<[u8]>. Aliases, cross-module implementations, generic normalization and resolved trait identity are unchecked",
         },
     },
     Lint {

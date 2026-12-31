@@ -2,6 +2,14 @@
 
 ## Current checkpoint
 
+### Imported Hash (#280)
+
+`python3 scripts/check-trait_contracts.py` matches the pinned warning for
+qualified and grouped Hash with both borrowed views. Removing the byte
+borrow or switching to a local trait clears the warning. All six served
+reversals match clean reports. Keep the rule partial for aliases and
+cross-module resolution. The remaining comparison cases are #282 and #290.
+
 ### Ledger review at 53f1cc7e
 
 After #776, Qew and GitHub agree on 22 open items, including five epics.
