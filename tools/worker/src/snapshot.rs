@@ -181,14 +181,13 @@ impl Snapshot {
                 template_casts,
                 template_fields,
                 template_arithmetic,
-                literal_macros,
+                literal_macros: _,
                 listed: _,
                 unwraps: _,
             } = &query.targets;
             shared.template_casts |= *template_casts;
             shared.template_fields |= *template_fields;
             shared.template_arithmetic |= *template_arithmetic;
-            shared.literal_macros.extend(literal_macros.iter().copied());
             for (source, union) in [(names, &mut shared.names), (invoked, &mut shared.invoked)] {
                 for name in source {
                     if !union.contains(name) {

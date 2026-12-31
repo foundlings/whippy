@@ -175,6 +175,7 @@ impl View<'_> {
             let context = crate::expansion::Context {
                 file,
                 reach,
+                literal_macros: &query.targets.literal_macros,
                 unwraps: query.targets.unwraps,
                 templates: crate::template::Selection {
                     casts: query.targets.template_casts,

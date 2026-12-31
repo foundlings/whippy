@@ -24,6 +24,7 @@ struct Walk<'a, 'db> {
     tokens: usize,
     out: Expansion,
     reach: &'a crate::reach::Reach,
+    literal_macros: &'a std::collections::BTreeSet<Span>,
     listed: &'a crate::listed::Listed,
     unwraps: bool,
     place: &'a dyn Fn(ra_ap_vfs::FileId, ra_ap_syntax::TextSize) -> Option<Location>,
@@ -86,7 +87,7 @@ impl Walk<'_, '_> {
             return;
         };
         let at = self.written(call.syntax(), depth);
-        let literal_target = at.is_some_and(|at| self.reach.literal_macro(at));
+        let literal_target = depth == 0 && at.is_some_and(|at| self.literal_macros.contains(&at));
         self.out.sites.push(Site {
             at: at.unwrap_or(self.invocation),
             written: if at.is_some() {
@@ -104,8 +105,7 @@ impl Walk<'_, '_> {
             return;
         }
         if literal_target
-            && (depth != 0
-                || crate::macro_scope::local(self.sema, item, self.file).is_none()
+            && (crate::macro_scope::local(self.sema, item, self.file).is_none()
                 || !call.token_tree().is_some_and(|tree| {
                     matches!(
                         tree.syntax().text().to_string().as_str(),
@@ -391,8 +391,8 @@ pub(crate) fn definition(
 /// expand to concerns a rule, so it is not even resolved.
 pub fn irrelevant(context: &Context<'_>, call: &ast::MacroCall) -> bool {
     if context
-        .reach
-        .literal_macro(span(call.syntax().text_range()))
+        .literal_macros
+        .contains(&span(call.syntax().text_range()))
     {
         return false;
     }
@@ -436,6 +436,7 @@ fn spaced(node: &SyntaxNode) -> String {
 pub struct Context<'a> {
     pub file: ra_ap_vfs::FileId,
     pub reach: &'a crate::reach::Reach,
+    pub literal_macros: &'a std::collections::BTreeSet<Span>,
     pub unwraps: bool,
     pub templates: crate::template::Selection,
     pub listed: &'a crate::listed::Listed,
@@ -452,6 +453,7 @@ pub fn of(
         sema,
         file: context.file,
         reach: context.reach,
+        literal_macros: context.literal_macros,
         listed: context.listed,
         unwraps: context.unwraps,
         place: context.place,
