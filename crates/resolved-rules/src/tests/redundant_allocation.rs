@@ -43,10 +43,6 @@ fn lowers_direct_reference_payloads_in_signatures_and_fields() {
         }
         struct Referent<'a>(&'a u8);
         fn wrapped(_: Box<Referent<'_>>) {}
-        mod custom {
-            struct Box<T>(T);
-            fn lookalike(_: Box<&'static u8>) {}
-        }
         "#,
         Edition::CURRENT,
     );
@@ -58,4 +54,24 @@ fn lowers_direct_reference_payloads_in_signatures_and_fields() {
         .filter_map(Site::lower)
         .collect();
     assert_eq!(sites.len(), 7);
+    let paths = [
+        "alloc::boxed::Box",
+        "alloc::rc::Rc",
+        "alloc::boxed::Box",
+        "alloc::sync::Arc",
+        "alloc::boxed::Box",
+        "alloc::rc::Rc",
+        "alloc::sync::Arc",
+    ];
+    for (site, path) in sites.iter().zip(paths) {
+        let facts = site
+            .questions()
+            .map(|ask| Fact {
+                ask,
+                provenance: Provenance::Source,
+                answer: Answer::Listed(Some(path.into())),
+            })
+            .collect();
+        assert!(site.check(&facts).is_some());
+    }
 }

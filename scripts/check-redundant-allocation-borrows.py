@@ -26,17 +26,17 @@ def main():
     with TemporaryDirectory(dir="scratch") as temporary:
         directory = Path(temporary).resolve()
         root = package(directory)
-        versions = []
+        states = []
         for label, text, expected_count in (("original", SOURCE, 7), ("owned", CLEAN, 0)):
             reference = driver(directory, text, NAMES)
             actual = locations(reference)
             require(f"{label} pinned primary count", expected_count,
                     sum(count for site, count in actual.items() if site.lint == NAME))
-            versions.append((text, check(root, text, NAMES, reference)))
+            states.append((text, actual))
         for clippy in (False, True):
-            reports = [check(root, text, NAMES, locations(driver(directory, text, NAMES)), clippy=clippy)
-                       for text in (SOURCE, CLEAN)]
-            edits(root, (SOURCE, reports[0]), (CLEAN, reports[1]), clippy=clippy)
+            reports = [(text, check(root, text, NAMES, expected, clippy=clippy))
+                       for text, expected in states]
+            edits(root, reports[0], reports[1], clippy=clippy)
         print("Seven borrowed payload controls matched pinned Clippy in both profiles and reversed edits.")
 
 
