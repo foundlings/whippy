@@ -111,6 +111,7 @@ pub(crate) struct Written {
     pub(crate) name: &'static str,
     pub(crate) wrapper: Option<String>,
     pub(crate) checks: Vec<Check>,
+    manual_assert_edits: Vec<crate::manual_assert_eq::Edits>,
 }
 
 impl Written {
@@ -132,6 +133,7 @@ impl Written {
         let range = call.syntax().text_range();
         let tree = call.token_tree()?;
         let mut checks = Vec::new();
+        let mut manual_assert_edits = Vec::new();
         if wrapper.is_none() {
             checks.extend(crate::print_in_format_impl::check(call, name));
         }
@@ -153,6 +155,7 @@ impl Written {
                     name,
                     wrapper,
                     checks,
+                    manual_assert_edits,
                 });
             }
             let forwarded;
@@ -179,6 +182,24 @@ impl Written {
                             source(condition.syntax().text_range())?,
                             name,
                         ));
+                        if operands.is_empty() {
+                            let operand = source(condition.syntax().text_range())?;
+                            checks.extend(crate::manual_assert_eq::check(
+                                call,
+                                &condition,
+                                range,
+                                operand,
+                                name,
+                                crate::constant(call.syntax()),
+                            ));
+                            if let Some(edits) = crate::manual_assert_eq::edits(
+                                &condition,
+                                call,
+                                source,
+                            ) {
+                                manual_assert_edits.push(edits);
+                            }
+                        }
                         template_at(&operands, 0)
                     },
                     "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => {
@@ -237,6 +258,7 @@ impl Written {
                                 name,
                                 wrapper,
                                 checks,
+                                manual_assert_edits,
                             });
                         }
                         crate::unnecessary_debug_formatting::collect(
@@ -250,6 +272,7 @@ impl Written {
                                 name,
                                 wrapper,
                                 checks,
+                                manual_assert_edits,
                             });
                         }
                         if matches!(name, "format" | "format_args" | "print" | "println") {
@@ -283,7 +306,15 @@ impl Written {
             name,
             wrapper,
             checks,
+            manual_assert_edits,
         })
+    }
+
+    pub(crate) fn manual_assert_edits(
+        &self,
+        range: TextRange,
+    ) -> Option<&crate::manual_assert_eq::Edits> {
+        self.manual_assert_edits.iter().find(|edits| edits.call == range)
     }
 
     pub(crate) fn findings<'a>(
