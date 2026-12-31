@@ -34,15 +34,18 @@ trait Label { fn label(&self) -> &str; }
 impl Label for u8 { fn label(&self) -> &str { "label" } }
 #[allow(clippy::unnecessary_literal_bound)]
 fn suppressed(value: &str) -> &str { "fixed" }
+#[deny(clippy::unnecessary_literal_bound)]
+fn denied() -> &str { "fixed" }
 fn main() {}
 '''
 EDITED = SOURCE.replace('fn direct(&self) -> &str { "fixed" }',
     'fn direct(&self) -> &str { self.0 }').replace(
     'fn label(&self) -> &str { "label" }', 'fn label(&self) -> &str { "changed" }')
 EXPECTED = Counter([
-    Finding(NAME, "main.rs", 4, 25, "warning"),
-    Finding(NAME, "main.rs", 7, 25, "warning"),
-    Finding(NAME, "main.rs", 29, 39, "warning"),
+    Finding(NAME, "main.rs", 4, 24, "warning"),
+    Finding(NAME, "main.rs", 5, 26, "warning"),
+    Finding(NAME, "main.rs", 25, 40, "warning"),
+    Finding(NAME, "main.rs", 29, 15, "error"),
 ])
 
 with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
@@ -52,11 +55,18 @@ with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
     changed = driver(reference_dir, EDITED, {NAME})
     require("literal-only return bounds", EXPECTED, locations(original))
     require("served return edits", Counter([
-        Finding(NAME, "main.rs", 7, 25, "warning"),
-        Finding(NAME, "main.rs", 29, 39, "warning"),
+        Finding(NAME, "main.rs", 5, 26, "warning"),
+        Finding(NAME, "main.rs", 25, 40, "warning"),
+        Finding(NAME, "main.rs", 29, 15, "error"),
     ]), locations(changed))
     for compat in (False, True):
         first = check(root, SOURCE, {NAME}, original, messages=True, clippy=compat)
         second = check(root, EDITED, {NAME}, changed, messages=True, clippy=compat)
         edits(root, (SOURCE, first), (EDITED, second), clippy=compat)
+        default_source = SOURCE.replace("#![warn(clippy::unnecessary_literal_bound)]\n", "")
+        default_driver = driver(reference_dir, default_source, {NAME})
+        default_expected = Counter([Finding(NAME, "main.rs", 29, 15, "error")])
+        check(root, default_source, {NAME}, default_driver, messages=True, clippy=compat)
+        require("default allow with explicit deny", locations(default_expected),
+                locations(default_driver))
     print("Direct and explicit literal returns matched with fields, mixed exits, static and conditional guards.")

@@ -2423,6 +2423,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_literal_bound",
+        status: Status::Partial {
+            gap: "Written functions and methods returning elided shared str references with a direct string-literal tail and only literal explicit returns. Conditional tail expressions, generated code, other string type spellings and lifetime-resolved aliases remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::non_canonical_partial_ord_impl",
         status: Status::Partial {
             gap: "Written same-type PartialOrd implementations on types proven Ord, with resolved standard comparison calls. Generated methods and fixes are unchecked",

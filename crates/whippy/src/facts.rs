@@ -1054,6 +1054,9 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
+                        candidates.extend(
+                            whippy_resolved_rules::unnecessary_literal_bound::lower(&function),
+                        );
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
                         for finding in binding_findings.drain(..) {
                             binding_primary_spans.insert(candidates.len(), finding.primary_spans);
