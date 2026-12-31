@@ -51,7 +51,7 @@ fn local_arrays() {
     }
 }
 
-fn direct_array_parameters(values: &mut [u8; 4], more: &mut [i32; 3]) {
+fn direct_array_parameters(values: &mut [u8; 4], more: &mut [i32; 3], last: &mut [i32; 3]) {
     for slot in values { // lint
         *slot = 0;
     }
@@ -61,7 +61,7 @@ fn direct_array_parameters(values: &mut [u8; 4], more: &mut [i32; 3]) {
     }
 
     let fill = 9;
-    for slot in more { // lint
+    for slot in last { // lint
         *slot = fill;
     }
 }
@@ -106,7 +106,7 @@ fn below_fill_msrv(values: &mut [u8; 4]) {
 fn main() {
     local_arrays();
     let mut bytes = [0; 4];
-    direct_array_parameters(&mut bytes, &mut [0; 3]);
+    direct_array_parameters(&mut bytes, &mut [0; 3], &mut [0; 3]);
     exclusions();
     below_fill_msrv(&mut bytes);
 }

@@ -30,7 +30,9 @@ fn asks_about_complete_array_fills_and_stable_copy_values() {
         .filter_map(|node| ast::ForExpr::cast(node).and_then(|loop_| Site::lower(&loop_)))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
-    assert!(sites
-        .iter()
-        .all(|site| site.ask().want == Want::ManualSliceFill));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.ask().want == Want::ManualSliceFill)
+    );
 }

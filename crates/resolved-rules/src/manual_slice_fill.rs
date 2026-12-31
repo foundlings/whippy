@@ -1,7 +1,7 @@
 use crate::{ask, code_range};
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
-    ast::{HasArgList, HasLoopBody, RangeItem},
+    ast::{HasArgList, HasLoopBody, HasName, RangeItem},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, Want};
@@ -57,13 +57,10 @@ impl Site {
                 dereference
                     .op_token()
                     .is_some_and(|token| token.text() == "*")
-                    && dereference
-                        .expr()
-                        .is_some_and(|expression| written_local(&expression).as_deref() == Some(binding.as_str()))
-                    && matches!(
-                        iterable,
-                        ast::Expr::PathExpr(_) | ast::Expr::RefExpr(_)
-                    )
+                    && dereference.expr().is_some_and(|expression| {
+                        written_local(&expression).as_deref() == Some(binding.as_str())
+                    })
+                    && matches!(iterable, ast::Expr::PathExpr(_) | ast::Expr::RefExpr(_))
             },
             _ => false,
         };
@@ -80,11 +77,13 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.ask().span, Want::ManualSliceFill).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "manually filling a slice",
-        })
+        facts
+            .holds(self.ask().span, Want::ManualSliceFill)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "manually filling a slice",
+            })
     }
 }
 

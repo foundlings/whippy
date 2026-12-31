@@ -1,15 +1,15 @@
 //! Resolve complete array fill loops and their stable assigned values.
 use ra_ap_hir::{Local, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::RangeItem};
+use ra_ap_syntax::{
+    AstNode, SourceFile, ast,
+    ast::{HasArgList, HasLoopBody, RangeItem},
+};
 use whippy_evidence::{Answer, Reason, Span};
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
-fn local<'db>(
-    sema: &Sema<'db>,
-    expression: &ast::Expr,
-) -> Result<Option<Local<'db>>, Reason> {
+fn local<'db>(sema: &Sema<'db>, expression: &ast::Expr) -> Result<Option<Local<'db>>, Reason> {
     let ast::Expr::PathExpr(path) = expression else {
         return Ok(None);
     };
@@ -73,7 +73,9 @@ fn stable_value<'db>(
 
 fn standard_len(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
     if call.name_ref().is_none_or(|name| name.text() != "len")
-        || call.arg_list().is_none_or(|args| args.args().next().is_some())
+        || call
+            .arg_list()
+            .is_none_or(|args| args.args().next().is_some())
     {
         return Ok(false);
     }
@@ -188,8 +190,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             let Some(target) = dereference.expr() else {
                 return Ok(Answer::Holds(false));
             };
-            local(sema, &target)? == Some(binding)
-                && direct_fill(sema, &loop_, binding, &value)?
+            local(sema, &target)? == Some(binding) && direct_fill(sema, &loop_, binding, &value)?
         },
         _ => false,
     };
