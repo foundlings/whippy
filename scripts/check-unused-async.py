@@ -7,7 +7,7 @@ import os
 import argparse
 
 from nagz_differential import Finding, check_binary, parse_nagz, parse_whippy, require
-from rule_controls import check, driver, edits, locations, package
+from rule_controls import BINARY, check, driver, edits, locations, package
 
 LINT = "clippy::unused_async"
 SOURCE = """#![warn(clippy::unused_async)]
@@ -59,9 +59,10 @@ def main(nagz=None):
         edits(root, (SOURCE, initial_clippy), (changed_source, changed_clippy), clippy=True)
 
         default_source = SOURCE.replace("#![warn(clippy::unused_async)]",
-                                        "#![allow(clippy::unused_async)]", 1)
+                                        "", 1)
         default_expected = driver(reference, default_source, {LINT})
         report = check(root, default_source, {LINT}, default_expected, messages=True)
+        check(root, default_source, {LINT}, default_expected, messages=True, clippy=True)
         if any(d["code"] == LINT for d in report["diagnostics"]):
             raise ValueError("default allow emitted unused_async")
 
@@ -76,6 +77,7 @@ def main(nagz=None):
 async fn quiet() {}
 #[deny(clippy::unused_async)]
 async fn denied() {}
+fn main() {}
 """
         policy_expected = driver(reference, policy_source, {LINT})
         require("local suppression and deny levels",
@@ -85,7 +87,7 @@ async fn denied() {}
         check(root, policy_source, {LINT}, policy_expected, messages=True, clippy=True)
         if nagz is not None:
             check_binary(nagz)
-            nagz_source = "async fn positive() {}\nasync fn negative() { std::future::ready(()).await; }\n"
+            nagz_source = "async fn positive() {}\nasync fn negative() { std::future::ready(()).await; }\nfn main() {}\n"
             (root / "main.rs").write_text(nagz_source)
             env = dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR="")
             reference = subprocess.run(
