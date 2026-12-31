@@ -21,9 +21,19 @@ pub struct Site {
     pub(crate) body_edit: Option<BodyEdit>,
 }
 
-pub struct BodyEdit {
-    pub range: TextRange,
-    pub replacement: String,
+pub enum BodyEdit {
+    Remove(TextRange),
+    Replace(crate::SourceEdit),
+}
+
+impl BodyEdit {
+    #[must_use]
+    pub fn range(&self) -> TextRange {
+        match self {
+            Self::Remove(range) => *range,
+            Self::Replace(edit) => edit.range,
+        }
+    }
 }
 
 pub struct Finding<'a> {

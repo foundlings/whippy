@@ -98,9 +98,9 @@ fn clone_from_removal_uses_the_copy_proof_and_deletes_the_written_method() {
     let Some(edit) = edit else {
         return;
     };
-    assert_eq!(edit.replacement, "");
+    assert!(matches!(edit, crate::trait_impl::BodyEdit::Remove(_)));
     assert_eq!(
-        source.syntax().text().slice(edit.range).to_string(),
+        source.syntax().text().slice(edit.range()).to_string(),
         "fn clone_from(&mut self, rhs: &Self) { *self = *rhs; }"
     );
     assert_eq!(

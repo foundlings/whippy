@@ -502,13 +502,22 @@ pub(crate) fn append<'a>(
         semantic.extend(file.matching.written(item));
         for finding in crate::trait_impls::findings(root, item, observations) {
             if let Some(edit) = finding.edit
-                && item.includes(edit.range)
+                && item.includes(edit.range())
             {
+                use whippy_resolved_rules::trait_impl::BodyEdit;
+                let site = match edit {
+                    BodyEdit::Remove(range) => Site::Removal(
+                        whippy_resolved_rules::needless_nonzero_get::Removal::Review(*range),
+                    ),
+                    BodyEdit::Replace(edit) => {
+                        Site::UnspecifiedEditAt(edit.range, &edit.replacement)
+                    },
+                };
                 emit(
                     root,
                     item,
                     &finding.candidate,
-                    Site::UnspecifiedEditAt(edit.range, &edit.replacement),
+                    site,
                     diagnostics,
                     &mut emitted,
                 );
