@@ -69,6 +69,7 @@ pub(crate) fn append<'a>(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
+                    || name == whippy_resolved_rules::format_push_string::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name

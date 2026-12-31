@@ -28,12 +28,22 @@ mod imports {
 #[test]
 fn pinned_driver_control_has_fifteen_candidate_sites() {
     assert_eq!(crate::format_push_string::LINT.default, Level::Allow);
-    assert_eq!(crate::format_push_string::LINT.groups, &["clippy::pedantic"]);
+    assert_eq!(
+        crate::format_push_string::LINT.groups,
+        &["clippy::pedantic"]
+    );
     let source = SourceFile::parse(CONTROL, Edition::Edition2024).tree();
-    let sites = source.syntax().descendants().filter_map(|node| lower(&node)).collect::<Vec<_>>();
+    let sites = source
+        .syntax()
+        .descendants()
+        .filter_map(|node| lower(&node))
+        .collect::<Vec<_>>();
     assert_eq!(sites.len(), 15);
     for site in sites {
-        assert!(site.questions().any(|ask| ask.want == Want::MacroOperand(MacroOperand::StandardFormat)));
+        assert!(
+            site.questions()
+                .any(|ask| ask.want == Want::MacroOperand(MacroOperand::StandardFormat))
+        );
         assert!(site.questions().any(|ask| {
             matches!(
                 ask.want,
@@ -48,10 +58,17 @@ fn reports_only_when_the_receiver_is_a_string_and_macro_is_standard_format() {
     let source = SourceFile::parse(
         r#"fn f(out: &mut String) { out.push_str(&format!("{}", 1)); out += &format!("{}", 2); }"#,
         Edition::Edition2024,
-    ).tree();
-    let sites = source.syntax().descendants().filter_map(|node| lower(&node)).collect::<Vec<_>>();
+    )
+    .tree();
+    let sites = source
+        .syntax()
+        .descendants()
+        .filter_map(|node| lower(&node))
+        .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
-    let Some(site) = sites.first() else { return; };
+    let Some(site) = sites.first() else {
+        return;
+    };
     let facts = Facts::from_iter(site.questions().map(|ask| Fact {
         ask,
         provenance: Provenance::Source,
@@ -61,7 +78,11 @@ fn reports_only_when_the_receiver_is_a_string_and_macro_is_standard_format() {
     let shadowed = Facts::from_iter(site.questions().map(|ask| Fact {
         ask,
         provenance: Provenance::Source,
-        answer: if ask.want == Want::MacroOperand(MacroOperand::StandardFormat) { Answer::Holds(false) } else { Answer::Holds(true) },
+        answer: if ask.want == Want::MacroOperand(MacroOperand::StandardFormat) {
+            Answer::Holds(false)
+        } else {
+            Answer::Holds(true)
+        },
     }));
     assert!(site.check(&shadowed).is_none());
 }
@@ -86,7 +107,11 @@ fn shadowed(out: &mut String, value: usize) {
 }
 "##;
     let source = SourceFile::parse(source_text, Edition::Edition2024).tree();
-    let sites = source.syntax().descendants().filter_map(|node| lower(&node)).collect::<Vec<_>>();
+    let sites = source
+        .syntax()
+        .descendants()
+        .filter_map(|node| lower(&node))
+        .collect::<Vec<_>>();
     assert_eq!(sites.len(), 5);
     let positive_spans = sites
         .iter()
@@ -111,8 +136,7 @@ fn shadowed(out: &mut String, value: usize) {
             ask,
             provenance: Provenance::Source,
             answer: if (index == 3 && ask.want == Want::StringFact(StringFact::StringMethod))
-                || (index == 4
-                    && ask.want == Want::MacroOperand(MacroOperand::StandardFormat))
+                || (index == 4 && ask.want == Want::MacroOperand(MacroOperand::StandardFormat))
             {
                 Answer::Holds(false)
             } else {

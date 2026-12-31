@@ -327,6 +327,8 @@
   "ui/format_args.stderr": "1bced7d2aa67a727887005fe94b4a2852031e10d",
   "ui/format_in_format_args_unfixable.rs": "a4930b686092ad09ab73b52745e67f7e54a140b3",
   "ui/format_in_format_args_unfixable.stderr": "a7c7516c69a08625ac3f8537901d0dc5480c648a",
+  "ui/format_push_string.rs": "1ed0f5b3ac598a111b410cabdb7f3e96590c160e",
+  "ui/format_push_string.stderr": "05e26fcbfc2b2dce61d148530ef93a367f1fb30d",
   "ui/formatting.rs": "8ab3db4648369b858d4afbdb2053cfdd6c04d488",
   "ui/formatting.stderr": "596f77bb2c0f16cd23a2b2b8cc6e709c45ca29d2",
   "ui/four_forward_slashes.rs": "2aeffb1931b35307f7979326c021217f27bcfacf",

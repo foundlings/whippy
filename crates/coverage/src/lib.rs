@@ -1235,6 +1235,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::format_push_string",
+        status: Status::Partial {
+            gap: "Written standard format calls borrowed directly into String push_str or added with +=. Conditional format arguments, stored values, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::four_forward_slashes",
         status: Status::Partial {
             gap: "Ordinary four-slash lines before written items. Generated items and unusual comment placement are unchecked",

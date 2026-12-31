@@ -1,5 +1,8 @@
 use crate::string_sites::{self, Requirement, Site};
-use ra_ap_syntax::{AstNode, SyntaxNode, ast::{self, HasArgList}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode,
+    ast::{self, HasArgList},
+};
 use whippy_evidence::{MacroOperand, StringFact};
 use whippy_levels::{Level, Lint};
 
@@ -14,12 +17,9 @@ pub static LINT: Lint<'static> = Lint {
 mod tests;
 
 fn format_requirement(expression: ast::Expr) -> Option<Requirement> {
-    let mut expression = expression;
-    loop {
-        expression = match string_sites::peel(expression)? {
-            ast::Expr::RefExpr(reference) => reference.expr()?,
-            expression => break expression,
-        };
+    let mut expression = string_sites::peel(expression)?;
+    while let ast::Expr::RefExpr(reference) = expression {
+        expression = string_sites::peel(reference.expr()?)?;
     }
     let ast::Expr::MacroExpr(expression) = expression else {
         return None;
