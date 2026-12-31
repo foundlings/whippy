@@ -116,6 +116,7 @@ pub mod unused_imports;
 pub mod wildcard_imports;
 pub mod unused_variables;
 pub mod unused_async;
+pub mod unused_async_trait_impl;
 pub mod unused_parens;
 pub mod unused_braces;
 pub mod blocks_in_conditions;
