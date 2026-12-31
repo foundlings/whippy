@@ -13,9 +13,9 @@ impl Wrapped { unsafe fn unwrap_unchecked(self) -> u8 { self.0 } }
 struct Record;
 impl Record {
     fn primary(&self, key: u8) -> Option<u8> { Some(key) }
-    unsafe fn primary_unchecked(&self, key: u8) -> u8 { key }
+    unsafe fn primary_unchecked(&self, key: u8) -> u8 { unsafe { self.primary(key).unwrap_unchecked() } }
     fn secondary() -> Result<u8, ()> { Ok(7) }
-    unsafe fn secondary_unchecked() -> u8 { 7 }
+    unsafe fn secondary_unchecked() -> u8 { unsafe { Self::secondary().unwrap_unchecked() } }
     fn visible(&self) -> Option<u8> { Some(7) }
     pub unsafe fn visible_unchecked(&self) -> u8 { 7 }
     fn safe(&self) -> Option<u8> { Some(7) }
