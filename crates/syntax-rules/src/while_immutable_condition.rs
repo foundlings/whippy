@@ -40,10 +40,14 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     }
     for child in body.syntax().descendants() {
         let mut modified = false;
+        let mut shadowed_only = true;
         crate::written_mutation::observe(&child, |name| {
-            modified |= names.iter().any(|id| id.text() == name);
+            if names.iter().any(|id| id.text() == name) {
+                modified = true;
+                shadowed_only &= is_shadowed_mutable_borrow(&child, name);
+            }
         });
-        if modified {
+        if modified && !shadowed_only {
             return None;
         }
     }
@@ -52,6 +56,57 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         range: condition.syntax().text_range(),
         message: "variables in the condition are not mutated in the loop body",
     })
+}
+
+fn is_shadowed_mutable_borrow(node: &SyntaxNode, name: &str) -> bool {
+    let Some(reference) = ast::RefExpr::cast(node.clone()) else {
+        return false;
+    };
+    if reference.mut_token().is_none()
+        || !reference.expr().is_some_and(|expression| {
+            ast::PathExpr::cast(expression.syntax().clone())
+                .and_then(|path| path.path())
+                .and_then(|path| path.as_single_name_ref())
+                .is_some_and(|reference| reference.text() == name)
+        })
+    {
+        return false;
+    }
+
+    let Some(statement_list) = reference
+        .syntax()
+        .ancestors()
+        .find_map(ast::StmtList::cast)
+    else {
+        return false;
+    };
+    let reference_start = reference.syntax().text_range().start();
+    statement_list
+        .syntax()
+        .descendants()
+        .filter_map(ast::LetStmt::cast)
+        .filter(|statement| {
+            statement.syntax().parent().as_ref() == Some(statement_list.syntax())
+                && statement.syntax().text_range().end() <= reference_start
+        })
+        .filter_map(|statement| {
+            let pattern = statement.pat()?;
+            let binding = ast::IdentPat::cast(pattern.syntax().clone())?;
+            (binding.mut_token().is_some()
+                && binding.name().is_some_and(|written| written.text() == name)
+                && !statement.initializer().is_some_and(|initializer| {
+                    initializer
+                        .syntax()
+                        .descendants()
+                        .filter_map(ast::PathExpr::cast)
+                        .filter_map(|path| path.path())
+                        .filter_map(|path| path.as_single_name_ref())
+                        .any(|written| written.text() == name)
+                }))
+            .then_some(statement)
+        })
+        .last()
+        .is_some()
 }
 
 fn declared(node: &SyntaxNode, name: &str) -> bool {

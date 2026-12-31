@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 
 from nagz_differential import Finding, require
-from rule_controls import check, driver, locations, package
+from rule_controls import check, driver, edits, locations, package
 
 LINT = "clippy::while_immutable_condition"
 SOURCE = """#![warn(clippy::while_immutable_condition)]
@@ -57,7 +57,11 @@ def main():
             SOURCE.splitlines(), 1) if "// report" in line)
         expected = Counter({Finding(LINT, "main.rs", positive_line, 11, "warning"): 1})
         for clippy in (False, True):
-            check(root, SOURCE, {LINT}, expected, clippy=clippy)
+            original = check(root, SOURCE, {LINT}, expected, clippy=clippy)
+            edited = SOURCE.replace("fn controls(",
+                                    "#[allow(clippy::while_immutable_condition)]\nfn controls(")
+            replacement = check(root, edited, {LINT}, Counter(), clippy=clippy)
+            edits(root, (SOURCE, original), (edited, replacement), clippy=clippy)
 
 
 if __name__ == "__main__":
