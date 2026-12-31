@@ -65,4 +65,6 @@ fn same_name_different_traits<T: left::Marker + right::Marker>(_: T) {}
 #[allow(clippy::trait_duplication_in_bounds)]
 fn locally_allowed<T: Clone + Clone>() {}
 
+fn distinct_call_arguments<F: Fn(u8) + Fn(u16)>(_: F) {}
+
 fn main() {}

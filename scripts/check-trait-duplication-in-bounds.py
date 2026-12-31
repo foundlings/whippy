@@ -10,6 +10,7 @@ LINT = "clippy::trait_duplication_in_bounds"
 NAMES = [LINT]
 UNRESOLVED = '''
 #![warn(clippy::trait_duplication_in_bounds)]
+#[allow(dead_code)]
 fn unresolved<T: MissingTrait + MissingTrait>() {}
 fn main() {}
 '''
