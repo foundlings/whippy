@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast};
+use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Facts, Want};
 use whippy_levels::{Level, Lint};
@@ -23,7 +23,7 @@ enum AddressConstant {
 }
 
 pub struct Site {
-    range: TextRange,
+    pub range: TextRange,
     type_range: TextRange,
     family: AddressFamily,
     constant: AddressConstant,
@@ -38,16 +38,13 @@ impl Site {
             return None;
         }
         let owner = path.qualifier()?;
-        let family = match owner.segment()?.name_ref()?.text().as_str() {
-            "Ipv4Addr" => AddressFamily::V4,
-            "Ipv6Addr" => AddressFamily::V6,
+        let arguments = call.arg_list()?.args().collect::<Vec<_>>();
+        let family = match arguments.len() {
+            4 => AddressFamily::V4,
+            8 => AddressFamily::V6,
             _ => return None,
         };
-        let arguments = call.arg_list()?.args().collect::<Vec<_>>();
-        let values = arguments
-            .iter()
-            .map(literal_byte)
-            .collect::<Option<Vec<_>>>()?;
+        let values = arguments.iter().map(literal_byte).collect::<Option<Vec<_>>>()?;
         let constant = match (family, values.as_slice()) {
             (AddressFamily::V4, [127, 0, 0, 1])
             | (AddressFamily::V6, [0, 0, 0, 0, 0, 0, 0, 1]) => AddressConstant::Localhost,
@@ -73,8 +70,8 @@ impl Site {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let path = facts.listed_for(self.question())?;
         let resolves_to_standard_type = match self.family {
-            AddressFamily::V4 => matches!(path, "std::net::Ipv4Addr" | "core::net::Ipv4Addr"),
-            AddressFamily::V6 => matches!(path, "std::net::Ipv6Addr" | "core::net::Ipv6Addr"),
+            AddressFamily::V4 => path == "net::ip_addr::Ipv4Addr",
+            AddressFamily::V6 => path == "net::ip_addr::Ipv6Addr",
         };
         if !resolves_to_standard_type {
             return None;
@@ -93,18 +90,10 @@ impl Site {
 }
 
 fn literal_byte(expression: &ast::Expr) -> Option<u8> {
-    let literal = ast::Literal::cast(expression.syntax().clone())?;
-    if literal.syntax().kind() != SyntaxKind::INT_NUMBER {
+    let ast::LiteralKind::IntNumber(number) = ast::Literal::cast(expression.syntax().clone())?.kind() else {
         return None;
-    }
-    let text = literal.syntax().text().to_string();
-    let digits = text
-        .split_once(['u', 'i'])
-        .map_or(text.as_str(), |(digits, _)| digits);
-    if digits.starts_with("0x") || digits.starts_with("0o") || digits.starts_with("0b") {
-        return None;
-    }
-    digits.replace('_', "").parse().ok()
+    };
+    u8::try_from(number.value().ok()?).ok()
 }
 
 #[cfg(test)]
