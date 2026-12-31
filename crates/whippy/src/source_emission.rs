@@ -280,6 +280,10 @@ pub(crate) fn append<'a>(
             {
                 continue;
             }
+            attribute_candidates.extend(whippy_syntax_rules::useless_attribute::check_active(
+                attributes.kind,
+                active.clone(),
+            ));
             whippy_syntax_rules::duplicated_attributes::check(
                 active.clone(),
                 &mut attribute_candidates,
