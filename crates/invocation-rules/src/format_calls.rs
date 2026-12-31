@@ -180,6 +180,7 @@ impl Written {
                         };
                         if wrapper.is_some() {
                             checks.extend(crate::format_in_format_args::checks(&model));
+                            checks.extend(crate::unused_format_specs::checks(&model));
                             return (!checks.is_empty()).then_some(Self {
                                 name,
                                 wrapper,
