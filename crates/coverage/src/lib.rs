@@ -1993,7 +1993,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_slice_fill",
         status: Status::Partial {
-            gap: "Complete zero-to-length loops over standard arrays and slices, plus direct mutable iteration, assigning a literal or immutable Copy local. Other ranges, source identity through aliases, side effects, non-Copy fills, non-Clone elements, generated loops and fixes are unchecked",
+            gap: "Complete zero-to-length loops and direct mutable iteration over standard arrays and slices. Typed literal and immutable Copy fills include written loop replacements. Other ranges, aliases, side effects, non-Copy fills, non-Clone elements and generated loops are unchecked",
         },
     },
     Lint {
@@ -2647,7 +2647,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::non_canonical_partial_ord_impl",
         status: Status::Partial {
-            gap: "Written same-type PartialOrd implementations on types proven Ord, with resolved standard comparison calls. Generated methods and fixes are unchecked",
+            gap: "Written same-type PartialOrd implementations on types proven Ord. Body replacements require a simple named parameter and unambiguous standard Ord cmp. Generated methods, ambiguous dispatch and complex parameter fixes are unchecked",
         },
     },
     Lint {

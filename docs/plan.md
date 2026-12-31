@@ -8,8 +8,10 @@
 
 ## Verified suggested edits on arrayvec
 
-- [ ] #1080, Qew `0477i9850`. Match the complete manual_slice_fill edit and its applicability.
-- [ ] #1081, Qew `0477idh0y`. Match the canonical PartialOrd body edit on a resolved Ord implementation.
+- [x] #1080, PR #1086, Qew `0477i9850`. Match the complete manual_slice_fill edit and its applicability.
+- [x] #1081, PR #1087, Qew `0477idh0y`. Match the canonical PartialOrd body edit on a resolved Ord implementation.
+- [ ] #1085, Qew `0477j6w92`. Match the Copy clone_from deletion.
+- [ ] #1084, Qew `0477j9jb5`. Match the verified while-let header replacement.
 
 ## Function item casts and borrowed iteration
 

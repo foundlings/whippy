@@ -15,6 +15,8 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 pub struct Site {
     pub range: TextRange,
     question: TextRange,
+    replacement: String,
+    has_comments: bool,
 }
 
 impl Site {
@@ -41,33 +43,52 @@ impl Site {
         }
         let lhs = assignment.lhs()?;
         let iterable = loop_.iterable()?;
-        let matches_shape = match (&lhs, &iterable) {
+        let (matches_shape, receiver) = match (&lhs, &iterable) {
             (ast::Expr::IndexExpr(index), ast::Expr::RangeExpr(range)) => {
                 let (Some(start), Some(end), Some(base), Some(subscript)) =
                     (range.start(), range.end(), index.base(), index.index())
                 else {
                     return None;
                 };
-                range.op_kind()? == ast::RangeOp::Exclusive
-                    && start.syntax().text().to_string() == "0"
-                    && written_local(&subscript).as_deref() == Some(binding.as_str())
-                    && written_local(&base) == written_range_receiver(&end)
+                (
+                    range.op_kind()? == ast::RangeOp::Exclusive
+                        && start.syntax().text().to_string() == "0"
+                        && written_local(&subscript).as_deref() == Some(binding.as_str())
+                        && written_local(&base) == written_range_receiver(&end),
+                    base.syntax().text().to_string(),
+                )
             },
             (ast::Expr::PrefixExpr(dereference), _) => {
-                dereference
+                let target = dereference.expr()?;
+                let matches = dereference
                     .op_token()
                     .is_some_and(|token| token.text() == "*")
-                    && dereference.expr().is_some_and(|expression| {
-                        written_local(&expression).as_deref() == Some(binding.as_str())
-                    })
-                    && matches!(iterable, ast::Expr::PathExpr(_) | ast::Expr::RefExpr(_))
+                    && written_local(&target).as_deref() == Some(binding.as_str())
+                    && matches!(iterable, ast::Expr::PathExpr(_) | ast::Expr::RefExpr(_));
+                let receiver = match &iterable {
+                    ast::Expr::RefExpr(reference) => reference.expr()?,
+                    ast::Expr::PathExpr(path) => ast::Expr::PathExpr(path.clone()),
+                    _ => return None,
+                };
+                (matches, receiver.syntax().text().to_string())
             },
-            _ => false,
+            _ => (false, String::new()),
         };
         matches_shape.then_some(Self {
             range: code_range(loop_.syntax()),
             question: loop_.syntax().text_range(),
+            replacement: format!("{receiver}.fill({});", value.syntax().text()),
+            has_comments: body.syntax().descendants_with_tokens().any(|element| {
+                element
+                    .into_token()
+                    .is_some_and(|token| token.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+            }),
         })
+    }
+
+    #[must_use]
+    pub fn replacement(&self) -> (&str, bool) {
+        (&self.replacement, self.has_comments)
     }
 
     #[must_use]

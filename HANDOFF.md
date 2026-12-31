@@ -2,6 +2,24 @@
 
 ## Current checkpoint
 
+### Arrayvec suggested edits
+
+PR #1086 joins #1087. The independent arrayvec test comparison matches
+two of four exact suggested edits and all 18 primary diagnostics. The
+ordinary Clippy replay retained every indexed match without extras, wrong
+levels, or failed inputs.
+
+The manual fill replacement covers the full
+loop and preserves the pinned applicability for comments. The PartialOrd
+replacement covers only the method body and requires a simple parameter
+binding with unambiguous standard Ord comparison dispatch.
+
+Run `python3 scripts/check-manual-fill-edits.py` and
+`python3 scripts/check-partial-ord-edits.py` for exact original driver
+groups and served reversals. The independent arrayvec comparison matches
+both edits and all primary diagnostics. The Clone deletion and
+while-let header replacement remain open.
+
 ### Pointer formatting and c_void return types
 
 PR #1082 joins #1083. Both pinned drivers and Whippy agree on the

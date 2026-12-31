@@ -1,7 +1,7 @@
 //! Trait identity, obligations and written derive evidence.
 use ra_ap_hir::{
-    AssocItem, CallableKind, HasAttrs as _, Impl, ModuleDef, PathResolution, Semantics, Trait,
-    TraitRef, Type,
+    AssocItem, CallableKind, HasAttrs as _, Impl, LangItem, ModuleDef, PathResolution, Semantics,
+    Trait, TraitRef, Type,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
@@ -20,8 +20,8 @@ pub fn of(
 ) -> Result<Answer, Reason> {
     use ImplementationCheck::{
         CloneOnCopy, DerivedHash, DerivedOrd, DirectInto, DirectToString, InfallibleTryFrom,
-        InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdOnOrd,
-        FormattingTrait,
+        InherentToString, InherentToStringShadowDisplay, ManualOrd, PartialOrdBodyEdit,
+        PartialOrdOnOrd, FormattingTrait,
     };
     let syntax = crate::answer::node::<ast::Impl>(source, at).ok_or(Reason::NoNode)?;
     let imp = sema.to_def(&syntax).ok_or(Reason::Unresolved)?;
@@ -32,7 +32,7 @@ pub fn of(
     let trait_ref = imp.trait_ref(db).ok_or(Reason::Unresolved)?;
     let expected = match check {
         CloneOnCopy => "clone::Clone",
-        PartialOrdOnOrd | DerivedOrd => "cmp::PartialOrd",
+        PartialOrdOnOrd | PartialOrdBodyEdit | DerivedOrd => "cmp::PartialOrd",
         ManualOrd => "cmp::Ord",
         DerivedHash => "cmp::PartialEq",
         DirectToString => "string::ToString",
@@ -60,6 +60,14 @@ pub fn of(
             Ok(Answer::Holds(
                 applies && non_canonical_order(sema, &syntax)?,
             ))
+        },
+        PartialOrdBodyEdit => {
+            if !same_rhs(&trait_ref) {
+                return Ok(Answer::Holds(false));
+            }
+            Ok(Answer::Holds(canonical_cmp_is_available(
+                sema, &syntax, imp, &ty,
+            )?))
         },
         DerivedOrd | DerivedHash if !same_rhs(&trait_ref) => Ok(Answer::Holds(false)),
         DerivedOrd => written_derive(sema, source, &ty, "Ord"),
@@ -222,8 +230,47 @@ fn written_derive(
     Ok(Answer::Spans(spans))
 }
 
-fn non_canonical_order(sema: &Sema<'_>, syntax: &ast::Impl) -> Result<bool, Reason> {
-    let Some(method) = syntax
+fn canonical_cmp_is_available(
+    sema: &Sema<'_>,
+    syntax: &ast::Impl,
+    implementation: Impl,
+    ty: &Type<'_>,
+) -> Result<bool, Reason> {
+    let db = sema.db;
+    let Some(ord) = Trait::lang(db, implementation.module(db).krate(db), LangItem::Ord) else {
+        return Err(Reason::Unresolved);
+    };
+    if !ty.impls_trait(db, ord, &[]) {
+        return Ok(false);
+    }
+    let name = ord
+        .items(db)
+        .into_iter()
+        .find_map(|item| match item {
+            AssocItem::Function(method) if method.name(db).as_str() == "cmp" => {
+                Some(method.name(db))
+            },
+            AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
+        })
+        .ok_or(Reason::Unresolved)?;
+    let method = partial_cmp_method(sema, syntax).ok_or(Reason::NoNode)?;
+    let body = method.body().ok_or(Reason::NoNode)?;
+    let scope = sema.scope(body.syntax()).ok_or(Reason::Unresolved)?;
+    let receiver = ty.add_reference(db, ra_ap_hir::Mutability::Shared);
+    let mut found_ord = false;
+    let competing = receiver.iterate_method_candidates(db, &scope, Some(&name), |method| {
+        if crate::definition::builtin_trait_method(db, method, "cmp::Ord") {
+            found_ord = true;
+            None
+        } else {
+            Some(())
+        }
+    });
+    Ok(found_ord && competing.is_none())
+}
+
+fn partial_cmp_method(sema: &Sema<'_>, syntax: &ast::Impl) -> Option<ast::Fn> {
+    syntax
         .assoc_item_list()
         .into_iter()
         .flat_map(|list| list.assoc_items())
@@ -234,7 +281,10 @@ fn non_canonical_order(sema: &Sema<'_>, syntax: &ast::Impl) -> Result<bool, Reas
             (method.name()?.text() == "partial_cmp" && sema.to_def(&method).is_some())
                 .then_some(method)
         })
-    else {
+}
+
+fn non_canonical_order(sema: &Sema<'_>, syntax: &ast::Impl) -> Result<bool, Reason> {
+    let Some(method) = partial_cmp_method(sema, syntax) else {
         return Ok(false);
     };
     let block = method
