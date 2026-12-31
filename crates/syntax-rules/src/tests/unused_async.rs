@@ -1,9 +1,14 @@
-use ra_ap_syntax::AstNode;
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
 
 fn findings(source: &str) -> Vec<String> {
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
-    super::collect(tree.syntax())
+    let functions: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::Fn::cast)
+        .filter(|function| function.async_token().is_some())
+        .collect();
+    super::collect(tree.syntax(), &functions)
         .into_iter()
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect()

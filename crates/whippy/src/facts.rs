@@ -349,6 +349,7 @@ impl Extract for File {
         let mut iterator_steps = Vec::new();
         let mut parameters = Vec::new();
         let mut trait_methods = crate::trait_methods::Checks::default();
+        let mut async_functions = Vec::new();
         let mut functions = whippy_syntax_rules::dead_code::Functions::default();
         let mut boolean_parameters = Vec::new();
         let mut signatures = Vec::new();
@@ -1107,6 +1108,9 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
+                        if function.async_token().is_some() {
+                            async_functions.push(function.clone());
+                        }
                         candidates.extend(
                             whippy_resolved_rules::unnecessary_literal_bound::lower(&function),
                         );
@@ -1235,7 +1239,7 @@ impl Extract for File {
         }
         equal_assertions.finish(parsed.file.syntax(), &mut equal_operands);
         candidates.extend(whippy_syntax_rules::unused_async::collect(
-            parsed.file.syntax(),
+            parsed.file.syntax(), &async_functions,
         ));
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());

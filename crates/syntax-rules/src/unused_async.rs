@@ -42,7 +42,7 @@ fn function_name(function: &ast::Fn) -> Option<String> {
 
 fn async_boundary(node: &SyntaxNode, function: &ast::Fn) -> bool {
     for ancestor in node.ancestors().skip(1) {
-        if ancestor == function.syntax().clone() {
+        if &ancestor == function.syntax() {
             return false;
         }
         if ast::Fn::can_cast(ancestor.kind()) {
@@ -88,9 +88,12 @@ fn has_explicit_visibility(function: &ast::Fn) -> bool {
     function.visibility().is_some()
 }
 
-/// Collect functions once per file and use one file-level pass for function-value paths.
+/// Look for function-value paths only in files containing async definitions.
 #[must_use]
-pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
+pub fn collect(root: &SyntaxNode, functions: &[ast::Fn]) -> Vec<Candidate> {
+    if functions.is_empty() {
+        return Vec::new();
+    }
     let value_paths: BTreeSet<String> = root
         .descendants()
         .filter_map(ast::PathExpr::cast)
@@ -98,11 +101,11 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
         .filter_map(|path| path_name(&path))
         .collect();
 
-    root.descendants()
-        .filter_map(ast::Fn::cast)
+    functions
+        .iter()
         .filter_map(|function| {
             let async_token = function.async_token()?;
-            let name = function_name(&function)?;
+            let name = function_name(function)?;
             let parent = function.syntax().parent()?;
             let is_free =
                 ast::SourceFile::can_cast(parent.kind()) || ast::ItemList::can_cast(parent.kind());
@@ -111,9 +114,9 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                 .and_then(ast::Impl::cast)
                 .is_some_and(|implementation| implementation.trait_().is_none());
             if !(is_free || is_inherent)
-                || has_explicit_visibility(&function)
-                || has_own_await(&function)
-                || has_stub(&function)
+                || has_explicit_visibility(function)
+                || has_own_await(function)
+                || has_stub(function)
                 || value_paths.contains(&name)
             {
                 return None;
