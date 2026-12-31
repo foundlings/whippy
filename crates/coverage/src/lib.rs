@@ -1583,6 +1583,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_over_hash_type",
+        status: Status::Partial {
+            gap: "Written for loops over resolved standard HashMap, HashSet and their standard iterator, key, value and drain types, including references and aliases. Wrapped iterators and generated loops are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_skip_next",
         status: Status::Partial {
             gap: "Check that the adjacent skip and next calls belong to Iterator. A custom skip returning a standard iterator may be treated differently upstream. General macro expansion and fixes are unchecked",

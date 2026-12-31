@@ -429,6 +429,8 @@
   "ui/iter_nth_zero.stderr": "edd44838b7ec57dfb277dc76f3fe906d33716ce8",
   "ui/iter_out_of_bounds.rs": "f6d1407aba86384b04dcd35ad081f32290722602",
   "ui/iter_out_of_bounds.stderr": "9e75c02e0afbc6330aae6238460a205baaa18548",
+  "ui/iter_over_hash_type.rs": "9a3e7033cd87935ca5db9571e1a216a7eb1c6543",
+  "ui/iter_over_hash_type.stderr": "3356186547db700286da1a343acaad8627e340d9",
   "ui/iter_overeager_cloned.rs": "475e5122c6d3137e0f1dd6bb670f17817867f9ba",
   "ui/iter_overeager_cloned.stderr": "ee393a5a2893b2d2ab7b28965766bc64fda0d3cf",
   "ui/iter_skip_next.rs": "eb9a750cfe028d2cc57c5620ae1ffa23d766497a",

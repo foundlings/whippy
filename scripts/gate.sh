@@ -405,3 +405,4 @@ nice -n 15 python3 scripts/check-clone-from-edits.py
 nice -n 15 python3 scripts/check-format-push-string.py
 nice -n 15 python3 scripts/check-return-and-then.py
 nice -n 15 python3 scripts/check-while-iterator-edit.py
+nice -n 15 python3 scripts/check-iter-over-hash-type.py

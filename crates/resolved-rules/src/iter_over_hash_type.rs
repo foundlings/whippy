@@ -35,7 +35,12 @@ impl Site {
         while let Type::Reference(inner) = ty {
             ty = inner;
         }
-        let Type::Adt { origin: Origin::Builtin, path, .. } = ty else {
+        let Type::Adt {
+            origin: Origin::Builtin,
+            path,
+            ..
+        } = ty
+        else {
             return None;
         };
         let paths = [

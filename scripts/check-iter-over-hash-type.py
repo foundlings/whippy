@@ -12,6 +12,7 @@ NAME = "clippy::iter_over_hash_type"
 NAMES = {NAME}
 SOURCE = """#![allow(unused)]
 #![warn(clippy::iter_over_hash_type)]
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 type Map = HashMap<u8, u8>;
 
@@ -32,6 +33,7 @@ RENAMED = """#![allow(unused)]
 use std::collections::HashMap as UnorderedMap;
 type Table<K, V> = UnorderedMap<K, V>;
 fn f(map: Table<u8, u8>) { for _ in map.keys() {} }
+fn main() {}
 """
 EXCLUSIONS = """#![allow(unused, clippy::all)]
 #![warn(clippy::iter_over_hash_type)]
@@ -48,6 +50,7 @@ fn f(map: HashMap<u8, u8>, set: HashSet<u8>, ordered: BTreeMap<u8, u8>) {
     for _ in Wrapped(set) {}
     let _ = map.values().count();
 }
+fn main() {}
 """
 
 

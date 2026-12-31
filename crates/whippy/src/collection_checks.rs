@@ -210,7 +210,10 @@ impl Site {
             ),
             Self::Retain(site) => (site.range, &whippy_resolved_rules::manual_retain::LINT),
             Self::ForMap(site) => (site.range, &whippy_resolved_rules::for_kv_map::LINT),
-            Self::HashIteration(site) => (site.range, &whippy_resolved_rules::iter_over_hash_type::LINT),
+            Self::HashIteration(site) => (
+                site.range,
+                &whippy_resolved_rules::iter_over_hash_type::LINT,
+            ),
             Self::ClonedCollect(site) => (
                 site.range,
                 &whippy_resolved_rules::iter_cloned_collect::LINT,
