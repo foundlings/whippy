@@ -3739,7 +3739,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unused_async_trait_impl",
         status: Status::Partial {
-            gap: "Written async methods in trait implementations with no direct await in their own future, excluding nested async blocks, nested functions, syntactically uninhabited never-type receivers, and todo or unimplemented stubs. Other uninhabited parameter types and aliases, trait declarations, inherent methods, expanded macro output, async-trait attribute expansion and fixes remain unchecked",
+            gap: "Written async methods in trait implementations with no direct await in their own future, excluding nested async blocks, nested functions, syntactically uninhabited never-type receivers, and todo or unimplemented stubs. Other uninhabited parameter types and aliases, trait declarations, inherent methods, expanded macro output, async-trait attribute expansion and fixes remain unchecked. Pinned Clippy also warns on a non-empty inherent async method returning a value; Whippy deliberately excludes inherent methods",
         },
     },
     Lint {
