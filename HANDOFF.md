@@ -15,11 +15,18 @@ Run `python3 scripts/clippy_catalog.py --check` against the generated
 inventory. Of 832 Clippy names, 630 have partial coverage and 202 remain
 untracked. Keep the batch open until the UI replay and per-PR checks pass.
 
-The borrowed Result controls in `python3 scripts/check-projection-boundaries.py`
-and `python3 scripts/check-manual-ok-err.py` passed with the development
-pair at `69a49c39`. Repeat on the release pair. Check
-`python3 scripts/check-printed-empty.py` even when the ordinary replay
-passes. Pruning expansion can hide the macro identity needed by that rule.
+The release pair built at `c5ee2cad` passed
+`python3 scripts/check-projection-boundaries.py` and
+`python3 scripts/check-manual-ok-err.py`. The printed comparisons missed
+at `91308f43` now pass `python3 scripts/check-printed-empty.py` and
+`python3 scripts/check-lengths.py`. Keep the printed control separate from
+the UI replay because pruning expansion can hide the macro identity.
+
+Check `python3 scripts/scan_ui.py --write` against both the accepted
+baseline and the rejected replay. Preserve all 8,277 matches from the
+rejected run, recover the three lost `manual_ok_err` sites and eliminate
+all ten extras. Compare individual locations and multiplicities before
+accepting any increase in total matches.
 
 ### Eight additional opt-in rules (#899–#906)
 
