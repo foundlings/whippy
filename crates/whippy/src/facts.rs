@@ -128,6 +128,7 @@ pub struct File {
     pub expect_messages: Vec<whippy_resolved_rules::expect_fun_call::Site>,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub or_fun_calls: Vec<whippy_resolved_rules::or_fun_call::Site>,
+    pub assigning_clones: Vec<whippy_resolved_rules::assigning_clones::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
@@ -317,6 +318,7 @@ impl Extract for File {
         let mut expect_messages = Vec::new();
         let mut option_transforms = Vec::new();
         let mut or_fun_calls = Vec::new();
+        let mut assigning_clones = Vec::new();
         let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut file_options = Vec::new();
@@ -429,6 +431,11 @@ impl Extract for File {
                         }
                     }
                     if ast::BinExpr::can_cast(node.kind()) {
+                        if let Some(site) =
+                            whippy_resolved_rules::assigning_clones::Site::lower(node)
+                        {
+                            assigning_clones.push(site);
+                        }
                         option_transforms.extend(
                             whippy_resolved_rules::manual_is_variant_and::comparison(node),
                         );
@@ -1447,6 +1454,7 @@ impl Extract for File {
             expect_messages,
             option_transforms,
             or_fun_calls,
+            assigning_clones,
             owned_views,
             identity_conversions,
             file_options,

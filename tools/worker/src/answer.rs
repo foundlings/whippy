@@ -271,6 +271,7 @@ pub fn answer(
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
+        Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {
             crate::default_equivalent_borrow::of(sema, source, ask.span)
         },

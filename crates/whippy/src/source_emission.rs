@@ -2600,6 +2600,14 @@ fn resolved_candidates(
             .filter(|site| item.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT))
             .filter_map(|site| site.check(facts)),
     );
+    candidates.extend(
+        file.assigning_clones
+            .iter()
+            .filter(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
+            })
+            .filter_map(|site| site.check(facts)),
+    );
     candidates.extend(file.owned_views.iter().filter_map(|site| site.check(facts)));
     candidates.extend(file.ownership.iter().filter_map(|site| site.check(facts)));
     candidates.extend(explicit_writes);

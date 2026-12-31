@@ -75,6 +75,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::CopyClone
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
+                | Want::AssigningClone
                 | Want::DefaultFieldUpdate
                 | Want::DefaultTraitAccess
                 | Want::DefaultEquivalentConstructor

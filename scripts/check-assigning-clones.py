@@ -21,6 +21,20 @@ def marked(text, marker):
     }
 
 
+def marked_starts(text, lines, path, level):
+    source = text.splitlines()
+    return Counter(
+        Finding(
+            LINT,
+            path,
+            line,
+            len(source[line - 1]) - len(source[line - 1].lstrip()) + 1,
+            level,
+        )
+        for line in lines
+    )
+
+
 def reference(directory, text, expected_count, *, level="warning", test_target=None):
     raw = driver(directory, text, {LINT}, test_target=test_target)
     positives = marked(text, "hit")
@@ -29,15 +43,16 @@ def reference(directory, text, expected_count, *, level="warning", test_target=N
     starts = Counter()
     for (site, _message), count in raw.items():
         starts[site] += count
-    positive_starts = Counter(site for site in starts if site.line in positives)
-    gap_starts = Counter(site for site in starts if site.line in gaps)
+    path = str(test_target or "main.rs")
+    positive_starts = Counter({site: count for site, count in starts.items() if site.line in positives})
+    gap_starts = Counter({site: count for site, count in starts.items() if site.line in gaps})
     require("positive marker count", expected_count, len(positives))
     require("pinned positive count", expected_count, len(positive_starts))
-    require("one pinned finding at each positive marker", Counter(positives),
-            Counter(site.line for site in positive_starts))
+    require("exact positive driver starts", marked_starts(text, positives, path, level), positive_starts)
     require("unresolved marker count", GAP_COUNT, len(gaps))
-    require("pinned unresolved gap", Counter(gaps), Counter(site.line for site in gap_starts))
-    require("driver quiet controls", Counter(), Counter(site.line for site in starts if site.line in quiet))
+    require("exact unresolved driver gap", marked_starts(text, gaps, path, level), gap_starts)
+    require("driver quiet controls", Counter(),
+            Counter({site: count for site, count in starts.items() if site.line in quiet}))
     require("all driver findings have marked controls", positive_starts + gap_starts, starts)
     require(
         "driver levels",
