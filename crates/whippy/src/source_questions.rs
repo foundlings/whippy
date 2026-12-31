@@ -15,7 +15,11 @@ impl<'a> Active<'a> {
             asks.extend(
                 file.c_void_returns
                     .iter()
-                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::c_void_returns::LINT))
+                    .filter(|site| {
+                        every
+                            || self
+                                .enabled(site.range, &whippy_resolved_rules::c_void_returns::LINT)
+                    })
                     .map(|site| site.question()),
             );
             asks.extend(

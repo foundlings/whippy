@@ -32,7 +32,10 @@ fn use_it() {
         .collect::<Vec<_>>();
     assert_eq!(checks.len(), 10);
     assert_eq!(
-        checks.iter().filter_map(|check| check.evidence.map(|ask| ask.want)).collect::<Vec<_>>(),
+        checks
+            .iter()
+            .filter_map(|check| check.evidence.map(|ask| ask.want))
+            .collect::<Vec<_>>(),
         [
             Want::MacroOperand(MacroOperand::Type(FormatCapture::FunctionItemReference)),
             Want::MacroOperand(MacroOperand::Type(FormatCapture::FunctionItemReference)),

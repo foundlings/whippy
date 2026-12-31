@@ -132,7 +132,7 @@ impl Template {
             let formatting = formatting_trait(field);
             let pointer = field
                 .rsplit_once(':')
-                .is_some_and(|(_, spec)| spec.ends_with('p'));
+                .is_some_and(|(_, spec)| spec.trim_end().ends_with('p'));
             let value = if let Some(argument) = argument {
                 used(template.usage.get_mut(argument)?, spec == Spec::Plain);
                 Value::Argument(argument)

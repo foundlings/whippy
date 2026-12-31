@@ -17,3 +17,7 @@ pub(crate) fn check(range: TextRange, evidence: Ask) -> super::format_calls::Che
         evidence: Some(evidence),
     }
 }
+
+#[cfg(test)]
+#[path = "tests/function_item_references.rs"]
+mod tests;

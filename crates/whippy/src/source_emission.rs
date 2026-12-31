@@ -65,6 +65,12 @@ pub(crate) fn append<'a>(
                 == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
             {
                 Site::Crate
+            } else if matches!(
+                candidate.lint.name,
+                name if name == whippy_invocation_rules::function_item_references::LINT.name
+                    || name == whippy_resolved_rules::c_void_returns::LINT.name
+            ) {
+                Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
                 && item.profile == crate::profile::Profile::Clippy
                 && let Ok(relative) = item.source.physical.strip_prefix(root)
@@ -1321,6 +1327,7 @@ enum Site<'a> {
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
     PrimarySpans(&'a [TextRange]),
+    PrimaryRange,
     Crate,
     Expansion(Location),
     Condition(TextRange),
@@ -1364,6 +1371,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::PrimarySpans(_)
+        | Site::PrimaryRange
         | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
@@ -1373,6 +1381,7 @@ fn emit<'a>(
     };
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
+        Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -1416,6 +1425,7 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
+        | Site::PrimaryRange
         | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
@@ -1431,7 +1441,8 @@ fn emit<'a>(
         | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
-        | Site::PrimarySpans(_) => (record(), None, None),
+        | Site::PrimarySpans(_)
+        | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Crate => (
             item.crate_context

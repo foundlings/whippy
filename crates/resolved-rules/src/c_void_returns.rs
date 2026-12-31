@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, AstToken, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
 
@@ -67,7 +67,7 @@ impl Site {
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         facts
             .listed_for(self.question())
-            .is_some_and(|path| matches!(path, "core::ffi::c_void" | "std::ffi::c_void"))
+            .is_some_and(|path| path == "ffi::c_void")
             .then_some(Candidate {
             lint: &LINT,
             range: self.range,

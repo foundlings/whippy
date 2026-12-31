@@ -234,6 +234,93 @@ fn has_type(
             == Some(path)
 }
 
+fn recovered_pointer_format(sema: &Sema<'_>, call: &ast::MacroCall) -> bool {
+    let Some(resolved) = sema.resolve_macro_call(call) else {
+        return false;
+    };
+    crate::macro_scope::visible(sema, call, resolved).is_some_and(|visible| {
+        visible != resolved
+            && visible.module(sema.db).krate(sema.db).is_builtin(sema.db)
+            && matches!(
+                visible.name(sema.db).as_str(),
+                "format" | "print" | "println"
+            )
+    })
+}
+
+fn prior_format_binding<'db>(
+    sema: &Sema<'db>,
+    call: &ast::MacroCall,
+    path: &ast::Path,
+) -> Option<ra_ap_hir::Local<'db>> {
+    let name = path.as_single_name_ref()?;
+    let statement = call.syntax().ancestors().find(|node| {
+        node.parent()
+            .is_some_and(|parent| ast::StmtList::can_cast(parent.kind()))
+    })?;
+    // A hidden expansion can leave scope at the call without preceding locals.
+    // Use the nearest written binding in this block and resolve that node.
+    let binding = statement
+        .siblings(ra_ap_syntax::Direction::Prev)
+        .skip(1)
+        .filter_map(ast::LetStmt::cast)
+        .filter_map(|statement| statement.pat())
+        .flat_map(|pattern| pattern.syntax().descendants())
+        .filter_map(ast::IdentPat::cast)
+        .find(|binding| {
+            use ra_ap_syntax::ast::HasName;
+            binding
+                .name()
+                .is_some_and(|binding_name| binding_name.text() == name.text())
+        })?;
+    sema.to_def(&binding)
+}
+
+fn recovered_function_reference(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Option<bool> {
+    let range = TextRange::new(span.start.into(), span.end.into());
+    let call = enclosing(source, range)?;
+    if !recovered_pointer_format(sema, &call) {
+        return None;
+    }
+    let spelling = source.syntax().text().slice(range).to_string();
+    let parsed = ast::Expr::parse(&spelling, Edition::CURRENT);
+    if !parsed.errors().is_empty() {
+        return None;
+    }
+    let expression = crate::extraction::ungroup(parsed.tree())?;
+    let (path, borrowed) = match expression {
+        ast::Expr::PathExpr(path) => (path.path()?, false),
+        ast::Expr::RefExpr(reference) => {
+            let ast::Expr::PathExpr(path) = crate::extraction::ungroup(reference.expr()?)? else {
+                return None;
+            };
+            (path.path()?, true)
+        },
+        _ => return None,
+    };
+    let scope = sema.scope(call.syntax())?;
+    if let Some(local) = crate::macro_scope::binding(&scope, &path)
+        .or_else(|| prior_format_binding(sema, &call, &path))
+    {
+        let ty = local.ty(sema.db);
+        return Some(if borrowed {
+            ty.is_fn()
+                && ty
+                    .as_callable(sema.db)
+                    .is_some_and(|callable| matches!(callable.kind(), CallableKind::Function(_)))
+        } else {
+            has_type(sema, &ty, FormatCapture::FunctionItemReference, None)
+        });
+    }
+    Some(
+        borrowed
+            && matches!(
+                scope.speculative_resolve(&path),
+                Some(PathResolution::Def(ModuleDef::Function(_)))
+            ),
+    )
+}
+
 pub(crate) fn of(
     sema: &Sema<'_>,
     source: &SourceFile,
@@ -303,6 +390,9 @@ pub(crate) fn of(
         },
     };
     let answer = written_operand(sema, source, span, &read).or_else(|| {
+        if operand == MacroOperand::Type(FormatCapture::FunctionItemReference) {
+            return recovered_function_reference(sema, source, span);
+        }
         if !matches!(
             operand,
             MacroOperand::StandardFormat | MacroOperand::Type(FormatCapture::Arguments)
@@ -417,6 +507,7 @@ pub(crate) fn capture(
             && crate::debug_display::forwarded_literal(sema, &call, &token))
         && !(kind == FormatCapture::Arguments
             && forwarded_template(sema, &call).is_some_and(|written| written == *token.syntax()))
+        && !(kind == FormatCapture::FunctionItemReference && recovered_pointer_format(sema, &call))
     {
         return Err(Reason::Unresolved);
     }
@@ -441,6 +532,11 @@ pub(crate) fn capture(
         local.ty(sema.db)
     } else if let Some(PathResolution::Def(ModuleDef::Const(item))) = resolved {
         item.ty(sema.db)
+    } else if kind == FormatCapture::FunctionItemReference
+        && recovered_pointer_format(sema, &call)
+        && let Some(local) = prior_format_binding(sema, &call, &path)
+    {
+        local.ty(sema.db)
     } else {
         return Ok(Answer::Holds(false));
     };

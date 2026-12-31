@@ -32,7 +32,6 @@ pub(crate) const FORMAT_MACROS: &[&str] = &[
     "debug_assert_ne",
 ];
 
-
 fn function_item_references(format: &Format<'_>) -> Vec<Check> {
     format
         .template
@@ -59,7 +58,7 @@ fn function_item_references(format: &Format<'_>) -> Vec<Check> {
                 Value::Capture(capture) => {
                     let range = format.source(capture)?;
                     (
-                        placeholder.range,
+                        format.source(placeholder.range)?,
                         question(
                             range,
                             Want::FormatCapture(FormatCapture::FunctionItemReference),

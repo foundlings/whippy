@@ -68,7 +68,7 @@ def reference(folder, source, spans):
 
 
 def scan(root, source, expected, spans, clippy):
-    report = check(root, source, NAMES, expected, clippy=clippy)
+    report = check(root, source, NAMES, expected, messages=True, clippy=clippy)
     observed = Counter((span["line"], span["column"], span["end_column"])
                        for diagnostic in report["diagnostics"] if diagnostic["code"] == LINT
                        for span in diagnostic["primary_spans"])

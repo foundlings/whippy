@@ -1,5 +1,5 @@
 use super::Site;
-use ra_ap_syntax::{Edition, ast, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, ast, SourceFile};
 
 #[test]
 fn retains_written_return_paths_and_excludes_associated_and_pointer_types()
@@ -24,7 +24,7 @@ impl Local { fn method() -> Opaque { loop {} } }
         .tree()
         .syntax()
         .descendants()
-        .filter_map(Site::lower)
+        .filter_map(|node| Site::lower(&node))
         .collect();
     if sites.len() != 4 {
         return Err("expected free, foreign, function-pointer and alias return paths");

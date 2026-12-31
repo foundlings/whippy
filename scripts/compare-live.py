@@ -23,6 +23,8 @@ edition_sites = [
     Site("boxed_slice_into_iter", "main.rs", 7, 19),
     Site("named_arguments_used_positionally", "main.rs", 8, 21),
     Site("function_casts_as_integer", "main.rs", 9, 18),
+    Site("function_item_references", "main.rs", 10, 22),
+    Site("c_void_returns", "main.rs", 13, 17),
 ]
 for compiler_only in (False, True):
     observed = reference_levels(edition_source, compiler_only=compiler_only,

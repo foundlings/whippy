@@ -35,6 +35,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "c_void_returns",
+        status: Status::Partial {
+            gap: "Written free functions, foreign declarations and bare function pointer return types that name standard c_void directly or via a renamed import. Associated items, aliases, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
