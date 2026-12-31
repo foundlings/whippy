@@ -23,7 +23,9 @@ fn asks_for_standard_drop_on_free_function_generic_bounds() -> Result<(), &'stat
         }]);
         assert!(site.check(&facts).is_some());
         let start = usize::try_from(ask.span.start).map_err(|_| "invalid span")?;
-        assert_eq!(text.get(start..start + 4), Some("Drop"));
+        let end = usize::try_from(ask.span.end).map_err(|_| "invalid span")?;
+        let path = text.get(start..end).ok_or("invalid source range")?;
+        assert!(matches!(path, "Drop" | "core::ops::Drop"));
     }
     Ok(())
 }

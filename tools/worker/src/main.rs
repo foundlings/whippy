@@ -1,4 +1,5 @@
 mod string_facts;
+mod standard_trait;
 mod regex_pattern;
 mod answer;
 mod ascii_receiver;

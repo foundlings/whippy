@@ -17,8 +17,28 @@ pub struct Site {
 
 impl Site {
     #[must_use]
-    pub fn lower(_node: &SyntaxNode) -> Option<Self> {
-        None
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let bound = ast::TypeBound::cast(node.clone())?;
+        let list = bound.syntax().parent()?;
+        if !ast::TypeBoundList::can_cast(list.kind())
+            || !list.parent().is_some_and(|parent| {
+                ast::TypeParam::can_cast(parent.kind()) || ast::WherePred::can_cast(parent.kind())
+            })
+        {
+            return None;
+        }
+        let function = bound.syntax().ancestors().find_map(ast::Fn::cast)?;
+        if function.syntax().parent().is_some_and(|parent| {
+            ast::AssocItemList::can_cast(parent.kind())
+        }) {
+            return None;
+        }
+        let ast::Type::PathType(path_type) = bound.ty()? else {
+            return None;
+        };
+        Some(Self {
+            range: path_type.syntax().text_range(),
+        })
     }
 
     #[must_use]

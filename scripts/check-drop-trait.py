@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -29,7 +30,8 @@ fn unrelated<T: Send>() {}
 #[expect(dyn_drop)] type ExpectedObject = Box<dyn Drop>;
 fn main() {}
 '''
-EDITED = SOURCE.replace("fn inline<T: Drop>()", "fn inline<T: Send>()")
+EDITED = SOURCE.replace("fn inline<T: Drop>() {} // drop_bounds",
+                        "fn inline<T: Send>() {}")
 
 
 def expected(source, level="warning"):
@@ -37,11 +39,12 @@ def expected(source, level="warning"):
     for line_number, line in enumerate(source.splitlines(), 1):
         for lint in NAMES:
             if f"// {lint}" in line:
-                column = line.index("Drop") + 1
-                result[(Finding(lint, "main.rs", line_number, column, level),
-                        ("bounds of the form `T: Drop` are most likely incorrect"
-                         if lint == "drop_bounds" else
-                         "trait objects of the form `dyn Drop` are useless"))] += 1
+                path = re.search(r"(?:core|std)::ops::Drop|\bDrop\b", line)
+                if path is None:
+                    raise ValueError((line_number, line))
+                column = path.start() + 1
+                severity = "error" if f"// {lint} deny" in line else level
+                result[Finding(lint, "main.rs", line_number, column, severity)] += 1
     return result
 
 
@@ -76,7 +79,7 @@ def verify_controls(root, folder, source, edition):
     pinned_clippy = clippy_driver(folder, source, edition)
     require("pinned rustc and Clippy controls", locations(pinned_rustc),
             locations(pinned_clippy))
-    wanted = locations(expected(source))
+    wanted = expected(source)
     require("independent pinned source sites", wanted, locations(pinned_rustc))
     for profile in (False, True):
         served = check(root, source, NAMES, pinned_clippy, clippy=profile)
@@ -93,9 +96,11 @@ def main():
             root = package(folder, edition=edition)
             initial = verify_controls(root, folder, SOURCE, edition)
             changed = verify_controls(root, folder, EDITED, edition)
-            edits(root, (SOURCE, check(root, SOURCE, NAMES, initial, clippy=True)),
-                  (EDITED, check(root, EDITED, NAMES, changed, clippy=True)),
-                  clippy=True)
+            for profile in (False, True):
+                edits(root, (SOURCE, check(root, SOURCE, NAMES, initial,
+                                           clippy=profile)),
+                      (EDITED, check(root, EDITED, NAMES, changed,
+                                     clippy=profile)), clippy=profile)
 
 
 if __name__ == "__main__":

@@ -33,9 +33,11 @@ fn asks_for_standard_drop_in_borrowed_and_boxed_objects() -> Result<(), &'static
         let Some(candidate) = site.check(&facts) else {
             return Err("standard Drop object should be reported");
         };
-        let start = usize::try_from(crate::span(candidate.range).start)
-            .map_err(|_| "invalid span")?;
-        assert_eq!(text.get(start..start + 4), Some("Drop"));
+        let range = crate::span(candidate.range);
+        let start = usize::try_from(range.start).map_err(|_| "invalid span")?;
+        let end = usize::try_from(range.end).map_err(|_| "invalid span")?;
+        let path = text.get(start..end).ok_or("invalid source range")?;
+        assert!(matches!(path, "Drop" | "std::ops::Drop"));
     }
     Ok(())
 }
