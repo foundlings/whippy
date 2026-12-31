@@ -1,48 +1,81 @@
-//! Recognize locally declared functions while excluding shadowing bindings.
-use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasName};
+//! Written integer casts whose path operand must resolve to a function.
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
+use whippy_levels::Lint;
 
-pub(crate) fn known_function(node: &SyntaxNode, cast: &ast::CastExpr) -> Option<bool> {
-    let ast::Expr::PathExpr(path) = cast.expr()? else {
-        return None;
-    };
-    let name = path.path()?.as_single_name_ref()?.text().to_owned();
-    if shadowed(node, &name) {
-        return None;
-    }
-    let root = node.ancestors().last()?;
-    let function = root
-        .descendants()
-        .filter_map(ast::Fn::cast)
-        .any(|function| function.name().is_some_and(|item| item.text() == name));
-    Some(
-        function
-            && !root.descendants().filter_map(ast::Enum::cast).any(|item| {
-                item.variant_list()
-                    .into_iter()
-                    .flat_map(|list| list.variants())
-                    .any(|variant| variant.name().is_some_and(|item| item.text() == name))
-            }),
-    )
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Target {
+    Wide,
+    Truncating,
 }
 
-fn shadowed(node: &SyntaxNode, name: &str) -> bool {
-    let Some(function) = node.ancestors().find_map(ast::Fn::cast) else {
-        return false;
-    };
-    let parameter_shadows = function
-        .param_list()
-        .into_iter()
-        .flat_map(|list| list.params())
-        .filter_map(|parameter| parameter.pat())
-        .filter_map(|pattern| ast::IdentPat::cast(pattern.syntax().clone())?.name())
-        .any(|binding| binding.text() == name);
-    parameter_shadows
-        || function.body().is_some_and(|body| {
-            body.syntax()
-                .descendants()
-                .filter_map(ast::LetStmt::cast)
-                .filter_map(|statement| statement.pat())
-                .filter_map(|pattern| ast::IdentPat::cast(pattern.syntax().clone())?.name())
-                .any(|binding| binding.text() == name)
+pub struct Site {
+    pub range: TextRange,
+    operand: Span,
+    kind: Target,
+}
+
+fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
+    }
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let cast = ast::CastExpr::cast(node.clone())?;
+        let expression = cast.expr()?;
+        if !matches!(&expression, ast::Expr::PathExpr(_)) {
+            return None;
+        }
+        let target = cast.ty()?.syntax().text().to_string();
+        let kind = match target.as_str() {
+            "i8" | "u8" | "i16" | "u16" | "i32" | "u32" => Target::Truncating,
+            "i64" | "u64" | "i128" | "u128" | "isize" => Target::Wide,
+            _ => return None,
+        };
+        Some(Self {
+            range: cast.syntax().text_range(),
+            operand: span(expression.syntax().text_range()),
+            kind,
         })
+    }
+
+    #[must_use]
+    pub fn lint(&self) -> &'static Lint<'static> {
+        match self.kind {
+            Target::Wide => &super::fn_to_numeric_cast::LINT,
+            Target::Truncating => &super::fn_to_numeric_cast_with_truncation::LINT,
+        }
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        Ask {
+            span: self.operand,
+            want: Want::FunctionPointerCast,
+        }
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        if !matches!(
+            facts.answer(self.operand, Want::FunctionPointerCast),
+            Some(Answer::Holds(true))
+        ) {
+            return None;
+        }
+        let message = match self.kind {
+            Target::Wide => "casting a function pointer to an integer",
+            Target::Truncating => "casting a function pointer to an integer truncates the value",
+        };
+        Some(Candidate {
+            lint: self.lint(),
+            range: self.range,
+            message,
+        })
+    }
 }

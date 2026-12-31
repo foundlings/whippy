@@ -324,6 +324,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PatternInteger
                 | Want::UnsignedOperands
                 | Want::DirectIntegerCastOperand
+                | Want::FunctionPointerCast
                 | Want::CastSignLoss
                 | Want::ClippyIntegerCastOperand
                 | Want::ClippyCastSignLoss

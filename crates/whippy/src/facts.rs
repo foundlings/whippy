@@ -36,6 +36,7 @@ pub struct File {
     pub cast_edits: Vec<whippy_resolved_rules::unnecessary_cast::Edit>,
     pub abs_casts: Vec<whippy_resolved_rules::cast_abs_to_unsigned::Site>,
     pub lossless_casts: Vec<whippy_resolved_rules::cast_lossless::Cast>,
+    pub function_casts: Vec<whippy_syntax_rules::function_cast::Site>,
     pub mismatched_bit_widths: Vec<whippy_resolved_rules::mismatched_bit_width_type::Site>,
     pub unnecessary_fallible_conversions:
         Vec<whippy_resolved_rules::unnecessary_fallible_conversions::Site>,
@@ -232,6 +233,7 @@ impl Extract for File {
         let mut cast_edits = Vec::new();
         let mut abs_casts = Vec::new();
         let mut lossless_casts = Vec::new();
+        let mut function_casts = Vec::new();
         let mut cast_scopes = whippy_resolved_rules::cast_input::Scopes::default();
         let mut mismatched_bit_widths = Vec::new();
         let mut unnecessary_fallible_conversions = Vec::new();
@@ -606,8 +608,10 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::cast_nan_to_int::check(node));
                         candidates.extend(whippy_syntax_rules::manual_dangling_ptr::check(node));
                         dangling_sites.extend(whippy_syntax_rules::manual_dangling_ptr::Site::lower(node));
-                        candidates.extend(whippy_syntax_rules::fn_to_numeric_cast::check(node));
-                        candidates.extend(whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node));
+                        function_casts.extend(whippy_syntax_rules::fn_to_numeric_cast::check(node));
+                        function_casts.extend(
+                            whippy_syntax_rules::fn_to_numeric_cast_with_truncation::check(node),
+                        );
                         candidates.extend(whippy_syntax_rules::cast_enum_constructor::check(node));
                     }
                     if let Some(value) = cast {
@@ -1382,6 +1386,7 @@ impl Extract for File {
             cast_edits,
             abs_casts,
             lossless_casts,
+            function_casts,
             mismatched_bit_widths,
             unnecessary_fallible_conversions,
             needless_nonzero_get,

@@ -1087,13 +1087,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::fn_to_numeric_cast",
         status: Status::Partial {
-            gap: "Direct paths to same-file free functions cast to i64, u64, i128 or u128 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+            gap: "Written path operands resolved as function items or function pointers cast to i64, u64, i128, u128 or isize on the current 64-bit target. usize, other destinations, non-path expressions, macros, unresolved types, cross-target widths and fixes remain unchecked",
         },
     },
     Lint {
         name: "clippy::fn_to_numeric_cast_with_truncation",
         status: Status::Partial {
-            gap: "Direct paths to same-file free functions cast to i8, u8, i16, u16, i32 or u32 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+            gap: "Written path operands resolved as function items or function pointers cast to i8, u8, i16, u16, i32 or u32 on the current 64-bit target. usize, other destinations, non-path expressions, macros, unresolved types, cross-target widths and fixes remain unchecked",
         },
     },
     Lint {

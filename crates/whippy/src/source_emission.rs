@@ -2177,6 +2177,11 @@ fn resolved_candidates(
                 .then(|| site.check(facts))
                 .flatten()
             }))
+            .chain(file.function_casts.iter().filter_map(|site| {
+                item.enabled(site.range, site.lint())
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(file.redundant_pub_crate.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_syntax_rules::redundant_pub_crate::LINT)
                     .then(|| site.check(facts))

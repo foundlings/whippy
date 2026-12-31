@@ -1,5 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
-use whippy_candidate::Candidate;
+use ra_ap_syntax::SyntaxNode;
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -9,17 +8,9 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 #[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
-    let cast = ast::CastExpr::cast(node.clone())?;
-    let target = cast.ty()?.syntax().text().to_string();
-    if !matches!(target.as_str(), "i8" | "u8" | "i16" | "u16" | "i32" | "u32") {
-        return None;
-    }
-    crate::function_cast::known_function(node, &cast)?.then_some(Candidate {
-        lint: &LINT,
-        range: node.text_range(),
-        message: "casting a function pointer to an integer truncates the value",
-    })
+pub(crate) fn check(node: &SyntaxNode) -> Option<crate::function_cast::Site> {
+    let site = crate::function_cast::Site::lower(node)?;
+    (site.lint().name == LINT.name).then_some(site)
 }
 
 #[path = "tests/fn_to_numeric_cast_with_truncation.rs"]
