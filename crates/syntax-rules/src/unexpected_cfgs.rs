@@ -20,6 +20,7 @@ fn known(name: &str) -> bool {
             | "debug_assertions"
             | "doc"
             | "doctest"
+            | "docsrs"
             | "fmt_debug"
             | "miri"
             | "overflow_checks"
@@ -81,7 +82,9 @@ impl Vocabulary {
             return None;
         };
         let name = spelling.strip_prefix("r#").unwrap_or(spelling);
-        let message = if name == "feature" && !declared.permits_feature(value) {
+        let message = if (name == "feature" && !declared.permits_feature(value))
+            || (name == "docsrs" && !declared.permits_docsrs_value(value))
+        {
             "unexpected `cfg` condition value"
         } else if !known(name) && !declared.permits_name(name) {
             "unexpected `cfg` condition name"

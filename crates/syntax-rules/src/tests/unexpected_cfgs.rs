@@ -94,3 +94,20 @@ fn value_sets_compose_without_leaking_between_names() {
     assert!(any.check("feature", Some("unlisted"), range).is_none());
     assert!(any.check("different", None, range).is_some());
 }
+
+#[test]
+fn docsrs_is_cargo_known_and_custom_values_remain_closed() {
+    let range = TextRange::empty(0.into());
+    let cargo = Vocabulary::declared(&[], std::iter::empty());
+    assert!(cargo.check("docsrs", None, range).is_none());
+    assert!(cargo.check("docsrs", Some("preview"), range).is_some());
+
+    let extended = Vocabulary::declared(
+        &[r#"cfg(docsrs, values("preview"))"#.into()],
+        std::iter::empty(),
+    );
+    assert!(extended.check("docsrs", None, range).is_none());
+    assert!(extended.check("docsrs", Some("preview"), range).is_none());
+    assert!(extended.check("docsrs", Some("other"), range).is_some());
+    assert!(extended.check("custom", None, range).is_some());
+}
