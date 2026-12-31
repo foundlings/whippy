@@ -1,4 +1,4 @@
-//! A direct field operation that is the unique mismatch in a written left prefix.
+//! A direct field operation that is the unique mismatch in a related chain.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -12,8 +12,7 @@ pub static LINT: Lint<'static> = Lint {
 struct Operation {
     kind: ast::BinaryOp,
     range: TextRange,
-    left: [String; 2],
-    right: [String; 2],
+    fields: Option<([String; 2], [String; 2])>,
     ends_prefix: bool,
 }
 
@@ -25,10 +24,24 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     }
 
+    // Only a written left subtree can establish a shorter prefix.
+    let mut ends = std::collections::BTreeSet::new();
+    let mut cursor = expression.clone();
+    loop {
+        ends.insert(ungroup(cursor.rhs()?).syntax().text_range().end());
+        let Some(left) = cursor.lhs().and_then(as_binary) else {
+            break;
+        };
+        if left.op_kind() != Some(chain_kind) {
+            break;
+        }
+        cursor = left;
+    }
     let mut terms = Vec::new();
-    flatten_written_prefix(ast::Expr::BinExpr(expression), chain_kind, &mut terms);
+    flatten_chain(ast::Expr::BinExpr(expression), chain_kind, &mut terms);
     let mut operations = Vec::new();
-    for (term, ends_prefix) in terms {
+    for term in terms {
+        let ends_prefix = ends.contains(&term.syntax().text_range().end());
         let Some(binary) = as_binary(term) else {
             continue;
         };
@@ -38,23 +51,13 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
         if !is_operation_operator(kind) {
             continue;
         }
-        let (Some(left), Some(right)) =
-            (binary.lhs().and_then(field), binary.rhs().and_then(field))
-        else {
-            operations.push(Operation {
-                kind,
-                range: binary.syntax().text_range(),
-                left: [String::new(), String::new()],
-                right: [String::new(), String::new()],
-                ends_prefix,
-            });
-            continue;
-        };
         operations.push(Operation {
             kind,
             range: binary.syntax().text_range(),
-            left,
-            right,
+            fields: binary
+                .lhs()
+                .and_then(field)
+                .zip(binary.rhs().and_then(field)),
             ends_prefix,
         });
     }
@@ -69,7 +72,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
             .iter()
             .filter(|candidate| candidate.kind == operation.kind)
             .collect();
-        if let Some(anomaly) = unique_outlier(&group) {
+        if let Some(anomaly) = first_outlier(&group) {
             return Some(Candidate {
                 lint: &LINT,
                 range: anomaly.range,
@@ -109,27 +112,19 @@ fn has_same_chain_parent(node: &SyntaxNode, operator: ast::BinaryOp) -> bool {
     false
 }
 
-fn flatten_written_prefix(
-    expression: ast::Expr,
-    operator: ast::BinaryOp,
-    output: &mut Vec<(ast::Expr, bool)>,
-) {
-    // A same-operator right subtree is a separate grouping, not a written prefix.
+fn flatten_chain(expression: ast::Expr, operator: ast::BinaryOp, output: &mut Vec<ast::Expr>) {
     let expression = ungroup(expression);
     if let ast::Expr::BinExpr(binary) = &expression
         && binary.op_kind() == Some(operator)
     {
         if let Some(left) = binary.lhs() {
-            flatten_written_prefix(left, operator, output);
+            flatten_chain(left, operator, output);
         }
         if let Some(right) = binary.rhs() {
-            let right = ungroup(right);
-            if !matches!(&right, ast::Expr::BinExpr(nested) if nested.op_kind() == Some(operator)) {
-                output.push((right, true));
-            }
+            flatten_chain(right, operator, output);
         }
     } else {
-        output.push((expression, false));
+        output.push(expression);
     }
 }
 
@@ -164,27 +159,21 @@ fn field(expression: ast::Expr) -> Option<[String; 2]> {
     Some([root, field])
 }
 
-fn unique_outlier<'operation>(group: &[&'operation Operation]) -> Option<&'operation Operation> {
-    if group.len() < 2 {
-        return None;
-    }
+fn first_outlier<'a>(group: &[&'a Operation]) -> Option<&'a Operation> {
     let mut aligned = false;
-    let mut anomaly = None;
+    let mut crossed = None;
     for &operation in group {
-        let Some((left_root, right_root)) = operation.left.first().zip(operation.right.first())
-        else {
-            return None;
-        };
-        if left_root.is_empty() || right_root.is_empty() || left_root == right_root {
+        let ([left, lhs], [right, rhs]) = operation.fields.as_ref()?;
+        if left == right {
             return None;
         }
-        if operation.left.get(1)? == operation.right.get(1)? {
+        if lhs == rhs {
             aligned = true;
-        } else if anomaly.replace(operation).is_some() {
+        } else if crossed.replace(operation).is_some() {
             return None;
         }
-        if aligned && operation.ends_prefix && let Some(anomaly) = anomaly {
-            return Some(anomaly);
+        if aligned && operation.ends_prefix && crossed.is_some() {
+            return crossed;
         }
     }
     None
