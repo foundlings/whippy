@@ -4,7 +4,8 @@
 
 ### Combined lint verification (#801)
 
-The draft union includes #885 through #890. Run
+The 44-PR union landed at `767d2104779d`. A fresh public clone passed
+`sh scripts/gate.sh`. Run
 `python3 scripts/check-opt-in-edits.py "$NAGZ"` with the pinned binary.
 The six selected diagnostics matched Clippy and nagz in native and both
 compatibility profiles, disappeared after edits and returned after reversal.
@@ -13,7 +14,7 @@ establish full coverage of suggestions or semantic behavior.
 
 Run `python3 scripts/clippy_catalog.py --check` against the generated
 inventory. Of 832 Clippy names, 630 have partial coverage and 202 remain
-untracked. Keep the batch open until the UI replay and per-PR checks pass.
+untracked. All 44 PR checklists passed before merge.
 
 The release pair built at `c5ee2cad` passed
 `python3 scripts/check-projection-boundaries.py` and
@@ -37,18 +38,23 @@ for the per-PR controls and Qew IDs. The generated Clippy catalog has
 638 partial and 194 untracked lint names. No lint is marked exact.
 
 Run `python3 scripts/check-import-and-method-edits.py "$NAGZ"`.
-With the development pair, both references and their Whippy profiles
+With the release pair, both references and their Whippy profiles
 reported eight selected diagnostics for relative imports, zero after
 editing and eight on reversal. With a crate-qualified glob, Clippy
 reported eight and nagz seven. Both dropped to zero and returned to
-their original counts. Clippy also diagnoses a nonempty inherent async
-method in the separate trait implementation control. Whippy excludes it.
+their original counts. Both pinned tools also diagnose a nonempty inherent async method
+in an independent control. Whippy excludes it. Track the compatibility
+work in #907 (`0476g8z5y`).
 
-Recheck `python3 scripts/check-enum-glob-use.py` after changing a root
+The revised release pair passed `python3 scripts/check-enum-glob-use.py`
+after changing a root
 import to an explicit variant. The nested module still uses its glob.
 Keep `ui/unnecessary_safety_comment.rs` line 120 quiet in the full
 replay. The comment above the destructuring assignment covers its
-unsafe value.
+unsafe value. The corrected `python3 scripts/scan_ui.py` replay kept all
+8,287 matches from #801 and added 32, including all 25 required sites.
+There were 2,119 misses and no extra diagnostics, failed inputs or
+wrong levels.
 
 ### Test name suggestions (#382)
 
