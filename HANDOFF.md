@@ -2,6 +2,14 @@
 
 ## Current checkpoint
 
+### Explicit closure error layouts
+
+PR #1045 recovered the explicit closure at `ui/result_large_err.rs:148:25`.
+It retained all previous indexed matches for a total of 8,777 matched and
+1,661 missing, with zero indexed extras, level differences or failed files.
+Run `python3 scripts/check-closure-err.py` for the original stable controls.
+Inferred return types, generic layouts, expansions and fixes remain unchecked.
+
 ### Dynamic format counts, shared divisors and strings
 
 PR #1041 combines #1042 and #1044. The ordinary Clippy replay retained
