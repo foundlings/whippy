@@ -914,10 +914,16 @@ pub(crate) fn append<'a>(
             .iter()
             .enumerate()
             .map(|(index, candidate)| {
-                let site = file.binding_primary_spans.get(&index).map_or_else(
-                    || source_site(candidate),
-                    |spans| Site::BindingPrimarySpans(spans),
-                );
+                use crate::facts::CandidateDetail;
+                let site = match file.candidate_details.get(&index) {
+                    Some(CandidateDetail::BindingPrimarySpans(spans)) => {
+                        Site::BindingPrimarySpans(spans)
+                    },
+                    Some(CandidateDetail::TestRename(name)) => {
+                        Site::ReviewEdit(candidate.message, name)
+                    },
+                    None => source_site(candidate),
+                };
                 (candidate, site)
             });
         let configured_notice = item.configured_restriction_notice();

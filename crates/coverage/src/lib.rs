@@ -2875,7 +2875,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_test_prefix",
         status: Status::Partial {
-            gap: "Written functions with a direct test attribute in an active test target. Indirect test attributes, expanded functions, and rename suggestions are unchecked",
+            gap: "Written functions with a direct test attribute in an active test target. JSON includes tentative rename suggestions from written names. Collision checks lack semantic binding and cfg resolution. Indirect test attributes and expanded functions are unchecked",
         },
     },
     Lint {

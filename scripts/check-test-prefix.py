@@ -24,6 +24,15 @@ fn test_existing() { existing(); }
 fn test_while() {}
 
 #[test]
+fn test_abstract() {}
+
+#[test]
+fn test_123() {}
+
+#[test]
+fn test_() {}
+
+#[test]
 fn test_test_repeat() {}
 
 #[test]
@@ -65,7 +74,8 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     fixes = Counter()
     expected = driver(folder, SOURCE, [LINT], test_target="main.rs", suggestions=fixes)
     positive = ("test_smoke", "test_existing", "test_while", "test_invoke",
-                "test_test_repeat", "test_recursive", "test_referenced")
+                "test_test_repeat", "test_recursive", "test_referenced",
+                "test_abstract", "test_123", "test_")
     lines = {number for number, line in enumerate(SOURCE.splitlines(), 1)
              if any(line.strip().startswith(f"fn {name}(") for name in positive)}
     require("original driver positives and quiet cases", sorted(lines),

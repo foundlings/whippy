@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Test name suggestions (#382)
+
+Run `python3 scripts/check-test-prefix.py`. The pinned driver and Whippy
+agree on six review-only renames and four invalid suffixes without edits.
+The normal target stays quiet. Written references can overestimate
+collisions because the rule does not resolve bindings.
+The full gate stopped at strict Clippy (#791). Reproduce with
+`sh scripts/gate.sh --full` before completing #382.
+
 ### Generic borrow lookup (#463)
 
 The syntax rule now rejects ineligible calls before file lookup.
