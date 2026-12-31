@@ -1,0 +1,74 @@
+"""Compare original implicit-return controls with Clippy and Whippy."""
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from nagz_differential import Finding, require
+from rule_controls import check, driver, edits, locations, package
+
+LINT = "clippy::implicit_return"
+SOURCE = Path("corpus/typed/implicit_return.rs").read_text()
+SCRATCH = Path("scratch")
+
+
+def marked(source, level):
+    findings = Counter()
+    for number, line in enumerate(source.splitlines(), 1):
+        marker = line.find("// lint=")
+        if marker < 0:
+            continue
+        token = line[marker + len("// lint="):].strip()
+        column = line.rfind(token, 0, marker)
+        if column < 0 or not token:
+            raise ValueError(("missing marked expression", number, line))
+        findings[Finding(LINT, "main.rs", number, column + 1, level)] += 1
+    return findings
+
+
+def main():
+    SCRATCH.mkdir(exist_ok=True)
+    original = marked(SOURCE, "error")
+    require("explicit original marker count", 16, sum(original.values()))
+    edited = SOURCE.replace("    1 // lint=1", "    return 1;", 1)
+    repaired = marked(edited, "error")
+    require("explicit one-site repair count", 15, sum(repaired.values()))
+
+    for level in ("warn", "deny"):
+        before = SOURCE.replace(
+            "#![deny(clippy::implicit_return)]", f"#![{level}(clippy::implicit_return)]", 1
+        )
+        after = edited.replace(
+            "#![deny(clippy::implicit_return)]", f"#![{level}(clippy::implicit_return)]", 1
+        )
+        severity = "warning" if level == "warn" else "error"
+        with TemporaryDirectory(dir=SCRATCH) as temporary:
+            folder = Path(temporary).resolve()
+            driver_folder = folder / "driver"
+            driver_folder.mkdir()
+            root = package(folder)
+            before_driver = driver(driver_folder, before, {LINT})
+            after_driver = driver(driver_folder, after, {LINT})
+            require(f"pinned {level} starts", marked(before, severity), locations(before_driver))
+            require(f"pinned repaired {level} starts", marked(after, severity), locations(after_driver))
+            for clippy in (False, True):
+                original_report = check(
+                    root, before, {LINT}, before_driver, messages=True, clippy=clippy
+                )
+                repaired_report = check(
+                    root, after, {LINT}, after_driver, messages=True, clippy=clippy
+                )
+                restored_report = check(
+                    root, before, {LINT}, before_driver, messages=True, clippy=clippy
+                )
+                edits(
+                    root,
+                    (before, original_report),
+                    (after, repaired_report),
+                    (before, restored_report),
+                    clippy=clippy,
+                )
+    print("Original implicit-return controls and served reversal matched.")
+
+
+if __name__ == "__main__":
+    main()
