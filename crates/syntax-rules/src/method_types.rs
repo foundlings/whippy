@@ -168,6 +168,11 @@ impl WrittenTypes {
 
     #[must_use]
     pub fn declaration(&self, node: &SyntaxNode, name: &str) -> Option<&Declaration> {
+        self.declarations.get(&(scope(node)?, name.to_owned()))
+    }
+
+    #[must_use]
+    pub fn unique_declaration(&self, node: &SyntaxNode, name: &str) -> Option<&Declaration> {
         let key = (scope(node)?, name.to_owned());
         if self.ambiguous_declarations.contains(&key) {
             return None;

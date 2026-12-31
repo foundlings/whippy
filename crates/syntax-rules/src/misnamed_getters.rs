@@ -25,7 +25,8 @@ pub fn check(
 ) -> Option<Candidate> {
     let method = function.name()?;
     let name_text = method.text();
-    let name_text = match only_receiver(function)? {
+    let receiver = only_receiver(function)?;
+    let name_text = match receiver {
         Receiver::Mutable => name_text.strip_suffix("_mut")?,
         Receiver::Value | Receiver::Shared => name_text,
     };
@@ -55,25 +56,28 @@ pub fn check(
         return None;
     }
     let base = field.expr()?;
-    let used_type;
-    let expected_type;
-    if is_self(&base) {
-        let mut declarations = vec![types.declaration(implementation.syntax(), name)?];
-        if let Some(target) = deref_target(
-            implementation.syntax(),
-            name,
-            only_receiver(function)?,
-            types,
-        ) {
-            declarations.push(target);
-        }
-        used_type = resolved_field_type(&declarations, used.text())?;
-        expected_type = resolved_field_type(&declarations, expected)?;
+    let owner = field_owner(&base, implementation.syntax(), name, types)?;
+    // Clippy considers only the receiver adjustments needed to access the used field.
+    let (used_type, expected_type) = if has_field(owner, used.text()) {
+        (
+            field_type(owner, used.text())?,
+            field_type(owner, expected)?,
+        )
     } else {
-        let declaration = field_owner(&base, implementation.syntax(), name, types)?;
-        used_type = field_type(declaration, used.text())?;
-        expected_type = field_type(declaration, expected)?;
-    }
+        if !is_self(&base) {
+            return None;
+        }
+        let target = deref_target(implementation.syntax(), name, receiver, types)?;
+        let expected_owner = if has_field(target, expected) {
+            target
+        } else {
+            owner
+        };
+        (
+            field_type(target, used.text())?,
+            field_type(expected_owner, expected)?,
+        )
+    };
     same_tokens(used_type.syntax(), expected_type.syntax()).then_some(Candidate {
         lint: &LINT,
         range: item_span(function.syntax())?,
@@ -85,14 +89,11 @@ fn is_self(expr: &ast::Expr) -> bool {
     matches!(expr, ast::Expr::PathExpr(path) if path.path().and_then(|path| path.as_single_name_ref()).is_some_and(|name| name.text() == "self"))
 }
 
-fn resolved_field_type(declarations: &[&Declaration], wanted: &str) -> Option<ast::Type> {
-    let declaration = declarations.iter().rev().find(|declaration| {
-        declaration
-            .fields
-            .iter()
-            .any(|field| field.name().is_some_and(|name| name.text() == wanted))
-    })?;
-    field_type(declaration, wanted)
+fn has_field(declaration: &Declaration, wanted: &str) -> bool {
+    declaration
+        .fields
+        .iter()
+        .any(|field| field.name().is_some_and(|name| name.text() == wanted))
 }
 
 fn deref_target<'a>(
@@ -101,7 +102,7 @@ fn deref_target<'a>(
     receiver: Receiver,
     types: &'a WrittenTypes,
 ) -> Option<&'a Declaration> {
-    let root_declaration = types.declaration(origin, root)?;
+    let root_declaration = types.unique_declaration(origin, root)?;
     if root_declaration.generic
         || root_declaration
             .attributes
@@ -111,7 +112,7 @@ fn deref_target<'a>(
         return None;
     }
     let implementation_matches = |wanted: &str| {
-        types
+        let mut matches = types
             .implementations(origin, root)
             .iter()
             .filter(|implementation| {
@@ -134,26 +135,22 @@ fn deref_target<'a>(
                 let Some(path) = trait_type.path() else {
                     return false;
                 };
-                path.segment().is_some_and(|segment| segment.generic_arg_list().is_none())
+                path.qualifier().is_some()
+                    && path
+                        .segment()
+                        .is_some_and(|segment| segment.generic_arg_list().is_none())
                     && types.standard_path(origin, &path, wanted, "ops")
                     && !crate::spelling(path.syntax(), &["alloc", "::", "ops", "::", wanted])
                     && !crate::spelling(path.syntax(), &["::", "alloc", "::", "ops", "::", wanted])
-            })
-            .collect::<Vec<_>>()
+            });
+        let first = matches.next()?;
+        matches.next().is_none().then_some(first)
     };
-    let deref = implementation_matches("Deref");
-    if deref.len() != 1 {
-        return None;
-    }
-    let implementation = deref[0];
-    let target = target_name(implementation)?;
+    let target = target_name(implementation_matches("Deref")?)?;
     if receiver == Receiver::Mutable {
-        let deref_mut = implementation_matches("DerefMut");
-        if deref_mut.len() != 1 {
-            return None;
-        }
+        implementation_matches("DerefMut")?;
     }
-    let declaration = types.declaration(origin, &target)?;
+    let declaration = types.unique_declaration(origin, &target)?;
     if declaration.generic
         || declaration
             .attributes
@@ -170,14 +167,16 @@ fn target_name(implementation: &ast::Impl) -> Option<String> {
     let mut targets = items.assoc_items().filter_map(|item| match item {
         ast::AssocItem::TypeAlias(alias)
             if alias.name().is_some_and(|name| name.text() == "Target") =>
-        { Some(alias) },
+        {
+            Some(alias)
+        },
         _ => None,
     });
     let alias = targets.next()?;
     if targets.next().is_some()
-        || alias.attrs().any(|attr| {
-            matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr"))
-        })
+        || alias
+            .attrs()
+            .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
     {
         return None;
     }
@@ -227,7 +226,7 @@ fn field_owner<'a>(
     )]
     match expr {
         ast::Expr::PathExpr(path) if path.path()?.as_single_name_ref()?.text() == "self" => {
-            types.declaration(scope, root)
+            types.unique_declaration(scope, root)
         },
         ast::Expr::FieldExpr(field) => {
             let declaration = field_owner(&field.expr()?, scope, root, types)?;
@@ -238,7 +237,7 @@ fn field_owner<'a>(
                 ty
             };
             let name = bare_name(&ty)?;
-            types.declaration(scope, &name)
+            types.unique_declaration(scope, &name)
         },
         _ => None,
     }

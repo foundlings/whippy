@@ -132,16 +132,14 @@ fn ignores_ambiguous_target_declarations() {
         .filter_map(ast::Impl::cast)
         .find(|implementation| implementation.trait_().is_none())
         .is_some_and(|implementation| {
-            implementation
-                .assoc_item_list()
-                .is_some_and(|items| {
-                    items.assoc_items().next().is_some_and(|item| match item {
-                        ast::AssocItem::Fn(function) => {
-                            check(&function, &implementation, "Wrapper", &types).is_none()
-                        },
-                        _ => false,
-                    })
+            implementation.assoc_item_list().is_some_and(|items| {
+                items.assoc_items().next().is_some_and(|item| match item {
+                    ast::AssocItem::Fn(function) => {
+                        check(&function, &implementation, "Wrapper", &types).is_none()
+                    },
+                    _ => false,
                 })
+            })
         });
     assert!(found);
 }
