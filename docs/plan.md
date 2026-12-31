@@ -1,14 +1,21 @@
 # Plan
 
+## Function item casts and borrowed iteration
+
+- [x] #1072, PR #1077, Qew `0477g8ibg`. Match complete spans of direct resolved function item casts to primitive integers.
+- [x] #1075, PR #1078, Qew `0477h3uej`. Recover the four standard slice and path receiver warnings.
+- [x] Verify driver controls, served edits, the ordinary replay and the default gate.
+
+## Standard function references and c_void returns
+
+- [ ] #1076, Qew `0477hb41n`. Compare pointer formatting on function item references with both pinned drivers.
+- [ ] #1079, Qew `0477hyf9n`. Check direct standard c_void return types in written signatures.
+
 ## Compiler iteration and formatting diagnostics
 
 - [x] #1068, PR #1073, Qew `0477f8f8r`. Compare direct owned array and boxed-slice iteration across all four editions.
 - [x] #1071, PR #1074, Qew `0477g2t4t`. Check named format values addressed by position.
 - [x] Verify both pinned drivers, served edits, the ordinary replay and the default gate.
-
-## Function items cast to integers
-
-- [ ] #1072, Qew `0477g8ibg`. Distinguish resolved function items from function pointers during integer casts.
 
 ## Marked formatting wrappers and live boxed places
 

@@ -57,6 +57,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::UnsignedOperands
                 | Want::DirectIntegerCastOperand
                 | Want::FunctionPointerCast
+                | Want::FunctionItemCast
                 | Want::CastSignLoss
                 | Want::ClippyIntegerCastOperand
                 | Want::ClippyCastSignLoss

@@ -83,6 +83,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "function_casts_as_integer",
+        status: Status::Partial {
+            gap: "Written free and associated function items and local function item bindings cast to primitive integer types. Type aliases, inferred targets, expanded casts and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "invalid_nan_comparisons",
         status: Status::Partial {
             gap: "Written comparisons with resolved primitive f32::NAN or f64::NAN on either side, including direct references and parenthesized operands. Deprecated module constants, user constants, local bindings, block-wrapped or computed operands, f16 and f128, expansions and fixes are unchecked",
@@ -1447,7 +1453,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::into_iter_on_ref",
         status: Status::Partial {
-            gap: "Resolved IntoIterator methods on visibly borrowed arrays, slices and standard containers. Local type inference, implicit dereferences, other receivers, expansion and fixes are incomplete",
+            gap: "Resolved IntoIterator methods on visibly borrowed arrays, slices and standard containers, plus direct calls returning standard Rc or Arc slices, Path or PathBuf. Other implicit receivers, expansions and fixes are unchecked",
         },
     },
     Lint {

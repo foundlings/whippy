@@ -19,3 +19,19 @@ fn borrowed_receiver_only() {
         assert!(site.check(&whippy_evidence::Facts::default()).is_none());
     }
 }
+
+#[test]
+fn constructor_receivers_are_candidates_for_semantic_checking() {
+    let source = SourceFile::parse(
+        "fn f() { std::path::Path::new(\"a\").into_iter(); std::rc::Rc::<[u8]>::from(&[1][..]).into_iter(); Vec::new().into_iter(); }",
+        Edition::Edition2024,
+    );
+    let sites: Vec<_> = source
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::MethodCallExpr::cast)
+        .filter_map(|call| lower(&call))
+        .collect();
+    assert_eq!(sites.len(), 3);
+}

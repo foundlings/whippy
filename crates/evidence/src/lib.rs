@@ -240,6 +240,8 @@ pub enum Want {
     DirectIntegerCastOperand,
     /// Whether a written cast operand resolves to a function item or function pointer.
     FunctionPointerCast,
+    /// Whether a written cast operand retains a resolved function item type.
+    FunctionItemCast,
     CastSignLoss,
     ClippyIntegerCastOperand,
     ClippyCastSignLoss,

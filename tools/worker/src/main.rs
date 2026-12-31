@@ -60,6 +60,7 @@ mod cast_operand;
 mod clear_with_drain;
 mod manual_slice_fill;
 mod function_pointer_cast;
+mod function_item_cast;
 mod trait_result_cast;
 mod unnecessary_cast;
 mod c_string_length;
@@ -373,3 +374,6 @@ mod formatting_borrow_tests;
 #[cfg(test)]
 #[path = "tests/unnecessary_to_owned.rs"]
 mod unnecessary_to_owned_tests;
+#[cfg(test)]
+#[path = "tests/function_item_cast.rs"]
+mod function_item_cast_tests;

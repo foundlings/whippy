@@ -1,6 +1,6 @@
 # Decisions in the pinned Rust implementations
 
-The links cover 624 Clippy checks and 37 built-in lints. Each row names a
+The links cover 624 Clippy checks and 41 built-in lints. Each row names a
 decision or limitation to check when reading the two implementations.
 See [coverage](lint-status.md) and [measurements](measurements.md) for the
 tested scope. A reference alone establishes no behavior.
@@ -11,6 +11,10 @@ obtain separately. Inspect nearby helpers as well as the linked line.
 
 | Whippy rule | Rust source | Condition or limitation |
 | --- | --- | --- |
+| [`array_into_iter`](../crates/resolved-rules/src/array_into_iter.rs) | [shadowed_into_iter.rs L111](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/compiler/rustc_lint/src/shadowed_into_iter.rs#L111) | A written owned array resolves to core IntoIterator with a direct implicit borrow before Rust 2021. |
+| [`boxed_slice_into_iter`](../crates/resolved-rules/src/boxed_slice_into_iter.rs) | [shadowed_into_iter.rs L119](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/compiler/rustc_lint/src/shadowed_into_iter.rs#L119) | A written owned boxed slice resolves to core IntoIterator with a direct implicit borrow before Rust 2024. |
+| [`function_casts_as_integer`](../crates/syntax-rules/src/function_item_cast.rs) | [function_cast_as_integer.rs L39](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/compiler/rustc_lint/src/function_cast_as_integer.rs#L39) | A written path has a resolved function item type and the target is a primitive integer. The primary span starts one byte after the operand. |
+| [`named_arguments_used_positionally`](../crates/invocation-rules/src/named_arguments_used_positionally.rs) | [format.rs L634](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/compiler/rustc_builtin_macros/src/format.rs#L634) | A valid standard formatting template refers to an explicitly named value by position. The crate-level diagnostic points at the argument name. |
 | [`clippy::absurd_extreme_comparisons`](../crates/resolved-rules/src/absurd_extreme_comparisons.rs) | [absurd_extreme_comparisons.rs L86](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/operators/absurd_extreme_comparisons.rs#L86) | The comparison operands must have the same primitive type. |
 | [`clippy::allow_attributes`](../crates/syntax-rules/src/allow_attributes.rs) | [allow_attributes.rs L11](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/attrs/allow_attributes.rs#L11) | Both tools restrict this check to outer `allow` attributes, and Whippy checks written local MSRV overrides. |
 | [`clippy::allow_attributes_without_reason`](../crates/syntax-rules/src/allow_attributes_without_reason.rs) | [allow_attributes_without_reason.rs L13](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/attrs/allow_attributes_without_reason.rs#L13) | Whippy accepts a final string `reason` argument in written `allow` and `expect` lists. |

@@ -477,6 +477,7 @@ pub fn answer(
             crate::cast_operand::of(sema, source, ask.span, CastModel::Values)
         },
         Want::FunctionPointerCast => crate::function_pointer_cast::of(sema, source, ask.span),
+        Want::FunctionItemCast => crate::function_item_cast::of(sema, source, ask.span),
         Want::ClippyIntegerCastOperand => {
             crate::cast_operand::of(sema, source, ask.span, CastModel::Clippy)
         },

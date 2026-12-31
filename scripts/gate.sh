@@ -395,3 +395,5 @@ nice -n 15 python3 scripts/check-wrapped-bool.py
 nice -n 15 python3 scripts/check-marked-format-specs-controls.py
 nice -n 15 python3 scripts/check-replace-box-fields.py
 nice -n 15 python3 scripts/check-positional-names.py
+nice -n 15 python3 scripts/check-function-item-casts.py
+nice -n 15 python3 scripts/check-implicit-iter.py

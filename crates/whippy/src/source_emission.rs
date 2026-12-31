@@ -936,6 +936,21 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.function_item_casts {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_syntax_rules::function_item_cast::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimarySpans(std::slice::from_ref(&candidate.range)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.cast_edits {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unnecessary_cast::LINT)
@@ -1156,9 +1171,7 @@ pub(crate) fn append<'a>(
                     return None;
                 }
                 let site = match file.candidate_details.get(&index) {
-                    Some(CandidateDetail::BindingPrimarySpans(spans)) => {
-                        Site::BindingPrimarySpans(spans)
-                    },
+                    Some(CandidateDetail::BindingPrimarySpans(spans)) => Site::PrimarySpans(spans),
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
@@ -1307,7 +1320,7 @@ enum Site<'a> {
     UnspecifiedEdit(&'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     SourceAt(ra_ap_syntax::TextSize),
-    BindingPrimarySpans(&'a [TextRange]),
+    PrimarySpans(&'a [TextRange]),
     Crate,
     Expansion(Location),
     Condition(TextRange),
@@ -1350,7 +1363,7 @@ fn emit<'a>(
         | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
-        | Site::BindingPrimarySpans(_)
+        | Site::PrimarySpans(_)
         | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
@@ -1358,8 +1371,8 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => candidate.range.start(),
     };
-    let binding_spans = match &site {
-        Site::BindingPrimarySpans(spans) => Some(*spans),
+    let primary_ranges = match &site {
+        Site::PrimarySpans(spans) => Some(*spans),
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -1402,7 +1415,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::Changes(_)
         | Site::SourceAt(_)
-        | Site::BindingPrimarySpans(_)
+        | Site::PrimarySpans(_)
         | Site::Crate
         | Site::Expansion(_)
         | Site::Condition(_)
@@ -1418,7 +1431,7 @@ fn emit<'a>(
         | Site::UnspecifiedEdit(_)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
-        | Site::BindingPrimarySpans(_) => (record(), None, None),
+        | Site::PrimarySpans(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Crate => (
             item.crate_context
@@ -1625,7 +1638,7 @@ fn emit<'a>(
     } else {
         Vec::new()
     };
-    let primary_spans = binding_spans
+    let primary_spans = primary_ranges
         .and_then(|spans| {
             spans
                 .iter()
