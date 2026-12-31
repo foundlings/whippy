@@ -1,4 +1,5 @@
 use crate::trait_impl::{Location, Site, automatically_derived};
+use crate::implicit_return::LINT as IMPLICIT_RETURN;
 use ra_ap_syntax::{AstNode, ast, ast::HasName};
 use whippy_evidence::ImplementationCheck;
 use whippy_levels::{Level, Lint};
@@ -7,12 +8,6 @@ pub static LINT: Lint<'static> = Lint {
     name: "clippy::non_canonical_clone_impl",
     groups: &["clippy::suspicious", "clippy::default", "clippy::all"],
     default: Level::Warn,
-};
-
-static IMPLICIT_RETURN: Lint<'static> = Lint {
-    name: "clippy::implicit_return",
-    groups: &["clippy::restriction"],
-    default: Level::Allow,
 };
 
 #[must_use]
