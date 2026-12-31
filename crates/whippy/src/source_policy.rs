@@ -396,8 +396,8 @@ pub fn check(
                     let parent = contexts.get_mut(&parent.index()).ok_or_else(|| {
                         diagnostic::SetupError::MissingParent(visit.path.to_owned())
                     })?;
-                    parent.has_child_modules = true;
                     if source.activation == whippy_modules::Activation::Active {
+                        parent.has_child_modules = true;
                         parent
                             .child_units
                             .attach(range, &source.facts.unit_calls.exports);
