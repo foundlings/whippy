@@ -47,7 +47,10 @@ pub(crate) fn collect(
                 sites.extend(rules::manual_inspect::lower(&call));
                 sites.extend(rules::result_filter_map::lower(&call));
             },
-            "map_err" => sites.extend(rules::manual_inspect::lower(&call)),
+            "map_err" => {
+                sites.extend(rules::map_identity::lower(&call));
+                sites.extend(rules::manual_inspect::lower(&call));
+            },
             "for_each" => {
                 sites.extend(rules::infinite_iter::lower(&call));
                 sites.extend(rules::inspect_for_each::lower(&call));

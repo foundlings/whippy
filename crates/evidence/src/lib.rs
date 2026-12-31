@@ -214,6 +214,8 @@ pub enum Want {
     UnsignedOperands,
     /// Whether the integer cast is direct or a proven reduction can still truncate.
     DirectIntegerCastOperand,
+    /// Whether a written cast operand resolves to a function item or function pointer.
+    FunctionPointerCast,
     CastSignLoss,
     ClippyIntegerCastOperand,
     ClippyCastSignLoss,

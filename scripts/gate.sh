@@ -319,6 +319,11 @@ nice -n 15 python3 scripts/check-async-io-amount.py
 nice -n 15 python3 scripts/check-needless-borrows-for-generic-args-temporary.py
 nice -n 15 python3 scripts/check-cell-projection-const.py
 nice -n 15 python3 scripts/check-assign-standard.py
+nice -n 15 python3 scripts/check-fn-to-numeric-casts.py
+nice -n 15 python3 scripts/check-map-identity-structs.py
+nice -n 15 python3 scripts/check-manual-abs-diff.py
+nice -n 15 python3 scripts/check-manual-saturating-128.py
+nice -n 15 python3 scripts/check-map-err-identity.py
 nice -n 15 python3 scripts/check-implicit-return.py
 nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py

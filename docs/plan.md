@@ -1,5 +1,21 @@
 # Plan
 
+## Boolean chains, formatting, slices, clones and casts
+
+- [ ] #967, Qew `0476vj2ch`. Check comparison receivers and lazy fallbacks on Boolean chains.
+- [ ] #970, Qew `0476vsvd4`. Recognize marked local formatting wrappers.
+- [ ] #971, Qew `0476vt75d`. Check Option conversions to empty or singleton slices.
+- [ ] #972, Qew `0476vth6v`. Check clones before read-only iterator callbacks.
+- [ ] #973, Qew `0476vwm86`. Add the opt-in function-to-integer cast restriction.
+
+## Function casts, identity maps and arithmetic
+
+- [x] #955, PR #963, Qew `0476ta18k`. Resolve direct function casts to wide and truncating integer types.
+- [x] #956, PR #964, Qew `0476tae1i`. Check field identity for reconstructed records and tuple structs.
+- [x] #961, PR #966, Qew `0476uv906`. Recognize absolute differences of literals, repeated sums, durations and references.
+- [x] #962, PR #968, Qew `0476uvr0g`. Check 128-bit saturation bounds and unsigned subtraction defaults.
+- [x] #965, PR #969, Qew `0476v7taf`. Dispatch identity checks for standard Result error mappings.
+
 ## Async I/O, borrows, constants and assignments
 
 - [x] #941, PR #954, Qew `0476q4t3d`. Resolve discarded futures and Tokio I/O amounts.
