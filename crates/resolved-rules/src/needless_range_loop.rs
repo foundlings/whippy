@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, ast,
-    ast::{HasArgList, HasName},
+    ast::{HasArgList, HasName, RangeItem},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, RangeIndexUse, Want};
@@ -22,7 +22,7 @@ impl Bounded {
         let ast::Expr::RangeExpr(range) = loop_.iterable()? else {
             return None;
         };
-        if range.op_token()?.text() != ".." {
+        if range.op_kind()? != ast::RangeOp::Exclusive {
             return None;
         }
         let mut bounds = range.syntax().children().filter_map(ast::Expr::cast);
