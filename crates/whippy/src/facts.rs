@@ -648,10 +648,16 @@ impl Extract for File {
                             })
                         });
                     }
-                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_assertion(
+                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_arguments(
                         node, parsed.key.edition, |expr, source| {
                             whippy_resolved_rules::unnecessary_cast::Edit::assertion(&expr, source, &mut cast_edits);
                             abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::assertion(node, expr, source));
+                        },
+                        |expr, source| {
+                            collection_checks.extend(
+                                whippy_resolved_rules::comparison_to_empty::Site::printed(node, &expr, source)
+                                    .map(crate::collection_checks::Site::EmptyComparison),
+                            );
                         },
                     ) {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));
