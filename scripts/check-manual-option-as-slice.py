@@ -84,11 +84,24 @@ fn main() {}
             locations(pinned_repaired),
         )
 
+        denied_repaired = denied(repaired)
+        pinned_denied_repaired = driver(folder, denied_repaired, NAMES)
+        require(
+            "deny repair removes exactly one original positive",
+            denied_expected - starts(denied_source, "error", (POSITIVE_ANCHORS[2],)),
+            locations(pinned_denied_repaired),
+        )
+
         for clippy in (False, True):
             clean = check(project, source, NAMES, pinned, clippy=clippy, messages=True)
-            check(project, denied_source, NAMES, pinned_denied, clippy=clippy, messages=True)
+            denied_clean = check(project, denied_source, NAMES, pinned_denied, clippy=clippy, messages=True)
             changed = check(project, repaired, NAMES, pinned_repaired, clippy=clippy, messages=True)
             edits(project, (source, clean), (repaired, changed), (source, clean), clippy=clippy)
+            denied_changed = check(
+                project, denied_repaired, NAMES, pinned_denied_repaired, clippy=clippy, messages=True
+            )
+            edits(project, (denied_source, denied_clean), (denied_repaired, denied_changed),
+                  (denied_source, denied_clean), clippy=clippy)
             unresolved_report = check(
                 project,
                 unresolved,
