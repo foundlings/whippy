@@ -209,6 +209,7 @@ pub struct File {
     pub method_sites: crate::trait_methods::Sites,
     pub attribute_candidates: Vec<whippy_candidate::Candidate>,
     pub requests: Vec<whippy_method_rules::Request>,
+    pub diverging_sub_expressions: Vec<whippy_syntax_rules::diverging_sub_expression::Site>,
     pub if_let_mutex: Vec<whippy_resolved_rules::if_let_mutex::Site>,
     pub let_underscore_lock: Vec<whippy_resolved_rules::let_underscore_lock::Site>,
     pub await_holding_lock: Vec<whippy_resolved_rules::await_holding_lock::Site>,
@@ -387,6 +388,7 @@ impl Extract for File {
         let mut single_component_imports =
             whippy_syntax_rules::single_component_path_imports::Imports::default();
         let mut requests = Vec::new();
+        let mut diverging_sub_expressions = Vec::new();
         let mut if_let_mutex = Vec::new();
         let mut let_underscore_lock = Vec::new();
         let mut await_holding_lock = Vec::new();
@@ -465,6 +467,9 @@ impl Extract for File {
                         }
                     }
                     if ast::BinExpr::can_cast(node.kind()) {
+                        if let Some(site) = whippy_syntax_rules::diverging_sub_expression::Site::lower(node) {
+                            diverging_sub_expressions.push(site);
+                        }
                         if let Some(site) =
                             whippy_resolved_rules::assigning_clones::Site::lower(node)
                         {
@@ -1616,6 +1621,7 @@ impl Extract for File {
             method_sites,
             attribute_candidates,
             requests,
+            diverging_sub_expressions,
             if_let_mutex,
             let_underscore_lock,
             await_holding_lock,

@@ -817,7 +817,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::diverging_sub_expression",
         status: Status::Partial {
-            gap: "Written short-circuit right operands beginning with return or continue, or containing panic and todo macros. Type-driven never results, other operands and expansion are unchecked",
+            gap: "Written short-circuit right operands beginning with return or continue, containing panic, or consisting directly of a call or method call proven to return never by worker type evidence. Block-wrapped calls, call arguments, other expressions, expansions and fixes remain unchecked",
         },
     },
     Lint {

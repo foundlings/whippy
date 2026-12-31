@@ -1,6 +1,7 @@
 //! Report a short-circuit operand that is visibly an unconditional exit.
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Facts, Span, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -8,6 +9,50 @@ pub static LINT: Lint<'static> = Lint {
     groups: &["clippy::complexity", "clippy::default", "clippy::all"],
     default: Level::Warn,
 };
+
+pub struct Site {
+    pub range: TextRange,
+    ask: Ask,
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let binary = ast::BinExpr::cast(node.clone())?;
+        if !matches!(binary.op_kind(), Some(ast::BinaryOp::LogicOp(_))) {
+            return None;
+        }
+        let right = binary.rhs()?;
+        if !matches!(right, ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)) {
+            return None;
+        }
+        let range = right.syntax().text_range();
+        Some(Self {
+            range,
+            ask: Ask {
+                span: Span {
+                    start: range.start().into(),
+                    end: range.end().into(),
+                },
+                want: Want::Type,
+            },
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        self.ask
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        matches!(facts.type_of(self.ask.span), Some(Type::Never)).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "sub-expression diverges",
+        })
+    }
+}
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {

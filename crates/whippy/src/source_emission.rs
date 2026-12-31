@@ -2743,6 +2743,12 @@ fn resolved_candidates(
     }));
     candidates.extend(crate::iterator_steps::candidates(item, facts));
     candidates.extend(
+        file.diverging_sub_expressions
+            .iter()
+            .filter(|site| item.enabled(site.range, &whippy_syntax_rules::diverging_sub_expression::LINT))
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.if_let_mutex
             .iter()
             .filter(|site| item.enabled(site.range, &whippy_resolved_rules::if_let_mutex::LINT))
