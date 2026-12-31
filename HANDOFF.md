@@ -4,11 +4,18 @@
 
 ### Macro divisors, discarded child handles and reserved module names
 
-Draft PR #1051 carries the verified ancestry of #1052 and #1053 through
-`qew pr union 1051 1052 1053`. The combined release controls and ordinary
-replay are pending. The default gate passed before the final module-attribute
-correction. Both pinned drivers agreed on the conditional-path controls in
-Rust 2021 and 2024.
+PR #1051 combines #1052 and #1053. The ordinary Clippy replay recovered
+`ui/manual_div_ceil.rs:62:13` and `ui/zombie_processes_fixable.rs:13:5`.
+It retained all prior indexed sites, reaching 8,782 matches and 1,656 misses
+with zero indexed extras, wrong levels or failed inputs. The final binary
+recovered both sites again in a separate replay.
+
+Run `python3 scripts/check-macro-divisor.py`,
+`python3 scripts/check-discarded-child.py` and
+`python3 scripts/check-special-module.py` for the original controls.
+The reserved-module rule uses crate lint levels and excludes active path
+overrides. Other macro shapes, general child flow, generated module
+declarations and fixes remain gaps.
 
 Use only the main Whippy checkout's `target` directory with four Cargo jobs.
 Code-only lanes use separate jj workspaces, which are removed once their work
