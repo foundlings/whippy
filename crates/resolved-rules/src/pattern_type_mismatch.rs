@@ -1,6 +1,6 @@
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, PatternReference, Want};
+use whippy_evidence::{Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::pattern_type_mismatch",
@@ -11,8 +11,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 #[derive(Clone)]
 struct Pattern {
     range: TextRange,
-    shared: Ask,
-    mutable: Ask,
+    ask: Ask,
 }
 
 #[derive(Clone)]
@@ -49,14 +48,26 @@ impl Site {
         };
         let patterns = roots
             .iter()
-            .flat_map(|root| {
-                std::iter::once(root.syntax().clone()).chain(root.syntax().descendants())
-            })
-            .filter_map(|node| ast::Pat::cast(node).map(|pat| pat.syntax().text_range()))
-            .map(|range| Pattern {
-                range,
-                shared: crate::ask(range, Want::PatternAdjustment(PatternReference::Shared)),
-                mutable: crate::ask(range, Want::PatternAdjustment(PatternReference::Mutable)),
+            .flat_map(|root| root.syntax().descendants())
+            .filter_map(|node| ast::Pat::cast(node))
+            .filter_map(|pat| {
+                if matches!(&pat, ast::Pat::WildcardPat(_)) {
+                    return None;
+                }
+                if let ast::Pat::IdentPat(binding) = &pat
+                    && binding.pat().is_none()
+                {
+                    return None;
+                }
+                let query_range = if let ast::Pat::OrPat(alternatives) = &pat {
+                    alternatives.pats().next()?.syntax().text_range()
+                } else {
+                    pat.syntax().text_range()
+                };
+                Some(Pattern {
+                    range: pat.syntax().text_range(),
+                    ask: crate::ask(query_range, Want::PatternAdjustment),
+                })
             })
             .collect::<Vec<_>>();
         (!patterns.is_empty()).then_some(Self {
@@ -74,21 +85,14 @@ impl Site {
     pub fn asks(&self) -> Vec<Ask> {
         self.patterns
             .iter()
-            .flat_map(|pattern| [pattern.shared, pattern.mutable])
+            .map(|pattern| pattern.ask)
             .collect()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         self.patterns.iter().find_map(|pattern| {
-            let reported = if facts.holds(pattern.shared.span, pattern.shared.want) {
-                true
-            } else if facts.holds(pattern.mutable.span, pattern.mutable.want) {
-                true
-            } else {
-                false
-            };
-            reported.then_some(Candidate {
+            facts.holds(pattern.ask.span, pattern.ask.want).then_some(Candidate {
                 lint: &LINT,
                 range: pattern.range,
                 message: "type of pattern does not match the expression type",

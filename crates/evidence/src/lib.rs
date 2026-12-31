@@ -326,8 +326,8 @@ pub enum Want {
     Parameter,
     /// Whether a by-value parameter, asked at its binding, is only borrowed.
     ByValue,
-    /// Whether a written pattern has a reference adjustment of this mutability.
-    PatternAdjustment(PatternReference),
+    /// Whether the first adjustment for a written pattern is a reference.
+    PatternAdjustment,
     /// Whether the function named here is exported and only computes a result.
     MustUseCandidate,
     /// Whether a function is reachable through public names outside its crate.
@@ -742,13 +742,6 @@ pub enum Reason {
     OpaqueParameterUse,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "snake_case")]
-pub enum PatternReference {
-    Shared,
-    Mutable,
-}
-
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Fact {
     pub ask: Ask,
@@ -918,13 +911,6 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
-}
-
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum PatternReference {
-    Shared,
-    Mutable,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]

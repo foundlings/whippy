@@ -1,6 +1,6 @@
 use super::Site;
 use ra_ap_syntax::{Edition, SourceFile, TextRange};
-use whippy_evidence::{Answer, Fact, Facts, PatternReference, Provenance};
+use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 fn sites(text: &str) -> Vec<Site> {
     let parsed = SourceFile::parse(text, Edition::Edition2024);
@@ -12,21 +12,16 @@ fn sites(text: &str) -> Vec<Site> {
         .collect()
 }
 
-fn findings(
-    sites: &[Site],
-    source: &str,
-    reference: PatternReference,
-    positive_patterns: &[&str],
-) -> usize {
+fn facts(sites: &[Site], source: &str, positive_patterns: &[&str]) -> Facts {
     let parsed = SourceFile::parse(source, Edition::Edition2024);
-    let facts = sites
+    sites
         .iter()
         .flat_map(Site::asks)
         .map(|ask| Fact {
             ask,
             provenance: Provenance::Source,
             answer: Answer::Holds(
-                ask.want == whippy_evidence::Want::PatternAdjustment(reference)
+                ask.want == Want::PatternAdjustment
                     && positive_patterns.iter().any(|pattern| {
                         parsed
                             .tree()
@@ -38,7 +33,11 @@ fn findings(
                     }),
             ),
         })
-        .collect::<Facts>();
+        .collect::<Facts>()
+}
+
+fn findings(sites: &[Site], source: &str, positive_patterns: &[&str]) -> usize {
+    let facts = facts(sites, source, positive_patterns);
     sites
         .iter()
         .filter(|site| site.check(&facts).is_some())
@@ -63,7 +62,6 @@ fn recovers_written_match_let_and_parameter_controls() {
         findings(
             &sites,
             source,
-            PatternReference::Shared,
             &["(_left, _right)", "Some(_)"],
         ),
         6
@@ -74,10 +72,7 @@ fn recovers_written_match_let_and_parameter_controls() {
 fn emits_once_for_a_match_and_accepts_mutable_adjustments() {
     let source = "fn f(value: &mut Option<i32>) { match value { Some(_) => (), None => () } }";
     let sites = sites(source);
-    assert_eq!(
-        findings(&sites, source, PatternReference::Mutable, &["Some(_)"],),
-        1
-    );
+    assert_eq!(findings(&sites, source, &["Some(_)"],), 1);
 }
 
 #[test]
@@ -98,7 +93,6 @@ fn includes_nested_patterns_and_or_alternatives() {
         findings(
             &sites,
             source,
-            PatternReference::Shared,
             &[
                 "Value::A(Some(_)) | Value::B",
                 "Value::A(Some(_))",
@@ -109,6 +103,28 @@ fn includes_nested_patterns_and_or_alternatives() {
             ],
         ),
         4
+    );
+}
+
+#[test]
+fn queries_the_first_or_alternative_and_reports_the_whole_or_pattern() {
+    let source = "enum Value { A, B } fn f(value: &Value) { if let Value::B | Value::A = value {} }";
+    let sites = sites(source);
+    let evidence = facts(&sites, source, &["Value::B"]);
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let candidate = sites.iter().find_map(|site| site.check(&evidence));
+    let Some(candidate) = candidate else {
+        assert!(false);
+        return;
+    };
+    assert_eq!(
+        parsed
+            .tree()
+            .syntax()
+            .text()
+            .slice(candidate.range)
+            .to_string(),
+        "Value::B | Value::A"
     );
 }
 
