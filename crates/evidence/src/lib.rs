@@ -161,6 +161,8 @@ pub enum Want {
     FormattingBorrow(FormattingTrait),
     /// Whether an unwrap writes formatting arguments directly to standard I/O.
     ExplicitWrite,
+    /// Written raw pointer operations in standard print macro arguments.
+    PrintedRawPointerOperations,
     /// Resolve a directly written trait implementation in its own generic environment.
     TraitImplementation(ImplementationCheck),
     /// The type of an expression before adjustments.
