@@ -227,7 +227,11 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
                 crate::redundant_as_str::lower(&call),
             ],
             "len" => vec![crate::needless_as_bytes::lower(&call), None],
-            "push_str" | "insert_str" => vec![crate::single_char_add_str::lower(&call), None],
+            "push_str" => vec![
+                crate::single_char_add_str::lower(&call),
+                crate::format_push_string::lower(node),
+            ],
+            "insert_str" => vec![crate::single_char_add_str::lower(&call), None],
             "extend" => vec![crate::string_extend_chars::lower(&call), None],
             "split_whitespace" => vec![crate::trim_split_whitespace::lower(&call), None],
             "repeat" => vec![crate::repeat_once::lower(&call), None],
@@ -244,7 +248,7 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
     }
     if ast::BinExpr::can_cast(node.kind()) {
         return vec![
-            None,
+            crate::format_push_string::lower(node),
             crate::chars_next_cmp::lower(node).or_else(|| crate::chars_last_cmp::lower(node)),
         ];
     }
