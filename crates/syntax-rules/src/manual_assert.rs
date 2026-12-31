@@ -39,7 +39,7 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
         let mut written = statements.statements();
         (written.next(), written.next().is_some())
     };
-    if has_extra {
+    if has_extra || (first.is_some() && statements.tail_expr().is_some()) {
         return None;
     }
     let expression = match first {
@@ -54,17 +54,16 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
     if call.path()?.as_single_name_ref()?.text() != "panic" {
         return None;
     }
-    let tokens: Vec<_> = call
-        .token_tree()?
+    let tree = call.token_tree()?;
+    let mut tokens = tree
         .syntax()
         .children_with_tokens()
-        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
-        .filter(|token| !token.kind().is_trivia())
-        .collect();
-    let [message] = tokens.as_slice() else {
-        return None;
-    };
-    if !ast::String::can_cast(message.kind()) {
+        .filter(|element| !element.kind().is_trivia());
+    // The token tree includes its opening and closing delimiters.
+    let _open = tokens.next()?.into_token()?;
+    let message = tokens.next()?.into_token()?;
+    let _close = tokens.next()?.into_token()?;
+    if tokens.next().is_some() || !ast::String::can_cast(message.kind()) {
         return None;
     }
     Some(Candidate {
