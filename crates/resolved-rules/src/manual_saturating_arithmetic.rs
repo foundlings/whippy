@@ -3,7 +3,7 @@ use ra_ap_syntax::{
     ast::{self, HasArgList, Expr},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Owner, Origin, Type, Want};
+use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Owner, Type, Want};
 use whippy_levels::{Level, Lint};
 
 use crate::operator_site::location;
@@ -59,9 +59,7 @@ impl Site {
         let spelling = fallback
             .as_ref()
             .map_or_else(String::new, |value| value.syntax().text().to_string());
-        if fallback_method == "unwrap_or_default"
-            && !matches!(method.as_str(), "checked_sub")
-        {
+        if fallback_method == "unwrap_or_default" && !matches!(method.as_str(), "checked_sub") {
             return None;
         }
         if fallback_method == "unwrap_or"
@@ -120,12 +118,10 @@ impl Site {
         if !matches!(
             facts.definition(crate::ask(self.method_range, Want::Definition).span),
             Some(Definition::Method {
-                owner: Owner::Inherent {
-                    origin: Origin::Builtin,
-                    ..
-                },
+                // Primitive integer receivers have inherent methods without an ADT.
+                owner: Owner::NonAdt,
                 name,
-            }) if name == self.method
+            }) if name == &self.method
         ) {
             return None;
         }
@@ -173,12 +169,16 @@ impl Site {
                 _ => false,
             }
         };
-        (suitable && matches!(self.fallback_method.as_str(), "unwrap_or" | "unwrap_or_default"))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "manual saturating arithmetic",
-            })
+        (suitable
+            && matches!(
+                self.fallback_method.as_str(),
+                "unwrap_or" | "unwrap_or_default"
+            ))
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "manual saturating arithmetic",
+        })
     }
 }
 
