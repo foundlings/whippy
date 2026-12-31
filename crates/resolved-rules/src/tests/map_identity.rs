@@ -8,6 +8,16 @@ fn identity_closure() {
         Some(".map(|item| item)"),
     );
     method_control(map_identity::lower, "values.map(|item| item + 1)", None);
+    method_control(
+        map_identity::lower,
+        "value.map_err(|error| error)",
+        Some(".map_err(|error| error)"),
+    );
+    method_control(
+        map_identity::lower,
+        "value.map_err(|error: u32| error)",
+        None,
+    );
 }
 
 #[test]
