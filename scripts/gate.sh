@@ -123,6 +123,7 @@ nice -n 15 python3 scripts/check-impossible-bounds.py
 nice -n 15 python3 scripts/check-projected-borrows.py
 nice -n 15 python3 scripts/check-nonzero-operators.py
 nice -n 15 python3 scripts/check-slice-bytes.py
+nice -n 15 python3 scripts/check-default-fields.py
 nice -n 15 python3 scripts/check-iter-kv-map.py
 nice -n 15 python3 scripts/check-search-position.py
 nice -n 15 python3 scripts/check-search-find-none.py
