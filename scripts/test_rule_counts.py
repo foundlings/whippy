@@ -47,6 +47,9 @@ class RuleCounts(unittest.TestCase):
                 ("async_fn_in_trait", 112, 5),
                 ("missing_abi", 115, 5),
                 ("deprecated_where_clause_location", 122, 19),
+                ("drop_bounds", 125, 19),
+                ("dyn_drop", 127, 24),
+                ("invalid_nan_comparisons", 130, 5),
                 ("unfulfilled_lint_expectations", 47, 10),
             ]
         ]
