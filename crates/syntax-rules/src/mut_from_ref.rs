@@ -22,7 +22,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     if function.body().is_some_and(|body| {
         function.unsafe_token().is_none()
             && !body.syntax().descendants().any(|child| {
-            ast::BlockExpr::cast(child).is_some_and(|block| block.unsafe_token().is_some())
+                ast::BlockExpr::cast(child).is_some_and(|block| block.unsafe_token().is_some())
             })
     }) {
         return None;
@@ -36,34 +36,33 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         .lifetime()
         .and_then(|lifetime| lifetime.lifetime_ident_token())
         .map(|token| token.text().to_owned());
-    let inputs = function
-        .param_list()?
-        .params()
-        .filter_map(|parameter| parameter.ty())
-        .collect::<Vec<_>>();
+    let parameters = function.param_list()?;
     if output_lifetime.is_none() {
-        if let Some(receiver) = function.self_param() {
-            let shared_receiver = receiver.amp_token().is_some() && receiver.mut_token().is_none();
+        if let Some(receiver) = parameters.self_param() {
+            let shared_receiver =
+                receiver.amp_token().is_some() && receiver.mut_token().is_none();
             return shared_receiver.then_some(Candidate {
                 lint: &LINT,
                 range: output.syntax().text_range(),
                 message: "mutable borrow from immutable input(s)",
             });
         }
-        let references = inputs
-            .iter()
-            .flat_map(|ty| ty.syntax().descendants().filter_map(ast::RefType::cast))
-            .collect::<Vec<_>>();
-        return (references.len() == 1 && references[0].mut_token().is_none()).then_some(Candidate {
-            lint: &LINT,
-            range: output.syntax().text_range(),
-            message: "mutable borrow from immutable input(s)",
-        });
+        let mut references = parameters
+            .params()
+            .filter_map(|parameter| parameter.ty())
+            .flat_map(|ty| ty.syntax().descendants().filter_map(ast::RefType::cast));
+        let reference = references.next()?;
+        return (references.next().is_none() && reference.mut_token().is_none())
+            .then_some(Candidate {
+                lint: &LINT,
+                range: output.syntax().text_range(),
+                message: "mutable borrow from immutable input(s)",
+            });
     }
     let output_lifetime = output_lifetime?;
     let mut shares_input = false;
     let mut blocked = false;
-    for ty in &inputs {
+    for ty in parameters.params().filter_map(|parameter| parameter.ty()) {
         for lifetime in ty.syntax().descendants().filter_map(ast::Lifetime::cast) {
             if !lifetime
                 .lifetime_ident_token()
