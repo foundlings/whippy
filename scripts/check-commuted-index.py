@@ -14,9 +14,14 @@ SOURCE = """#![allow(dead_code)]
 
 struct Offset(u32);
 impl std::ops::Add<usize> for Offset {
-    type Output = Self;
-    fn add(self, _: usize) -> Self { self }
+    type Output = usize;
+    fn add(self, _: usize) -> usize { 0 }
 }
+impl std::ops::Add<Offset> for usize {
+    type Output = usize;
+    fn add(self, _: Offset) -> usize { 0 }
+}
+struct Fields { left: [u8; 32], right: [u8; 32] }
 
 fn controls(mut values: [u8; 32], index: usize, different: usize) {
     values[index + 10] = values[10 + index]; // commuted
@@ -24,6 +29,7 @@ fn controls(mut values: [u8; 32], index: usize, different: usize) {
     values[index - 10] = values[10 - index]; // subtraction
     values[index + 10] = values[10 + different]; // different local
     values[index + 10] = values[10 + index]; // repeated same expression
+    values[index + 10] = values[10 + index]; // commuted again
     values[index + 10] = values[index + 10]; // exact index
 }
 
@@ -32,7 +38,16 @@ fn repeated_calls(mut values: [u8; 32], next: fn() -> usize) {
 }
 
 fn overloaded(mut values: [u8; 32], offset: Offset, index: usize) {
-    values[(offset + index).0 as usize] = values[(offset + index).0 as usize];
+    values[offset + index] = values[index + offset];
+}
+
+fn different_fields(mut values: Fields, index: usize) {
+    values.left[index + 10] = values.right[10 + index];
+}
+
+#[allow(clippy::self_assignment)]
+fn suppressed(mut values: [u8; 32], index: usize) {
+    values[index + 10] = values[10 + index];
 }
 
 fn main() {}
@@ -50,7 +65,7 @@ def expected_at(reference, source):
 
 def main():
     changed = SOURCE.replace("values[index + 10] = values[10 + index]; // commuted",
-                             "values[index + 10] = values[11 + index]; // commuted")
+                             "values[index + 10] = values[11 + index]; // changed offset")
     with TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
@@ -59,9 +74,9 @@ def main():
         changed_expected = expected_at(reference, changed)
         for clippy in (False, True):
             original = check(root, SOURCE, NAMES, original_expected,
-                             messages=True, clippy=clippy)
+                             clippy=clippy)
             replacement = check(root, changed, NAMES, changed_expected,
-                                messages=True, clippy=clippy)
+                                clippy=clippy)
             edits(root, (SOURCE, original), (changed, replacement), clippy=clippy)
 
 
