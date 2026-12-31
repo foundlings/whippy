@@ -75,6 +75,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::CloneOnRefPtr
                 | Want::RepeatedReferenceCounted
                 | Want::ArrayInsteadOfVector
+                | Want::ManualSliceFill
                 | Want::ClearWithDrain
                 | Want::SameDrainCollection
                 | Want::SliceVecCollect

@@ -353,6 +353,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::CloneOnRefPtr
                 | Want::RepeatedReferenceCounted
                 | Want::ArrayInsteadOfVector
+                | Want::ManualSliceFill
                 | Want::ClearWithDrain
                 | Want::SameDrainCollection
                 | Want::SliceVecCollect

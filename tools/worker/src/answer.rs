@@ -258,6 +258,7 @@ pub fn answer(
         Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
         Want::SliceVecCollect => crate::slice_vec_collect::of(sema, source, ask.span),
         Want::ClearWithDrain => crate::clear_with_drain::of(sema, source, ask.span),
+        Want::ManualSliceFill => crate::manual_slice_fill::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::MustUseType => {
             crate::resolved::must_use_type(sema, source, ask.span).map(Answer::Holds)
