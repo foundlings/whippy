@@ -117,17 +117,9 @@ fn infinite_source(expression: ast::Expr) -> bool {
                             .is_some_and(infinite_source)
                     })
             } else if name == "flat_map" {
-                call.arg_list().is_some_and(|args| {
-                    args.args()
-                        .next()
-                        .and_then(|arg| {
-                            let ast::Expr::ClosureExpr(closure) = arg else {
-                                return None;
-                            };
-                            closure.body()
-                        })
-                        .is_some_and(infinite_source)
-                })
+                call.receiver()
+                    .and_then(crate::iterator_map_site::bare)
+                    .is_some_and(infinite_source)
             } else if name == "zip" {
                 call.receiver()
                     .and_then(crate::iterator_map_site::bare)
@@ -145,7 +137,6 @@ fn infinite_source(expression: ast::Expr) -> bool {
                     | "filter"
                     | "filter_map"
                     | "skip"
-                    | "skip_while"
                     | "inspect"
                     | "enumerate"
                     | "cloned"

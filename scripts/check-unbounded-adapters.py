@@ -67,6 +67,7 @@ def main():
 #![warn(clippy::infinite_iter)]
 fn controls() {
     let _ = (0..).skip_while(|_| true).count();
+    let _ = (0..).zip(0..4).count();
     let _ = (0..).take(3).count();
     let _ = (0..).find(|value| *value == 2);
     let _ = (0..).any(|value| value == 2);

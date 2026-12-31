@@ -433,8 +433,11 @@ fn infinite_source(
                     "cycle"
                         | "chain"
                         | "flat_map"
+                        | "zip"
                         | "map"
                         | "filter"
+                        | "filter_map"
+                        | "by_ref"
                         | "skip"
                         | "inspect"
                         | "enumerate"
@@ -457,14 +460,20 @@ fn infinite_source(
                     Ok(left || right)
                 },
                 "flat_map" => {
-                    let ast::Expr::ClosureExpr(closure) = argument(&call)? else {
-                        return Ok(false);
-                    };
                     infinite_source(
                         sema,
                         source,
-                        simple_tail(closure.body().ok_or(Reason::NoNode)?, false)?,
+                        bare(call.receiver().ok_or(Reason::NoNode)?)?,
                     )
+                },
+                "zip" => {
+                    let left = infinite_source(
+                        sema,
+                        source,
+                        bare(call.receiver().ok_or(Reason::NoNode)?)?,
+                    )?;
+                    let right = infinite_source(sema, source, argument(&call)?)?;
+                    Ok(left && right)
                 },
                 _ => infinite_source(sema, source, bare(call.receiver().ok_or(Reason::NoNode)?)?),
             }
