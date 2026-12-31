@@ -20,7 +20,7 @@ def expected(text, level):
         if not marker.startswith("hit:"):
             continue
         for needle in marker.removeprefix("hit:").split("|"):
-            start = line.find(needle)
+            start = line.partition("//")[0].find(needle)
             if start < 0:
                 raise ValueError((index, needle, line))
             rows[Finding(LINT, "main.rs", index, start + 1, level)] += 1
@@ -38,6 +38,7 @@ def require_negative_controls(text):
         "clean:shared-input",
         "clean:other-same-name",
         "clean:parameter-shadowed",
+        "clean:tuple-shadowed",
         "clean:allowed",
         "clean:expected",
         "clean:served-repair",
@@ -58,7 +59,7 @@ def at_level(text, level):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
-    require_negative_controls(SOURCE)
+    require_negative_controls(EDITED)
     for profile in ("native", "clippy"):
         for level in ("warn", "deny"):
             original_text = at_level(SOURCE, level)
