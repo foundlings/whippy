@@ -2,6 +2,21 @@
 
 ## Current checkpoint
 
+### Getter, documentation, macro and compiler warnings
+
+The ordinary replay kept every prior indexed match and reached 8,764 of 10,438.
+It recorded 1,674 misses with zero indexed extras, severity differences or failed files.
+Run `python3 scripts/scan_ui.py --verify` to reproduce the primary start and level comparison.
+
+Run `python3 scripts/compare-live.py` for 39 built-in and 10 tool diagnostics
+against the pinned Clippy driver. Standalone rustc matched 38 built-ins with
+the documented expectation difference.
+
+PR #1032 combines #1033 through #1036 and #1037. The focused reports cover
+one explicit standard dereference, raw and escaped documentation fragments,
+written macro parentheses, standard Drop bounds and objects, and primitive NaN
+comparisons. Conditional documentation and broader macro expansion remain gaps.
+
 ### Array fills, byte lengths, callbacks and declarations
 
 PR #1016 combines #1017 through #1021, #1023 and #1025. The

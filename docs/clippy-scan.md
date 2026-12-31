@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,752 | 0 | 1,686 | 0 | 0 |
+| 8,764 | 0 | 1,674 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 225 |
-| `untracked` | 200 |
-| `unchecked_expectation` | 184 |
+| `untracked` | 198 |
+| `unchecked_expectation` | 183 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -198,10 +198,10 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::doc_link_with_quotes` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::doc_markdown` | yes | 50 | 0 | 0 | 0 | 0 |
 | `clippy::doc_paragraphs_missing_punctuation` | yes | 20 | 0 | 0 | 0 | 0 |
-| `clippy::doc_suspicious_footnotes` | yes | 8 | 0 | 4 | 0 | 0 |
+| `clippy::doc_suspicious_footnotes` | yes | 11 | 0 | 1 | 0 | 0 |
 | `clippy::double_comparisons` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::double_must_use` | yes | 9 | 0 | 4 | 0 | 0 |
-| `clippy::double_parens` | yes | 8 | 0 | 5 | 0 | 0 |
+| `clippy::double_parens` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::drain_collect` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::drop_non_drop` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::duplicate_underscore_argument` | yes | 1 | 0 | 0 | 0 | 0 |
@@ -454,7 +454,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::min_max` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::mismatched_bit_width_type` | yes | 40 | 0 | 0 | 0 | 0 |
 | `clippy::mismatching_type_param_order` | no | 0 | 0 | 10 | 0 | 0 |
-| `clippy::misnamed_getters` | yes | 15 | 0 | 4 | 0 | 0 |
+| `clippy::misnamed_getters` | yes | 19 | 0 | 0 | 0 | 0 |
 | `clippy::misrefactored_assign_op` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::missing_asserts_for_indexing` | no | 0 | 0 | 15 | 0 | 0 |
 | `clippy::missing_const_for_fn` | no | 0 | 0 | 33 | 0 | 0 |
