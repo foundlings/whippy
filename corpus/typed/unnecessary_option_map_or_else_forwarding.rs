@@ -11,6 +11,7 @@ impl<T> Wrapped<T> {
     fn map_or_else<F, G, U>(self, fallback: F, _: G) -> U
     where
         F: FnOnce() -> U,
+        G: FnOnce(T) -> U,
     {
         fallback()
     }
@@ -49,8 +50,8 @@ fn negative_controls() {
     let shadowed = Some(18);
     shadowed.map_or_else(|| 0, |value| { let forwarded = value; let forwarded = 19; forwarded }); // clean:shadowed-temporary
 
-    let swapped = Some((12, false));
-    swapped.map_or_else(|| (0, true), |(number, flag)| (flag as i32, number != 0)); // clean:tuple-components-changed
+    let swapped = Some((12, 13));
+    swapped.map_or_else(|| (0, 1), |(first, second)| (second, first)); // clean:tuple-components-changed
 
     let side_effect = Some(13);
     let mut calls = 0;

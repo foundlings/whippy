@@ -22,7 +22,7 @@ def expected(text, level):
         marker = line.partition("//")[2].strip()
         if marker.startswith("hit:"):
             needle = marker.removeprefix("hit:")
-            start = line.find(needle)
+            start = line.partition("//")[0].find(needle)
             if start < 0:
                 raise ValueError((index, needle, line))
             rows[Finding(LINT, "main.rs", index, start + 1, level)] += 1
@@ -61,7 +61,7 @@ def at_level(text, level):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
-    require_negative_controls(SOURCE)
+    require_negative_controls(EDITED)
     for profile in ("native", "clippy"):
         for level in ("warn", "deny"):
             original_text = at_level(SOURCE, level)
