@@ -14,6 +14,7 @@ fn lowers(expression: &str) -> bool {
 #[test]
 fn requires_checked_arithmetic_and_a_boundary_fallback() {
     assert!(lowers("x.checked_add(1).unwrap_or(u32::MAX)"));
+    assert!(lowers("x.checked_sub(1).unwrap_or_default()"));
     assert!(!lowers("x.checked_add(1).unwrap_or(0)"));
     assert!(!lowers("x.checked_add(1).unwrap_or(u32::MIN)"));
 }
