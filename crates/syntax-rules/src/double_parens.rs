@@ -151,6 +151,21 @@ fn template_sites(definition: &ast::MacroRules) -> Vec<MacroSite> {
     let [_, transcriber] = arms.as_slice() else {
         return Vec::new();
     };
+    let nested = transcriber
+        .syntax()
+        .children_with_tokens()
+        .filter(|element| !element.kind().is_trivia())
+        .collect::<Vec<_>>();
+    let transcriber = match nested.as_slice() {
+        [_, ra_ap_syntax::NodeOrToken::Node(node), _]
+            if node
+                .first_token()
+                .is_some_and(|token| token.kind() == ra_ap_syntax::SyntaxKind::L_CURLY) =>
+        {
+            ast::TokenTree::cast(node.clone()).unwrap_or_else(|| transcriber.clone())
+        },
+        _ => transcriber.clone(),
+    };
     let text = transcriber.syntax().text().to_string();
     let Some(inner) = text.get(1..text.len().saturating_sub(1)) else {
         return Vec::new();
@@ -169,7 +184,7 @@ fn template_sites(definition: &ast::MacroRules) -> Vec<MacroSite> {
             else {
                 return Vec::new();
             };
-            let Some(segment) = inner.get(segment_start..end) else {
+            let Some(segment) = inner.get(segment_start..=end) else {
                 return Vec::new();
             };
             segments.push((segment_start, segment.to_owned()));
@@ -205,7 +220,12 @@ fn template_sites(definition: &ast::MacroRules) -> Vec<MacroSite> {
         {
             if let Some(candidate) = check(expression.syntax())
                 && let Some(inner) = expression.expr()
-                && source_shape(&source, candidate.range, inner.syntax().text_range())
+                && (expression
+                    .syntax()
+                    .parent()
+                    .and_then(ast::ArgList::cast)
+                    .is_some()
+                    || source_shape(&source, candidate.range, inner.syntax().text_range()))
                 && let Some(candidate) = map_candidate(candidate, source_start, prefix.len())
             {
                 let range = definition.syntax().text_range();

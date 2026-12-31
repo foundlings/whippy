@@ -1024,6 +1024,10 @@ pub(crate) fn append<'a>(
         // A marked call returning a marked type has two independent obligations.
         let mut seen = std::collections::HashSet::new();
         semantic.retain(|candidate| {
+            // Each resolved invocation can report the same written template span.
+            if candidate.lint.name == whippy_syntax_rules::double_parens::LINT.name {
+                return true;
+            }
             let origin = (candidate.lint.name == whippy_resolved_rules::unused_must_use::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::float_powf::LINT.name)
                 .then_some(candidate.message);
