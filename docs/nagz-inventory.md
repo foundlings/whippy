@@ -70,6 +70,14 @@ controls its emission and severity. A written group independently
 reports at its selector, including when configuration also enables
 the group. The notice control compares these sites and levels.
 
+## Wrapped boolean guards
+
+Run `python3 scripts/check-nagz-wrapped-bool.py PATH_TO_NAGZ` with the pinned
+binary. The original library covers standard Option and Result constructors
+and a local tuple constructor. It verifies exact locations, severity and exit
+status for Cargo warn and deny. The original vector-repeat probe separately
+observed exit 2 for `-W clippy::zero_repeat_side_effects` on this release.
+
 ## Lint names
 
 Names absent from both columns are omitted.

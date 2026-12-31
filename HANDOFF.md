@@ -4,12 +4,12 @@
 
 ### Zero-repeat vectors and wrapped boolean guards
 
-Draft PR #1064 combines #1065. The baseline replay confirms eight intended
-misses. Use `python3 scripts/check-zero-repeat-side-effects.py` and
-`python3 scripts/check-wrapped-bool.py` after the combined release build.
-The vec rule resolves standard macro identity for direct invocations. The
-wrapped rule compares resolved tuple constructors and excludes earlier
-adjacent returns and comments. Run the ordinary replay before landing.
+PR #1064 combines #1065. The ordinary replay recovered eight pinned
+starts and retained every prior match. It reached 8,804 matches and
+1,634 misses with zero indexed extras, severity differences or failed
+inputs. Run `python3 scripts/check-zero-repeat-side-effects.py` and
+`python3 scripts/check-wrapped-bool.py` for original driver controls
+and served reversals.
 
 Run `python3 scripts/check-nagz-wrapped-bool.py PATH_TO_NAGZ` separately.
 The pinned nagz binary recognizes the three original wrapped guards and rejects
