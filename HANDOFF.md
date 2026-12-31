@@ -7,9 +7,9 @@
 Draft PR #1064 combines #1065. The baseline replay confirms eight intended
 misses. Use `python3 scripts/check-zero-repeat-side-effects.py` and
 `python3 scripts/check-wrapped-bool.py` after the combined release build.
-The vec rule checks resolved standard identity before pruning. The wrapped
-rule compares resolved tuple constructors and excludes earlier adjacent
-returns and comments. Both labs use the ordinary replay before landing.
+The vec rule resolves standard macro identity for direct invocations. The
+wrapped rule compares resolved tuple constructors and excludes earlier
+adjacent returns and comments. Run the ordinary replay before landing.
 
 Run `python3 scripts/check-nagz-wrapped-bool.py PATH_TO_NAGZ` separately.
 The pinned nagz binary recognizes the three original wrapped guards and rejects

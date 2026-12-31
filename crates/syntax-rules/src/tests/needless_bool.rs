@@ -31,7 +31,7 @@ fn spans_written_forms() {
 }
 
 #[test]
-fn reports_opposite_wrapped_boolean_guards() {
+fn lowers_opposite_wrapped_boolean_guards_for_resolution() {
     let parsed = SourceFile::parse(
         r#"struct Local(bool);
 enum Choice { Left(bool), Right(bool) }
@@ -69,7 +69,7 @@ fn make(x: bool) -> bool { x }
         .syntax()
         .descendants()
         .filter_map(ast::IfExpr::cast)
-        .filter_map(super::WrappedGuard::lower)
+        .filter_map(|branch| super::WrappedGuard::lower(&branch))
         .map(|site| tree.syntax().text().slice(site.range).to_string())
         .collect();
     assert_eq!(
@@ -79,6 +79,7 @@ fn make(x: bool) -> bool { x }
             "if x { return Ok(true); }\n    Ok(false)",
             "if x { return Local(false); }\n    Local(true)",
             "if x { return Choice::Left(false); }\n    Choice::Right(true)",
+            "if x { return make(false); }\n    make(true)",
         ]
     );
 }

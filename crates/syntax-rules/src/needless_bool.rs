@@ -1,5 +1,8 @@
 //! Recognize boolean branches and direct guards followed by a boolean tail.
-use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast, ast::HasAttrs};
+use ra_ap_syntax::{
+    AstNode, SyntaxKind, TextRange, ast,
+    ast::{HasArgList, HasAttrs},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
