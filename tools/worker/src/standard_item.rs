@@ -106,7 +106,7 @@ pub fn of(
         StandardItem::VecCapacity => standard("vec::Vec", "with_capacity"),
         StandardItem::VecReserve => standard("vec::Vec", "reserve"),
         StandardItem::BoxNew => standard("boxed::Box", "new"),
-        StandardItem::SliceFromRef => free("slice::from_ref"),
+        StandardItem::SliceFromRef => free("slice::raw::from_ref"),
         StandardItem::DefaultMethod => matches!(
             resolved,
             Some(ModuleDef::Function(function))
