@@ -9,8 +9,9 @@ from rule_controls import BINARY, check, driver, locations, package
 
 LINT = "clippy::needless_pass_by_ref_mut"
 SOURCE = Path("corpus/typed/needless_pass_by_ref_mut.rs").read_text()
-EDITED = SOURCE.replace("values.len()", "{ values.clear(); values.len() }", 1).replace(
-    " // hit\n", " // clean\n", 1)
+EDITED = SOURCE.replace(
+    "fn unused_scalar(value: &mut i32) {} // hit",
+    "fn unused_scalar(value: &mut i32) { *value = 1; } // clean", 1)
 
 
 def expected(text):
@@ -36,9 +37,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         compare_served(BINARY, root, folder / f"cache-{clippy}", root / "main.rs",
                        [(SOURCE, original), (EDITED, edited), (SOURCE, original)], clippy=clippy)
         unknown = """#![warn(clippy::needless_pass_by_ref_mut)]
-fn inspect(values: &mut Vec<i32>) {
-    values.unknown_method();
-}
+fn inspect(values: &mut Missing) {}
 fn main() {}
 """
         unresolved = check(root, unknown, {LINT}, Counter(), clippy=clippy)
