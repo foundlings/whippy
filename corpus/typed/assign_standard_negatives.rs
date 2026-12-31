@@ -39,7 +39,7 @@ fn locally_expected(mut value: String, rhs: &str) {
 
 fn unresolved<T>(mut value: T, rhs: T)
 where
-    T: Add<Output = T>,
+    T: Add<Output = T> + std::ops::AddAssign,
 {
     value = value + rhs;
 }
