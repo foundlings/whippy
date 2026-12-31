@@ -161,6 +161,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::CastSignLoss
                         | Want::DirectIntegerCastOperand
                         | Want::FunctionPointerCast
+                        | Want::FunctionItemCast
                         | Want::StandardTrait(_)
                         | Want::BuiltinTypePath
                         | Want::PublicUnderscoreField(_)

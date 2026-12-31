@@ -936,6 +936,21 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.function_item_casts {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_syntax_rules::function_item_cast::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceMessage(candidate.message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.cast_edits {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unnecessary_cast::LINT)
