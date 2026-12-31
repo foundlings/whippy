@@ -663,7 +663,16 @@ impl<'a> Active<'a> {
             })
         });
         let invocations = file.invocations.iter().filter_map(|invocation| {
-            let enabled = |lint: &whippy_levels::Lint<'_>| self.enabled(invocation.range, lint);
+            let enabled = |lint: &whippy_levels::Lint<'_>| {
+                if lint.name
+                    == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
+                {
+                    self.crate_context.preview(invocation.range, &self.package.levels, lint)
+                        != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
+                } else {
+                    self.enabled(invocation.range, lint)
+                }
+            };
             let inside = every
                 || self.template_casts(invocation)
                 || self.template_fields(invocation)

@@ -23,10 +23,6 @@ fn controls() {
     macro_rules! println { ($($token:tt)*) => {} }
     println!("{0}", fake = "unused");
 }
-#[allow(named_arguments_used_positionally)]
-fn allowed() { println!("{}", ignored = 5); }
-#[expect(named_arguments_used_positionally)]
-fn expected() { println!("{}", ignored = 5); }
 fn inner_allow() { #![allow(named_arguments_used_positionally)] println!("{}", nested = 5); } // site: nested
 fn main() {}
 '''

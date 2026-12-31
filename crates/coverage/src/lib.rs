@@ -2351,6 +2351,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "named_arguments_used_positionally",
+        status: Status::Partial {
+            gap: "Written named operands in resolved standard println, print, format and format_args literal templates with one implicit or explicit positional value use. Repeated positional uses, dynamic width and precision, invalid calls, generated templates and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_arbitrary_self_type",
         status: Status::Partial {
             gap: "Written direct Self and single shared or mutable reference receivers. Wrapped or generated receivers and fixes are excluded",
