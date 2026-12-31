@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, HasName, HasVisibility},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Definition, Facts, Item, Span, Want};
+use whippy_evidence::{Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -13,31 +13,23 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-fn ask(range: TextRange) -> Ask {
-    Ask {
-        span: Span {
-            start: range.start().into(),
-            end: range.end().into(),
-        },
-        want: Want::Definition,
+fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
     }
 }
 
-#[derive(Clone, Copy)]
-enum ExportKind {
-    Value,
-    Module,
-}
-
-struct Export {
-    name: String,
-    kind: ExportKind,
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Spelling {
+    Relative,
+    CrateQualified,
 }
 
 struct Module {
     range: TextRange,
     name: String,
-    exports: Vec<Export>,
+    exports: Vec<String>,
 }
 
 struct Reference {
@@ -48,7 +40,7 @@ struct Reference {
 pub struct Site {
     range: TextRange,
     module: String,
-    resolution: Ask,
+    spelling: Spelling,
 }
 
 #[derive(Default)]
@@ -58,15 +50,15 @@ pub struct Imports {
     sites: Vec<Site>,
 }
 
-fn public_export(item: ast::Item) -> Option<Export> {
-    let (visibility, name, kind) = match item {
-        ast::Item::Const(item) => (item.visibility(), item.name(), ExportKind::Value),
-        ast::Item::Enum(item) => (item.visibility(), item.name(), ExportKind::Value),
-        ast::Item::Fn(item) => (item.visibility(), item.name(), ExportKind::Value),
-        ast::Item::Module(item) => (item.visibility(), item.name(), ExportKind::Module),
-        ast::Item::Static(item) => (item.visibility(), item.name(), ExportKind::Value),
-        ast::Item::Struct(item) => (item.visibility(), item.name(), ExportKind::Value),
-        ast::Item::Union(item) => (item.visibility(), item.name(), ExportKind::Value),
+fn public_export(item: ast::Item) -> Option<String> {
+    let (visibility, name) = match item {
+        ast::Item::Const(item) => (item.visibility(), item.name()),
+        ast::Item::Enum(item) => (item.visibility(), item.name()),
+        ast::Item::Fn(item) => (item.visibility(), item.name()),
+        ast::Item::Module(item) => (item.visibility(), item.name()),
+        ast::Item::Static(item) => (item.visibility(), item.name()),
+        ast::Item::Struct(item) => (item.visibility(), item.name()),
+        ast::Item::Union(item) => (item.visibility(), item.name()),
         ast::Item::AsmExpr(_)
         | ast::Item::ExternBlock(_)
         | ast::Item::ExternCrate(_)
@@ -79,43 +71,15 @@ fn public_export(item: ast::Item) -> Option<Export> {
         | ast::Item::Use(_) => return None,
     };
     visibility?;
-    Some(Export {
-        name: name?.text().to_string(),
-        kind,
-    })
+    Some(name?.text().to_string())
 }
 
 impl Imports {
     pub fn observe(&mut self, node: &SyntaxNode) {
-        if let Some(module) = ast::Module::cast(node.clone())
-            && let (Some(items), Some(name)) = (module.item_list(), module.name())
-        {
-            let exports = items.items().filter_map(public_export).collect();
-            self.modules.push(Module {
-                range: module.syntax().text_range(),
-                name: name.text().to_string(),
-                exports,
-            });
+        if !ast::Use::can_cast(node.kind()) {
             return;
         }
-        if let Some(reference) = ast::NameRef::cast(node.clone()) {
-            let qualified = reference
-                .syntax()
-                .ancestors()
-                .find_map(ast::Path::cast)
-                .is_some_and(|path| path.qualifier().is_some());
-            let imported = reference
-                .syntax()
-                .ancestors()
-                .any(|ancestor| ast::Use::can_cast(ancestor.kind()));
-            if !qualified && !imported {
-                self.references.push(Reference {
-                    range: reference.syntax().text_range(),
-                    name: reference.text().to_string(),
-                });
-            }
-            return;
-        }
+
         let Some(import) = ast::Use::cast(node.clone()) else {
             return;
         };
@@ -144,74 +108,94 @@ impl Imports {
         self.sites.push(Site {
             range,
             module: module.to_owned(),
-            resolution: ask(path.syntax().text_range()),
+            spelling: if spelling.starts_with("crate::") {
+                Spelling::CrateQualified
+            } else {
+                Spelling::Relative
+            },
         });
     }
 
-    fn module_for(&self, site: &Site) -> Option<&Module> {
+    /// Collect matching uses only for files containing a candidate import.
+    pub fn finish(&mut self, root: &SyntaxNode) {
+        if self.sites.is_empty() {
+            return;
+        }
+        for node in root.children() {
+            if let Some(module) = ast::Module::cast(node.clone())
+                && let (Some(items), Some(name)) = (module.item_list(), module.name())
+            {
+                if !self.sites.iter().any(|site| site.module == name.text()) {
+                    continue;
+                }
+                let exports = items.items().filter_map(public_export).collect();
+                self.modules.push(Module {
+                    range: module.syntax().text_range(),
+                    name: name.text().to_string(),
+                    exports,
+                });
+            }
+        }
+        if self.modules.is_empty() {
+            return;
+        }
+        for path in root.descendants().filter_map(ast::Path::cast) {
+            let Some(name) = path.as_single_name_ref() else {
+                continue;
+            };
+            if !self
+                .modules
+                .iter()
+                .any(|module| module.exports.iter().any(|export| export == name.text()))
+                || path
+                    .syntax()
+                    .ancestors()
+                    .any(|ancestor| ast::Use::can_cast(ancestor.kind()))
+            {
+                continue;
+            }
+            self.references.push(Reference {
+                range: path.syntax().text_range(),
+                name: name.text().to_string(),
+            });
+        }
+    }
+
+    fn usages<'a>(&'a self, site: &'a Site) -> impl Iterator<Item = Ask> + 'a {
         self.modules
             .iter()
-            .find(|module| module.name == site.module)
-    }
-
-    fn usages<'a>(&'a self, module: &'a Module) -> impl Iterator<Item = (Ask, ExportKind)> + 'a {
-        self.references.iter().filter_map(move |reference| {
-            if module.range.contains_range(reference.range) {
-                return None;
-            }
-            let export = module
-                .exports
-                .iter()
-                .find(|export| export.name == reference.name)?;
-            Some((ask(reference.range), export.kind))
-        })
-    }
-
-    #[must_use]
-    pub fn asks(&self) -> Vec<(TextRange, Ask)> {
-        self.sites
-            .iter()
-            .filter_map(|site| {
-                let module = self.module_for(site)?;
-                Some(
-                    std::iter::once((site.range, site.resolution))
-                        .chain(self.usages(module).map(|(usage, _)| (site.range, usage))),
-                )
+            .filter(move |module| module.name == site.module)
+            .flat_map(move |module| {
+                self.references.iter().filter_map(move |reference| {
+                    if module.range.contains_range(reference.range)
+                        || !module.exports.contains(&reference.name)
+                    {
+                        return None;
+                    }
+                    Some(Ask {
+                        span: span(reference.range),
+                        want: Want::GlobMember(span(site.range)),
+                    })
+                })
             })
-            .flatten()
-            .collect()
+    }
+
+    pub fn asks(&self) -> impl Iterator<Item = (TextRange, Ask)> + '_ {
+        self.sites
+            .iter()
+            .flat_map(|site| self.usages(site).map(|ask| (site.range, ask)))
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Vec<Candidate> {
+    pub fn check(&self, facts: &Facts, include: impl Fn(Spelling) -> bool) -> Vec<Candidate> {
         self.sites
             .iter()
-            .filter_map(|site| {
-                let module = self.module_for(site)?;
-                let Some(Definition::Item(Item::Other)) = facts.definition(site.resolution.span)
-                else {
-                    return None;
-                };
-                self.usages(module)
-                    .any(|(usage, kind)| match kind {
-                        ExportKind::Value => {
-                            matches!(
-                                facts.definition(usage.span),
-                                Some(Definition::Item(Item::Value))
-                            )
-                        },
-                        ExportKind::Module => {
-                            matches!(
-                                facts.definition(usage.span),
-                                Some(Definition::Item(Item::Other))
-                            )
-                        },
-                    })
-                    .then_some(Candidate {
-                        lint: &LINT,
-                        range: site.range,
-                        message: "usage of wildcard import",
-                    })
+            .filter(|site| include(site.spelling))
+            .filter(|site| self.usages(site).any(|ask| facts.holds(ask.span, ask.want)))
+            .map(|site| Candidate {
+                lint: &LINT,
+                range: site.range,
+                message: "usage of wildcard import",
             })
             .collect()
     }

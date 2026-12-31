@@ -1266,6 +1266,7 @@ impl Extract for File {
             &async_functions,
         ));
         placeholder_names.finish(&test_scopes, &mut candidates);
+        wildcard_imports.finish(parsed.file.syntax());
         candidates.extend(single_component_imports.finish());
         candidates.extend(whippy_syntax_rules::enum_glob_use::collect(
             parsed.file.syntax(),

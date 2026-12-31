@@ -315,6 +315,7 @@ pub fn answer(
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
         },
+        Want::GlobMember(import) => crate::definition::glob_member(sema, source, ask.span, import),
         Want::UnadjustedOrSamePayload(other) => {
             crate::expression_relation::unadjusted_or_same_payload(sema, source, ask.span, other)
         },

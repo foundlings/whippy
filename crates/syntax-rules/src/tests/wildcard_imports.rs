@@ -1,42 +1,24 @@
-use super::{Imports, Site};
+use super::Imports;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
-use whippy_evidence::{Answer, Definition, Fact, Facts, Item, Provenance};
+use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
 fn imports(source: &str) -> Imports {
     let mut imports = Imports::default();
-    for node in SourceFile::parse(source, Edition::Edition2015)
-        .tree()
-        .syntax()
-        .descendants()
-    {
+    let file = SourceFile::parse(source, Edition::Edition2015).tree();
+    for node in file.syntax().descendants() {
         imports.observe(&node);
     }
+    imports.finish(file.syntax());
     imports
 }
 
 fn resolved(imports: &Imports) -> Facts {
     imports
-        .sites
-        .iter()
-        .flat_map(|site: &Site| {
-            let usage_facts = imports
-                .module_for(site)
-                .into_iter()
-                .flat_map(|module| imports.usages(module))
-                .map(|(ask, kind)| Fact {
-                    ask,
-                    provenance: Provenance::Source,
-                    answer: Answer::Definition(Definition::Item(match kind {
-                        super::ExportKind::Value => Item::Value,
-                        super::ExportKind::Module => Item::Other,
-                    })),
-                });
-            std::iter::once(Fact {
-                ask: site.resolution,
-                provenance: Provenance::Source,
-                answer: Answer::Definition(Definition::Item(Item::Other)),
-            })
-            .chain(usage_facts)
+        .asks()
+        .map(|(_, ask)| Fact {
+            ask,
+            provenance: Provenance::Source,
+            answer: Answer::Holds(true),
         })
         .collect()
 }
@@ -49,7 +31,7 @@ fn reports_used_private_inline_module_globs_in_both_path_forms() {
         "mod units { pub mod inner_mod { pub fn foo() {} } } use crate::units::*; fn main() { inner_mod::foo(); }",
     ] {
         let imports = imports(source);
-        assert_eq!(imports.check(&resolved(&imports)).len(), 1);
+        assert_eq!(imports.check(&resolved(&imports), |_| true).len(), 1);
     }
 }
 
@@ -62,7 +44,7 @@ fn excludes_unused_globs_and_unresolved_or_public_imports() {
         "use crate::missing::*; ",
     );
     let imports = imports(source);
-    assert!(imports.check(&resolved(&imports)).is_empty());
+    assert!(imports.check(&resolved(&imports), |_| true).is_empty());
 }
 
 #[test]
@@ -74,19 +56,19 @@ fn unrelated_module_qualifiers_do_not_mark_the_glob_as_used() {
         "fn main() { unrelated::bar(); }",
     );
     let imports = imports(source);
-    assert_eq!(imports.check(&resolved(&imports)).len(), 1);
+    assert_eq!(imports.check(&resolved(&imports), |_| true).len(), 1);
 }
 
 #[test]
 fn excludes_used_prelude_globs() {
     let source = "mod prelude { pub fn value() {} } use crate::prelude::*; fn main() { value(); }";
     let imports = imports(source);
-    assert!(imports.check(&resolved(&imports)).is_empty());
+    assert!(imports.check(&resolved(&imports), |_| true).is_empty());
 }
 
 #[test]
 fn excludes_enum_variant_globs() {
     let source = "mod colors { pub enum Color { Red } } use crate::colors::Color::*;";
     let imports = imports(source);
-    assert!(imports.check(&resolved(&imports)).is_empty());
+    assert!(imports.check(&resolved(&imports), |_| true).is_empty());
 }

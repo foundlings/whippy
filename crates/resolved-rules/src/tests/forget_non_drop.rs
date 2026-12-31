@@ -103,6 +103,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
+                | Want::GlobMember(_)
                 | Want::UnadjustedOrSamePayload(_)
                 | Want::SameReferent(_)
                 | Want::EagerDeref

@@ -261,7 +261,6 @@ impl<'a> Active<'a> {
         let wildcard_imports = file
             .wildcard_imports
             .asks()
-            .into_iter()
             .filter(|(range, _)| {
                 every || self.enabled(*range, &whippy_syntax_rules::wildcard_imports::LINT)
             })

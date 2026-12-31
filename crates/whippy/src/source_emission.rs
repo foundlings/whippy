@@ -1884,7 +1884,10 @@ fn resolved_candidates(
                     .filter(|_| !opaque)
                     .filter_map(|import| import.check(facts)),
             )
-            .chain(file.wildcard_imports.check(facts))
+            .chain(file.wildcard_imports.check(facts, |spelling| {
+                item.profile != crate::profile::Profile::Nagz
+                    || spelling == whippy_syntax_rules::wildcard_imports::Spelling::Relative
+            }))
             .chain(
                 file.parameters
                     .iter()

@@ -292,6 +292,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
+                | Want::GlobMember(_)
                 | Want::UnadjustedOrSamePayload(_)
                 | Want::SameReferent(_)
                 | Want::SameLocal(_)
