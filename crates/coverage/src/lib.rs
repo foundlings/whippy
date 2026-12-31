@@ -245,6 +245,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::checked_conversions",
+        status: Status::Partial {
+            gap: "Direct unsigned integer function parameters compared with cast primitive maxima using <=, including MAX, max_value() and conjunctions. General expressions, non-maximum bounds, signed parameter ranges, configured MSRV and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::assert_is_empty",
         status: Status::Partial {
             gap: "Direct standard assert and debug_assert predicates without a message on strings, slices, arrays and vectors with printable and comparable elements. Generated predicates, macro aliases and fixes are unchecked",
