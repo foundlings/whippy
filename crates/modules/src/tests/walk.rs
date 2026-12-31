@@ -3,7 +3,7 @@ use ra_ap_cfg::CfgOptions;
 use ra_ap_intern::Symbol;
 use ra_ap_syntax::Edition;
 use whippy_source::{Input, SourceError};
-use super::{ExternalPath, ModuleError, Origin, Root, Visit, walk};
+use super::{Activation, ExternalPath, ModuleError, Origin, Root, Visit, walk};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -72,7 +72,13 @@ fn aliases_and_target_specific_paths_remain_independent() -> TestResult {
     let mut seen = Vec::new();
     for visit in visits {
         let name = logical(&visit);
-        visit.result?;
+        let source = visit.result?;
+        let expected = if *visit.target == "test" && name == "type" {
+            Activation::DisabledByInnerCfg
+        } else {
+            Activation::Active
+        };
+        assert_eq!(source.activation, expected);
         seen.push(format!("{}:{name}", visit.target));
     }
     seen.sort();
@@ -88,7 +94,8 @@ fn aliases_and_target_specific_paths_remain_independent() -> TestResult {
             "test:alias",
             "test:alias::child",
             "test:original",
-            "test:original::child"
+            "test:original::child",
+            "test:type"
         ]
     );
     Ok(())
