@@ -29,6 +29,15 @@ fn main() {
 
     let mut _direct = 0;
     _direct = 9;
+    (_direct) = 10;
+
+    #[allow(clippy :: used_underscore_binding)]
+    let _spaced = 2;
+    let _ = _spaced;
+
+    #[allow(dead_code, reason = "clippy::used_underscore_binding")]
+    let _reason = 3;
+    let _ = _reason; //~ used_underscore_binding@_reason
     let mut _projected = (0, 0);
     _projected.0 = 1;
     let mut _integer = 0;
