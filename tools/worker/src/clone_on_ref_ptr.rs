@@ -16,9 +16,7 @@ pub fn of(
     {
         return Ok(Answer::Holds(false));
     }
-    let function = sema
-        .resolve_method_call(&call)
-        .ok_or(Reason::Unresolved)?;
+    let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
     if !crate::definition::builtin_trait_method(sema.db, function, "clone::Clone") {
         return Ok(Answer::Holds(false));
     }

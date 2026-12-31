@@ -1,5 +1,5 @@
 use crate::ownership_site::{Site, grouped};
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::HasArgList};
 use whippy_evidence::Want;
 use whippy_levels::{Level, Lint};
 
