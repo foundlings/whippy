@@ -1,4 +1,4 @@
-use crate::string_sites::{fact, range, Message, Requirement, Site};
+use crate::string_sites::{fact, range, Message, Site};
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasArgList},
@@ -48,10 +48,22 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     }
     let method = name.as_str();
     let (zero_message, one_message) = match method {
-        "splitn" => ("splitn called with 0 splits", "splitn called with 1 split"),
-        "rsplitn" => ("rsplitn called with 0 splits", "rsplitn called with 1 split"),
-        "splitn_mut" => ("splitn_mut called with 0 splits", "splitn_mut called with 1 split"),
-        "rsplitn_mut" => ("rsplitn_mut called with 0 splits", "rsplitn_mut called with 1 split"),
+        "splitn" => (
+            "`splitn` called with `0` splits",
+            "`splitn` called with `1` split",
+        ),
+        "rsplitn" => (
+            "`rsplitn` called with `0` splits",
+            "`rsplitn` called with `1` split",
+        ),
+        "splitn_mut" => (
+            "`splitn_mut` called with `0` splits",
+            "`splitn_mut` called with `1` split",
+        ),
+        "rsplitn_mut" => (
+            "`rsplitn_mut` called with `0` splits",
+            "`rsplitn_mut` called with `1` split",
+        ),
         _ => return None,
     };
     let message = match literal_count {
@@ -64,13 +76,12 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
             one: one_message,
         },
     };
-    let mut requirements = vec![fact(&call, StringFact::SplitMethod)];
-    if dynamic_count {
-        requirements.push(Requirement::DirectConstantAtMostOne(
-            count.syntax().text_range(),
-        ));
-    }
-    Some(Site::with_message(&LINT, range(&call), message, requirements))
+    Some(Site::with_message(
+        &LINT,
+        range(&call),
+        message,
+        [fact(&call, StringFact::SplitMethod)],
+    ))
 }
 
 #[cfg(test)]

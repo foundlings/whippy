@@ -28,33 +28,30 @@ impl Message {
     fn resolve(self, facts: &Facts) -> Option<&'static str> {
         match self {
             Self::Static(message) => Some(message),
-            Self::IntegerChoice { range, zero, one } => match facts.answer(
-                crate::span(range),
-                Want::DirectConstant,
-            ) {
-                Some(Answer::Constant(Constant::Integer(0))) => Some(zero),
-                Some(Answer::Constant(Constant::Integer(1))) => Some(one),
-                _ => None,
+            Self::IntegerChoice { range, zero, one } => {
+                match facts.answer(crate::span(range), Want::DirectConstant) {
+                    Some(Answer::Constant(Constant::Integer(0))) => Some(zero),
+                    Some(Answer::Constant(Constant::Integer(1))) => Some(one),
+                    _ => None,
+                }
             },
         }
     }
 }
 
+#[derive(Clone, Copy)]
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
     ConstantOne(TextRange),
-    DirectConstantAtMostOne(TextRange),
     StandardItem(TextRange, StandardItem),
     BuiltinPrimitiveMethod(TextRange, &'static str),
 }
 
-#[derive(Clone, Copy)]
-pub(crate) enum Requirement {
+impl Requirement {
     fn question(self) -> Ask {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
-            Self::DirectConstantAtMostOne(range) => crate::ask(range, Want::DirectConstant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
             Self::BuiltinPrimitiveMethod(range, _) => crate::ask(range, Want::Definition),
         }
@@ -67,10 +64,6 @@ pub(crate) enum Requirement {
             Self::ConstantOne(_) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(1)))
-            ),
-            Self::DirectConstantAtMostOne(_) => matches!(
-                facts.answer(question.span, question.want),
-                Some(Answer::Constant(Constant::Integer(value))) if *value >= 0 && *value <= 1
             ),
             Self::StandardItem(_, _) => matches!(
                 facts.answer(question.span, question.want),
@@ -109,7 +102,15 @@ impl Site {
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.requirements.iter().copied().map(Requirement::question)
+        let count = match self.message {
+            Message::Static(_) => None,
+            Message::IntegerChoice { range, .. } => Some(crate::ask(range, Want::DirectConstant)),
+        };
+        self.requirements
+            .iter()
+            .copied()
+            .map(Requirement::question)
+            .chain(count)
     }
 
     #[must_use]
