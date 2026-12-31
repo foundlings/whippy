@@ -236,6 +236,7 @@ pub fn answer(
         Want::DefaultEquivalentConstructor => {
             crate::default_equivalent_constructor::of(sema, source, ask.span)
         },
+        Want::DefaultFieldUpdate => crate::default_field_update::of(sema, source, ask.span),
         Want::DefaultTraitAccess => crate::default_trait_access::of(sema, source, ask.span),
         Want::BorrowDerefRef => crate::borrow_deref_ref::of(sema, source, ask.span),
         Want::EagerDeref => crate::eager_deref::of(sema, source, ask.span),

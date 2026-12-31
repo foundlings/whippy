@@ -985,7 +985,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::field_reassign_with_default",
         status: Status::Partial {
-            gap: "A direct Default::default() call followed by an immediate assignment to one field of the same local binding. Inherent default methods, later mutations, field visibility, Copy and Drop constraints, generated syntax and fixes are unchecked",
+            gap: "Consecutive written field assignments after standard Default initialization, with visibility, Copy and Drop checks. Same-name RHS uses are conservatively excluded. Expanded bindings and initializer notes remain unchecked",
         },
     },
     Lint {

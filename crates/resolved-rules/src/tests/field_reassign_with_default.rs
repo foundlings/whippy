@@ -11,7 +11,8 @@ fn only_checks_the_immediate_first_statement() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| ast::StmtList::cast(node).and_then(|list| Site::lower(&list)))
+        .filter_map(ast::StmtList::cast)
+        .flat_map(|list| Site::lower(&list))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
 }

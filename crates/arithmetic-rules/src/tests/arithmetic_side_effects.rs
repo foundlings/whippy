@@ -161,6 +161,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ClonedRefToSliceRefs
                         | Want::CollectionUse(_)
                         | Want::NeedlessCollect(_)
+                        | Want::DefaultFieldUpdate
                         | Want::DefaultTraitAccess
                         | Want::DefaultEquivalentConstructor
                         | Want::DefaultEquivalentBorrow
