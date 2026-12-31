@@ -79,6 +79,12 @@ pub enum Origin {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Activation {
+    Active,
+    DisabledByInnerCfg,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExternalPath {
     Conventional,
     Override,
@@ -88,7 +94,7 @@ pub struct Occurrence<F> {
     pub physical: Rc<Path>,
     pub key: SyntaxKey,
     pub origin: Origin,
-    pub active: bool,
+    pub activation: Activation,
     pub facts: std::sync::Arc<F>,
 }
 
@@ -192,16 +198,19 @@ impl<'r, 'a, T, F> Batch<'r, 'a, T, F> {
         let selected = (|| {
             let file = file?;
             let parent = descend(&owner.path, owner.parent.clone())?;
-            let active = matches!(file.attrs.select(owner.root.options)?, Selection::Active(_));
-            Ok(Some((file, parent, active)))
+            let activation = match file.attrs.select(owner.root.options)? {
+                Selection::Active(_) => Activation::Active,
+                Selection::Inactive => Activation::DisabledByInnerCfg,
+            };
+            Ok(Some((file, parent, activation)))
         })();
         let Some(result) = selected.transpose() else {
             return;
         };
         let id = VisitId(self.visits.len());
         match result {
-            Ok((file, parent, active)) => {
-                if active {
+            Ok((file, parent, activation)) => {
+                if activation == Activation::Active {
                     self.children(
                         &owner,
                         &parent,
@@ -222,7 +231,7 @@ impl<'r, 'a, T, F> Batch<'r, 'a, T, F> {
                             physical: Rc::clone(&parent.path),
                             key: file.key,
                             origin: owner.origin,
-                            active,
+                            activation,
                             facts: std::sync::Arc::clone(&file.facts),
                         }),
                     },

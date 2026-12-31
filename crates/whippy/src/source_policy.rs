@@ -386,16 +386,22 @@ pub fn check(
                     Context::default(),
                     Context::default(),
                     None,
-                    source.facts.duration_constructors,
+                    if source.activation == whippy_modules::Activation::Active {
+                        source.facts.duration_constructors
+                    } else {
+                        whippy_resolved_rules::duration_suboptimal_units::Constructors::default()
+                    },
                 ),
                 Origin::External { parent, range, .. } => {
                     let parent = contexts.get_mut(&parent.index()).ok_or_else(|| {
                         diagnostic::SetupError::MissingParent(visit.path.to_owned())
                     })?;
                     parent.has_child_modules = true;
-                    parent
-                        .child_units
-                        .attach(range, &source.facts.unit_calls.exports);
+                    if source.activation == whippy_modules::Activation::Active {
+                        parent
+                            .child_units
+                            .attach(range, &source.facts.unit_calls.exports);
+                    }
                     (
                         parent.context.child(range),
                         parent.written_context.child(range),
@@ -475,6 +481,7 @@ fn grown_types<'a>(
     let walked = visits
         .iter()
         .filter_map(|visit| visit.result.as_ref().ok())
+        .filter(|source| source.activation == whippy_modules::Activation::Active)
         .collect::<Vec<_>>();
     let changed = walked
         .iter()

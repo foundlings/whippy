@@ -40,16 +40,18 @@ pub(crate) fn append<'a>(
     let mut missing = BTreeSet::new();
     for item in items.clone() {
         let file = &item.source.facts;
-        if !item.source.active {
-            for condition in &item.conditions {
-                emit(
-                    root,
-                    item,
-                    &condition.candidate,
-                    Site::Condition(condition.owner),
-                    diagnostics,
-                    &mut emitted,
-                );
+        if item.source.activation == whippy_modules::Activation::DisabledByInnerCfg {
+            if matches!(item.checked, Checked::Whole) {
+                for condition in &item.conditions {
+                    emit(
+                        root,
+                        item,
+                        &condition.candidate,
+                        Site::Condition(condition.owner),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
             }
             continue;
         }
@@ -1314,7 +1316,10 @@ pub(crate) fn append<'a>(
     }
     count_unexpanded(skipped, gaps);
     // A descendant can satisfy an expectation on its parent.
-    let whole = items.filter(|item| matches!(item.checked, Checked::Whole));
+    let whole = items.filter(|item| {
+        item.source.activation == whippy_modules::Activation::Active
+            && matches!(item.checked, Checked::Whole)
+    });
     for item in whole {
         for target in item.context.pending() {
             if item.written_context.fulfilled(target.range) {

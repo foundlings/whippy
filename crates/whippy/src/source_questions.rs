@@ -8,6 +8,9 @@ use whippy_evidence::Ask;
 
 impl<'a> Active<'a> {
     pub(crate) fn demand(&self, selection: &Selection<'_>, mode: Mode) -> Option<Demand<'a>> {
+        if self.source.activation != whippy_modules::Activation::Active {
+            return None;
+        }
         let mut asks = self.asks(mode);
         let every = matches!(mode, Mode::Observe);
         if matches!(self.checked, Checked::Whole) {

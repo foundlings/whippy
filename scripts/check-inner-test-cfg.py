@@ -3,6 +3,7 @@ from collections import Counter
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -29,6 +30,7 @@ edition = "2024"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(declared_flag)"] }
+unsafe_code = "warn"
 ''')
     write(root, "tests/inner_cfg.rs", '''mod node;
 #[cfg(any())]
@@ -41,13 +43,13 @@ fn test_target_loads_node() {}
 #![cfg(test)]
 
 fn disabled_body_is_not_checked() {{
-    definitely_missing();
+    unsafe {{ std::ptr::read(&0) }};
 }}
 ''')
     write(root, "tests/unloaded.rs", '''#![cfg(not_a_known_condition)]
 
 fn unloaded_body_is_not_checked() {
-    definitely_missing();
+    unsafe { std::ptr::read(&0) };
 }
 ''')
 
@@ -69,13 +71,14 @@ def cargo(root):
         if record.get("reason") != "compiler-message":
             continue
         message = record["message"]
-        if message.get("code", {}).get("code") != LINT:
+        name = (message.get("code") or {}).get("code")
+        if name not in {LINT, "unsafe_code"}:
             continue
         primary = next(span for span in message["spans"] if span["is_primary"])
         path = Path(primary["file_name"])
         if path.is_absolute():
             path = path.relative_to(root)
-        sites[Finding(LINT, path.as_posix(), primary["line_start"],
+        sites[Finding(name, path.as_posix(), primary["line_start"],
                       primary["column_start"], message["level"])] += 1
     return sites
 
@@ -90,20 +93,28 @@ def scan(root, expected):
     return json.loads(run.stdout)
 
 
-Path("scratch").mkdir(exist_ok=True)
-with tempfile.TemporaryDirectory(dir="scratch", prefix="inner-test-cfg.") as folder:
-    root = Path(folder).resolve()
-    project(root, "not_a_known_condition")
+with tempfile.TemporaryDirectory(prefix="inner-test-cfg.") as folder:
+    oracle = Path(folder).resolve() / "oracle"
+    inspected = oracle.with_name("inspected")
+    project(oracle, "test")
+    enabled_expected = Counter({Finding("unsafe_code", "tests/node.rs", 5, 5, "warning"): 1})
+    require("pinned enabled body", enabled_expected, cargo(oracle))
+    project(oracle, "not_a_known_condition")
     expected = Counter({Finding(LINT, "tests/node.rs", 1, 8, "warning"): 1})
-    require("pinned Cargo", expected, cargo(root))
-    clean = scan(root, expected)
+    require("pinned Cargo", expected, cargo(oracle))
+    shutil.copytree(oracle, inspected)
+    clean = scan(inspected, expected)
+    source = inspected / "tests/node.rs"
+    initial_text = source.read_text()
 
-    project(root, "declared_flag")
+    project(oracle, "declared_flag")
+    project(inspected, "declared_flag")
     edited_expected = Counter()
-    require("pinned Cargo edit", edited_expected, cargo(root))
-    edited = scan(root, edited_expected)
-    compare_served(WHIPPY, root, root / "cache", root / "tests/node.rs",
-                   [("#![cfg(not_a_known_condition)]", clean),
-                    ("#![cfg(declared_flag)]", edited),
-                    ("#![cfg(not_a_known_condition)]", clean)])
+    require("pinned Cargo edit", edited_expected, cargo(oracle))
+    edited = scan(inspected, edited_expected)
+    edited_text = source.read_text()
+    compare_served(WHIPPY, inspected, oracle.parent / "cache", source,
+                   [(initial_text, clean), (edited_text, edited), (initial_text, clean)])
+    project(inspected, "test")
+    scan(inspected, enabled_expected)
     print("loaded inner cfg, known cfg, disabled body, unloaded child and reversal matched")
