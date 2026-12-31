@@ -12,7 +12,7 @@ MESSAGE = "`as` casting between raw pointers while changing only its constness"
 NAMES = {LINT}
 SOURCE = Path("corpus/typed/ptr_cast_constness.rs").read_text()
 POSITIVE = (
-    "pointer as *mut T", "mutable as *const U", "*pointer as *mut u32",
+    "(pointer as *mut T)", "mutable as *const U", "*pointer as *mut u32",
     "pointer as *mut u32", "mutable as *const u32",
 )
 

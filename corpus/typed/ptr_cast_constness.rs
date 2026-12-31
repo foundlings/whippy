@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 #![warn(clippy::ptr_cast_constness)]
 unsafe fn generic<T, U>(pointer: *const T, mutable: *mut U) {
-    let _ = pointer as *mut T;
+    let _ = &mut *(pointer as *mut T);
     let _ = mutable as *const U;
 }
 unsafe fn nested(pointer: *const *const u32) {

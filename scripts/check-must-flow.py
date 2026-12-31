@@ -24,6 +24,13 @@ def main():
     with TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
+        unit = '#[must_use = "inspect the result"]\npub fn unit() {}\nfn main() {}\n'
+        unit_names = {"clippy::must_use_unit"}
+        recorded = driver(directory, unit, unit_names)
+        require("reasoned must-use unit", Counter([
+            Finding("clippy::must_use_unit", "main.rs", 2, 1, "warning")
+        ]), locations(recorded))
+        check(root, unit, unit_names, recorded, clippy=True)
         changed_payload = SOURCE.replace(", Signal> {", ", u8> {").replace(
             "ControlFlow::Continue(Signal)", "ControlFlow::Continue(1)")
         changed_predicate = SOURCE.replace("cfg_attr(all(), must_use, deprecated)",

@@ -57,7 +57,7 @@ def require_unresolved(report):
 
 def main():
     require("typed fixture positive markers", 15, SOURCE.count("// clear"))
-    require("typed fixture quiet markers", 7, SOURCE.count("// quiet"))
+    require("typed fixture quiet markers", 9, SOURCE.count("// quiet"))
     repaired = SOURCE.replace(
         "values.drain(0..values.len()); // clear",
         "values.drain(1..values.len()); // quiet", 1)

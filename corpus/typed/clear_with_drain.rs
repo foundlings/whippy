@@ -58,6 +58,10 @@ fn quiet_shapes() {
     values.drain(..other.len()); // quiet
     let mut values = vec![1, 2, 3];
     drop(values.drain(..)); // quiet
+    let mut values = vec![1, 2, 3];
+    for value in values.drain(..) { drop(value); } // quiet
+    let mut values = vec![1, 2, 3];
+    let _ = values.drain(..); // quiet
     let mut custom = Custom;
     custom.drain(..); // quiet
     let _ = iterator;
