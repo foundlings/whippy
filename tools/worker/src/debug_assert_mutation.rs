@@ -1,5 +1,5 @@
 //! Resolve mutable calls written in core debug assertion operands.
-use ra_ap_hir::{Access, Semantics};
+use ra_ap_hir::{Access, Semantics, Name, PathResolution, ModuleDef, SemanticsScope};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange, ast, ast::HasArgList};
 use whippy_evidence::{Answer, DebugAssertionMutations, Reason, Span};
@@ -178,6 +178,97 @@ fn operand_mutations(
     Some((calls, unresolved))
 }
 
+// RA can resolve a later block-local macro before its textual declaration.
+// Recover only written borrows and signatures resolved in the invocation scope.
+fn written_call(scope: &SemanticsScope<'_>, expr: &ast::Expr) -> Option<bool> {
+    if explicit_mutable_borrow(expr) {
+        return Some(true);
+    }
+    let db = scope.db;
+    let function = match expr {
+        ast::Expr::CallExpr(call) => {
+            let ast::Expr::PathExpr(path) = call.expr()? else {
+                return None;
+            };
+            let PathResolution::Def(ModuleDef::Function(f)) =
+                scope.speculative_resolve(&path.path()?)?
+            else {
+                return None;
+            };
+            f
+        },
+        ast::Expr::MethodCallExpr(call) => {
+            let ast::Expr::PathExpr(path) = call.receiver()? else {
+                return None;
+            };
+            let local = crate::macro_scope::binding(scope, &path.path()?)?;
+            let name = Name::new_root(call.name_ref()?.text());
+            let ty = local.ty(db);
+            let adt = ty.as_adt()?;
+            ty.iterate_path_candidates(db, scope, &Default::default(), Some(&name), |candidate| {
+                let ra_ap_hir::AssocItem::Function(method) = candidate else {
+                    return None;
+                };
+                let ra_ap_hir::AssocItemContainer::Impl(owner) = candidate.container(db) else {
+                    return None;
+                };
+                (owner.trait_(db).is_none()
+                    && owner.self_ty(db).as_adt() == Some(adt)
+                    && method.self_param(db).is_some())
+                .then_some(method)
+            })?
+        },
+        _ => return None,
+    };
+    Some(
+        function
+            .self_param(db)
+            .is_some_and(|p| p.access(db) == Access::Exclusive)
+            || function
+                .assoc_fn_params(db)
+                .iter()
+                .any(|p| p.ty().is_mutable_reference()),
+    )
+}
+
+fn before_shadow(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    call: &ast::MacroCall,
+    range: TextRange,
+) -> Option<(Vec<Span>, Vec<Span>)> {
+    let scope = sema.scope_at_offset(call.syntax(), call.syntax().text_range().start())?;
+    let parsed = ast::Expr::parse(
+        &source.syntax().text().slice(range).to_string(),
+        Edition::CURRENT,
+    );
+    if !parsed.errors().is_empty() {
+        return None;
+    }
+    let mut unresolved = Vec::new();
+    for expr in parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::Expr::cast)
+    {
+        if !matches!(expr, ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)) {
+            continue;
+        }
+        let mapped = expr.syntax().text_range() + range.start();
+        let span = Span {
+            start: mapped.start().into(),
+            end: mapped.end().into(),
+        };
+        match written_call(&scope, &expr) {
+            Some(true) => return Some((vec![span], unresolved)),
+            Some(false) => {},
+            None => unresolved.push(span),
+        }
+    }
+    Some((Vec::new(), unresolved))
+}
+
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
     let name = call_name(&call).ok_or(Reason::NoNode)?;
@@ -186,7 +277,15 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         "debug_assert_eq" | "debug_assert_ne" => 2,
         _ => return Err(Reason::NoNode),
     };
-    if !crate::assertion_division::core_macro(sema, &call, &name).ok_or(Reason::Unresolved)? {
+    let resolved = sema.resolve_macro_call(&call).ok_or(Reason::Unresolved)?;
+    let visible = crate::macro_scope::visible(sema, &call, resolved).ok_or(Reason::Unresolved)?;
+    let krate = visible.module(sema.db).krate(sema.db);
+    if !krate.is_builtin(sema.db)
+        || !krate
+            .display_name(sema.db)
+            .is_some_and(|n| n.canonical_name().as_str() == "core")
+        || visible.name(sema.db).as_str() != name
+    {
         return Ok(Answer::DebugAssertionMutations(DebugAssertionMutations {
             calls: Vec::new(),
             unresolved: Vec::new(),
@@ -206,9 +305,12 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             start: range.start().into(),
             end: range.end().into(),
         };
-        let (found, unknown) =
+        let (found, unknown) = if visible != resolved {
+            before_shadow(sema, source, &call, range)
+        } else {
             operand_mutations(sema, source, operand_span, origin.into(), arguments)
-                .ok_or(Reason::Unresolved)?;
+        }
+        .ok_or(Reason::Unresolved)?;
         calls.extend(found);
         unresolved.extend(unknown);
     }
