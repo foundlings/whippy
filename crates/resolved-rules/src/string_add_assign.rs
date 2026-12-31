@@ -14,7 +14,13 @@ pub static LINT: Lint<'static> = Lint {
 mod tests;
 
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
-    let assignment = ast::AssignExpr::cast(node.clone())?;
+    let assignment = ast::BinExpr::cast(node.clone())?;
+    if !matches!(
+        assignment.op_kind()?,
+        ast::BinaryOp::Assignment { op: None }
+    ) {
+        return None;
+    }
     let target = string_sites::peel(assignment.lhs()?)?;
     if !matches!(&target, ast::Expr::PathExpr(_)) {
         return None;
@@ -35,10 +41,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         "you assigned the result of adding something to this string. Consider using `String::push_str()` instead",
         [
             Requirement::Fact(target.syntax().text_range(), StringFact::OwnedString),
-            Requirement::SameLocal(
-                target.syntax().text_range(),
-                source.syntax().text_range(),
-            ),
+            Requirement::SameLocal(target.syntax().text_range(), source.syntax().text_range()),
         ],
     ))
 }

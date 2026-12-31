@@ -146,10 +146,7 @@ impl<'a> Active<'a> {
                     .iter()
                     .filter(|site| {
                         every
-                            || self.enabled(
-                                site.range(),
-                                &whippy_resolved_rules::string_add::LINT,
-                            )
+                            || self.enabled(site.range(), &whippy_resolved_rules::string_add::LINT)
                     })
                     .flat_map(whippy_resolved_rules::string_add::Site::questions),
             );

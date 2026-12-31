@@ -1,5 +1,5 @@
 use crate::string_add_assign::lower;
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 #[test]

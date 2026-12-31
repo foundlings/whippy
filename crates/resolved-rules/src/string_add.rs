@@ -30,7 +30,13 @@ fn same_local(binary: &ast::BinExpr, left: &ast::Expr) -> Option<Ask> {
     while ast::ParenExpr::cast(parent.clone()).is_some() {
         parent = parent.parent()?;
     }
-    let assignment = ast::AssignExpr::cast(parent)?;
+    let assignment = ast::BinExpr::cast(parent)?;
+    if !matches!(
+        assignment.op_kind()?,
+        ast::BinaryOp::Assignment { op: None }
+    ) {
+        return None;
+    }
     let target = direct_local(assignment.lhs()?)?;
     let source = direct_local(left.clone())?;
     Some(crate::ask(
@@ -58,7 +64,10 @@ impl Site {
             &LINT,
             range,
             "you added something to a string. Consider using `String::push_str()` instead",
-            [Requirement::Fact(left.syntax().text_range(), StringFact::OwnedString)],
+            [Requirement::Fact(
+                left.syntax().text_range(),
+                StringFact::OwnedString,
+            )],
         );
         Some(Self {
             range,

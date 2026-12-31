@@ -52,9 +52,7 @@ impl Requirement {
     fn question(self) -> Ask {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
-            Self::SameLocal(left, right) => {
-                crate::ask(left, Want::SameLocal(crate::span(right)))
-            },
+            Self::SameLocal(left, right) => crate::ask(left, Want::SameLocal(crate::span(right))),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
             Self::BuiltinPrimitiveMethod(range, _) => crate::ask(range, Want::Definition),
