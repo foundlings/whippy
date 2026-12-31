@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+### Inferred cast targets and standard as_ptr casts
+
+Draft PR #1056 contains #1057 through a two-parent merge that preserves both
+lanes' change IDs. The default binary missed all eight intended indexed starts.
+Pinned original controls establish the expected positions, including independent
+lint levels on overlapping pointer casts. The combined release controls and
+ordinary replay are pending.
+
+Run `python3 scripts/check-inferred-cast-controls.py` and
+`python3 scripts/check-as-ptr-cast-mut.py` after the release build. The typed
+rule covers standard String, Vec and slice calls and requires inherent method
+identity and a const pointer result. Generated casts, custom and other
+receivers, general target shapes and fixes remain outside the deliveries.
+
 ### Macro divisors, discarded child handles and reserved module names
 
 PR #1051 combines #1052 and #1053. The ordinary Clippy replay recovered
