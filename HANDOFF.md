@@ -32,11 +32,23 @@ the baseline for #899. The scan compares primary starts and severity only.
 
 ### Eight additional opt-in rules (#899–#906)
 
-These drafts share a base in #801. See [the plan](docs/plan.md) for
-the per-PR commands and Qew IDs. Preserve all branch histories when
-joining them. Keep the reference comparisons separate for crate-qualified
-wildcard imports and record Clippy's additional finding on a non-empty
-inherent async method. The trait implementation control excludes it.
+The eight drafts are combined in #899. See [the plan](docs/plan.md)
+for the per-PR controls and Qew IDs. The generated Clippy catalog has
+638 partial and 194 untracked lint names. No lint is marked exact.
+
+Run `python3 scripts/check-import-and-method-edits.py "$NAGZ"`.
+With the development pair, both references and their Whippy profiles
+reported eight selected diagnostics for relative imports, zero after
+editing and eight on reversal. With a crate-qualified glob, Clippy
+reported eight and nagz seven. Both dropped to zero and returned to
+their original counts. Clippy also diagnoses a nonempty inherent async
+method in the separate trait implementation control. Whippy excludes it.
+
+Recheck `python3 scripts/check-enum-glob-use.py` after changing a root
+import to an explicit variant. The nested module still uses its glob.
+Keep `ui/unnecessary_safety_comment.rs` line 120 quiet in the full
+replay. The comment above the destructuring assignment covers its
+unsafe value.
 
 ### Test name suggestions (#382)
 
