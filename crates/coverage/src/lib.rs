@@ -3133,7 +3133,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::replace_box",
         status: Status::Partial {
-            gap: "Standard Box::new or default assignment to a Box with a sized payload. Skips selected late initialization and previous moves. Full move analysis, expansion and fixes are unchecked",
+            gap: "Standard boxed assignments with sized payloads, written binding shadowing and selected local and field moves. Full move analysis, expansion and fixes are unchecked",
         },
     },
     Lint {
@@ -3967,7 +3967,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unused_format_specs",
         status: Status::Partial {
-            gap: "Written placeholder options applied to standard formatting arguments and short literal widths for selected traits. Custom macros, generated placeholders and fixes are unchecked",
+            gap: "Written options on standard formatting arguments, marked local println forwarding, and short literal widths for selected traits. Other wrappers, generated arguments and fixes are unchecked",
         },
     },
     Lint {

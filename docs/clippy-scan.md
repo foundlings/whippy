@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,804 | 0 | 1,634 | 0 | 0 |
+| 8,811 | 0 | 1,627 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -627,7 +627,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::ref_patterns` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::repeat_once` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::repeat_vec_with_capacity` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::replace_box` | yes | 8 | 0 | 4 | 0 | 0 |
+| `clippy::replace_box` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::repr_packed_without_abi` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::reserve_after_initialization` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::rest_pat_in_fully_bound_structs` | no | 0 | 0 | 3 | 0 | 0 |
@@ -791,7 +791,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unused_async` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::unused_async_trait_impl` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unused_enumerate_index` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::unused_format_specs` | yes | 22 | 0 | 4 | 0 | 0 |
+| `clippy::unused_format_specs` | yes | 25 | 0 | 1 | 0 | 0 |
 | `clippy::unused_io_amount` | yes | 28 | 0 | 0 | 0 | 0 |
 | `clippy::unused_peekable` | no | 0 | 0 | 8 | 0 | 0 |
 | `clippy::unused_result_ok` | no | 0 | 0 | 4 | 0 | 0 |

@@ -71,6 +71,59 @@ pub(crate) fn written_operand<T>(
     find(sema, &enclosing(source, range)?, range, 5, &read)
 }
 
+fn marked_wrapper(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<ast::MacroRules> {
+    use ra_ap_hir::HirFileId;
+    use ra_ap_syntax::ast::HasAttrs;
+
+    let item = sema.resolve_macro_call(call)?;
+    let HirFileId::FileId(file) = sema.hir_file_for(call.syntax()) else {
+        return None;
+    };
+    let definition = crate::macro_scope::local(sema, item, file.file_id(sema.db))?;
+    definition
+        .attrs()
+        .any(|attr| {
+            attr.syntax()
+                .text()
+                .to_string()
+                .chars()
+                .filter(|character| !character.is_whitespace())
+                .collect::<String>()
+                == "#[clippy::format_args]"
+        })
+        .then_some(definition)
+}
+
+fn forwarded_println(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<ast::MacroCall> {
+    let item = sema.resolve_macro_call(call)?;
+    marked_wrapper(sema, call)?;
+    crate::macro_scope::local(
+        sema,
+        item,
+        sema.original_range(call.syntax()).file_id.file_id(sema.db),
+    )?;
+    let expansion = sema.expand_macro_call(call)?.value;
+    let mut calls = expansion.descendants().filter_map(ast::MacroCall::cast);
+    let output = calls.next()?;
+    if calls.next().is_some() || builtin_macro(sema, &output)?.name(sema.db).as_str() != "println" {
+        return None;
+    }
+    Some(output)
+}
+
+fn forwarded_template(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<ra_ap_syntax::SyntaxToken> {
+    let output = forwarded_println(sema, call)?;
+    let tree = output.token_tree()?;
+    let first = tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|child| !child.kind().is_trivia())
+        .nth(1)?
+        .into_token()?;
+    let file = sema.original_range(call.syntax()).file_id.file_id(sema.db);
+    crate::template::mapped(sema, file, &call.token_tree()?, &first)
+}
+
 /// Only accept an exact written operand or subexpression of core's assertion.
 pub(crate) fn assertion_expression(
     sema: &Sema<'_>,
@@ -242,26 +295,34 @@ pub(crate) fn of(
         },
     };
     let answer = written_operand(sema, source, span, &read).or_else(|| {
-        if operand != MacroOperand::StandardFormat {
+        if !matches!(
+            operand,
+            MacroOperand::StandardFormat | MacroOperand::Type(FormatCapture::Arguments)
+        ) {
             return None;
         }
         // Cross one same-file declarative wrapper. The forwarded call must
         // resolve to standard println and the inner operand must map exactly.
         let range = TextRange::new(span.start.into(), span.end.into());
         let call = enclosing(source, range)?;
-        let item = sema.resolve_macro_call(&call)?;
-        crate::macro_scope::local(
-            sema,
-            item,
-            sema.original_range(call.syntax()).file_id.file_id(sema.db),
-        )?;
-        let expansion = sema.expand_macro_call(&call)?.value;
-        let mut calls = expansion.descendants().filter_map(ast::MacroCall::cast);
-        let output = calls.next()?;
-        if calls.next().is_some()
-            || builtin_macro(sema, &output)?.name(sema.db).as_str() != "println"
-        {
-            return None;
+        let output = forwarded_println(sema, &call)?;
+        if operand == MacroOperand::Type(FormatCapture::Arguments) {
+            let spelling = source.syntax().text().slice(range).to_string();
+            let parsed = ast::Expr::parse(&spelling, Edition::CURRENT);
+            let ast::Expr::MacroExpr(written) = parsed.tree() else {
+                return None;
+            };
+            let path = written.macro_call()?.path()?.segment()?.name_ref()?;
+            if !parsed.errors().is_empty() || path.text() != "format_args" {
+                return None;
+            }
+            return find(sema, &output, range, 4, &|expr| {
+                let ast::Expr::MacroExpr(macro_expr) = expr else {
+                    return None;
+                };
+                let item = builtin_macro(sema, &macro_expr.macro_call()?)?;
+                Some(item.name(sema.db).as_str() == "format_args")
+            });
         }
         find(sema, &output, range, 4, &read)
     });
@@ -346,6 +407,8 @@ pub(crate) fn capture(
     if builtin_macro(sema, &call).is_none()
         && !(kind == FormatCapture::DebugDisplay
             && crate::debug_display::forwarded_literal(sema, &call, &token))
+        && !(kind == FormatCapture::Arguments
+            && forwarded_template(sema, &call).is_some_and(|written| written == *token.syntax()))
     {
         return Err(Reason::Unresolved);
     }
