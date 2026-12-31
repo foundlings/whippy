@@ -24,15 +24,19 @@ use crate::units::*;
 fn main() { inner_mod::foo(); }
 '''
 NEGATIVE = '''
-mod prelude { pub fn value() -> u8 { 1 } }
+mod prelude { pub fn prelude_value() -> u8 { 1 } }
 use crate::prelude::*;
 mod colors { pub enum Color { Red, Blue } }
 use crate::colors::*;
-mod tests { mod child { use super::*; } }
+use crate::colors::Color::*;
+mod tests {
+    pub fn helper() {}
+    mod child { use super::*; fn test() { helper(); } }
+}
 use crate::tests::*;
 mod public_api { pub use crate::exports::*; }
 mod exports { pub fn value() -> u8 { 1 } }
-fn main() { let _ = colors::Color::Red; }
+fn main() { let _ = colors::Color::Red; let _ = Red; let _ = prelude_value(); }
 '''
 
 
