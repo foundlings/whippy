@@ -1,6 +1,6 @@
 use super::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
-use whippy_evidence::{Answer, Fact, Facts, Provenance};
+use whippy_evidence::{Answer, Fact, Facts, Provenance, Reason, Want};
 
 #[test]
 fn requires_a_resolved_standard_interior_mutable_type() -> Result<(), &'static str> {
@@ -17,7 +17,11 @@ fn requires_a_resolved_standard_interior_mutable_type() -> Result<(), &'static s
         .map(|ask| Fact {
             ask,
             provenance: Provenance::Source,
-            answer: Answer::Listed(Some("core::cell::Cell".into())),
+            answer: if ask.want == Want::ActiveCellInitializer {
+                Answer::Holds(true)
+            } else {
+                Answer::Listed(Some("core::cell::Cell".into()))
+            },
         })
         .collect();
     assert!(site.check(&fact).is_some());
@@ -85,7 +89,11 @@ fn finds_standard_mutability_in_a_written_aggregate_initializer() -> Result<(), 
         .map(|ask| Fact {
             ask,
             provenance: Provenance::Source,
-            answer: Answer::Listed(Some("core::cell::Cell".into())),
+            answer: if ask.want == Want::ActiveCellInitializer {
+                Answer::Holds(true)
+            } else {
+                Answer::Listed(Some("core::cell::Cell".into()))
+            },
         })
         .collect();
     assert!(site.check(&facts).is_some());
@@ -122,10 +130,17 @@ fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Resul
         .ok_or("missing unused temporary")?;
     let facts = |site: &Site| {
         site.questions()
-            .map(|ask| Fact {
+            .enumerate()
+            .map(|(index, ask)| Fact {
                 ask,
                 provenance: Provenance::Source,
-                answer: Answer::Listed(Some("core::cell::Cell".into())),
+                answer: if ask.want == Want::ActiveCellInitializer {
+                    Answer::Holds(site.name != "UNUSED")
+                } else if site.name == "EMPTY" && index == 1 {
+                    Answer::Listed(Some("core::option::Option".into()))
+                } else {
+                    Answer::Listed(Some("core::cell::Cell".into()))
+                },
             })
             .collect()
     };
@@ -133,5 +148,18 @@ fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Resul
     assert!(empty.check(&facts(empty)).is_none());
     assert!(populated.check(&facts(populated)).is_some());
     assert!(unused.check(&facts(unused)).is_none());
+    let unresolved = active
+        .questions()
+        .map(|ask| Fact {
+            ask,
+            provenance: Provenance::Source,
+            answer: if ask.want == Want::ActiveCellInitializer {
+                Answer::Unavailable(Reason::Unresolved)
+            } else {
+                Answer::Listed(Some("core::cell::Cell".into()))
+            },
+        })
+        .collect();
+    assert!(active.check(&unresolved).is_none());
     Ok(())
 }

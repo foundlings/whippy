@@ -13,6 +13,7 @@ mod borrow_pattern;
 mod borrow_receiver;
 mod const_borrow;
 mod const_borrow_value;
+mod cell_initializer;
 mod copy_clone;
 mod equal_assertions;
 mod equal_operands;

@@ -32,7 +32,7 @@ impl Generic for Example { type Output<T> = Cell<T>; const GENERIC: Self::Output
 trait MaybeGeneric { type Output<T>; const WRAPPED: Self::Output<Cell<u8>>; }
 impl MaybeGeneric for Example { type Output<T> = Option<T>; const WRAPPED: Self::Output<Cell<u8>> = Some(Cell::new(9)); } // active
 struct Lookalike;
-impl Lookalike { fn new<T>(_: T) -> Self { Self } }
+impl Lookalike { const fn new<T>(_: T) -> Self { Self } }
 const LOCAL: Lookalike = Lookalike::new(Cell::new(10));
 """
 
@@ -56,22 +56,22 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
-        (root / "src").mkdir()
-        source_path = root / "src/main.rs"
+        source_path = root / "main.rs"
         for level in ("warn", "deny"):
             original_source = SOURCE.replace("warn(clippy::", f"{level}(clippy::")
-            edited = original_source.replace("Some(Cell::new(4))", "None")
+            edited = original_source.replace("Some(Cell::new(4)); // active", "None;")
             expected = compare(reference, original_source)
             quiet = compare(reference, edited)
             require("empty edit removes one warning", len(expected) - len(quiet), 1)
             for compatibility in ("clippy", "nagz"):
+                clippy = compatibility == "clippy"
                 original = check(root, original_source, {LINT}, expected,
-                                 **{compatibility: True})
-                updated = check(root, edited, {LINT}, quiet, **{compatibility: True})
+                                 clippy=clippy)
+                updated = check(root, edited, {LINT}, quiet, clippy=clippy)
                 compare_served(BINARY, root, reference / f"cache-{compatibility}-{level}",
                                source_path, [(original_source, original), (edited, updated),
                                              (original_source, original)],
-                               **{compatibility: True})
+                               clippy=clippy)
     print("Pinned active Cell projection locations and edit reversal matched.")
 
 

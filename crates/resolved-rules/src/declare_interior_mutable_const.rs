@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts};
+use whippy_evidence::{Answer, Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::declare_interior_mutable_const",
@@ -20,6 +20,7 @@ pub struct Site {
     empty_initializer: EmptyInitializer,
     trait_implementation_may_freeze: bool,
     self_associated_type: bool,
+    active_initializer: Option<Ask>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,17 +36,6 @@ impl Site {
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let item = ast::Const::cast(node.clone())?;
         let ty = item.ty()?;
-        // A projected type may discard its generic arguments. A plain Cell
-        // around a projection still forces interior mutability.
-        if let ast::Type::PathType(path) = &ty
-            && path.path()?.qualifier().is_some_and(|qualifier| {
-                qualifier
-                    .as_single_name_ref()
-                    .is_some_and(|name| name.text() == "Self")
-            })
-        {
-            return None;
-        }
         let mut paths = ty
             .syntax()
             .descendants()
@@ -121,6 +111,11 @@ impl Site {
                 || (ty.syntax().text().to_string().contains("Self::")
                     && Path::lower(&ty, Standard::InteriorMutable).is_some()));
         let self_associated_type = ty.syntax().text().to_string().contains("Self::");
+        let active_initializer = (trait_implementation_may_freeze
+            || initializer.as_ref().is_some_and(contains_cell_constructor))
+            .then(|| initializer.as_ref())
+            .flatten()
+            .map(|value| crate::ask(value.syntax().text_range(), Want::ActiveCellInitializer));
         let empty_container = match empty_initializer {
             EmptyInitializer::Uninitialized => Path::lower(&ty, Standard::MaybeUninit),
             EmptyInitializer::None | EmptyInitializer::Missing => {
@@ -136,6 +131,7 @@ impl Site {
             empty_initializer,
             trait_implementation_may_freeze,
             self_associated_type,
+            active_initializer,
         })
     }
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -143,6 +139,7 @@ impl Site {
             .iter()
             .map(Path::question)
             .chain(self.empty_container.iter().map(Path::question))
+            .chain(self.active_initializer)
     }
     #[must_use]
     pub fn path_resolves(&self, facts: &Facts) -> bool {
@@ -150,7 +147,11 @@ impl Site {
     }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if self.trait_implementation_may_freeze {
+        if self.active_initializer.is_some()
+            && !self.active_initializer.is_some_and(|ask| {
+                matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true)))
+            })
+        {
             return None;
         }
         let known_empty = match self.empty_initializer {
@@ -176,6 +177,28 @@ impl Site {
             message: "this constant has interior mutability",
         })
     }
+}
+
+fn contains_cell_constructor(expression: &ast::Expr) -> bool {
+    expression
+        .syntax()
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+        .any(|path| {
+            let Some(path) = path.path() else {
+                return false;
+            };
+            let Some(segment) = path.segment() else {
+                return false;
+            };
+            segment.name_ref().is_some_and(|name| name.text() == "new")
+                && path.qualifier().is_some_and(|qualifier| {
+                    qualifier
+                        .segment()
+                        .and_then(|segment| segment.name_ref())
+                        .is_some_and(|name| name.text() == "Cell")
+                })
+        })
 }
 
 #[cfg(test)]
