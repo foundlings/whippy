@@ -64,6 +64,12 @@ def main():
         require("default allow", Counter(), Counter({site: count for site, count in
                 locations(default_expected).items() if site.lint == LINT}))
         check(root, default_source, names, default_expected, messages=True)
+        all_group = SOURCE.replace(
+            "#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]",
+            "#![warn(clippy::all)]", 1)
+        all_group_expected = driver(reference, all_group, {LINT})
+        require("manual bit width is not in clippy::all", Counter(), all_group_expected)
+        check(root, all_group, {LINT}, all_group_expected, messages=True)
         denied = SOURCE.replace("#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]",
                                 "#![deny(clippy::manual_bit_width)]", 1)
         denied_expected = driver(reference, denied, names)
