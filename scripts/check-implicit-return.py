@@ -51,13 +51,13 @@ def main():
             require(f"pinned {level} starts", marked(before, severity), locations(before_driver))
             require(f"pinned repaired {level} starts", marked(after, severity), locations(after_driver))
             for clippy in (False, True):
-                unresolved = "#![warn(clippy::implicit_return)]\nfn main() { missing() }\n"
+                unresolved = "#![warn(clippy::implicit_return)]\n#![allow(dead_code)]\nfn unknown() -> Missing { missing() } fn main() {}\n"
                 report = check(root, unresolved, {LINT}, Counter(), clippy=clippy)
                 gaps = [gap for gap in report["configuration_gaps"]
-                        if gap["kind"] == "unanswered" and gap["path"] == "main.rs"
+                        if gap["kind"] == "unexpanded" and gap["name"] == LINT and gap["path"] == "main.rs"
                         and gap["reason"] == "unresolved"]
-                if report["outcome"] != "incomplete" or not gaps:
-                    raise ValueError(("unresolved tail", report))
+                if report["outcome"] != "incomplete" or len(gaps) != 1 or gaps[0]["count"] != 1:
+                    raise ValueError(("unresolved tail", report["configuration_gaps"]))
                 original_report = check(
                     root, before, {LINT}, before_driver, messages=True, clippy=clippy
                 )

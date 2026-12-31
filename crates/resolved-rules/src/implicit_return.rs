@@ -23,7 +23,10 @@ impl Site {
         let Some(body) = function.body() else {
             return Vec::new();
         };
-        let Some(tail) = body.stmt_list().and_then(|statements| statements.tail_expr()) else {
+        let Some(tail) = body
+            .stmt_list()
+            .and_then(|statements| statements.tail_expr())
+        else {
             return Vec::new();
         };
         let mut sites = Vec::new();
@@ -51,7 +54,10 @@ impl Site {
     #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
         let [unit, typed] = self.asks();
-        if !matches!(facts.answer(unit.span, unit.want), Some(Answer::Holds(false))) {
+        if !matches!(
+            facts.answer(unit.span, unit.want),
+            Some(Answer::Holds(false))
+        ) {
             return None;
         }
         let Some(Answer::Type(ty)) = facts.answer(typed.span, typed.want) else {
@@ -72,8 +78,15 @@ impl Site {
         let [unit, typed] = self.asks();
         let type_known = matches!(
             facts.answer(typed.span, typed.want),
-            Some(Answer::Type(Type::Integer(_) | Type::Float(_) | Type::Adt { .. }
-            | Type::Reference(_) | Type::Never | Type::EmptyEnum | Type::Other))
+            Some(Answer::Type(
+                Type::Integer(_)
+                    | Type::Float(_)
+                    | Type::Adt { .. }
+                    | Type::Reference(_)
+                    | Type::Never
+                    | Type::EmptyEnum
+                    | Type::Other
+            ))
         );
         match facts.answer(unit.span, unit.want) {
             Some(Answer::Holds(true)) => false,
@@ -86,7 +99,10 @@ impl Site {
 fn leaves(expression: ast::Expr, sites: &mut Vec<Site>) {
     match expression {
         ast::Expr::BlockExpr(block) => {
-            if let Some(tail) = block.stmt_list().and_then(|statements| statements.tail_expr()) {
+            if let Some(tail) = block
+                .stmt_list()
+                .and_then(|statements| statements.tail_expr())
+            {
                 leaves(tail, sites);
             }
         },
@@ -103,7 +119,10 @@ fn leaves(expression: ast::Expr, sites: &mut Vec<Site>) {
             }
             match other {
                 ast::ElseBranch::Block(block) => {
-                    if let Some(tail) = block.stmt_list().and_then(|statements| statements.tail_expr()) {
+                    if let Some(tail) = block
+                        .stmt_list()
+                        .and_then(|statements| statements.tail_expr())
+                    {
                         leaves(tail, sites);
                     }
                 },

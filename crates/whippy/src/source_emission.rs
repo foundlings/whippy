@@ -83,7 +83,10 @@ pub(crate) fn append<'a>(
             && let Some(facts) = observations.get(path, item.unit())
         {
             for site in &file.implicit_returns {
-                if item.includes(site.range) && site.unresolved(facts) {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::implicit_return::LINT)
+                    && site.unresolved(facts)
+                {
                     skipped.insert((
                         path.to_owned(),
                         Skipped::Unresolved,
@@ -1858,7 +1861,11 @@ fn resolved_candidates(
     candidates.extend(whippy_resolved_rules::written_types::outermost(
         written_types.into_iter(),
     ));
-    candidates.extend(file.implicit_returns.iter().filter_map(|site| site.check(facts)));
+    candidates.extend(
+        file.implicit_returns
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
     candidates.extend(
         file.interior_const_declarations
             .iter()
