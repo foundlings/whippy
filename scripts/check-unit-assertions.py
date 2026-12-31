@@ -20,6 +20,12 @@ SOURCE = r'''#![allow(dead_code, unused_macros, clippy::eq_op)]
 #![warn(clippy::unit_cmp)]
 fn unit() {}
 fn diverge() -> ! { panic!() }
+#[derive(Debug)]
+struct Custom;
+impl PartialEq<()> for Custom {
+    fn eq(&self, _: &()) -> bool { true }
+}
+fn custom() -> Custom { Custom }
 fn cases() {
     assert_eq!({ 1; }, { 2; }); // hit
     debug_assert_eq!({ 1; }, { 2; }); // hit
@@ -31,6 +37,7 @@ fn cases() {
     assert_eq!(unit(), ());
     assert_ne!((), unit());
     assert_eq!(diverge(), diverge());
+    assert_eq!(custom(), unit());
     #[allow(clippy::unit_cmp)]
     {
         assert_eq!(unit(), unit());
