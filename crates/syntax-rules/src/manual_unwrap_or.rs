@@ -43,6 +43,10 @@ impl Site {
             return None;
         }
         let fallback = support::plain_expr(branch.failure)?;
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only literal or checked arithmetic fallbacks are safe to evaluate eagerly"
+        )]
         let arithmetic = match &fallback {
             ast::Expr::Literal(_) => None,
             ast::Expr::BinExpr(_) | ast::Expr::PrefixExpr(_) => {
@@ -72,6 +76,10 @@ impl Site {
             required.push(ask(&value, Want::SameType(none_type.span)));
         }
         required.extend(branch.fallback);
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Other receiver expressions retain their written syntax"
+        )]
         let receiver = match &branch.input {
             ast::Expr::CastExpr(_)
             | ast::Expr::BinExpr(_)

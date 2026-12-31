@@ -130,8 +130,8 @@ impl Site {
             )
         };
         Self::new(
-            crate::item_span(&crate::literal_spelling::grouped(node))? + offset,
-            query + offset,
+            crate::item_span(&crate::literal_spelling::grouped(node))?.checked_add(offset)?,
+            query.checked_add(offset)?,
             kind,
             scope,
         )
@@ -259,7 +259,7 @@ impl Sites {
     fn template(&mut self, node: &SyntaxNode) {
         let tokens: Vec<_> = node
             .descendants_with_tokens()
-            .filter_map(|t| t.into_token())
+            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
             .filter(|t| !t.kind().is_trivia())
             .collect();
         // Token trees retain both punctuation tokens of each path separator.
@@ -273,14 +273,13 @@ impl Sites {
                 && constant(name.text())
             {
                 let range = TextRange::new(root.text_range().start(), name.text_range().end());
+                let Some(relative) = range.checked_sub(node.text_range().start()) else {
+                    continue;
+                };
                 self.sites.extend(Site::new(
                     range,
                     range,
-                    Kind::Constant(
-                        node.text()
-                            .slice(range - node.text_range().start())
-                            .to_string(),
-                    ),
+                    Kind::Constant(node.text().slice(relative).to_string()),
                     node,
                 ));
             }

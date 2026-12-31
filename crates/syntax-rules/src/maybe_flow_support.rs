@@ -252,10 +252,10 @@ pub(crate) struct Branch {
 }
 
 pub(crate) fn peel_refs(mut pattern: ast::Pat) -> Option<(ast::Pat, usize)> {
-    let mut count = 0;
+    let mut count = 0usize;
     while let ast::Pat::RefPat(reference) = pattern {
         pattern = reference.pat()?;
-        count += 1;
+        count = count.checked_add(1)?;
     }
     Some((pattern, count))
 }
@@ -358,7 +358,7 @@ pub(crate) fn reindent(indent: &str, text: &str) -> String {
     let common = lines
         .clone()
         .filter(|s| !s.trim().is_empty())
-        .map(|s| s.len() - s.trim_start().len())
+        .map(|s| s.len().abs_diff(s.trim_start().len()))
         .min()
         .unwrap_or(0);
     for line in lines {

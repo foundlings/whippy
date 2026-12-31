@@ -81,7 +81,8 @@ fn breaks_are_relative_to_the_loop_being_checked() {
 }
 
 #[test]
-fn deferred_queries_skip_iterators_closures_and_unreachable_calls() {
+fn deferred_queries_skip_iterators_closures_and_unreachable_calls()
+-> Result<(), std::num::TryFromIntError> {
     let source = "fn run() {
         for _ in build(vec![1]) {
             let _ = || other();
@@ -97,10 +98,11 @@ fn deferred_queries_skip_iterators_closures_and_unreachable_calls() {
         .descendants()
         .filter(|n| ra_ap_syntax::ast::ForExpr::can_cast(n.kind()))
         .find_map(|n| super::Site::lower(&n));
-    let spans: Vec<_> = site
-        .iter()
-        .flat_map(|s| &s.questions)
-        .filter_map(|q| source.get(q.span.start as usize..q.span.end as usize))
-        .collect();
-    assert_eq!(spans, ["inspect()"]);
+    let mut spans = Vec::new();
+    for q in site.iter().flat_map(|s| &s.questions) {
+        let range = usize::try_from(q.span.start)?..usize::try_from(q.span.end)?;
+        spans.push(source.get(range));
+    }
+    assert_eq!(spans, [Some("inspect()")]);
+    Ok(())
 }

@@ -58,17 +58,17 @@ struct Target<'a> {
     offset: TextSize,
 }
 
-fn span(node: &SyntaxNode, offset: TextSize) -> Span {
-    let range = node.text_range() + offset;
-    Span {
+fn span(node: &SyntaxNode, offset: TextSize) -> Option<Span> {
+    let range = node.text_range().checked_add(offset)?;
+    Some(Span {
         start: range.start().into(),
         end: range.end().into(),
-    }
+    })
 }
 
 impl<'a> Target<'a> {
     fn answer(self, node: &SyntaxNode, want: Want) -> Option<&'a Answer> {
-        let span = span(node, self.offset);
+        let span = span(node, self.offset)?;
         match self.evidence {
             Evidence::Syntax => None,
             Evidence::Collect(questions) => {
@@ -132,7 +132,7 @@ impl Site {
     pub fn resolve(&self, facts: &Facts) -> Option<Candidate> {
         let root = SyntaxNode::new_root(self.root.clone());
         let node = root
-            .covering_element(self.range - self.offset)
+            .covering_element(self.range.checked_sub(self.offset)?)
             .into_node()?;
         evaluate(&node, Evidence::Resolve(facts), self.offset)
     }
@@ -166,7 +166,7 @@ fn evaluate(node: &SyntaxNode, evidence: Evidence<'_>, offset: TextSize) -> Opti
     ) == Flow::Exit)
         .then_some(Candidate {
             lint: &LINT,
-            range: super::item_span(node)? + offset,
+            range: super::item_span(node)?.checked_add(offset)?,
             message: "this loop never actually loops",
         })
 }
@@ -422,11 +422,11 @@ impl Reduction {
             range: super::item_span(node)?,
             receiver: call.receiver()?.syntax().text().to_string(),
             method: Ask {
-                span: span(node, TextSize::default()),
+                span: span(node, TextSize::default())?,
                 want: Want::StandardItem(whippy_evidence::StandardItem::IteratorMethod),
             },
             body: Ask {
-                span: span(body.syntax(), TextSize::default()),
+                span: span(body.syntax(), TextSize::default())?,
                 want: Want::Type,
             },
         })

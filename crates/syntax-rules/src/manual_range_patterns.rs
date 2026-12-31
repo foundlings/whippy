@@ -96,6 +96,7 @@ fn span(range: TextRange) -> Span {
 }
 
 impl MacroSite {
+    #[must_use]
     pub fn question(&self) -> Ask {
         Ask {
             span: span(self.call),
@@ -103,6 +104,7 @@ impl MacroSite {
         }
     }
 
+    #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let Some(Answer::Spans(calls)) = facts.answer(span(self.call), Want::MatchesCalls) else {
             return None;
@@ -133,6 +135,10 @@ fn pattern(tree: &ast::TokenTree, edition: Edition) -> Option<TextRange> {
     let mut range = parts.next()?.text_range();
     let mut has_pipe = false;
     while let Some(part) = parts.next() {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only delimiters and alternation affect the token range"
+        )]
         match part.kind() {
             SyntaxKind::IF_KW if has_pipe => break,
             SyntaxKind::COMMA => {
@@ -154,7 +160,7 @@ fn pattern(tree: &ast::TokenTree, edition: Edition) -> Option<TextRange> {
     let text = tree
         .syntax()
         .text()
-        .slice(range - tree.syntax().text_range().start());
+        .slice(range.checked_sub(tree.syntax().text_range().start())?);
     const PREFIX: &str = "match () { ";
     let parsed = ast::Expr::parse(&format!("{PREFIX}{text} => () }}"), edition);
     if !parsed.errors().is_empty() {
@@ -165,7 +171,10 @@ fn pattern(tree: &ast::TokenTree, edition: Edition) -> Option<TextRange> {
     };
     let pat = expr.match_arm_list()?.arms().next()?.pat()?;
     let candidate = check(pat.syntax())?;
-    Some((candidate.range - TextSize::of(PREFIX)) + range.start())
+    candidate
+        .range
+        .checked_sub(TextSize::of(PREFIX))?
+        .checked_add(range.start())
 }
 
 #[derive(Default)]
@@ -209,7 +218,7 @@ impl MacroPatterns {
             };
             if !before
                 .next()
-                .and_then(|part| part.into_token())
+                .and_then(ra_ap_syntax::NodeOrToken::into_token)
                 .is_some_and(|token| token.text() == "matches")
             {
                 continue;

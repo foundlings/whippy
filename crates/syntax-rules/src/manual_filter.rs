@@ -110,17 +110,21 @@ impl Site {
                 return None;
             };
             let mut input = branch.input;
-            let mut refs = 0;
+            let mut refs = 0usize;
             while let ast::Expr::RefExpr(reference) = input {
                 if reference.mut_token().is_some() {
                     return None;
                 }
                 input = reference.expr()?;
-                refs += 1;
+                refs = refs.checked_add(1)?;
             }
             if depth > refs {
                 return None;
             }
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "Unrecognized receivers need parentheses to preserve precedence"
+            )]
             let mut receiver = match &input {
                 ast::Expr::PathExpr(_)
                 | ast::Expr::CallExpr(_)
@@ -232,6 +236,10 @@ impl Site {
 }
 
 fn predicate(condition: ast::Expr, needs_unsafe: bool, invert: bool) -> Option<String> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only strip the recognized condition wrapper"
+    )]
     let condition = match condition {
         ast::Expr::BlockExpr(block) if block.stmt_list()?.statements().next().is_none() => {
             block.tail_expr()?

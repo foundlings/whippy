@@ -25,6 +25,10 @@ fn parenthesize_or(condition: &ast::Expr, edits: &mut Vec<GuardEdit>) {
 // Guards cannot move or mutate pattern bindings. Restrict the syntax-only
 // path to direct boolean tests and comparisons with borrowed operands.
 fn simple_test(expr: &ast::Expr) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unknown guard expressions cannot prove a safe collapse"
+    )]
     match expr {
         ast::Expr::Literal(_) | ast::Expr::PathExpr(_) => true,
         ast::Expr::ParenExpr(group) => group.expr().as_ref().is_some_and(simple_test),
@@ -56,6 +60,7 @@ fn same_fallback(outer: ast::Expr, branch: &ast::IfExpr) -> Option<()> {
         .then_some(())
 }
 
+#[must_use]
 pub fn guard(matching: &ast::MatchExpr) -> Option<(Candidate, Vec<GuardEdit>)> {
     let mut arms = pattern_sites::complete_arms(matching)?.arms();
     let mut arm = arms.next()?;

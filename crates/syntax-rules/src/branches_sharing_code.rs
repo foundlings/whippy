@@ -173,6 +173,10 @@ impl IfBranches {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let ask = self.question();
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Unrelated semantic answers cannot prove a shared branch"
+        )]
         let (range, message) = match facts.answer(ask.span, ask.want)? {
             Answer::SharedIf(SharedIf::Prefix) => (
                 TextRange::new(self.start, self.range.end()),

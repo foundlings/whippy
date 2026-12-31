@@ -93,7 +93,11 @@ fn match_branch(
 
 fn binding(mut subject: ast::Expr, questions: &mut Vec<Ask>) -> Option<ast::NameRef> {
     loop {
-        subject = match pattern_sites::peel_body(subject, false)? {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only dereference and reference wrappers are peeled before checking the name"
+        )]
+        let next = match pattern_sites::peel_body(subject, false)? {
             ast::Expr::RefExpr(reference) if reference.raw_token().is_none() => reference.expr()?,
             ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
                 let operand = prefix.expr()?;
@@ -102,6 +106,7 @@ fn binding(mut subject: ast::Expr, questions: &mut Vec<Ask>) -> Option<ast::Name
             },
             expr => return plain_name(expr),
         };
+        subject = next;
     }
 }
 
@@ -136,7 +141,7 @@ fn mentions(expr: &ast::Expr, name: &ast::NameRef) -> bool {
                 .is_some_and(|tree| {
                     tree.syntax()
                         .descendants_with_tokens()
-                        .filter_map(|element| element.into_token())
+                        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
                         .any(|token| {
                             let text = token.text();
                             if token.kind() == ra_ap_syntax::SyntaxKind::STRING {
@@ -163,6 +168,7 @@ pub struct Nested {
 }
 
 impl Nested {
+    #[must_use]
     pub fn check(&self, facts: Option<&Facts>, configured: Option<&str>) -> Option<Candidate> {
         if self.inherited_or
             && configured.is_some_and(|version| !msrv::parse(version).is_some_and(|v| v >= (1, 53)))

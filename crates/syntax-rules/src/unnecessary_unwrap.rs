@@ -182,11 +182,11 @@ impl BorrowedSite {
                 .then_branch()
                 .into_iter()
                 .chain(otherwise)
-                .filter_map(move |block| Self::in_branch(block, name.text(), guard)),
+                .filter_map(move |block| Self::in_branch(&block, name.text(), guard)),
         )
     }
 
-    fn in_branch(block: ast::BlockExpr, name: &str, guard: &'static str) -> Option<Self> {
+    fn in_branch(block: &ast::BlockExpr, name: &str, guard: &'static str) -> Option<Self> {
         let body = block.stmt_list()?;
         let first = body.statements().find(|stmt| {
             !matches!(stmt, ast::Stmt::LetStmt(local)
