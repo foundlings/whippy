@@ -17,8 +17,6 @@ pub mod multiple_unsafe_ops_per_block;
 pub mod as_conversions;
 pub mod as_underscore;
 pub mod as_pointer_underscore;
-pub mod as_underscore;
-pub mod as_pointer_underscore;
 pub mod let_and_return;
 pub mod needless_continue;
 pub mod deref_addrof;

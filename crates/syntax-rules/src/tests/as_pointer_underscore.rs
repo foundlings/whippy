@@ -7,12 +7,28 @@ fn recognizes_only_an_immediately_inferred_pointer_pointee() {
         Edition::Edition2024,
     );
     assert!(parsed.errors().is_empty());
-    let found = parsed.tree().syntax().descendants().filter_map(|node| super::check(&node)).collect::<Vec<_>>();
+    let found = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::check(&node))
+        .collect::<Vec<_>>();
     assert_eq!(found.len(), 2);
-    assert!(found.iter().all(|candidate| candidate.message == "using inferred pointer cast"));
+    assert!(
+        found
+            .iter()
+            .all(|candidate| candidate.message == "using inferred pointer cast")
+    );
     let targets = found
         .iter()
-        .map(|candidate| parsed.tree().syntax().text().slice(candidate.range).to_string())
+        .map(|candidate| {
+            parsed
+                .tree()
+                .syntax()
+                .text()
+                .slice(candidate.range)
+                .to_string()
+        })
         .collect::<Vec<_>>();
     assert_eq!(targets, ["*const _", "*mut _"]);
 }

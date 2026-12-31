@@ -7,7 +7,12 @@ fn recognizes_only_an_entire_inferred_cast_target() {
         Edition::Edition2024,
     );
     assert!(parsed.errors().is_empty());
-    let found = parsed.tree().syntax().descendants().filter_map(|node| super::check(&node)).collect::<Vec<_>>();
+    let found = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::check(&node))
+        .collect::<Vec<_>>();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].message, "using `as _` conversion");
 }

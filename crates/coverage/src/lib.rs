@@ -287,15 +287,9 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
-        name: "clippy::as_underscore",
+        name: "clippy::as_ptr_cast_mut",
         status: Status::Partial {
-            gap: "Written casts whose entire target is inferred. Inferred types nested in another target shape, generated casts, and fixes are unchecked",
-        },
-    },
-    Lint {
-        name: "clippy::as_pointer_underscore",
-        status: Status::Partial {
-            gap: "Written raw pointer casts with an immediately inferred pointee type. Inferred types nested in another target shape, generated casts, and fixes are unchecked",
+            gap: "Direct written casts of resolved standard String, Vec and slice as_ptr calls returning const pointers to mutable raw pointers, including inferred pointees. Custom methods, mutable-pointer returns, const targets, generated calls, block-wrapped calls and fixes are unchecked",
         },
     },
     Lint {

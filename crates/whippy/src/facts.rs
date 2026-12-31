@@ -1149,8 +1149,6 @@ impl Extract for File {
                     candidates.extend(as_conversions::check(node));
                     candidates.extend(whippy_syntax_rules::as_underscore::check(node));
                     candidates.extend(whippy_syntax_rules::as_pointer_underscore::check(node));
-                    candidates.extend(whippy_syntax_rules::as_underscore::check(node));
-                    candidates.extend(whippy_syntax_rules::as_pointer_underscore::check(node));
                     candidates.extend(whippy_syntax_rules::byte_char_slices::check(node));
                     format_literals.extend(crate::format_literals::FormatLiterals::lower(node));
                     character_casts.extend(whippy_syntax_rules::char_lit_as_u8::Cast::lower(node));
