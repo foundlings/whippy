@@ -6,7 +6,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from rule_controls import check, driver, edits, locations, package
+from edit_observations import compare_served
+from rule_controls import BINARY, check, driver, edits, locations, package
 from nagz_differential import Finding, check_binary, parse_nagz, require
 
 LINT = "clippy::unused_async_trait_impl"
@@ -75,10 +76,45 @@ def whippy_expected(messages, *, compatibility):
                     if compatibility or all((site.line, site.column) != (item.line, item.column) for item in INHERENT)})
 
 
+def private_method_controls(folder, root, nagz):
+    prefix = "#![allow(dead_code)]\nstruct Worker;\nimpl Worker { "
+    method = "async fn answer(&self) -> usize { "
+    def source(body, attribute=""):
+        return prefix + attribute + method + body + " } }\nfn main() {}\n"
+
+    literal = source("12")
+    awaited = source("std::future::ready(12).await")
+    cases = [literal, awaited, source("todo!()"), source("12", f"#[allow({LINT})] ")]
+    reports = {None: [], "clippy": [], "nagz": []}
+    for text in cases:
+        pinned = driver(folder, text, {LINT}, options=[f"-W{LINT}"])
+        wanted = Counter({Finding(LINT, "main.rs", 3, 15, "warning"): 1}) if text == literal else Counter()
+        require("inherent Clippy control", wanted, locations(pinned))
+        if nagz is not None:
+            (root / "main.rs").write_text(text)
+            run = subprocess.run([nagz, "--threads", "1", f"-W{LINT}"], cwd=root,
+                                 env=dict(os.environ, CARGO_NET_OFFLINE="true"),
+                                 text=True, capture_output=True, timeout=90)
+            findings = parse_nagz(run.returncode, run.stdout, run.stderr)
+            require("inherent nagz control", wanted,
+                    Counter({site: count for site, count in findings.items() if site.lint == LINT}))
+        for profile, states in reports.items():
+            clean = check(root, text, {LINT}, pinned if profile else Counter(),
+                          options=("--warn", LINT), clippy=profile == "clippy", nagz=profile == "nagz")
+            if text in (literal, awaited):
+                states.append((text, clean))
+    for profile, (before, after) in reports.items():
+        compare_served(BINARY, root, folder / f"private-{profile}", root / "main.rs",
+                       [before, after, before], profile=profile, options=("--warn", LINT))
+
+
 def main(nagz=None):
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
+        if nagz is not None:
+            check_binary(nagz)
+        private_method_controls(reference, root, nagz)
         original_expected = expected(SOURCE, reference)
         native_expected = whippy_expected(original_expected, compatibility=False)
         compatibility_expected = whippy_expected(original_expected, compatibility=True)
