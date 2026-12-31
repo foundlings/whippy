@@ -34,6 +34,10 @@ pub mod write_literal;
 pub mod write_with_newline;
 pub mod writeln_empty_string;
 
+#[cfg(test)]
+#[path = "tests/unnecessary_trailing_comma.rs"]
+mod unnecessary_trailing_comma_tests;
+
 /// A macro invocation written in the source.
 pub struct Invocation {
     pub range: TextRange,
