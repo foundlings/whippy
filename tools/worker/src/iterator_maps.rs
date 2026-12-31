@@ -192,17 +192,15 @@ fn reconstructs(
             };
             (pattern.pats().collect(), elements.collect())
         },
-        (ast::Pat::RecordPat(pattern), ast::Expr::RecordExpr(record)) => {
-            if !allow_structs {
-                return Ok(false);
-            }
-            return reconstructs_record(sema, pattern.clone(), record.clone());
+        (ast::Pat::RecordPat(fields), ast::Expr::RecordExpr(record)) => {
+            return Ok(allow_structs
+                && reconstructs_record(sema, fields.clone(), record.clone())?
+                && same_reconstruction_type(sema, &pattern, &value)?);
         },
-        (ast::Pat::TupleStructPat(pattern), ast::Expr::CallExpr(call)) => {
-            if !allow_structs {
-                return Ok(false);
-            }
-            return reconstructs_tuple_struct(sema, pattern.clone(), call.clone());
+        (ast::Pat::TupleStructPat(fields), ast::Expr::CallExpr(call)) => {
+            return Ok(allow_structs
+                && reconstructs_tuple_struct(sema, fields.clone(), call.clone())?
+                && same_reconstruction_type(sema, &pattern, &value)?);
         },
         _ => {
             let ast::Pat::IdentPat(binding) = pattern else {
@@ -236,15 +234,28 @@ fn reconstructs(
     Ok(true)
 }
 
+fn same_reconstruction_type(
+    sema: &Sema<'_>,
+    pattern: &ast::Pat,
+    value: &ast::Expr,
+) -> Result<bool, Reason> {
+    let input = sema
+        .type_of_pat(pattern)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if input.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(input == resolved_type(sema, value)?)
+}
+
 fn reconstructs_record(
     sema: &Sema<'_>,
     pattern: ast::RecordPat,
     record: ast::RecordExpr,
 ) -> Result<bool, Reason> {
     let pattern_path = pattern.path().ok_or(Reason::NoNode)?;
-    let resolution = sema
-        .resolve_path(&pattern_path)
-        .ok_or(Reason::Unresolved)?;
+    let resolution = sema.resolve_path(&pattern_path).ok_or(Reason::Unresolved)?;
     let PathResolution::Def(ModuleDef::Adt(Adt::Struct(pattern_struct))) = resolution else {
         return Ok(false);
     };
@@ -269,55 +280,46 @@ fn reconstructs_record(
     if patterns.len() != declared.len() || values.len() != declared.len() {
         return Ok(false);
     }
+
+    let mut values_by_field = std::collections::HashMap::with_capacity(values.len());
+    for value in &values {
+        let (field, shorthand_local, _) =
+            sema.resolve_record_field(value).ok_or(Reason::Unresolved)?;
+        if values_by_field
+            .insert(field, (value, shorthand_local))
+            .is_some()
+        {
+            return Ok(false);
+        }
+    }
+
     for field_pattern in patterns {
         let (declared_field, _) = sema
             .resolve_record_pat_field(&field_pattern)
             .ok_or(Reason::Unresolved)?;
-        let Some(field_value) = values.iter().find(|field| {
-            sema.resolve_record_field(field)
-                .is_some_and(|(field, _, _)| field == declared_field)
-        }) else {
+        let Some((field_value, shorthand_local)) = values_by_field.remove(&declared_field) else {
             return Ok(false);
         };
-        if !record_field_is_binding(sema, &field_pattern, field_value, declared_field)? {
+        if !record_field_is_binding(sema, &field_pattern, field_value, shorthand_local)? {
             return Ok(false);
         }
     }
-    Ok(true)
+    Ok(values_by_field.is_empty())
 }
 
 fn record_field_is_binding(
     sema: &Sema<'_>,
     pattern: &ast::RecordPatField,
     value: &ast::RecordExprField,
-    declared_field: ra_ap_hir::Field,
+    shorthand_local: Option<ra_ap_hir::Local<'_>>,
 ) -> Result<bool, Reason> {
-    let field_name = pattern
-        .name_ref()
-        .ok_or(Reason::NoNode)?
-        .text()
-        .to_string();
-    let (binding_name, pattern_local) = match pattern.pat() {
-        None => (field_name, None),
-        Some(ast::Pat::IdentPat(binding))
-            if binding.pat().is_none() && binding.ref_token().is_none() =>
-        {
-            let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
-            if local.is_ref(sema.db) {
-                return Ok(false);
-            }
-            (
-                binding.name().ok_or(Reason::NoNode)?.text().to_string(),
-                Some(local),
-            )
-        },
-        Some(_) => return Ok(false),
+    let Some(ast::Pat::IdentPat(binding)) = pattern.pat() else {
+        return Ok(false);
     };
-    let (value_field, shorthand_local, _) =
-        sema.resolve_record_field(value).ok_or(Reason::Unresolved)?;
-    if value_field != declared_field {
+    if binding.pat().is_some() || binding.ref_token().is_some() {
         return Ok(false);
     }
+    let pattern_local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
     let value_local = if let Some(expression) = value.expr() {
         let expression = bare(expression)?;
         let Some(local) = local_of(sema, &expression)? else {
@@ -333,9 +335,7 @@ fn record_field_is_binding(
     } else {
         return Ok(false);
     };
-    Ok(!value_local.is_ref(sema.db)
-        && value_local.name(sema.db).as_str() == binding_name
-        && pattern_local.is_none_or(|local| local == value_local))
+    Ok(pattern_local == value_local && !value_local.is_ref(sema.db))
 }
 
 fn reconstructs_tuple_struct(
@@ -344,9 +344,7 @@ fn reconstructs_tuple_struct(
     call: ast::CallExpr,
 ) -> Result<bool, Reason> {
     let pattern_path = pattern.path().ok_or(Reason::NoNode)?;
-    let resolution = sema
-        .resolve_path(&pattern_path)
-        .ok_or(Reason::Unresolved)?;
+    let resolution = sema.resolve_path(&pattern_path).ok_or(Reason::Unresolved)?;
     let PathResolution::Def(ModuleDef::Adt(Adt::Struct(pattern_struct))) = resolution else {
         return Ok(false);
     };
@@ -393,12 +391,14 @@ fn identity(
             return Ok(false);
         }
         let body = simple_tail(closure.body().ok_or(Reason::NoNode)?, true)?;
-        return reconstructs(
-            sema,
-            param.pat().ok_or(Reason::NoNode)?,
-            body,
-            allow_structs,
-        );
+        let pattern = param.pat().ok_or(Reason::NoNode)?;
+        let root_struct = allow_structs
+            && matches!(
+                (&pattern, &body),
+                (ast::Pat::RecordPat(_), ast::Expr::RecordExpr(_))
+                    | (ast::Pat::TupleStructPat(_), ast::Expr::CallExpr(_))
+            );
+        return reconstructs(sema, pattern, body, root_struct);
     }
     let Some(path) = written_path(expr) else {
         return Ok(false);
@@ -1118,14 +1118,12 @@ pub fn of(
         IteratorMap::FilterMapIdentity => Ok(Answer::Holds(
             !directly_empty_array(&call)? && identity(sema, &argument(&call)?, true, false)?,
         )),
-        IteratorMap::FlatMapIdentity => {
-            Ok(Answer::Holds(identity(
-                sema,
-                &argument(&call)?,
-                false,
-                false,
-            )?))
-        },
+        IteratorMap::FlatMapIdentity => Ok(Answer::Holds(identity(
+            sema,
+            &argument(&call)?,
+            false,
+            false,
+        )?)),
         IteratorMap::MapAllAnyIdentity => {
             let Some(map) = mapped_receiver(&call)? else {
                 return Ok(Answer::Holds(false));
