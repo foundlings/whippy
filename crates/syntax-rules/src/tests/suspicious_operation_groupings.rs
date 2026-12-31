@@ -97,3 +97,19 @@ fn only_written_subchains_can_establish_a_unique_outlier() {
         .collect();
     assert_eq!(starts, expected);
 }
+
+#[test]
+fn complete_prefix_ends_at_a_parenthesized_product() {
+    for expression in [
+        "((p.x * q.x) + (p.y * q.y)) + ((p.z * q.y) + (p.w * q.w))",
+        "(p.x * q.x) + ((p.y * q.y) + (p.z * q.y) + (p.w * q.w))",
+    ] {
+        let text = format!("fn f(p: P, q: P) {{ let _ = {expression}; }}");
+        let actual = findings(&text);
+        assert_eq!(actual.len(), 1, "{expression}");
+        assert_eq!(
+            actual.first().map(|range| usize::from(range.start())),
+            text.find("p.z * q.y")
+        );
+    }
+}
