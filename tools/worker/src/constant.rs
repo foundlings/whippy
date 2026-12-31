@@ -128,6 +128,47 @@ pub fn of(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, R
     value(sema, expr, 16, Reading::Operand)
 }
 
+/// Whether a written push value is a literal, immutable literal local or named integer constant.
+pub fn repeated_push_value(
+    sema: &Semantics<'_, RootDatabase>,
+    expr: &Expr,
+) -> Result<bool, Reason> {
+    match expr {
+        Expr::Literal(_) => Ok(true),
+        Expr::PathExpr(path) => match sema
+            .resolve_path(&path.path().ok_or(Reason::NoNode)?)
+            .ok_or(Reason::Unresolved)?
+        {
+            PathResolution::Local(local) => {
+                let Some(initializer) = initializer(sema, local) else {
+                    return Ok(false);
+                };
+                match initializer {
+                    Expr::Literal(_) => Ok(true),
+                    Expr::PathExpr(path) => {
+                        let resolution = sema
+                            .resolve_path(&path.path().ok_or(Reason::NoNode)?)
+                            .ok_or(Reason::Unresolved)?;
+                        Ok(
+                            matches!(resolution, PathResolution::Def(ModuleDef::Const(_)))
+                                && integer_expression(sema, expr)?,
+                        )
+                    },
+                    _ => Ok(false),
+                }
+            },
+            PathResolution::Def(ModuleDef::Const(_)) => integer_expression(sema, expr),
+            _ => Ok(false),
+        },
+        _ => Ok(false),
+    }
+}
+
+fn integer_expression(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<bool, Reason> {
+    let ty = sema.type_of_expr(expr).ok_or(Reason::UnknownType)?.original;
+    Ok(ty.as_builtin().is_some_and(|primitive| primitive.is_int()))
+}
+
 /// Evaluate closed integer syntax and check the Rust width at every operation.
 pub(crate) fn closed_integer(
     sema: &Semantics<'_, RootDatabase>,

@@ -46,6 +46,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FileIo(_)
                 | Want::Constant
                 | Want::DirectConstant
+                | Want::RepeatedPushValue
                 | Want::ConstEvaluatable
                 | Want::TimeDurationNanoseconds
                 | Want::IntegerBoundary

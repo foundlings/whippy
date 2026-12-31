@@ -324,6 +324,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FileIo(_)
                 | Want::Constant
                 | Want::DirectConstant
+                | Want::RepeatedPushValue
                 | Want::ConstEvaluatable
                 | Want::TimeDurationNanoseconds
                 | Want::IntegerBoundary
