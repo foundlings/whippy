@@ -18,6 +18,13 @@ fn cases(value: u128, other: u128) {
     let _ = value | 0b1111 == 0; // different-operator
     let _ = value ^ 0b1111 == 0; // different-operator
     let _ = other & 0b1111 == 0; // warn
+    const MASK: u128 = 15;
+    const ZERO: u128 = 0;
+    let _ = value & MASK == 0;
+    let _ = value & 15 == ZERO;
+    let _ = 15 & value == 0;
+    let _ = 0 == value & 15;
+    let _ = value & (7 + 8) == 0;
 }
 fn main() {}
 """
