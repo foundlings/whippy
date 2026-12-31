@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, TextRange, TextSize, ast};
+use ra_ap_syntax::{AstNode, TextRange, SyntaxKind, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::Origin;
 use whippy_levels::{Level, Lint};
@@ -14,26 +14,31 @@ pub(crate) fn lower(call: &ast::MacroCall) -> Option<TextRange> {
     if name.text() != "println" {
         return None;
     }
-    let source = call.syntax().text().to_string();
-    let before_close = source.strip_suffix([')', ']', '}'])?;
-    let before_comma = before_close.trim_end_matches(horizontal_space);
-    let before_comma = before_comma.strip_suffix(',')?;
-    let content = before_comma.trim_end_matches(horizontal_space);
-    if content.ends_with('\n') {
+    let close = call.token_tree()?.syntax().last_token()?;
+    if !matches!(close.text(), ")" | "]" | "}") {
         return None;
     }
-    let range = call.syntax().text_range();
-    let start = range.start().checked_add(TextSize::of(content))?;
-    let end = range.end().checked_sub(TextSize::from(1_u32))?;
-    Some(TextRange::new(start, end))
-}
-
-fn horizontal_space(character: char) -> bool {
-    character.is_whitespace() && character != '\n'
+    let mut comma = close.prev_token()?;
+    if comma.kind() == SyntaxKind::WHITESPACE && !comma.text().contains('\n') {
+        comma = comma.prev_token()?;
+    }
+    if comma.kind() != SyntaxKind::COMMA {
+        return None;
+    }
+    let previous = comma.prev_token()?;
+    let start = if previous.kind() == SyntaxKind::WHITESPACE {
+        if previous.text().contains('\n') {
+            return None;
+        }
+        previous.text_range().start()
+    } else {
+        comma.text_range().start()
+    };
+    Some(TextRange::new(start, close.text_range().start()))
 }
 
 pub(crate) fn check(range: Option<TextRange>, origin: Origin, path: &str) -> Option<Candidate> {
-    let range = range.filter(|_| origin == Origin::Builtin && path == "std::println")?;
+    let range = range.filter(|_| crate::standard(origin, path, &["println"]))?;
     Some(Candidate {
         lint: &LINT,
         range,
