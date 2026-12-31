@@ -53,6 +53,11 @@ fn header_edits(
     let ast::Pat::TupleStructPat(some) = condition.pat()? else { return None };
     let pattern = some.fields().next()
         .map_or_else(|| "_".to_owned(), |field| field.syntax().text().to_string());
+    if expression.syntax().ancestors().any(|ancestor| {
+        ast::MacroCall::can_cast(ancestor.kind()) || ast::MacroRules::can_cast(ancestor.kind())
+    }) {
+        return None;
+    }
     let receiver = next.receiver()?;
     if !matches!(&receiver, ast::Expr::PathExpr(_)) { return None; }
     let name = receiver.syntax().text().to_string();
