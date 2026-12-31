@@ -61,6 +61,9 @@ def require_live_controls(expected, actual, registry):
         Site("async_fn_in_trait", "main.rs", 112, 5),
         Site("missing_abi", "main.rs", 115, 5),
         Site("deprecated_where_clause_location", "main.rs", 122, 19),
+        Site("drop_bounds", "main.rs", 125, 19),
+        Site("dyn_drop", "main.rs", 127, 24),
+        Site("invalid_nan_comparisons", "main.rs", 130, 5),
     ])
     names = {site.lint for site in controls}
     if missing := names - set(registry):

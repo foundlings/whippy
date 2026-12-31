@@ -121,3 +121,11 @@ pub trait View {
 impl View for i32 {
     type Item<'a> where Self: 'a = &'a i32;
 }
+
+pub fn cleanup<T: Drop>(_: T) {}
+
+pub fn observe(_: &dyn Drop) {}
+
+pub fn not_a_number(value: f64) -> bool {
+    value == f64::NAN
+}
