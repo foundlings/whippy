@@ -55,7 +55,10 @@ with tempfile.TemporaryDirectory(dir="scratch") as temporary:
             directory = base / f"{level}-{profile}"
             directory.mkdir()
             root = package(directory)
-            check(root, text, names, original,
-                  clippy=profile == "clippy")
+            report = check(root, text, names, original, clippy=profile == "clippy")
+            pending = [gap for gap in report["configuration_gaps"]
+                       if gap["kind"] == "unchecked_expectation" and gap["target"] in LINTS]
+            if pending:
+                raise ValueError((level, profile, pending))
 
 print("inferred cast levels matched pinned Clippy in both Whippy profiles")

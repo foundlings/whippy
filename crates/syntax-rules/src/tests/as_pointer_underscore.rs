@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn recognizes_only_an_immediately_inferred_pointer_pointee() {

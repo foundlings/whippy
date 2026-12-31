@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn recognizes_only_an_entire_inferred_cast_target() {
@@ -14,5 +14,8 @@ fn recognizes_only_an_entire_inferred_cast_target() {
         .filter_map(|node| super::check(&node))
         .collect::<Vec<_>>();
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].message, "using `as _` conversion");
+    assert_eq!(
+        found.first().map(|candidate| candidate.message),
+        Some("using `as _` conversion")
+    );
 }

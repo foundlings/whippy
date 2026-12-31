@@ -8,6 +8,7 @@ from rule_controls import Finding, check, driver, edits, locations, package, req
 
 source = Path("corpus/typed/as_ptr_cast_mut.rs")
 lint = "clippy::as_ptr_cast_mut"
+names = {lint, "unfulfilled_lint_expectations"}
 indexed = {
     "ui/as_ptr_cast_mut.rs": [20, 13],
     "ui/as_ptr_cast_mut_unfixable.rs": [13, 22],
@@ -33,20 +34,20 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     )
     for level in ("warn", "deny"):
         text = original.replace("#![warn(", f"#![{level}(")
-        expected = driver(folder, text, {lint})
+        expected = driver(folder, text, names)
         require("pinned cast positions", Counter(
             Finding(lint, "main.rs", line, column,
                     "error" if level == "deny" or line == 53 else "warning")
             for line, column in sites
         ), locations(expected))
         for clippy in (False, True):
-            check(root, text, {lint}, expected, clippy=clippy)
+            check(root, text, names, expected, clippy=clippy)
 
     for clippy in (False, True):
         states = []
         for text in (original, changed, original):
-            expected = driver(folder, text, {lint})
-            report = check(root, text, {lint}, expected, clippy=clippy)
+            expected = driver(folder, text, names)
+            report = check(root, text, names, expected, clippy=clippy)
             states.append((text, report))
         edits(root, *states, clippy=clippy)
 

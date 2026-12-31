@@ -850,7 +850,7 @@ fn standard_as_ptr_cast_mut(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result
         .original;
     Ok(matches!(
         (input.as_raw_ptr(), output.as_raw_ptr()),
-        (Some((_, Mutability::Not)), Some((_, Mutability::Mut)))
+        (Some((_, Mutability::Shared)), Some((_, Mutability::Mut)))
     ))
 }
 

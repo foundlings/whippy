@@ -384,3 +384,5 @@ nice -n 15 python3 scripts/check-macro-reexports.py
 nice -n 15 python3 scripts/check-macro-divisor.py
 nice -n 15 python3 scripts/check-discarded-child.py
 nice -n 15 python3 scripts/check-special-module.py
+nice -n 15 python3 scripts/check-inferred-cast-controls.py
+nice -n 15 python3 scripts/check-as-ptr-cast-mut.py
