@@ -116,3 +116,33 @@ mod test_control {
         destination = source.clone(); // quiet
     }
 }
+
+fn borrowed_destination(mut destination: HasCloneFrom) {
+    let borrowed = &destination;
+    destination = borrowed.clone(); // quiet
+}
+
+struct Inherent;
+impl Clone for Inherent {
+    fn clone(&self) -> Self { Self }
+    fn clone_from(&mut self, _: &Self) {}
+}
+impl Inherent {
+    fn clone(&self) -> Self { Self }
+}
+fn shadow_method(mut destination: Inherent, source: Inherent) {
+    destination = source.clone(); // quiet
+}
+
+mod custom {
+    use super::HasCloneFrom;
+    trait Clone {
+        fn clone(&self) -> Self;
+    }
+    impl Clone for HasCloneFrom {
+        fn clone(&self) -> Self { Self }
+    }
+    fn shadow_trait(mut destination: HasCloneFrom, source: &HasCloneFrom) {
+        destination = Clone::clone(source); // quiet
+    }
+}

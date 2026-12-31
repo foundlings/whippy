@@ -100,7 +100,7 @@ def main():
             denied_report = check(root, denied_text, {LINT}, denied, clippy=clippy)
             after = check(root, edited, {LINT}, edited_expected, clippy=clippy)
             for report in (before, denied_report):
-                if not any(gap.get("kind") == "unanswered" for gap in report["configuration_gaps"]):
+                if not any(gap.get("kind") == "unanswered" and gap.get("reason") == "unresolved" and gap.get("path") == "main.rs" for gap in report["configuration_gaps"]):
                     raise ValueError("missing explicit unresolved source gap")
             compare_served(
                 BINARY,
