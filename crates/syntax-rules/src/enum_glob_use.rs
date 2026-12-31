@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::{HasName, HasVisibility}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, ast,
+    ast::{HasName, HasVisibility},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -34,7 +37,10 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                 return None;
             }
             let target = tree.path()?.syntax().text().to_string();
-            let ordering = matches!(target.as_str(), "std::cmp::Ordering" | "core::cmp::Ordering");
+            let ordering = matches!(
+                target.as_str(),
+                "std::cmp::Ordering" | "core::cmp::Ordering"
+            );
             let enumeration = if let Some(name) = target.strip_prefix("self::") {
                 if item
                     .syntax()
@@ -73,21 +79,26 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
                     same_enum.then(|| variant.to_owned())
                 })
                 .collect();
-            let used = root.descendants().filter_map(ast::NameRef::cast).any(|name| {
-                let name_is_variant = if ordering {
-                    matches!(name.text(), "Less" | "Equal" | "Greater")
-                } else {
-                    enumeration.is_some_and(|(_, variants)| {
-                        variants.iter().any(|variant| variant == name.text())
-                    })
-                };
-                name_is_variant
-                    && !explicit_variants.iter().any(|variant| variant == name.text())
-                    && !name
-                        .syntax()
-                        .ancestors()
-                        .any(|ancestor| ast::Use::can_cast(ancestor.kind()))
-            });
+            let used = root
+                .descendants()
+                .filter_map(ast::NameRef::cast)
+                .any(|name| {
+                    let name_is_variant = if ordering {
+                        matches!(name.text(), "Less" | "Equal" | "Greater")
+                    } else {
+                        enumeration.is_some_and(|(_, variants)| {
+                            variants.iter().any(|variant| variant == name.text())
+                        })
+                    };
+                    name_is_variant
+                        && !explicit_variants
+                            .iter()
+                            .any(|variant| variant == name.text())
+                        && !name
+                            .syntax()
+                            .ancestors()
+                            .any(|ancestor| ast::Use::can_cast(ancestor.kind()))
+                });
             used.then_some(Candidate {
                 lint: &LINT,
                 range: tree.syntax().text_range(),

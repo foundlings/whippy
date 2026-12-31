@@ -17,7 +17,11 @@ fn reports_only_supported_private_enum_globs() {
     let root = parsed.tree().syntax().clone();
     let reports = super::collect(&root);
     assert_eq!(reports.len(), 3);
-    assert!(reports.iter().all(|report| report.lint.name == super::LINT.name));
+    assert!(
+        reports
+            .iter()
+            .all(|report| report.lint.name == super::LINT.name)
+    );
     assert!(reports.iter().all(|report| {
         let source = root.text().to_string();
         let start: usize = report.range.start().into();
