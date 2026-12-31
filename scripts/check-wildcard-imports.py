@@ -44,6 +44,7 @@ def verify(folder):
     original = check(root, ORIGINAL, NAMES, reference)
     default = ORIGINAL.replace("#![warn(clippy::wildcard_imports)]\n", "")
     check(root, default, NAMES, Counter())
+    check(root, default, NAMES, Counter(), clippy=True)
     for profile in (False, True):
         check(root, ORIGINAL, NAMES, reference, clippy=profile)
     relative_reference = driver(folder, RELATIVE, NAMES, edition=2015, options=("-W", NAME))
@@ -56,6 +57,7 @@ def verify(folder):
     for text in (NEGATIVE, ORIGINAL.replace("use crate::exports::*;", "#[allow(clippy::wildcard_imports)]\nuse crate::exports::*;")):
         control = driver(folder, text, NAMES, edition=2015, options=("-W", NAME))
         check(root, text, NAMES, control)
+        check(root, text, NAMES, control, clippy=True)
 
     denied = ORIGINAL.replace("mod exports", "#![deny(clippy::wildcard_imports)]\nmod exports", 1)
     denied_reference = driver(folder, denied, NAMES, edition=2015, options=("-D", NAME))
@@ -64,6 +66,7 @@ def verify(folder):
     )
     require("explicit deny severity", denied_expected, locations(denied_reference))
     check(root, denied, NAMES, denied_reference)
+    check(root, denied, NAMES, denied_reference, clippy=True)
 
     edited = ORIGINAL.replace("use crate::exports::*;", "use crate::exports::value;")
     changed_reference = driver(folder, edited, NAMES, edition=2015, options=("-W", NAME))
