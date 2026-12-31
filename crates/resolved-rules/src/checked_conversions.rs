@@ -50,7 +50,12 @@ impl Site {
     }
 
     pub fn asks(&self) -> [Ask; 4] {
-        [self.parameter, self.parameter_type, self.boundary, self.bound_type]
+        [
+            self.parameter,
+            self.parameter_type,
+            self.boundary,
+            self.bound_type,
+        ]
     }
 
     #[must_use]
@@ -82,7 +87,11 @@ fn in_const_context(node: &SyntaxNode) -> bool {
     node.ancestors().any(|ancestor| {
         matches!(
             ancestor.kind(),
-            SyntaxKind::CONST | SyntaxKind::STATIC | SyntaxKind::CONST_ARG | SyntaxKind::ARRAY_TYPE | SyntaxKind::VARIANT
+            SyntaxKind::CONST
+                | SyntaxKind::STATIC
+                | SyntaxKind::CONST_ARG
+                | SyntaxKind::ARRAY_TYPE
+                | SyntaxKind::VARIANT
         ) || ast::Fn::cast(ancestor.clone()).is_some_and(|function| {
             function
                 .syntax()

@@ -47,9 +47,18 @@ fn recognizes_unsigned_parameter_maximum_forms_and_conjunctions() {
 
 #[test]
 fn requires_a_unsigned_parameter_and_matching_bound_type() {
-    assert_eq!(reports("fn f(value: i64) { value <= i32::MAX as i64; }", "i64"), 0);
-    assert_eq!(reports("fn f(value: u32, bound: u32) { value <= bound; }", "u32"), 0);
-    assert_eq!(reports("fn f(value: u32) { value < i32::MAX as u32; }", "u32"), 0);
+    assert_eq!(
+        reports("fn f(value: i64) { value <= i32::MAX as i64; }", "i64"),
+        0
+    );
+    assert_eq!(
+        reports("fn f(value: u32, bound: u32) { value <= bound; }", "u32"),
+        0
+    );
+    assert_eq!(
+        reports("fn f(value: u32) { value < i32::MAX as u32; }", "u32"),
+        0
+    );
 }
 
 #[test]

@@ -77,7 +77,11 @@ impl Sites {
                 self.checked_conversions
                     .iter()
                     .filter(move |site| {
-                        every || item.enabled(site.range, &whippy_resolved_rules::checked_conversions::LINT)
+                        every
+                            || item.enabled(
+                                site.range,
+                                &whippy_resolved_rules::checked_conversions::LINT,
+                            )
                     })
                     .flat_map(whippy_resolved_rules::checked_conversions::Site::asks),
             )

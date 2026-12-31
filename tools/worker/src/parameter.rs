@@ -10,25 +10,30 @@ pub fn of(
     source: &ast::SourceFile,
     span: Span,
 ) -> Result<Answer, Reason> {
-    let (local, owner) = if let Some(binding) = node::<ast::IdentPat>(source, span) {
+    let (local, mut owner) = if let Some(binding) = node::<ast::IdentPat>(source, span) {
         if sema.resolve_bind_pat_to_const(&binding).is_some() {
             return Ok(Answer::Holds(false));
         }
-        (sema.to_def(&binding).ok_or(Reason::Unresolved)?, binding.syntax())
+        (
+            sema.to_def(&binding).ok_or(Reason::Unresolved)?,
+            binding.syntax().ancestors(),
+        )
     } else if let Some(path) = node::<ast::PathExpr>(source, span) {
         let written_path = path.path().ok_or(Reason::NoNode)?;
         let local = match sema.resolve_path(&written_path) {
             Some(PathResolution::Local(local)) => local,
-            Some(PathResolution::Def(_)
-            | PathResolution::TypeParam(_)
-            | PathResolution::ConstParam(_)
-            | PathResolution::SelfType(_)
-            | PathResolution::BuiltinAttr(_)
-            | PathResolution::ToolModule(_)
-            | PathResolution::DeriveHelper(_)) => return Ok(Answer::Holds(false)),
+            Some(
+                PathResolution::Def(_)
+                | PathResolution::TypeParam(_)
+                | PathResolution::ConstParam(_)
+                | PathResolution::SelfType(_)
+                | PathResolution::BuiltinAttr(_)
+                | PathResolution::ToolModule(_)
+                | PathResolution::DeriveHelper(_),
+            ) => return Ok(Answer::Holds(false)),
             None => return Err(Reason::Unresolved),
         };
-        (local, path.syntax())
+        (local, path.syntax().ancestors())
     } else {
         return Err(Reason::NoNode);
     };
@@ -36,7 +41,6 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     let body = owner
-        .ancestors()
         .find_map(ast::Fn::cast)
         .and_then(|function| function.body())
         .ok_or(Reason::NoNode)?;
