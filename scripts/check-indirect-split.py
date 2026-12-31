@@ -77,8 +77,8 @@ EXPECTED = Counter({
     Finding(NAME, "main.rs", 7, 5, "warning"): 1,
     Finding(NAME, "main.rs", 10, 5, "warning"): 1,
     Finding(NAME, "main.rs", 13, 5, "warning"): 1,
-    Finding(NAME, "main.rs", 20, 5, "warning"): 1,
-    Finding(NAME, "main.rs", 23, 5, "warning"): 1,
+    Finding(NAME, "main.rs", 19, 5, "warning"): 1,
+    Finding(NAME, "main.rs", 22, 5, "warning"): 1,
 })
 
 
@@ -89,7 +89,9 @@ def main():
         expected = driver(folder, SOURCE, NAMES)
         require("pinned indirect primary starts and levels", EXPECTED, locations(expected))
         allowed = driver(folder, ALLOWED, NAMES)
-        require("local allow suppresses indirect findings", Counter(), locations(allowed))
+        require("local allow preserves the other function",
+                Counter(Finding(NAME, "main.rs", line, 5, "warning") for line in (20, 23)),
+                locations(allowed))
         for clippy in (False, True):
             original = check(root, SOURCE, NAMES, expected, clippy=clippy)
             changed = check(root, ALLOWED, NAMES, allowed, clippy=clippy)
