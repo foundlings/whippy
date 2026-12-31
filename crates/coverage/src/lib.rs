@@ -2369,6 +2369,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::needless_pass_by_ref_mut",
+        status: Status::Partial {
+            gap: "Private synchronous free functions and inherent methods with directly named mutable Vec references. Resolved shared-receiver method calls and direct calls to shared Vec-reference parameters are checked; mutation, returns, aliases, unresolved uses, unsafe bodies, function-item uses, closures, async code, trait methods, receivers, macros, other collection types and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::needless_pass_by_value",
         status: Status::Partial {
             gap: "Parameters of free functions and inherent methods bound by a plain name, including direct shared borrows in single-argument standard dbg! calls. Named and impl Trait inputs check reference implementations for plain inline bounds or one primitive or unit argument with an optional lifetime. Standard Borrow and RangeBounds are exempt. Dependent arguments, separate where bounds and patterns remain incomplete",
