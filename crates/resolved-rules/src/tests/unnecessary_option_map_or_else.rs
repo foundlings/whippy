@@ -38,7 +38,6 @@ fn lowers_positive_shape_and_rejects_negative_shape() {
     assert_eq!(negative_count, 0);
 }
 
-
 #[test]
 fn lowers_local_forwarding_tuple_reconstruction_and_return_shapes() {
     let source = SourceFile::parse(
@@ -65,11 +64,10 @@ fn lowers_local_forwarding_tuple_reconstruction_and_return_shapes() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
 }
-
 
 #[test]
 fn lowers_standard_identity_and_explicit_return_but_rejects_changed_local() {
@@ -103,7 +101,7 @@ fn lowers_standard_identity_and_explicit_return_but_rejects_changed_local() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 3);
 }

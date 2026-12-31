@@ -1,5 +1,8 @@
 use crate::option_transform::{Container, Proof, Site, closure};
-use ra_ap_syntax::{AstNode, ast, ast::HasAttrs};
+use ra_ap_syntax::{
+    AstNode, ast,
+    ast::{HasArgList, HasAttrs, HasName},
+};
 use whippy_evidence::StandardItem;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -39,7 +42,6 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     ))
 }
 
-#[derive(Clone)]
 enum ForwardedValue {
     Local(String),
     Tuple(Vec<String>),
@@ -134,9 +136,7 @@ fn forwarding_output(parameter: ast::Pat, body: ast::Expr) -> Option<ast::Expr> 
 
 fn forwarding_parts(body: ast::Expr) -> Option<(Vec<ast::Stmt>, ast::Expr)> {
     match ungroup(body)? {
-        ast::Expr::BlockExpr(block)
-            if block.modifier().is_none() && block.label().is_none() =>
-        {
+        ast::Expr::BlockExpr(block) if block.modifier().is_none() && block.label().is_none() => {
             let statements = block.stmt_list()?;
             let mut preceding = statements.statements().collect::<Vec<_>>();
             if let Some(tail) = statements.tail_expr() {
