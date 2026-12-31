@@ -51,7 +51,14 @@ pub fn of(
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
         return Ok(Answer::Holds(false));
     };
-    let Some(resolution) = callee.path().and_then(|path| sema.resolve_path(&path)) else {
+    let path = callee.path().ok_or(Reason::NoNode)?;
+    if path
+        .segment()
+        .is_some_and(|segment| segment.generic_arg_list().is_some())
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let Some(resolution) = sema.resolve_path(&path) else {
         return Err(Reason::Unresolved);
     };
     let PathResolution::Def(ModuleDef::Function(function)) = resolution else {
