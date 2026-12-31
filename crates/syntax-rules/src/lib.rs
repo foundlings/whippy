@@ -134,6 +134,7 @@ pub mod from_str_radix_10;
 pub mod legacy_numeric_constants;
 pub mod manual_bits;
 pub mod enum_clike_unportable_variant;
+pub mod enum_glob_use;
 pub mod needless_parens_on_range_literals;
 pub mod precedence;
 pub mod precedence_bits;
