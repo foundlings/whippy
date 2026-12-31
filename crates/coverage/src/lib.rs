@@ -1319,6 +1319,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ip_constant",
+        status: Status::Partial {
+            gap: "Written literal arguments to resolved standard IPv4 and IPv6 constructors for localhost and unspecified addresses, plus IPv4 broadcast. Nonliteral and generated expressions, constants, and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::is_digit_ascii_radix",
         status: Status::Partial {
             gap: "Written resolved char::is_digit calls with literal radix ten or sixteen and primitive-character evidence. Named constants, other radix expressions, macro expansions, MSRV and fixes remain unchecked",
@@ -1334,12 +1340,6 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::items_after_test_module",
         status: Status::Partial {
             gap: "Written inline cfg(test) modules in an active test unit followed by ordinary items. Imported tests, multiple test modules, external attribute expansion and conditional ordering are unchecked",
-        },
-    },
-    Lint {
-        name: "clippy::ip_constant",
-        status: Status::Partial {
-            gap: "Written literal arguments to resolved standard IPv4 and IPv6 constructors for localhost and unspecified addresses, plus IPv4 broadcast. Nonliteral and generated expressions, constants, and fixes are unchecked",
         },
     },
     Lint {

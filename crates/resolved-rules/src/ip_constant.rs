@@ -38,21 +38,26 @@ impl Site {
             return None;
         }
         let owner = path.qualifier()?;
-        let arguments = call.arg_list()?.args().collect::<Vec<_>>();
-        let family = match arguments.len() {
+        let values = call
+            .arg_list()?
+            .args()
+            .take(9)
+            .map(|argument| literal_byte(&argument))
+            .collect::<Option<Vec<_>>>()?;
+        let family = match values.len() {
             4 => AddressFamily::V4,
             8 => AddressFamily::V6,
             _ => return None,
         };
-        let values = arguments.iter().map(literal_byte).collect::<Option<Vec<_>>>()?;
-        let constant = match (family, values.as_slice()) {
-            (AddressFamily::V4, [127, 0, 0, 1])
-            | (AddressFamily::V6, [0, 0, 0, 0, 0, 0, 0, 1]) => AddressConstant::Localhost,
-            (AddressFamily::V4, [0, 0, 0, 0])
-            | (AddressFamily::V6, [0, 0, 0, 0, 0, 0, 0, 0]) => AddressConstant::Unspecified,
-            (AddressFamily::V4, [255, 255, 255, 255]) => AddressConstant::Broadcast,
-            _ => return None,
-        };
+        let constant =
+            match (family, values.as_slice()) {
+                (AddressFamily::V4, [127, 0, 0, 1])
+                | (AddressFamily::V6, [0, 0, 0, 0, 0, 0, 0, 1]) => AddressConstant::Localhost,
+                (AddressFamily::V4, [0, 0, 0, 0])
+                | (AddressFamily::V6, [0, 0, 0, 0, 0, 0, 0, 0]) => AddressConstant::Unspecified,
+                (AddressFamily::V4, [255, 255, 255, 255]) => AddressConstant::Broadcast,
+                _ => return None,
+            };
         Some(Self {
             range: node.text_range(),
             type_range: owner.syntax().text_range(),
@@ -90,7 +95,9 @@ impl Site {
 }
 
 fn literal_byte(expression: &ast::Expr) -> Option<u8> {
-    let ast::LiteralKind::IntNumber(number) = ast::Literal::cast(expression.syntax().clone())?.kind() else {
+    let ast::LiteralKind::IntNumber(number) =
+        ast::Literal::cast(expression.syntax().clone())?.kind()
+    else {
         return None;
     };
     u8::try_from(number.value().ok()?).ok()

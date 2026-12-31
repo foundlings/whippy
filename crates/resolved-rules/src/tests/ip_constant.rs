@@ -1,7 +1,7 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(clippy::expect_used, clippy::panic)]
 
 use super::{AddressConstant, Site};
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Provenance};
 
 fn site(expression: &str) -> Option<Site> {
@@ -30,7 +30,8 @@ fn recognizes_only_literal_standard_address_shapes() {
     );
     assert!(site("Ipv4Addr::new(127, 0, 0, 2)").is_none());
     assert!(site("Ipv4Addr::new(value, 0, 0, 1)").is_none());
-    assert!(site("Custom::new(127, 0, 0, 1)").is_none());
+    let custom = site("Custom::new(127, 0, 0, 1)").expect("syntax alone cannot identify the owner");
+    assert!(custom.check(&whippy_evidence::Facts::default()).is_none());
 }
 
 #[test]
@@ -44,7 +45,12 @@ fn requires_the_resolved_standard_type() {
         answer: Answer::Listed(Some("net::ip_addr::Ipv4Addr".to_owned())),
     };
     let facts = [fact].into_iter().collect();
-    assert_eq!(resolved_site.check(&facts).map(|candidate| candidate.message), Some("hand-coded well-known IP address"));
+    assert_eq!(
+        resolved_site
+            .check(&facts)
+            .map(|candidate| candidate.message),
+        Some("hand-coded well-known IP address")
+    );
 
     let Some(shadowed) = site("shadow::Ipv4Addr::new(127, 0, 0, 1)") else {
         panic!("same-spelled local address site must lower");
