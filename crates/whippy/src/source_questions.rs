@@ -599,7 +599,7 @@ impl<'a> Active<'a> {
             .borrows
             .iter()
             .filter(|site| self.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT))
-            .map(|site| site.question());
+            .map(whippy_resolved_rules::needless_borrow::Borrow::question);
         let numeric_fallbacks = file
             .numeric_fallbacks
             .iter()

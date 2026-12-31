@@ -2,11 +2,11 @@
 
 ## Strict workspace checks (#791)
 
-- [ ] Restore `cargo clippy --locked --workspace --all-targets -- -D warnings`.
+- [x] Restore `cargo clippy --locked --workspace --all-targets -- -D warnings`.
   On dee2ec5d the same command with `--no-deps -p PACKAGE` in place of
   `--workspace` reports 85 distinct sites in whippy-resolved-rules, 81 in
   whippy-worker and six in whippy. Count each path, line, column and lint once.
-- [ ] Run release tests for all three packages and verify the saved ordinary
+- [x] Run release tests for all three packages and verify the saved ordinary
   UI records with `python3 scripts/scan_ui.py --verify`. Qew `0475xrd7f`.
 
 ## Generic borrow lookup

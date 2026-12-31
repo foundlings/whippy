@@ -139,6 +139,10 @@ impl Site {
             return None;
         }
         let owner = field.ancestors().find_map(ast::Item::cast)?;
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only owners with a written self type provide a replacement"
+        )]
         let enclosing = match owner {
             ast::Item::Struct(owner) => owner.name()?,
             ast::Item::Enum(owner) => owner.name()?,
@@ -153,6 +157,10 @@ impl Site {
 
     #[must_use]
     pub fn lower_expression(node: &SyntaxNode) -> Option<Self> {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Other expressions do not identify a type path"
+        )]
         let path = match ast::Expr::cast(node.clone())? {
             ast::Expr::PathExpr(expression) => expression.path()?,
             ast::Expr::RecordExpr(expression) => expression.path()?,
@@ -174,6 +182,10 @@ impl Site {
 
     #[must_use]
     pub fn lower_pattern(node: &SyntaxNode) -> Option<Self> {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only patterns with a type path can use Self"
+        )]
         match ast::Pat::cast(node.clone())? {
             ast::Pat::PathPat(path) => {
                 path.path()?;

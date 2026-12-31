@@ -65,6 +65,10 @@ fn integer_syntax(expr: &Expr, depth: u8) -> bool {
     let Some(next) = depth.checked_sub(1) else {
         return false;
     };
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other expressions lack a supported integer syntax shape"
+    )]
     match expr {
         Expr::Literal(literal) => matches!(literal.kind(), ast::LiteralKind::IntNumber(_)),
         Expr::ParenExpr(paren) => paren

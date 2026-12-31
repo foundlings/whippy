@@ -127,6 +127,10 @@ fn removable(sema: &Sema<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
     if from != target || from.as_builtin().is_none() {
         return Ok(false);
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unsupported expressions provide no cast proof"
+    )]
     match expr {
         ast::Expr::Literal(_) => Ok(true),
         ast::Expr::PrefixExpr(prefix) => Ok(prefix.op_kind() != Some(ast::UnaryOp::Deref)

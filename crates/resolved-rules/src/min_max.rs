@@ -44,7 +44,12 @@ fn float_literal(expr: &ast::Expr) -> bool {
     match literal.kind() {
         ast::LiteralKind::FloatNumber(_) => true,
         ast::LiteralKind::IntNumber(number) => matches!(number.suffix(), Some("f32" | "f64")),
-        _ => false,
+        ast::LiteralKind::String(_)
+        | ast::LiteralKind::ByteString(_)
+        | ast::LiteralKind::CString(_)
+        | ast::LiteralKind::Char(_)
+        | ast::LiteralKind::Byte(_)
+        | ast::LiteralKind::Bool(_) => false,
     }
 }
 
@@ -65,7 +70,7 @@ impl Pair {
         })
     }
     fn method(call: &ast::MethodCallExpr) -> Option<Self> {
-        let op = match &*call.name_ref()?.text() {
+        let op = match call.name_ref()?.text() {
             "min" => Operation::Min,
             "max" => Operation::Max,
             _ => return None,
@@ -121,13 +126,17 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(call: &ast::MethodCallExpr, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
-        Self::nested(Pair::method(call)?, node)
+        Self::nested(&Pair::method(call)?, node)
     }
     pub(crate) fn free(call: &ast::CallExpr, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
-        Self::nested(Pair::free(call)?, node)
+        Self::nested(&Pair::free(call)?, node)
     }
-    fn nested(outer: Pair, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
+    fn nested(outer: &Pair, node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         use Operation::{Min, Max};
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only nested min or max calls can make the outer bound redundant"
+        )]
         let inner = match &outer.input {
             ast::Expr::MethodCallExpr(call) => Pair::method(call)?,
             ast::Expr::CallExpr(call) => Pair::free(call)?,

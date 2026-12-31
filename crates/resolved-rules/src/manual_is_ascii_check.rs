@@ -122,8 +122,15 @@ fn matches_tree(tree: &ast::TokenTree, edition: Edition) -> Option<(TextRange, a
     if pattern.ends_with(',') {
         pattern.pop();
     }
-    let start = node.first_token()?.text_range().end() - node.text_range().start();
-    let end = comma.text_range().start() - node.text_range().start();
+    let start = node
+        .first_token()?
+        .text_range()
+        .end()
+        .checked_sub(node.text_range().start())?;
+    let end = comma
+        .text_range()
+        .start()
+        .checked_sub(node.text_range().start())?;
     let source = node.text().slice(TextRange::new(start, end)).to_string();
     let parsed = ast::Expr::parse(source.trim(), edition);
     if !parsed.errors().is_empty() {
@@ -161,6 +168,7 @@ fn receiver(mut expr: ast::Expr) -> Option<String> {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(node: &SyntaxNode, edition: Edition) -> Option<Self> {
         let (range, arg, pattern) = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             let (arg, pattern) = method(&call)?;
@@ -190,10 +198,12 @@ impl Site {
         })
     }
 
+    #[must_use]
     pub fn question(&self) -> Ask {
         crate::ask(self.range, Want::AsciiReceiver)
     }
 
+    #[must_use]
     pub fn check(
         &self,
         facts: &Facts,

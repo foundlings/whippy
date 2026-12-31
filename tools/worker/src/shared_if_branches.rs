@@ -11,7 +11,7 @@ struct Branch {
 }
 
 impl Branch {
-    fn of(block: ast::BlockExpr) -> Result<Self, Reason> {
+    fn of(block: &ast::BlockExpr) -> Result<Self, Reason> {
         let list = block.stmt_list().ok_or(Reason::NoNode)?;
         Ok(Self {
             statements: list.statements().collect(),
@@ -179,11 +179,20 @@ fn shared_suffix<'db>(
         let mut valid = true;
         for (branch, bindings) in rest.iter().zip(locals) {
             let mut locals = bindings.clone();
-            let lhs = first.statements.iter().skip(first.statements.len() - count);
-            let rhs = branch
-                .statements
-                .iter()
-                .skip(branch.statements.len() - count);
+            let lhs = first.statements.iter().skip(
+                first
+                    .statements
+                    .len()
+                    .checked_sub(count)
+                    .ok_or(Reason::NoNode)?,
+            );
+            let rhs = branch.statements.iter().skip(
+                branch
+                    .statements
+                    .len()
+                    .checked_sub(count)
+                    .ok_or(Reason::NoNode)?,
+            );
             for (left, right) in lhs.zip(rhs) {
                 if !equivalent(sema, left.syntax(), right.syntax(), &mut locals)? {
                     valid = false;
@@ -206,7 +215,12 @@ fn shared_suffix<'db>(
                 last.tail.as_ref().map(|tail| tail.syntax().text_range())
             } else {
                 last.statements
-                    .get(last.statements.len() - count)
+                    .get(
+                        last.statements
+                            .len()
+                            .checked_sub(count)
+                            .ok_or(Reason::NoNode)?,
+                    )
                     .map(|statement| statement.syntax().text_range())
             };
             return Ok(start);
@@ -222,11 +236,11 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
     loop {
         let condition = branch.condition().ok_or(Reason::NoNode)?;
         conditions.extend(paths(sema, condition.syntax()));
-        blocks.push(Branch::of(branch.then_branch().ok_or(Reason::NoNode)?)?);
+        blocks.push(Branch::of(&branch.then_branch().ok_or(Reason::NoNode)?)?);
         match branch.else_branch().ok_or(Reason::NoNode)? {
             ast::ElseBranch::IfExpr(next) => branch = next,
             ast::ElseBranch::Block(last) => {
-                blocks.push(Branch::of(last)?);
+                blocks.push(Branch::of(&last)?);
                 break;
             },
         }
@@ -243,10 +257,10 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         (false, Some(range)) => {
             let start: u32 = range.start().into();
             let text = source.syntax().text().to_string();
-            let at = usize::try_from(start).map_err(|_| Reason::NoNode)?;
+            let at = usize::try_from(start).map_err(|_overflow| Reason::NoNode)?;
             let adjusted = if at.checked_sub(4).and_then(|left| text.get(left..at)) == Some("    ")
             {
-                start - 4
+                start.checked_sub(4).ok_or(Reason::NoNode)?
             } else {
                 start
             };

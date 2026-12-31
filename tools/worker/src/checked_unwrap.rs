@@ -12,6 +12,10 @@ fn root(mut expr: ast::Expr) -> Option<ast::Expr> {
 
 pub(crate) fn projected(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Option<bool> {
     let owner = extraction::container(sema, call)?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other receivers cannot establish the tested place"
+    )]
     let receiver = match call.receiver()? {
         ast::Expr::MethodCallExpr(adapter)
             if adapter.name_ref()?.text() == "as_ref"
@@ -93,6 +97,10 @@ fn formatted(
     let block = call.syntax().ancestors().find_map(ast::BlockExpr::cast)?;
     let branch = block.syntax().parent().and_then(ast::IfExpr::cast)?;
     let condition = branch.condition()?;
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unknown conditions provide no unwrap guard"
+    )]
     let test = match condition {
         ast::Expr::MethodCallExpr(test) if branch.then_branch()? == block => test,
         ast::Expr::BinExpr(or) if branch.then_branch()? != block => {

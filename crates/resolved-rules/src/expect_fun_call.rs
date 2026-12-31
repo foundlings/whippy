@@ -64,6 +64,10 @@ impl Site {
 }
 
 fn root(mut expr: ast::Expr, strings: &mut Vec<Ask>) -> Option<ast::Expr> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Stop peeling at the first ordinary value expression"
+    )]
     loop {
         expr = match ungroup(expr)? {
             ast::Expr::BlockExpr(block)
@@ -85,7 +89,7 @@ fn root(mut expr: ast::Expr, strings: &mut Vec<Ask>) -> Option<ast::Expr> {
                 inner
             },
             ast::Expr::MethodCallExpr(call)
-                if matches!(&*call.name_ref()?.text(), "as_str" | "as_ref")
+                if matches!(call.name_ref()?.text(), "as_str" | "as_ref")
                     && call.arg_list()?.args().next().is_none() =>
             {
                 let receiver = ungroup(call.receiver()?)?;
@@ -113,8 +117,8 @@ fn inputs(expr: &ast::MacroExpr) -> Option<String> {
     }
     let start = tree.syntax().text_range().start();
     let range = TextRange::new(
-        tokens.first()?.text_range().start() - start,
-        tokens.last()?.text_range().end() - start,
+        tokens.first()?.text_range().start().checked_sub(start)?,
+        tokens.last()?.text_range().end().checked_sub(start)?,
     );
     Some(tree.syntax().text().slice(range).to_string())
 }
@@ -135,6 +139,10 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let mut formats = Vec::new();
     let mut eager = false;
     for expr in message.syntax().descendants().filter_map(ast::Expr::cast) {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Other expressions need no special formatting treatment"
+        )]
         match expr {
             ast::Expr::ReturnExpr(_) => return None,
             ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)
@@ -154,6 +162,10 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     if !eager && formats.is_empty() {
         return None;
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only macros expose format arguments, other messages are formatted as values"
+    )]
     let arguments = match message {
         ast::Expr::MacroExpr(m) => inputs(&m)?,
         other => format!("\"{{}}\", {}", other.syntax()),

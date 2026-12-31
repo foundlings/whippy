@@ -25,7 +25,7 @@ impl Site {
                 let ast::Stmt::LetStmt(local) = statement else {
                     continue;
                 };
-                let Some((name, initializer)) = default_binding(local) else {
+                let Some((name, initializer)) = default_binding(&local) else {
                     continue;
                 };
                 let mut first = None;
@@ -35,7 +35,7 @@ impl Site {
                     dependent |= assignment.rhs().is_none_or(|rhs| {
                         rhs.syntax()
                             .descendants_with_tokens()
-                            .filter_map(|token| token.into_token())
+                            .filter_map(ra_ap_syntax::NodeOrToken::into_token)
                             .any(|token| {
                                 token.kind() == ra_ap_syntax::SyntaxKind::IDENT
                                     && token.text() == name
@@ -79,7 +79,7 @@ fn is_default_path(call: &ast::CallExpr) -> bool {
     })
 }
 
-fn default_binding(local: ast::LetStmt) -> Option<(String, TextRange)> {
+fn default_binding(local: &ast::LetStmt) -> Option<(String, TextRange)> {
     let ast::Pat::IdentPat(binding) = local.pat()? else {
         return None;
     };

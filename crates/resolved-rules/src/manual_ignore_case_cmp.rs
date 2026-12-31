@@ -33,6 +33,10 @@ enum Operand {
 
 impl Operand {
     fn lower(expr: ast::Expr) -> Option<Self> {
+        #[expect(
+            clippy::wildcard_enum_match_arm,
+            reason = "Only literals and case conversion calls are supported comparison operands"
+        )]
         match peel(expr)? {
             ast::Expr::MethodCallExpr(call) if call.arg_list()?.args().next().is_none() => {
                 let direction = match call.name_ref()?.text() {
@@ -52,7 +56,10 @@ impl Operand {
                     ast::LiteralKind::String(_) | ast::LiteralKind::ByteString(_) => {
                         AsciiArgument::Direct
                     },
-                    _ => return None,
+                    ast::LiteralKind::CString(_)
+                    | ast::LiteralKind::IntNumber(_)
+                    | ast::LiteralKind::FloatNumber(_)
+                    | ast::LiteralKind::Bool(_) => return None,
                 };
                 Some(Self::Literal {
                     mode,

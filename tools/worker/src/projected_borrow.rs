@@ -7,6 +7,10 @@ use ra_ap_syntax::{AstNode, SourceFile, ast::Expr};
 use whippy_evidence::{Answer, BorrowProjection, Reason, Span};
 
 fn through_union(sema: &Sema<'_>, mut place: Expr) -> Result<bool, Reason> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unknown projections cannot prove a union access"
+    )]
     loop {
         place = match place {
             Expr::FieldExpr(field) => {

@@ -202,6 +202,10 @@ fn anchored_map(sema: &Sema<'_>, receiver: ast::Expr) -> Option<()> {
     if let Some(ty) = binding.ty() {
         return fully_written(&ty).then_some(());
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Other initializers cannot establish a default fallback"
+    )]
     match binding.initializer()? {
         ast::Expr::CallExpr(init) => {
             let ast::Expr::PathExpr(path) = init.expr()? else {

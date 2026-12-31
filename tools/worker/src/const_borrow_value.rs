@@ -69,6 +69,10 @@ fn active_value(
     if projections.is_empty() && definitely_mutable(sema, &ty, remaining) {
         return true;
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unsupported value shapes cannot prove interior mutability"
+    )]
     match value {
         ast::Expr::ArrayExpr(array) if ty.as_array(sema.db).is_some() => {
             let ast::ArrayExprKind::ElementList(elements) = array.kind() else {

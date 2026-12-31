@@ -109,6 +109,10 @@ pub(crate) fn before_local_assertion(
     if !parsed.errors().is_empty() {
         return None;
     }
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Unknown parsed expressions have no inferred macro operand type"
+    )]
     let ty = match parsed.tree() {
         ast::Expr::CastExpr(cast) => {
             let ast::Type::PathType(path) = cast.ty()? else {

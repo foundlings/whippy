@@ -1124,32 +1124,40 @@ fn emit<'a>(
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
     };
-    let changes = match &site {
-        Site::Changes(changes) => Some(*changes),
-        _ => None,
+    let changes = if let Site::Changes(changes) = &site {
+        Some(*changes)
+    } else {
+        None
     };
     use whippy_resolved_rules::needless_nonzero_get::Removal;
-    let edit_range = match &site {
-        Site::Removal(Removal::Machine(range) | Removal::Review(range)) => *range,
-        _ => candidate.range,
+    let edit_range = if let Site::Removal(Removal::Machine(range) | Removal::Review(range)) = &site
+    {
+        *range
+    } else {
+        candidate.range
     };
     let unspecified = matches!(&site, Site::UnspecifiedEdit(_));
     let review_edit = matches!(
         &site,
         Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))
     );
-    let replacement = match &site {
-        Site::Removal(_) => Some(""),
-        Site::SourceEdit(_, text) | Site::ReviewEdit(_, text) | Site::UnspecifiedEdit(text) => {
-            Some(*text)
+    let (replacement, custom_message) = match &site {
+        Site::Removal(_) => (Some(""), None),
+        Site::SourceEdit(message, text) | Site::ReviewEdit(message, text) => {
+            (Some(*text), Some(*message))
         },
-        _ => None,
-    };
-    let custom_message = match &site {
-        Site::SourceMessage(message)
-        | Site::ReviewEdit(message, _)
-        | Site::SourceEdit(message, _) => Some(*message),
-        _ => None,
+        Site::UnspecifiedEdit(text) => (Some(*text), None),
+        Site::SourceMessage(message) => (None, Some(*message)),
+        Site::Source(_)
+        | Site::Changes(_)
+        | Site::SourceAt(_)
+        | Site::BindingPrimarySpans(_)
+        | Site::CrateMacro
+        | Site::Expansion(_)
+        | Site::Condition(_)
+        | Site::Written(_)
+        | Site::Attribute(_)
+        | Site::WithDeclaration(_) => (None, None),
     };
     let (decision, reason, place) = match site {
         Site::SourceAt(_)
