@@ -8,6 +8,8 @@ from rule_controls import check, driver, edits, locations, package, require
 lint = "clippy::unnecessary_unwrap_unchecked"
 source = """#![allow(dead_code)]
 #![warn(clippy::unnecessary_unwrap_unchecked)]
+struct Wrapped(u8);
+impl Wrapped { unsafe fn unwrap_unchecked(self) -> u8 { self.0 } }
 struct Record;
 impl Record {
     fn primary(&self, key: u8) -> Option<u8> { Some(key) }
@@ -24,6 +26,10 @@ impl Record {
     unsafe extern "C" fn abi_unchecked(&self) -> u8 { 7 }
     fn binding(&self, key: u8) -> Option<u8> { Some(key) }
     unsafe fn binding_unchecked(&self, mut key: u8) -> u8 { key += 1; key }
+    fn wrong_output(&self) -> Option<u8> { Some(7) }
+    unsafe fn wrong_output_unchecked(&self) -> u16 { 7 }
+    fn custom_wrapper(&self) -> Wrapped { Wrapped(7) }
+    unsafe fn custom_wrapper_unchecked(&self) -> u8 { 7 }
     fn cross(&self) -> Option<u8> { Some(7) }
 }
 impl Record {
@@ -41,6 +47,8 @@ fn main() {
         let _ = record.cross().unwrap_unchecked();
         let _ = record.abi().unwrap_unchecked();
         let _ = record.binding(5).unwrap_unchecked();
+        let _ = record.wrong_output().unwrap_unchecked();
+        let _ = record.custom_wrapper().unwrap_unchecked();
     }
 }
 """
