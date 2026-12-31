@@ -71,14 +71,15 @@ class DeveloperGate(unittest.TestCase):
 
     def test_full_validation_includes_controls_and_shared_build_once(self):
         full = self.commands("--full")
+        selected = [cmd for cmd in full if cmd.startswith("python3 scripts/compare-ui.py")]
+        self.assertEqual(selected, ["python3 scripts/compare-ui.py --both"])
         for command in (FORMAT, *SAVED, CLIPPY, TEST,
                         "cargo build --locked --release -p whippy -p whippy-worker -p option-unwrap",
                         "whippy --lint-status", "python3 -m unittest discover -s scripts",
                         "python3 scripts/clippy_catalog.py --check",
                         "python3 scripts/rustc_catalog.py --check",
                         "python3 scripts/compare-nagz.py controlled --check",
-                        "python3 scripts/compare-live.py", "python3 scripts/compare-ui.py",
-                        "python3 scripts/compare-ui.py --compat clippy",
+                        "python3 scripts/compare-live.py",
                         "python3 scripts/check-replay.py", "python3 scripts/check-database.py",
                         "python3 scripts/check-query-reuse.py"):
             self.assertEqual(full.count(command), 1, command)

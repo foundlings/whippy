@@ -2,6 +2,13 @@
 
 ## Current checkpoint
 
+### Shared selected replay (#365)
+
+Run `python3 scripts/compare-ui.py --both` to verify and prepare the
+selected inputs once for three scans. The [timings](docs/measurements.md#shared-selected-ui-preparation)
+include staging. The nine comparisons in #160 still leave ordinary misses
+and independent driver gaps. Keep those separate from the selected score.
+
 ### Written matches (#357)
 
 `python3 scripts/check-written-matches-pattern.py` checks 11 warning
@@ -15,7 +22,7 @@ All three edits reverse cleanly. Span ends and fixes remain unverified.
 states in each profile, including individual removals and reversals for
 renames, fields, invalid types across await and nesting depth. All four
 malformed values fail setup with `clippy_config_parse`. This finishes
-the selected comparisons in #273 through #292. The remaining #160 delivery is #365.
+the selected comparisons in #273 through #292.
 
 ### Recursive equality (#282)
 
