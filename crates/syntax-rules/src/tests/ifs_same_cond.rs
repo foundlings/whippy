@@ -29,3 +29,38 @@ fn distinct_groups_have_one_first_site_and_calls_remain_unproven() {
         .collect();
     assert_eq!(spans, ["a == 1", "b == 3"]);
 }
+
+#[test]
+fn repeated_contains_requires_an_immutable_local_string_and_literal_argument() {
+    let source = r#"fn f(parameter: String) {
+        let text = String::from("needle");
+        if text.contains("needle") {} else if text.contains("needle") {}
+        if parameter.contains("needle") {} else if parameter.contains("needle") {}
+        let mut changing = String::from("needle");
+        if changing.contains("needle") {} else if changing.contains("needle") {}
+        if text.contains("needle") {} else if text.contains("other") {}
+        if text.contains(&String::from("needle")) {} else if text.contains(&String::from("needle")) {}
+    }"#;
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let mut candidates = Vec::new();
+    for branch in parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+    {
+        super::check(&branch, &mut candidates);
+    }
+    let spans: Vec<_> = candidates
+        .iter()
+        .map(|candidate| {
+            parsed
+                .tree()
+                .syntax()
+                .text()
+                .slice(candidate.range)
+                .to_string()
+        })
+        .collect();
+    assert_eq!(spans, ["text.contains(\"needle\")"]);
+}

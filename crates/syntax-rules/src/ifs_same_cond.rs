@@ -1,5 +1,5 @@
 //! Repeated conditions in a written if/else-if chain.
-use ra_ap_syntax::{AstNode, SyntaxKind, ast};
+use ra_ap_syntax::{AstNode, Direction, SyntaxKind, ast, ast::HasName};
 use std::collections::{HashMap, HashSet};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -20,6 +20,22 @@ pub(crate) fn stable(expression: &ast::Expr) -> bool {
     )]
     match expression {
         Expr::Literal(_) | Expr::PathExpr(_) => true,
+        Expr::MethodCallExpr(call) => {
+            call.name_ref().is_some_and(|name| name.text() == "contains")
+                && call.arg_list().is_some_and(|args| {
+                    let mut arguments = args.args();
+                    matches!(arguments.next(), Some(Expr::Literal(_))) && arguments.next().is_none()
+                })
+                && call.receiver().is_some_and(|receiver| {
+                    let Expr::PathExpr(path) = receiver else {
+                        return false;
+                    };
+                    let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+                        return false;
+                    };
+                    immutable_string_local(expression, name.text())
+                })
+        },
         Expr::FieldExpr(field) => field.expr().is_some_and(|inner| stable(&inner)),
         Expr::ParenExpr(paren) => paren.expr().is_some_and(|inner| stable(&inner)),
         Expr::PrefixExpr(prefix) => {
@@ -35,6 +51,46 @@ pub(crate) fn stable(expression: &ast::Expr) -> bool {
         },
         _ => false,
     }
+}
+
+fn immutable_string_local(expression: &ast::Expr, name: &str) -> bool {
+    let Some(branch) = expression.syntax().ancestors().find_map(ast::IfExpr::cast) else {
+        return false;
+    };
+    let Some(statement) = branch
+        .syntax()
+        .ancestors()
+        .find_map(ast::Stmt::cast)
+    else {
+        return false;
+    };
+    for previous in statement.syntax().siblings(Direction::Prev).skip(1) {
+        let Some(local) = ast::LetStmt::cast(previous) else {
+            continue;
+        };
+        let Some(pattern) = local.pat() else {
+            continue;
+        };
+        let binds_name = pattern
+            .syntax()
+            .descendants()
+            .filter_map(ast::IdentPat::cast)
+            .any(|binding| {
+                binding.name().is_some_and(|identifier| identifier.text() == name)
+                    && binding.mut_token().is_none()
+            });
+        if !binds_name {
+            continue;
+        }
+        let Some(initializer) = local.initializer() else {
+            return false;
+        };
+        let written = initializer.syntax().text().to_string();
+        return !written.starts_with("&mut ")
+            && (written.starts_with("String::from(")
+                || written.starts_with("std::string::String::from("));
+    }
+    false
 }
 
 fn key(condition: &ast::Expr) -> Vec<(SyntaxKind, String)> {

@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import Finding, check, driver, edits, locations, package, require
 
 LINT = "clippy::ifs_same_cond"
 NAMES = {LINT}
@@ -35,12 +35,14 @@ fn different_arguments() {
     if text.contains("needle") {}
     else if text.contains("other") {}
 }
-struct String;
-impl String { fn contains(&self, _: &str) -> bool { true } }
-fn shadowed_custom() {
-    let text = String;
-    if text.contains("needle") {}
-    else if text.contains("needle") {}
+mod shadowed_custom {
+    struct String;
+    impl String { fn contains(&self, _: &str) -> bool { true } }
+    fn check() {
+        let text = String;
+        if text.contains("needle") {}
+        else if text.contains("needle") {}
+    }
 }
 fn separate_chains() {
     let text = std::string::String::from("needle");
@@ -58,16 +60,18 @@ def main():
         directory = Path(folder).resolve()
         root = package(directory)
         references = []
-        for text, companion_sites, primary_count in (
-            (SOURCE, Counter({(6, 13): 1, (10, 13): 1}), 3),
-            (EDITED, Counter({(6, 13): 1}), 2),
+        for text, companion_sites, primary_sites in (
+            (SOURCE, Counter({(6, 13): 1, (10, 13): 1}),
+             Counter({Finding(LINT, "main.rs", line, 8, "warning"): 1 for line in (5, 9, 12)})),
+            (EDITED, Counter({(6, 13): 1}),
+             Counter({Finding(LINT, "main.rs", line, 8, "warning"): 1 for line in (5, 12)})),
         ):
             companions = Counter()
             observed = driver(directory, text, NAMES,
                               paired_primary=(LINT, companions))
             require("paired repeated-condition companions", companion_sites, companions)
-            expected = locations(observed)
-            require("pinned repeated-condition primary count", primary_count, expected.total())
+            require("pinned repeated-condition primary locations and levels",
+                    primary_sites, locations(observed))
             report = check(root, text, NAMES, observed)
             references.append((text, report))
         for directive in ("allow", "deny"):
