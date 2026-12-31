@@ -553,7 +553,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::chunks_exact_to_as_chunks",
         status: Status::Partial {
-            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
+            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant, plus standalone const parameters, concrete size_of calls, simple const and unsafe blocks, and local const identity functions with literal const arguments. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
         },
     },
     Lint {
