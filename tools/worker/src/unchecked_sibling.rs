@@ -127,6 +127,11 @@ fn matching(sema: &Sema<'_>, checked: Function, unchecked: Function) -> bool {
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expression = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
     let scope = sema.scope(expression.syntax()).ok_or(Reason::Unresolved)?;
+    let owner = expression
+        .syntax()
+        .ancestors()
+        .find_map(ast::Fn::cast)
+        .and_then(|function| sema.to_def(&function));
     let checked = function(sema, expression).ok_or(Reason::Unresolved)?;
     if checked.module(sema.db).krate(sema.db) != scope.krate() {
         return Ok(Answer::Holds(false));
