@@ -37,7 +37,6 @@ fn asks_about_complete_array_fills_and_stable_copy_values() {
     );
 }
 
-
 #[test]
 fn builds_full_loop_fill_edits_and_marks_comment_bodies_for_review() {
     let source = SourceFile::parse(
