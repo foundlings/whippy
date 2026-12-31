@@ -157,3 +157,11 @@ fn raw_projection(choice: Choice) {
         _ = &raw const choice.payload.value;
     }
 }
+
+fn referenced_safe_pointer(f: &fn()) {
+    unsafe {
+        f();
+        f();
+        call();
+    }
+}
