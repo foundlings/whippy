@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast::{self, HasName, HasVisibility}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange,
+    ast::{self, HasName, HasVisibility},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Definition, Facts, Item, Span, Want};
 use whippy_levels::{Level, Lint};
@@ -136,18 +139,20 @@ impl Imports {
     }
 
     fn module_for(&self, site: &Site) -> Option<&Module> {
-        self.modules.iter().find(|module| module.name == site.module)
+        self.modules
+            .iter()
+            .find(|module| module.name == site.module)
     }
 
-    fn usages<'a>(
-        &'a self,
-        module: &'a Module,
-    ) -> impl Iterator<Item = (Ask, ExportKind)> + 'a {
+    fn usages<'a>(&'a self, module: &'a Module) -> impl Iterator<Item = (Ask, ExportKind)> + 'a {
         self.references.iter().filter_map(move |reference| {
             if module.range.contains_range(reference.range) {
                 return None;
             }
-            let export = module.exports.iter().find(|export| export.name == reference.name)?;
+            let export = module
+                .exports
+                .iter()
+                .find(|export| export.name == reference.name)?;
             Some((ask(reference.range), export.kind))
         })
     }
@@ -159,10 +164,8 @@ impl Imports {
             .filter_map(|site| {
                 let module = self.module_for(site)?;
                 Some(
-                    std::iter::once((site.range, site.resolution)).chain(
-                        self.usages(module)
-                            .map(|(usage, _)| (site.range, usage)),
-                    ),
+                    std::iter::once((site.range, site.resolution))
+                        .chain(self.usages(module).map(|(usage, _)| (site.range, usage))),
                 )
             })
             .flatten()
@@ -179,14 +182,21 @@ impl Imports {
                 else {
                     return None;
                 };
-                self.usages(module).any(|(usage, kind)| match kind {
-                    ExportKind::Value => {
-                        matches!(facts.definition(usage.span), Some(Definition::Item(Item::Value)))
-                    }
-                    ExportKind::Module => {
-                        matches!(facts.definition(usage.span), Some(Definition::Item(Item::Other)))
-                    }
-                })
+                self.usages(module)
+                    .any(|(usage, kind)| match kind {
+                        ExportKind::Value => {
+                            matches!(
+                                facts.definition(usage.span),
+                                Some(Definition::Item(Item::Value))
+                            )
+                        },
+                        ExportKind::Module => {
+                            matches!(
+                                facts.definition(usage.span),
+                                Some(Definition::Item(Item::Other))
+                            )
+                        },
+                    })
                     .then_some(Candidate {
                         lint: &LINT,
                         range: site.range,
