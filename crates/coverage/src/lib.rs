@@ -1087,13 +1087,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::fn_to_numeric_cast",
         status: Status::Partial {
-            gap: "Direct paths to same-file free functions cast to i64, u64, i128 or u128 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+            gap: "Written path operands resolved as function items or function pointers cast to i64, u64, i128, u128 or isize on the current 64-bit target. usize, other destinations, non-path expressions, macros, unresolved types, cross-target widths and fixes remain unchecked",
         },
     },
     Lint {
         name: "clippy::fn_to_numeric_cast_with_truncation",
         status: Status::Partial {
-            gap: "Direct paths to same-file free functions cast to i8, u8, i16, u16, i32 or u32 on the current pointer-width assumption. Methods, closures, aliases, external function items and cross-target widths are unchecked",
+            gap: "Written path operands resolved as function items or function pointers cast to i8, u8, i16, u16, i32 or u32 on the current 64-bit target. usize, other destinations, non-path expressions, macros, unresolved types, cross-target widths and fixes remain unchecked",
         },
     },
     Lint {
@@ -1603,7 +1603,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
-            gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
+            gap: "Written if expressions whose branches subtract the same two operands in opposite orders, for matching primitive integers or standard Duration. Stable paths, literals, repeated written sums and shared references are covered, with resolved Type evidence. Effective MSRV gating, mismatched operands, other computed expressions, custom overloaded types, plain signed subtraction, macros, unresolved types and fixes remain unchecked",
         },
     },
     Lint {
@@ -1873,7 +1873,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_saturating_arithmetic",
         status: Status::Partial {
-            gap: "Direct checked integer add, subtract or multiply calls with a sign-compatible boundary fallback. Default fallbacks, named aliases, wider literal bounds, expansions and fixes are unchecked",
+            gap: "Builtin checked integer add, subtract or multiply calls with sign-compatible boundary fallbacks, including written i128 and u128 decimal extrema and unsigned checked-sub defaults. Unresolved method or type evidence, expansions and fixes are unchecked",
         },
     },
     Lint {
@@ -1987,7 +1987,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::map_identity",
         status: Status::Partial {
-            gap: "Resolved standard Iterator, Option and Result map or map_err calls with structurally identical, untyped callbacks. Explicit callback types, generated calls and changes to iterator mutability are unchecked",
+            gap: "Resolved standard Iterator, Option and Result map calls with untyped callbacks that return input bindings or reconstruct tuples and slices. Standard Result::map_err also recognizes direct untyped closures returning their input error binding. Iterator maps also recognize records and tuple structs reconstructed from all direct bindings, including qualified constructors, reordered fields and explicit or shorthand record fields. Nested patterns, rest patterns, expansions, explicit callback types, turbofish identity callbacks and changes to iterator mutability are unchecked",
         },
     },
     Lint {

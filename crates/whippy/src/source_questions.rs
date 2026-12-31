@@ -349,6 +349,11 @@ impl<'a> Active<'a> {
                         .flatten()
                 })
         });
+        let function_casts = file
+            .function_casts
+            .iter()
+            .filter(|site| every || self.enabled(site.range, site.lint()))
+            .map(whippy_syntax_rules::function_cast::Site::question);
         let enum_discriminants = file
             .enum_discriminants
             .iter()
@@ -1299,6 +1304,7 @@ impl<'a> Active<'a> {
                         .flat_map(whippy_syntax_rules::manual_rotate::Site::questions),
                 )
                 .chain(enum_casts)
+                .chain(function_casts)
                 .chain(enum_discriminants)
                 .chain(redundant_pub_crate)
                 .chain(

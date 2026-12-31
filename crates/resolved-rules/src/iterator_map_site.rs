@@ -167,21 +167,33 @@ pub(crate) fn closure(expr: ast::Expr) -> Option<ast::ClosureExpr> {
 }
 
 pub(crate) fn identity_input(expr: ast::Expr) -> Option<()> {
+    identity_input_for_shapes(expr, false)
+}
+
+pub(crate) fn identity_input_with_struct_reconstruction(expr: ast::Expr) -> Option<()> {
+    identity_input_for_shapes(expr, true)
+}
+
+fn identity_input_for_shapes(expr: ast::Expr, structs: bool) -> Option<()> {
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "only direct callbacks can establish identity"
     )]
     match bare(expr)? {
         ast::Expr::PathExpr(_) => Some(()),
-        written @ ast::Expr::ClosureExpr(_) => matches!(
-            tail(closure(written)?.body()?)?,
-            ast::Expr::PathExpr(_)
+        written @ ast::Expr::ClosureExpr(_) => {
+            let body = tail(closure(written)?.body()?)?;
+            let accepted = match body {
+                ast::Expr::PathExpr(_)
                 | ast::Expr::BlockExpr(_)
                 | ast::Expr::ReturnExpr(_)
                 | ast::Expr::TupleExpr(_)
-                | ast::Expr::ArrayExpr(_)
-        )
-        .then_some(()),
+                | ast::Expr::ArrayExpr(_) => true,
+                ast::Expr::RecordExpr(_) | ast::Expr::CallExpr(_) => structs,
+                _ => false,
+            };
+            accepted.then_some(())
+        },
         _ => None,
     }
 }

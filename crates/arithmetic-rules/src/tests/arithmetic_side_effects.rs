@@ -151,6 +151,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::ClippyCastSignLoss
                         | Want::CastSignLoss
                         | Want::DirectIntegerCastOperand
+                        | Want::FunctionPointerCast
                         | Want::BuiltinTypePath
                         | Want::PublicUnderscoreField(_)
                         | Want::BorrowedBoxTarget
