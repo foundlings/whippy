@@ -1081,7 +1081,7 @@ impl<'a> Active<'a> {
             .chain(
                 file.rc_buffer
                     .iter()
-                    .filter(|site| every || self.includes(site.range))
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::rc_buffer::LINT))
                     .flat_map(|site| site.questions(&file.renames)),
             )
             .chain(

@@ -9,7 +9,8 @@ fn site(source: &str) -> Result<Site, &'static str> {
         .syntax()
         .descendants()
         .filter_map(ast::Type::cast)
-        .find_map(|ty| Site::lower(&ty))
+        .filter_map(|ty| Site::lower(&ty))
+        .find(|site| site.questions(&[]).next().is_some())
         .ok_or("missing site")
 }
 

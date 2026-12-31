@@ -1,4 +1,4 @@
-use crate::written_types::{Path, Standard, direct_collection_position, exported, only_argument};
+use crate::written_types::{Path, Standard, exported, only_argument, owner, signature_or_field};
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
@@ -25,19 +25,29 @@ impl Site {
         let wrapper = Path::lower(ty, Standard::RefCounted)?;
         let buffer_path = Path::lower(&buffer, Standard::Buffer)?;
         let node = ty.syntax();
-        let nested = node.ancestors().skip(1).any(|parent| {
-            ast::GenericArg::can_cast(parent.kind()) || ast::Type::can_cast(parent.kind())
-        });
+        let position = owner(node)?;
+        if !signature_or_field(node)
+            || ast::Const::can_cast(position.kind())
+            || ast::Static::can_cast(position.kind())
+            || (ast::RetType::can_cast(position.kind())
+                && !position
+                    .parent()
+                    .is_some_and(|item| ast::Fn::can_cast(item.kind())))
+            || node.ancestors().skip(1).any(|item| {
+                ast::GenericArg::can_cast(item.kind()) || ast::Type::can_cast(item.kind())
+            })
+        {
+            return None;
+        }
         let trait_signature = node.ancestors().any(|parent| {
             ast::Trait::can_cast(parent.kind())
                 || ast::Impl::cast(parent.clone()).is_some_and(|item| item.trait_().is_some())
         });
-        (!nested && !trait_signature && direct_collection_position(node, false) && !exported(node))
-            .then_some(Self {
-                range: node.text_range(),
-                wrapper,
-                buffer: buffer_path,
-            })
+        (!trait_signature && !exported(node)).then_some(Self {
+            range: node.text_range(),
+            wrapper,
+            buffer: buffer_path,
+        })
     }
 
     pub fn questions(&self, renames: &[(String, String)]) -> impl Iterator<Item = Ask> {
