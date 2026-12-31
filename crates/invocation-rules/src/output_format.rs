@@ -117,6 +117,43 @@ pub(crate) fn parse_arguments(tree: &ast::TokenTree, edition: Edition) -> Option
     })
 }
 
+/// Parse the forwarded formatting arguments after a wrapper's leading expression.
+pub(crate) fn parse_forwarded_arguments(
+    tree: &ast::TokenTree,
+    edition: Edition,
+) -> Option<Parsed> {
+    let comma = tree
+        .syntax()
+        .children_with_tokens()
+        .filter_map(|part| part.into_token())
+        .find(|token| token.text() == ",")?;
+    let last = tree.syntax().last_token()?.text_range();
+    if comma.text_range().end() > last.start() {
+        return None;
+    }
+    let range = tree.syntax().text_range();
+    let start = comma.text_range().end().checked_sub(range.start())?;
+    let end = last.start().checked_sub(range.start())?;
+    let contents = tree.syntax().text().slice(TextRange::new(start, end));
+    let prefix = if edition < Edition::Edition2021 {
+        "builtin # format_args("
+    } else {
+        "k#format_args("
+    };
+    let parsed = ast::Expr::parse(&format!("{prefix}{contents})"), edition);
+    if !parsed.errors().is_empty() {
+        return None;
+    }
+    let ast::Expr::FormatArgsExpr(arguments) = parsed.tree() else {
+        return None;
+    };
+    Some(Parsed {
+        arguments,
+        prefix: TextSize::of(prefix),
+        start: comma.text_range().end(),
+    })
+}
+
 pub(crate) fn string(expression: ast::Expr) -> Option<ast::String> {
     let ast::Expr::Literal(literal) = expression else {
         return None;

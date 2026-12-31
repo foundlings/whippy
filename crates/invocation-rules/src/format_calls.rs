@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, Edition, SyntaxKind, TextRange, TextSize,
-    ast::{self, HasGenericArgs, HasName},
+    ast::{self, HasAttrs, HasGenericArgs, HasName},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, DisplayReceiver, Facts, FormatCapture, MacroOperand, Origin, Want};
@@ -68,9 +68,9 @@ impl Check {
 }
 
 pub(crate) struct Written {
-    // The shape was chosen from the written name. Confirm that exact standard
-    // macro before using any of the argument positions.
+    // The shape comes from a standard macro spelling or a marked local wrapper.
     pub(crate) name: &'static str,
+    pub(crate) wrapper: Option<String>,
     pub(crate) checks: Vec<Check>,
 }
 
@@ -85,17 +85,26 @@ impl Written {
             .iter()
             .copied()
             .chain(["concat", "anyhow"])
-            .find(|name| *name == spelling.text())?;
+            .find(|name| *name == spelling.text());
+        let wrapper = name.is_none().then(|| marked_wrapper(call)).flatten();
+        let name = name.or_else(|| wrapper.as_ref().map(|_| "format"))?;
         let range = call.syntax().text_range();
         let tree = call.token_tree()?;
         let mut checks = Vec::new();
-        checks.extend(crate::print_in_format_impl::check(call, name));
+        if wrapper.is_none() {
+            checks.extend(crate::print_in_format_impl::check(call, name));
+        }
         if matches!(name, "write" | "writeln") {
             checks.extend(crate::explicit_write::macro_check(call));
         }
         if name == "concat" {
             checks.extend(crate::useless_concat::check(call, range, edition, false));
-        } else if (name == "format"
+        } else {
+            let forwarded = wrapper
+            .as_ref()
+                .and_then(|_| crate::output_format::parse_forwarded_arguments(tree, edition));
+            let format_arguments = forwarded.as_ref().or_else(parsed);
+            if (name == "format"
             || name.contains("assert")
             || tree.syntax().children_with_tokens().any(|part| {
                 part.as_token().is_some_and(|token| {
@@ -106,7 +115,7 @@ impl Written {
                 arguments,
                 prefix,
                 start,
-            }) = parsed()
+            }) = format_arguments
         {
             let source = |range| translated(range, *prefix, *start);
             let operands = arguments.args().collect::<Vec<_>>();
@@ -159,7 +168,7 @@ impl Written {
                     };
                     crate::unnecessary_debug_formatting::collect(call, name, &model, &mut checks);
                     if name == "anyhow" {
-                        return (!checks.is_empty()).then_some(Self { name, checks });
+                        return (!checks.is_empty()).then_some(Self { name, wrapper, checks });
                     }
                     checks.extend(crate::format_in_format_args::checks(&model));
                     checks.extend(crate::unused_format_specs::checks(&model));
@@ -182,8 +191,12 @@ impl Written {
                     }
                 }
             }
+            }
         }
-        (!checks.is_empty()).then_some(Self { name, checks })
+        if wrapper.is_some() {
+            checks.retain(|check| check.lint.name == crate::format_in_format_args::LINT.name);
+        }
+        (!checks.is_empty()).then_some(Self { name, wrapper, checks })
     }
 
     pub(crate) fn findings<'a>(
@@ -198,6 +211,9 @@ impl Written {
                 && path.split_once("::").is_some_and(|(library, path)| {
                     library == "alloc" && path.rsplit("::").next() == Some("format")
                 }));
+        let local_wrapper = self.wrapper.as_ref().is_some_and(|name| {
+            origin == Origin::Local && path.rsplit("::").next() == Some(name.as_str())
+        });
         let forwarded = origin == Origin::Dependency
             && matches!(path, "anyhow::anyhow" | "anyhow::macros::anyhow")
             && self.name == "anyhow";
@@ -205,11 +221,77 @@ impl Written {
             .iter()
             .filter(move |check| {
                 standard
+                    || local_wrapper
                     || (forwarded
                         && check.lint.name == crate::unnecessary_debug_formatting::LINT.name)
             })
             .filter_map(|check| check.finding(facts))
     }
+}
+
+fn marked_wrapper(call: &ast::MacroCall) -> Option<String> {
+    let name = call.path()?.segment()?.name_ref()?.text().to_string();
+    let root = call.syntax().ancestors().last()?;
+    if root
+        .descendants()
+        .filter_map(ast::MacroRules::cast)
+        .any(|definition| {
+            definition
+                .name()
+                .is_some_and(|defined| defined.text() == "println")
+        })
+    {
+        return None;
+    }
+    let mut definitions = root
+        .descendants()
+        .filter_map(ast::MacroRules::cast)
+        .filter(|definition| {
+            definition
+                .name()
+                .is_some_and(|defined| defined.text() == name)
+        });
+    let definition = definitions.next()?;
+    if definitions.next().is_some()
+        || !definition.attrs().any(|attribute| {
+            attribute
+                .syntax()
+                .text()
+                .to_string()
+                .chars()
+                .filter(|character| !character.is_whitespace())
+                .collect::<String>()
+                == "#[clippy::format_args]"
+        })
+    {
+        return None;
+    }
+    let text = definition
+        .syntax()
+        .text()
+        .to_string()
+        .chars()
+        .filter(|character| !character.is_whitespace())
+        .collect::<String>();
+    let (pattern, forwarding) = text.split_once(":expr,$(")?;
+    let expression = pattern.rsplit('$').next()?;
+    if expression.is_empty()
+        || !expression
+            .chars()
+            .all(|character| character == '_' || character.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    let tail = forwarding.strip_prefix('$')?.split_once(":tt)*")?.0;
+    if tail.is_empty()
+        || !tail
+            .chars()
+            .all(|character| character == '_' || character.is_ascii_alphanumeric())
+        || !text.contains(&format!("println!($({tail})*)"))
+    {
+        return None;
+    }
+    Some(name)
 }
 
 fn template_at(

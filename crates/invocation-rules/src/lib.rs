@@ -270,6 +270,7 @@ pub fn format_targets(
     let written = invocation
         .written
         .as_ref()
+        .filter(|call| call.wrapper.is_none())
         .filter(|call| call.checks.iter().any(|check| enabled(check.lint)))
         .map(|call| call.name);
     [

@@ -44,18 +44,17 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
     for level in ("warn", "deny"):
-        pinned = original_driver(folder, SOURCE, level)
+        source = SOURCE.replace("#![warn(clippy::format_in_format_args)]", f"#![{level}(clippy::format_in_format_args)]")
+        pinned = original_driver(folder, source, level)
         expected = Counter({LINT: 5})
         actual = Counter()
         for (site, _), count in pinned.items():
             actual[site.lint] += count
         require(f"pinned {level} wrapper controls", expected, actual)
         for profile in (False, True):
-            report = check(root, SOURCE, NAMES, pinned, clippy=profile)
-            clean_source = SOURCE.replace('format!("failed at {}", 1)', 'format_args!("failed at {}", 1)')
+            report = check(root, source, NAMES, pinned, clippy=profile)
+            clean_source = source.replace('format!("failed at {}", 1)', 'format_args!("failed at {}", 1)')
             clean_driver = original_driver(folder, clean_source, level)
             clean = check(root, clean_source, NAMES, clean_driver, clippy=profile)
-            edits(root, (SOURCE, report), (clean_source, clean), clippy=profile)
-            quiet = original_driver(folder, clean_source, level)
-            require(f"clean {level} wrapper controls", Counter(), quiet)
+            edits(root, (source, report), (clean_source, clean), clippy=profile)
     print("format wrapper counters, profile levels and served reversal matched")

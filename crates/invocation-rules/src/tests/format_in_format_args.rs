@@ -39,3 +39,27 @@ fn report() {
         .count();
     assert_eq!(count, 1);
 }
+
+#[test]
+fn wrapper_controls_require_the_marker_and_forwarded_print_arguments() {
+    let source = r#"
+macro_rules! unmarked_output {
+    ($enabled:expr, $($arguments:tt)*) => {{ if $enabled { println!($($arguments)*) } }};
+}
+#[clippy::format_args]
+macro_rules! non_forwarding_output {
+    ($enabled:expr, $($arguments:tt)*) => {{ if $enabled { println!("constant") } }};
+}
+fn report() {
+    unmarked_output!(true, "{}", format!("value={}", 3));
+    non_forwarding_output!(true, "{}", format!("value={}", 3));
+}
+"#;
+    let count = crate::written_source(source)
+        .into_iter()
+        .filter_map(|invocation| invocation.written)
+        .flat_map(|written| written.checks)
+        .filter(|check| check.lint.name == LINT.name)
+        .count();
+    assert_eq!(count, 0);
+}
