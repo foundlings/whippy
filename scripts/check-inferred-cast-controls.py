@@ -15,17 +15,17 @@ def source(level):
         header = "#![allow(clippy::as_underscore, clippy::as_pointer_underscore)]"
         annotations = (
             "#[expect(clippy::as_underscore)]\n"
-            "fn bare(value: u8) { let _ = value as _; }\n"
+            "fn bare(value: u8) { let _: u16 = value as _; }\n"
             "#[expect(clippy::as_pointer_underscore)]\n"
-            "fn pointer(value: *const u8) { let _ = value as *const _; }\n"
+            "fn pointer(value: *const u8) { let _: *const u8 = value as *const _; }\n"
         )
     else:
         header = f"#![{level}(clippy::as_underscore, clippy::as_pointer_underscore)]"
         annotations = (
-            "fn bare(value: u8) { let _ = value as _; }\n"
-            "fn pointer(value: *const u8) { let _ = value as *const _; }\n"
+            "fn bare(value: u8) { let _: u16 = value as _; }\n"
+            "fn pointer(value: *const u8) { let _: *const u8 = value as *const _; }\n"
         )
-    return header + "\n" + annotations
+    return header + "\n" + annotations + "fn main() {}\n"
 
 
 def expected(text, level):
@@ -44,16 +44,18 @@ def expected(text, level):
 
 
 with tempfile.TemporaryDirectory(dir="scratch") as temporary:
-    base = Path(temporary)
+    base = Path(temporary).resolve()
     for level in ("warn", "deny", "allow", "expect"):
         text = source(level)
         names = set(LINTS) | ({EXPECTATION} if level == "expect" else set())
         original = driver(base, text, names)
         wanted = expected(text, level)
         require(f"pinned Clippy {level}", wanted, locations(original))
-        for profile in ("clippy", "nagz"):
-            root = package(base / f"{level}-{profile}")
+        for profile in ("native", "clippy"):
+            directory = base / f"{level}-{profile}"
+            directory.mkdir()
+            root = package(directory)
             check(root, text, names, original,
-                  clippy=profile == "clippy", nagz=profile == "nagz")
+                  clippy=profile == "clippy")
 
 print("inferred cast levels matched pinned Clippy in both Whippy profiles")
