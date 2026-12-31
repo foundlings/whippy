@@ -1603,7 +1603,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_abs_diff",
         status: Status::Partial {
-            gap: "Written if expressions comparing two stable paths and returning their opposite primitive integer subtractions. Duration, references, computed expressions, macro expansion and fixes are unchecked",
+            gap: "Written if expressions whose branches subtract the same two operands in opposite orders, for matching primitive integers or standard Duration. Stable paths, literals, repeated written sums and shared references are covered, with resolved Type evidence. Effective MSRV gating, mismatched operands, other computed expressions, custom overloaded types, plain signed subtraction, macros, unresolved types and fixes remain unchecked",
         },
     },
     Lint {
