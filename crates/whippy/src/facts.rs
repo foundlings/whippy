@@ -69,6 +69,7 @@ pub struct File {
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub debug_assertions: Vec<whippy_resolved_rules::debug_assert_with_mut_call::Site>,
     pub typed_assign_ops: Vec<whippy_syntax_rules::assign_op_pattern::TypedSite>,
+    pub multiple_unsafe_ops: Vec<whippy_syntax_rules::multiple_unsafe_ops_per_block::Site>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
@@ -130,6 +131,7 @@ pub struct File {
     pub expect_messages: Vec<whippy_resolved_rules::expect_fun_call::Site>,
     pub option_transforms: Vec<whippy_resolved_rules::option_transform::Site>,
     pub or_fun_calls: Vec<whippy_resolved_rules::or_fun_call::Site>,
+    pub assigning_clones: Vec<whippy_resolved_rules::assigning_clones::Site>,
     pub owned_views: Vec<whippy_resolved_rules::option_transform::Site>,
     pub identity_conversions: Vec<whippy_resolved_rules::useless_conversion::Conversion>,
     pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
@@ -263,6 +265,7 @@ impl Extract for File {
         let mut division_assertions = Vec::new();
         let mut debug_assertions = Vec::new();
         let mut typed_assign_ops = Vec::new();
+        let mut multiple_unsafe_ops = Vec::new();
         let mut collection_checks = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut implied_bounds = Vec::new();
@@ -322,6 +325,7 @@ impl Extract for File {
         let mut expect_messages = Vec::new();
         let mut option_transforms = Vec::new();
         let mut or_fun_calls = Vec::new();
+        let mut assigning_clones = Vec::new();
         let mut owned_views = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut duplicated_trait_bounds = Vec::new();
@@ -416,6 +420,7 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    extractions.extend(whippy_resolved_rules::panicking_unwrap::lower_macro(node));
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
                     if ast::IfExpr::can_cast(node.kind())
@@ -435,6 +440,11 @@ impl Extract for File {
                         }
                     }
                     if ast::BinExpr::can_cast(node.kind()) {
+                        if let Some(site) =
+                            whippy_resolved_rules::assigning_clones::Site::lower(node)
+                        {
+                            assigning_clones.push(site);
+                        }
                         option_transforms.extend(
                             whippy_resolved_rules::manual_is_variant_and::comparison(node),
                         );
@@ -679,6 +689,9 @@ impl Extract for File {
                     );
                     typed_assign_ops.extend(
                         whippy_syntax_rules::assign_op_pattern::TypedSite::lower(node),
+                    );
+                    multiple_unsafe_ops.extend(
+                        whippy_syntax_rules::multiple_unsafe_ops_per_block::Site::lower(node),
                     );
                     if ast::MacroCall::can_cast(kind) || ast::MacroRules::can_cast(kind) {
                         equal_assertions.collect(node, parsed.key.edition, &mut equal_operands);
@@ -1409,6 +1422,7 @@ impl Extract for File {
             division_assertions,
             debug_assertions,
             typed_assign_ops,
+            multiple_unsafe_ops,
             collection_checks,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             implied_bounds,
@@ -1471,6 +1485,7 @@ impl Extract for File {
             expect_messages,
             option_transforms,
             or_fun_calls,
+            assigning_clones,
             owned_views,
             identity_conversions,
             duplicated_trait_bounds,

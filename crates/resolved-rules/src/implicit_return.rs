@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasLoopBody};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Type, Want};
 use whippy_levels::{Level, Lint};
@@ -146,12 +146,92 @@ fn leaves(expression: ast::Expr, sites: &mut Vec<Site>) {
                 });
             }
         },
-        ast::Expr::ReturnExpr(_) | ast::Expr::LoopExpr(_) | ast::Expr::MacroExpr(_) => {},
+        ast::Expr::LoopExpr(looping) => {
+            loop_returns(looping.syntax(), looping.loop_body(), sites);
+        },
+        ast::Expr::ForExpr(looping) => {
+            loop_returns(looping.syntax(), looping.loop_body(), sites);
+        },
+        ast::Expr::WhileExpr(looping) => {
+            loop_returns(looping.syntax(), looping.loop_body(), sites);
+        },
+        ast::Expr::ReturnExpr(_) | ast::Expr::MacroExpr(_) => {},
         expression => sites.push(Site {
             range: expression.syntax().text_range(),
             queried: expression.syntax().text_range(),
         }),
     }
+}
+
+fn loop_returns(target: &SyntaxNode, body: Option<ast::BlockExpr>, sites: &mut Vec<Site>) {
+    let Some(body) = body else {
+        return;
+    };
+    for node in body.syntax().descendants() {
+        let Some(jump) = ast::BreakExpr::cast(node) else {
+            continue;
+        };
+        if !targets_loop(&jump, target) {
+            continue;
+        }
+        let Some(value) = jump.expr() else {
+            continue;
+        };
+        sites.push(Site {
+            range: jump.syntax().text_range(),
+            queried: value.syntax().text_range(),
+        });
+    }
+}
+
+fn targets_loop(jump: &ast::BreakExpr, target: &SyntaxNode) -> bool {
+    let label = jump
+        .lifetime()
+        .map(|lifetime| lifetime.syntax().text().to_string());
+    for node in jump.syntax().ancestors() {
+        if let Some(block) = ast::BlockExpr::cast(node.clone()) {
+            if block.async_token().is_some() {
+                return false;
+            }
+            if let Some(label) = &label
+                && block.label().is_some_and(|candidate| {
+                    candidate
+                        .lifetime()
+                        .is_some_and(|name| name.syntax().text() == label.as_str())
+                })
+            {
+                return false;
+            }
+            continue;
+        }
+        if ast::ClosureExpr::can_cast(node.kind()) || ast::Fn::can_cast(node.kind()) {
+            return false;
+        }
+        let is_loop = ast::LoopExpr::can_cast(node.kind())
+            || ast::ForExpr::can_cast(node.kind())
+            || ast::WhileExpr::can_cast(node.kind());
+        if !is_loop {
+            continue;
+        }
+        if let Some(label) = &label {
+            let loop_label = if let Some(looping) = ast::LoopExpr::cast(node.clone()) {
+                looping.label()
+            } else if let Some(looping) = ast::ForExpr::cast(node.clone()) {
+                looping.label()
+            } else {
+                ast::WhileExpr::cast(node.clone()).and_then(|looping| looping.label())
+            };
+            if !loop_label.is_some_and(|candidate| {
+                candidate
+                    .lifetime()
+                    .is_some_and(|name| name.syntax().text() == label.as_str())
+            }) {
+                continue;
+            }
+        }
+        return node == *target;
+    }
+    false
 }
 
 #[cfg(test)]

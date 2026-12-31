@@ -257,6 +257,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::assigning_clones",
+        status: Status::Partial {
+            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, ToOwned::to_owned, projections, boxes, operators, macros, test functions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::assign_op_pattern",
         status: Status::Partial {
             gap: "Written primitive operands and selected standard String, Cow and Wrapping Add assignments when typed resolution proves both Add and matching AddAssign. Direct local targets must occur exactly once. Generic operator bounds, projections, index targets, const stability, other overloaded types, expansions and fixes remain unchecked; unresolved operator evidence is reported as unanswered",
@@ -1201,7 +1207,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::implicit_return",
         status: Status::Partial {
-            gap: "Written final expression leaves in functions with explicit return types and in closures, including if/else branches, match arms, async bodies and awaited leaves. Unknown tail types are reported unresolved. Outer async block diagnostics, loop exits, expansions and suggestions are unchecked",
+            gap: "Written final expression leaves in functions with explicit return types and in closures, including if/else branches, match arms, async bodies and awaited leaves, plus valued breaks targeting tail loop expressions including labeled outer targets. Unknown tail types are reported unresolved. Outer async block diagnostics, macro expansions and suggestions are unchecked",
         },
     },
     Lint {
@@ -2219,6 +2225,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::multiple_unsafe_ops_per_block",
+        status: Status::Partial {
+            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Exact Clippy parity for macro expansion, inline assembly, union fields, raw-address projections and operation attribution remains unanswered",
+        },
+    },
+    Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",
@@ -2677,7 +2689,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::panicking_unwrap",
         status: Status::Partial {
-            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including implied conjunctions, disjunctions, negation and standard reference adapters. Direct Option field unwraps allow disjoint sibling writes. Indirect projections, generated calls, ambiguous mutations and suggestions are unchecked",
+            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including direct standard print and format arguments with immutable Option or Result locals. Implied conjunctions, disjunctions, negation, standard reference adapters and direct Option field unwraps support disjoint sibling writes. Indirect projections, nested expansions, ambiguous mutations and suggestions are unchecked",
         },
     },
     Lint {

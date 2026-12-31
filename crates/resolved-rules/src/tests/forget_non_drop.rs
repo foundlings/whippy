@@ -15,6 +15,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
         .into_iter()
         .map(|ask| {
             let answer = match ask.want {
+                Want::UnsafeOperations => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
                 Want::StandardItem(_) | Want::StandardSubMethod => Answer::Holds(standard),
                 Want::ForgetsCopy => Answer::Holds(copy),
                 Want::ForgetsReference => Answer::Holds(false),
@@ -76,6 +77,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::CopyClone
                 | Want::NeedlessBorrow
                 | Want::CloneConversion
+                | Want::AssigningClone
                 | Want::DefaultFieldUpdate
                 | Want::DefaultTraitAccess
                 | Want::DefaultEquivalentConstructor
@@ -117,6 +119,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::LiteralExtraction
                 | Want::PanickingExtraction
                 | Want::GuardedMacroUnwrap(_)
+                | Want::PanickingMacroUnwrap(_)
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth

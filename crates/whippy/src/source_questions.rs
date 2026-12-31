@@ -1305,6 +1305,18 @@ impl<'a> Active<'a> {
                         .map(whippy_syntax_rules::assign_op_pattern::TypedSite::question),
                 )
                 .chain(
+                    file.multiple_unsafe_ops
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT,
+                                )
+                        })
+                        .map(whippy_syntax_rules::multiple_unsafe_ops_per_block::Site::question),
+                )
+                .chain(
                     file.branch_question_returns
                         .iter()
                         .filter(|site| {
@@ -1538,6 +1550,15 @@ impl<'a> Active<'a> {
                     every || self.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT)
                 })
                 .flat_map(whippy_resolved_rules::or_fun_call::Site::questions),
+        );
+        questions.extend(
+            file.assigning_clones
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
+                })
+                .map(|site| site.question()),
         );
         questions.extend(
             file.owned_views
