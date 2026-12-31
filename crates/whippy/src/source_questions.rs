@@ -517,7 +517,9 @@ impl<'a> Active<'a> {
                 self.arithmetic()
                     && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
             })
-            .flat_map(whippy_arithmetic_rules::Operation::asks);
+            .flat_map(|operation| {
+                operation.asks(&self.package.settings.arithmetic_side_effects_allowed)
+            });
         let private_functions = !file.invocations.is_empty() && self.private_functions();
         let explicit_writes = file
             .explicit_writes

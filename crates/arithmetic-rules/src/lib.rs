@@ -280,7 +280,7 @@ impl Operation {
     }
 
     #[must_use]
-    pub fn asks(&self) -> Vec<Ask> {
+    pub fn asks(&self, allowed_types: &[String]) -> Vec<Ask> {
         let (spans, unsigned_call) = match self.shape {
             Shape::Binary {
                 lhs,
@@ -316,7 +316,7 @@ impl Operation {
             Shape::OperatorMethod {
                 receiver, argument, ..
             } => {
-                return vec![
+                let mut asks = vec![
                     Ask {
                         span: self.diagnostic_span(),
                         want: Want::Definition,
@@ -335,13 +335,16 @@ impl Operation {
                     },
                     Ask {
                         span: argument,
-                        want: Want::Type,
-                    },
-                    Ask {
-                        span: argument,
                         want: Want::Constant,
                     },
                 ];
+                if !allowed_types.is_empty() {
+                    asks.push(Ask {
+                        span: argument,
+                        want: Want::Type,
+                    });
+                }
+                return asks;
             },
             Shape::DivisionMethod { receiver } => {
                 return vec![
@@ -400,22 +403,22 @@ impl Operation {
         };
         let risky = match self.shape {
             Shape::Binary { lhs, rhs, .. }
-                if is_allowed_type(facts.type_of(lhs)?, allowed_types)
-                    || is_allowed_type(facts.type_of(rhs)?, allowed_types) =>
+                if is_allowed_at(facts, lhs, allowed_types)
+                    || is_allowed_at(facts, rhs, allowed_types) =>
             {
                 false
             },
             Shape::Negation { operand, .. }
-                if is_allowed_type(facts.type_of(operand)?, allowed_types) =>
+                if is_allowed_at(facts, operand, allowed_types) =>
             {
                 false
             },
             Shape::OperatorMethod {
                 receiver,
                 argument,
-                borrowed,
-            } if is_allowed_type(facts.type_of(receiver)?, allowed_types)
-                || is_allowed_type(facts.type_of(argument)?, allowed_types) =>
+                ..
+            } if is_allowed_at(facts, receiver, allowed_types)
+                || is_allowed_at(facts, argument, allowed_types) =>
             {
                 false
             },
@@ -535,6 +538,13 @@ fn is_allowed_type(ty: &Type, allowed_types: &[String]) -> bool {
         _ => return false,
     };
     allowed_types.iter().any(|allowed| allowed == name)
+}
+
+fn is_allowed_at(facts: &Facts, span: Span, allowed_types: &[String]) -> bool {
+    !allowed_types.is_empty()
+        && facts
+            .type_of(span)
+            .is_some_and(|ty| is_allowed_type(ty, allowed_types))
 }
 
 fn operator_method(
