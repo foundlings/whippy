@@ -25,7 +25,7 @@ def read(path: Path) -> list[dict[str, object]]:
 
 
 def groups(rows: list[dict[str, object]]) -> dict[tuple[int, int, int], tuple[str | None, str | None, str]]:
-    found: dict[tuple[int, int, int], tuple[str | None, str | None]] = {}
+    found: dict[tuple[int, int, int], tuple[str | None, str | None, str]] = {}
     for row in rows:
         if row.get("level") not in ("warning", "error"):
             continue
