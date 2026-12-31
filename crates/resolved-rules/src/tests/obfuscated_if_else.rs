@@ -35,7 +35,7 @@ fn lowers_positive_shape_and_rejects_negative_shape() {
         .filter_map(ast::MethodCallExpr::cast)
         .filter_map(|call| super::lower(&call))
         .count();
-    assert!(comparison_count > 0);
+    assert_eq!(comparison_count, 1);
 
     let split = SourceFile::parse(
         "fn f(value: bool) { let partial = value.then_some(2); partial.unwrap_or(3); }",

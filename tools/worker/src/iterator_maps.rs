@@ -456,10 +456,12 @@ fn boolean_then(sema: &Sema<'_>, callback: ast::Expr) -> Result<bool, Reason> {
         return Ok(false);
     };
     let method = sema.resolve_method_call(&then).ok_or(Reason::Unresolved)?;
-    Ok(
-        crate::standard_item::builtin_bool_then(sema, &then, method)?
-            && matches!(argument(&then)?, ast::Expr::ClosureExpr(_)),
-    )
+    Ok(crate::standard_item::builtin_bool_then(
+        sema,
+        &then,
+        method,
+        whippy_evidence::StandardItem::BoolThen,
+    )? && matches!(argument(&then)?, ast::Expr::ClosureExpr(_)))
 }
 
 pub(crate) fn receiver_call(

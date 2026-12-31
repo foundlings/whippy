@@ -23,9 +23,6 @@
 - [x] #945, PR #958, Qew `0476r9g7m`. Detect active Cell constructors in associated constants.
 - [x] #947, PR #959, Qew `0476rmkdu`. Verify standard Add and AddAssign implementations.
 - [x] #952, PR #960, Qew `0476srt4z`. Distinguish String addition and self-assignment.
-- [ ] #967, Qew `0476vj2ch`. Recognize direct Boolean comparisons and
-  lazy fallbacks in `clippy::obfuscated_if_else`; compare original controls,
-  unresolved evidence and served edits in both profiles.
 
 ## Unsafe operations, loop returns, clone assignments and unwraps
 
