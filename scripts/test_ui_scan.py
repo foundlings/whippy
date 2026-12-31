@@ -1,8 +1,12 @@
 from collections import Counter
 from pathlib import Path
+import os
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
+
+import scan_ui
 
 from oracle import Site
 from ui_scan import ASYNC_IO_LOCK, attempt, compare, isolate_auxiliary, prepare
@@ -24,6 +28,24 @@ def report(*diagnostics):
 
 
 class BroadScan(unittest.TestCase):
+    def test_replay_prevents_dependency_seeding_and_rejects_old_products(self):
+        with (tempfile.TemporaryDirectory() as temp,
+              patch.dict(os.environ, KACHE_SEED_NEW_TARGETS="1"),
+              patch.object(scan_ui, "prepare", return_value=Counter()),
+              patch.object(scan_ui.subprocess, "Popen") as spawn):
+            def observed(*, timeout):
+                env = spawn.call_args.kwargs["env"]
+                self.assertEqual(env["KACHE_SEED_NEW_TARGETS"], "0")
+                product = Path(env["CARGO_TARGET_DIR"]) / "cached.rlib"
+                product.touch()
+                os.utime(product, (1, 1))
+                return 0
+
+            spawn.return_value.wait.side_effect = observed
+            with self.assertRaisesRegex(ValueError, "unexpected build products"):
+                list(scan_ui.scan([PATH], Path(temp), "whippy"))
+            self.assertEqual(os.environ["KACHE_SEED_NEW_TARGETS"], "1")
+
     def test_harness_directive_and_written_test_attributes(self):
         with tempfile.TemporaryDirectory() as temp:
             source, root = Path(temp) / "source", Path(temp) / "scan"
