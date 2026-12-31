@@ -161,6 +161,7 @@ fn null_expression(
     sema: &Semantic<'_>,
     expression: &ast::Expr,
     depth: u8,
+    function: bool,
 ) -> Result<bool, Reason> {
     let Some(next) = depth.checked_sub(1) else {
         return Ok(false);
@@ -174,9 +175,16 @@ fn null_expression(
             ]
             .contains(&value.as_str()))
         },
-        Some(ast::Expr::CastExpr(cast)) => match cast.expr() {
-            Some(inner) => null_expression(sema, &inner, next),
-            None => Err(Reason::NoNode),
+        Some(ast::Expr::CastExpr(cast)) => {
+            let inner = cast.expr().ok_or(Reason::NoNode)?;
+            let input = sema
+                .type_of_expr(&inner)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            if !function && input.is_raw_ptr() {
+                return Ok(false);
+            }
+            null_expression(sema, &inner, next, function)
         },
         Some(ast::Expr::PathExpr(path)) => {
             let Some(path) = path.path() else {
@@ -193,9 +201,9 @@ fn null_expression(
                     let Some(body) = source.value.body() else {
                         return Ok(false);
                     };
-                    null_expression(sema, &body, next)
+                    null_expression(sema, &body, next, function)
                 },
-                Some(PathResolution::Local(_)) | Some(_) | None => Ok(false),
+                Some(_) | None => Ok(false),
             }
         },
         Some(ast::Expr::CallExpr(call)) => match builtin(sema, &call).as_deref() {
@@ -204,12 +212,12 @@ fn null_expression(
                 let Some(value) = call.arg_list().and_then(|list| list.args().next()) else {
                     return Err(Reason::NoNode);
                 };
-                null_expression(sema, &value, next)
+                null_expression(sema, &value, next, function)
             },
             _ => Ok(false),
         },
         Some(ast::Expr::BlockExpr(block)) => match block.tail_expr() {
-            Some(inner) => null_expression(sema, &inner, next),
+            Some(inner) => null_expression(sema, &inner, next, function),
             None => Ok(false),
         },
         None => Ok(false),
@@ -246,7 +254,7 @@ fn null_transmute(
     let Some((argument, output)) = standard_transmute(sema, call)? else {
         return Ok(false);
     };
-    Ok(null_expression(sema, &argument, 16)?
+    Ok(null_expression(sema, &argument, 16, function)?
         && if function {
             output.is_fn()
         } else {
