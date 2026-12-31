@@ -25,6 +25,10 @@ impl core::ops::DerefMut for Wrapper {
 }
 
 impl Wrapper {
+    fn b(&self) -> &u8 { // quiet: accessing a direct field needs no dereference
+        &self.d
+    }
+
     fn a(&self) -> &u8 { // lint
         &self.b
     }
@@ -76,7 +80,19 @@ struct Lookalike {
     inner: Base,
 }
 
+trait Deref {
+    type Target;
+}
+
+impl Deref for Lookalike {
+    type Target = Base;
+}
+
 impl Lookalike {
+    fn a(&self) -> &u8 { // quiet: the local trait does not enable field lookup
+        &self.wrong
+    }
+
     fn target(&self) -> &Base {
         &self.inner
     }

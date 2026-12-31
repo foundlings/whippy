@@ -38,7 +38,7 @@ def expected(source, level):
 
 def main():
     require("typed positive markers", 4, SOURCE.count("// lint"))
-    require("typed quiet markers", 3, SOURCE.count("// quiet"))
+    require("typed quiet markers", 5, SOURCE.count("// quiet"))
     repaired = SOURCE.replace(
         "fn a(&self) -> &u8 { // lint\n        &self.b",
         "fn a(&self) -> &u8 { // quiet\n        &self.a",

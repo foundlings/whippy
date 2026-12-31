@@ -66,6 +66,7 @@ fn checks_one_standard_deref_layer_for_getter_fields() {
             fn a_mut(&mut self) -> &mut u8 { &mut self.b }
             fn d(&self) -> &u8 { &self.b }
             fn d_mut(&mut self) -> &mut u8 { &mut self.b }
+            fn b(&self) -> &u8 { &self.d }
         }
     "#;
     let file = SourceFile::parse(source, Edition::Edition2024);
