@@ -42,3 +42,18 @@ fn literal_values_need_standard_str_method_evidence() {
     assert_eq!(reports("\"\".is_empty()", false), None);
     assert_eq!(reports("value.is_empty()", true), None);
 }
+
+#[test]
+fn lowers_written_local_receivers_for_worker_evidence() {
+    let parsed = SourceFile::parse(
+        "fn f() { let empty = \"\"; let alias = empty; let _ = alias.is_empty(); let bytes = b\"x\"; let _ = bytes.is_empty(); }",
+        Edition::Edition2024,
+    );
+    let sites: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(Site::lower)
+        .collect();
+    assert_eq!(sites.len(), 2);
+}
