@@ -556,7 +556,11 @@ impl Extract for File {
                     candidates.extend(whippy_resolved_rules::manual_contains::check(node));
                     maybe_flow.observe(node);
                     complexity.observe(node);
-                    crate::collection_checks::Site::collect(node, &mut collection_checks);
+                    crate::collection_checks::Site::collect(
+                        node,
+                        parsed.key.edition,
+                        &mut collection_checks,
+                    );
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
                     if ast::BinExpr::can_cast(kind) {
