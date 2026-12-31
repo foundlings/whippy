@@ -1360,6 +1360,9 @@ impl Extract for File {
             parsed.file.syntax(),
             &async_functions,
         ));
+        candidates.extend(whippy_syntax_rules::async_fn_in_trait::collect(
+            parsed.file.syntax(),
+        ));
         candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
             &async_functions,
         ));
