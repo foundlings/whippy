@@ -1,81 +1,123 @@
-//! Prove a standard Cell occurs in the active constructor path of a constant.
-use ra_ap_hir::{Adt, ModuleDef, PathResolution, StructKind};
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
+//! Prove a standard Cell occurs on the active written initializer path.
+use ra_ap_hir::{Adt, AsAssocItem, AssocItemContainer, Function, ModuleDef, PathResolution, StructKind};
+use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{answer::node, definition::builtin_path, extraction::Sema};
 
-pub(crate) fn of(
-    sema: &Sema<'_>,
-    source: &SourceFile,
-    span: Span,
-) -> Result<Answer, Reason> {
+pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expression = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
-    Ok(Answer::Holds(active(sema, expression, &mut 48)))
+    active(sema, expression, &mut 48).map(Answer::Holds)
 }
 
-fn active(sema: &Sema<'_>, expression: ast::Expr, remaining: &mut u16) -> bool {
+fn active(sema: &Sema<'_>, expression: ast::Expr, remaining: &mut u16) -> Result<bool, Reason> {
     let Some(next) = remaining.checked_sub(1) else {
-        return false;
+        return Err(Reason::Unresolved);
     };
     *remaining = next;
     if let ast::Expr::ParenExpr(paren) = expression {
-        return paren
-            .expr()
-            .is_some_and(|inner| active(sema, inner, remaining));
+        return match paren.expr() {
+            Some(inner) => active(sema, inner, remaining),
+            None => Err(Reason::Unresolved),
+        };
     }
     if let ast::Expr::BlockExpr(block) = expression {
-        return block
-            .stmt_list()
-            .and_then(|block| block.tail_expr())
-            .is_some_and(|tail| active(sema, tail, remaining));
+        let Some(list) = block.stmt_list() else {
+            return Ok(false);
+        };
+        return match list.tail_expr() {
+            Some(tail) => active(sema, tail, remaining),
+            None => Ok(false),
+        };
     }
     let ast::Expr::CallExpr(call) = expression else {
-        return false;
+        return Ok(false);
     };
     let Some(ast::Expr::PathExpr(callee)) = call.expr() else {
-        return false;
+        return Err(Reason::Unresolved);
     };
     let Some(path) = callee.path() else {
-        return false;
+        return Err(Reason::Unresolved);
     };
-    let Some(resolution) = sema.resolve_path(&path) else {
-        return false;
-    };
-    if matches!(&resolution, PathResolution::Def(ModuleDef::Function(function))
-        if builtin_path(sema.db, ModuleDef::Function(*function)).as_deref()
-            == Some("cell::Cell::new"))
-    {
-        return true;
-    }
-    let Some(ty) = sema.type_of_expr(&ast::Expr::CallExpr(call.clone())) else {
-        return false;
-    };
-    let Some(arguments) = call.arg_list() else {
-        return false;
-    };
+    let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
     match resolution {
+        PathResolution::Def(ModuleDef::Function(function)) => {
+            Ok(is_builtin_cell_new(sema, function))
+        },
         PathResolution::Def(ModuleDef::EnumVariant(variant)) => {
+            let Some(ty) = sema.type_of_expr(&ast::Expr::CallExpr(call.clone())) else {
+                return Err(Reason::Unresolved);
+            };
             let Some(Adt::Enum(found)) = ty.original.as_adt() else {
-                return false;
+                return Err(Reason::Unresolved);
             };
             if variant.parent_enum(sema.db) != found {
-                return false;
+                return Err(Reason::Unresolved);
             }
-            let mut values = arguments.args();
-            let Some(value) = values.next() else {
-                return false;
+            active_arguments(sema, call.arg_list(), remaining)
+        },
+        PathResolution::Def(ModuleDef::Adt(Adt::Struct(struct_))) => {
+            let Some(ty) = sema.type_of_expr(&ast::Expr::CallExpr(call.clone())) else {
+                return Err(Reason::Unresolved);
             };
-            values.next().is_none() && active(sema, value, remaining)
+            if ty.original.as_adt() != Some(Adt::Struct(struct_))
+                || struct_.kind(sema.db) != StructKind::Tuple
+            {
+                return Err(Reason::Unresolved);
+            }
+            active_arguments(sema, call.arg_list(), remaining)
         },
-        PathResolution::Def(ModuleDef::Adt(adt @ Adt::Struct(struct_)))
-            if ty.original.as_adt() == Some(adt)
-                && struct_.kind(sema.db) == StructKind::Tuple =>
-        {
-            arguments
-                .args()
-                .any(|value| active(sema, value, remaining))
+        PathResolution::SelfType(implementation) => {
+            let Some(ty) = sema.type_of_expr(&ast::Expr::CallExpr(call.clone())) else {
+                return Err(Reason::Unresolved);
+            };
+            let Some(adt) = implementation.self_ty(sema.db).as_adt() else {
+                return Err(Reason::Unresolved);
+            };
+            if ty.original.as_adt() != Some(adt)
+                || !matches!(adt, Adt::Struct(item) if item.kind(sema.db) == StructKind::Tuple)
+            {
+                return Err(Reason::Unresolved);
+            }
+            active_arguments(sema, call.arg_list(), remaining)
         },
-        _ => false,
+        _ => Ok(false),
     }
+}
+
+fn active_arguments(
+    sema: &Sema<'_>,
+    arguments: Option<ast::ArgList>,
+    remaining: &mut u16,
+) -> Result<bool, Reason> {
+    let Some(arguments) = arguments else {
+        return Ok(false);
+    };
+    for argument in arguments.args() {
+        if active(sema, argument, remaining)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn is_builtin_cell_new(sema: &Sema<'_>, function: Function) -> bool {
+    if function.name(sema.db).as_str() != "new" {
+        return false;
+    }
+    let Some(item) = function.as_assoc_item(sema.db) else {
+        return false;
+    };
+    let AssocItemContainer::Impl(implementation) = item.container(sema.db) else {
+        return false;
+    };
+    if implementation.trait_(sema.db).is_some() {
+        return false;
+    }
+    matches!(
+        implementation.self_ty(sema.db).as_adt(),
+        Some(Adt::Struct(cell))
+            if builtin_path(sema.db, ModuleDef::Adt(Adt::Struct(cell))).as_deref()
+                == Some("cell::Cell")
+    )
 }

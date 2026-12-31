@@ -114,7 +114,7 @@ fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Resul
         .collect::<Vec<_>>();
     let active = sites
         .iter()
-        .find(|site| site.name == "VALUE")
+        .find(|site| site.name == "VALUE" && site.active_initializer.is_some())
         .ok_or("missing projected value")?;
     let empty = sites
         .iter()
@@ -130,14 +130,13 @@ fn requires_the_active_initializer_shape_for_self_and_projected_types() -> Resul
         .ok_or("missing unused temporary")?;
     let facts = |site: &Site| {
         site.questions()
-            .enumerate()
-            .map(|(index, ask)| Fact {
+            .map(|ask| Fact {
                 ask,
                 provenance: Provenance::Source,
                 answer: if ask.want == Want::ActiveCellInitializer {
                     Answer::Holds(site.name != "UNUSED")
-                } else if site.name == "EMPTY" && index == 1 {
-                    Answer::Listed(Some("core::option::Option".into()))
+                } else if site.empty_container.as_ref().is_some_and(|path| path.question() == ask) {
+                    Answer::Listed(Some("option::Option".into()))
                 } else {
                     Answer::Listed(Some("core::cell::Cell".into()))
                 },

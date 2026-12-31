@@ -286,7 +286,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
-                Want::UnsafeOperations => Answer::Unavailable(whippy_evidence::Reason::UnknownType),
+                Want::ActiveCellInitializer | Want::UnsafeOperations => {
+                    Answer::Unavailable(whippy_evidence::Reason::UnknownType)
+                },
                 Want::StandardItem(_)
                 | Want::SliceBytes
                 | Want::ProjectedBorrow(_)

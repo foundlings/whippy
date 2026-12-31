@@ -45,7 +45,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     ask,
                     provenance: Provenance::Source,
                     answer: match ask.want {
-                        Want::UnsafeOperations => {
+                        Want::ActiveCellInitializer | Want::UnsafeOperations => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::CompoundResultUnwrap

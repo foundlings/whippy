@@ -18,7 +18,6 @@ pub struct Site {
     paths: Vec<Path>,
     empty_container: Option<Path>,
     empty_initializer: EmptyInitializer,
-    trait_implementation_may_freeze: bool,
     self_associated_type: bool,
     active_initializer: Option<Ask>,
 }
@@ -36,6 +35,18 @@ impl Site {
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let item = ast::Const::cast(node.clone())?;
         let ty = item.ty()?;
+        let projected = ty
+            .syntax()
+            .descendants()
+            .filter_map(ast::Path::cast)
+            .any(|path| {
+                path.qualifier()
+                    .and_then(|q| q.as_single_name_ref())
+                    .is_some_and(|name| name.text() == "Self")
+            });
+        let self_ty = matches!(&ty, ast::Type::PathType(path)
+            if path.path().and_then(|p| p.as_single_name_ref()).is_some_and(|name| name.text() == "Self"));
+        let outer_pointer = matches!(ty, ast::Type::PtrType(_));
         let mut paths = ty
             .syntax()
             .descendants()
@@ -51,19 +62,23 @@ impl Site {
             })
             .filter_map(|nested| Path::lower(&nested, Standard::InteriorMutable))
             .collect::<Vec<_>>();
-        paths.extend(
-            item.syntax()
-                .descendants()
-                .filter_map(ast::PathExpr::cast)
-                .filter(|expression| {
-                    !expression.syntax().ancestors().any(|ancestor| {
-                        ast::IfExpr::can_cast(ancestor.kind())
-                            || ast::MatchExpr::can_cast(ancestor.kind())
+        let initializer = item.syntax().children().filter_map(ast::Expr::cast).last();
+        if !outer_pointer {
+            paths.extend(
+                initializer
+                    .as_ref()
+                    .into_iter()
+                    .flat_map(|value| value.syntax().descendants().filter_map(ast::PathExpr::cast))
+                    .filter(|expression| {
+                        !expression.syntax().ancestors().any(|ancestor| {
+                            ast::IfExpr::can_cast(ancestor.kind())
+                                || ast::MatchExpr::can_cast(ancestor.kind())
+                        })
                     })
-                })
-                .filter_map(|expression| expression.path()?.qualifier())
-                .filter_map(|path| Path::lower_path(&path, Standard::InteriorMutable)),
-        );
+                    .filter_map(|expression| expression.path()?.qualifier())
+                    .filter_map(|path| Path::lower_path(&path, Standard::InteriorMutable)),
+            );
+        }
         if paths.is_empty() {
             return None;
         }
@@ -71,7 +86,6 @@ impl Site {
         if name.text() == "_" {
             return None;
         }
-        let initializer = item.syntax().children().filter_map(ast::Expr::cast).last();
         #[expect(
             clippy::wildcard_enum_match_arm,
             reason = "Only directly written empty initializers qualify"
@@ -102,19 +116,30 @@ impl Site {
                 },
                 _ => EmptyInitializer::Other,
             });
-        let trait_implementation_may_freeze = item
-            .syntax()
-            .ancestors()
-            .filter_map(ast::Impl::cast)
-            .any(|implementation| implementation.trait_().is_some())
-            && (ty.syntax().text().to_string().trim() == "Self"
-                || (ty.syntax().text().to_string().contains("Self::")
-                    && Path::lower(&ty, Standard::InteriorMutable).is_some()));
-        let self_associated_type = ty.syntax().text().to_string().contains("Self::");
-        let active_initializer = (trait_implementation_may_freeze
-            || initializer.as_ref().is_some_and(contains_cell_constructor))
-            .then(|| initializer.as_ref())
-            .flatten()
+        let implementation = item.syntax().ancestors().find_map(ast::Impl::cast);
+        let in_trait_impl = implementation
+            .as_ref()
+            .is_some_and(|imp| imp.trait_().is_some());
+        let self_associated_type = projected;
+        if in_trait_impl {
+            // A Cell required by the trait is diagnosed on its declaration.
+            if let ast::Type::PathType(path) = &ty
+                && path.path()?.segment()?.name_ref()?.text() == "Cell"
+            {
+                return None;
+            }
+            if self_ty
+                && let Some(ast::Type::PathType(owner)) = implementation?.self_ty()
+                && owner.path()?.segment()?.name_ref()?.text() == "Cell"
+            {
+                return None;
+            }
+        }
+        let active_initializer = initializer
+            .as_ref()
+            .filter(|value| {
+                (in_trait_impl && (projected || self_ty)) || contains_cell_constructor(value)
+            })
             .map(|value| crate::ask(value.syntax().text_range(), Want::ActiveCellInitializer));
         let empty_container = match empty_initializer {
             EmptyInitializer::Uninitialized => Path::lower(&ty, Standard::MaybeUninit),
@@ -129,11 +154,11 @@ impl Site {
             paths,
             empty_container,
             empty_initializer,
-            trait_implementation_may_freeze,
             self_associated_type,
             active_initializer,
         })
     }
+
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
         self.paths
             .iter()
@@ -141,16 +166,16 @@ impl Site {
             .chain(self.empty_container.iter().map(Path::question))
             .chain(self.active_initializer)
     }
+
     #[must_use]
     pub fn path_resolves(&self, facts: &Facts) -> bool {
         self.paths.iter().any(|path| path.resolves(facts))
     }
+
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if self.active_initializer.is_some()
-            && !self.active_initializer.is_some_and(|ask| {
-                matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true)))
-            })
+        if let Some(ask) = self.active_initializer
+            && !matches!(facts.answer(ask.span, ask.want), Some(Answer::Holds(true)))
         {
             return None;
         }
