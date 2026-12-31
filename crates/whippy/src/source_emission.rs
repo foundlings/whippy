@@ -142,8 +142,16 @@ pub(crate) fn append<'a>(
                 }
             }
             for site in &file.typed_assign_ops {
+                if !item.includes(site.range)
+                    || !item.enabled(site.range, &whippy_syntax_rules::assign_op_pattern::LINT)
+                {
+                    continue;
+                }
                 let ask = site.question();
-                if matches!(facts.answer(ask.span, ask.want), Some(Answer::Unavailable(_))) {
+                if matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Unavailable(_))
+                ) {
                     skipped.insert((
                         path.to_owned(),
                         Skipped::Unresolved,
@@ -151,10 +159,7 @@ pub(crate) fn append<'a>(
                         whippy_syntax_rules::assign_op_pattern::LINT.name.to_owned(),
                     ));
                 }
-                if item.enabled(site.range, &whippy_syntax_rules::assign_op_pattern::LINT)
-                    && let Some(candidate) = site.check(facts)
-                    && item.includes(candidate.range)
-                {
+                if let Some(candidate) = site.check(facts) {
                     emit(
                         root,
                         item,

@@ -86,13 +86,9 @@ impl TypedSite {
                 .filter(|part| same_place(&assignment.target, part))
                 .count()
                 != 1
-            || right
-                .syntax()
-                .descendants()
-                .any(|part| {
-                    ast::ClosureExpr::can_cast(part.kind())
-                        || ast::MacroCall::can_cast(part.kind())
-                })
+            || right.syntax().descendants().any(|part| {
+                ast::ClosureExpr::can_cast(part.kind()) || ast::MacroCall::can_cast(part.kind())
+            })
         {
             return None;
         }
@@ -109,7 +105,7 @@ impl TypedSite {
     }
 
     #[must_use]
-    pub fn question(self) -> Ask {
+    pub fn question(&self) -> Ask {
         self.ask
     }
 
