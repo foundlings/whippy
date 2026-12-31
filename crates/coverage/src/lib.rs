@@ -1123,7 +1123,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::format_in_format_args",
         status: Status::Partial {
-            gap: "Written standard formatting calls with directly nested standard format calls in plain, unaliased placeholders. Custom formatting macros, generated formats and fixes are unchecked",
+            gap: "Written standard formatting calls and same-file macro_rules wrappers marked clippy::format_args that forward a token tail to println. Wrapper recognition requires one unambiguous local definition with a leading expr capture and repeated tt tail. Other wrapper shapes, generated formats, debug placeholders and fixes are unchecked",
         },
     },
     Lint {
