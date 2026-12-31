@@ -8,7 +8,9 @@ from rule_controls import Finding, check, driver, edits, package, require
 ANY = "clippy::fn_to_numeric_cast_any"
 WIDE = "clippy::fn_to_numeric_cast"
 TRUNCATING = "clippy::fn_to_numeric_cast_with_truncation"
-NAMES = {ANY, WIDE, TRUNCATING}
+NAMES = {ANY, WIDE, TRUNCATING, "unfulfilled_lint_expectations"}
+DEFAULT = "fn foo() {} fn main() { let _ = foo as usize; }"
+
 SOURCE_PATH = Path("corpus/typed/fn_to_numeric_cast_any.rs")
 SOURCE = SOURCE_PATH.read_text()
 UNRESOLVED = """#![warn(clippy::fn_to_numeric_cast_any)]
@@ -55,9 +57,8 @@ def require_unresolved(report):
         raise ValueError("unresolved operand produced a function cast lint")
 
 
-def require_disabled_ask(report):
-    token = b"missing_callback"
-    start = DISABLED.encode().index(token)
+def require_disabled_ask(report, source=DISABLED, token=b"missing_callback"):
+    start = source.encode().rindex(token)
     span = {"start": start, "end": start + len(token)}
     asks = [fact["ask"] for fact in report["evidence"].get("main.rs", [])
             if fact["ask"]["want"] == "function_pointer_cast"
@@ -68,7 +69,7 @@ def require_disabled_ask(report):
 
 def main():
     require("typed fixture Any markers", 16, SOURCE.count("// any"))
-    require("typed fixture quiet markers", 7, SOURCE.count("// quiet"))
+    require("typed fixture quiet markers", 8, SOURCE.count("// quiet"))
     repaired = SOURCE.replace("let _ = callback as usize; // any",
                               "let _ = callback as fn(); // quiet", 1)
     if repaired == SOURCE:
@@ -88,12 +89,16 @@ def main():
             driver_folder = folder / "driver"
             driver_folder.mkdir()
             root = package(folder)
+            require("default silence", Counter(), driver(driver_folder, DEFAULT, NAMES))
             pinned = driver(driver_folder, before, NAMES)
             require(f"pinned {level} raw sites and messages", wanted, pinned)
             repaired_pinned = driver(driver_folder, after, NAMES)
             require(f"pinned repaired {level} raw sites and messages",
                     repaired_wanted, repaired_pinned)
             for clippy in (False, True):
+                default = check(root, DEFAULT, NAMES, Counter(), clippy=clippy,
+                                options=("--evidence",))
+                require_disabled_ask(default, DEFAULT, b"foo")
                 original = check(root, before, NAMES, pinned, messages=True, clippy=clippy)
                 changed = check(root, after, NAMES, repaired_pinned,
                                 messages=True, clippy=clippy)

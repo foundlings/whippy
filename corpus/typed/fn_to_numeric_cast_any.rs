@@ -1,4 +1,4 @@
-#![allow(dead_code, unused, function_casts_as_integer)]
+#![allow(dead_code, unused)]
 #![warn(
     clippy::fn_to_numeric_cast_any,
     clippy::fn_to_numeric_cast,
@@ -69,13 +69,14 @@ fn quiet_allow(callback: fn()) {
     let _ = callback as usize; // quiet
 }
 
-#[expect(
-    clippy::fn_to_numeric_cast_any,
-    clippy::fn_to_numeric_cast,
-    clippy::fn_to_numeric_cast_with_truncation
-)]
+#[expect(clippy::fn_to_numeric_cast_any)]
 fn quiet_expect(callback: fn()) {
     let _ = callback as usize; // quiet
+}
+
+fn shadowing() {
+    let foo = 123_u32;
+    let _ = foo as usize; // quiet
 }
 
 fn main() {}
