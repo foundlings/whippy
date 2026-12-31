@@ -556,11 +556,7 @@ impl Extract for File {
                     candidates.extend(whippy_resolved_rules::manual_contains::check(node));
                     maybe_flow.observe(node);
                     complexity.observe(node);
-                    crate::collection_checks::Site::collect(
-                        node,
-                        parsed.key.edition,
-                        &mut collection_checks,
-                    );
+                    crate::collection_checks::Site::collect(node, &mut collection_checks);
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
                     if ast::BinExpr::can_cast(kind) {
@@ -637,10 +633,16 @@ impl Extract for File {
                             token.as_token().is_some_and(|token| token.text() == "as")
                         });
                     }
-                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_assertion(
+                    if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_arguments(
                         node, parsed.key.edition, |expr, source| {
                             whippy_resolved_rules::unnecessary_cast::Edit::assertion(&expr, source, &mut cast_edits);
                             abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::assertion(node, expr, source));
+                        },
+                        |expr, source| {
+                            collection_checks.extend(
+                                whippy_resolved_rules::comparison_to_empty::Site::printed(node, &expr, source)
+                                    .map(crate::collection_checks::Site::EmptyComparison),
+                            );
                         },
                     ) {
                         invocation.apply_msrv(|minimum| whippy_syntax_rules::msrv::supports_at(node, minimum));

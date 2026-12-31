@@ -20,25 +20,3 @@ fn recognizes_only_the_written_candidate_shape() {
     );
     assert!(written("let _ = items == [1];").is_none());
 }
-
-#[test]
-fn lowers_explicit_print_arguments_with_original_source_ranges() {
-    let source = "fn f(value: &str) { println!(\"{} {}\", value == \"\", value != \"\"); }";
-    let parsed = SourceFile::parse(source, Edition::Edition2024);
-    assert!(parsed.errors().is_empty());
-    let lowered: Vec<_> = parsed
-        .tree()
-        .syntax()
-        .descendants()
-        .filter_map(ra_ap_syntax::ast::MacroCall::cast)
-        .flat_map(|call| super::Site::lower_printed(call.syntax(), Edition::Edition2024))
-        .collect::<Vec<_>>();
-    assert_eq!(lowered.len(), 2);
-    assert_eq!(
-        lowered
-            .iter()
-            .map(|site| parsed.tree().syntax().text().slice(site.range).to_string())
-            .collect::<Vec<_>>(),
-        ["value == \"\"", "value != \"\""]
-    );
-}

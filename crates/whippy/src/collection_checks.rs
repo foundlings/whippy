@@ -1,5 +1,5 @@
 //! Lower written collection expressions and connect each rule to its evidence.
-use ra_ap_syntax::{ast, AstNode, Edition, SyntaxNode, TextRange};
+use ra_ap_syntax::{ast, AstNode, SyntaxNode, TextRange};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts};
 use whippy_levels::Lint;
@@ -12,7 +12,6 @@ use whippy_resolved_rules::{
 pub enum Site {
     Assertion(assert_is_empty::Site),
     EmptyComparison(comparison_to_empty::Site),
-    PrintedEmpty(comparison_to_empty::Site),
     First(get_first::Site),
     Sort(stable_sort_primitive::Site),
     Last(get_last_with_len::Site),
@@ -43,7 +42,7 @@ pub enum Site {
 }
 
 impl Site {
-    pub fn collect(node: &SyntaxNode, edition: Edition, sites: &mut Vec<Self>) {
+    pub fn collect(node: &SyntaxNode, sites: &mut Vec<Self>) {
         if ast::MethodCallExpr::can_cast(node.kind()) {
             let Some(call) = ast::MethodCallExpr::cast(node.clone()) else {
                 return;
@@ -159,11 +158,6 @@ impl Site {
         } else if ast::MacroCall::can_cast(node.kind()) {
             sites.extend(assert_is_empty::Site::lower(node).map(Self::Assertion));
             sites.extend(
-                comparison_to_empty::Site::lower_printed(node, edition)
-                    .into_iter()
-                    .map(Self::PrintedEmpty),
-            );
-            sites.extend(
                 whippy_resolved_rules::single_range_in_vec_init::Site::lower(node)
                     .map(Self::SingleRange),
             );
@@ -189,7 +183,6 @@ impl Site {
         match self {
             Self::Assertion(site) => (site.range, &assert_is_empty::LINT),
             Self::EmptyComparison(site) => (site.range, &comparison_to_empty::LINT),
-            Self::PrintedEmpty(site) => (site.range, &comparison_to_empty::LINT),
             Self::First(site) => (site.range, &get_first::LINT),
             Self::Sort(site) => (site.range, &stable_sort_primitive::LINT),
             Self::Last(site) => (site.range, &get_last_with_len::LINT),
@@ -254,7 +247,6 @@ impl Site {
         match self {
             Self::Assertion(site) => asks.push(site.ask()),
             Self::EmptyComparison(site) => asks.extend(site.asks()),
-            Self::PrintedEmpty(site) => asks.extend(site.asks()),
             Self::First(site) => asks.push(site.ask()),
             Self::Sort(site) => asks.push(site.ask()),
             Self::Last(site) => asks.extend(site.asks()),
@@ -298,7 +290,6 @@ impl Site {
             Self::ManualPopIf(site) => site.check_with_msrv(facts, configured),
             Self::Assertion(site) => site.check(facts),
             Self::EmptyComparison(site) => site.check(facts),
-            Self::PrintedEmpty(site) => site.check(facts),
             Self::First(site) => site.check(facts),
             Self::Sort(site) => site.check(facts),
             Self::Last(site) => site.check(facts),
@@ -328,3 +319,7 @@ impl Site {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "printed_empty_tests.rs"]
+mod printed_empty_tests;
