@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Local reads and eager fallbacks (PRs #927 and #928)
+
+Qew joined #921 (`0476knkfw`) and #922 (`0476kufdd`) on #927.
+The targeted replay matched ten underscore reads and 16 eager calls.
+The [ordinary replay](docs/clippy-scan.md) retained 8,422 matches and
+added 26, leaving 1,990 misses. Both profiles agreed with Rust 1.100
+on the original controls, repairs and reversals.
+Run `python3 scripts/check-used-underscore-binding.py` and
+`python3 scripts/check-or-fun-call.py` for the original controls.
+Generated reads, field names, general const evaluation, Entry APIs and
+fixes remain outside these checks.
+
 ### Trailing commas (#920, PR #924, Qew `0476kkh1z`)
 
 The combined [ordinary replay](docs/clippy-scan.md) for #923 and #924

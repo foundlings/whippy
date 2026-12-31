@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 593 names are registered in this build
-and 156 are untracked. Untracked names account for 1,387
+749 distinct Clippy names. 595 names are registered in this build
+and 154 are untracked. Untracked names account for 1,333
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,422 | 0 | 2,016 | 0 | 0 |
+| 8,448 | 0 | 1,990 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 222 |
-| `untracked` | 219 |
-| `unchecked_expectation` | 187 |
+| `untracked` | 215 |
+| `unchecked_expectation` | 186 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
 | `unavailable` | 1 |
@@ -554,7 +554,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::option_map_unit_fn` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::option_option` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::option_zip_none` | yes | 6 | 0 | 1 | 0 | 0 |
-| `clippy::or_fun_call` | no | 0 | 0 | 30 | 0 | 0 |
+| `clippy::or_fun_call` | yes | 16 | 0 | 14 | 0 | 0 |
 | `clippy::or_then_unwrap` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::out_of_bounds_indexing` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::overly_complex_bool_expr` | yes | 5 | 0 | 0 | 0 | 0 |
@@ -804,7 +804,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::upper_case_acronyms` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::use_debug` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::use_self` | yes | 70 | 0 | 0 | 0 | 0 |
-| `clippy::used_underscore_binding` | no | 0 | 0 | 24 | 0 | 0 |
+| `clippy::used_underscore_binding` | yes | 10 | 0 | 14 | 0 | 0 |
 | `clippy::used_underscore_items` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::useless_asref` | yes | 23 | 0 | 0 | 0 | 0 |
 | `clippy::useless_attribute` | yes | 3 | 0 | 0 | 0 | 0 |
