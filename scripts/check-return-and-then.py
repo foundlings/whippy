@@ -29,8 +29,15 @@ def reference(folder, source):
     path = folder / "main.rs"
     path.write_text(source)
     process = subprocess.run(
-        ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
-         "--out-dir", folder, path],
+        [
+            "clippy-driver",
+            "--edition=2024",
+            "--emit=metadata",
+            "--error-format=json",
+            "--out-dir",
+            folder,
+            path,
+        ],
         capture_output=True,
         text=True,
         timeout=180,
@@ -47,8 +54,14 @@ def reference(folder, source):
             LINT, "main.rs", primary["line_start"], primary["column_start"], message["level"]
         )
         findings[(site, message["message"])] += 1
-        spans[(primary["line_start"], primary["column_start"],
-               primary["column_end"], message["level"])] += 1
+        spans[
+            (
+                primary["line_start"],
+                primary["column_start"],
+                primary["column_end"],
+                message["level"],
+            )
+        ] += 1
     expected_status = int(any(site.level == "error" for site, _ in findings))
     if process.returncode != expected_status:
         raise ValueError(("pinned driver status", process.returncode, expected_status))
@@ -93,8 +106,14 @@ def main():
             root = package(folder)
             pinned, spans = reference(folder, level_before)
             edited_pinned, edited_spans = reference(folder, level_after)
-            require("14 indexed pinned return_and_then sites", 14, sum(locations(pinned).values()))
-            require("one-site pinned repair", 13, sum(locations(edited_pinned).values()))
+            require(
+                "14 indexed pinned return_and_then sites",
+                14,
+                sum(locations(pinned).values()),
+            )
+            require(
+                "one-site pinned repair", 13, sum(locations(edited_pinned).values())
+            )
             if any(site.level != severity for site in locations(pinned)):
                 raise ValueError((level, locations(pinned)))
             for clippy in (False, True):

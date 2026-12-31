@@ -82,10 +82,7 @@ impl Site {
             && self.temporary_asks().any(|owner_ask| {
                 matches!(
                     facts.answer(owner_ask.span, owner_ask.want),
-                    Some(Answer::Type(Type::Adt {
-                        origin: Origin::Builtin,
-                        ..
-                    }))
+                    Some(Answer::Type(Type::Adt { .. } | Type::Other))
                 )
             })
         {
