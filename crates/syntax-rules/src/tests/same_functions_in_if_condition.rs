@@ -31,7 +31,14 @@ fn detects_repeated_calls_and_call_chains_in_each_adjacent_chain() {
     }
     let spans: Vec<_> = candidates
         .iter()
-        .map(|candidate| parsed.tree().syntax().text().slice(candidate.range).to_string())
+        .map(|candidate| {
+            parsed
+                .tree()
+                .syntax()
+                .text()
+                .slice(candidate.range)
+                .to_string()
+        })
         .collect();
     assert_eq!(
         spans,

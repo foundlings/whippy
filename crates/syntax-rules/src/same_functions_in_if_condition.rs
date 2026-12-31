@@ -24,7 +24,10 @@ fn condition_key(condition: &ast::Expr) -> ConditionKey {
 
 fn has_call(condition: &ast::Expr) -> bool {
     condition.syntax().descendants().any(|node| {
-        matches!(node.kind(), SyntaxKind::CALL_EXPR | SyntaxKind::METHOD_CALL_EXPR)
+        matches!(
+            node.kind(),
+            SyntaxKind::CALL_EXPR | SyntaxKind::METHOD_CALL_EXPR
+        )
     })
 }
 
