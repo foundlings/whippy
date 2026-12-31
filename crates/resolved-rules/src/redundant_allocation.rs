@@ -26,7 +26,9 @@ impl Site {
         let outer = Path::lower(ty, Standard::PointerWrapper)?;
         let inner_ty = only_argument(ty)?;
         let payload = if matches!(&inner_ty, ast::Type::RefType(_)) {
-            if !crate::written_types::signature_or_field(ty.syntax()) {
+            if !crate::written_types::signature_or_field(ty.syntax())
+                || crate::written_types::exported(ty.syntax())
+            {
                 return None;
             }
             Payload::BorrowedReference

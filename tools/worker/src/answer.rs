@@ -80,13 +80,13 @@ pub fn answer(
 ) -> Fact {
     let skipped = matches!(ask.want, Want::Definition | Want::Expansion)
         && node::<ast::MacroCall>(source, ask.span).is_some_and(|call| {
-            let needs_thread_local_identity = ask.want == Want::Definition
+            let needs_macro_identity = ask.want == Want::Definition
                 && call
                     .path()
                     .and_then(|path| path.segment())
                     .and_then(|segment| segment.name_ref())
-                    .is_some_and(|name| name.text() == "thread_local");
-            !needs_thread_local_identity && crate::expansion::irrelevant(context, &call)
+                    .is_some_and(|name| matches!(name.text(), "thread_local" | "println"));
+            !needs_macro_identity && crate::expansion::irrelevant(context, &call)
         });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
         Want::ThreadLocalConstCalls(initializer) => {
@@ -314,6 +314,9 @@ pub fn answer(
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
+        },
+        Want::UnadjustedOrSamePayload(other) => {
+            crate::expression_relation::unadjusted_or_same_payload(sema, source, ask.span, other)
         },
         Want::SameLocal(other) => {
             crate::expression_relation::same_local(sema, source, ask.span, other)

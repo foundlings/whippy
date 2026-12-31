@@ -35,7 +35,10 @@ pub(crate) fn collect(
                 sites.extend(rules::iter_out_of_bounds::lower(&call));
             },
             "map" => {
-                candidates.extend(rules::map_with_unused_argument_over_ranges::lower(&call));
+                candidates.extend(rules::map_with_unused_argument_over_ranges::lower(
+                    &call,
+                    || whippy_syntax_rules::msrv::supports_at(node, (1, 28)),
+                ));
                 sites.extend(rules::iter_kv_map::lower(&call));
                 sites.extend(rules::map_identity::lower(&call));
                 sites.extend(rules::manual_find_map::lower(&call));

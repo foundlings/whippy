@@ -59,7 +59,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     }
     Some(Candidate {
         lint: &LINT,
-        range: node.text_range(),
+        range: crate::tail_position::outer_parentheses(node).text_range(),
         message: "manual creation of a dangling pointer",
     })
 }
@@ -97,7 +97,7 @@ impl Site {
                 },
                 want: Want::PointeeAlignmentAtLeast(value),
             },
-            range: node.text_range(),
+            range: crate::tail_position::outer_parentheses(node).text_range(),
         })
     }
 
