@@ -1168,7 +1168,7 @@ impl Extract for File {
             };
             if let Some(meta) = attr.meta() {
                 if attr.excl_token().is_none() {
-                    candidates.extend(whippy_syntax_rules::cfg_not_test::check(
+                    attribute_candidates.extend(whippy_syntax_rules::cfg_not_test::check(
                         &meta,
                         attr.syntax().text_range(),
                     ));
