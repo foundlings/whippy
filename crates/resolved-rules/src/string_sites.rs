@@ -18,6 +18,7 @@ pub struct Site {
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
     ConstantOne(TextRange),
+    ConstantAtMostOne(TextRange),
     StandardItem(TextRange, StandardItem),
     BuiltinPrimitiveMethod(TextRange, &'static str),
 }
@@ -27,6 +28,7 @@ impl Requirement {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
+            Self::ConstantAtMostOne(range) => crate::ask(range, Want::Constant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
             Self::BuiltinPrimitiveMethod(range, _) => crate::ask(range, Want::Definition),
         }
@@ -39,6 +41,10 @@ impl Requirement {
             Self::ConstantOne(_) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(1)))
+            ),
+            Self::ConstantAtMostOne(_) => matches!(
+                facts.answer(question.span, question.want),
+                Some(Answer::Constant(Constant::Integer(value))) if *value >= 0 && *value <= 1
             ),
             Self::StandardItem(_, _) => matches!(
                 facts.answer(question.span, question.want),

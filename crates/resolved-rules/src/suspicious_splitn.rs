@@ -23,7 +23,22 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     let mut args = call.arg_list()?.args();
     let count = args.next()?;
     args.next()?;
-    if args.next().is_some() || !matches!(count.syntax().text().to_string().as_str(), "0" | "1") {
+    if args.next().is_some() {
+        return None;
+    }
+    let literal_count = match &count {
+        ast::Expr::Literal(literal) => match literal.kind() {
+            ast::LiteralKind::IntNumber(number) => number.value().ok(),
+            _ => None,
+        },
+        _ => None,
+    };
+    if literal_count.is_some_and(|value| value > 1) {
+        return None;
+    }
+    if literal_count.is_none()
+        && !matches!(count, ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_))
+    {
         return None;
     }
     if matches!(
@@ -36,7 +51,10 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
         &LINT,
         range(&call),
         "split limit makes this iterator unhelpful",
-        [fact(&call, StringFact::SplitMethod)],
+        [
+            fact(&call, StringFact::SplitMethod),
+            crate::string_sites::Requirement::ConstantAtMostOne(count.syntax().text_range()),
+        ],
     ))
 }
 

@@ -29,7 +29,7 @@ fn negative() {
 }
 fn main() {}
 """
-EDITED = SOURCE.replace("const ZERO: usize = 0;", "const ZERO: usize = 2;", 1)
+EDITED = SOURCE.replace("text.splitn(ZERO + 1", "text.splitn(TWO", 1)
 
 
 def main():
