@@ -2068,6 +2068,12 @@ fn resolved_candidates(
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(
+        file.c_void_returns
+            .iter()
+            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::c_void_returns::LINT))
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.interior_const_declarations
             .iter()
             .filter_map(|site| site.check(facts)),
