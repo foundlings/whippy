@@ -852,6 +852,16 @@ impl Extract for File {
                     }
                     functions.observe(node);
                     candidates.extend(unsafe_code::check(node));
+                    if let Some(site) =
+                        whippy_syntax_rules::undocumented_unsafe_blocks::UnsafeBlock::lower(
+                            node,
+                            parsed.text,
+                        )
+                    {
+                        candidates.extend(whippy_syntax_rules::undocumented_unsafe_blocks::check(
+                            site,
+                        ));
+                    }
                     marked_items.extend(whippy_syntax_rules::four_forward_slashes::check(
                         node, parsed.text,
                     ));
