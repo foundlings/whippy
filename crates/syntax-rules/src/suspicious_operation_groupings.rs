@@ -24,24 +24,10 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     }
 
-    // Only a written left subtree can establish a shorter prefix.
-    let mut ends = std::collections::BTreeSet::new();
-    let mut cursor = expression.clone();
-    loop {
-        ends.insert(ungroup(cursor.rhs()?).syntax().text_range().end());
-        let Some(left) = cursor.lhs().and_then(as_binary) else {
-            break;
-        };
-        if left.op_kind() != Some(chain_kind) {
-            break;
-        }
-        cursor = left;
-    }
     let mut terms = Vec::new();
-    flatten_chain(ast::Expr::BinExpr(expression), chain_kind, &mut terms);
+    flatten_chain(ast::Expr::BinExpr(expression), chain_kind, true, &mut terms);
     let mut operations = Vec::new();
-    for term in terms {
-        let ends_prefix = ends.contains(&term.syntax().text_range().end());
+    for (term, ends_prefix) in terms {
         let Some(binary) = as_binary(term) else {
             continue;
         };
@@ -112,19 +98,28 @@ fn has_same_chain_parent(node: &SyntaxNode, operator: ast::BinaryOp) -> bool {
     false
 }
 
-fn flatten_chain(expression: ast::Expr, operator: ast::BinaryOp, output: &mut Vec<ast::Expr>) {
+fn flatten_chain(
+    expression: ast::Expr,
+    operator: ast::BinaryOp,
+    on_left_spine: bool,
+    output: &mut Vec<(ast::Expr, bool)>,
+) {
     let expression = ungroup(expression);
     if let ast::Expr::BinExpr(binary) = &expression
         && binary.op_kind() == Some(operator)
     {
         if let Some(left) = binary.lhs() {
-            flatten_chain(left, operator, output);
+            flatten_chain(left, operator, on_left_spine, output);
         }
         if let Some(right) = binary.rhs() {
-            flatten_chain(right, operator, output);
+            flatten_chain(right, operator, false, output);
+            // A complete prefix ends at its final operand, inside any parentheses.
+            if on_left_spine && let Some((_, end)) = output.last_mut() {
+                *end = true;
+            }
         }
     } else {
-        output.push(expression);
+        output.push((expression, false));
     }
 }
 
