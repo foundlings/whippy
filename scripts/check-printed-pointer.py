@@ -24,6 +24,8 @@ pub fn public(pointer: *const i32) {
 }
 type Pointer = *mut i32;
 pub fn alias(pointer: Pointer) {
+    println!("{} {:?}", unsafe { *pointer }, unsafe { pointer.as_ref() });
+    std::println!("{}", unsafe { *pointer });
     let local = pointer;
     println!("{}", unsafe { *local });
     println!("{:?}", unsafe { local.as_ref() });
@@ -40,7 +42,10 @@ fn main() {}
 '''
 NEGATIVE = r'''#![allow(dead_code)]
 #![deny(clippy::not_unsafe_ptr_arg_deref)]
-struct Private;
+pub struct Private;
+impl Private {
+    fn hidden(&self, pointer: *const i32) { println!("{}", unsafe { *pointer }); }
+}
 trait PrivateRead { fn read(&self, pointer: *const i32); }
 impl PrivateRead for Private {
     fn read(&self, pointer: *const i32) {
@@ -53,6 +58,8 @@ fn private(pointer: *const i32) { println!("{}", unsafe { *pointer }); }
 pub unsafe fn unsafe_fn(pointer: *const i32) { println!("{}", unsafe { *pointer }); }
 pub fn unused(pointer: *const i32) { println!("{:p}", pointer); }
 pub fn shadow(pointer: *const i32) {
+    let pointer = std::ptr::null::<i32>();
+    println!("{:?}", unsafe { pointer.as_ref() });
     let pointer = 1i32;
     println!("{}", pointer);
 }
@@ -63,24 +70,34 @@ fn main() {}
 '''
 
 
+EDIT = POSITIVE.replace("pub fn public(", "fn public(")
+
+
+def expected(folder, text):
+    report = driver(folder, text, {NAME})
+    sites = [(7, 34), (8, 35), (9, 33), (19, 35), (19, 55), (20, 35),
+             (28, 34), (29, 35), (30, 33)]
+    if text == POSITIVE:
+        sites.extend([(13, 30), (14, 31), (15, 29)])
+    wanted = Counter(Finding(NAME, "main.rs", line, col, "warning") for line, col in sites)
+    require("pinned raw pointer controls", wanted, locations(report))
+    return report
+
+
 def main():
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
         root = package(folder)
-        positive = driver(folder, POSITIVE, [NAME])
-        negative = driver(folder, NEGATIVE, [NAME])
-        expected = Counter()
-        for line in (7, 8, 9, 13, 14, 15, 20, 21, 22, 26, 27, 28):
-            expected[Finding(NAME, "main.rs", line, 9, "warning")] += 1
-        require("pinned raw pointer controls", expected, locations(positive))
+        positive, edited = (expected(folder, text) for text in (POSITIVE, EDIT))
+        negative = driver(folder, NEGATIVE, {NAME})
         require("pinned excluded controls", Counter(), locations(negative))
-        original = check(root, POSITIVE, [NAME], positive)
-        quiet = check(root, NEGATIVE, [NAME], negative)
-        edits(root, (POSITIVE, original), (NEGATIVE, quiet))
-        check(root, POSITIVE, [NAME], positive, clippy=True)
-        check(root, NEGATIVE, [NAME], negative, clippy=True)
-        edits(root, (POSITIVE, original), (NEGATIVE, quiet), clippy=True)
-        print("twelve raw pointer operation controls matched in both profiles through served edits and reversal")
+        for profile in (False, True):
+            original = check(root, POSITIVE, {NAME}, positive, messages=True, clippy=profile)
+            changed = check(root, EDIT, {NAME}, edited, messages=True, clippy=profile)
+            quiet = check(root, NEGATIVE, {NAME}, negative, messages=True, clippy=profile)
+            edits(root, (POSITIVE, original), (EDIT, changed), clippy=profile)
+            edits(root, (POSITIVE, original), (NEGATIVE, quiet), clippy=profile)
+    print("Twelve pointer sites, visibility edits and negative reversals matched in both profiles")
 
 
 if __name__ == "__main__":
