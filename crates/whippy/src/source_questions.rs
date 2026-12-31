@@ -766,6 +766,13 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| site.question(self.profile.numeric_closures()));
+        let explicit_iter_loops = file
+            .explicit_iter_loops
+            .iter()
+            .filter(|site| {
+                self.enabled(site.range, &whippy_resolved_rules::explicit_iter_loop::LINT)
+            })
+            .map(whippy_resolved_rules::iterator_steps::Site::question);
         let iterator_maps = file
             .iterator_maps
             .iter()
@@ -1663,6 +1670,7 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::mut_mutex_lock::Site::questions),
         );
         questions.extend(iterator_maps);
+        questions.extend(explicit_iter_loops);
         questions.extend(
             file.delayed_clones
                 .iter()

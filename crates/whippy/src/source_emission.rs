@@ -2942,6 +2942,14 @@ fn resolved_candidates(
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(
+        file.explicit_iter_loops
+            .iter()
+            .filter(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::explicit_iter_loop::LINT)
+            })
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.iterator_maps
             .iter()
             .filter_map(|site| site.check(facts)),

@@ -564,6 +564,7 @@ pub enum IteratorCheck {
     DoubleEndedLast,
     ByRefPeekablePeek,
     SkipWhileNext,
+    ExplicitIterLoop,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

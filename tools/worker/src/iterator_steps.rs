@@ -3,7 +3,9 @@ use crate::{
     answer::node,
     definition::{builtin_path, builtin_trait_method},
 };
-use ra_ap_hir::{AsAssocItem, AssocItemContainer, Function, ModuleDef, ScopeDef, Semantics, Trait};
+use ra_ap_hir::{
+    AsAssocItem, AssocItemContainer, Function, ModuleDef, Mutability, ScopeDef, Semantics, Trait,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile,
@@ -129,7 +131,8 @@ pub fn of(
 ) -> Result<Answer, Reason> {
     use IteratorCheck::{
         ByRefPeekablePeek, CollectionNth, DoubleEndedLast, FilterNext, Next, NthZero,
-        RedundantClonedCallback, RedundantClonedItems, ReverseNext, SkipNext, SkipWhileNext,
+        ExplicitIterLoop, RedundantClonedCallback, RedundantClonedItems, ReverseNext, SkipNext,
+        SkipWhileNext,
         SkipZero, SliceIteratorNext, StepByZero, UnboundedRange, WhileLet, WhileLetEdit,
     };
     let call = || node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode);
@@ -162,8 +165,95 @@ pub fn of(
         DoubleEndedLast => double_ended_last(sema, &call()?)?,
         ByRefPeekablePeek => by_ref_peekable_peek(sema, &call()?)?,
         SkipWhileNext => skip_while_next(sema, &call()?)?,
+        ExplicitIterLoop => explicit_iter_loop(sema, source, span)?,
     };
     Ok(Answer::Holds(holds))
+}
+
+
+fn explicit_iter_loop(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<bool, Reason> {
+    let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    let Some(name) = call.name_ref() else {
+        return Ok(false);
+    };
+    if !matches!(name.text(), "iter" | "iter_mut")
+        || !call.arg_list().is_some_and(|arguments| arguments.args().next().is_none())
+    {
+        return Ok(false);
+    }
+    let Some(loop_expression) = call.syntax().ancestors().find_map(ast::ForExpr::cast) else {
+        return Ok(false);
+    };
+    let Some(iterable) = loop_expression.iterable() else {
+        return Ok(false);
+    };
+    if ungroup(iterable).is_none_or(|written| written.syntax() != call.syntax()) {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let Some(function) = sema.resolve_method_call(&call) else {
+        return Ok(false);
+    };
+    if !function.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        || function.name(sema.db).as_str() != name.text()
+    {
+        return Ok(false);
+    }
+    let Some(assoc) = function.as_assoc_item(sema.db) else {
+        return Ok(false);
+    };
+    let AssocItemContainer::Impl(owner) = assoc.container(sema.db) else {
+        return Ok(false);
+    };
+    if owner.trait_(sema.db).is_some() {
+        return Ok(false);
+    }
+    let original = sema.type_of_expr(&receiver).ok_or(Reason::UnknownType)?;
+    let receiver_type = original.original.strip_references();
+    let Some(receiver_adt) = receiver_type.as_adt() else {
+        if !receiver_type.is_array() || !owner.self_ty(sema.db).is_slice() {
+            return Ok(false);
+        }
+        if !crate::written_msrv::supports(call.syntax(), (1, 53, 0))? {
+            return Ok(false);
+        }
+        return Ok(true);
+    };
+    let Some(path) = builtin_path(sema.db, ModuleDef::Adt(receiver_adt)) else {
+        return Ok(false);
+    };
+    let allowed = matches!(
+        path.as_str(),
+        "vec::Vec"
+        | "collections::linked_list::LinkedList"
+        | "collections::vec_deque::VecDeque"
+        | "collections::binary_heap::BinaryHeap"
+        | "collections::hash::map::HashMap"
+        | "collections::btree::map::BTreeMap"
+        | "collections::hash::set::HashSet"
+        | "collections::btree::set::BTreeSet"
+    );
+    if !allowed {
+        return Ok(false);
+    }
+    let owner_path = owner
+        .self_ty(sema.db)
+        .as_adt()
+        .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)));
+    let supported_owner = owner.self_ty(sema.db).is_slice()
+        || owner_path.as_deref() == Some(path.as_str());
+    if !supported_owner {
+        return Ok(false);
+    }
+    // The default Clippy policy does not reborrow a mutable reference here.
+    if original
+        .original
+        .as_reference()
+        .is_some_and(|(_, mutability)| mutability == Mutability::Mut)
+    {
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 fn redundant_cloned_items(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
