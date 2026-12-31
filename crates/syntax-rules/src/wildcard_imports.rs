@@ -19,10 +19,21 @@ fn ask(range: TextRange) -> Ask {
     }
 }
 
+#[derive(Clone, Copy)]
+enum ExportKind {
+    Value,
+    Module,
+}
+
+struct Export {
+    name: String,
+    kind: ExportKind,
+}
+
 struct Module {
     range: TextRange,
     name: String,
-    exports: Vec<String>,
+    exports: Vec<Export>,
 }
 
 struct Reference {
@@ -43,21 +54,22 @@ pub struct Imports {
     sites: Vec<Site>,
 }
 
-fn public_name(item: ast::Item) -> Option<String> {
-    let (visibility, name) = match item {
-        ast::Item::Const(item) => (item.visibility(), item.name()),
-        ast::Item::Enum(item) => (item.visibility(), item.name()),
-        ast::Item::Fn(item) => (item.visibility(), item.name()),
-        ast::Item::Module(item) => (item.visibility(), item.name()),
-        ast::Item::Static(item) => (item.visibility(), item.name()),
-        ast::Item::Struct(item) => (item.visibility(), item.name()),
-        ast::Item::Trait(item) => (item.visibility(), item.name()),
-        ast::Item::TypeAlias(item) => (item.visibility(), item.name()),
-        ast::Item::Union(item) => (item.visibility(), item.name()),
+fn public_export(item: ast::Item) -> Option<Export> {
+    let (visibility, name, kind) = match item {
+        ast::Item::Const(item) => (item.visibility(), item.name(), ExportKind::Value),
+        ast::Item::Enum(item) => (item.visibility(), item.name(), ExportKind::Value),
+        ast::Item::Fn(item) => (item.visibility(), item.name(), ExportKind::Value),
+        ast::Item::Module(item) => (item.visibility(), item.name(), ExportKind::Module),
+        ast::Item::Static(item) => (item.visibility(), item.name(), ExportKind::Value),
+        ast::Item::Struct(item) => (item.visibility(), item.name(), ExportKind::Value),
+        ast::Item::Union(item) => (item.visibility(), item.name(), ExportKind::Value),
         _ => return None,
     };
     visibility?;
-    name.map(|name| name.text().to_string())
+    Some(Export {
+        name: name?.text().to_string(),
+        kind,
+    })
 }
 
 impl Imports {
@@ -65,7 +77,7 @@ impl Imports {
         if let Some(module) = ast::Module::cast(node.clone())
             && let (Some(items), Some(name)) = (module.item_list(), module.name())
         {
-            let exports = items.items().filter_map(public_name).collect();
+            let exports = items.items().filter_map(public_export).collect();
             self.modules.push(Module {
                 range: module.syntax().text_range(),
                 name: name.text().to_string(),
@@ -123,14 +135,18 @@ impl Imports {
         self.modules.iter().find(|module| module.name == site.module)
     }
 
-    fn usages<'a>(&'a self, site: &Site, module: &'a Module) -> impl Iterator<Item = Ask> + 'a {
-        self.references
-            .iter()
-            .filter(move |reference| {
-                module.exports.contains(&reference.name)
-                    && !module.range.contains_range(reference.range)
-            })
-            .map(|reference| ask(reference.range))
+    fn usages<'a>(
+        &'a self,
+        site: &Site,
+        module: &'a Module,
+    ) -> impl Iterator<Item = (Ask, ExportKind)> + 'a {
+        self.references.iter().filter_map(move |reference| {
+            if module.range.contains_range(reference.range) {
+                return None;
+            }
+            let export = module.exports.iter().find(|export| export.name == reference.name)?;
+            Some((ask(reference.range), export.kind))
+        })
     }
 
     #[must_use]
@@ -155,10 +171,14 @@ impl Imports {
                 else {
                     return None;
                 };
-                self.usages(site, module)
-                    .any(|usage| {
+                self.usages(site, module).any(|(usage, kind)| match kind {
+                    ExportKind::Value => {
                         matches!(facts.definition(usage.span), Some(Definition::Item(Item::Value)))
-                    })
+                    }
+                    ExportKind::Module => {
+                        matches!(facts.definition(usage.span), Some(Definition::Item(Item::Other)))
+                    }
+                })
                     .then_some(Candidate {
                         lint: &LINT,
                         range: site.range,

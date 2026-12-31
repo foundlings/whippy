@@ -23,10 +23,13 @@ fn resolved(imports: &Imports) -> Facts {
                 .module_for(site)
                 .into_iter()
                 .flat_map(|module| imports.usages(site, module))
-                .map(|ask| Fact {
+                .map(|(ask, kind)| Fact {
                     ask,
                     provenance: Provenance::Source,
-                    answer: Answer::Definition(Definition::Item(Item::Value)),
+                    answer: Answer::Definition(Definition::Item(match kind {
+                        super::ExportKind::Value => Item::Value,
+                        super::ExportKind::Module => Item::Other,
+                    })),
                 });
             std::iter::once(Fact {
                 ask: site.resolution,
@@ -60,6 +63,18 @@ fn excludes_unused_globs_and_unresolved_or_public_imports() {
     );
     let imports = imports(source);
     assert!(imports.check(&resolved(&imports)).is_empty());
+}
+
+#[test]
+fn unrelated_module_qualifiers_do_not_mark_the_glob_as_used() {
+    let source = concat!(
+        "mod units { pub mod inner_mod { pub fn foo() {} } } ",
+        "mod other { pub mod unrelated { pub fn bar() {} } } ",
+        "use crate::units::*; use crate::other::*; ",
+        "fn main() { unrelated::bar(); }",
+    );
+    let imports = imports(source);
+    assert_eq!(imports.check(&resolved(&imports)).len(), 1);
 }
 
 #[test]
