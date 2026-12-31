@@ -37,6 +37,9 @@ fn excludes_named_captures_ordinary_values_and_repeated_positional_uses() {
         "println!(\"{:1$}\", \"text\", width = 2)",
         "println!(\"{missing}\", value = 1)",
         "println!(\"{3}\", missing = 1)",
+        "println!(\"{0}\", name = 1, unused = 2)",
+        "println!(\"{0} {1}\", duplicate = 1, duplicate = 2)",
+        "println!(\"{0} {1}\", before_positional = 1, 2)",
         "println!(\"{\", value = 1)",
     ] {
         assert!(ranges(text).is_empty(), "unexpected check for {text}");
@@ -47,7 +50,9 @@ fn excludes_named_captures_ordinary_values_and_repeated_positional_uses() {
 fn excludes_precision_operand_and_keeps_named_value_position() {
     let text = "println!(\"{:.*}\", precision = 2, value = 3)";
     let ranges = ranges(text);
-    let start = text.find("value =").map(|index| TextSize::from(index as u32));
+    let start = text
+        .find("value =")
+        .map(|index| TextSize::from(index as u32));
     assert_eq!(ranges.len(), 1);
     assert_eq!(ranges.first().map(|range| range.start()), start);
 }

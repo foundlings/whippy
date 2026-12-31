@@ -1188,12 +1188,15 @@ fn shadowed_into_iter(
     let Some(adjustments) = sema.expr_adjustments(&receiver) else {
         return Err(Reason::UnknownType);
     };
-    if !matches!(adjustments.as_slice(), [step] if matches!(step.kind, Adjust::Borrow(AutoBorrow::Ref(_)))) {
+    if !matches!(adjustments.as_slice(), [step] if matches!(step.kind, Adjust::Borrow(AutoBorrow::Ref(_))))
+    {
         return Ok(false);
     }
     match kind {
         IteratorMap::ShadowedArrayIntoIter => Ok(info.original.is_array()
-            && adjusted.as_reference().is_some_and(|(inner, _)| inner.is_array())),
+            && adjusted
+                .as_reference()
+                .is_some_and(|(inner, _)| inner.is_array())),
         IteratorMap::ShadowedBoxedSliceIntoIter => Ok(boxed_slice(sema, &info.original)
             && adjusted
                 .as_reference()
@@ -1204,5 +1207,8 @@ fn shadowed_into_iter(
 
 fn boxed_slice(sema: &Sema<'_>, ty: &ra_ap_hir::Type<'_>) -> bool {
     crate::implicit_clone::builtin_type(sema, ty).as_deref() == Some("boxed::Box")
-        && ty.type_arguments().next().is_some_and(|pointee| pointee.is_slice())
+        && ty
+            .type_arguments()
+            .next()
+            .is_some_and(|pointee| pointee.is_slice())
 }

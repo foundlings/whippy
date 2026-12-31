@@ -1,6 +1,6 @@
 use crate::{
     format_calls::{Check, Format},
-    format_template::Value,
+    format_template::{Use, Value},
 };
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -10,6 +10,9 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 pub(crate) fn checks(format: &Format<'_>) -> Vec<Check> {
+    if format.template.usage.contains(&Use::Unused) || !well_ordered(format.names) {
+        return Vec::new();
+    }
     let mut checks = Vec::new();
     for (index, name) in format.names.iter().enumerate() {
         if name.is_none() {
@@ -20,7 +23,8 @@ pub(crate) fn checks(format: &Format<'_>) -> Vec<Check> {
             .placeholders
             .iter()
             .filter(|placeholder| {
-                matches!(placeholder.value, Value::Argument(argument) if argument == index)
+                placeholder.positional
+                    && matches!(placeholder.value, Value::Argument(argument) if argument == index)
             })
             .count();
         if uses != 1 {
@@ -37,6 +41,18 @@ pub(crate) fn checks(format: &Format<'_>) -> Vec<Check> {
         });
     }
     checks
+}
+
+fn well_ordered(names: &[Option<String>]) -> bool {
+    let first_named = names
+        .iter()
+        .position(Option::is_some)
+        .unwrap_or(names.len());
+    let mut seen = std::collections::HashSet::new();
+    names
+        .iter()
+        .skip(first_named)
+        .all(|name| name.as_deref().is_some_and(|name| seen.insert(name)))
 }
 
 #[cfg(test)]

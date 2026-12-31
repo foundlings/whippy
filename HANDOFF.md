@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Compiler iteration and formatting diagnostics
+
+Draft PR #1073 joins #1074. The iteration checks use resolved core
+IntoIterator and one implicit borrow. The format check distinguishes
+positional value references from explicit names and uses crate lint levels.
+
+Run `python3 scripts/check-edition-iter.py` and
+`python3 scripts/check-positional-names.py` for both pinned drivers,
+lint levels, negative controls and served edit reversals. Nested dereference
+chains, generated calls, numeric format counts, repeated named-operand
+references and fixes remain gaps.
+
 ### Marked formatting wrappers and live boxed places
 
 PR #1070 joins #1069. The ordinary replay recovered all seven scoped

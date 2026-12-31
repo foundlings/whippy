@@ -30,6 +30,13 @@ fn main() {
 """
 
 
+def pinned_driver(folder, source, edition):
+    pinned = driver(folder, source, NAMES, edition=edition)
+    rustc = driver(folder, source, NAMES, edition=edition, compiler="rustc")
+    require("pinned rustc and Clippy-driver", locations(pinned), locations(rustc))
+    return pinned
+
+
 def with_level(source, level):
     return source.replace("#![warn(", f"#![{level}(", 1)
 
@@ -57,19 +64,27 @@ with tempfile.TemporaryDirectory(dir="scratch") as temporary:
         cases.append(("expect", expect_source(SOURCE, edition), None))
         for profile in ("native", "clippy"):
             for level, text, severity in cases:
-                pinned = driver(folder, text, NAMES, edition=edition)
+                pinned = pinned_driver(folder, text, edition)
                 expected = locations(pinned)
                 if severity is None:
                     require((edition, level, "pinned no diagnostics"), Counter(), expected)
                 else:
+                    starts = Counter((site.lint, site.line, site.column)
+                                     for site in expected.elements())
+                    required = Counter()
+                    if edition < 2021:
+                        required[("array_into_iter", 7, 18)] += 1
+                    if edition < 2024:
+                        required[("boxed_slice_into_iter", 13, 19)] += 1
+                    require((edition, level, "driver starts"), required, starts)
                     if any(site.level != severity for site in expected):
                         raise ValueError((edition, level, expected))
                 report = check(root, text, NAMES, pinned,
                                clippy=profile == "clippy")
             original = with_level(SOURCE, "warn")
             edited = original.replace("data.into_iter()", "data.iter()", 1)
-            original_pinned = driver(folder, original, NAMES, edition=edition)
-            edited_pinned = driver(folder, edited, NAMES, edition=edition)
+            original_pinned = pinned_driver(folder, original, edition)
+            edited_pinned = pinned_driver(folder, edited, edition)
             original_report = check(root, original, NAMES, original_pinned,
                                     clippy=profile == "clippy")
             edited_report = check(root, edited, NAMES, edited_pinned,

@@ -667,7 +667,8 @@ impl<'a> Active<'a> {
                 if lint.name
                     == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
                 {
-                    self.crate_context.preview(invocation.range, &self.package.levels, lint)
+                    self.crate_context
+                        .preview(invocation.range, &self.package.levels, lint)
                         != whippy_scopes::Decision::Set(whippy_levels::Level::Allow)
                 } else {
                     self.enabled(invocation.range, lint)

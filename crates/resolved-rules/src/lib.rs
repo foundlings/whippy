@@ -385,6 +385,8 @@ pub mod type_names;
 pub mod use_self;
 pub mod needless_range_loop;
 pub mod into_iter_on_ref;
+pub mod array_into_iter;
+pub mod boxed_slice_into_iter;
 pub mod explicit_counter_loop;
 pub mod manual_filter_map;
 pub mod manual_find;

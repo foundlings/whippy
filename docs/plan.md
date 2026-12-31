@@ -1,14 +1,20 @@
 # Plan
 
+## Compiler iteration and formatting diagnostics
+
+- [ ] #1068, PR #1073, Qew `0477f8f8r`. Compare direct owned array and boxed-slice iteration across all four editions.
+- [ ] #1071, PR #1074, Qew `0477g2t4t`. Check named format values addressed by position.
+- [ ] Verify both pinned drivers, served edits, the ordinary replay and the default gate.
+
+## Function items cast to integers
+
+- [ ] #1072, Qew `0477g8ibg`. Distinguish resolved function items from function pointers during integer casts.
+
 ## Marked formatting wrappers and live boxed places
 
 - [x] #1066, PR #1070, Qew `0477eu87q`. Recover three written formatting arguments and named captures through marked wrappers.
 - [x] #1067, PR #1069, Qew `0477eug5i`. Recover four live boxed assignment sites.
 - [x] Verify the joined changes against original driver controls, focused Rust tests, the pinned replay and the default gate.
-
-## Edition-sensitive iteration
-
-- [ ] #1068, Qew `0477f8f8r`. Compare direct standard array and boxed-slice iteration against the pinned drivers across all four editions.
 
 ## Zero-repeat vectors and wrapped boolean guards
 

@@ -26,11 +26,8 @@ pub(crate) fn collect(
             },
             "into_iter" => {
                 sites.extend(rules::into_iter_on_ref::lower(&call));
-                sites.extend(
-                    rules::into_iter_on_ref::lower_shadowed(&call)
-                        .into_iter()
-                        .flatten(),
-                );
+                sites.extend(rules::array_into_iter::lower(&call));
+                sites.extend(rules::boxed_slice_into_iter::lower(&call));
             },
             "fold" => {
                 sites.extend(rules::infinite_iter::lower(&call));

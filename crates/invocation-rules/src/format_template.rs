@@ -28,6 +28,7 @@ pub(crate) enum Spec {
 pub(crate) struct Placeholder {
     pub(crate) range: TextRange,
     pub(crate) value: Value,
+    pub(crate) positional: bool,
     pub(crate) format_counts: Vec<usize>,
     pub(crate) spec: Spec,
     pub(crate) formatting: Option<FormattingTrait>,
@@ -140,6 +141,7 @@ impl Template {
             template.placeholders.push(Placeholder {
                 range,
                 value,
+                positional: index.bytes().all(|byte| byte.is_ascii_digit()),
                 format_counts,
                 spec,
                 formatting,
