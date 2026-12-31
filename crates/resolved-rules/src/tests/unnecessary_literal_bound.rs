@@ -23,13 +23,7 @@ fn accepts_only_elided_str_returns_with_literal_exit_values() {
         .descendants()
         .filter_map(ast::Fn::cast)
         .filter_map(super::lower)
-        .map(|candidate| {
-            source
-                .syntax()
-                .text()
-                .slice(candidate.range)
-                .to_string()
-        })
+        .map(|candidate| source.syntax().text().slice(candidate.range).to_string())
         .collect::<Vec<_>>();
     assert_eq!(found, ["&str", "&str", "&str", "&str"]);
 }

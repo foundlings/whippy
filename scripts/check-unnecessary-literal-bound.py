@@ -35,10 +35,10 @@ impl<'a> Holder<'a> {
 }
 trait Label { fn label(&self) -> &str; }
 impl Label for u8 { fn label(&self) -> &str { "label" } }
-#[allow(clippy::unnecessary_literal_bound)]
-fn suppressed(value: &str) -> &str { "fixed" }
+impl Holder<'_> { #[allow(clippy::unnecessary_literal_bound)]
+fn suppressed(&self) -> &str { "fixed" }
 #[deny(clippy::unnecessary_literal_bound)]
-fn denied() -> &str { "fixed" }
+fn denied(&self) -> &str { "fixed" } }
 fn main() {}
 '''
 EDITED = SOURCE.replace('fn direct(&self) -> &str { "fixed" }',
@@ -47,8 +47,9 @@ EDITED = SOURCE.replace('fn direct(&self) -> &str { "fixed" }',
 EXPECTED = Counter([
     Finding(NAME, "main.rs", 5, 25, "warning"),
     Finding(NAME, "main.rs", 6, 41, "warning"),
+    Finding(NAME, "main.rs", 19, 25, "warning"),
     Finding(NAME, "main.rs", 28, 40, "warning"),
-    Finding(NAME, "main.rs", 32, 15, "error"),
+    Finding(NAME, "main.rs", 32, 21, "error"),
 ])
 
 with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
@@ -59,8 +60,9 @@ with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
     require("literal-only return bounds", EXPECTED, locations(original))
     require("served return edits", Counter([
         Finding(NAME, "main.rs", 6, 41, "warning"),
-        Finding(NAME, "main.rs", 28, 40, "warning"),
-        Finding(NAME, "main.rs", 32, 15, "error"),
+        Finding(NAME, "main.rs", 19, 25, "warning"),
+    Finding(NAME, "main.rs", 28, 40, "warning"),
+        Finding(NAME, "main.rs", 32, 21, "error"),
     ]), locations(changed))
     for compat in (False, True):
         first = check(root, SOURCE, {NAME}, original, messages=True, clippy=compat)
@@ -68,8 +70,8 @@ with TemporaryDirectory(prefix="whippy-literal-bound-") as directory:
         edits(root, (SOURCE, first), (EDITED, second), clippy=compat)
         default_source = SOURCE.replace("#![warn(clippy::unnecessary_literal_bound)]\n", "")
         default_driver = driver(reference_dir, default_source, {NAME})
-        default_expected = Counter([Finding(NAME, "main.rs", 32, 15, "error")])
+        default_expected = Counter([Finding(NAME, "main.rs", 31, 21, "error")])
         check(root, default_source, {NAME}, default_driver, messages=True, clippy=compat)
-        require("default allow with explicit deny", locations(default_expected),
+        require("default allow with explicit deny", default_expected,
                 locations(default_driver))
     print("Direct and explicit literal returns matched with fields, mixed exits, static and conditional guards.")

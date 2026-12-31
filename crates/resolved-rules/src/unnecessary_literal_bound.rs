@@ -29,7 +29,10 @@ pub fn lower(function: &ast::Fn) -> Option<Candidate> {
     if !string_literal(&tail) {
         return None;
     }
-    let has_non_literal_return = body.syntax().descendants().filter_map(ast::ReturnExpr::cast)
+    let has_non_literal_return = body
+        .syntax()
+        .descendants()
+        .filter_map(ast::ReturnExpr::cast)
         .filter(|returned| belongs_to_function(returned.syntax(), function.syntax()))
         .any(|returned| returned.expr().is_none_or(|expr| !string_literal(&expr)));
     if has_non_literal_return {
