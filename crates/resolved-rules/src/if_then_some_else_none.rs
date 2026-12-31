@@ -19,6 +19,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         || !is_variant_tail(&else_branch, "None")
         || else_branch.statements().next().is_some()
         || has_escaping_control_flow(&then_branch)
+        || in_macro_definition(node)
         || in_const_context(node)
     {
         return None;
@@ -64,6 +65,11 @@ fn has_escaping_control_flow(branch: &ast::BlockExpr) -> bool {
                 || ast::AwaitExpr::can_cast(node.kind())
                 || ast::YieldExpr::can_cast(node.kind()))
     })
+}
+
+fn in_macro_definition(node: &SyntaxNode) -> bool {
+    node.ancestors()
+        .any(|ancestor| ast::MacroRules::can_cast(ancestor.kind()))
 }
 
 fn in_const_context(node: &SyntaxNode) -> bool {
