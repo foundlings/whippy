@@ -74,6 +74,13 @@ fn actual_local_move_makes_replacement_inapplicable() {
 }
 
 #[test]
+fn nearest_local_binding_starts_a_new_place_scope() {
+    assert!(source_has_site(
+        "fn check(mut place: Box<String>) { let moved = place; let mut place = Box::new(String::new()); place = Box::new(String::new()); }"
+    ));
+}
+
+#[test]
 fn discarded_and_borrowed_field_places_remain_live() {
     let prefix = "struct Holder { data: Box<String> } fn check(mut holder: Holder) { ";
     assert!(source_has_site(&format!(
@@ -91,5 +98,8 @@ fn actual_field_move_makes_replacement_inapplicable() {
     ));
     assert!(!source_has_site(
         "struct Holder { data: Box<String> } fn check(mut holder: Holder) { drop(holder.data); holder.data = Box::new(String::new()); }"
+    ));
+    assert!(!source_has_site(
+        "struct Holder { data: Box<String> } fn check(mut holder: Holder) { let _moved = holder.data; holder.data = Box::new(String::new()); }"
     ));
 }
