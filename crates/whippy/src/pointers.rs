@@ -5,11 +5,11 @@ use whippy_evidence::{Facts, PointerCheck, Want};
 use whippy_resolved_rules::pointer_site::Site;
 use whippy_resolved_rules::{
     cast_slice_different_sizes, cast_slice_from_raw_parts, cmp_null, crosspointer_transmute,
-    eager_transmute, missing_transmute_annotations, ptr_as_ptr, ptr_cast_constness, ptr_eq, ptr_offset_with_cast,
-    size_of_in_element_count, size_of_ref, swap_ptr_to_ref, transmute_bytes_to_str,
-    transmute_int_to_bool, transmute_int_to_non_zero, transmute_null_to_fn, transmute_ptr_to_ptr,
-    transmute_ptr_to_ref, transmutes_expressible_as_ptr_casts, transmuting_null,
-    unsound_collection_transmute, useless_transmute, wrong_transmute, zst_offset,
+    eager_transmute, missing_transmute_annotations, ptr_as_ptr, ptr_cast_constness, ptr_eq,
+    ptr_offset_with_cast, size_of_in_element_count, size_of_ref, swap_ptr_to_ref,
+    transmute_bytes_to_str, transmute_int_to_bool, transmute_int_to_non_zero, transmute_null_to_fn,
+    transmute_ptr_to_ptr, transmute_ptr_to_ref, transmutes_expressible_as_ptr_casts,
+    transmuting_null, unsound_collection_transmute, useless_transmute, wrong_transmute, zst_offset,
 };
 use whippy_syntax_rules::{msrv, zero_ptr};
 

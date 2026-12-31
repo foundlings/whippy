@@ -800,10 +800,7 @@ fn transmute(
     Ok(result)
 }
 
-fn pointer_constness_cast(
-    sema: &Semantic<'_>,
-    cast: &ast::CastExpr,
-) -> Result<bool, Reason> {
+fn pointer_constness_cast(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
     let operand = cast.expr().ok_or(Reason::NoNode)?;
     let input = sema
         .type_of_expr(&operand)

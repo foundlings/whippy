@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile, TextRange, TextSize};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange, TextSize};
 
 #[test]
 fn collects_written_pointer_targets_and_rejects_method_forms() {
@@ -19,7 +19,7 @@ fn collects_written_pointer_targets_and_rejects_method_forms() {
 fn records_the_msrv_boundary_and_exact_cast_span() -> Result<(), &'static str> {
     let text = "#[clippy::msrv = \"1.64\"] fn old(pointer: *const u32) { let _ = pointer as *mut u32; } #[clippy::msrv = \"1.65\"] fn new(pointer: *const u32) { let _ = pointer as *mut u32; }";
     let source = SourceFile::parse(text, Edition::Edition2024);
-    let sites = source
+    let mut sites = source
         .tree()
         .syntax()
         .descendants()

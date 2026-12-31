@@ -5,48 +5,12 @@ import subprocess
 import tempfile
 
 from nagz_differential import Finding
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import check, driver, edits, package, require
 
 LINT = "clippy::ptr_cast_constness"
 MESSAGE = "`as` casting between raw pointers while changing only its constness"
 NAMES = {LINT}
-SOURCE = r'''#![allow(dead_code)]
-#![warn(clippy::ptr_cast_constness)]
-unsafe fn generic<T, U>(pointer: *const T, mutable: *mut U) {
-    let _ = pointer as *mut T;
-    let _ = mutable as *const U;
-}
-unsafe fn nested(pointer: *const *const u32) {
-    let _ = *pointer as *mut u32;
-}
-fn directions(pointer: *const u32, mutable: *mut u32) {
-    let _ = pointer as *mut u32;
-    let _ = mutable as *const u32;
-}
-#[clippy::msrv = "1.64"]
-fn below(pointer: *const u32, mutable: *mut u32) {
-    let _ = pointer as *mut u32;
-    let _ = mutable as *const u32;
-}
-#[clippy::msrv = "1.65"]
-fn boundary(pointer: *const u32, mutable: *mut u32) {
-    let _ = pointer as *mut u32;
-    let _ = mutable as *const u32;
-}
-fn excluded(pointer: *const u32, mutable: *mut u32, other: *const i32) {
-    let _ = pointer as *const u32;
-    let _ = pointer as *mut i32;
-    let _ = mutable.cast_const();
-    let _ = other;
-}
-fn lifetime_change<'a>(pointer: *mut &'a ()) -> *const &'static () {
-    pointer as *const &'static ()
-}
-#[allow(clippy::ptr_cast_constness)]
-fn suppressed(pointer: *const u32) { let _ = pointer as *mut u32; }
-#[expect(clippy::ptr_cast_constness)]
-fn expected(pointer: *const u32) { let _ = pointer as *mut u32; }
-'''
+SOURCE = Path("corpus/typed/ptr_cast_constness.rs").read_text()
 POSITIVE = (
     "pointer as *mut T", "mutable as *const U", "*pointer as *mut u32",
     "pointer as *mut u32", "mutable as *const u32",
@@ -85,7 +49,27 @@ with tempfile.TemporaryDirectory(dir="scratch") as folder:
     root = package(directory)
     pinned = driver(directory, SOURCE, NAMES)
     require("pinned original warning starts and levels", expected(SOURCE, "warning"), pinned)
+    default = SOURCE.replace("#![warn(clippy::ptr_cast_constness)]", "")
+    require("default silence", Counter(), driver(directory, default, NAMES))
+    auxiliary = directory / "external_macro.rs"
+    auxiliary.write_text("""#[macro_export]
+macro_rules! external {
+    ($pointer:ident as *mut u32) => { $pointer as *mut u32 };
+}
+""")
+    library = directory / "libexternal_macro.rlib"
+    subprocess.run(["rustc", "--edition=2024", "--crate-name=external_macro",
+                    "--crate-type=rlib", auxiliary, "-o", library], check=True, timeout=180)
+    external_source = """#![warn(clippy::ptr_cast_constness)]
+use external_macro::external;
+fn external_input(pointer: *const u32) { let _ = external!(pointer as *mut u32); }
+fn main() {}
+"""
+    require("external macro input stays quiet", Counter(),
+            driver(directory, external_source, NAMES, externs=(f"external_macro={library}",)))
     for clippy in (False, True):
+        check(root, default, NAMES, Counter(), clippy=clippy)
+        check(root, external_source, NAMES, Counter(), clippy=clippy)
         clean = check(root, SOURCE, NAMES, expected(SOURCE, "warning"), messages=True,
                       clippy=clippy)
         denied = SOURCE.replace("#![warn(clippy::ptr_cast_constness)]",
@@ -97,7 +81,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as folder:
                                  "let _ = pointer.cast_mut();", 1)
         edited_expected = expected(SOURCE, "warning")
         removed = next(site for site, message in edited_expected
-                       if message == MESSAGE and site.line == 11)
+                       if message == MESSAGE and site.line == SOURCE[:SOURCE.index("let _ = pointer as *mut u32;")].count("\n") + 1)
         del edited_expected[removed, MESSAGE]
         require("pinned served repair", edited_expected, driver(directory, changed, NAMES))
         edited = check(root, changed, NAMES, edited_expected, messages=True, clippy=clippy)
@@ -106,25 +90,4 @@ with tempfile.TemporaryDirectory(dir="scratch") as folder:
         report = check(root, unresolved, NAMES, expected(SOURCE, "warning"),
                        clippy=clippy, options=("--evidence",))
         exact_unresolved(report, unresolved)
-        auxiliary = directory / "external_macro.rs"
-        auxiliary.write_text("""extern crate proc_macro;
-use proc_macro::{Span, TokenStream};
-#[proc_macro]
-pub fn external(input: TokenStream) -> TokenStream {
-    let span = Span::mixed_site();
-    input.into_iter().map(|mut token| { token.set_span(span); token }).collect()
-}
-""")
-        library = directory / "libexternal_macro.dylib"
-        subprocess.run(["rustc", "--edition=2021", "--crate-name", "external_macro",
-                        "--crate-type=proc-macro", auxiliary, "-o", library],
-                       cwd=directory, check=True)
-        external_source = ("#![warn(clippy::ptr_cast_constness)]\n"
-                           "extern crate external_macro; use external_macro::external;\n"
-                           "fn external_input(pointer: *const u32) { ")
-        external_source += "let _ = external!(pointer as *mut u32); }\n"
-        external_driver = driver(directory, external_source, NAMES,
-                                 externs=(f"external_macro={library}",))
-        require("external macro input stays quiet", Counter(), external_driver)
-        check(root, external_source, NAMES, Counter(), clippy=clippy)
 print("raw pointer constness controls, MSRV, unresolved evidence and served reversal matched")
