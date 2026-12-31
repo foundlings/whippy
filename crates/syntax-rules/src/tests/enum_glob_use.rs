@@ -54,3 +54,21 @@ fn ignores_an_enum_glob_when_an_explicit_variant_import_shadows_it() {
     .tree();
     assert!(super::collect(root.syntax()).is_empty());
 }
+
+#[test]
+fn resolves_enum_glob_uses_and_explicit_imports_within_their_module() {
+    let source = "enum Choice { First } use Choice::First;
+        mod used { use crate::Choice::*; fn f() { let _ = First; } }
+        mod unused { use crate::Choice::*; }
+        fn main() { let _ = First; }";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    assert!(parsed.errors().is_empty());
+    let reports = super::collect(parsed.tree().syntax());
+    assert_eq!(reports.len(), 1);
+    assert_eq!(
+        reports
+            .first()
+            .map(|report| usize::from(report.range.start())),
+        source.find("crate::Choice::*")
+    );
+}
