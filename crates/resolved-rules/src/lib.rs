@@ -20,6 +20,7 @@ pub mod dyn_drop;
 pub mod file_options;
 pub mod exit;
 pub mod if_let_mutex;
+pub mod invalid_nan_comparisons;
 pub mod implicit_return;
 pub mod let_underscore_lock;
 pub mod await_holding_lock;

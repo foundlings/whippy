@@ -77,6 +77,7 @@ pub struct File {
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
     pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
+    pub nan_comparisons: Vec<whippy_resolved_rules::invalid_nan_comparisons::Comparison>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub template_casts: bool,
     pub template_fields: bool,
@@ -283,6 +284,7 @@ impl Extract for File {
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
         let mut float_comparisons = Vec::new();
+        let mut nan_comparisons = Vec::new();
         let mut operations = Vec::new();
         let mut calls = Vec::new();
         let mut regex_sites = Vec::new();
@@ -726,6 +728,9 @@ impl Extract for File {
                     }
                     float_comparisons.extend(
                         whippy_resolved_rules::float_equality_without_abs::Comparison::lower(node),
+                    );
+                    nan_comparisons.extend(
+                        whippy_resolved_rules::invalid_nan_comparisons::Comparison::lower(node),
                     );
                     operations
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
@@ -1470,6 +1475,7 @@ impl Extract for File {
             float_literals,
             float_errors,
             float_comparisons,
+            nan_comparisons,
             arithmetic: operations,
             calls,
             regex_sites,

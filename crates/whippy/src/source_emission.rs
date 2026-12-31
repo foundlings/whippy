@@ -2404,6 +2404,11 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
+            .chain(
+                file.nan_comparisons
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
             .chain(file.derives.iter().flat_map(|range| {
                 whippy_invocation_rules::disallowed_macros::check(*range, facts, settings)
             }))

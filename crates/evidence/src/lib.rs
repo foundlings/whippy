@@ -194,6 +194,8 @@ pub enum Want {
     OptionAsRefClone,
     /// Whether a call is the standard libc strlen operation on a C string.
     CStringLength,
+    /// Whether a written path resolves to the primitive f32 or f64 NaN associated constant.
+    PrimitiveNanConstant,
     /// What a call or an import resolves to.
     Definition,
     /// Whether written `pub(crate)` visibility is redundant at an item site.

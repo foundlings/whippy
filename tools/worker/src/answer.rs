@@ -99,6 +99,7 @@ pub fn answer(
             ..Expansion::default()
         })),
         Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
+        Want::PrimitiveNanConstant => crate::primitive_nan::of(sema, source, ask.span),
         Want::ManualMemcpy => crate::manual_memcpy::of(sema, source, ask.span),
         Want::ReusedNonCopyKey => crate::map_key::reused(sema, source, ask.span),
         Want::EquivalentSortKeys => crate::sort_keys::of(sema, source, ask.span),
