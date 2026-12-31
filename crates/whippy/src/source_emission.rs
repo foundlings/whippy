@@ -1734,6 +1734,12 @@ fn resolved_candidates(
         .into_iter()
         .flatten()
     }));
+    candidates.extend(
+        file.dangling_sites
+            .iter()
+            .filter(|site| item.enabled(site.range(), &whippy_syntax_rules::manual_dangling_ptr::LINT))
+            .filter_map(|site| site.check(facts)),
+    );
     let target_at = |range: TextRange| {
         if invoked == whippy_invocation_rules::Target::Test
             && settings.allow_panic_in_tests

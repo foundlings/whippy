@@ -331,6 +331,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
+                | Want::PointeeAlignmentAtLeast(_)
                 | Want::BoxDefault
                 | Want::SizedBox
                 | Want::EmptyVector

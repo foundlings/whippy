@@ -205,6 +205,9 @@ pub fn answer(
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
+        Want::PointeeAlignmentAtLeast(requested) => {
+            crate::written_types::alignment(sema, source, ask.span, requested)
+        },
         Want::WrittenTypeSmallerThan(bytes) => {
             crate::written_types::smaller_than(sema, source, ask.span, bytes)
         },
