@@ -1276,6 +1276,18 @@ impl<'a> Active<'a> {
                 .chain(division_assertions)
                 .chain(debug_assertions)
                 .chain(
+                    file.multiple_unsafe_ops
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT,
+                                )
+                        })
+                        .map(whippy_syntax_rules::multiple_unsafe_ops_per_block::Site::question),
+                )
+                .chain(
                     file.branch_question_returns
                         .iter()
                         .filter(|site| {

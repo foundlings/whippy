@@ -110,6 +110,34 @@ pub(crate) fn append<'a>(
                     ));
                 }
             }
+            for site in &file.multiple_unsafe_ops {
+                let ask = site.question();
+                if matches!(facts.answer(ask.span, ask.want), Some(Answer::Unavailable(_))) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT
+                            .name
+                            .to_owned(),
+                    ));
+                }
+                if item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT,
+                ) && let Some((candidate, count)) = site.candidate(facts)
+                    && item.includes(candidate.range)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::UnsafeOperations(count),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             let settings = item.package.settings.as_ref();
             for site in &file.field_sites {
                 if let Some(candidate) = site.check(facts, item.package.settings.as_ref())
@@ -1118,6 +1146,7 @@ enum Site<'a> {
     Written(TextRange),
     Attribute(TextRange),
     WithDeclaration(TextRange),
+    UnsafeOperations(usize),
 }
 
 fn emit<'a>(
@@ -1161,6 +1190,7 @@ fn emit<'a>(
         | Site::Written(_)
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => candidate.range.start(),
+        Site::UnsafeOperations(_) => candidate.range.start(),
     };
     let binding_spans = match &site {
         Site::BindingPrimarySpans(spans) => Some(*spans),
@@ -1178,6 +1208,7 @@ fn emit<'a>(
         | Site::Written(_)
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => None,
+        Site::UnsafeOperations(_) => None,
     };
     let changes = if let Site::Changes(changes) = &site {
         Some(*changes)
@@ -1196,6 +1227,10 @@ fn emit<'a>(
         &site,
         Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))
     );
+    let unsafe_operations_count = match &site {
+        Site::UnsafeOperations(count) => Some(*count),
+        _ => None,
+    };
     let (replacement, custom_message) = match &site {
         Site::Removal(_) => (Some(""), None),
         Site::SourceEdit(message, text) | Site::ReviewEdit(message, text) => {
@@ -1213,6 +1248,7 @@ fn emit<'a>(
         | Site::Written(_)
         | Site::Attribute(_)
         | Site::WithDeclaration(_) => (None, None),
+        Site::UnsafeOperations(_) => (None, None),
     };
     let (decision, reason, place) = match site {
         Site::SourceAt(_)
@@ -1223,6 +1259,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::BindingPrimarySpans(_) => (record(), None, None),
+        Site::UnsafeOperations(_) => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::CrateMacro => (
             item.crate_context
@@ -1439,6 +1476,10 @@ fn emit<'a>(
         .unwrap_or_default();
     let message = if let Some(edit) = projection {
         edit.message.clone()
+    } else if candidate.lint.name == whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT.name
+        && let Some(count) = unsafe_operations_count
+    {
+        format!("this `unsafe` block contains {count} unsafe operations, expected only one")
     } else if let Some(message) = custom_message {
         message.to_owned()
     } else if candidate.lint.name == whippy_resolved_rules::unnecessary_cast::LINT.name

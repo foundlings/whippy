@@ -68,6 +68,7 @@ pub struct File {
     pub error_mappings: Vec<whippy_resolved_rules::map_err_ignore::Mapping>,
     pub division_assertions: Vec<whippy_resolved_rules::integer_division::Assertion>,
     pub debug_assertions: Vec<whippy_resolved_rules::debug_assert_with_mut_call::Site>,
+    pub multiple_unsafe_ops: Vec<whippy_syntax_rules::multiple_unsafe_ops_per_block::Site>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
@@ -259,6 +260,7 @@ impl Extract for File {
         let mut error_mappings = Vec::new();
         let mut division_assertions = Vec::new();
         let mut debug_assertions = Vec::new();
+        let mut multiple_unsafe_ops = Vec::new();
         let mut collection_checks = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut implied_bounds = Vec::new();
@@ -670,6 +672,9 @@ impl Extract for File {
                     );
                     debug_assertions.extend(
                         whippy_resolved_rules::debug_assert_with_mut_call::Site::lower(node),
+                    );
+                    multiple_unsafe_ops.extend(
+                        whippy_syntax_rules::multiple_unsafe_ops_per_block::Site::lower(node),
                     );
                     if ast::MacroCall::can_cast(kind) || ast::MacroRules::can_cast(kind) {
                         equal_assertions.collect(node, parsed.key.edition, &mut equal_operands);
@@ -1386,6 +1391,7 @@ impl Extract for File {
             error_mappings,
             division_assertions,
             debug_assertions,
+            multiple_unsafe_ops,
             collection_checks,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             implied_bounds,

@@ -2213,6 +2213,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::multiple_unsafe_ops_per_block",
+        status: Status::Partial {
+            gap: "Written unsafe blocks with resolved unsafe operations counted by rust-analyzer HIR, including direct calls, unsafe function pointers, raw pointer dereferences, mutable static access and awaited unsafe calls. Unresolved HIR is reported as a coverage gap. Exact Clippy parity for macro expansion, inline assembly, union fields, raw-address projections and operation attribution remains unanswered",
+        },
+    },
+    Lint {
         name: "clippy::must_use_candidate",
         status: Status::Partial {
             gap: "Public functions and inherent methods reachable from the crate root. Macro output is missed; a parameter that could be changed or a mutable static silences",

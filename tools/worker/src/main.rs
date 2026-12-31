@@ -7,6 +7,7 @@ mod wrapped_pointer;
 mod eager_transmute;
 mod pointers;
 mod printed_pointer;
+mod unsafe_operations;
 mod ptr_as_ptr;
 mod borrow_match;
 mod borrow_pattern;
