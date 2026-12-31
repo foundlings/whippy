@@ -12,9 +12,9 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 fn has_macro(body: &ast::BlockExpr) -> bool {
-    body.syntax().descendants().any(|node| {
-        ast::MacroCall::can_cast(node.kind()) || ast::MacroExpr::can_cast(node.kind())
-    })
+    body.syntax()
+        .descendants()
+        .any(|node| ast::MacroCall::can_cast(node.kind()) || ast::MacroExpr::can_cast(node.kind()))
 }
 
 fn uses_receiver(body: &ast::BlockExpr) -> bool {
@@ -27,27 +27,36 @@ fn uses_receiver(body: &ast::BlockExpr) -> bool {
 fn public_nominal(node: &ra_ap_syntax::SyntaxNode, name: &str) -> Option<bool> {
     let structure = ast::Struct::cast(node.clone());
     if let Some(item) = structure {
-        return item.name().filter(|item_name| item_name.text() == name).map(|_| {
-            item.visibility().is_some_and(|visibility| {
-                visibility.pub_token().is_some() && visibility.visibility_inner().is_none()
-            })
-        });
+        return item
+            .name()
+            .filter(|item_name| item_name.text() == name)
+            .map(|_| {
+                item.visibility().is_some_and(|visibility| {
+                    visibility.pub_token().is_some() && visibility.visibility_inner().is_none()
+                })
+            });
     }
     let enumeration = ast::Enum::cast(node.clone());
     if let Some(item) = enumeration {
-        return item.name().filter(|item_name| item_name.text() == name).map(|_| {
-            item.visibility().is_some_and(|visibility| {
-                visibility.pub_token().is_some() && visibility.visibility_inner().is_none()
-            })
-        });
+        return item
+            .name()
+            .filter(|item_name| item_name.text() == name)
+            .map(|_| {
+                item.visibility().is_some_and(|visibility| {
+                    visibility.pub_token().is_some() && visibility.visibility_inner().is_none()
+                })
+            });
     }
     let union = ast::Union::cast(node.clone());
     if let Some(item) = union {
-        return item.name().filter(|item_name| item_name.text() == name).map(|_| {
-            item.visibility().is_some_and(|visibility| {
-                visibility.pub_token().is_some() && visibility.visibility_inner().is_none()
-            })
-        });
+        return item
+            .name()
+            .filter(|item_name| item_name.text() == name)
+            .map(|_| {
+                item.visibility().is_some_and(|visibility| {
+                    visibility.pub_token().is_some() && visibility.visibility_inner().is_none()
+                })
+            });
     }
     None
 }
@@ -77,13 +86,10 @@ fn exported_method(
     if visibility.pub_token().is_none() || visibility.visibility_inner().is_some() {
         return false;
     }
-    let Some(name) = implementation
-        .self_ty()
-        .and_then(|ty| match ty {
-            ast::Type::PathType(path) => path.path()?.as_single_name_ref(),
-            _ => None,
-        })
-    else {
+    let Some(name) = implementation.self_ty().and_then(|ty| match ty {
+        ast::Type::PathType(path) => path.path()?.as_single_name_ref(),
+        _ => None,
+    }) else {
         return true;
     };
     match exported_type(root, name.text()) {
