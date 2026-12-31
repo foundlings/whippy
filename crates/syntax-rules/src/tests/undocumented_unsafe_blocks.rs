@@ -7,7 +7,7 @@ use ra_ap_syntax::{Edition, SourceFile};
 fn reports_only_unsafe_blocks_without_a_preceding_safety_comment() {
     let source = r#"
 unsafe fn declaration_only() {}
-fn inspect(pointer: *const u8) -> u8 {
+fn inspect(pointer: *const u8) -> (u8, u8, u8) {
     // A regular comment does not explain the unsafe operation.
     let first = unsafe { *pointer };
     // SAFETY: the caller provides a valid readable pointer.
@@ -17,7 +17,7 @@ fn inspect(pointer: *const u8) -> u8 {
     let third = unsafe { *pointer };
     let safe = 7;
     let _ = safe;
-    first + second + third
+    (first, second, third)
 }
 "#;
     let parsed = SourceFile::parse(source, Edition::Edition2024);
