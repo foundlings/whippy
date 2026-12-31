@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from nagz_differential import require
-from rule_controls import check, driver, edits, locations, package
+from rule_controls import Finding, check, driver, edits, locations, package
 
 LINT = "clippy::needless_range_loop"
 SOURCE = """#![warn(clippy::needless_range_loop)]
@@ -56,25 +56,27 @@ fn main() {
 def expected(root, source):
     result = driver(root, source, {LINT})
     marked = Counter(
-        number for number, line in enumerate(source.splitlines(), 1)
+        Finding(LINT, "main.rs", number, line.index(" in ") + 5, "warning")
+        for number, line in enumerate(source.splitlines(), 1)
         if line.endswith("// loop")
     )
     require("pinned printed range-loop sites, levels and multiplicities", marked,
-            Counter(site.line for site in locations(result).elements()))
+            locations(result))
     return result
 
 
 def main():
-    with TemporaryDirectory() as temporary:
-        root = package(Path(temporary))
+    with TemporaryDirectory(dir="scratch") as temporary:
+        folder = Path(temporary).resolve()
+        root = package(folder)
         changed = SOURCE.replace(
             'for index in 1..values.len() { // loop',
             'for index in 1..values.len() { // quiet', 1)
         changed = changed.replace(
             'println!("{} {}", values[index], index);',
             'println!("{} {}", values[index], bound[index]);', 1)
-        baseline = expected(root, SOURCE)
-        replacement = expected(root, changed)
+        baseline = expected(folder, SOURCE)
+        replacement = expected(folder, changed)
         for clippy in (False, True):
             clean = check(root, SOURCE, {LINT}, baseline, messages=True, clippy=clippy)
             edited = check(root, changed, {LINT}, replacement, messages=True, clippy=clippy)
