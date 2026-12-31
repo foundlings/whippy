@@ -8,6 +8,7 @@ import subprocess
 import time
 
 from benchmark import canonical_json, parse_time_output
+from nagz_differential import require_whippy_status
 
 METRIC = "whippy.semantic.v1 "
 MODES = {"normal", "test"}
@@ -49,9 +50,11 @@ def compare_served(binary, root, cache, source, edits, *, clippy=False, profile=
                 if json.loads(response(child.stdout, 180)) != report:
                     raise ValueError("served report differed from clean scan")
             child.stdin.close()
-            status = int(any(d["severity"] == "error" for d in edits[-1][1]["diagnostics"])) if profile else 1
-            if child.wait(timeout=180) != status or child.stdout.read():
-                raise ValueError("unexpected serve status or trailing bytes")
+            final = edits[-1][1]
+            actual = child.wait(timeout=180)
+            if child.stdout.read():
+                raise ValueError("unexpected trailing serve output")
+            require_whippy_status(actual, final, profile=bool(profile))
         finally:
             if child.poll() is None:
                 child.kill()

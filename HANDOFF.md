@@ -12,8 +12,8 @@ with nine deliveries. It does not establish general Clippy parity.
 At the review, the ordinary replay had 8,040 matches and 2,398 misses. On 68cd2da90b0e,
 `python3 scripts/compare-project.py` matched 205 target starts and ten
 edit parts with 128 missing. Cold and warm reports agreed. The edit gate
-passed. The full gate still needs corrections in `check-version_policy.py`
-(#291), `check-query-reuse.py` (#293) and `check-database.py` (#294).
+passed. The open cache failures are `check-query-reuse.py` (#293) and
+`check-database.py` (#294). The #291 comparison is corrected below.
 Keep the existing query and shard assertions. Run builds only from the
 default workspace with four jobs and one target directory.
 
@@ -1638,3 +1638,14 @@ diagnostic. All ten new method edits match the pinned driver.
 matches, 2,388 misses and zero extras. The 36 default fallback sites include
 seven new `or_default()` and three new `unwrap_or_default()` edits. The
 other 9,331 diagnostic rows stayed identical to the #776 checkpoint.
+
+## Manifest priority controls (#291)
+
+Qew 04716h84j. Red yurkknzp and green rrorsqky.
+`python3 scripts/check-version_policy.py` matched both conflict sites at
+14:1 and 18:1. Bare clippy-driver emits errors. Cargo applies the package
+all-group warning level. Explicit deny gives two errors and allow gives
+zero findings. Both profiles matched fresh reports through all five
+manifest states for each policy. Suppressed native output still carries
+configuration gaps and exits 3. The shared status validator passed all
+five tests in `python3 -m unittest discover -s scripts -p test_nagz_differential.py`.
