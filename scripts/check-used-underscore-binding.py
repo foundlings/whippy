@@ -52,9 +52,11 @@ def checked(messages, text):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
-    pinned(folder, SOURCE)
-    pinned(folder, FIXED)
-    pinned(folder, REVERSED)
+    baseline = pinned(folder, SOURCE)
+    fixed_driver = pinned(folder, FIXED)
+    require("reviewed local count", 12, expected(SOURCE).total())
+    require("one repaired local read", 11, expected(FIXED).total())
+    reverse_driver = baseline
     for compat in (False, True):
         original = check(root, SOURCE, {LINT}, checked(baseline, SOURCE), clippy=compat)
         fixed = check(root, FIXED, {LINT}, checked(fixed_driver, FIXED), clippy=compat)
