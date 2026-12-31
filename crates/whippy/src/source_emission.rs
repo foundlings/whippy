@@ -2108,12 +2108,9 @@ fn resolved_candidates(
                 .flatten()
             }))
             .chain(file.redundant_pub_crate.iter().filter_map(|site| {
-                item.enabled(
-                    site.range,
-                    &whippy_syntax_rules::redundant_pub_crate::LINT,
-                )
-                .then(|| site.check(facts))
-                .flatten()
+                item.enabled(site.range, &whippy_syntax_rules::redundant_pub_crate::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
             }))
             .chain(file.remainders.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)

@@ -343,11 +343,7 @@ impl<'a> Active<'a> {
             .redundant_pub_crate
             .iter()
             .filter(|site| {
-                every
-                    || self.enabled(
-                        site.range,
-                        &whippy_syntax_rules::redundant_pub_crate::LINT,
-                    )
+                every || self.enabled(site.range, &whippy_syntax_rules::redundant_pub_crate::LINT)
             })
             .map(whippy_syntax_rules::redundant_pub_crate::Site::question);
         let sign_loss = file

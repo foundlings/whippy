@@ -45,13 +45,10 @@ impl Site {
         let Some(item) = ast::Item::cast(node.clone()) else {
             return Vec::new();
         };
-        let has_inline_parent = item
-            .syntax()
-            .ancestors()
-            .skip(1)
-            .filter_map(ast::Module::cast)
-            .any(|module| module.item_list().is_some());
-        if !has_inline_parent {
+        if !node
+            .parent()
+            .is_some_and(|list| ast::ItemList::can_cast(list.kind()))
+        {
             return Vec::new();
         }
         let (visibility, end, kind) = match &item {
@@ -106,7 +103,11 @@ impl Site {
         let Some(visibility) = visibility else {
             return Vec::new();
         };
-        if visibility.syntax().text().to_string() != "pub(crate)" {
+        if !matches!(visibility.kind(), ast::VisibilityKind::PubCrate)
+            || visibility
+                .visibility_inner()
+                .is_some_and(|inner| inner.in_token().is_some())
+        {
             return Vec::new();
         }
         let item_range = item.syntax().text_range();
