@@ -11,30 +11,43 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
-    let expression = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+    let (expression, direct_call) = if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
         if !matches!(call.name_ref()?.text(), "unwrap" | "expect") {
             return None;
         }
-        call.syntax().clone()
+        (call.syntax().clone(), false)
     } else if ast::TryExpr::can_cast(node.kind()) {
-        node.clone()
+        (node.clone(), false)
+    } else if ast::CallExpr::can_cast(node.kind()) && directly_discarded(node) {
+        (node.clone(), true)
     } else {
         return None;
     };
-    let spawn = expression
-        .descendants()
-        .filter_map(ast::MethodCallExpr::cast)
-        .find(|call| call.name_ref().is_some_and(|name| name.text() == "spawn"))?;
-    if !unwaited(&expression) {
+    let unwaited_child = if direct_call {
+        let block = expression.ancestors().find_map(ast::BlockExpr::cast)?;
+        !exits_unconditionally_after(&expression, &block)
+    } else {
+        unwaited(&expression)
+    };
+    if !unwaited_child {
         return None;
     }
     let range = expression.text_range();
+    let definition = if direct_call {
+        None
+    } else {
+        let spawn = expression
+            .descendants()
+            .filter_map(ast::MethodCallExpr::cast)
+            .find(|call| call.name_ref().is_some_and(|name| name.text() == "spawn"))?;
+        Some(asked(spawn.syntax().text_range(), Want::Definition))
+    };
     Some(Site::new(
         &LINT,
         range,
         "not waiting on a spawned child process",
         Questions {
-            definition: Some(asked(spawn.syntax().text_range(), Want::Definition)),
+            definition,
             receiver_type: Some(asked(range, Want::Type)),
             result_type: None,
         },
@@ -43,11 +56,27 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
 }
 
 fn prove(facts: &Facts, asks: Questions) -> bool {
-    let Some(definition) = asks.definition.and_then(|ask| facts.definition(ask.span)) else {
+    let child = asks.receiver_type.is_some_and(|ask| {
+        matches!(facts.type_of(ask.span), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "process::Child")
+    });
+    let standard_spawn = asks
+        .definition
+        .is_none_or(|ask| inherent(facts.definition(ask.span), "process::Command", "spawn"));
+    child && standard_spawn
+}
+
+fn directly_discarded(expression: &ra_ap_syntax::SyntaxNode) -> bool {
+    let Some(parent) = expression.parent() else {
         return false;
     };
-    inherent(Some(definition), "process::Command", "spawn")
-        && asks.receiver_type.is_some_and(|ask| matches!(facts.type_of(ask.span), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "process::Child"))
+    if let Some(statement) = ast::LetStmt::cast(parent.clone()) {
+        return statement.initializer().is_some_and(|initializer| {
+            initializer.syntax().text_range() == expression.text_range()
+        }) && matches!(statement.pat(), Some(ast::Pat::WildcardPat(_)));
+    }
+    ast::ExprStmt::cast(parent)
+        .and_then(|statement| statement.expr())
+        .is_some_and(|written| written.syntax().text_range() == expression.text_range())
 }
 
 fn unwaited(expression: &ra_ap_syntax::SyntaxNode) -> bool {

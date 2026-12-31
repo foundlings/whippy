@@ -3133,7 +3133,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::result_large_err",
         status: Status::Partial {
-            gap: "Concrete standard Result error types in direct function return signatures at the default 128-byte host layout threshold. Configured thresholds, closures, generic layouts and macro output are unchecked",
+            gap: "Concrete standard Result error types in direct function and explicitly typed closure return signatures at the default 128-byte host layout threshold. Configured thresholds, inferred closure results, generic layouts and macro output are unchecked",
         },
     },
     Lint {
@@ -4171,7 +4171,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zombie_processes",
         status: Status::Partial {
-            gap: "Direct Command::spawn results assigned to one local or discarded in a statement are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
+            gap: "Written Command::spawn results and directly discarded calls returning builtin Child are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
         },
     },
     Lint {
