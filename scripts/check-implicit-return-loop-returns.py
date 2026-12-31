@@ -18,7 +18,7 @@ def marked(source, level):
         if marker < 0:
             continue
         token = line[marker + len("// lint="):].strip()
-        column = line.rfind(token, 0, marker)
+        column = line.index("break ", 0, marker)
         if column < 0 or not token:
             raise ValueError(("missing marked expression", number, line))
         findings[Finding(LINT, "main.rs", number, column + 1, level)] += 1

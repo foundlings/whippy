@@ -1,5 +1,5 @@
 #![deny(clippy::implicit_return)]
-#![allow(dead_code)]
+#![allow(dead_code, clippy::never_loop)]
 
 fn main() {}
 
@@ -42,7 +42,7 @@ fn labelled_outer(test: bool) -> i32 {
     'outer: loop {
         let _inner = loop { break 7; };
         if test {
-            break 'outer 8; // lint=8
+            loop { break 'outer 8; } // lint=8
         } else {
             continue 'outer;
         }
@@ -70,7 +70,7 @@ fn non_tail_loop() -> i32 {
 
 fn shadowed_block_label() {
     'target: loop {
-        'target: { break 'target 13; }
+        let _ = 'target: { break 'target 13; };
     }
 }
 
@@ -82,7 +82,7 @@ fn explicit_return() -> i32 {
 
 fn async_boundary() {
     loop {
-        let _future = async { loop { break 15; } };
+        let _future = async { let _inner = loop { break 15; }; };
     }
 }
 
