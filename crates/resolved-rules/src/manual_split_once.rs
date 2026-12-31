@@ -12,9 +12,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 };
 
 pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
-    let Some(terminal) = ast::MethodCallExpr::cast(node.clone()) else {
-        return lower_indirect(node);
-    };
+    let terminal = ast::MethodCallExpr::cast(node.clone())?;
     let terminal_name_token = terminal.name_ref()?;
     let terminal_name = terminal_name_token.text();
     let split = if terminal_name == "nth"
@@ -23,21 +21,22 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     {
         ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone())?
     } else if terminal_name == "next" && terminal.arg_list()?.args().next().is_none() {
-        let Some(skip) = ast::MethodCallExpr::cast(terminal.receiver()?.syntax().clone()) else {
+        let receiver = terminal.receiver()?;
+        if matches!(receiver, ast::Expr::PathExpr(_)) {
             return lower_indirect(node);
+        }
+        let ast::Expr::MethodCallExpr(skip) = receiver else {
+            return None;
         };
         if skip.name_ref()?.text() != "skip"
             || skip.arg_list()?.args().next()?.syntax().text() != "1"
             || skip.arg_list()?.args().count() != 1
         {
-            return lower_indirect(node);
+            return None;
         }
-        let Some(split) = ast::MethodCallExpr::cast(skip.receiver()?.syntax().clone()) else {
-            return lower_indirect(node);
-        };
-        split
+        ast::MethodCallExpr::cast(skip.receiver()?.syntax().clone())?
     } else {
-        return lower_indirect(node);
+        return None;
     };
     if !matches!(split.name_ref()?.text(), "splitn" | "rsplitn") {
         return None;
@@ -71,19 +70,10 @@ struct IndirectUse {
 }
 
 fn lower_indirect(node: &SyntaxNode) -> Option<Site> {
-    let next = ast::MethodCallExpr::cast(node.clone())?;
-    if next.name_ref()?.text() != "next" || next.arg_list()?.args().next().is_some() {
-        return None;
-    }
-    let local = next.syntax().ancestors().find_map(ast::LetStmt::cast)?;
-    let list = local.syntax().ancestors().find_map(ast::StmtList::cast)?;
-    let ast::Stmt::LetStmt(second_statement) = ast::Stmt::cast(local.syntax().clone())? else {
-        return None;
-    };
-    let second = indirect_use(&second_statement)?;
+    let local = node.ancestors().find_map(ast::LetStmt::cast)?;
+    let second = indirect_use(&local)?;
     let first_node = local.syntax().prev_sibling()?;
-    let first_statement = ast::Stmt::cast(first_node.clone())?;
-    let first = indirect_use(&first_statement)?;
+    let first = indirect_use(&ast::LetStmt::cast(first_node.clone())?)?;
     if first.iterator != second.iterator
         || first.binding == second.binding
         || first.extraction != second.extraction
@@ -115,7 +105,7 @@ fn lower_indirect(node: &SyntaxNode) -> Option<Site> {
     if !crate::written_msrv::supports_at(node, (1, 52)) {
         return None;
     }
-    if iterator_used_after(local.syntax(), &first.iterator, &list) {
+    if iterator_used_after(local.syntax(), &first.iterator) {
         return None;
     }
     let reverse = split.name_ref()?.text() == "rsplitn";
@@ -126,19 +116,19 @@ fn lower_indirect(node: &SyntaxNode) -> Option<Site> {
     };
     Some(Site::new(
         &LINT,
-        range(iterator_local),
+        range(&iterator_local),
         message,
         [fact(&split, StringFact::StrMethod)],
     ))
 }
 
-fn indirect_use(statement: &ast::Stmt) -> Option<IndirectUse> {
-    let ast::Stmt::LetStmt(local) = statement else {
-        return None;
-    };
+fn indirect_use(local: &ast::LetStmt) -> Option<IndirectUse> {
     let pattern = local.pat()?;
     let binding = ast::IdentPat::cast(pattern.syntax().clone())?;
-    if binding.mut_token().is_some() || binding.at_token().is_some() {
+    if binding.mut_token().is_some()
+        || binding.ref_token().is_some()
+        || binding.at_token().is_some()
+    {
         return None;
     }
     let initializer = local.initializer()?;
@@ -149,7 +139,7 @@ fn indirect_use(statement: &ast::Stmt) -> Option<IndirectUse> {
                 && unwrap.arg_list()?.args().next().is_none() =>
         {
             (unwrap.receiver()?, Extraction::Unwrap)
-        }
+        },
         _ => return None,
     };
     let next = crate::string_sites::method(expression, &["next"], 0)?;
@@ -164,13 +154,15 @@ fn indirect_use(statement: &ast::Stmt) -> Option<IndirectUse> {
     })
 }
 
-fn iterator_used_after(statement: &SyntaxNode, name: &str, list: &ast::StmtList) -> bool {
+fn iterator_used_after(statement: &SyntaxNode, name: &str) -> bool {
     let mut sibling = statement.next_sibling();
     while let Some(node) = sibling {
         sibling = node.next_sibling();
         if let Some(local) = ast::LetStmt::cast(node.clone())
             && let Some(ast::Pat::IdentPat(binding)) = local.pat()
-            && binding.name().is_some_and(|binding_name| binding_name.text() == name)
+            && binding
+                .name()
+                .is_some_and(|binding_name| binding_name.text() == name)
         {
             return local
                 .initializer()
@@ -180,8 +172,7 @@ fn iterator_used_after(statement: &SyntaxNode, name: &str, list: &ast::StmtList)
             return true;
         }
     }
-    list.tail_expr()
-        .is_some_and(|tail| refers_to_name(tail.syntax(), name))
+    false
 }
 
 fn refers_to_name(node: &SyntaxNode, name: &str) -> bool {
