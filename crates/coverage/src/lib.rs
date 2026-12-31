@@ -923,6 +923,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::enum_glob_use",
+        status: Status::Partial {
+            gap: "Private written globs of std or core cmp Ordering and root enums imported through self or crate. Other enum paths, aliases, external modules, resolution-sensitive paths, generated uses and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::enum_variant_names",
         status: Status::Partial {
             gap: "Written non-public enums with at least three variants. Conditional variants, configured thresholds, effective reachability and generated names are unchecked",
