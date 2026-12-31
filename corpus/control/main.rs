@@ -129,5 +129,3 @@ pub fn observe(_: &dyn Drop) {}
 pub fn not_a_number(value: f64) -> bool {
     value == f64::NAN
 }
-
-mod lib;
