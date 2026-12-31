@@ -1540,6 +1540,15 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::or_fun_call::Site::questions),
         );
         questions.extend(
+            file.assigning_clones
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
+                })
+                .map(|site| site.question()),
+        );
+        questions.extend(
             file.owned_views
                 .iter()
                 .filter(|site| every || self.enabled(site.range, site.lint))

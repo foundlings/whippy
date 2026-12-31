@@ -15,6 +15,7 @@ mod borrow_receiver;
 mod const_borrow;
 mod const_borrow_value;
 mod copy_clone;
+mod assigning_clone;
 mod equal_assertions;
 mod equal_operands;
 mod epsilon;

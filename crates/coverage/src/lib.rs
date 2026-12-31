@@ -257,6 +257,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::assigning_clones",
+        status: Status::Partial {
+            gap: "Direct Clone::clone assignments with resolved concrete Clone implementations that explicitly define clone_from, separate parameter sources, and initialized simple destinations including direct mutable-reference dereferences. Rebound source aliases, borrow dependencies, generic or unresolved implementations, derived and default clone_from, same-impl recursion, ToOwned::to_owned, projections, boxes, operators, macros, test functions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::assign_op_pattern",
         status: Status::Partial {
             gap: "Written primitive operands with local type evidence, including built-in indexing and dereferences. Overloaded operators, complex inferred types, expansions and fixes are unchecked",

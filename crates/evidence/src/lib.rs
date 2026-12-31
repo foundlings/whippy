@@ -260,6 +260,8 @@ pub enum Want {
     NeedlessBorrow,
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
+    /// Whether a direct clone assignment has explicit reuse support and independent inputs.
+    AssigningClone,
     DefaultTraitAccess,
     DefaultFieldUpdate,
     /// Whether the written zero-argument call is equivalent to the type's Default method.
