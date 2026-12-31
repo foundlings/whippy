@@ -12,11 +12,11 @@ NAMES = {NAME}
 SOURCE = '''#![allow(unused, clippy::all)]
 #![warn(clippy::into_iter_on_ref)]
 use std::{path::{Path, PathBuf}, rc::Rc, sync::Arc};
-struct Foreign;
+struct Foreign; struct Marker;
 impl Foreign { fn into_iter(self) {} }
 fn main() {
-    let _ = Rc::<[u8]>::from(&[1_u8][..]).into_iter();
-    let _ = Arc::<[u8]>::from(&[1_u8][..]).into_iter();
+    let _ = Rc::from(&[Marker][..]).into_iter();
+    let _ = Arc::from(&[Marker][..]).into_iter();
     let _ = Path::new("alpha/beta").into_iter();
     let _ = PathBuf::from("alpha/beta").into_iter();
     let _ = vec![1_u8, 2].into_iter();
@@ -29,8 +29,8 @@ fn main() {
 
 
 def main():
-    with TemporaryDirectory(prefix="whippy-implicit-iter-") as temporary:
-        folder = Path(temporary)
+    with TemporaryDirectory(prefix="whippy-implicit-iter-", dir="scratch") as temporary:
+        folder = Path(temporary).resolve()
         root = package(folder)
         for profile in (None, "clippy"):
             for level in ("warn", "deny", "allow"):

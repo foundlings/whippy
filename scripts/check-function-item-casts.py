@@ -54,8 +54,9 @@ def reference(folder, source, spans):
 
 def scan(root, source, expected, spans, clippy):
     report = check(root, source, NAMES, expected, clippy=clippy)
-    observed = Counter((d["line"], d["column"], d["end_column"])
-                       for d in report["diagnostics"] if d["code"] == LINT)
+    observed = Counter((span["line"], span["column"], span["end_column"])
+                       for diagnostic in report["diagnostics"] if diagnostic["code"] == LINT
+                       for span in diagnostic["primary_spans"])
     require("Whippy full spans", spans, observed)
     return report
 

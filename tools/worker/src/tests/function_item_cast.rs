@@ -91,7 +91,10 @@ fn main() {
     let Response::Facts { facts } = reply else {
         anyhow::bail!("unexpected response: {reply:?}")
     };
-    let answers = facts.into_iter().map(|fact| fact.answer).collect::<Vec<_>>();
+    let answers = facts
+        .into_iter()
+        .map(|fact| fact.answer)
+        .collect::<Vec<_>>();
     let expected = cases
         .iter()
         .map(|(_, _, holds)| Answer::Holds(*holds))

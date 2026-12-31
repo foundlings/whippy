@@ -973,10 +973,13 @@ fn borrowed_into_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<boo
         return Ok(false);
     }
     let receiver = call.receiver().ok_or(Reason::NoNode)?;
-    let ty = sema
-        .type_of_expr(&receiver)
-        .ok_or(Reason::UnknownType)?
-        .adjusted();
+    let info = sema.type_of_expr(&receiver).ok_or(Reason::UnknownType)?;
+    if matches!(bare(receiver)?, ast::Expr::CallExpr(_))
+        && !implicit_borrowed_collection(sema, &info.original)
+    {
+        return Ok(false);
+    }
+    let ty = info.adjusted();
     if ty.contains_unknown() {
         return Err(Reason::UnknownType);
     }
@@ -991,7 +994,10 @@ fn borrowed_into_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<boo
         .as_adt()
         .and_then(|adt| definition::builtin_path(sema.db, ModuleDef::Adt(adt)));
     if matches!(path.as_deref(), Some("rc::Rc" | "sync::Arc")) {
-        return Ok(collection.type_arguments().any(|argument| argument.is_slice()));
+        return Ok(collection
+            .type_arguments()
+            .next()
+            .is_some_and(|argument| argument.is_slice()));
     }
     Ok(matches!(
         path.as_deref(),
@@ -1010,6 +1016,23 @@ fn borrowed_into_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<boo
                 | "collections::vec_deque::VecDeque"
         )
     ))
+}
+
+fn implicit_borrowed_collection(sema: &Sema<'_>, original: &ra_ap_hir::Type<'_>) -> bool {
+    let original = original.strip_references();
+    let Some(adt) = original.as_adt() else {
+        return false;
+    };
+    match definition::builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref() {
+        Some("path::Path" | "path::PathBuf") => true,
+        Some("rc::Rc" | "sync::Arc") => original.type_arguments().next().is_some_and(|argument| {
+            argument.is_slice()
+                || argument
+                    .as_reference()
+                    .is_some_and(|(pointee, _)| pointee.is_slice())
+        }),
+        _ => false,
+    }
 }
 
 fn search_is_some(

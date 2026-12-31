@@ -14,8 +14,10 @@ fn collects_only_written_primitive_integer_casts_from_path_operands() {
         .filter_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 3);
-    assert!(sites.iter().all(|site| {
-        source.tree().syntax().text().slice(site.range).to_string() == "as usize"
-    }));
-    assert_eq!(LINT.name, "rustc::function_casts_as_integer");
+    assert!(
+        sites.iter().all(|site| {
+            source.tree().syntax().text().slice(site.range).to_string() == "as usize"
+        })
+    );
+    assert_eq!(LINT.name, "function_casts_as_integer");
 }

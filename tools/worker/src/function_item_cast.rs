@@ -1,5 +1,5 @@
 //! Resolve direct function item casts to primitive integer targets.
-use ra_ap_hir::{BuiltinType, CallableKind, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{CallableKind, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
@@ -34,9 +34,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             if local_type.contains_unknown() {
                 return Err(Reason::UnknownType);
             }
-            local_type
-                .as_callable(sema.db)
-                .is_some_and(|callable| matches!(callable.kind(), CallableKind::Function(_)))
+            local_type.is_fn()
+                && local_type
+                    .as_callable(sema.db)
+                    .is_some_and(|callable| matches!(callable.kind(), CallableKind::Function(_)))
         },
         _ => false,
     };

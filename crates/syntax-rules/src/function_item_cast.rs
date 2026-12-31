@@ -5,7 +5,7 @@ use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
-    name: "rustc::function_casts_as_integer",
+    name: "function_casts_as_integer",
     groups: &[],
     default: Level::Warn,
 };

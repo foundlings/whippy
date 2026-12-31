@@ -6,4 +6,5 @@ fn main() {
     let boxed = Vec::from([4_u8, 5]).into_boxed_slice();
     let _ = boxed.into_iter();
     println!("{0}", month = 5);
+    let _ = main as usize;
 }
