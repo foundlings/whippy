@@ -38,7 +38,10 @@ pub(crate) fn checks<'a>(
         if is_self(expression.clone()) {
             return Some(Check {
                 lint: &LINT,
-                message: "using `self` in a formatting implementation will cause infinite recursion",
+                message: match formatting {
+                    whippy_evidence::FormattingTrait::Display => "using `self` as `Display` in `impl Display` will cause infinite recursion",
+                    whippy_evidence::FormattingTrait::Debug => "using `self` as `Debug` in `impl Debug` will cause infinite recursion",
+                },
                 range: format.range,
                 evidence: Some(question(
                     implementation.syntax().text_range(),
