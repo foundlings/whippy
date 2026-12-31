@@ -14,13 +14,15 @@ SOURCE = """#![warn(clippy::unused_async)]
 #![allow(dead_code)]
 
 async fn plain() {} // warn
-async fn awaited() { async {}.await; }
+async fn awaited() { std::future::ready(()).await; }
 async fn nested_block_await() { { std::future::ready(()).await; } }
-async fn nested_async_await() { async { std::future::ready(()).await; }; } // warn
+async fn nested_async_await() { let _future = async { std::future::ready(()).await; }; } // warn
 async fn referenced() {}
-async fn reference_use() { let callback = referenced; drop(callback); }
-async fn used() {}
-fn call_used() { used(); }
+async fn reference_use() { let _callback = referenced; } // warn
+async fn used() {} // warn
+fn call_used() { let _future = used(); }
+struct Unit;
+impl Unit { async fn method(&self) {} } // warn
 trait Contract { async fn trait_method(); }
 impl Contract for () { async fn trait_method() {} }
 async fn unfinished() { todo!() }
@@ -45,14 +47,15 @@ def main(nagz=None):
         reference = Path(folder).resolve()
         root = package(reference)
         original_expected = expected(SOURCE, reference)
-        check(root, SOURCE, {LINT}, original_expected, messages=True)
+        initial_native = check(root, SOURCE, {LINT}, original_expected, messages=True)
         initial_clippy = check(root, SOURCE, {LINT}, original_expected,
                                messages=True, clippy=True)
         changed_source = SOURCE.replace("async fn plain() {} // warn", "fn plain() {}", 1)
         changed_expected = expected(changed_source, reference)
-        changed = check(root, changed_source, {LINT}, changed_expected, messages=True)
+        changed_native = check(root, changed_source, {LINT}, changed_expected, messages=True)
         changed_clippy = check(root, changed_source, {LINT}, changed_expected,
                                messages=True, clippy=True)
+        edits(root, (SOURCE, initial_native), (changed_source, changed_native))
         edits(root, (SOURCE, initial_clippy), (changed_source, changed_clippy), clippy=True)
 
         default_source = SOURCE.replace("#![warn(clippy::unused_async)]",

@@ -11,7 +11,7 @@ fn findings(source: &str) -> Vec<String> {
 #[test]
 fn reports_functions_without_an_own_await() {
     let source = "async fn plain() {}\n\
-        async fn nested() { async { std::future::ready(()).await; }; }\n\
+        async fn nested() { let _future = async { std::future::ready(()).await; }; }\n\
         struct Unit; impl Unit { async fn method(&self) {} }";
     let sites = findings(source);
     assert_eq!(sites.len(), 3);
@@ -24,7 +24,7 @@ fn reports_functions_without_an_own_await() {
 fn excludes_awaits_value_references_trait_methods_and_stubs() {
     let source = "async fn awaited() { { std::future::ready(()).await; } }\n\
         async fn referenced() {}\n\
-        fn retain() { let callback = referenced; drop(callback); }\n\
+        fn retain() { let _callback = referenced; }\n\
         trait Contract { async fn declared(); }\n\
         impl Contract for () { async fn declared() {} }\n\
         async fn unfinished() { todo!() }\n\
@@ -36,7 +36,7 @@ fn excludes_awaits_value_references_trait_methods_and_stubs() {
 #[test]
 fn reports_direct_call_targets_and_ignores_awaits_in_nested_functions() {
     let source = "async fn called() {}\n\
-        fn invoke() { called(); }\n\
+        fn invoke() { let _future = called(); }\n\
         async fn outer() { async fn inner() { std::future::ready(()).await; } }";
     let sites = findings(source);
     assert_eq!(sites.len(), 2);

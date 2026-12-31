@@ -45,7 +45,7 @@ fn function_name(function: &ast::Fn) -> Option<String> {
 
 fn async_boundary(node: &SyntaxNode, function: &ast::Fn) -> bool {
     for ancestor in node.ancestors().skip(1) {
-        if ancestor == *function.syntax() {
+        if ancestor == function.syntax().clone() {
             return false;
         }
         if ast::Fn::can_cast(ancestor.kind()) {
@@ -124,7 +124,10 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
             let body = function.body()?;
             Some(Candidate {
                 lint: &LINT,
-                range: TextRange::new(async_token.text_range().start(), body.syntax().text_range().end()),
+                range: TextRange::new(
+                    async_token.text_range().start(),
+                    body.syntax().text_range().end(),
+                ),
                 message: "unused `async` for function with no await statements",
             })
         })
