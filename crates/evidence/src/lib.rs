@@ -601,6 +601,7 @@ pub enum StandardItem {
     OptionAsDerefMut,
     DerefProjection,
     OptionTake,
+    SliceFromRef,
     AsRef,
     AsMut,
     StringNew,

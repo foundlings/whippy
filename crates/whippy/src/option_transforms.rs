@@ -15,6 +15,7 @@ pub(super) fn collect(
         option_as_ref_deref::Projection,
     >,
 ) {
+    sites.extend(manual_option_as_slice::lower(node));
     let Some(call) = ast::MethodCallExpr::cast(node.clone()) else {
         sites.extend(option_zip_none::lower(node));
         return;
@@ -33,9 +34,6 @@ pub(super) fn collect(
             sites.extend(option_map_or_none::lower(&call));
             sites.extend(result_map_or_into_option::lower(&call));
             sites.extend(unnecessary_map_or_bool::lower(&call));
-            if whippy_syntax_rules::msrv::supports_at(call.syntax(), (1, 75)) {
-                sites.extend(manual_option_as_slice::lower(&call));
-            }
         },
         "map_or_else" => {
             sites.extend(result_map_or_into_option::lower(&call));

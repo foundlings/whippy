@@ -16,7 +16,7 @@ POSITIVE_ANCHORS = (
     ("map-or-else-default", "value.as_ref().map_or_else(Default::default, std::slice::from_ref)"),
     ("map-default", "value.as_ref().map(std::slice::from_ref).unwrap_or_default()"),
     ("map-or-else-empty-range", "value\n        .as_ref()\n        .map_or_else(|| &[9][..0], std::slice::from_ref)"),
-    ("aliased-from-ref", ".map_or_else(<&[_]>::default, one_ref)"),
+    ("aliased-from-ref", "value\n            .as_ref()\n            .map_or_else(<&[_]>::default, one_ref)"),
 )
 REPAIR_ANCHOR = POSITIVE_ANCHORS[2][1]
 
@@ -73,11 +73,11 @@ fn main() {}
     with tempfile.TemporaryDirectory(prefix="manual-option-as-slice.", dir="scratch") as name:
         folder = Path(name).resolve()
         project = package(folder)
-        pinned = driver(folder, source, NAMES)
+        pinned = driver(project, source, NAMES)
         require("original positive and quiet control starts", expected, locations(pinned))
-        pinned_denied = driver(folder, denied_source, NAMES)
+        pinned_denied = driver(project, denied_source, NAMES)
         require("deny changes severity only", denied_expected, locations(pinned_denied))
-        pinned_repaired = driver(folder, repaired, NAMES)
+        pinned_repaired = driver(project, repaired, NAMES)
         require(
             "repair removes exactly one original positive",
             repaired_expected,
