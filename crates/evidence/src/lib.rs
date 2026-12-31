@@ -557,6 +557,7 @@ pub enum IteratorMap {
 #[serde(rename_all = "snake_case")]
 pub enum StandardItem {
     BoolThen,
+    BoolThenSome,
     IntegerNextMultipleOf,
     OptionSome,
     OptionSomeBooleanMacro,

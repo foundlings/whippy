@@ -71,12 +71,12 @@ pub fn of(
         ) && definition::builtin_path(sema.db, item).as_deref() == Some(expected_path)
     };
     let matches = match expected {
-        StandardItem::BoolThen => {
+        StandardItem::BoolThen | StandardItem::BoolThenSome => {
             let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
             let Some(ModuleDef::Function(method)) = resolved else {
                 return Ok(Answer::Holds(false));
             };
-            builtin_bool_then(sema, &call, method)?
+            builtin_bool_then(sema, &call, method, expected)?
         },
         StandardItem::IntegerNextMultipleOf => {
             let Some(ModuleDef::Function(method)) = resolved else {
@@ -308,8 +308,14 @@ pub(crate) fn builtin_bool_then(
     sema: &Sema<'_>,
     call: &ast::MethodCallExpr,
     method: ra_ap_hir::Function,
+    expected: StandardItem,
 ) -> Result<bool, Reason> {
-    Ok(method.name(sema.db).as_str() == "then"
+    let expected_name = match expected {
+        StandardItem::BoolThen => "then",
+        StandardItem::BoolThenSome => "then_some",
+        _ => return Ok(false),
+    };
+    Ok(method.name(sema.db).as_str() == expected_name
         && method.module(sema.db).krate(sema.db).is_builtin(sema.db)
         && sema
             .type_of_expr(&call.receiver().ok_or(Reason::NoNode)?)

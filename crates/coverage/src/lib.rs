@@ -2575,7 +2575,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::obfuscated_if_else",
         status: Status::Partial {
-            gap: "Direct literal-Boolean then or then_some chains ending in Option unwrap_or, unwrap_or_else or unwrap_or_default with builtin unwrap methods. Other Boolean expressions, eager evaluation effects and fixes are unchecked",
+            gap: "Direct Boolean literals, comparisons, or named receivers using builtin bool::then or bool::then_some, ending in builtin Option unwrap_or, unwrap_or_else, or unwrap_or_default. Split chains, macro expansions, other receiver expressions, non-closure then arguments, unsupported unwrap_or_else fallbacks, and fixes are unchecked",
         },
     },
     Lint {

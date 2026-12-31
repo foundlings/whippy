@@ -51,7 +51,11 @@ pub(super) fn collect(
                 sites.push(site);
             }
         },
-        "unwrap_or_else" | "ok_or_else" | "get_or_insert_with" => {
+        "unwrap_or_else" => {
+            sites.extend(obfuscated_if_else::lower(&call));
+            sites.extend(unnecessary_lazy_evaluations::lower(&call));
+        },
+        "ok_or_else" | "get_or_insert_with" => {
             sites.extend(unnecessary_lazy_evaluations::lower(&call));
         },
         "then" if whippy_syntax_rules::msrv::supports_at(node, (1, 62)) => {
