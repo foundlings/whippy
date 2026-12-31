@@ -6,7 +6,7 @@ use ra_ap_syntax::{
     ast::{self, HasArgList, LiteralKind},
 };
 
-enum Names {
+enum Accepted {
     Listed(BTreeSet<String>),
     Any,
 }
@@ -18,10 +18,9 @@ enum Features {
 }
 
 pub struct Declarations {
-    names: Names,
+    names: Accepted,
     features: Features,
-    docsrs_values: Option<BTreeSet<String>>,
-    docsrs_any_value: bool,
+    docsrs_values: Accepted,
 }
 
 #[derive(Debug)]
@@ -57,10 +56,9 @@ impl Declarations {
         features: impl Iterator<Item = &'a str>,
     ) -> Result<Self, Unrecognized> {
         let mut this = Self {
-            names: Names::Listed(BTreeSet::new()),
+            names: Accepted::Listed(BTreeSet::new()),
             features: Features::Named(features.map(str::to_owned).collect()),
-            docsrs_values: None,
-            docsrs_any_value: false,
+            docsrs_values: Accepted::Listed(BTreeSet::new()),
         };
         for declaration in declarations {
             this.extend(declaration)?;
@@ -85,7 +83,7 @@ impl Declarations {
         let mut docsrs = false;
         while let Some((index, input)) = inputs.next() {
             if let Some(key) = name(&input) {
-                if let Names::Listed(names) = &mut self.names {
+                if let Accepted::Listed(names) = &mut self.names {
                     names.insert(key.text().to_owned());
                 }
                 feature |= key.text() == "feature";
@@ -96,7 +94,7 @@ impl Declarations {
                 if !marker(&input, "any") {
                     return Err(Unrecognized::Form);
                 }
-                self.names = Names::Any;
+                self.names = Accepted::Any;
             } else {
                 let values = arguments(&input, "values").ok_or(Unrecognized::Form)?;
                 let mut items = values.args().enumerate().peekable();
@@ -126,7 +124,7 @@ impl Declarations {
                 self.features = Features::Any;
             }
             if docsrs {
-                self.docsrs_any_value = true;
+                self.docsrs_values = Accepted::Any;
             }
         } else if marker(value, "none") {
             if feature {
@@ -143,10 +141,8 @@ impl Declarations {
             {
                 names.insert(decoded.as_ref().to_owned());
             }
-            if docsrs {
-                self.docsrs_values
-                    .get_or_insert_with(BTreeSet::new)
-                    .insert(decoded.as_ref().to_owned());
+            if docsrs && let Accepted::Listed(values) = &mut self.docsrs_values {
+                values.insert(decoded.into_owned());
             }
         } else {
             return Err(Unrecognized::Form);
@@ -162,8 +158,8 @@ impl Declarations {
 
     pub(crate) fn permits_name(&self, name: &str) -> bool {
         match &self.names {
-            Names::Any => true,
-            Names::Listed(names) => names.contains(name),
+            Accepted::Any => true,
+            Accepted::Listed(names) => names.contains(name),
         }
     }
 
@@ -176,12 +172,9 @@ impl Declarations {
     }
 
     pub(crate) fn permits_docsrs_value(&self, value: Option<&str>) -> bool {
-        value.is_none_or(|value| {
-            self.docsrs_any_value
-                || self
-                    .docsrs_values
-                    .as_ref()
-                    .is_some_and(|values| values.contains(value))
-        })
+        match &self.docsrs_values {
+            Accepted::Any => true,
+            Accepted::Listed(values) => value.is_none_or(|value| values.contains(value)),
+        }
     }
 }
