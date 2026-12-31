@@ -45,6 +45,9 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     ask,
                     provenance: Provenance::Source,
                     answer: match ask.want {
+                        Want::UnsafeOperations => {
+                            Answer::Unavailable(whippy_evidence::Reason::UnknownType)
+                        },
                         Want::CompoundResultUnwrap
                         | Want::OptionIfLetExtraction
                         | Want::ResultIfLetPropagation
@@ -190,7 +193,6 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::FormatCapture(_)
                         | Want::IdentityMatch
                         | Want::CloneConversion
-                        | Want::AssigningClone
                         | Want::IntegerBoundary
                         | Want::IteratorCheck(_)
                         | Want::IteratorMap(_)
