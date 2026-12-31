@@ -71,6 +71,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "missing_abi",
+        status: Status::Partial {
+            gap: "Written extern functions, function pointer types and extern blocks without an ABI string in Rust 2021 and 2024. Macro-expanded declarations, editions before 2021 and ABI suggestions remain unchecked",
+        },
+    },
+    Lint {
         name: "non_camel_case_types",
         status: Status::Partial {
             gap: "Written structs, enums, unions, aliases, traits, associated types, variants and type parameters. Trait aliases, full Unicode case mapping and macro-generated names remain unchecked",
