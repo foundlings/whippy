@@ -64,7 +64,7 @@ def main():
 
 
 def pinned():
-    fixture = CACHE / "ui/unused_self.rs"
+    fixture = CACHE.resolve() / "ui/unused_self.rs"
     text = fixture.read_text()
     expected_lines = [11, 14, 17, 20, 23, 26, 29, 32, 37]
     with TemporaryDirectory(dir="scratch") as temporary:
