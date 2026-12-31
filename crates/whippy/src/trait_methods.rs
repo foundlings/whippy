@@ -33,9 +33,7 @@ impl Checks {
         self.types.observe(node);
         if ast::Fn::can_cast(node.kind()) {
             if let Some(function) = ast::Fn::cast(node.clone())
-                && (function
-                    .attrs()
-                    .any(|attr| attr.simple_name().as_deref() == Some("must_use"))
+                && (double_must_use::has_active_reasonless_must_use(&function)
                     || parent(node).is_some_and(|owner| {
                         ast::Impl::can_cast(owner.kind()) || ast::Trait::can_cast(owner.kind())
                     }))

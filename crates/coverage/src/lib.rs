@@ -829,7 +829,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::double_must_use",
         status: Status::Partial {
-            gap: "Written reasonless attributes with directly recognized must-use return types, tuples and nonempty literal arrays. Resolved aliases, external declarations and expanded attributes remain unchecked",
+            gap: "Written reasonless attributes, direct cfg_attr(all(), ...) payloads, and standard ControlFlow with an uninhabited standard Infallible break type and must-use continue payload. Other cfg predicates, aliases, generated attributes, proc-macro output, external declarations and fixes remain unchecked",
         },
     },
     Lint {
