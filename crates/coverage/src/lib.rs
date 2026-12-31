@@ -4171,7 +4171,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zombie_processes",
         status: Status::Partial {
-            gap: "Direct Command::spawn results assigned to one local or discarded in a statement are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
+            gap: "Written Command::spawn results and directly discarded calls returning builtin Child are checked for a same-block wait call. Branch completeness, aliases, early returns, process exits and expansion are unchecked",
         },
     },
     Lint {
