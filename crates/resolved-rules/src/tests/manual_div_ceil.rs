@@ -1,6 +1,6 @@
 use super::*;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
-use whippy_evidence::{Answer, Fact, Facts, Provenance, Type};
+use whippy_evidence::{Answer, Fact, Facts, Provenance, Type, Want};
 
 fn lowers(expression: &str) -> bool {
     let source = format!("fn f(x: u32) {{ let _ = {expression}; }}");
@@ -35,6 +35,37 @@ fn reports_signed(source: &str) -> bool {
     site.check(&facts).is_some()
 }
 
+fn reports_with_divisor_type(source: &str, divisor_type: Type) -> bool {
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let Some(site) = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(ast::BinExpr::cast)
+        .find_map(|binary| Site::lower(&binary))
+    else {
+        return false;
+    };
+    let facts = site
+        .asks()
+        .into_iter()
+        .map(|ask| {
+            let answer = match ask.want {
+                Want::SameLocal(_) => Answer::Holds(true),
+                Want::Type if ask.span == site.divisor => Answer::Type(divisor_type.clone()),
+                Want::Type => Answer::Type(Type::Integer("u64".to_owned())),
+                _ => Answer::Holds(false),
+            };
+            Fact {
+                ask,
+                provenance: Provenance::Source,
+                answer,
+            }
+        })
+        .collect::<Facts>();
+    site.check(&facts).is_some()
+}
+
 #[test]
 fn matches_one_less_than_the_divisor() {
     assert!(lowers("(x + (8 - 1)) / 8"));
@@ -50,5 +81,37 @@ fn signed_division_requires_the_integer_roundings_feature() {
     assert!(!reports_signed("fn f(x: i32) { let _ = (x + 7) / 8; }"));
     assert!(reports_signed(
         "#![feature(int_roundings)] fn f(x: i32) { let _ = (x + 7) / 8; }"
+    ));
+}
+
+#[test]
+fn accepts_one_shared_unsigned_divisor_reference() {
+    let source = "fn f(value: u64, divisor: &u64) { let _ = (value + divisor - 1) / divisor; }";
+    assert!(reports_with_divisor_type(
+        source,
+        Type::Reference(Box::new(Type::Integer("u64".to_owned()))),
+    ));
+}
+
+#[test]
+fn rejects_unsupported_divisor_references() {
+    let source = "fn f(value: u64, divisor: &u64) { let _ = (value + divisor - 1) / divisor; }";
+    assert!(!reports_with_divisor_type(
+        source,
+        Type::Reference(Box::new(Type::Other)),
+    ));
+    assert!(!reports_with_divisor_type(
+        source,
+        Type::Reference(Box::new(Type::Reference(Box::new(Type::Integer(
+            "u64".to_owned(),
+        ))))),
+    ));
+    assert!(!reports_with_divisor_type(
+        "fn f(value: u64, divisor: &mut u64) { let _ = (value + divisor - 1) / divisor; }",
+        Type::Reference(Box::new(Type::Integer("u64".to_owned()))),
+    ));
+    assert!(!reports_with_divisor_type(
+        "fn f(value: i32, divisor: &i32) { let _ = (value + divisor - 1) / divisor; }",
+        Type::Reference(Box::new(Type::Integer("i32".to_owned()))),
     ));
 }
