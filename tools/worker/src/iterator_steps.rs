@@ -209,8 +209,19 @@ fn explicit_iter_loop(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resul
         return Ok(false);
     }
     let original = sema.type_of_expr(&receiver).ok_or(Reason::UnknownType)?;
+    if original
+        .original
+        .as_reference()
+        .is_some_and(|(_, mutability)| mutability == Mutability::Mut)
+    {
+        // The pinned default does not reborrow a mutable reference for this lint.
+        return Ok(false);
+    }
     let receiver_type = original.original.strip_references();
     let Some(receiver_adt) = receiver_type.as_adt() else {
+        if receiver_type.is_slice() && owner.self_ty(sema.db).is_slice() {
+            return Ok(true);
+        }
         if !receiver_type.is_array() || !owner.self_ty(sema.db).is_slice() {
             return Ok(false);
         }
@@ -243,14 +254,6 @@ fn explicit_iter_loop(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Resul
     let supported_owner = owner.self_ty(sema.db).is_slice()
         || owner_path.as_deref() == Some(path.as_str());
     if !supported_owner {
-        return Ok(false);
-    }
-    // The default Clippy policy does not reborrow a mutable reference here.
-    if original
-        .original
-        .as_reference()
-        .is_some_and(|(_, mutability)| mutability == Mutability::Mut)
-    {
         return Ok(false);
     }
     Ok(true)
