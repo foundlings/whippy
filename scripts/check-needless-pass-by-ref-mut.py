@@ -35,4 +35,13 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
         edited = check(root, EDITED, {LINT}, edited_reference, clippy=clippy)
         compare_served(BINARY, root, folder / f"cache-{clippy}", root / "main.rs",
                        [(SOURCE, original), (EDITED, edited), (SOURCE, original)], clippy=clippy)
+        unknown = """#![warn(clippy::needless_pass_by_ref_mut)]
+fn inspect(values: &mut Vec<i32>) {
+    values.unknown_method();
+}
+fn main() {}
+"""
+        unresolved = check(root, unknown, {LINT}, Counter(), clippy=clippy)
+        if not any(gap["kind"] == "unanswered" for gap in unresolved["configuration_gaps"]):
+            raise ValueError(("missing unresolved-use gap", clippy, unresolved["configuration_gaps"]))
     print("needless_pass_by_ref_mut controls matched and mutation reversed in both profiles")
