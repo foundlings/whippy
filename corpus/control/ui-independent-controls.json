@@ -32,6 +32,10 @@
     "scripts/check-policy_settings.py"
   ],
   [
+    "clippy::doc_broken_link",
+    "scripts/check-doc-broken-link.py"
+  ],
+  [
     "clippy::doc_lazy_continuation",
     "scripts/check-attribute_docs.py"
   ],
@@ -90,6 +94,10 @@
   [
     "clippy::macro_metavars_in_unsafe",
     "scripts/check-macro_boundaries.py"
+  ],
+  [
+    "clippy::manual_assert",
+    "scripts/check-manual-assert.py"
   ],
   [
     "clippy::manual_c_str_literals",
@@ -162,6 +170,10 @@
   [
     "clippy::unconditional_recursion",
     "scripts/check-recursive_calls.py"
+  ],
+  [
+    "clippy::undocumented_unsafe_blocks",
+    "scripts/check-undocumented-unsafe-blocks.py"
   ],
   [
     "clippy::unused_unit",
