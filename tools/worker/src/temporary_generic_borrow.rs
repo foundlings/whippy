@@ -91,7 +91,7 @@ pub fn of(
     else {
         return Ok(Answer::Holds(false));
     };
-    let Some((trait_, target)) = as_ref_requirement(sema, &written, &parameter, std_write)? else {
+    let Some(target) = as_ref_requirement(sema, &written, &parameter, std_write)? else {
         return Ok(Answer::Holds(false));
     };
     let supported_target = (!std_write && target.is_str())
@@ -99,14 +99,9 @@ pub fn of(
             .as_slice()
             .and_then(|element| element.as_builtin())
             .is_some_and(|element| element.name().as_str() == "u8");
-    if !supported_target {
-        return Ok(Answer::Holds(false));
-    }
-    Ok(Answer::Holds(output.impls_trait(
-        sema.db,
-        trait_,
-        &[target],
-    )))
+    // String implements both standard AsRef targets. Passing the callee's
+    // type into the caller's trait solver would mix distinct type owners.
+    Ok(Answer::Holds(supported_target))
 }
 
 fn standard_string_type(sema: &Semantics<'_, RootDatabase>, ty: &Type<'_>) -> bool {
@@ -145,7 +140,7 @@ fn as_ref_requirement<'db>(
     function: &ast::Fn,
     parameter: &ast::Type,
     std_write: bool,
-) -> Result<Option<(Trait, Type<'db>)>, Reason> {
+) -> Result<Option<Type<'db>>, Reason> {
     let bound_list = if let ast::Type::ImplTraitType(opaque) = parameter {
         if std_write {
             return Ok(None);
@@ -194,7 +189,7 @@ fn as_ref_requirement<'db>(
     target
         .ty()
         .and_then(|ty| sema.resolve_type(&ty))
-        .map(|target| Some((trait_, target)))
+        .map(Some)
         .ok_or(Reason::Unresolved)
 }
 
