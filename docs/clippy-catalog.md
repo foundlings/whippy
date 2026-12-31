@@ -198,7 +198,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::float_equality_without_abs` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::fn_params_excessive_bools` | allow | clippy::pedantic | partial |
 | `clippy::fn_to_numeric_cast` | warn | clippy::default, clippy::style | partial |
-| `clippy::fn_to_numeric_cast_any` | allow | clippy::restriction | untracked |
+| `clippy::fn_to_numeric_cast_any` | allow | clippy::restriction | partial |
 | `clippy::fn_to_numeric_cast_with_truncation` | warn | clippy::default, clippy::style | partial |
 | `clippy::for_kv_map` | warn | clippy::default, clippy::style | partial |
 | `clippy::for_unbounded_range` | warn | clippy::default, clippy::suspicious | partial |

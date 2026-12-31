@@ -352,7 +352,7 @@ impl<'a> Active<'a> {
         let function_casts = file
             .function_casts
             .iter()
-            .filter(|site| every || self.enabled(site.range, site.lint()))
+            .filter(|site| every || site.lints().any(|lint| self.enabled(site.range, lint)))
             .map(whippy_syntax_rules::function_cast::Site::question);
         let enum_discriminants = file
             .enum_discriminants

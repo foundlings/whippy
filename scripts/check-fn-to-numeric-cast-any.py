@@ -28,7 +28,7 @@ def expected(source, level):
             continue
         expression, marker = line.split("//", 1)
         expression = expression.strip().removeprefix("let _ = ").removesuffix(";")
-        operand, target = expression.split(" as ", 1)
+        operand, target = expression.rsplit(" as ", 1)
         start = line.index(operand) + 1
         if "any" in marker.split():
             message = f"casting function pointer `{operand}` to `{target}`"
@@ -69,7 +69,7 @@ def require_disabled_ask(report):
 def main():
     require("typed fixture Any markers", 16, SOURCE.count("// any"))
     require("typed fixture quiet markers", 7, SOURCE.count("// quiet"))
-    repaired = SOURCE.replace("let _ = callback as usize; // any", 
+    repaired = SOURCE.replace("let _ = callback as usize; // any",
                               "let _ = callback as fn(); // quiet", 1)
     if repaired == SOURCE:
         raise ValueError("repair did not replace the first function pointer cast")
