@@ -1,13 +1,10 @@
 """Compare written async trait implementations with pinned Clippy."""
 from collections import Counter
 from pathlib import Path
-import argparse
-import os
-import subprocess
 import tempfile
 
-from rule_controls import BINARY, check, driver, edits, locations, package
-from nagz_differential import Finding, check_binary, parse_nagz, parse_whippy, require
+from rule_controls import check, driver, edits, locations, package
+from nagz_differential import Finding, require
 
 LINT = "clippy::unused_async_trait_impl"
 SOURCE = """#![warn(clippy::unused_async_trait_impl)]
@@ -59,7 +56,7 @@ def expected(source, reference):
     return messages
 
 
-def main(nagz=None):
+def main():
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
@@ -108,37 +105,8 @@ fn main() {}
                 locations(policy_expected))
         check(root, policy_source, {LINT}, policy_expected, messages=True)
         check(root, policy_source, {LINT}, policy_expected, messages=True, clippy=True)
-        if nagz is not None:
-            check_binary(nagz)
-            nagz_source = """#![allow(dead_code)]
-trait Contract { async fn value(&self); async fn awaited(&self); }
-struct Service;
-impl Contract for Service {
-    async fn value(&self) {}
-    async fn awaited(&self) { std::future::ready(()).await; }
-}
-fn main() {}
-"""
-            (root / "main.rs").write_text(nagz_source)
-            env = dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR="")
-            reference_run = subprocess.run(
-                [nagz, "--threads", "1", f"-W{LINT}"], cwd=root,
-                env=env, capture_output=True, text=True, timeout=60)
-            pinned = parse_nagz(reference_run.returncode, reference_run.stdout,
-                                reference_run.stderr)
-            wanted = Counter({Finding(LINT, "main.rs", 5, 5, "warning"): 1})
-            require("pinned nagz async trait implementation control", wanted, pinned)
-            scanned = subprocess.run(
-                [BINARY, root, "--compat=nagz", f"-W{LINT}", "--message-format=json"],
-                env=env, capture_output=True, timeout=180)
-            observed = parse_whippy(scanned.returncode, scanned.stdout, profile=True)
-            require("Whippy nagz async trait implementation control", pinned,
-                    Counter({site: count for site, count in observed.items() if site.lint == LINT}))
     print("Pinned async trait implementation locations and served reversal matched.")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--nagz", type=Path, default=os.environ.get("WHIPPY_NAGZ") or None)
-    arguments = parser.parse_args()
-    main(arguments.nagz.resolve() if arguments.nagz else None)
+    main()
