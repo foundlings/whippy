@@ -10,25 +10,51 @@ use whippy_levels::Lint;
 pub struct Site {
     pub lint: &'static Lint<'static>,
     pub range: TextRange,
-    message: &'static str,
+    message: Message,
     requirements: Vec<Requirement>,
 }
 
 #[derive(Clone, Copy)]
+pub(crate) enum Message {
+    Static(&'static str),
+    IntegerChoice {
+        range: TextRange,
+        zero: &'static str,
+        one: &'static str,
+    },
+}
+
+impl Message {
+    fn resolve(self, facts: &Facts) -> Option<&'static str> {
+        match self {
+            Self::Static(message) => Some(message),
+            Self::IntegerChoice { range, zero, one } => match facts.answer(
+                crate::span(range),
+                Want::DirectConstant,
+            ) {
+                Some(Answer::Constant(Constant::Integer(0))) => Some(zero),
+                Some(Answer::Constant(Constant::Integer(1))) => Some(one),
+                _ => None,
+            },
+        }
+    }
+}
+
 pub(crate) enum Requirement {
     Fact(TextRange, StringFact),
     ConstantOne(TextRange),
-    ConstantAtMostOne(TextRange),
+    DirectConstantAtMostOne(TextRange),
     StandardItem(TextRange, StandardItem),
     BuiltinPrimitiveMethod(TextRange, &'static str),
 }
 
-impl Requirement {
+#[derive(Clone, Copy)]
+pub(crate) enum Requirement {
     fn question(self) -> Ask {
         match self {
             Self::Fact(range, fact) => crate::ask(range, Want::StringFact(fact)),
             Self::ConstantOne(range) => crate::ask(range, Want::DirectConstant),
-            Self::ConstantAtMostOne(range) => crate::ask(range, Want::Constant),
+            Self::DirectConstantAtMostOne(range) => crate::ask(range, Want::DirectConstant),
             Self::StandardItem(range, item) => crate::ask(range, Want::StandardItem(item)),
             Self::BuiltinPrimitiveMethod(range, _) => crate::ask(range, Want::Definition),
         }
@@ -42,7 +68,7 @@ impl Requirement {
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(1)))
             ),
-            Self::ConstantAtMostOne(_) => matches!(
+            Self::DirectConstantAtMostOne(_) => matches!(
                 facts.answer(question.span, question.want),
                 Some(Answer::Constant(Constant::Integer(value))) if *value >= 0 && *value <= 1
             ),
@@ -65,6 +91,15 @@ impl Site {
         message: &'static str,
         requirements: impl IntoIterator<Item = Requirement>,
     ) -> Self {
+        Self::with_message(lint, range, Message::Static(message), requirements)
+    }
+
+    pub(crate) fn with_message(
+        lint: &'static Lint<'static>,
+        range: TextRange,
+        message: Message,
+        requirements: impl IntoIterator<Item = Requirement>,
+    ) -> Self {
         Self {
             lint,
             range,
@@ -82,11 +117,12 @@ impl Site {
         self.requirements
             .iter()
             .all(|requirement| requirement.holds(facts))
-            .then_some(Candidate {
-                lint: self.lint,
-                range: self.range,
-                message: self.message,
-            })
+            .then_some(())?;
+        Some(Candidate {
+            lint: self.lint,
+            range: self.range,
+            message: self.message.resolve(facts)?,
+        })
     }
 }
 

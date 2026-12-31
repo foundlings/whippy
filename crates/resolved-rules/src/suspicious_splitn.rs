@@ -1,4 +1,4 @@
-use crate::string_sites::{fact, range, Site};
+use crate::string_sites::{fact, range, Message, Requirement, Site};
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasArgList},
@@ -36,9 +36,8 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     if literal_count.is_some_and(|value| value > 1) {
         return None;
     }
-    if literal_count.is_none()
-        && !matches!(count, ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_))
-    {
+    let dynamic_count = literal_count.is_none();
+    if dynamic_count && !matches!(count, ast::Expr::PathExpr(_) | ast::Expr::BinExpr(_)) {
         return None;
     }
     if matches!(
@@ -47,15 +46,31 @@ pub(crate) fn lower(node: &SyntaxNode) -> Option<Site> {
     ) {
         return None;
     }
-    Some(Site::new(
-        &LINT,
-        range(&call),
-        "split limit makes this iterator unhelpful",
-        [
-            fact(&call, StringFact::SplitMethod),
-            crate::string_sites::Requirement::ConstantAtMostOne(count.syntax().text_range()),
-        ],
-    ))
+    let method = name.as_str();
+    let (zero_message, one_message) = match method {
+        "splitn" => ("splitn called with 0 splits", "splitn called with 1 split"),
+        "rsplitn" => ("rsplitn called with 0 splits", "rsplitn called with 1 split"),
+        "splitn_mut" => ("splitn_mut called with 0 splits", "splitn_mut called with 1 split"),
+        "rsplitn_mut" => ("rsplitn_mut called with 0 splits", "rsplitn_mut called with 1 split"),
+        _ => return None,
+    };
+    let message = match literal_count {
+        Some(0) => Message::Static(zero_message),
+        Some(1) => Message::Static(one_message),
+        Some(_) => return None,
+        None => Message::IntegerChoice {
+            range: count.syntax().text_range(),
+            zero: zero_message,
+            one: one_message,
+        },
+    };
+    let mut requirements = vec![fact(&call, StringFact::SplitMethod)];
+    if dynamic_count {
+        requirements.push(Requirement::DirectConstantAtMostOne(
+            count.syntax().text_range(),
+        ));
+    }
+    Some(Site::with_message(&LINT, range(&call), message, requirements))
 }
 
 #[cfg(test)]
