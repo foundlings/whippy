@@ -1,13 +1,17 @@
 # Whippy handoff
 
-## Debug assertion mutable calls (Qew `0476ive2j`)
-
-The rule and typed worker evidence are implemented in the isolated jj
-workspace. The lead still needs to compare all 28 pinned UI starts at warn and
-deny in both profiles, verify edit reversal, regenerate coverage, and run the
-gate. The original UI controls and pinned probes remain in the base workspace.
-
 ## Current checkpoint
+
+### Mutable calls in debug assertions (#914, Qew `0476ive2j`)
+
+Run `python3 scripts/check-debug-assert-with-mut-call.py` for 12 original
+findings, 11 after repair and 12 on reversal at warn and deny in both
+profiles. An unresolved receiver has its own coverage gap. Run
+`cargo test --locked -p whippy-worker debug_assert_mutation` for the
+eight prelude calls before a local macro declaration. Later invocations
+of the local macro must stay quiet. The fallback resolves direct calls
+and local receivers at the invocation offset. It cannot recover arbitrary
+expansions or infer every receiver type.
 
 ### Implicit reference patterns (#913, PR #919)
 
