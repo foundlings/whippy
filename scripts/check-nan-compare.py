@@ -69,7 +69,7 @@ def rustc_driver(directory, text, edition):
     return findings
 
 
-def reference(directory, text, level, edition, positives=8, quiet=5):
+def reference(directory, text, level, edition, positives=8, quiet=6):
     expected = expected_sites(text, level)
     require("positive marker count", positives, len(marked_lines(text, "hit")))
     require("quiet marker count", quiet, len(marked_lines(text, "quiet")))
@@ -98,7 +98,7 @@ def main():
     if repaired == source:
         raise ValueError("missing served NaN comparison edit")
     require("edited hit count", 7, len(marked_lines(repaired, "hit")))
-    require("edited quiet count", 6, len(marked_lines(repaired, "quiet")))
+    require("edited quiet count", 7, len(marked_lines(repaired, "quiet")))
     with TemporaryDirectory(dir="scratch") as temporary:
         directory = Path(temporary).resolve()
         for edition in (2021, 2024):
@@ -116,7 +116,7 @@ def main():
                         severity,
                         edition,
                         positives=7,
-                        quiet=6,
+                        quiet=7,
                     )
                     package_directory = directory / f"package-{edition}-{clippy}-{level}"
                     package_directory.mkdir()

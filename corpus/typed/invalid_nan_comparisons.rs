@@ -13,6 +13,7 @@ fn compare(left_f32: f32, right_f32: f32, left_f64: f64, right_f64: f64) {
     (&f64::NAN) != (&right_f64); // hit
 
     left_f32 == f32::INFINITY; // quiet
+    left_f32 == 0.0; // quiet
     left_f32.is_nan(); // quiet
     left_f32 == NAN; // quiet
     let stored = f32::NAN;
