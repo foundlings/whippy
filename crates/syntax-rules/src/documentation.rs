@@ -10,6 +10,7 @@ pub struct Document {
 struct Fragment {
     text: String,
     decoded: Option<String>,
+    source_map: Option<Vec<TextSize>>,
     source: TextRange,
     contents: TextSize,
     form: Form,
@@ -39,12 +40,18 @@ pub(crate) enum LiteralSpelling {
 pub(crate) struct Line<'a> {
     pub text: &'a str,
     pub start: TextSize,
+    pub source_map: Option<&'a [TextSize]>,
     pub form: Form,
     pub fragment: TextRange,
 }
 
 impl Line<'_> {
     pub fn range(self, offset: usize, length: usize) -> Option<TextRange> {
+        if let Some(source_map) = self.source_map {
+            let start = *source_map.get(offset)?;
+            let end = *source_map.get(offset.checked_add(length)?)?;
+            return Some(TextRange::new(start, end));
+        }
         let prefix = self.text.get(..offset)?;
         let span = self.text.get(offset..offset.checked_add(length)?)?;
         Some(TextRange::at(
@@ -122,6 +129,7 @@ impl Document {
                     self.fragments.push(Fragment {
                         text: text.to_owned(),
                         decoded: None,
+                        source_map: None,
                         source,
                         contents: source.start().checked_add(ast::DocComment::PREFIX_LEN)?,
                         form: if comment.shape().is_line() {
@@ -158,6 +166,10 @@ impl Document {
 
     pub(crate) fn lines(&self) -> impl Iterator<Item = Line<'_>> {
         self.fragments.iter().flat_map(Fragment::lines)
+    }
+
+    pub(crate) fn footnote_lines(&self) -> impl Iterator<Item = Line<'_>> {
+        self.fragments.iter().flat_map(Fragment::footnote_lines)
     }
 
     pub(crate) fn decoded_lines(&self) -> impl Iterator<Item = &str> {
@@ -197,21 +209,51 @@ impl Document {
 
 impl Fragment {
     fn lines(&self) -> impl Iterator<Item = Line<'_>> {
-        self.text
-            .split_inclusive('\n')
-            .chain(self.text.is_empty().then_some(""))
+        self.lines_from(&self.text, None)
+    }
+
+    fn footnote_lines(&self) -> impl Iterator<Item = Line<'_>> {
+        let text = self.decoded.as_deref().unwrap_or(&self.text);
+        self.lines_from(text, self.source_map.as_deref())
+    }
+
+    fn lines_from<'a>(
+        &'a self,
+        text: &'a str,
+        source_map: Option<&'a [TextSize]>,
+    ) -> impl Iterator<Item = Line<'a>> + 'a {
+        let form = self.form;
+        let fragment = self.source;
+        let contents = self.contents;
+        text.split_inclusive('\n')
+            .chain(text.is_empty().then_some(""))
             .enumerate()
-            .scan(self.contents, move |position, (index, chunk)| {
-                let start = *position;
-                *position = position.checked_add(TextSize::of(chunk))?;
+            .scan(0usize, move |position, (index, chunk)| {
+                let text_start = *position;
+                *position = text_start.checked_add(chunk.len())?;
                 let raw = chunk.trim_end_matches(['\r', '\n']);
-                let text = line_text(raw, index, self.form);
-                let indent = TextSize::of(raw).checked_sub(TextSize::of(text))?;
+                let line = line_text(raw, index, form);
+                let indent = raw.len().checked_sub(line.len())?;
+                let line_start = text_start.checked_add(indent)?;
+                let source_map = if let Some(source_map) = source_map {
+                    Some(
+                        source_map
+                            .get(line_start..line_start.checked_add(line.len())?.checked_add(1)?)?,
+                    )
+                } else {
+                    None
+                };
+                let start = if let Some(source_map) = source_map {
+                    *source_map.first()?
+                } else {
+                    contents.checked_add(TextSize::of(text.get(..line_start)?))?
+                };
                 Some(Line {
-                    fragment: self.source,
-                    text,
-                    start: start.checked_add(indent)?,
-                    form: self.form,
+                    fragment,
+                    text: line,
+                    start,
+                    source_map,
+                    form,
                 })
             })
     }
@@ -276,8 +318,16 @@ fn literal(value: &ast::KeyValueMeta) -> Option<Fragment> {
     let raw = string.text_without_quotes();
     let empty = decoded.trim().is_empty();
     let escaped = !string.is_raw() && raw.contains('\\');
+    let contents = string.text_range_between_quotes()?.start();
+    let source_map = if escaped {
+        decoded_source_map(&raw, decoded.as_ref(), contents)
+    } else {
+        None
+    };
+    let decoded = escaped.then(|| decoded.into_owned());
     Some(Fragment {
-        decoded: escaped.then(|| decoded.into_owned()),
+        decoded,
+        source_map,
         // Retain the part of a cooked literal before its first escape, where source offsets agree.
         text: if string.is_raw() {
             raw
@@ -286,7 +336,7 @@ fn literal(value: &ast::KeyValueMeta) -> Option<Fragment> {
         }
         .to_owned(),
         source: string.syntax().text_range(),
-        contents: string.text_range_between_quotes()?.start(),
+        contents,
         form: Form::Literal {
             empty,
             spelling: if string.is_raw() {
@@ -298,4 +348,45 @@ fn literal(value: &ast::KeyValueMeta) -> Option<Fragment> {
             },
         },
     })
+}
+
+fn decoded_source_map(raw: &str, decoded: &str, contents: TextSize) -> Option<Vec<TextSize>> {
+    let mut source_map = Vec::with_capacity(decoded.len().checked_add(1)?);
+    source_map.push(contents);
+    let output = decoded.as_bytes();
+    let mut source_offset = 0usize;
+    let mut output_offset = 0usize;
+    while source_offset < raw.len() {
+        let (source_length, character) = if raw.as_bytes().get(source_offset) == Some(&b'\\') {
+            let character = match raw.as_bytes().get(source_offset.checked_add(1)?).copied()? {
+                b'n' => '\n',
+                b'\\' => '\\',
+                _ => return None,
+            };
+            (2, character)
+        } else {
+            let character = raw.get(source_offset..)?.chars().next()?;
+            (character.len_utf8(), character)
+        };
+        let mut encoded = [0; 4];
+        let encoded = character.encode_utf8(&mut encoded).as_bytes();
+        let output_end = output_offset.checked_add(encoded.len())?;
+        if output.get(output_offset..output_end)? != encoded {
+            return None;
+        }
+        source_offset = source_offset.checked_add(source_length)?;
+        for byte in 1..=encoded.len() {
+            let mapped_offset = if source_length == encoded.len() {
+                source_offset
+                    .checked_sub(source_length)?
+                    .checked_add(byte)?
+            } else {
+                source_offset
+            };
+            source_map
+                .push(contents.checked_add(TextSize::from(u32::try_from(mapped_offset).ok()?))?);
+        }
+        output_offset = output_end;
+    }
+    (output_offset == output.len()).then_some(source_map)
 }
