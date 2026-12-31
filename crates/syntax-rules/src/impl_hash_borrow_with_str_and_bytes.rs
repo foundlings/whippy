@@ -1,5 +1,8 @@
 //! Hash implementations paired with both standard borrowed string views.
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, ast,
+    ast::{HasName, HasAttrs},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -9,20 +12,52 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Deny,
 };
 
+fn imports_hash(scope: &SyntaxNode) -> bool {
+    scope.children().filter_map(ast::Use::cast).any(|item| {
+        let Some(tree) = item.use_tree() else {
+            return false;
+        };
+        if item
+            .attrs()
+            .any(|attr| matches!(attr.simple_name().as_deref(), Some("cfg" | "cfg_attr")))
+        {
+            return false;
+        }
+        ["std", "core"].into_iter().any(|library| {
+            let direct = crate::spelling(tree.syntax(), &[library, "::", "hash", "::", "Hash"]);
+            let grouped = tree
+                .path()
+                .is_some_and(|path| crate::spelling(path.syntax(), &[library, "::", "hash"]))
+                && tree.use_tree_list().is_some_and(|group| {
+                    group
+                        .use_trees()
+                        .any(|leaf| crate::spelling(leaf.syntax(), &["Hash"]))
+                });
+            (direct || grouped)
+                && !scope
+                    .children()
+                    .filter_map(ast::Module::cast)
+                    .any(|module| module.name().is_some_and(|name| name.text() == library))
+        })
+    })
+}
+
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let implementation = ast::Impl::cast(node.clone())?;
     let trait_type = implementation.trait_()?;
-    let trait_text = trait_type.syntax().text().to_string();
-    let trait_text = trait_text.replace(' ', "");
-    if !matches!(trait_text.as_str(), "std::hash::Hash" | "core::hash::Hash") {
+    let scope = node.parent()?;
+    if !["std", "core"]
+        .into_iter()
+        .any(|library| crate::spelling(trait_type.syntax(), &[library, "::", "hash", "::", "Hash"]))
+        && !(crate::spelling(trait_type.syntax(), &["Hash"]) && imports_hash(&scope))
+    {
         return None;
     }
     let self_type = implementation.self_ty()?.syntax().text().to_string();
-    let root = node.ancestors().last()?;
     let mut borrow_str = false;
     let mut borrow_bytes = false;
-    for other in root.descendants().filter_map(ast::Impl::cast) {
+    for other in scope.children().filter_map(ast::Impl::cast) {
         if other
             .self_ty()
             .is_none_or(|ty| ty.syntax().text().to_string() != self_type)
@@ -47,7 +82,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     (borrow_str && borrow_bytes).then_some(Candidate {
         lint: &LINT,
         range: trait_type.syntax().text_range(),
-        message: "Hash cannot preserve Borrow semantics for both str and byte slices",
+        message: "the semantics of `Borrow<T>` around `Hash` can't be satisfied when both `Borrow<str>` and `Borrow<[u8]>` are implemented",
     })
 }
 

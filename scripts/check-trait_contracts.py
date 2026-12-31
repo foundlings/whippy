@@ -108,7 +108,7 @@ with TemporaryDirectory(dir="scratch") as directory:
         require("Hash implementation sites", Counter({(4, 6, "warning"): count}) if count else Counter(),
                 Counter((s.line, s.column, s.level) for s in locations(expected).elements()))
     for compat in (False, True):
-        reports = [(text, check(root, text, {HASH}, expected, clippy=compat))
+        reports = [(text, check(root, text, {HASH}, expected, clippy=compat, messages=True))
                    for text, expected in zip(cases, references, strict=True)]
         qualified, imported, single, local = reports
         for changed in (qualified, single, local):
