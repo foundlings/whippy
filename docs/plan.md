@@ -2,9 +2,9 @@
 
 ## Never-returning calls and matching unchecked siblings
 
-- [ ] #1058, PR #1060, Qew `0477brq0g`. Check direct never-returning short-circuit operands and recover three pinned starts.
-- [ ] #1059, PR #1061, Qew `0477bs76s`. Check same-impl unchecked siblings and recover three pinned starts.
-- [ ] Verify original driver controls, focused tests, and the ordinary replay on the union.
+- [x] #1058, PR #1060, Qew `0477brq0g`. Check direct never-returning short-circuit operands and recover three pinned starts.
+- [x] #1059, PR #1061, Qew `0477bs76s`. Check same-impl unchecked siblings and recover three pinned starts.
+- [x] Verify original driver controls, focused tests, and the ordinary replay on the union.
 
 ## Inferred cast targets and standard as_ptr casts
 
