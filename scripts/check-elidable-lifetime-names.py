@@ -12,17 +12,22 @@ struct Single<'a>(&'a u8);
 impl<'a> Marker for Single<'a> {}
 fn main() {}
 """
-CHANGED = """trait Marker {}
-struct Single<'a>(&'a u8);
-impl<'a> Marker for Single<'a> where Single<'a>: Marker {}
+WARN_SOURCE = "#![warn(clippy::elidable_lifetime_names)]\n" + SOURCE
+SUPPRESSED = "#![allow(clippy::elidable_lifetime_names)]\n" + SOURCE
+CHANGED = """#![warn(clippy::elidable_lifetime_names)]
+trait Marker {}
+struct Changed<'a>(&'a u8);
+impl<'a> Marker for Changed<'a> where 'a: 'static {}
 fn main() {}
 """
-NEGATIVE = """trait Marker {}
-struct Single<'a>(&'a u8);
+NEGATIVE = """#![warn(clippy::elidable_lifetime_names)]
+trait Marker {}
+struct WhereCase<'a>(&'a u8);
+struct BoundedCase<'a>(&'a u8);
 struct Pair<'a, 'b>(&'a u8, &'b u8);
-impl<'a> Marker for Single<'a> where Single<'a>: Marker {}
-impl<'a> Marker for Single<'a> where 'a: 'static {}
-impl<'a, 'b> Marker for Pair<'a, 'a> {}
+impl<'a> Marker for WhereCase<'a> where 'a: 'static {}
+impl<'a: 'static> Marker for BoundedCase<'a> {}
+impl<'a> Marker for Pair<'a, 'a> {}
 fn main() {}
 """
 
@@ -38,46 +43,63 @@ def main():
         default = driver(root, SOURCE, NAMES)
         require_equal("default allow", Counter(), default)
 
-        companions = Counter()
-        expected = driver(
+        denied_companions = Counter()
+        denied = driver(
             root,
             SOURCE,
             NAMES,
-            paired_primary=(LINT, companions),
+            paired_primary=(LINT, denied_companions),
             options=("-D", LINT),
         )
-        line = SOURCE.splitlines()[2]
-        require_equal(
-            "paired Clippy primaries",
-            Counter({(3, line.index("Single<'a>", line.index("for")) + 8): 1}),
-            companions,
+        source_line = SOURCE.splitlines()[2]
+        source_anchor = (3, source_line.index("Single<'a>", source_line.index("for")) + 8)
+        require_equal("denied paired primary", Counter({source_anchor: 1}), denied_companions)
+        require_equal("one denied Clippy diagnostic", 1, sum(denied.values()))
+
+        warning_companions = Counter()
+        warned = driver(
+            root,
+            WARN_SOURCE,
+            NAMES,
+            paired_primary=(LINT, warning_companions),
         )
-        require_equal("one Clippy diagnostic", 1, sum(expected.values()))
-        check(root, SOURCE, NAMES, Counter())
+        warning_line = WARN_SOURCE.splitlines()[3]
+        warning_anchor = (4, warning_line.index("Single<'a>", warning_line.index("for")) + 8)
+        require_equal("warned paired primary", Counter({warning_anchor: 1}), warning_companions)
+        require_equal("one warned Clippy diagnostic", 1, sum(warned.values()))
+
+        suppressed_reference = driver(
+            root,
+            SUPPRESSED,
+            NAMES,
+            options=("-D", LINT),
+        )
+        negative_reference = driver(root, NEGATIVE, NAMES)
+        changed_reference = driver(root, CHANGED, NAMES)
+        require_equal("local suppression", Counter(), suppressed_reference)
+        require_equal("negative controls", Counter(), negative_reference)
+        require_equal("changed control", Counter(), changed_reference)
+
         for clippy in (False, True):
+            check(root, SOURCE, NAMES, default, clippy=clippy)
+            check(root, SOURCE, NAMES, denied, clippy=clippy, options=("-D", LINT))
+            initial_report = check(root, WARN_SOURCE, NAMES, warned, clippy=clippy)
             check(
                 root,
-                SOURCE,
+                SUPPRESSED,
                 NAMES,
-                expected,
+                suppressed_reference,
                 clippy=clippy,
                 options=("-D", LINT),
             )
-
-        suppressed = "#![allow(clippy::elidable_lifetime_names)]\n" + SOURCE
-        for clippy in (False, True):
-            check(
+            check(root, NEGATIVE, NAMES, negative_reference, clippy=clippy)
+            changed_report = check(root, CHANGED, NAMES, changed_reference, clippy=clippy)
+            edits(
                 root,
-                suppressed,
-                NAMES,
-                Counter(),
+                (WARN_SOURCE, initial_report),
+                (CHANGED, changed_report),
                 clippy=clippy,
-                options=("-D", LINT),
             )
-            check(root, NEGATIVE, NAMES, Counter(), clippy=clippy, options=("-D", LINT))
-
-        edits(root, SOURCE, CHANGED)
-        edits(root, SOURCE, CHANGED, clippy=True)
 
 
 if __name__ == "__main__":
