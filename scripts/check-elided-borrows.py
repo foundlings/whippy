@@ -23,8 +23,8 @@ fn one_input(value: &u8) -> &mut u8 { unsafe { unimplemented!() } }
 unsafe fn unsafe_function(value: &u8) -> &mut u8 { unimplemented!() }
 #[allow(clippy::mut_from_ref)]
 fn locally_allowed(value: &u8) -> &mut u8 { unsafe { unimplemented!() } }
-fn mutable_input(output: &mut u8) -> &mut u8 { output }
-fn unrelated_lifetime<'a>(shared: &'a u8, output: &'static mut u8) -> &'static mut u8 { output }
+unsafe fn mutable_input(output: &mut u8) -> &mut u8 { output }
+unsafe fn unrelated_lifetime<'a>(shared: &'a u8, output: &'static mut u8) -> &'static mut u8 { output }
 fn main() {}
 '''
 CLEAN = SOURCE.replace("#![warn(clippy::mut_from_ref)]", "#![allow(clippy::mut_from_ref)]", 1)
