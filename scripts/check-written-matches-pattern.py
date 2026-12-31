@@ -54,7 +54,13 @@ def expected_at(reference, source):
     return expected
 
 
+RAW = "matches!(*pointer, None)"
+CHAIN = "matches!(option, None if (if let Some(n) = option && n > 0 { true } else { false }))"
+
+
 def main():
+    require("one dereferenced raw pointer positive", 1, SOURCE.count(RAW + "; // lint"))
+    require("one nested let-chain negative", 1, SOURCE.count(CHAIN + ";\n"))
     edited = SOURCE.replace("Some(_)); // lint", "Some(2));", 1)
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         reference = Path(directory).resolve()
