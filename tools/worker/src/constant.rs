@@ -149,8 +149,10 @@ pub fn repeated_push_value(
                         let resolution = sema
                             .resolve_path(&path.path().ok_or(Reason::NoNode)?)
                             .ok_or(Reason::Unresolved)?;
-                        Ok(matches!(resolution, PathResolution::Def(ModuleDef::Const(_)))
-                            && integer_expression(sema, expr)?)
+                        Ok(
+                            matches!(resolution, PathResolution::Def(ModuleDef::Const(_)))
+                                && integer_expression(sema, expr)?,
+                        )
                     },
                     _ => Ok(false),
                 }

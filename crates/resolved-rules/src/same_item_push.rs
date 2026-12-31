@@ -54,7 +54,9 @@ impl Site {
                     binding_seen = true;
                 },
                 ast::Stmt::ExprStmt(statement) if call.is_none() => {
-                    call = Some(ast::MethodCallExpr::cast(statement.expr()?.syntax().clone())?);
+                    call = Some(ast::MethodCallExpr::cast(
+                        statement.expr()?.syntax().clone(),
+                    )?);
                 },
                 _ => return None,
             }

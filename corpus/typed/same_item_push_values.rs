@@ -6,7 +6,7 @@ fn computed() -> u8 {
     9
 }
 
-fn touch() {}
+fn touch(items: &mut Vec<u8>) { items.reverse(); }
 
 struct Custom;
 
@@ -77,7 +77,7 @@ fn main() {
     let mut values = Vec::<u8>::new();
     for _ in 0..4 {
         values.push(5); // quiet
-        touch();
+        touch(&mut values);
     }
 
     #[allow(clippy::same_item_push)]
