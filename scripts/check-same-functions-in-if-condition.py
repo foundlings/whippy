@@ -35,14 +35,13 @@ fn positives(value: u8) {
 }
 fn negatives(value: u8) {
     let object = Struct;
-    if values(value) {}
-    else if values(value + 1) {}
+    if argument(value) {}
+    else if argument(value + 1) {}
     if object.with_argument(value) {}
     else if Struct.with_argument(&object, value + 1) {}
     if value == 1 {}
     else if value == 1 {}
 }
-fn values(value: u8) -> u8 { value }
 fn main() {}
 '''
 EDITED = SOURCE.replace("    else if function() {}", "    else if argument(value) {}", 1)
@@ -52,7 +51,7 @@ def main():
     with TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
-        lines = (23, 25, 27, 29, 31, 33)
+        lines = (14, 16, 18, 20, 22, 24)
         variants = (
             (SOURCE, "warning", lines),
             (EDITED, "warning", lines[1:]),
