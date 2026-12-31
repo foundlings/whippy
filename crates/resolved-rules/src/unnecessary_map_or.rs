@@ -194,17 +194,29 @@ impl Site {
             return;
         };
         let source = node.text().slice(relative).to_string();
-        let expr = ast::Expr::parse(&source, edition);
-        if !expr.errors().is_empty() {
+        let parsed = ast::Expr::parse(&format!("f({source})"), edition);
+        if !parsed.errors().is_empty() {
             return;
         }
-        for call in expr
-            .tree()
+        let Some(ast::Expr::CallExpr(wrapper)) = ast::Expr::cast(parsed.syntax_node()) else {
+            return;
+        };
+        let Some(condition) = wrapper.arg_list().and_then(|args| args.args().next()) else {
+            return;
+        };
+        let Some(offset) = open
+            .text_range()
+            .end()
+            .checked_sub(TextSize::from(2))
+        else {
+            return;
+        };
+        for call in condition
             .syntax()
             .descendants()
             .filter_map(ast::MethodCallExpr::cast)
         {
-            sites.extend(Self::from_call(&call, open.text_range().end(), node));
+            sites.extend(Self::from_call(&call, offset, node));
         }
     }
 
