@@ -3,7 +3,7 @@
 
 macro_rules! generated_associated_type {
     ($name:ident) => {
-        type $name<'a> where Self: 'a = &'a ();
+        type $name<'a> = &'a () where Self: 'a;
     };
 }
 
