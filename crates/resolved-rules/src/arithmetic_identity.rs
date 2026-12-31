@@ -131,7 +131,10 @@ impl Arithmetic {
                 constant.asks(&mut questions);
             }
         }
-        if self.erasure && self.operation == ArithOp::Mul {
+        if self.erasure && enabled(&erasing_op::LINT) && self.operation == ArithOp::Mul
+            && (erasing_op::is_literal_zero(self.lhs.constant.as_ref())
+                != erasing_op::is_literal_zero(self.rhs.constant.as_ref()))
+        {
             questions.push(crate::ask(self.range, Want::Type));
         }
         questions
@@ -147,8 +150,9 @@ impl Arithmetic {
         if self.negated {
             findings.extend(neg_multiply::check(self.range, lhs, rhs));
         }
-        if self.erasure && self.operation == ArithOp::Mul {
-            if let Some(output) = read_type(facts, self.range) {
+        if self.erasure && self.operation == ArithOp::Mul
+            && let Some(output) = read_type(facts, self.range)
+        {
                 findings.extend(erasing_op::check_overloaded_product(
                     self.range,
                     lhs,
@@ -157,7 +161,6 @@ impl Arithmetic {
                     self.lhs.constant.as_ref(),
                     self.rhs.constant.as_ref(),
                 ));
-            }
         }
         let borrowed_left = matches!(lhs, Type::Reference(_));
         let borrowed_right = matches!(rhs, Type::Reference(_));

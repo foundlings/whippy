@@ -64,14 +64,8 @@ pub(crate) fn check_overloaded_product(
     })
 }
 
-fn is_literal_zero(value: Option<&Value>) -> bool {
-    matches!(
-        value,
-        Some(Value::IntegerLiteral {
-            magnitude: 0,
-            ..
-        })
-    )
+pub(crate) fn is_literal_zero(value: Option<&Value>) -> bool {
+    matches!(value, Some(Value::IntegerLiteral { magnitude: 0, .. }))
 }
 
 #[cfg(test)]

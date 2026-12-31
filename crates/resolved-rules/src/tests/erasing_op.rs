@@ -31,33 +31,39 @@ fn overloaded_multiplication_requires_a_literal_zero_and_matching_output() {
     };
     let range = TextRange::default();
 
-    assert!(check_overloaded_product(
-        range,
-        &Type::Integer("i32".into()),
-        &custom,
-        &custom,
-        Some(&zero),
-        None,
-    )
-    .is_some());
-    assert!(check_overloaded_product(
-        range,
-        &custom,
-        &Type::Integer("i32".into()),
-        &custom,
-        None,
-        Some(&zero),
-    )
-    .is_some());
-    assert!(check_overloaded_product(
-        range,
-        &Type::Integer("i32".into()),
-        &custom,
-        &different,
-        Some(&zero),
-        None,
-    )
-    .is_none());
+    assert!(
+        check_overloaded_product(
+            range,
+            &Type::Integer("i32".into()),
+            &custom,
+            &custom,
+            Some(&zero),
+            None,
+        )
+        .is_some()
+    );
+    assert!(
+        check_overloaded_product(
+            range,
+            &custom,
+            &Type::Integer("i32".into()),
+            &custom,
+            None,
+            Some(&zero),
+        )
+        .is_some()
+    );
+    assert!(
+        check_overloaded_product(
+            range,
+            &Type::Integer("i32".into()),
+            &custom,
+            &different,
+            Some(&zero),
+            None,
+        )
+        .is_none()
+    );
     let calculated_zero = Value::Calculated {
         op: ArithOp::Add,
         lhs: Box::new(Value::IntegerLiteral {
@@ -69,13 +75,15 @@ fn overloaded_multiplication_requires_a_literal_zero_and_matching_output() {
             sign: LiteralSign::Positive,
         }),
     };
-    assert!(check_overloaded_product(
-        range,
-        &Type::Integer("i32".into()),
-        &custom,
-        &custom,
-        Some(&calculated_zero),
-        None,
-    )
-    .is_none());
+    assert!(
+        check_overloaded_product(
+            range,
+            &Type::Integer("i32".into()),
+            &custom,
+            &custom,
+            Some(&calculated_zero),
+            None,
+        )
+        .is_none()
+    );
 }
