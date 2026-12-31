@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 #[test]
@@ -26,10 +26,13 @@ fn lowers_only_direct_clone_assignments_outside_clone_impls_and_tests() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(super::Site::lower)
+        .filter_map(|node| super::Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1);
-    assert_eq!(sites[0].question().want, Want::AssigningClone);
+    assert_eq!(
+        sites.first().map(|site| site.question().want),
+        Some(Want::AssigningClone)
+    );
 }
 
 #[test]
@@ -42,7 +45,7 @@ fn emits_only_when_typed_worker_evidence_holds() -> Result<(), &'static str> {
         .tree()
         .syntax()
         .descendants()
-        .find_map(super::Site::lower)
+        .find_map(|node| super::Site::lower(&node))
         .ok_or("missing clone assignment")?;
     let fact = |holds| Fact {
         ask: site.question(),

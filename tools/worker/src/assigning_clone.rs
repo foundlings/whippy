@@ -1,17 +1,16 @@
-use ra_ap_hir::{
-    AssocItem, CallableKind, Function, Impl, Local, ModuleDef, PathResolution,
-};
+use ra_ap_hir::{AssocItem, CallableKind, Function, Impl, Local, ModuleDef, PathResolution};
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
-use crate::{answer::node, extraction::{self, Sema}};
+use crate::{
+    answer::node,
+    extraction::{self, Sema},
+};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let assignment = node::<ast::BinExpr>(source, span).ok_or(Reason::NoNode)?;
-    let lhs = extraction::ungroup(assignment.lhs().ok_or(Reason::NoNode)?)
-        .ok_or(Reason::NoNode)?;
-    let rhs = extraction::ungroup(assignment.rhs().ok_or(Reason::NoNode)?)
-        .ok_or(Reason::NoNode)?;
+    let lhs = extraction::ungroup(assignment.lhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
+    let rhs = extraction::ungroup(assignment.rhs().ok_or(Reason::NoNode)?).ok_or(Reason::NoNode)?;
     let Some((function, source_value)) = clone_call(sema, &rhs)? else {
         return Ok(Answer::Holds(false));
     };
@@ -30,10 +29,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     {
         return Ok(Answer::Holds(false));
     }
-    let cloned_type = sema
-        .type_of_expr(&rhs)
-        .ok_or(Reason::UnknownType)?
-        .original;
+    let cloned_type = sema.type_of_expr(&rhs).ok_or(Reason::UnknownType)?.original;
     if cloned_type.contains_unknown() {
         return Err(Reason::UnknownType);
     }
@@ -50,7 +46,9 @@ fn clone_call(
     match expression {
         ast::Expr::MethodCallExpr(call) => {
             if !call.name_ref().is_some_and(|name| name.text() == "clone")
-                || call.arg_list().is_none_or(|args| args.args().next().is_some())
+                || call
+                    .arg_list()
+                    .is_none_or(|args| args.args().next().is_some())
             {
                 return Ok(None);
             }
@@ -180,19 +178,18 @@ fn has_explicit_clone_from<'db>(sema: &Sema<'db>, ty: ra_ap_hir::Type<'db>) -> b
     let Some(adt) = ty.as_adt() else {
         return false;
     };
-    Impl::all_for_type(sema.db, ty).into_iter().any(|implementation| {
-        implementation.trait_ref(sema.db).is_some_and(|trait_ref| {
-            crate::definition::builtin_path(
-                sema.db,
-                ModuleDef::Trait(trait_ref.trait_()),
-            )
-            .as_deref()
-                == Some("clone::Clone")
-                && implementation.self_ty(sema.db).as_adt() == Some(adt)
-                && implementation.items(sema.db).into_iter().any(|item| {
-                    matches!(item, AssocItem::Function(function)
+    Impl::all_for_type(sema.db, ty)
+        .into_iter()
+        .any(|implementation| {
+            implementation.trait_ref(sema.db).is_some_and(|trait_ref| {
+                crate::definition::builtin_path(sema.db, ModuleDef::Trait(trait_ref.trait_()))
+                    .as_deref()
+                    == Some("clone::Clone")
+                    && implementation.self_ty(sema.db).as_adt() == Some(adt)
+                    && implementation.items(sema.db).into_iter().any(|item| {
+                        matches!(item, AssocItem::Function(function)
                         if function.name(sema.db).as_str() == "clone_from")
-                })
+                    })
+            })
         })
-    })
 }

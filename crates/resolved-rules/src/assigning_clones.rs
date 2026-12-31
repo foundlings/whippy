@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{self, BinaryOp, HasArgList, HasAttrs, HasName},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Want};
+use whippy_evidence::{Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -22,7 +22,10 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let assignment = ast::BinExpr::cast(node.clone())?;
-        if !matches!(assignment.op_kind(), Some(BinaryOp::Assignment { op: None })) {
+        if !matches!(
+            assignment.op_kind(),
+            Some(BinaryOp::Assignment { op: None })
+        ) {
             return None;
         }
         let lhs = crate::ownership_site::ungroup(assignment.lhs()?)?;
@@ -52,23 +55,23 @@ impl Site {
 
     #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        facts.holds(self.range, Want::AssigningClone).then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "assigning the result of `Clone::clone()` may be inefficient",
-        })
+        facts
+            .holds(self.question().span, Want::AssigningClone)
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "assigning the result of `Clone::clone()` may be inefficient",
+            })
     }
 }
 
 fn assignable_local(expression: &ast::Expr) -> bool {
     match expression {
         ast::Expr::PathExpr(_) => true,
-        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => {
-            prefix
-                .expr()
-                .and_then(crate::ownership_site::ungroup)
-                .is_some_and(|inner| matches!(inner, ast::Expr::PathExpr(_)))
-        },
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref) => prefix
+            .expr()
+            .and_then(crate::ownership_site::ungroup)
+            .is_some_and(|inner| matches!(inner, ast::Expr::PathExpr(_))),
         _ => false,
     }
 }
@@ -77,7 +80,9 @@ fn clone_call(expression: &ast::Expr) -> bool {
     match expression {
         ast::Expr::MethodCallExpr(call) => {
             call.name_ref().is_some_and(|name| name.text() == "clone")
-                && call.arg_list().is_some_and(|args| args.args().next().is_none())
+                && call
+                    .arg_list()
+                    .is_some_and(|args| args.args().next().is_none())
         },
         ast::Expr::CallExpr(call) => {
             let has_one_argument = call.arg_list().is_some_and(|args| {
@@ -86,10 +91,10 @@ fn clone_call(expression: &ast::Expr) -> bool {
             });
             has_one_argument
                 && matches!(call.expr(), Some(ast::Expr::PathExpr(path))
-                    if path.path().is_some_and(|path| {
-                        path.segments().last().and_then(|segment| segment.name_ref())
-                            .is_some_and(|name| name.text() == "clone")
-                    }))
+                if path.path().is_some_and(|path| {
+                    path.segments().last().and_then(|segment| segment.name_ref())
+                        .is_some_and(|name| name.text() == "clone")
+                }))
         },
         _ => false,
     }
@@ -123,8 +128,9 @@ fn recursive_clone_implementation(node: &SyntaxNode) -> bool {
         .ancestors()
         .find_map(ast::Impl::cast)
         .and_then(|implementation| implementation.trait_())
-        .and_then(|path| path.path())
-        .and_then(|path| path.segments().last())
+        .and_then(|ty| ast::PathType::cast(ty.syntax().clone()))
+        .and_then(|ty| ty.path())
+        .and_then(|path| path.segment())
         .and_then(|segment| segment.name_ref())
         .is_some_and(|name| name.text() == "Clone")
 }

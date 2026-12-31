@@ -1532,10 +1532,7 @@ impl<'a> Active<'a> {
                 .iter()
                 .filter(|site| {
                     every
-                        || self.enabled(
-                            site.range,
-                            &whippy_resolved_rules::assigning_clones::LINT,
-                        )
+                        || self.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT)
                 })
                 .map(|site| site.question()),
         );
