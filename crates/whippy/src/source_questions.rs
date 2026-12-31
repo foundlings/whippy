@@ -1292,9 +1292,7 @@ impl<'a> Active<'a> {
                                     &whippy_resolved_rules::invalid_nan_comparisons::LINT,
                                 )
                         })
-                        .flat_map(
-                            whippy_resolved_rules::invalid_nan_comparisons::Comparison::asks,
-                        ),
+                        .flat_map(whippy_resolved_rules::invalid_nan_comparisons::Comparison::asks),
                 )
                 .chain(character_casts)
                 .chain(format_literals)

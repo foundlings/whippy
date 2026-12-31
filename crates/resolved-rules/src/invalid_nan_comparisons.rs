@@ -1,6 +1,6 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Want};
+use whippy_evidence::{Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -12,70 +12,60 @@ pub static LINT: Lint<'static> = Lint {
 #[derive(Clone, Copy)]
 pub struct Comparison {
     pub range: TextRange,
-    left: TextRange,
-    right: TextRange,
+    first: TextRange,
+    second: Option<TextRange>,
 }
 
 impl Comparison {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if !ast::BinExpr::can_cast(node.kind()) {
+            return None;
+        }
         let compare = ast::BinExpr::cast(node.clone())?;
         if !matches!(compare.op_kind()?, ast::BinaryOp::CmpOp(_)) {
             return None;
         }
-        let left = compare.lhs()?;
-        let right = compare.rhs()?;
-        if !path_operand(left.clone()) && !path_operand(right.clone()) {
-            return None;
-        }
+        let mut operands = [compare.lhs()?, compare.rhs()?]
+            .into_iter()
+            .filter_map(nan_operand);
         Some(Self {
             range: compare.syntax().text_range(),
-            left: left.syntax().text_range(),
-            right: right.syntax().text_range(),
+            first: operands.next()?,
+            second: operands.next(),
         })
     }
 
-    #[must_use]
-    pub fn asks(self) -> [Ask; 2] {
-        [
-            crate::ask(self.left, Want::PrimitiveNanConstant),
-            crate::ask(self.right, Want::PrimitiveNanConstant),
-        ]
+    pub fn asks(self) -> impl Iterator<Item = Ask> {
+        std::iter::once(self.first)
+            .chain(self.second)
+            .map(|span| crate::ask(span, Want::PrimitiveNanConstant))
     }
 
     #[must_use]
     pub fn check(self, facts: &Facts) -> Option<Candidate> {
-        let [left, right] = self.asks();
-        (facts.holds(left.span, left.want) || facts.holds(right.span, right.want)).then_some(
-            Candidate {
+        self.asks()
+            .any(|ask| facts.holds(ask.span, ask.want))
+            .then_some(Candidate {
                 lint: &LINT,
                 range: self.range,
                 message: "invalid comparison with a NaN value",
-            },
-        )
+            })
     }
 }
 
-fn path_operand(mut expression: ast::Expr) -> bool {
+fn nan_operand(mut expression: ast::Expr) -> Option<TextRange> {
     loop {
         match expression {
-            ast::Expr::ParenExpr(paren) => {
-                let Some(inner) = paren.expr() else {
-                    return false;
-                };
-                expression = inner;
+            ast::Expr::ParenExpr(paren) => expression = paren.expr()?,
+            ast::Expr::RefExpr(reference) if reference.raw_token().is_none() => {
+                expression = reference.expr()?;
             },
-            ast::Expr::RefExpr(reference) => {
-                if reference.raw_token().is_some() {
-                    return false;
-                }
-                let Some(inner) = reference.expr() else {
-                    return false;
-                };
-                expression = inner;
+            ast::Expr::PathExpr(path) => {
+                return (path.path()?.segment()?.name_ref()?.text() == "NAN")
+                    .then(|| path.syntax().text_range());
             },
-            ast::Expr::PathExpr(_) => return true,
-            _ => return false,
+            _ => return None,
         }
     }
 }
