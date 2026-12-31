@@ -1,4 +1,4 @@
-use crate::{format_calls::FUNCTION_ITEM_REFERENCES, written_source};
+use crate::{function_item_references::LINT, written_source};
 use whippy_evidence::{FormatCapture, MacroOperand, Want};
 
 #[test]
@@ -28,7 +28,7 @@ fn use_it() {
         .into_iter()
         .filter_map(|invocation| invocation.written)
         .flat_map(|call| call.checks)
-        .filter(|check| check.lint.name == FUNCTION_ITEM_REFERENCES.name)
+        .filter(|check| check.lint.name == LINT.name)
         .collect::<Vec<_>>();
     assert_eq!(checks.len(), 10);
     assert_eq!(

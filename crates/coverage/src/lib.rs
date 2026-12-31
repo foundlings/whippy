@@ -89,6 +89,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "function_item_references",
+        status: Status::Partial {
+            gap: "Direct and locally bound references to free or associated function items used with pointer formatting in resolved standard print, println and format macros. Function pointers, pointer references, nonfunction references, shadowed macros, other formatting macros, transmute, raw casts, Pointer bounds, external expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "invalid_nan_comparisons",
         status: Status::Partial {
             gap: "Written comparisons with resolved primitive f32::NAN or f64::NAN on either side, including direct references and parenthesized operands. Deprecated module constants, user constants, local bindings, block-wrapped or computed operands, f16 and f128, expansions and fixes are unchecked",

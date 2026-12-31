@@ -98,6 +98,7 @@ pub enum FormatCapture {
     Str,
     Arguments,
     DebugDisplay,
+    FunctionItemReference,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

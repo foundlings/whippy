@@ -32,6 +32,46 @@ pub(crate) const FORMAT_MACROS: &[&str] = &[
     "debug_assert_ne",
 ];
 
+
+fn function_item_references(format: &Format<'_>) -> Vec<Check> {
+    format
+        .template
+        .placeholders
+        .iter()
+        .filter_map(|placeholder| {
+            if !placeholder.pointer {
+                return None;
+            }
+            let (range, evidence) = match placeholder.value {
+                Value::Argument(index) => {
+                    let expression = format.expression(index)?;
+                    let range = format.source(expression.syntax().text_range())?;
+                    (
+                        range,
+                        question(
+                            range,
+                            Want::MacroOperand(MacroOperand::Type(
+                                FormatCapture::FunctionItemReference,
+                            )),
+                        ),
+                    )
+                },
+                Value::Capture(capture) => {
+                    let range = format.source(capture)?;
+                    (
+                        placeholder.range,
+                        question(
+                            range,
+                            Want::FormatCapture(FormatCapture::FunctionItemReference),
+                        ),
+                    )
+                },
+            };
+            Some(crate::function_item_references::check(range, evidence))
+        })
+        .collect()
+}
+
 pub(crate) struct Check {
     pub(crate) lint: &'static Lint<'static>,
     pub(crate) message: &'static str,
@@ -188,6 +228,9 @@ impl Written {
                             prefix: *prefix,
                             start: *start,
                         };
+                        if wrapper.is_none() && matches!(name, "format" | "print" | "println") {
+                            checks.extend(function_item_references(&model));
+                        }
                         if wrapper.is_some() {
                             checks.extend(crate::format_in_format_args::checks(&model));
                             checks.extend(crate::unused_format_specs::checks(&model));

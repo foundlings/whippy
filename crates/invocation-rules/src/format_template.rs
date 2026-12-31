@@ -32,6 +32,7 @@ pub(crate) struct Placeholder {
     pub(crate) format_counts: Vec<usize>,
     pub(crate) spec: Spec,
     pub(crate) formatting: Option<FormattingTrait>,
+    pub(crate) pointer: bool,
 }
 
 pub(crate) struct Template {
@@ -129,6 +130,9 @@ impl Template {
             };
             let spec = options(spec);
             let formatting = formatting_trait(field);
+            let pointer = field
+                .rsplit_once(':')
+                .is_some_and(|(_, spec)| spec.ends_with('p'));
             let value = if let Some(argument) = argument {
                 used(template.usage.get_mut(argument)?, spec == Spec::Plain);
                 Value::Argument(argument)
@@ -145,6 +149,7 @@ impl Template {
                 format_counts,
                 spec,
                 formatting,
+                pointer,
             });
             text = rest;
         }

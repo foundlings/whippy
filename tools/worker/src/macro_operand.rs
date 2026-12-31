@@ -1,5 +1,5 @@
 //! Semantic questions for an argument with an exact source mapping through standard macros.
-use ra_ap_hir::{AssocItem, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type};
+use ra_ap_hir::{AssocItem, CallableKind, LangItem, ModuleDef, PathResolution, Semantics, Trait, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, AstToken, Edition, SourceFile, TextRange, ast};
 use whippy_evidence::{Answer, FormatCapture, MacroOperand, Reason, Span};
@@ -205,11 +205,19 @@ fn has_type(
     kind: FormatCapture,
     display: Option<&crate::debug_display::Display>,
 ) -> bool {
+    if kind == FormatCapture::FunctionItemReference {
+        return ty.is_reference()
+            && ty
+                .strip_references()
+                .as_callable(sema.db)
+                .is_some_and(|callable| matches!(callable.kind(), CallableKind::Function(_)));
+    }
     let ty = ty.strip_references();
     let path = match kind {
         FormatCapture::Str => return ty.is_str(),
         FormatCapture::String => "string::String",
         FormatCapture::Arguments => "fmt::Arguments",
+        FormatCapture::FunctionItemReference => return false,
         FormatCapture::DebugDisplay => {
             return display.is_some_and(|scope| scope.available(sema, &ty));
         },
