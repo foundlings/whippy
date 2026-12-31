@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Never-returning calls and matching unchecked siblings
+
+PR #1060 combines #1061. The ordinary replay recovered six pinned starts
+and kept every previous match. It reached 8,796 matches and 1,642 misses
+with zero indexed extras, severity differences or failed inputs.
+
+Use `python3 scripts/check-never-calls.py` and
+`python3 scripts/check-unchecked-sibling.py` for the original driver and served controls.
+The worker distinguishes function pointers from closures and checks local
+same-impl sibling signatures before reporting an unchecked method.
+
 ### Inferred cast targets and standard as_ptr casts
 
 PR #1056 combines #1057. The ordinary replay matched all eight intended

@@ -1529,6 +1529,18 @@ impl<'a> Active<'a> {
         );
         questions.extend(crate::iterator_steps::asks(self, every));
         questions.extend(
+            file.diverging_sub_expressions
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_syntax_rules::diverging_sub_expression::LINT,
+                        )
+                })
+                .map(whippy_syntax_rules::diverging_sub_expression::Site::question),
+        );
+        questions.extend(
             file.if_let_mutex
                 .iter()
                 .filter(|site| {

@@ -157,6 +157,8 @@ pub enum FloatAccuracy {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Want {
+    /// Whether a direct call matches the never-returning callable forms.
+    DivergingCall,
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
     /// Whether a constant's active written initializer constructs a standard Cell.
@@ -203,6 +205,8 @@ pub enum Want {
     PrimitiveNanConstant,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether a direct call's local inherent item has a matching unsafe sibling.
+    UncheckedSibling,
     /// Whether written `pub(crate)` visibility is redundant at an item site.
     RedundantPubCrate,
     /// Whether a written if expression is a standard collection pop-if pattern.
