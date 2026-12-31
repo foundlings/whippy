@@ -38,7 +38,6 @@ def verify(folder):
     original = check(root, ORIGINAL, NAMES, reference)
     default = ORIGINAL.replace("#![warn(clippy::wildcard_imports)]\n", "")
     check(root, default, NAMES, Counter())
-    check(root, ORIGINAL, NAMES, Counter())
     for profile in (False, True):
         check(root, ORIGINAL, NAMES, reference, clippy=profile)
     relative_reference = driver(folder, RELATIVE, NAMES, edition=2015, options=("-W", NAME))

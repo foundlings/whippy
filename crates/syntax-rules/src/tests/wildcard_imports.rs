@@ -19,16 +19,21 @@ fn resolved(imports: &Imports) -> Facts {
         .sites
         .iter()
         .flat_map(|site: &Site| {
+            let usage_facts = imports
+                .module_for(site)
+                .into_iter()
+                .flat_map(|module| imports.usages(site, module))
+                .map(|ask| Fact {
+                    ask,
+                    provenance: Provenance::Source,
+                    answer: Answer::Definition(Definition::Item(Item::Value)),
+                });
             std::iter::once(Fact {
                 ask: site.resolution,
                 provenance: Provenance::Source,
                 answer: Answer::Definition(Definition::Item(Item::Other)),
             })
-            .chain(site.usages.iter().map(|ask| Fact {
-                ask: *ask,
-                provenance: Provenance::Source,
-                answer: Answer::Definition(Definition::Item(Item::Value)),
-            }))
+            .chain(usage_facts)
         })
         .collect()
 }
