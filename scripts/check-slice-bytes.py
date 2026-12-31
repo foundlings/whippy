@@ -59,6 +59,23 @@ def verify(root, text, oracle, clippy):
     return text, report
 
 
+SHADOWED = """fn main() {
+    let data: &[u16] = &[5, 6];
+    let count = data.len();
+    let data = [1u8; 2];
+    let _ = count * std::mem::size_of::<u16>();
+}
+"""
+
+
+def check_shadow(root, clippy):
+    # The old receiver is no longer accessible at the replacement site.
+    report = check(root, SHADOWED, set(), Counter(), clippy=clippy)
+    edits = Counter(group for d in report["diagnostics"] if d["code"] == LINT
+                    for group in scan_groups(d, lambda name: name))
+    require("shadowed receiver edits", Counter(), edits)
+
+
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
@@ -66,6 +83,7 @@ def main():
         changed = reference(folder, EDITED, 6)
         root = package(folder)
         for clippy in (False, True):
+            check_shadow(root, clippy)
             first = verify(root, SOURCE, initial, clippy)
             second = verify(root, EDITED, changed, clippy)
             compare_served(BINARY, root, folder / f"cache-{clippy}", root / "main.rs",
