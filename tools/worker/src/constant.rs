@@ -166,7 +166,9 @@ pub fn repeated_push_value(
 
 fn integer_expression(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<bool, Reason> {
     let ty = sema.type_of_expr(expr).ok_or(Reason::UnknownType)?.original;
-    Ok(ty.as_builtin().is_some_and(|primitive| primitive.is_int()))
+    Ok(ty
+        .as_builtin()
+        .is_some_and(|primitive| primitive.is_int() || primitive.is_uint()))
 }
 
 /// Evaluate closed integer syntax and check the Rust width at every operation.
