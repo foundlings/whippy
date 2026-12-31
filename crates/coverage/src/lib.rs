@@ -3719,6 +3719,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unnecessary_trailing_comma",
+        status: Status::Partial {
+            gap: "Resolved builtin std::println! invocations with a trailing comma before the closing delimiter, including qualified paths, delimiter variants and earlier line breaks. Other format macros, aliases, comments after the comma, line breaks adjacent to the comma, macro-generated calls and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_unwrap",
         status: Status::Partial {
             gap: "Direct standard Option and Result guards with a checked unwrap of the same receiver. Includes standard as_ref and as_mut on a checked local in a direct success arm. Includes selected compound guards, borrowed projections, sibling writes, single format arguments and direct local macro templates with mapped provenance. More complex mutations, nested branches, general expansion and fixes remain unchecked",
