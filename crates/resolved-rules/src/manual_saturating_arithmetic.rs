@@ -3,11 +3,11 @@ use ra_ap_syntax::{
     ast::{self, HasArgList, Expr},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Constant, Facts, Type, Want};
+use whippy_evidence::{Answer, Ask, Constant, Definition, Facts, Owner, Origin, Type, Want};
 use whippy_levels::{Level, Lint};
 
 use crate::operator_site::location;
-use crate::operator_value::literal_integer;
+use crate::operator_value::{Extreme, IntegerType, Value, literal_integer};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::manual_saturating_arithmetic",
@@ -18,8 +18,10 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     value: TextRange,
+    method_range: TextRange,
     amount: TextRange,
-    fallback: TextRange,
+    fallback: Option<TextRange>,
+    fallback_value: Option<Value>,
     method: String,
     fallback_method: String,
     fallback_spelling: String,
@@ -34,9 +36,9 @@ impl Site {
         }
         let mut args = call.arg_list()?.args();
         let fallback = if fallback_method == "unwrap_or" {
-            args.next()?
+            Some(args.next()?)
         } else {
-            return None;
+            None
         };
         if args.next().is_some() {
             return None;
@@ -53,19 +55,31 @@ impl Site {
             return None;
         }
         let amount = operation.arg_list()?.args().next()?;
-        let spelling = fallback.syntax().text().to_string();
-        if matches!(method.as_str(), "checked_add" | "checked_mul")
-            && (literal_integer(fallback.clone()).is_some_and(|(value, _)| value == 0)
-                || (spelling.starts_with('u')
-                    && (spelling.ends_with("::MIN") || spelling.ends_with("::min_value()"))))
+        let fallback_value = fallback.as_ref().and_then(Value::local);
+        let spelling = fallback
+            .as_ref()
+            .map_or_else(String::new, |value| value.syntax().text().to_string());
+        if fallback_method == "unwrap_or_default"
+            && !matches!(method.as_str(), "checked_sub")
+        {
+            return None;
+        }
+        if fallback_method == "unwrap_or"
+            && matches!(method.as_str(), "checked_add" | "checked_mul")
+            && (fallback.as_ref().is_some_and(|value| {
+                literal_integer(value.clone()).is_some_and(|(number, _)| number == 0)
+            }) || (spelling.starts_with('u')
+                && (spelling.ends_with("::MIN") || spelling.ends_with("::min_value()"))))
         {
             return None;
         }
         Some(Self {
             range: location(node),
             value: operation.receiver()?.syntax().text_range(),
+            method_range: operation.syntax().text_range(),
             amount: amount.syntax().text_range(),
-            fallback: fallback.syntax().text_range(),
+            fallback: fallback.map(|value| value.syntax().text_range()),
+            fallback_value,
             method,
             fallback_method,
             fallback_spelling: spelling,
@@ -74,36 +88,70 @@ impl Site {
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        [self.value, self.amount, self.fallback]
+        [Some(self.value), Some(self.amount), self.fallback]
             .into_iter()
+            .flatten()
             .map(|range| crate::ask(range, Want::Type))
-            .chain([
-                crate::ask(self.amount, Want::DirectConstant),
-                crate::ask(self.fallback, Want::DirectConstant),
-            ])
+            .chain([crate::ask(self.amount, Want::DirectConstant)])
+            .chain(
+                self.fallback
+                    .map(|range| crate::ask(range, Want::DirectConstant)),
+            )
+            .chain(self.fallback_value.as_ref().into_iter().flat_map(|value| {
+                let mut asks = Vec::new();
+                value.asks(&mut asks);
+                asks
+            }))
+            .chain([crate::ask(self.method_range, Want::Definition)])
             .collect()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let Type::Integer(name) = facts.type_of(crate::ask(self.value, Want::Type).span)? else {
+        let value_type = facts.type_of(crate::ask(self.value, Want::Type).span)?;
+        let Type::Integer(name) = value_type else {
             return None;
         };
-        if facts.type_of(crate::ask(self.fallback, Want::Type).span)?
-            != facts.type_of(crate::ask(self.value, Want::Type).span)?
-        {
+        if self.fallback.is_some_and(|fallback| {
+            facts.type_of(crate::ask(fallback, Want::Type).span) != Some(value_type)
+        }) {
+            return None;
+        }
+        if !matches!(
+            facts.definition(crate::ask(self.method_range, Want::Definition).span),
+            Some(Definition::Method {
+                owner: Owner::Inherent {
+                    origin: Origin::Builtin,
+                    ..
+                },
+                name,
+            }) if name == self.method
+        ) {
             return None;
         }
         let upper_spelling = format!("{name}::MAX");
         let upper_function = format!("{name}::max_value()");
         let lower_spelling = format!("{name}::MIN");
         let lower_function = format!("{name}::min_value()");
+        let integer_type = IntegerType::from_type(value_type);
+        let fallback_extreme = integer_type.and_then(|ty| {
+            self.fallback_value
+                .as_ref()
+                .and_then(|value| value.extreme(ty, facts))
+        });
         let upper = self.fallback_spelling == upper_spelling
             || self.fallback_spelling == upper_function
-            || numeric_boundary(facts, self.fallback, name, true);
+            || self
+                .fallback
+                .is_some_and(|range| numeric_boundary(facts, range, name, true))
+            || fallback_extreme == Some(Extreme::Maximum);
         let lower = self.fallback_spelling == lower_spelling
             || self.fallback_spelling == lower_function
-            || numeric_boundary(facts, self.fallback, name, false);
+            || self
+                .fallback
+                .is_some_and(|range| numeric_boundary(facts, range, name, false))
+            || fallback_extreme == Some(Extreme::Minimum)
+            || (self.fallback_method == "unwrap_or_default" && name.starts_with('u'));
         let signed_amount = match facts.answer(
             crate::ask(self.amount, Want::DirectConstant).span,
             Want::DirectConstant,
@@ -125,11 +173,12 @@ impl Site {
                 _ => false,
             }
         };
-        (suitable && self.fallback_method == "unwrap_or").then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "manual saturating arithmetic",
-        })
+        (suitable && matches!(self.fallback_method.as_str(), "unwrap_or" | "unwrap_or_default"))
+            .then_some(Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "manual saturating arithmetic",
+            })
     }
 }
 

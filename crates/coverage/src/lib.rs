@@ -1873,7 +1873,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_saturating_arithmetic",
         status: Status::Partial {
-            gap: "Direct checked integer add, subtract or multiply calls with a sign-compatible boundary fallback. Default fallbacks, named aliases, wider literal bounds, expansions and fixes are unchecked",
+            gap: "Builtin checked integer add, subtract or multiply calls with sign-compatible boundary fallbacks, including written i128 and u128 decimal extrema and unsigned checked-sub defaults. Unresolved method or type evidence, expansions and fixes are unchecked",
         },
     },
     Lint {

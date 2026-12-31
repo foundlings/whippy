@@ -85,14 +85,7 @@ def main():
             locations(pinned_repaired),
         )
 
-        unresolved = """#![allow(dead_code)]
-trait LocalCheckedArithmetic {
-    fn checked_add(self, amount: i32) -> Option<Self> where Self: Sized;
-}
-impl<T> LocalCheckedArithmetic for T {
-    fn checked_add(self, _amount: i32) -> Option<Self> { Some(self) }
-}
-fn unresolved_fallback<T>(value: T) {
+        unresolved = """fn unresolved_fallback() {
     let _ = value.checked_add(1).unwrap_or_default();
 }
 fn main() {}
