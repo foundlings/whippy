@@ -1,5 +1,11 @@
 # Plan
 
+## Inferred cast targets and standard as_ptr casts
+
+- [x] #1055, PR #1056, Qew `0477ahodm`. Check two written inferred cast target forms and recover six pinned starts.
+- [x] #1054, PR #1057, Qew `0477ahx0g`. Check standard const-returning as_ptr methods cast to mutable pointers and recover two pinned starts.
+- [x] Verify both deliveries together with original driver controls, focused tests and the ordinary replay.
+
 ## Macro divisors, discarded child handles and reserved module names
 
 - [x] #1047, PR #1051, Qew `04777at34`. Check a same-file literal divisor macro.

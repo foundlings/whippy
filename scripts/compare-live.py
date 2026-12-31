@@ -44,3 +44,13 @@ for required in ("clippy::match_overlapping_arm", "unused_variables", "dropping_
         raise ValueError(f"live regression for {required}: {result[required]}")
 if result["unfulfilled_lint_expectations"] != {"found": 2, "missed": 0, "false": 0}:
     raise ValueError("expected the short signature and the identity parameter expectation")
+
+module = Path("corpus/control/special-module/main.rs")
+module_site = Site("special_module_name", "main.rs", 1, 1)
+for compiler_only in (False, True):
+    if reference_levels(module, compiler_only=compiler_only, deny_warnings=True) != [(module_site, "error")]:
+        raise ValueError(("special-module reference changed", compiler_only))
+_, module_report, module_sites = scan(module, modules=("lib.rs",))
+if module_sites != [module_site] or [row["severity"] for row in module_report["diagnostics"]] != ["error"]:
+    raise ValueError(("special-module comparison changed", module_sites))
+print("Both drivers and Whippy matched the separate crate-root module control.")

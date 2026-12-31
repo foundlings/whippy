@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 658 partial, 0 unsupported and 174 untracked.
+Of 832 driver lints, 0 are exact, 661 partial, 0 unsupported and 171 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -20,9 +20,9 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::arc_with_non_send_sync` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::arithmetic_side_effects` | allow | clippy::restriction | partial |
 | `clippy::as_conversions` | allow | clippy::restriction | partial |
-| `clippy::as_pointer_underscore` | allow | clippy::restriction | untracked |
-| `clippy::as_ptr_cast_mut` | allow | clippy::nursery | untracked |
-| `clippy::as_underscore` | allow | clippy::restriction | untracked |
+| `clippy::as_pointer_underscore` | allow | clippy::restriction | partial |
+| `clippy::as_ptr_cast_mut` | allow | clippy::nursery | partial |
+| `clippy::as_underscore` | allow | clippy::restriction | partial |
 | `clippy::assert_is_empty` | allow | clippy::pedantic | partial |
 | `clippy::assertions_on_constants` | warn | clippy::default, clippy::style | partial |
 | `clippy::assertions_on_result_states` | allow | clippy::restriction | untracked |

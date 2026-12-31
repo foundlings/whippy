@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+### Inferred cast targets and standard as_ptr casts
+
+PR #1056 combines #1057. The ordinary replay matched all eight intended
+Clippy starts, retained every previous match, and reached 8,790 matches
+and 1,648 misses. It recorded zero indexed extras, severity differences
+and failed inputs. The separate live multi-file control also exercises
+`special_module_name` against both pinned drivers.
+
+Run `python3 scripts/check-inferred-cast-controls.py` and
+`python3 scripts/check-as-ptr-cast-mut.py` after the release build. The typed
+rule covers standard String, Vec and slice calls and requires inherent method
+identity and a const pointer result. Generated casts, custom and other
+receivers, general target shapes and fixes remain outside the deliveries.
+
 ### Macro divisors, discarded child handles and reserved module names
 
 PR #1051 combines #1052 and #1053. The ordinary Clippy replay recovered
