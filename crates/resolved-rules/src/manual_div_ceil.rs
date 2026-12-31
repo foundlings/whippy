@@ -49,7 +49,6 @@ impl Site {
             return None;
         }
         let divisor = strip(binary.rhs()?)?;
-        let shared_reference_parameter = shared_unsigned_parameter(binary, &divisor);
         if let Some(magnitude) = negative_magnitude(&divisor) {
             return Self::lower_negative(binary, &divisor, magnitude);
         }
@@ -120,8 +119,8 @@ impl Site {
         {
             return None;
         }
-        let shared_reference_divisor =
-            shared_reference_parameter && matches!(&proof, Adjustment::SameLocal(_));
+        let shared_reference_divisor = matches!(&proof, Adjustment::SameLocal(_))
+            && shared_unsigned_parameter(binary, &divisor);
         Some(Self {
             range: location(binary.syntax()),
             dividend: base.syntax().text_range(),
@@ -205,7 +204,7 @@ impl Site {
             },
             other => other,
         };
-        if &dividend != divisor_type || !matches!(dividend, Type::Integer(_)) {
+        if dividend != divisor_type || !matches!(dividend, Type::Integer(_)) {
             return None;
         }
         let signed = matches!(divisor_type, Type::Integer(name) if name.starts_with('i'));
@@ -229,28 +228,20 @@ fn shared_unsigned_parameter(binary: &ast::BinExpr, divisor: &Expr) -> bool {
     let Some(name) = path_expr.path().and_then(|path| path.as_single_name_ref()) else {
         return false;
     };
-    let name = name.text();
+    let written_name = name.text();
     let Some(function) = binary.syntax().ancestors().find_map(ast::Fn::cast) else {
         return false;
     };
     let Some(body) = function.body() else {
         return false;
     };
-    if body
-        .syntax()
-        .descendants()
-        .filter_map(ast::LetStmt::cast)
-        .any(|local| local.pat().is_some_and(|pattern| pattern_binds(&pattern, name)))
-    {
-        return false;
-    }
     let Some(parameter) = function.param_list().and_then(|parameters| {
         parameters.params().find(|parameter| {
             matches!(parameter.pat(), Some(ast::Pat::IdentPat(binding))
                 if binding.pat().is_none()
                     && binding.ref_token().is_none()
                     && binding.mut_token().is_none()
-                    && binding.name().is_some_and(|binding| binding.text() == name))
+                    && binding.name().is_some_and(|binding| binding.text() == written_name))
         })
     }) else {
         return false;
@@ -271,19 +262,15 @@ fn shared_unsigned_parameter(binary: &ast::BinExpr, divisor: &Expr) -> bool {
         return false;
     };
     matches!(name.text(), "u8" | "u16" | "u32" | "u64" | "u128" | "usize")
-}
-
-fn pattern_binds(pattern: &ast::Pat, wanted: &str) -> bool {
-    match pattern {
-        ast::Pat::IdentPat(binding) => {
-            binding.name().is_some_and(|name| name.text() == wanted)
-        },
-        _ => pattern
+        && !body
             .syntax()
             .descendants()
             .filter_map(ast::IdentPat::cast)
-            .any(|binding| binding.name().is_some_and(|name| name.text() == wanted)),
-    }
+            .any(|binding| {
+                binding
+                    .name()
+                    .is_some_and(|binding| binding.text() == written_name)
+            })
 }
 
 fn negative_magnitude(expression: &Expr) -> Option<u128> {

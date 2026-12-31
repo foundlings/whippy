@@ -52,7 +52,9 @@ fn reports_with_divisor_type(source: &str, divisor_type: Type) -> bool {
         .map(|ask| {
             let answer = match ask.want {
                 Want::SameLocal(_) => Answer::Holds(true),
-                Want::Type if ask.span == site.divisor => Answer::Type(divisor_type.clone()),
+                Want::Type if ask.span == crate::span(site.divisor) => {
+                    Answer::Type(divisor_type.clone())
+                },
                 Want::Type => Answer::Type(Type::Integer("u64".to_owned())),
                 _ => Answer::Holds(false),
             };
