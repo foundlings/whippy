@@ -22,6 +22,9 @@ impl Bounded {
         let ast::Expr::RangeExpr(range) = loop_.iterable()? else {
             return None;
         };
+        if range.op_token()?.text() != ".." {
+            return None;
+        }
         let mut bounds = range.syntax().children().filter_map(ast::Expr::cast);
         let start = bounds.next()?;
         let end = bounds.next()?;
@@ -30,7 +33,18 @@ impl Bounded {
         if !simple(&start) {
             return None;
         }
+        let len_end = ast::MethodCallExpr::cast(end.syntax().clone()).is_some_and(|call| {
+            call.name_ref().is_some_and(|name| name.text() == "len")
+                && call.arg_list().is_some_and(|args| args.args().next().is_none())
+                && call.receiver().is_some_and(|receiver| {
+                    matches!(receiver, ast::Expr::PathExpr(_))
+                })
+        });
+        if !has_output_macro(&body) && start.syntax().text() == "0" && len_end {
+            return None;
+        }
         let supported = simple(&end)
+            || len_end
             || ast::BinExpr::cast(end.syntax().clone()).is_some_and(|end| {
                 end.op_token().is_some_and(|token| token.text() == "+")
                     && end
@@ -109,6 +123,9 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .children()
         .filter_map(ast::BlockExpr::cast)
         .next()?;
+    if has_output_macro(&body) {
+        return None;
+    }
     if copies_indexed_value(&body, &pattern) {
         return None;
     }
@@ -172,6 +189,23 @@ fn copies_indexed_value(body: &ast::BlockExpr, binding: &str) -> bool {
                 return false;
             };
             uses_binding(&left_index, binding) || uses_binding(&right_index, binding)
+        })
+}
+
+fn has_output_macro(body: &ast::BlockExpr) -> bool {
+    body.syntax()
+        .descendants()
+        .filter_map(ast::MacroCall::cast)
+        .any(|call| {
+            call.path()
+                .and_then(|path| path.segments().last())
+                .and_then(|segment| segment.name_ref())
+                .is_some_and(|name| {
+                    matches!(
+                        name.text(),
+                        "print" | "println" | "eprint" | "eprintln" | "format" | "format_args"
+                    )
+                })
         })
 }
 
