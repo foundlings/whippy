@@ -281,6 +281,22 @@ pub(crate) fn manual_inspect(
     if parameter_type.is_copy(sema.db) {
         return Ok(true);
     }
+    // Implicit format captures are absent from the written path traversal.
+    let name = tail.syntax().text().to_string();
+    if block
+        .syntax()
+        .descendants()
+        .filter_map(ast::MacroCall::cast)
+        .filter_map(|call| call.token_tree())
+        .any(|tokens| {
+            let text = tokens.syntax().text().to_string();
+            text.split('{')
+                .skip(1)
+                .any(|field| field.split([':', '}']).next() == Some(name.as_str()))
+        })
+    {
+        return Ok(false);
+    }
     noncopy_observations_are_safe(sema, &block, local, &tail, &return_bindings)
 }
 

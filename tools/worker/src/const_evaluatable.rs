@@ -36,6 +36,18 @@ fn evaluatable(
                 && matches!(tail, ast::Expr::Literal(_))
                 && matches!(constant::direct(sema, &tail)?, whippy_evidence::Constant::Integer(n) if n > 0))
         },
+        ast::Expr::BlockExpr(block) => {
+            if !block
+                .statements()
+                .all(|stmt| matches!(stmt, ast::Stmt::Item(ast::Item::Fn(_))))
+            {
+                return Ok(false);
+            }
+            let Some(ast::Expr::CallExpr(call)) = block.tail_expr() else {
+                return Ok(false);
+            };
+            local_const_identity(sema, &call)
+        },
         ast::Expr::CallExpr(call) => {
             if standard_size_of(sema, source, span, call)? {
                 return Ok(true);

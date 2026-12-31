@@ -21,6 +21,24 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let ast::Expr::PathExpr(_) = body.tail_expr()? else {
         return None;
     };
+    for returned in body
+        .syntax()
+        .descendants()
+        .filter_map(ast::ReturnExpr::cast)
+    {
+        let owner = returned
+            .syntax()
+            .ancestors()
+            .find_map(ast::ClosureExpr::cast)?;
+        if owner == callback
+            && !matches!(
+                returned.expr()?,
+                ast::Expr::PathExpr(_) | ast::Expr::ParenExpr(_)
+            )
+        {
+            return None;
+        }
+    }
     let name = call.name_ref()?;
     let message = if name.text() == "map_err" {
         "using `map_err` over `inspect_err`"

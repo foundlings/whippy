@@ -38,8 +38,7 @@ impl Site {
         if iter.name_ref()?.text() != "iter" || iter.arg_list()?.args().next().is_some() {
             return None;
         }
-        iter.receiver()?;
-        let start = iter.dot_token()?.text_range().start();
+        let start = iter.receiver()?.syntax().text_range().end();
         Some(Self {
             range: ra_ap_syntax::TextRange::new(start, call.syntax().text_range().end()),
             collect: call.syntax().text_range(),
