@@ -1109,6 +1109,12 @@ impl<'a> Active<'a> {
                     .flat_map(|site| site.questions(&file.renames)),
             )
             .chain(
+                file.implicit_returns
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::implicit_return::LINT))
+                    .flat_map(|site| site.asks()),
+            )
+            .chain(
                 file.rc_buffer
                     .iter()
                     .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::rc_buffer::LINT))

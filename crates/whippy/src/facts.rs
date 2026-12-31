@@ -90,6 +90,7 @@ pub struct File {
     pub box_collection: Vec<whippy_resolved_rules::box_collection::Site>,
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
+    pub implicit_returns: Vec<whippy_resolved_rules::implicit_return::Site>,
     pub rc_buffer: Vec<whippy_resolved_rules::rc_buffer::Site>,
     pub redundant_allocations: Vec<whippy_resolved_rules::redundant_allocation::Site>,
     pub interior_const_declarations:
@@ -286,6 +287,7 @@ impl Extract for File {
         let mut box_collection = Vec::new();
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
+        let mut implicit_returns = Vec::new();
         let mut rc_buffer = Vec::new();
         let mut redundant_allocations = Vec::new();
         let mut interior_const_declarations = Vec::new();
@@ -1182,6 +1184,9 @@ impl Extract for File {
                         candidates.extend(whippy_syntax_rules::redundant_locals::check(&statement));
                     }
                     if let Some(function) = ast::Fn::cast(node.clone()) {
+                        implicit_returns.extend(
+                            whippy_resolved_rules::implicit_return::Site::function(&function),
+                        );
                         if function.async_token().is_some() {
                             async_functions.push(function.clone());
                         }
@@ -1199,6 +1204,11 @@ impl Extract for File {
                             }
                             candidates.push(candidate);
                         }
+                    }
+                    if let Some(closure) = ast::ClosureExpr::cast(node.clone()) {
+                        implicit_returns.extend(
+                            whippy_resolved_rules::implicit_return::Site::closure(&closure),
+                        );
                     }
                     placeholder_names.observe(node);
                     whippy_syntax_rules::items_after_statements::check(node, &mut candidates);
@@ -1421,6 +1431,7 @@ impl Extract for File {
             box_collection,
             linkedlist,
             vec_box,
+            implicit_returns,
             rc_buffer,
             redundant_allocations,
             interior_const_declarations,
