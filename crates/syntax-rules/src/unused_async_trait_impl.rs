@@ -40,9 +40,21 @@ fn has_non_unit_output(function: &ast::Fn) -> bool {
         .is_some_and(|output| {
             matches!(
                 output.syntax().text().to_string().as_str(),
-                "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
-                    | "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
-                    | "f32" | "f64" | "bool" | "char"
+                "u8" | "u16"
+                    | "u32"
+                    | "u64"
+                    | "u128"
+                    | "usize"
+                    | "i8"
+                    | "i16"
+                    | "i32"
+                    | "i64"
+                    | "i128"
+                    | "isize"
+                    | "f32"
+                    | "f64"
+                    | "bool"
+                    | "char"
             )
         })
 }
