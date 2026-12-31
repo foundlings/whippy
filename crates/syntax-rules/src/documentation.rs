@@ -129,6 +129,7 @@ impl Document {
                     self.fragments.push(Fragment {
                         text: text.to_owned(),
                         decoded: None,
+                        source_map: None,
                         source,
                         contents: source.start().checked_add(ast::DocComment::PREFIX_LEN)?,
                         form: if comment.shape().is_line() {

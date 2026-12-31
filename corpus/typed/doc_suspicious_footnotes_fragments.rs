@@ -6,7 +6,8 @@
 #[doc = r#"[^2]: Defined in another attribute."#]
 #[doc = r#"Cross-fragment [^6]."#]
 #[doc = "[^6]: Defined in a cooked attribute.\n"]
-#[doc = r#"Raw missing [^5]."#] // target
+#[doc = r#"Raw missing [^5]."#] // target fragment
+#[doc = r"Also escaped \[^5]."]
 pub fn raw_fragments() {}
 
 #[doc = "Café resolved [^3].\n\n[^3]: Defined after an escaped newline.\n\nCooked missing [^4]."] // target

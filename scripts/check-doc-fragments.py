@@ -25,12 +25,8 @@ def marked(source, level):
         if "// target" not in line:
             continue
         before_marker = line.partition("// target")[0]
-        equals = before_marker.find("=")
-        if equals < 0:
-            raise ValueError(("missing doc literal", number, line))
-        start = equals + 1
-        while start < len(before_marker) and before_marker[start].isspace():
-            start += 1
+        start = (before_marker.index('r#"') if "// target fragment" in line
+                 else before_marker.rindex("[^"))
         findings[Finding(LINT, "main.rs", number, start + 1, level)] += 1
     return findings
 

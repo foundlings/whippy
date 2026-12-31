@@ -29,6 +29,8 @@ fn preserves_raw_and_escaped_attribute_source_spans() {
 #[doc = r#"Resolved [^2]."#]
 #[doc = r#"[^2]: Defined in a different attribute."#]
 #[doc = "Café resolved [^3].\n\n[^3]: Defined after the escape.\n\nRaw missing [^4]."]
+#[doc = r"Repeated [^5]."]
+#[doc = r"Escaped \[^5]."]
 pub fn fragments() {}
 "####,
         Edition::Edition2024,
@@ -50,11 +52,5 @@ pub fn fragments() {}
         .into_iter()
         .map(|hit| tree.syntax().text().slice(hit.range).to_string())
         .collect();
-    assert_eq!(
-        spans,
-        [
-            r##"r#"Raw missing [^1]."#"##,
-            r##""Café resolved [^3].\n\n[^3]: Defined after the escape.\n\nRaw missing [^4].""##,
-        ]
-    );
+    assert_eq!(spans, ["[^1]", "[^4]", r##"r"Repeated [^5].""##]);
 }
