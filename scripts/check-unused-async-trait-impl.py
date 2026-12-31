@@ -1,13 +1,16 @@
 """Compare written async trait implementations with pinned Clippy."""
 from collections import Counter
+import argparse
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 
 from rule_controls import check, driver, edits, locations, package
-from nagz_differential import Finding, require
+from nagz_differential import Finding, check_binary, parse_nagz, require
 
 LINT = "clippy::unused_async_trait_impl"
-INHERENT_CLIPPY = Finding(LINT, "main.rs", 25, 5, "warning")
+INHERENT = Finding(LINT, "main.rs", 25, 5, "warning")
 SOURCE = """#![warn(clippy::unused_async_trait_impl)]
 #![allow(dead_code)]
 use std::future::Future;
@@ -32,7 +35,12 @@ impl Contract for Service {
 }
 
 impl Service {
-    async fn inherent(&self) -> u32 { 7 }
+    async fn inherent(&self) -> u32 { 7 } // warn
+    async fn awaited(&self) -> u32 { std::future::ready(8).await }
+    async fn unfinished(&self) -> u32 { todo!() }
+    async fn empty(&self) {}
+    #[allow(clippy::unused_async_trait_impl)]
+    async fn allowed(&self) -> u32 { 9 }
 }
 
 trait GenericContract { async fn number() -> u32; }
@@ -53,42 +61,62 @@ def expected(source, reference):
             marked[Finding(LINT, "main.rs", line_number,
                            line.index("async fn") + 1, "warning")] += 1
     actual = locations(messages)
-    require("additional pinned inherent async finding", Counter({INHERENT_CLIPPY: 1}),
-            actual - marked)
-    require("pinned async trait implementation locations", marked,
-            actual - Counter({INHERENT_CLIPPY: 1}))
+    require("pinned async trait and inherent implementation locations", marked, actual)
     return messages
 
 
-def whippy_expected(messages):
+def whippy_expected(messages, *, compatibility):
     return Counter({(site, message): count for (site, message), count in messages.items()
-                    if not (site.lint == LINT and site.path == INHERENT_CLIPPY.path
-                            and site.line == INHERENT_CLIPPY.line
-                            and site.column == INHERENT_CLIPPY.column)})
+                    if compatibility or site != INHERENT})
 
 
-def main():
+def main(nagz=None):
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
         original_expected = expected(SOURCE, reference)
-        intended = whippy_expected(original_expected)
-        initial_native = check(root, SOURCE, {LINT}, intended, messages=True)
-        initial_clippy = check(root, SOURCE, {LINT}, intended,
+        native_expected = whippy_expected(original_expected, compatibility=False)
+        compatibility_expected = whippy_expected(original_expected, compatibility=True)
+        initial_native = check(root, SOURCE, {LINT}, native_expected, messages=True)
+        initial_clippy = check(root, SOURCE, {LINT}, compatibility_expected,
                                messages=True, clippy=True)
+        inherent_line = "    async fn inherent(&self) -> u32 { 7 } // warn"
+        awaited_line = "    async fn inherent(&self) -> u32 { std::future::ready(7).await }"
+        padded_line = inherent_line + " " * (len(awaited_line) - len(inherent_line))
+        if len(padded_line.encode()) != len(awaited_line.encode()):
+            raise ValueError("same-length edit control was not byte aligned")
+        same_length_source = SOURCE.replace(inherent_line, padded_line, 1)
+        awaited_source = SOURCE.replace(inherent_line, awaited_line, 1)
         changed_source = SOURCE.replace("async fn value(&self) -> u32 { 4 } // warn",
                                         "fn value(&self) -> impl Future<Output = u32> { std::future::ready(4) }", 1)
         changed_expected = expected(changed_source, reference)
-        changed_intended = whippy_expected(changed_expected)
-        changed_native = check(root, changed_source, {LINT}, changed_intended, messages=True)
-        changed_clippy = check(root, changed_source, {LINT}, changed_intended,
+        changed_native_expected = whippy_expected(changed_expected, compatibility=False)
+        changed_clippy_expected = whippy_expected(changed_expected, compatibility=True)
+        changed_native = check(root, changed_source, {LINT}, changed_native_expected, messages=True)
+        changed_clippy = check(root, changed_source, {LINT}, changed_clippy_expected,
                                messages=True, clippy=True)
         edits(root, (SOURCE, initial_native), (changed_source, changed_native))
         edits(root, (SOURCE, initial_clippy), (changed_source, changed_clippy), clippy=True)
+        for source in (same_length_source, awaited_source, SOURCE):
+            pinned = expected(source, reference)
+            expected_clippy = whippy_expected(pinned, compatibility=True)
+            expected_native = whippy_expected(pinned, compatibility=False)
+            native = check(root, source, {LINT}, expected_native, messages=True)
+            clippy = check(root, source, {LINT}, expected_clippy, messages=True, clippy=True)
+            check(root, source, {LINT}, expected_clippy, messages=True, nagz=True)
+            if source == awaited_source:
+                require("direct inherent await is quiet", Counter(),
+                        Counter({site: count for site, count in locations(expected_clippy).items()
+                                 if site == INHERENT}))
+        edit_states = [(source, check(root, source, {LINT},
+                                      whippy_expected(expected(source, reference), compatibility=True),
+                                      messages=True, clippy=True))
+                       for source in (same_length_source, awaited_source, SOURCE)]
+        edits(root, (SOURCE, initial_clippy), *edit_states, clippy=True)
 
         default_source = SOURCE.replace("#![warn(clippy::unused_async_trait_impl)]\n", "", 1)
         default_expected = driver(reference, default_source, {LINT})
-        default_intended = whippy_expected(default_expected)
+        default_intended = whippy_expected(default_expected, compatibility=False)
         report = check(root, default_source, {LINT}, default_intended, messages=True)
         check(root, default_source, {LINT}, default_intended, messages=True, clippy=True)
         if any(d["code"] == LINT for d in report["diagnostics"]):
@@ -97,9 +125,10 @@ def main():
         denied_source = SOURCE.replace("#![warn(clippy::unused_async_trait_impl)]",
                                        "#![deny(clippy::unused_async_trait_impl)]", 1)
         denied_expected = driver(reference, denied_source, {LINT})
-        denied_intended = whippy_expected(denied_expected)
-        check(root, denied_source, {LINT}, denied_intended, messages=True)
-        check(root, denied_source, {LINT}, denied_intended, messages=True, clippy=True)
+        denied_native = whippy_expected(denied_expected, compatibility=False)
+        denied_compatibility = whippy_expected(denied_expected, compatibility=True)
+        check(root, denied_source, {LINT}, denied_native, messages=True)
+        check(root, denied_source, {LINT}, denied_compatibility, messages=True, clippy=True)
 
         policy_source = """#![allow(dead_code)]
 trait Contract { async fn value(&self) -> u32; }
@@ -120,8 +149,21 @@ fn main() {}
                 locations(policy_expected))
         check(root, policy_source, {LINT}, policy_expected, messages=True)
         check(root, policy_source, {LINT}, policy_expected, messages=True, clippy=True)
+        if nagz is not None:
+            check_binary(nagz)
+            env = dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR="")
+            pinned = subprocess.run([nagz, "--threads", "1", f"-W{LINT}"], cwd=root,
+                                    env=env, capture_output=True, text=True, timeout=60)
+            nagz_findings = parse_nagz(pinned.returncode, pinned.stdout, pinned.stderr)
+            require("pinned nagz inherent and trait controls", locations(original_expected),
+                    Counter({site: count for site, count in nagz_findings.items()
+                             if site.lint == LINT}))
+            check(root, SOURCE, {LINT}, original_expected, nagz=True)
     print("Pinned async trait implementation locations and served reversal matched.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--nagz", type=Path, default=os.environ.get("WHIPPY_NAGZ") or None)
+    arguments = parser.parse_args()
+    main(arguments.nagz.resolve() if arguments.nagz else None)
