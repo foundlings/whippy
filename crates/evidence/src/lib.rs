@@ -270,6 +270,8 @@ pub enum Want {
     /// Unsuffixed i32 and f64 closure output literals under Clippy's heuristic.
     ClippyClosureOutputs,
     AssertionDivisions,
+    /// Mutable argument or receiver adjustments inside a core debug assertion.
+    DebugAssertionMutation,
     AssertionEmptiness,
     CollectionUse(CollectionUse),
     /// Whether an immediate collection consumer preserves iterator semantics.
@@ -751,6 +753,13 @@ pub struct Fact {
     pub answer: Answer,
 }
 
+/// Mutating calls mapped to assertion operands and calls whose mutability is unresolved.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct DebugAssertionMutations {
+    pub calls: Vec<Span>,
+    pub unresolved: Vec<Span>,
+}
+
 /// Where the code a fact speaks about was written.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -906,6 +915,7 @@ pub enum Answer {
     Offsets(Vec<u32>),
     /// Verified byte ranges in the queried source.
     Spans(Vec<Span>),
+    DebugAssertionMutations(DebugAssertionMutations),
     /// Bytes, largest first.
     Sizes(Vec<u64>),
     EnumCast(EnumCastEvidence),
@@ -1234,6 +1244,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
@@ -1269,6 +1280,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
@@ -1304,6 +1316,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
@@ -1328,6 +1341,7 @@ impl Facts {
             Some(Answer::Offsets(found)) => found,
             Some(
                 Answer::Spans(_)
+                | Answer::DebugAssertionMutations(_)
                 | Answer::Wildcard(_)
                 | Answer::CloneEffect(_)
                 | Answer::Type(_)
@@ -1387,6 +1401,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::MapOr(_)
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
@@ -1426,6 +1441,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
@@ -1461,6 +1477,7 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
+            | Answer::DebugAssertionMutations(_)
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)

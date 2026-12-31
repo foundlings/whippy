@@ -88,6 +88,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::NumericFallback
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions
+                | Want::DebugAssertionMutation
                 | Want::AssertionEmptiness
                 | Want::CollectionUse(_)
                 | Want::NeedlessCollect(_)

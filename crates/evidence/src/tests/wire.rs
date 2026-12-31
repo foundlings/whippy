@@ -94,3 +94,18 @@ fn receiver_adjustments_are_distinct_on_the_wire() -> Result<(), serde_json::Err
     }
     Ok(())
 }
+
+#[test]
+fn debug_assertion_mutations_keep_definite_and_unknown_calls_on_the_wire()
+-> Result<(), serde_json::Error> {
+    let want = Want::DebugAssertionMutation;
+    let text = serde_json::to_string(&want)?;
+    assert_eq!(serde_json::from_str::<Want>(&text)?, want);
+    let answer = Answer::DebugAssertionMutations(DebugAssertionMutations {
+        calls: vec![Span { start: 3, end: 12 }],
+        unresolved: vec![Span { start: 15, end: 22 }],
+    });
+    let text = serde_json::to_string(&answer)?;
+    assert_eq!(serde_json::from_str::<Answer>(&text)?, answer);
+    Ok(())
+}
