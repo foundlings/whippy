@@ -6,7 +6,7 @@ use crate::mismatched_bit_width_type::Site;
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::manual_bit_width",
-    groups: &["clippy::pedantic", "clippy::all"],
+    groups: &["clippy::pedantic"],
     default: Level::Allow,
 };
 

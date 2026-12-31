@@ -9,7 +9,7 @@ LINT = "clippy::manual_bit_width"
 MISMATCH = "clippy::mismatched_bit_width_type"
 SOURCE = """#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]
 #![allow(dead_code)]
-use std::num::{NonZero, NonZeroU16};
+use std::num::NonZero;
 
 struct Pretend;
 impl Pretend { const BITS: u32 = 8; fn leading_zeros(self) -> u32 { 0 } }
@@ -63,25 +63,32 @@ def main():
         default_expected = driver(reference, default_source, names)
         require("default allow", Counter(), Counter({site: count for site, count in
                 locations(default_expected).items() if site.lint == LINT}))
-        check(root, default_source, names, default_expected, messages=True)
+        for is_clippy in (False, True):
+            check(root, default_source, names, default_expected,
+                  messages=True, clippy=is_clippy)
         all_group = SOURCE.replace(
             "#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]",
             "#![warn(clippy::all)]", 1)
         all_group_expected = driver(reference, all_group, {LINT})
         require("manual bit width is not in clippy::all", Counter(), all_group_expected)
-        check(root, all_group, {LINT}, all_group_expected, messages=True)
+        for is_clippy in (False, True):
+            check(root, all_group, {LINT}, all_group_expected,
+                  messages=True, clippy=is_clippy)
         denied = SOURCE.replace("#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]",
                                 "#![deny(clippy::manual_bit_width)]", 1)
         denied_expected = driver(reference, denied, names)
         require("explicit deny level", {"error"}, {site.level for site in locations(denied_expected)
                 if site.lint == LINT})
-        check(root, denied, names, denied_expected, messages=True)
+        for is_clippy in (False, True):
+            check(root, denied, names, denied_expected, messages=True, clippy=is_clippy)
         suppressed = SOURCE.replace("let _ = u8::BITS - u.leading_zeros(); // manual",
                                     "#[allow(clippy::manual_bit_width)]\n    let _ = u8::BITS - u.leading_zeros();", 1)
         suppressed_expected = driver(reference, suppressed, names)
         require("local suppression count", 3, sum(1 for site in locations(suppressed_expected)
                 if site.lint == LINT))
-        check(root, suppressed, names, suppressed_expected, messages=True)
+        for is_clippy in (False, True):
+            check(root, suppressed, names, suppressed_expected,
+                  messages=True, clippy=is_clippy)
         print("Pinned manual bit-width controls and served reversal matched.")
 
 
