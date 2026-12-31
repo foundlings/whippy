@@ -1,5 +1,13 @@
 # Plan
 
+## Test name suggestions
+
+- [x] Compare six tentative `redundant_test_prefix` renames and four invalid
+  suffixes against the driver with `python3 scripts/check-test-prefix.py`.
+- [x] Compare all 205 frozen target records cold and warm. Ten edit parts
+  match and the same 128 are missing.
+- [ ] Pass the full integration gate for Qew `0472j6d6x` (#382).
+
 ## Strict workspace checks (#791)
 
 - [x] Restore `cargo clippy --locked --workspace --all-targets -- -D warnings`.

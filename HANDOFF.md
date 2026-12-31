@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Test name suggestions (#382)
+
+Run `python3 scripts/check-test-prefix.py`. The pinned driver and Whippy
+agree on six review-only renames and four invalid suffixes without edits.
+The normal target stays quiet. Written references can overestimate
+collisions because the rule does not resolve bindings.
+The strict Clippy repair landed in #793. Verify the combined tree with
+`sh scripts/gate.sh --full` before completing #382.
+
 ### Strict workspace checks (#791)
 
 Run `cargo clippy --locked --workspace --all-targets -- -D warnings`.
