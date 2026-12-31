@@ -2048,6 +2048,11 @@ fn resolved_candidates(
                     .then(|| site.check(facts))
                     .flatten()
             }))
+            .chain(file.ip_constants.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::ip_constant::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(file.const_is_empty.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::const_is_empty::LINT)
                     .then(|| site.check(facts))

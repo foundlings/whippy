@@ -7,6 +7,7 @@ from rule_controls import check, driver, edits, locations, package, require
 
 LINT = "clippy::ip_constant"
 SOURCE = '''#![allow(dead_code)]
+#![warn(clippy::ip_constant)]
 use std::net::{Ipv4Addr, Ipv6Addr};
 mod net { pub use std::net::{Ipv4Addr, Ipv6Addr}; }
 fn standard() {
@@ -31,7 +32,7 @@ fn main() {}
 
 def expected_locations(source, findings):
     lines = source.splitlines()
-    marked = {(line_number, line.index("Ipv") + 1)
+    marked = {(line_number, line.index("let _ = ") + len("let _ = ") + 1)
               for line_number, line in enumerate(lines, 1)
               if "// expect" in line and "Ipv" in line}
     observed = {(site.line, site.column) for site, _ in findings}
@@ -48,11 +49,18 @@ def main():
         root = package(reference)
         ordinary = check(root, SOURCE, {LINT}, expected, messages=True)
         compat = check(root, SOURCE, {LINT}, expected, messages=True, clippy=True)
+        default_allow = SOURCE.replace("#![warn(clippy::ip_constant)]\n", "")
+        allow_expected = driver(reference, default_allow, {LINT})
+        if allow_expected:
+            raise ValueError(("default allow", allow_expected))
+        check(root, default_allow, {LINT}, allow_expected)
+        check(root, default_allow, {LINT}, allow_expected, clippy=True)
         require("default and Clippy profile parity", locations(expected), locations(compat))
 
-        denied = SOURCE.replace("#![allow(dead_code)]", "#![allow(dead_code)]\n#![deny(clippy::ip_constant)]")
+        denied = SOURCE.replace("#![warn(clippy::ip_constant)]", "#![deny(clippy::ip_constant)]")
         denied_expected = driver(reference, denied, {LINT})
-        denied_rows = check(root, denied, {LINT}, denied_expected, clippy=True)
+        check(root, denied, {LINT}, denied_expected)
+        check(root, denied, {LINT}, denied_expected, clippy=True)
         if any(site.level != "error" for site in locations(denied_expected)):
             raise ValueError(denied_expected)
 
@@ -61,11 +69,19 @@ def main():
         if suppressed_expected:
             raise ValueError(suppressed_expected)
         check(root, suppressed, {LINT}, suppressed_expected)
+        check(root, suppressed, {LINT}, suppressed_expected, clippy=True)
 
         changed = SOURCE.replace("Ipv4Addr::new(127, 0, 0, 1); // expect localhost", "Ipv4Addr::new(127, 0, 0, 2); // nearby", 1)
         changed_expected = driver(reference, changed, {LINT})
-        check(root, changed, {LINT}, changed_expected, clippy=True)
-        edits(root, (SOURCE, ordinary), (changed, changed_expected), clippy=True)
+        changed_ordinary = check(root, changed, {LINT}, changed_expected, messages=True)
+        changed_compat = check(root, changed, {LINT}, changed_expected, messages=True, clippy=True)
+        report_rows = lambda report: Counter(
+            (row["path"], row["line"], row["column"], row["severity"], row["message"])
+            for row in report["diagnostics"] if row["code"] == LINT
+        )
+        require("edited profile parity", report_rows(changed_ordinary), report_rows(changed_compat))
+        edits(root, (SOURCE, ordinary), (changed, changed_ordinary), clippy=False)
+        edits(root, (SOURCE, compat), (changed, changed_compat), clippy=True)
     print("Pinned special IP diagnostics, profiles, suppression and served reversal matched.")
 
 

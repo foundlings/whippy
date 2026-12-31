@@ -1337,6 +1337,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ip_constant",
+        status: Status::Partial {
+            gap: "Written literal arguments to resolved standard IPv4 and IPv6 constructors for localhost and unspecified addresses, plus IPv4 broadcast. Nonliteral and generated expressions, constants, and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_cloned_collect",
         status: Status::Partial {
             gap: "Direct Vec.iter().cloned().collect() chains with standard Vec source and result types. Other iterator adapters, custom clone behavior, generated chains and fixes are unchecked",
