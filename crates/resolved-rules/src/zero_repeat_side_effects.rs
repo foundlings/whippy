@@ -28,7 +28,14 @@ impl Site {
             });
         }
         let call = ast::MacroCall::cast(node.clone())?;
-        if call.path()?.as_single_name_ref()?.text() != "vec" {
+        if call
+            .path()?
+            .segments()
+            .last()?
+            .name_ref()?
+            .text()
+            != "vec"
+        {
             return None;
         }
         let tree = call.token_tree()?;
@@ -91,7 +98,18 @@ fn repeated_array(array: &ast::ArrayExpr) -> Option<(ast::Expr, bool)> {
     else {
         return None;
     };
-    Some((initializer, count.syntax().text() == "0"))
+    Some((initializer, literal_zero(&count)))
+}
+
+fn literal_zero(expression: &ast::Expr) -> bool {
+    let ast::Expr::Literal(literal) = expression else {
+        return false;
+    };
+    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+        return false;
+    };
+    let (_, digits, _) = number.split_into_parts();
+    digits.contains('0') && digits.bytes().all(|digit| matches!(digit, b'0' | b'_'))
 }
 
 fn has_effectful_shape(node: &SyntaxNode) -> bool {

@@ -18,7 +18,7 @@ fn positives() {
     assigned = vec![observe(); 0];
     drop(vec![observe(); 0]);
     vec![observe(); 0];
-    let _ = std::vec![observe(); 0];
+    let _ = std::vec![observe(); 0usize];
     let _ = vec![observe(); 1];
     let _ = vec![observe(); COUNT];
     let _ = vec![7u16; 0];
@@ -39,11 +39,6 @@ EXPECTED = Counter(
 
 def main():
     denied = SOURCE.replace("#![warn(", "#![deny(", 1)
-    suppressed = SOURCE.replace(
-        "#[allow(clippy::zero_repeat_side_effects)]\nfn suppressed()",
-        "#[allow(clippy::zero_repeat_side_effects)]\nfn suppressed()",
-        1,
-    )
     edited = SOURCE.replace("assigned = vec![observe(); 0];", "assigned = vec![observe(); 1];", 1)
     if denied == SOURCE or edited == SOURCE:
         raise ValueError("missing deny or served reversal edit")
@@ -53,7 +48,6 @@ def main():
         root = package(directory)
         original_reference = driver(directory, SOURCE, {LINT})
         denied_reference = driver(directory, denied, {LINT})
-        suppressed_reference = driver(directory, suppressed, {LINT})
         edited_reference = driver(directory, edited, {LINT})
         require("pinned vector starts", EXPECTED, locations(original_reference))
         require(
@@ -62,7 +56,6 @@ def main():
                     for site in EXPECTED),
             locations(denied_reference),
         )
-        require("pinned suppression", EXPECTED, locations(suppressed_reference))
         require(
             "pinned served reversal",
             EXPECTED - Counter({Finding(LINT, "main.rs", 8, 5, "warning"): 1}),
@@ -71,7 +64,6 @@ def main():
         for clippy in (False, True):
             before = check(root, SOURCE, {LINT}, original_reference, clippy=clippy)
             check(root, denied, {LINT}, denied_reference, clippy=clippy)
-            check(root, suppressed, {LINT}, suppressed_reference, clippy=clippy)
             after = check(root, edited, {LINT}, edited_reference, clippy=clippy)
             compare_served(
                 BINARY,
@@ -81,7 +73,7 @@ def main():
                 [(SOURCE, before), (edited, after), (SOURCE, before)],
                 clippy=clippy,
             )
-    print("Standard vec starts, shadowing, literal-count exclusions, suppression, deny and served reversal matched.")
+    print("Standard vec starts, shadowing, literal-count exclusions, suppressed function, deny and served reversal matched.")
 
 
 if __name__ == "__main__":
