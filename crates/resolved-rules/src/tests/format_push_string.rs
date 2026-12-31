@@ -34,7 +34,12 @@ fn pinned_driver_control_has_fifteen_candidate_sites() {
     assert_eq!(sites.len(), 15);
     for site in sites {
         assert!(site.questions().any(|ask| ask.want == Want::MacroOperand(MacroOperand::StandardFormat)));
-        assert!(site.questions().any(|ask| ask.want == Want::StringFact(StringFact::OwnedString)));
+        assert!(site.questions().any(|ask| {
+            matches!(
+                ask.want,
+                Want::StringFact(StringFact::OwnedString | StringFact::StringMethod)
+            )
+        }));
     }
 }
 
@@ -87,8 +92,8 @@ fn shadowed(out: &mut String, value: usize) {
         .iter()
         .take(3)
         .map(|site| {
-            let start = usize::from(site.range().start());
-            let end = usize::from(site.range().end());
+            let start = usize::from(site.range.start());
+            let end = usize::from(site.range.end());
             source_text.get(start..end)
         })
         .collect::<Vec<_>>();
@@ -105,7 +110,7 @@ fn shadowed(out: &mut String, value: usize) {
         let facts = Facts::from_iter(site.questions().map(|ask| Fact {
             ask,
             provenance: Provenance::Source,
-            answer: if (index == 3 && ask.want == Want::StringFact(StringFact::OwnedString))
+            answer: if (index == 3 && ask.want == Want::StringFact(StringFact::StringMethod))
                 || (index == 4
                     && ask.want == Want::MacroOperand(MacroOperand::StandardFormat))
             {

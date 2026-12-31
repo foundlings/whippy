@@ -1,5 +1,5 @@
 use crate::string_sites::{self, Requirement, Site};
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast::{self, HasArgList}};
 use whippy_evidence::{MacroOperand, StringFact};
 use whippy_levels::{Level, Lint};
 
@@ -38,15 +38,14 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         if call.name_ref()?.text() != "push_str" || call.arg_list()?.args().count() != 1 {
             return None;
         }
-        let receiver = string_sites::peel(call.receiver()?)?;
-        let argument = call.arg_list()?.args().next()?.expr()?;
+        let argument = call.arg_list()?.args().next()?;
         let format = format_requirement(argument)?;
         return Some(Site::new(
             &LINT,
             call.syntax().text_range(),
             "`format!(..)` appended to existing `String`",
             [
-                Requirement::Fact(receiver.syntax().text_range(), StringFact::OwnedString),
+                Requirement::Fact(call.syntax().text_range(), StringFact::StringMethod),
                 format,
             ],
         ));
