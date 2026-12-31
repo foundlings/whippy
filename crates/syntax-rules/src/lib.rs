@@ -41,6 +41,7 @@ pub mod redundant_field_names;
 pub mod redundant_pub_crate;
 pub mod redundant_semicolons;
 pub mod while_true;
+pub mod double_negations;
 mod written_mutation;
 pub mod while_immutable_condition;
 pub mod discarded_expression;

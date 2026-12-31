@@ -543,6 +543,7 @@ impl Extract for File {
                         parsed.file.syntax(),
                     ));
                     candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
+                    candidates.extend(whippy_syntax_rules::double_negations::check(node));
                     candidates.extend(whippy_syntax_rules::unused_parens::check(node));
                     candidates.extend(whippy_syntax_rules::unused_braces::check(node));
                     candidates.extend(whippy_syntax_rules::blocks_in_conditions::check(node));
