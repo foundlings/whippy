@@ -2373,6 +2373,11 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.underscore_binding_uses
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.matches
                     .iter()
                     .flat_map(|site| whippy_resolved_rules::match_same_arms::check(*site, facts)),
@@ -2581,6 +2586,12 @@ fn resolved_candidates(
         file.option_transforms
             .iter()
             .filter(|site| item.option_transform_available(site))
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.or_fun_calls
+            .iter()
+            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT))
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(file.owned_views.iter().filter_map(|site| site.check(facts)));

@@ -2627,6 +2627,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::or_fun_call",
+        status: Status::Partial {
+            gap: "Direct calls in selected standard Option and Result fallback positions, including map_or, ok_or, or, and, get_or_insert and unwrap_or. Checks resolved non-const calls and Vec::with_capacity. General constant evaluation, unknown targets, entry APIs, indexing, outer method chains, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::or_then_unwrap",
         status: Status::Partial {
             gap: "Standard Option and Result or and unwrap chains with a directly written successful constructor. Generated constructors and fixes are unchecked",
@@ -2684,6 +2690,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::pattern_type_mismatch",
         status: Status::Partial {
             gap: "The first implicit shared or mutable reference adjustment in written match arms, if or while let, initialized let, and function or closure parameter patterns, including nested constructors and alternatives. For-loop desugaring, macro patterns, unavailable type evidence, explicit dereferences without another adjustment and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::used_underscore_binding",
+        status: Status::Partial {
+            gap: "Resolved written local and parameter path reads with one leading underscore are checked using Clippy's field projection and assignment rules. Underscore fields, items, macro or derived expansions, unresolved paths, unavailable adjustments and broader borrow or alias analysis remain unchecked",
         },
     },
     Lint {

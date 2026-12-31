@@ -124,6 +124,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::DebugDiscardedVariant
                         | Want::StandardDefaultFallback
                         | Want::IdentityConversion
+                        | Want::EagerFallback
                         | Want::NeedlessMutableVecReference
                         | Want::IteratorIdentity
                         | Want::Indexing
@@ -131,6 +132,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::Parameter
                         | Want::ByValue
                         | Want::PatternAdjustment
+                        | Want::UnderscoreBindingUse
                         | Want::DirectConstant
                         | Want::PatternInteger
                         | Want::UnsignedOperands

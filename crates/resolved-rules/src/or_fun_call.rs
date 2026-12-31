@@ -1,0 +1,147 @@
+use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList};
+use whippy_candidate::Candidate;
+use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, Want};
+use whippy_levels::{Level, Lint};
+
+use crate::ask;
+
+pub static LINT: Lint<'static> = Lint {
+    name: "clippy::or_fun_call",
+    groups: &["clippy::nursery"],
+    default: Level::Allow,
+};
+
+#[derive(Clone, Copy)]
+pub struct Site {
+    pub range: TextRange,
+    call: TextRange,
+    fallback: TextRange,
+    method: Method,
+}
+
+#[derive(Clone, Copy)]
+enum Method {
+    UnwrapOr,
+    MapOr,
+    OkOr,
+    Or,
+    And,
+    GetOrInsert,
+}
+
+impl Method {
+    fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "unwrap_or" => Some(Self::UnwrapOr),
+            "map_or" => Some(Self::MapOr),
+            "ok_or" => Some(Self::OkOr),
+            "or" => Some(Self::Or),
+            "and" => Some(Self::And),
+            "get_or_insert" => Some(Self::GetOrInsert),
+            _ => None,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::UnwrapOr => "unwrap_or",
+            Self::MapOr => "map_or",
+            Self::OkOr => "ok_or",
+            Self::Or => "or",
+            Self::And => "and",
+            Self::GetOrInsert => "get_or_insert",
+        }
+    }
+
+    fn supports(self, container: &str) -> bool {
+        match self {
+            Self::OkOr | Self::GetOrInsert => container == "option::Option",
+            Self::UnwrapOr | Self::MapOr | Self::Or | Self::And => {
+                matches!(container, "option::Option" | "result::Result")
+            },
+        }
+    }
+}
+
+impl Site {
+    #[must_use]
+    pub fn lower(call: &ast::MethodCallExpr) -> Option<Self> {
+        let name = call.name_ref()?;
+        let method = Method::from_name(name.text())?;
+        let mut arguments = call.arg_list()?.args();
+        let fallback = arguments.next()?;
+        if matches!(method, Method::MapOr) {
+            arguments.next()?;
+        }
+        if arguments.next().is_some() {
+            return None;
+        }
+        let fallback = crate::extraction::ungroup(fallback)?;
+        if !matches!(&fallback, ast::Expr::CallExpr(_))
+            || fallback
+                .syntax()
+                .descendants()
+                .any(|child| ast::MacroCall::can_cast(child.kind()))
+        {
+            return None;
+        }
+        Some(Self {
+            range: TextRange::new(
+                name.syntax().text_range().start(),
+                call.syntax().text_range().end(),
+            ),
+            call: call.syntax().text_range(),
+            fallback: fallback.syntax().text_range(),
+            method,
+        })
+    }
+
+    #[must_use]
+    pub fn questions(&self) -> [Ask; 3] {
+        [
+            ask(self.call, Want::Definition),
+            ask(self.fallback, Want::EagerFallback),
+            ask(self.call, Want::StandardDefaultFallback),
+        ]
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        let [definition, eager, default] = self.questions();
+        if !facts.holds(eager.span, eager.want)
+            || !matches!(
+                facts.answer(default.span, default.want),
+                Some(Answer::Holds(false))
+            )
+        {
+            return None;
+        }
+        let Some(Answer::Definition(Definition::Method {
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
+            name,
+        })) = facts.answer(definition.span, definition.want)
+        else {
+            return None;
+        };
+        (name == self.method.name() && self.method.supports(path)).then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: match self.method {
+                Method::UnwrapOr => "function call inside of `unwrap_or`",
+                Method::MapOr => "function call inside of `map_or`",
+                Method::OkOr => "function call inside of `ok_or`",
+                Method::Or => "function call inside of `or`",
+                Method::And => "function call inside of `and`",
+                Method::GetOrInsert => "function call inside of `get_or_insert`",
+            },
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/or_fun_call.rs"]
+mod tests;
