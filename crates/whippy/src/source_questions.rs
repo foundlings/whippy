@@ -25,6 +25,14 @@ impl<'a> Active<'a> {
                     .map(|s| s.ask),
             );
             asks.extend(
+                file.macro_paren_sites
+                    .iter()
+                    .filter(|site| {
+                        every || self.enabled(site.range(), &whippy_syntax_rules::double_parens::LINT)
+                    })
+                    .map(whippy_syntax_rules::double_parens::MacroSite::ask),
+            );
+            asks.extend(
                 file.expect_messages
                     .iter()
                     .filter(|s| {

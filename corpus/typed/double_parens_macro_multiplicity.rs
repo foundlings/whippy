@@ -1,11 +1,11 @@
 #![warn(clippy::double_parens)]
 #![allow(dead_code)]
 
-macro_rules! repeated_invocation {
-    () => { ((9)) };
+macro_rules! alternate_invocation {
+    () => { ((51)) };
 }
 
 fn main() {
-    let _ = repeated_invocation!();
-    let _ = repeated_invocation!();
+    let _ = alternate_invocation!();
+    let _ = alternate_invocation!();
 }

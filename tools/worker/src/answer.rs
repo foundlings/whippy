@@ -133,6 +133,9 @@ pub fn answer(
         },
         Want::FileIo(kind) => crate::file_io::of(sema, source, ask.span, kind),
         Want::MacroOperand(operand) => crate::macro_operand::of(sema, source, ask.span, operand),
+        Want::LocalMacroInvocations => {
+            crate::macro_operand::local_macro_invocations(sema, source, ask.span)
+        },
         Want::FormatCapture(kind) => crate::macro_operand::capture(sema, source, ask.span, kind),
         Want::FormattingBorrow(kind) => {
             crate::formatting_borrow::answer(sema, source, ask.span, kind)

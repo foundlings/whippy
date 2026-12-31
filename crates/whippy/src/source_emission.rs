@@ -465,6 +465,14 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
+            semantic.extend(
+                file.macro_paren_sites
+                    .iter()
+                    .filter(|site| {
+                        item.enabled(site.range(), &whippy_syntax_rules::double_parens::LINT)
+                    })
+                    .flat_map(|site| site.candidates(facts)),
+            );
             semantic.extend(file.matching.resolved(item, facts));
             for site in &file.unit_calls.option_maps {
                 if item.includes(site.range)

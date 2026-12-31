@@ -40,7 +40,7 @@ fn discovers_written_assertion_and_macro_template_sites() {
         .tree()
         .syntax()
         .descendants()
-        .flat_map(super::macro_sites)
+        .flat_map(|node| super::macro_sites(&node))
         .count();
     assert_eq!(sites, 2);
 }

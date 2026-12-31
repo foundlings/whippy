@@ -21,6 +21,7 @@ pub struct File {
     pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
     pub macro_ranges: Vec<whippy_syntax_rules::manual_range_patterns::MacroSite>,
+    pub macro_paren_sites: Vec<whippy_syntax_rules::double_parens::MacroSite>,
     pub implied_bounds: Vec<whippy_resolved_rules::implied_bounds_in_impls::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -272,6 +273,7 @@ impl Extract for File {
         let mut multiple_unsafe_ops = Vec::new();
         let mut collection_checks = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
+        let mut macro_paren_sites = Vec::new();
         let mut implied_bounds = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -427,6 +429,9 @@ impl Extract for File {
                 .syntax()
                 .descendants()
                 .inspect(|node| {
+                    if ast::MacroCall::can_cast(node.kind()) || ast::MacroRules::can_cast(node.kind()) {
+                        macro_paren_sites.extend(whippy_syntax_rules::double_parens::macro_sites(node));
+                    }
                     extractions.extend(whippy_resolved_rules::panicking_unwrap::lower_macro(node));
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);
@@ -1450,6 +1455,7 @@ impl Extract for File {
             multiple_unsafe_ops,
             collection_checks,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
+            macro_paren_sites,
             implied_bounds,
             bounded_range_indexes,
             equal_operands,

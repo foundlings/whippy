@@ -120,6 +120,7 @@ pub enum MacroOperand {
     StandardFormat,
     StandardPrintln,
     StandardConcat,
+    StandardAssertEq,
     Type(FormatCapture),
     BooleanComparison,
     ConstantAssertion,
@@ -158,6 +159,8 @@ pub enum Want {
     RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
     MacroOperand(MacroOperand),
+    /// Written invocations that resolve to this local macro_rules definition.
+    LocalMacroInvocations,
     /// Type of a name captured by a written format template.
     FormatCapture(FormatCapture),
     /// Whether a borrowed formatting argument is Sized and implements Display or Debug.

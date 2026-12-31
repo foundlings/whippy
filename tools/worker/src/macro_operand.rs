@@ -185,6 +185,12 @@ pub(crate) fn of(
             builtin_macro(sema, &call).is_some_and(|item| item.name(sema.db).as_str() == "println");
         return Ok(Answer::Holds(standard));
     }
+    if operand == MacroOperand::StandardAssertEq {
+        let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
+        let standard = builtin_macro(sema, &call)
+            .is_some_and(|item| item.name(sema.db).as_str() == "assert_eq");
+        return Ok(Answer::Holds(standard));
+    }
     let named_assertion = if operand == MacroOperand::ConstantAssertion {
         let range = TextRange::new(span.start.into(), span.end.into());
         let call = enclosing(source, range).ok_or(Reason::NoNode)?;
@@ -224,7 +230,7 @@ pub(crate) fn of(
             };
             Some(item.name(sema.db).as_str() == name)
         },
-        MacroOperand::StandardPrintln => return None,
+        MacroOperand::StandardPrintln | MacroOperand::StandardAssertEq => return None,
         MacroOperand::Type(kind) => {
             let ty = sema.type_of_expr(&expr)?.original;
             (!ty.is_unknown()).then(|| has_type(sema, &ty, kind, display.as_ref()))
@@ -262,6 +268,39 @@ pub(crate) fn of(
     // A token inside an argument can disappear or be given an artificial
     // span by a built-in. Only use exact original expression matches.
     Ok(Answer::Holds(answer == Some(true)))
+}
+
+pub(crate) fn local_macro_invocations(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    use ra_ap_hir::HirFileId;
+
+    let definition = crate::answer::node::<ast::MacroRules>(source, span).ok_or(Reason::NoNode)?;
+    let HirFileId::FileId(file) = sema.hir_file_for(definition.syntax()) else {
+        return Err(Reason::Unresolved);
+    };
+    let definition_range = definition.syntax().text_range();
+    let spans = source
+        .syntax()
+        .descendants()
+        .filter_map(ast::MacroCall::cast)
+        .filter_map(|call| {
+            let item = sema.resolve_macro_call(&call)?;
+            (crate::macro_scope::visible(sema, &call, item) == Some(item)
+                && crate::macro_scope::local(sema, item, file)
+                    .is_some_and(|local| local.syntax().text_range() == definition_range))
+            .then(|| {
+                let range = call.syntax().text_range();
+                Span {
+                    start: range.start().into(),
+                    end: range.end().into(),
+                }
+            })
+        })
+        .collect();
+    Ok(Answer::Spans(spans))
 }
 
 fn comparison(sema: &Sema<'_>, expr: &ast::Expr) -> Option<bool> {

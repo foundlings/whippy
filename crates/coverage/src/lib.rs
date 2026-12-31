@@ -871,7 +871,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::double_parens",
         status: Status::Partial {
-            gap: "Direct repeated grouping, outer grouping around tuples and single-argument grouping. Macro expansion and fixes are unchecked",
+            gap: "Direct repeated grouping, outer grouping around tuples and single-argument grouping, plus the first written unqualified standard assert_eq argument and substitution-free expressions in invoked same-file single-arm macro_rules templates when local identity resolves uniquely. Whippy emits one finding per identical template source range when Clippy reports once per invocation. Qualified assertion paths, multi-arm or ambiguous templates, substituted expressions, repetitions, shadowed assertions, generated expansion sources and fixes remain unchecked",
         },
     },
     Lint {
