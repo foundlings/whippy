@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from edit_observations import response
+from edit_observations import compare_served
 from rule_controls import BINARY, check, driver, locations, package, require
 
 NAMES = {
@@ -55,45 +55,67 @@ with TemporaryDirectory(dir="scratch") as temporary:
         'excessive-nesting-threshold = 4\n'
     )
     configurations = [initial, changed, initial]
+    policies = {
+        "enforced-import-renames": ("clippy::missing_enforced_import_renames", "[{ path = 'bad::Value' }]"),
+        "disallowed-fields": ("clippy::disallowed_fields", "[42]"),
+        "await-holding-invalid-types": ("clippy::await_holding_invalid_type", "[false]"),
+        "excessive-nesting-threshold": ("clippy::excessive_nesting", "-1"),
+    }
+    omitted = {}
+    for key, (lint, _) in policies.items():
+        text = "".join(line for line in initial.splitlines(True) if not line.startswith(key + " ="))
+        omitted[text] = lint
+        configurations.extend([text, initial])
+    # A combined mutation can mask stale results if just one setting invalidates the cache.
+    isolated = Counter()
+    baseline = set(initial.splitlines())
+    for before, current, after in zip(configurations, configurations[1:], configurations[2:]):
+        if before == after == initial and len(baseline - set(current.splitlines())) == 1:
+            isolated.update(baseline - set(current.splitlines()))
+    require("one isolated reversal per policy", Counter(baseline), isolated)
+    reference_config = root.parent / "clippy.toml"
+    reference_config.write_text(initial)
+    baseline_sites = locations(driver(root.parent, SOURCE, NAMES))
+    require("all requested names have pinned positives", NAMES, {s.lint for s in baseline_sites})
     reports = {False: [], True: []}
-    for index, text in enumerate(configurations):
+    for text in configurations:
         configuration.write_text(text)
-        (root.parent / "clippy.toml").write_text(text)
+        reference_config.write_text(text)
         oracle = driver(root.parent, SOURCE, NAMES)
-        if index == 0:
-            require("all requested names have pinned positives", NAMES,
-                    {site.lint for site in locations(oracle)})
-        if index == 1:
-            require("changed configuration retains only import rename", {"clippy::missing_enforced_import_renames"},
-                    {site.lint for site in locations(oracle)})
-        reports[False].append(check(root, SOURCE, NAMES, oracle))
-        reports[True].append(check(root, SOURCE, NAMES, oracle, clippy=True))
-    for clippy in (False, True):
-        with subprocess.Popen([BINARY, root, *( ["--compat=clippy"] if clippy else []), "--serve"],
-                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                              env=dict(os.environ, WHIPPY_CACHE_DIR="")) as child:
-            try:
-                for text, expected in zip(configurations, reports[clippy], strict=True):
-                    configuration.write_text(text)
-                    child.stdin.write(b"scan\n")
-                    child.stdin.flush()
-                    actual = json.loads(response(child.stdout, 180))
-                    require("served config-only report", expected, actual)
-                child.stdin.close()
-                child.wait(timeout=180)
-            finally:
-                if child.poll() is None:
-                    child.kill()
-                    child.wait()
+        retained = NAMES - {omitted.get(text)}
+        if text == changed:
+            retained = {"clippy::missing_enforced_import_renames"}
+        require("only edited policies change", Counter(s for s in baseline_sites.elements()
+                                                        if s.lint in retained), locations(oracle))
+        for compat, sequence in reports.items():
+            sequence.append((text, check(root, SOURCE, NAMES, oracle, clippy=compat)))
+    for compat, sequence in reports.items():
+        compare_served(BINARY, root, root.parent / "cache", configuration, sequence, clippy=compat)
+
+    for level in ("allow", "deny"):
+        source = SOURCE.replace("allow(dead_code)", f"{level}({', '.join(sorted(NAMES))})")
+        oracle = driver(root.parent, source, NAMES)
+        expected = Counter()
+        if level == "deny":
+            expected.update(s._replace(level="error") for s in baseline_sites.elements())
+        require(level, expected, locations(oracle))
+        for compat in reports:
+            check(root, source, NAMES, oracle, clippy=compat)
+
     configuration.write_text("")
-    (root.parent / "clippy.toml").write_text("")
+    reference_config.write_text("")
     disabled_driver = driver(root.parent, SOURCE, NAMES)
     require("disabled configuration stays quiet", Counter(), locations(disabled_driver))
-    check(root, SOURCE, NAMES, disabled_driver)
-    configuration.write_text("enforced-import-renames = [{ path = 'bad::Value' }]\n")
-    malformed = subprocess.run([BINARY, root, "--message-format=json"], capture_output=True,
-                               env=dict(os.environ, WHIPPY_CACHE_DIR=""), timeout=180)
-    require("malformed config is setup failure", 2, malformed.returncode)
-    malformed_report = json.loads(malformed.stdout)
-    require("malformed settings diagnostic", {"clippy_config_parse"},
-            {diagnostic["code"] for diagnostic in malformed_report["diagnostics"]})
+    for compat in reports:
+        check(root, SOURCE, NAMES, disabled_driver, clippy=compat)
+
+    for key, (_, invalid) in policies.items():
+        configuration.write_text(f"{key} = {invalid}\n")
+        for flags in ([], ["--compat=clippy"]):
+            malformed = subprocess.run([BINARY, root, "--message-format=json", *flags],
+                                       capture_output=True, env=dict(os.environ, WHIPPY_CACHE_DIR=""),
+                                       timeout=180)
+            require(f"{key} setup failure", 2, malformed.returncode)
+            diagnostics = json.loads(malformed.stdout)["diagnostics"]
+            require(f"{key} parse diagnostic", ["clippy_config_parse"], [d["code"] for d in diagnostics])
+    print("Both profiles matched 11 served states, allow, deny, disabled and four parse failures")
