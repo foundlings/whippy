@@ -85,3 +85,12 @@ def mutation_cases():
                                                           Site("clippy::identity_op", second.path,
                                                                second.line, second.column), other])),
     }
+
+
+def arrayvec_library(scan):
+    """Require the exact test-only delta before comparing the normal library."""
+    tests = [(row["code"], row["path"], row["line"], row["column"], row["severity"])
+             for row in scan["diagnostics"] if row["mode"] == "test"]
+    if tests != [("clippy::manual_slice_fill", "src/char.rs", 65, 13, "warning")]:
+        raise ValueError(f"unexpected arrayvec test diagnostics: {tests}")
+    return dict(scan, diagnostics=[row for row in scan["diagnostics"] if row["mode"] != "test"])
