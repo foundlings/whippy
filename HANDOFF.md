@@ -1,5 +1,12 @@
 # Whippy handoff
 
+## Debug assertion mutable calls (Qew `0476ive2j`)
+
+The rule and typed worker evidence are implemented in the isolated jj
+workspace. The lead still needs to compare all 28 pinned UI starts at warn and
+deny in both profiles, verify edit reversal, regenerate coverage, and run the
+gate. The original UI controls and pinned probes remain in the base workspace.
+
 ## Current checkpoint
 
 ### Combined lint verification (#801)

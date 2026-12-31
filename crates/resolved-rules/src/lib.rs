@@ -253,6 +253,7 @@ pub mod integer_division;
 pub mod int_plus_one;
 pub mod modulo_one;
 pub mod assert_is_empty;
+pub mod debug_assert_with_mut_call;
 mod collection_expression;
 pub mod comparison_to_empty;
 pub mod get_first;

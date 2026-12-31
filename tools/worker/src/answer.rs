@@ -284,6 +284,9 @@ pub fn answer(
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),
         Want::ClonedRefToSliceRefs => crate::cloned_ref_to_slice_refs::of(sema, source, ask.span),
         Want::AssertionDivisions => crate::assertion_division::of(sema, source, ask.span),
+        Want::DebugAssertionMutation => {
+            crate::debug_assert_mutation::of(sema, source, ask.span)
+        },
         Want::AssertionEmptiness => crate::assertion_emptiness::of(sema, source, ask.span),
         Want::CollectionUse(kind) => crate::collection_use::of(sema, source, ask.span, kind),
         Want::NeedlessCollect(kind) => crate::needless_collect::of(sema, source, ask.span, kind),

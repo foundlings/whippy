@@ -23,6 +23,7 @@ mod explicit_write;
 mod macro_operand;
 mod assertion_condition;
 mod assertion_emptiness;
+mod debug_assert_mutation;
 mod predicate_negation;
 mod collection_use;
 mod length_comparison;
@@ -329,6 +330,9 @@ fn serve(
 #[cfg(test)]
 #[path = "tests/serve.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "tests/debug_assert_mutation.rs"]
+mod debug_assert_mutation_tests;
 #[cfg(test)]
 #[path = "tests/arithmetic_side_effects.rs"]
 mod arithmetic_tests;

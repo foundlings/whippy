@@ -629,6 +629,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::debug_assert_with_mut_call",
+        status: Status::Partial {
+            gap: "Direct core debug_assert!, debug_assert_eq! and debug_assert_ne! operands, including nested calls, blocks and closure bodies. Worker evidence checks resolved mutable argument and receiver adjustments and records unresolved call sites separately. Local macros, external expansions, await desugaring and calls absent from the mapped assertion operands are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::decimal_bitwise_operands",
         status: Status::Partial {
             gap: "Written decimal integer masks in bitwise and compound assignment operands, including parentheses, blocks, casts, borrows and unary operators. Expanded masks and fixes are unchecked",
