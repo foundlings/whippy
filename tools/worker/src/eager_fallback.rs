@@ -1,7 +1,7 @@
 use crate::{answer::node, extraction::Sema};
 use ra_ap_hir::{ModuleDef, PathResolution};
 use ra_ap_syntax::{AstNode, SourceFile, ast};
-use whippy_evidence::{Answer, Reason, Span};
+use whippy_evidence::{Answer, Definition, Origin, Owner, Reason, Span};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expression = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
@@ -27,7 +27,15 @@ fn expensive_call(sema: &Sema<'_>, expression: &ast::Expr) -> Result<bool, Reaso
             };
             match callee.path().and_then(|path| sema.resolve_path(&path)) {
                 Some(PathResolution::Def(ModuleDef::Function(function))) => {
-                    if !function.is_const(sema.db) {
+                    // Rust 1.100 exposes Vec allocation as const only under const_heap.
+                    if !function.is_const(sema.db)
+                        || matches!(
+                            crate::definition::function_definition(sema.db, function),
+                            Definition::Method {
+                                owner: Owner::Inherent { origin: Origin::Builtin, path }, name
+                            } if path == "vec::Vec" && name == "with_capacity"
+                        )
+                    {
                         return Ok(true);
                     }
                 },
