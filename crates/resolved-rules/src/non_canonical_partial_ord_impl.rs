@@ -49,10 +49,10 @@ fn body_edit(implementation: &ast::Impl) -> Option<BodyEdit> {
         return None;
     }
     let name = binding.name()?;
-    Some(BodyEdit {
+    Some(BodyEdit::Replace(crate::SourceEdit {
         range: method.body()?.syntax().text_range(),
         replacement: format!("{{ Some(self.cmp({})) }}", name.text()),
-    })
+    }))
 }
 
 #[cfg(test)]

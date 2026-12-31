@@ -128,6 +128,12 @@ def check_features(name, scanned, result):
         raise ValueError((name, "built-in warnings", expected - builtin, builtin - expected))
 
 
+def require_arrayvec_clone_from_edit(comparison):
+    edit = comparison["lints"]["clippy::non_canonical_clone_impl"]
+    if (edit["matched_edits"], edit["missing_edits"], edit["extra_edits"]) != (1, 0, 0):
+        raise ValueError(f"arrayvec clone_from deletion changed: {edit}")
+
+
 def main():
     show_mutations()
     integer_source = validate_holdout(ROOT)
@@ -154,6 +160,7 @@ def main():
             print(name, "library diagnostics", json.dumps(result["counts"], sort_keys=True))
             require_primary_matches(result, {"itoa_replay": 5, "arrayvec_replay": 17}[name])
             if name == "arrayvec_replay":
+                require_arrayvec_clone_from_edit(result)
                 # Only the reference package needs the upstream tests' macro dependency.
                 with (oracle / "Cargo.toml").open("a") as manifest:
                     manifest.write('\n[dev-dependencies]\nmatches="=0.1.10"\n')
@@ -163,6 +170,7 @@ def main():
                 combined = compare_project(tests.splitlines(), scanned, oracle)
                 print(name, "test diagnostics", json.dumps(combined["counts"], sort_keys=True))
                 require_primary_matches(combined, 18)
+                require_arrayvec_clone_from_edit(combined)
             names = {entry["name"] for entry in scanned["coverage"]}
             if LINT not in names:
                 raise ValueError(f"Whippy registry does not contain {LINT}")

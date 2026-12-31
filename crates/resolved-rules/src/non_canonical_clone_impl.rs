@@ -42,6 +42,11 @@ pub fn lower(implementation: &ast::Impl, method: &ast::Fn) -> Option<Site> {
         &LINT,
         message,
     );
+    if name.text() == "clone_from" {
+        site.body_edit = Some(crate::trait_impl::BodyEdit::Remove(crate::code_range(
+            method.syntax(),
+        )));
+    }
     site.required_allow = required_allow;
     Some(site)
 }

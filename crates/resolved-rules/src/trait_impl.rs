@@ -21,9 +21,19 @@ pub struct Site {
     pub(crate) body_edit: Option<BodyEdit>,
 }
 
-pub struct BodyEdit {
-    pub range: TextRange,
-    pub replacement: String,
+pub enum BodyEdit {
+    Remove(TextRange),
+    Replace(crate::SourceEdit),
+}
+
+impl BodyEdit {
+    #[must_use]
+    pub fn range(&self) -> TextRange {
+        match self {
+            Self::Remove(range) => *range,
+            Self::Replace(edit) => edit.range,
+        }
+    }
 }
 
 pub struct Finding<'a> {
@@ -60,10 +70,11 @@ impl Site {
     #[must_use]
     pub fn edit_question(&self) -> Option<Ask> {
         self.body_edit.as_ref().map(|_| {
-            crate::ask(
-                self.owner,
-                Want::TraitImplementation(ImplementationCheck::PartialOrdBodyEdit),
-            )
+            let check = match self.check {
+                ImplementationCheck::CloneOnCopy => self.check,
+                _ => ImplementationCheck::PartialOrdBodyEdit,
+            };
+            crate::ask(self.owner, Want::TraitImplementation(check))
         })
     }
 

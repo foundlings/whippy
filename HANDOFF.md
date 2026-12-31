@@ -4,6 +4,14 @@
 
 ### Arrayvec suggested edits
 
+PR #1089 matches Clippy's complete deletion and
+`MaybeIncorrect` applicability in both profiles. The arrayvec library
+comparison matches 17 primary diagnostics and two of three exact edits.
+The test comparison matches 18 primary diagnostics and three of four
+exact edits. Both have zero extra edits. The while-let header is the
+remaining replacement. Run `python3 scripts/check-clone-from-edits.py`
+and `python3 scripts/check-replay.py` for the original controls and holdout.
+
 PR #1086 joins #1087. The independent arrayvec test comparison matches
 two of four exact suggested edits and all 18 primary diagnostics. The
 ordinary Clippy replay retained every indexed match without extras, wrong
@@ -17,8 +25,7 @@ binding with unambiguous standard Ord comparison dispatch.
 Run `python3 scripts/check-manual-fill-edits.py` and
 `python3 scripts/check-partial-ord-edits.py` for exact original driver
 groups and served reversals. The independent arrayvec comparison matches
-both edits and all primary diagnostics. The Clone deletion and
-while-let header replacement remain open.
+both edits and all primary diagnostics.
 
 ### Pointer formatting and c_void return types
 

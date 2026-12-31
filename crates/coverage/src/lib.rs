@@ -2641,7 +2641,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::non_canonical_clone_impl",
         status: Status::Partial {
-            gap: "Written Clone methods on types proven Copy in their impl environment. Generated methods and fixes are unchecked",
+            gap: "Written Clone methods on types proven Copy in their impl environment, with review-required deletion of explicit clone_from methods. Generated methods and clone body fixes are unchecked",
         },
     },
     Lint {
