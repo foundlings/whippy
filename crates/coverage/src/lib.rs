@@ -1735,7 +1735,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_inspect",
         status: Status::Partial {
-            gap: "Standard Iterator, Option and Result map closures, plus Result map_err closures, with a side-effecting block and direct return of the closure parameter. Captured-variable use analysis, callback aliases, macros and other identity forms are unchecked",
+            gap: "Standard Iterator, Option and Result identity map closures, plus Result map_err closures, with side-effecting blocks. Supports empty resolved core panic calls, direct returns of the callback binding, shared borrows and shared Cell field mutation; Option and Result require MSRV 1.76. Custom or expanded macros, transformed returns, captured moves, nonidentity branches and fixes are unchecked",
         },
     },
     Lint {

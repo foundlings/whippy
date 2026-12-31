@@ -11,7 +11,7 @@ use crate::{
 };
 use ra_ap_hir::ModuleDef;
 use ra_ap_syntax::ast::HasLoopBody as _;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{AstNode, NodeOrToken, SourceFile, TextRange, ast};
 use whippy_evidence::{Reason, Span};
 
 pub(crate) fn lines_filter_map_ok(
@@ -235,6 +235,11 @@ pub(crate) fn manual_inspect(
     ) {
         return Ok(false);
     }
+    if matches!(owner, Some(Container::Option | Container::Result))
+        && !crate::written_msrv::supports(call.syntax(), (1, 76, 0))?
+    {
+        return Ok(false);
+    }
     let callback = argument(call)?;
     let ast::Expr::ClosureExpr(closure) = callback else {
         return Ok(false);
@@ -261,7 +266,10 @@ pub(crate) fn manual_inspect(
     let Some(tail) = block.tail_expr() else {
         return Ok(false);
     };
-    if contains_outer_return(&block, &closure) || has_unknown_macro(sema, &block)? {
+    let Some(return_bindings) = direct_return_bindings(sema, &block, &closure, local)? else {
+        return Ok(false);
+    };
+    if has_unknown_macro(sema, &block)? {
         return Ok(false);
     }
     let Some(returned_type) = sema.type_of_expr(&tail) else {
@@ -273,26 +281,44 @@ pub(crate) fn manual_inspect(
     if parameter_type.is_copy(sema.db) {
         return Ok(true);
     }
-    noncopy_observations_are_safe(sema, &block, local)
+    noncopy_observations_are_safe(sema, &block, local, &tail, &return_bindings)
 }
 
-fn contains_outer_return(block: &ast::BlockExpr, closure: &ast::ClosureExpr) -> bool {
-    block
+fn direct_return_bindings(
+    sema: &Sema<'_>,
+    block: &ast::BlockExpr,
+    closure: &ast::ClosureExpr,
+    local: ra_ap_hir::Local<'_>,
+) -> Result<Option<Vec<TextRange>>, Reason> {
+    let mut ranges = Vec::new();
+    for returned in block
         .syntax()
         .descendants()
         .filter_map(ast::ReturnExpr::cast)
-        .any(|returned| {
-            let mut nested_closure = false;
-            for ancestor in returned.syntax().ancestors() {
-                if ancestor == *closure.syntax() {
-                    return !nested_closure;
+    {
+        let mut nested_closure = false;
+        for ancestor in returned.syntax().ancestors() {
+            if ancestor == *closure.syntax() {
+                if !nested_closure {
+                    let Some(value) = returned.expr() else {
+                        return Ok(None);
+                    };
+                    let value = iterator_maps::bare(value)?;
+                    if !matches!(&value, ast::Expr::PathExpr(_))
+                        || local_of(sema, &value)? != Some(local)
+                    {
+                        return Ok(None);
+                    }
+                    ranges.push(value.syntax().text_range());
                 }
-                if ast::ClosureExpr::can_cast(ancestor.kind()) {
-                    nested_closure = true;
-                }
+                break;
             }
-            false
-        })
+            if ast::ClosureExpr::can_cast(ancestor.kind()) {
+                nested_closure = true;
+            }
+        }
+    }
+    Ok(Some(ranges))
 }
 
 fn has_unknown_macro(sema: &Sema<'_>, block: &ast::BlockExpr) -> Result<bool, Reason> {
@@ -308,24 +334,61 @@ fn has_unknown_macro(sema: &Sema<'_>, block: &ast::BlockExpr) -> Result<bool, Re
         else {
             return Ok(true);
         };
-        if !matches!(
+        let formatting = matches!(
             name.text(),
             "print" | "println" | "eprint" | "eprintln" | "write" | "writeln"
-        ) || crate::macro_operand::builtin_macro(sema, &call).is_none()
-        {
+        ) && crate::macro_operand::builtin_macro(sema, &call).is_some();
+        if !formatting && !empty_builtin_panic(sema, &call)? {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
+fn empty_builtin_panic(sema: &Sema<'_>, call: &ast::MacroCall) -> Result<bool, Reason> {
+    let Some(item) = crate::macro_operand::builtin_macro(sema, call) else {
+        return Ok(false);
+    };
+    if item.name(sema.db).as_str() != "panic" {
+        return Ok(false);
+    }
+    let tree = call.token_tree().ok_or(Reason::NoNode)?;
+    let has_argument = tree
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .filter(|token| !token.kind().is_trivia())
+        .any(|token| !matches!(token.text(), "(" | ")" | "{" | "}"));
+    Ok(!has_argument)
+}
+
 fn noncopy_observations_are_safe(
     sema: &Sema<'_>,
     block: &ast::BlockExpr,
     local: ra_ap_hir::Local<'_>,
+    tail: &ast::Expr,
+    return_bindings: &[TextRange],
 ) -> Result<bool, Reason> {
     for path in block.syntax().descendants().filter_map(ast::PathExpr::cast) {
         if local_of(sema, &ast::Expr::PathExpr(path.clone()))? != Some(local) {
+            continue;
+        }
+        let path_range = path.syntax().text_range();
+        if path_range == tail.syntax().text_range() || return_bindings.contains(&path_range) {
+            continue;
+        }
+        if path
+            .syntax()
+            .parent()
+            .and_then(ast::RefExpr::cast)
+            .is_some_and(|reference| {
+                reference.raw_token().is_none() && reference.mut_token().is_none()
+            })
+        {
+            continue;
+        }
+        let path_expr = ast::Expr::PathExpr(path.clone());
+        if shared_method_receiver(sema, &path_expr) {
             continue;
         }
         let Some(field) = path.syntax().parent().and_then(ast::FieldExpr::cast) else {
@@ -358,6 +421,26 @@ fn noncopy_observations_are_safe(
         }
     }
     Ok(true)
+}
+
+fn shared_method_receiver(sema: &Sema<'_>, receiver: &ast::Expr) -> bool {
+    receiver
+        .syntax()
+        .parent()
+        .and_then(ast::MethodCallExpr::cast)
+        .is_some_and(|call| {
+            call.receiver().is_some_and(|written| {
+                written.syntax().text_range() == receiver.syntax().text_range()
+                    && sema.expr_adjustments(receiver).is_some_and(|adjustments| {
+                        adjustments.iter().any(|adjustment| {
+                            matches!(
+                                adjustment.kind,
+                                Adjust::Borrow(AutoBorrow::Ref(Mutability::Shared))
+                            )
+                        })
+                    })
+            })
+        })
 }
 
 pub(crate) fn manual_flatten(
