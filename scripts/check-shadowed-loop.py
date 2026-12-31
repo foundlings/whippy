@@ -13,7 +13,7 @@ SOURCE = """#![warn(clippy::while_immutable_condition)]
 fn mutate(value: &mut i32) { *value += 1; }
 
 fn controls(mut outer: i32) {
-    while outer < 10 { // report pinned
+    while outer < 10 { // pinned
         let mut outer = 0;
         mutate(&mut outer);
     }
@@ -24,8 +24,8 @@ fn controls(mut outer: i32) {
         mutate(&mut outer);
     }
 
-    while outer < 10 { // pinned
-        let mut outer = outer;
+    while outer < 10 {
+        let mut outer = { mutate(&mut outer); 0 };
         mutate(&mut outer);
     }
 
@@ -37,6 +37,7 @@ fn controls(mut outer: i32) {
         outer = 1;
     }
 }
+fn main() {}
 """
 
 
@@ -53,14 +54,18 @@ def main():
         pinned_lines = Counter(site.line for site in locations(pinned).elements())
         require("pinned original controls", marked_lines(SOURCE, "// pinned"), pinned_lines)
 
-        positive_line = next(number for number, line in enumerate(
-            SOURCE.splitlines(), 1) if "// report" in line)
-        expected = Counter({Finding(LINT, "main.rs", positive_line, 11, "warning"): 1})
+        require("pinned primary", Counter({Finding(LINT, "main.rs", 7, 11, "warning"): 1}),
+                locations(pinned))
+        edited = SOURCE.replace("let mut outer = 0;", "mutate(&mut outer); let mut outer = 0;", 1)
+        allowed = SOURCE.replace("fn controls(", "#[allow(clippy::while_immutable_condition)]\nfn controls(")
+        changed = driver(reference, edited, {LINT})
+        suppressed = driver(reference, allowed, {LINT})
+        require("edited", Counter(), locations(changed))
+        require("allowed", Counter(), locations(suppressed))
         for clippy in (False, True):
-            original = check(root, SOURCE, {LINT}, expected, clippy=clippy)
-            edited = SOURCE.replace("fn controls(",
-                                    "#[allow(clippy::while_immutable_condition)]\nfn controls(")
-            replacement = check(root, edited, {LINT}, Counter(), clippy=clippy)
+            original = check(root, SOURCE, {LINT}, pinned, clippy=clippy)
+            replacement = check(root, edited, {LINT}, changed, clippy=clippy)
+            check(root, allowed, {LINT}, suppressed, clippy=clippy)
             edits(root, (SOURCE, original), (edited, replacement), clippy=clippy)
 
 
