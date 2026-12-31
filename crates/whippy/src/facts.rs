@@ -1106,13 +1106,11 @@ impl Extract for File {
                 continue;
             };
             if let Some(meta) = attr.meta() {
-                if let Some(candidate) = whippy_syntax_rules::cfg_not_test::check(
-                    &meta,
-                    attr.syntax().text_range(),
-                )
-                    && !owner.as_ref().is_some_and(whippy_syntax_rules::cfg_not_test::inactive_ancestor)
-                {
-                    candidates.push(candidate);
+                if attr.excl_token().is_none() {
+                    candidates.extend(whippy_syntax_rules::cfg_not_test::check(
+                        &meta,
+                        attr.syntax().text_range(),
+                    ));
                 }
                 attribute_candidates.extend(whippy_syntax_rules::unnecessary_clippy_cfg::check_all(&attr));
                 attribute_candidates.extend(whippy_syntax_rules::blanket_clippy_restriction_lints::check(&attr));
