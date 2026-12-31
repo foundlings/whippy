@@ -595,6 +595,9 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::from_str_radix_10::check(node));
                     legacy_numeric.observe(node, parsed.key.edition);
+                    candidates.extend(
+                        whippy_syntax_rules::enum_clike_unportable_variant::check(node),
+                    );
                     enum_discriminants.extend(
                         whippy_syntax_rules::enum_clike_unportable_variant::Site::lower(node),
                     );

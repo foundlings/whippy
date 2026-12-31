@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 
 from nagz_differential import Finding, require
-from rule_controls import check, driver, locations, package
+from rule_controls import check, driver, edits, locations, package
 
 LINT = "clippy::enum_clike_unportable_variant"
 SOURCE = """#![allow(dead_code, non_upper_case_globals)]
@@ -44,9 +44,19 @@ def main():
              "C-like enum variant discriminant is not portable to 32-bit targets"): 1,
         })
         require("pinned enum discriminant controls", expected, observed)
+        edited = SOURCE.replace("(i32::MIN as isize) - 1", "(i32::MIN as isize) + 1").replace(
+            "0x1_0000_0000; }", "0x1_0000_000; }")
+        allowed = SOURCE.replace("#[repr(isize)]", "#[allow(clippy::enum_clike_unportable_variant)]\n#[repr(isize)]")
+        changed = driver(reference, edited, {LINT})
+        suppressed = driver(reference, allowed, {LINT})
+        require("in-range values", Counter(), locations(changed))
+        require("local allow", Counter({Finding(LINT, "main.rs", 12, 5, "warning"): 1}), locations(suppressed))
         root = package(reference)
         for clippy in (False, True):
-            check(root, SOURCE, {LINT}, observed, clippy=clippy)
+            original = check(root, SOURCE, {LINT}, observed, clippy=clippy)
+            replacement = check(root, edited, {LINT}, changed, clippy=clippy)
+            check(root, allowed, {LINT}, suppressed, clippy=clippy)
+            edits(root, (SOURCE, original), (edited, replacement), clippy=clippy)
     print("Enum discriminant constant controls matched pinned Clippy in both profiles.")
 
 

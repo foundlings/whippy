@@ -213,6 +213,19 @@ fn fits(number: i128, width: IntegerBytes) -> bool {
 }
 
 pub fn direct(sema: &Semantics<'_, RootDatabase>, expr: &Expr) -> Result<Constant, Reason> {
+    // A whole discriminant can contain casts and associated constants. Let
+    // rust-analyzer evaluate it in the enum's target representation.
+    if let Some(argument) = expr.syntax().parent().and_then(ast::ConstArg::cast)
+        && let Some(variant) = argument.syntax().parent().and_then(ast::Variant::cast)
+    {
+        if argument.syntax().descendants().any(|node| ast::MacroCall::can_cast(node.kind())) {
+            return Err(Reason::UnknownDiscriminant);
+        }
+        return sema.to_def(&variant).ok_or(Reason::Unresolved)?
+            .eval(sema.db)
+            .map(Constant::Integer)
+            .map_err(|_error| Reason::UnknownDiscriminant);
+    }
     if let Expr::PrefixExpr(prefix) = expr
         && prefix.op_kind() == Some(UnaryOp::Deref)
         && let Some(inner) = prefix.expr()
