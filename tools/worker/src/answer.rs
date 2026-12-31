@@ -140,6 +140,7 @@ pub fn answer(
         Want::PrintedRawPointerOperations => {
             crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
         },
+        Want::UnsafeOperations => crate::unsafe_operations::of(sema, source, ask.span),
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
@@ -271,6 +272,7 @@ pub fn answer(
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
+        Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {
             crate::default_equivalent_borrow::of(sema, source, ask.span)
         },
@@ -341,12 +343,16 @@ pub fn answer(
         Want::GuardedMacroUnwrap(range) => {
             crate::checked_unwrap::in_macro(sema, source, context.file, ask.span, range)
         },
+        Want::PanickingMacroUnwrap(range) => {
+            crate::checked_unwrap::panicking_in_macro(sema, source, ask.span, range)
+        },
         Want::BorrowedUnwrap => crate::panicking_extraction::borrowed(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
         Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
         Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
         Want::StandardDefaultFallback => crate::default_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),
+        Want::TraitBoundDuplicates => crate::trait_bound_duplicates::of(sema, source, ask.span),
         Want::EagerFallback => crate::eager_fallback::of(sema, source, ask.span),
         Want::IteratorCheck(check) => crate::iterator_steps::of(sema, source, ask.span, check),
         Want::IteratorIdentity => crate::iterator_identity::of(sema, source, ask.span),

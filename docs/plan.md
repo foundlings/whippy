@@ -1,5 +1,24 @@
 # Plan
 
+## Unsafe operations, loop returns, clone assignments and unwraps
+
+- [x] #938, PR #946, Qew `0476pmreb`. Count resolved operations in
+  written unsafe blocks and distinguish nested unsafe scopes.
+- [x] #943, PR #948, Qew `0476qwt0b`. Match five valued breaks
+  targeting tail loops, including a labeled outer loop.
+- [x] #937, PR #949, Qew `0476pk3ft`. Check direct clone assignments
+  with explicit clone_from support and independent sources.
+- [x] #940, PR #950, Qew `0476pza0f`. Check panicking unwraps in
+  standard formatting arguments on immutable locals.
+
+## Written trait bounds and implicit returns
+
+- [x] #931, PR #939, Qew `0476od324`. Check eight repeated bounds in
+  individual lists and exclude distinct callable signatures.
+- [x] #936, PR #942, Qew `0476pbkeo`. Check 16 function and closure
+  tail sites, including branches and awaits. Verify the unresolved
+  type gap and compare repairs and reversals in both profiles.
+
 ## Shared buffers, time subtraction, references and visibility
 
 - [x] #925, PR #932, Qew `0476n7ubi`. Match nine Rc and nine Arc sites

@@ -87,6 +87,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::ProjectedBorrow(_)
             | Answer::WrappedPointer(_)
             | Answer::FloatClamp(_)
+            | Answer::UnsafeOperations(_)
             | Answer::FloatPower(_)
             | Answer::Sizes(_)
             | Answer::DebugAssertionMutations(_)

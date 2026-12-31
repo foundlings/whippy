@@ -33,6 +33,22 @@ impl Site {
         }
     }
 
+    pub(crate) fn macro_argument(
+        query: &SyntaxNode,
+        primary: TextRange,
+        lint: &'static Lint<'static>,
+        want: Want,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            expression: query.text_range(),
+            range: primary,
+            lint,
+            want,
+            message,
+        }
+    }
+
     #[must_use]
     pub fn question(&self) -> Ask {
         ask(self.expression, self.want)

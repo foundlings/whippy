@@ -82,6 +82,37 @@ pub(crate) fn append<'a>(
             && let Ok(path) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(path, item.unit())
         {
+            for site in &file.implicit_returns {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::implicit_return::LINT)
+                    && site.unresolved(facts)
+                {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        site.range.start().into(),
+                        whippy_resolved_rules::implicit_return::LINT.name.to_owned(),
+                    ));
+                }
+            }
+            for site in &file.extractions {
+                let ask = site.question();
+                if matches!(ask.want, Want::PanickingMacroUnwrap(_))
+                    && item.includes(site.range)
+                    && item.enabled(site.range, site.lint)
+                    && matches!(
+                        facts.answer(ask.span, ask.want),
+                        Some(Answer::Unavailable(_))
+                    )
+                {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        site.range.start().into(),
+                        site.lint.name.to_owned(),
+                    ));
+                }
+            }
             for site in &file.debug_assertions {
                 let ask = site.question();
                 if matches!(
@@ -108,6 +139,39 @@ pub(crate) fn append<'a>(
                             .name
                             .to_owned(),
                     ));
+                }
+            }
+            for site in &file.multiple_unsafe_ops {
+                let ask = site.question();
+                if matches!(
+                    facts.answer(ask.span, ask.want),
+                    Some(Answer::Unavailable(_))
+                ) {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        ask.span.start,
+                        whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT
+                            .name
+                            .to_owned(),
+                    ));
+                }
+                if item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::multiple_unsafe_ops_per_block::LINT,
+                ) && let Some((candidate, count)) = site.candidate(facts)
+                    && item.includes(candidate.range)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceMessage(&format!(
+                            "this `unsafe` block contains {count} unsafe operations, expected only one"
+                        )),
+                        diagnostics,
+                        &mut emitted,
+                    );
                 }
             }
             let settings = item.package.settings.as_ref();
@@ -1849,6 +1913,11 @@ fn resolved_candidates(
         written_types.into_iter(),
     ));
     candidates.extend(
+        file.implicit_returns
+            .iter()
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.interior_const_declarations
             .iter()
             .filter_map(|site| site.check(facts)),
@@ -2509,6 +2578,11 @@ fn resolved_candidates(
                 file.identity_conversions
                     .iter()
                     .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.duplicated_trait_bounds
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
             ),
     );
     candidates.extend(file.operators.iter().flat_map(|site| {
@@ -2598,6 +2672,12 @@ fn resolved_candidates(
         file.or_fun_calls
             .iter()
             .filter(|site| item.enabled(site.range, &whippy_resolved_rules::or_fun_call::LINT))
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
+        file.assigning_clones
+            .iter()
+            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::assigning_clones::LINT))
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(file.owned_views.iter().filter_map(|site| site.check(facts)));

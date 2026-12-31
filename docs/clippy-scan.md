@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 598 names are registered in this build
-and 151 are untracked. Untracked names account for 1,279
+749 distinct Clippy names. 602 names are registered in this build
+and 147 are untracked. Untracked names account for 1,178
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,514 | 0 | 1,924 | 0 | 0 |
+| 8,569 | 0 | 1,869 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -82,10 +82,10 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 
 | Kind | Count |
 | --- | ---: |
-| `unanswered` | 224 |
-| `untracked` | 212 |
-| `unchecked_expectation` | 185 |
-| `unexpanded` | 68 |
+| `unanswered` | 226 |
+| `untracked` | 206 |
+| `unchecked_expectation` | 184 |
+| `unexpanded` | 69 |
 | `declared_features` | 32 |
 | `unavailable` | 1 |
 
@@ -109,7 +109,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::assertions_on_constants` | yes | 16 | 0 | 1 | 0 | 0 |
 | `clippy::assertions_on_result_states` | no | 0 | 0 | 8 | 0 | 0 |
 | `clippy::assign_op_pattern` | yes | 11 | 0 | 7 | 0 | 0 |
-| `clippy::assigning_clones` | no | 0 | 0 | 30 | 0 | 0 |
+| `clippy::assigning_clones` | yes | 12 | 0 | 18 | 0 | 0 |
 | `clippy::await_holding_refcell_ref` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::bad_bit_mask` | yes | 38 | 0 | 0 | 0 | 0 |
 | `clippy::big_endian_bytes` | yes | 38 | 0 | 10 | 0 | 0 |
@@ -281,7 +281,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::impl_trait_in_params` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_hasher` | no | 0 | 0 | 12 | 0 | 0 |
-| `clippy::implicit_return` | no | 0 | 0 | 24 | 0 | 0 |
+| `clippy::implicit_return` | yes | 21 | 0 | 3 | 0 | 0 |
 | `clippy::implicit_saturating_add` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_saturating_sub` | yes | 34 | 0 | 1 | 0 | 0 |
 | `clippy::implied_bounds_in_impls` | yes | 24 | 0 | 0 | 0 | 0 |
@@ -478,7 +478,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::multi_assignments` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multiple_bound_locations` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::multiple_inherent_impl` | no | 0 | 0 | 15 | 0 | 0 |
-| `clippy::multiple_unsafe_ops_per_block` | no | 0 | 0 | 27 | 0 | 0 |
+| `clippy::multiple_unsafe_ops_per_block` | yes | 12 | 0 | 15 | 0 | 0 |
 | `clippy::must_use_candidate` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::must_use_unit` | yes | 3 | 0 | 2 | 0 | 0 |
 | `clippy::mut_from_ref` | yes | 8 | 0 | 0 | 0 | 0 |
@@ -561,7 +561,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::panic` | yes | 4 | 0 | 3 | 0 | 0 |
 | `clippy::panic_in_result_fn` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::panicking_overflow_checks` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::panicking_unwrap` | yes | 35 | 0 | 2 | 0 | 0 |
+| `clippy::panicking_unwrap` | yes | 37 | 0 | 0 | 0 | 0 |
 | `clippy::partial_pub_fields` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::partialeq_ne_impl` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::partialeq_to_none` | yes | 12 | 0 | 3 | 0 | 0 |
@@ -717,7 +717,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::too_many_lines` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::toplevel_ref_arg` | yes | 6 | 0 | 2 | 0 | 0 |
 | `clippy::trailing_empty_array` | yes | 9 | 0 | 2 | 0 | 0 |
-| `clippy::trait_duplication_in_bounds` | no | 0 | 0 | 20 | 0 | 0 |
+| `clippy::trait_duplication_in_bounds` | yes | 8 | 0 | 12 | 0 | 0 |
 | `clippy::transmute_bytes_to_str` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_int_to_bool` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_int_to_non_zero` | yes | 10 | 0 | 0 | 0 | 0 |
