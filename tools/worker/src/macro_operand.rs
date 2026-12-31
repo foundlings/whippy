@@ -180,7 +180,7 @@ pub(crate) fn of(
     operand: MacroOperand,
 ) -> Result<Answer, Reason> {
     if operand == MacroOperand::StandardPrintln {
-        let call = node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
+        let call = crate::answer::node::<ast::MacroCall>(source, span).ok_or(Reason::NoNode)?;
         let standard =
             builtin_macro(sema, &call).is_some_and(|item| item.name(sema.db).as_str() == "println");
         return Ok(Answer::Holds(standard));

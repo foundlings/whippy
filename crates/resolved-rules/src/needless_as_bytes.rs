@@ -22,7 +22,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         range(call),
         "needless byte conversion before measuring a string",
         [
-            fact(&bytes, StringFact::StringOrStrMethod),
+            // Clippy checks the receiver type even when a trait provides String::bytes.
             fact(&receiver, StringFact::StringLike),
             fact(call, StringFact::ByteLength),
         ],
@@ -54,19 +54,18 @@ pub(crate) fn lower_macro(call: &ast::MacroCall) -> Vec<Option<Site>> {
     let Some(arguments) = wrapper.arg_list() else {
         return Vec::new();
     };
-    arguments
-        .args()
-        .skip(1)
-        .flat_map(|argument| {
+    let mut sites = Vec::new();
+    for argument in arguments.args().skip(1) {
+        sites.extend(
             argument
                 .syntax()
                 .descendants()
                 .filter_map(ast::MethodCallExpr::cast)
                 .filter_map(|outer| macro_site(call, base, outer))
-                .map(Some)
-                .collect::<Vec<_>>()
-        })
-        .collect()
+                .map(Some),
+        );
+    }
+    sites
 }
 
 fn mapped(range: TextRange, base: ra_ap_syntax::TextSize) -> Option<TextRange> {
@@ -81,7 +80,8 @@ fn macro_site(
     if outer.arg_list()?.args().next().is_some() {
         return None;
     }
-    let name = outer.name_ref()?.text();
+    let method_name = outer.name_ref()?;
+    let name = method_name.text();
     if !matches!(name, "len" | "is_empty") {
         return None;
     }
@@ -91,7 +91,6 @@ fn macro_site(
         return None;
     }
     let range = mapped(outer.syntax().text_range(), base)?;
-    let bytes_range = mapped(bytes.syntax().text_range(), base)?;
     let receiver_range = mapped(receiver.syntax().text_range(), base)?;
     Some(Site::new(
         &LINT,
@@ -102,7 +101,6 @@ fn macro_site(
                 macro_call.syntax().text_range(),
                 MacroOperand::StandardPrintln,
             ),
-            crate::string_sites::Requirement::Fact(bytes_range, StringFact::StringOrStrMethod),
             crate::string_sites::Requirement::Fact(receiver_range, StringFact::StringLike),
             crate::string_sites::Requirement::Fact(range, StringFact::ByteLength),
         ],
