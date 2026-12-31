@@ -20,9 +20,7 @@ fn candidates(source: &str, origin: Origin, path: &str) -> Vec<whippy_candidate:
     .collect::<Facts>();
     direct(&invocation, &facts, &Settings::default(), Target::Normal)
         .into_iter()
-        .filter(|candidate| {
-            candidate.lint.name == crate::unnecessary_trailing_comma::LINT.name
-        })
+        .filter(|candidate| candidate.lint.name == crate::unnecessary_trailing_comma::LINT.name)
         .collect()
 }
 
@@ -32,9 +30,7 @@ fn matches_resolved_standard_println_and_preserves_clippy_span() {
     let findings = candidates(source, Origin::Builtin, "std::println");
     assert_eq!(findings.len(), 1);
     let reported = findings.first().and_then(|finding| {
-        source.get(
-            usize::from(finding.range.start())..usize::from(finding.range.end()),
-        )
+        source.get(usize::from(finding.range.start())..usize::from(finding.range.end()))
     });
     assert_eq!(reported, Some("  ,  "));
 }
@@ -67,4 +63,15 @@ fn rejects_nonstandard_and_nonadjacent_comma_shapes() {
         assert!(candidates(source, Origin::Builtin, "std::println").is_empty());
     }
     assert!(candidates("println!(\"value\",)", Origin::Local, "crate::println").is_empty());
+}
+
+#[test]
+fn recognizes_builtin_definition_path_but_not_a_dependency_with_the_same_name() {
+    let source = r#"println!(concat!("a", "b"),)"#;
+    assert_eq!(
+        candidates(source, Origin::Builtin, "std::macros::println").len(),
+        1
+    );
+    assert!(candidates(source, Origin::Dependency, "std::macros::println").is_empty());
+    assert!(candidates(source, Origin::Builtin, "std::macros::eprintln").is_empty());
 }

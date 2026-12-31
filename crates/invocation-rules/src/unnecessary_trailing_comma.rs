@@ -32,11 +32,7 @@ fn horizontal_space(character: char) -> bool {
     character.is_whitespace() && character != '\n'
 }
 
-pub(crate) fn check(
-    range: Option<TextRange>,
-    origin: Origin,
-    path: &str,
-) -> Option<Candidate> {
+pub(crate) fn check(range: Option<TextRange>, origin: Origin, path: &str) -> Option<Candidate> {
     let range = range.filter(|_| origin == Origin::Builtin && path == "std::println")?;
     Some(Candidate {
         lint: &LINT,
