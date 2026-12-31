@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 598 names are registered in this build
-and 151 are untracked. Untracked names account for 1,279
+749 distinct Clippy names. 600 names are registered in this build
+and 149 are untracked. Untracked names account for 1,235
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,514 | 0 | 1,924 | 0 | 0 |
+| 8,538 | 0 | 1,900 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 224 |
-| `untracked` | 212 |
-| `unchecked_expectation` | 185 |
+| `untracked` | 209 |
+| `unchecked_expectation` | 184 |
 | `unexpanded` | 68 |
 | `declared_features` | 32 |
 | `unavailable` | 1 |
@@ -281,7 +281,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::impl_trait_in_params` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::implicit_clone` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_hasher` | no | 0 | 0 | 12 | 0 | 0 |
-| `clippy::implicit_return` | no | 0 | 0 | 24 | 0 | 0 |
+| `clippy::implicit_return` | yes | 16 | 0 | 8 | 0 | 0 |
 | `clippy::implicit_saturating_add` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::implicit_saturating_sub` | yes | 34 | 0 | 1 | 0 | 0 |
 | `clippy::implied_bounds_in_impls` | yes | 24 | 0 | 0 | 0 | 0 |
@@ -717,7 +717,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::too_many_lines` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::toplevel_ref_arg` | yes | 6 | 0 | 2 | 0 | 0 |
 | `clippy::trailing_empty_array` | yes | 9 | 0 | 2 | 0 | 0 |
-| `clippy::trait_duplication_in_bounds` | no | 0 | 0 | 20 | 0 | 0 |
+| `clippy::trait_duplication_in_bounds` | yes | 8 | 0 | 12 | 0 | 0 |
 | `clippy::transmute_bytes_to_str` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_int_to_bool` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::transmute_int_to_non_zero` | yes | 10 | 0 | 0 | 0 | 0 |

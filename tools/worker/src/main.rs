@@ -102,6 +102,7 @@ mod non_borrowing_call_outputs;
 mod template;
 mod template_cast;
 mod trait_impls;
+mod trait_bound_duplicates;
 mod formatting_borrow;
 mod unsigned;
 mod inference;
