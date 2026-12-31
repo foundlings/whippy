@@ -1,4 +1,4 @@
-use crate::iterator_map_site::{Method, Site, identity_input};
+use crate::iterator_map_site::{Method, Site, identity_input_with_struct_reconstruction};
 use ra_ap_syntax::{TextSize, ast};
 use whippy_evidence::IteratorMap;
 use whippy_levels::{Level, Lint};
@@ -12,7 +12,7 @@ pub static LINT: Lint<'static> = Lint {
 #[must_use]
 pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let method = Method::one_of(call, &["map", "map_err"])?;
-    identity_input(method.argument()?)?;
+    identity_input_with_struct_reconstruction(method.argument()?)?;
     Some(Site::new(
         method.expression(),
         ra_ap_syntax::TextRange::new(
