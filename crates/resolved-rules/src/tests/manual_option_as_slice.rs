@@ -37,3 +37,15 @@ fn rejects_nonempty_and_extra_arm_shapes() {
         0
     );
 }
+
+#[test]
+fn zero_end_is_independent_of_literal_value() {
+    for (fallback, expected) in [("&[123][..0]", 1), ("&[123][..1]", 0), ("&[effect()][..0]", 0)] {
+        assert_eq!(lowered(&format!("fn f() {{ x.as_ref().map_or_else(|| {fallback}, std::slice::from_ref); }}")), expected);
+    }
+}
+
+#[test]
+fn qualified_argument_is_not_the_pattern_binding() {
+    assert_eq!(lowered("fn f() { match x.as_ref() { Some(item) => std::slice::from_ref(other::item), None => &[] } }"), 0);
+}
