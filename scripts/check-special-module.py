@@ -121,8 +121,8 @@ def rustc_driver(directory, source, files, edition, target=ROOT):
     return findings
 
 
-def configure_package(root):
-    package(root.parent)
+def configure_package(root, edition):
+    package(root.parent, edition=edition)
     manifest = root / "Cargo.toml"
     manifest.write_text(manifest.read_text().replace('path="main.rs"', 'path="src/root.rs"'))
 
@@ -132,7 +132,7 @@ def main():
         with tempfile.TemporaryDirectory(dir="scratch") as temporary:
             folder = Path(temporary).resolve()
             root = folder / "sample"
-            configure_package(root)
+            configure_package(root, edition)
             for index, (source, files) in enumerate(CASES):
                 write_files(root, source, files)
                 expected = expected_sites(source)
@@ -141,7 +141,7 @@ def main():
                 clippy_directory.mkdir(parents=True, exist_ok=True)
                 write_files(clippy_directory, source, files)
                 clippy = driver(clippy_directory, source,
-                                NAMES, test_target=ROOT, modules=tuple(files), edition=edition)
+                                NAMES, test_target=str(ROOT), modules=tuple(files), edition=edition)
                 require("pinned rustc locations", expected, locations(rustc))
                 require("pinned Clippy-driver locations", expected, locations(clippy))
                 require("pinned drivers agree", locations(rustc), locations(clippy))
@@ -151,7 +151,7 @@ def main():
 
             edit_directory = folder / "edit"
             edit_directory.mkdir()
-            edit_root = package(edit_directory)
+            edit_root = package(edit_directory, edition=edition)
             before = '''#![allow(dead_code)]\n#![warn(special_module_name)]\nmod lib; // site: warn\nfn main() {}\n'''
             after = before.replace("mod lib; // site: warn", "mod library;")
             reverted = before
