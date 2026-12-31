@@ -324,6 +324,12 @@ nice -n 15 python3 scripts/check-map-identity-structs.py
 nice -n 15 python3 scripts/check-manual-abs-diff.py
 nice -n 15 python3 scripts/check-manual-saturating-128.py
 nice -n 15 python3 scripts/check-map-err-identity.py
+nice -n 15 python3 scripts/check-obfuscated-bool-then.py
+nice -n 15 python3 scripts/check-boolean-receiver.py
+nice -n 15 python3 scripts/check-manual-option-as-slice.py
+nice -n 15 python3 scripts/check-fn-to-numeric-cast-any.py
+nice -n 15 python3 scripts/check-redundant-iter-cloned-reads.py
+nice -n 15 python3 scripts/check-format-tag.py
 nice -n 15 python3 scripts/check-implicit-return.py
 nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py
