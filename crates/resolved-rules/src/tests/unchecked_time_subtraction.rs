@@ -6,7 +6,7 @@
 )]
 
 use super::{LINT, Site};
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Constant, Fact, Facts, Origin, Span, Type, Want};
 use whippy_levels::Level;
@@ -64,12 +64,21 @@ fn known_duration_facts(site: &Site, left: i128, right: i128) -> Facts {
 
 #[test]
 fn reports_unknown_and_underflowing_duration_subtraction() {
-    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left - right; }") else {
+    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left - right; }")
+    else {
         panic!("duration subtraction should lower");
     };
     let facts = Facts::from_iter([
-        fact(site.asks()[0].span, site.asks()[0].want, Answer::Type(duration())),
-        fact(site.asks()[1].span, site.asks()[1].want, Answer::Type(duration())),
+        fact(
+            site.asks()[0].span,
+            site.asks()[0].want,
+            Answer::Type(duration()),
+        ),
+        fact(
+            site.asks()[1].span,
+            site.asks()[1].want,
+            Answer::Type(duration()),
+        ),
         fact(
             site.asks()[2].span,
             site.asks()[2].want,
@@ -82,7 +91,8 @@ fn reports_unknown_and_underflowing_duration_subtraction() {
         ),
     ]);
     assert_eq!(
-        site.check(&facts, None, None).map(|candidate| candidate.lint.name),
+        site.check(&facts, None, None)
+            .map(|candidate| candidate.lint.name),
         Some(LINT.name)
     );
 
@@ -96,7 +106,9 @@ fn reports_unknown_and_underflowing_duration_subtraction() {
 
 #[test]
 fn keeps_proven_safe_duration_subtraction_quiet() {
-    let Some(site) = lowered("fn f() { let _ = Duration::from_millis(2) - Duration::from_millis(1); }") else {
+    let Some(site) =
+        lowered("fn f() { let _ = Duration::from_millis(2) - Duration::from_millis(1); }")
+    else {
         panic!("duration subtraction should lower");
     };
     let safe = known_duration_facts(&site, 2_000_000, 1_000_000);
@@ -105,7 +117,8 @@ fn keeps_proven_safe_duration_subtraction_quiet() {
 
 #[test]
 fn unresolved_operand_types_stay_quiet() {
-    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left - right; }") else {
+    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left - right; }")
+    else {
         panic!("duration subtraction should lower");
     };
     assert!(site.check(&Facts::default(), None, None).is_none());
@@ -113,12 +126,22 @@ fn unresolved_operand_types_stay_quiet() {
 
 #[test]
 fn accepts_only_instant_minus_duration() {
-    let Some(site) = lowered("fn f(instant: Instant, duration: Duration) { let _ = instant - duration; }") else {
+    let Some(site) =
+        lowered("fn f(instant: Instant, duration: Duration) { let _ = instant - duration; }")
+    else {
         panic!("time subtraction should lower");
     };
     let facts = Facts::from_iter([
-        fact(site.asks()[0].span, site.asks()[0].want, Answer::Type(instant())),
-        fact(site.asks()[1].span, site.asks()[1].want, Answer::Type(duration())),
+        fact(
+            site.asks()[0].span,
+            site.asks()[0].want,
+            Answer::Type(instant()),
+        ),
+        fact(
+            site.asks()[1].span,
+            site.asks()[1].want,
+            Answer::Type(duration()),
+        ),
         fact(
             site.asks()[2].span,
             site.asks()[2].want,
@@ -138,9 +161,13 @@ fn accepts_only_instant_minus_duration() {
 
 #[test]
 fn requires_standard_sub_method_evidence() {
-    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left.sub(right); }") else {
+    let Some(site) = lowered("fn f(left: Duration, right: Duration) { let _ = left.sub(right); }")
+    else {
         panic!("method subtraction should lower");
     };
-    assert_eq!(site.asks().last().map(|ask| ask.want), Some(Want::StandardSubMethod));
+    assert_eq!(
+        site.asks().last().map(|ask| ask.want),
+        Some(Want::StandardSubMethod)
+    );
     assert_eq!(LINT.default, Level::Allow);
 }

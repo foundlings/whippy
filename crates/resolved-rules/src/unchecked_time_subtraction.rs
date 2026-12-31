@@ -1,5 +1,5 @@
 use crate::written_msrv::Msrv;
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Constant, Facts, Origin, Span, Type, Want};
 use whippy_levels::{Level, Lint};
@@ -161,7 +161,10 @@ fn span(range: TextRange) -> Span {
 }
 
 fn ask(range: TextRange, want: Want) -> Ask {
-    Ask { span: span(range), want }
+    Ask {
+        span: span(range),
+        want,
+    }
 }
 
 #[cfg(test)]

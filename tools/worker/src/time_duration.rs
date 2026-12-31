@@ -3,7 +3,10 @@ use std::time::Duration;
 
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast, ast::LiteralKind};
+use ra_ap_syntax::{
+    AstNode, SourceFile, ast,
+    ast::{LiteralKind, HasArgList},
+};
 use whippy_evidence::{Answer, Constant, Definition, Origin, Owner, Reason, Span};
 
 use crate::float_accuracy::Precision;
@@ -43,10 +46,11 @@ pub fn standard_sub_method(
 fn duration_nanoseconds(sema: &Sema<'_>, expression: &ast::Expr) -> Result<Option<u128>, Reason> {
     if let ast::Expr::CallExpr(call) = expression {
         let Some(Definition::Method {
-            owner: Owner::Inherent {
-                origin: Origin::Builtin,
-                path,
-            },
+            owner:
+                Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path,
+                },
             name,
         }) = crate::definition::call(sema, call)
         else {
@@ -107,25 +111,19 @@ fn constructor_nanoseconds(
         "from_mins" if arguments.len() == 1 => scaled(0, 60 * NANOS_PER_SECOND)?,
         "from_hours" if arguments.len() == 1 => scaled(0, 60 * 60 * NANOS_PER_SECOND)?,
         "from_days" if arguments.len() == 1 => scaled(0, 24 * 60 * 60 * NANOS_PER_SECOND)?,
-        "from_weeks" if arguments.len() == 1 => {
-            scaled(0, 7 * 24 * 60 * 60 * NANOS_PER_SECOND)?
-        },
+        "from_weeks" if arguments.len() == 1 => scaled(0, 7 * 24 * 60 * 60 * NANOS_PER_SECOND)?,
         "from_secs_f32" if arguments.len() == 1 => {
-            return floating_seconds(sema, &arguments[0], Precision::Single);
+            return floating_seconds(arguments.first().ok_or(Reason::NoNode)?, Precision::Single);
         },
         "from_secs_f64" if arguments.len() == 1 => {
-            return floating_seconds(sema, &arguments[0], Precision::Double);
+            return floating_seconds(arguments.first().ok_or(Reason::NoNode)?, Precision::Double);
         },
         _ => return Ok(None),
     };
     Ok(value.filter(|value| *value <= MAX_NANOSECONDS))
 }
 
-fn floating_seconds(
-    sema: &Sema<'_>,
-    expression: &ast::Expr,
-    precision: Precision,
-) -> Result<Option<u128>, Reason> {
+fn floating_seconds(expression: &ast::Expr, precision: Precision) -> Result<Option<u128>, Reason> {
     if arguments_have_indirect_syntax(expression) {
         return Ok(None);
     }
@@ -152,14 +150,16 @@ fn floating_seconds(
         {
             Ok(Some(Duration::from_secs_f64(seconds).as_nanos()))
         },
-        Some(crate::float_accuracy::Number::Single(_)
-        | crate::float_accuracy::Number::Double(_))
+        Some(
+            crate::float_accuracy::Number::Single(_) | crate::float_accuracy::Number::Double(_),
+        )
         | None => Ok(None),
     }
 }
 
 fn arguments_have_indirect_syntax(expression: &ast::Expr) -> bool {
-    expression.syntax().descendants().any(|node| {
-        ast::PathExpr::can_cast(node.kind()) || ast::MacroExpr::can_cast(node.kind())
-    })
+    expression
+        .syntax()
+        .descendants()
+        .any(|node| ast::PathExpr::can_cast(node.kind()) || ast::MacroExpr::can_cast(node.kind()))
 }
