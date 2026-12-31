@@ -9,6 +9,12 @@ fn compare(left_f32: f32, right_f32: f32, left_f64: f64, right_f64: f64) {
     f32::NAN <= right_f32; // hit
     left_f64 > f64::NAN; // hit
     f64::NAN >= right_f64; // hit
+    f32::NAN == left_f32; // hit
+    right_f64 != f64::NAN; // hit
+    f64::NAN < right_f64; // hit
+    left_f32 <= f32::NAN; // hit
+    f64::NAN > left_f64; // hit
+    right_f64 >= f64::NAN; // hit
     &(left_f32) == &(f32::NAN); // hit
     (&f64::NAN) != (&right_f64); // hit
 
