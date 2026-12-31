@@ -149,10 +149,7 @@ impl WrittenTypes {
                 self.shadows.insert((owner, name.text().to_string()));
                 for module in ["ops", "convert"] {
                     if ["std", "core"].into_iter().any(|library| {
-                        crate::spelling(
-                            tree.syntax(),
-                            &[library, "::", module, "::", name.text()],
-                        )
+                        crate::spelling(tree.syntax(), &[library, "::", module, "::", name.text()])
                     }) {
                         self.standard_imports.insert((
                             owner,

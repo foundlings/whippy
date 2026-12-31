@@ -17,7 +17,7 @@ fn checks_written_syntax() {
         #[cfg_attr(all(), deprecated, must_use)] fn active_last() -> Result<(), ()> { Ok(()) }
         #[must_use] fn control_flow() -> ControlFlow<std::convert::Infallible, Token> { loop {} }
         #[must_use] fn control_flow_default() -> ControlFlow<std::convert::Infallible> { loop {} }
-        #[must_use] fn control_flow_ordinary() -> ControlFlow<u8, u8> { loop {} }
+        #[must_use] fn control_flow_ordinary() -> ControlFlow<std::convert::Infallible, u8> { loop {} }
         "#;
     let file = SourceFile::parse(source, Edition::Edition2024);
     assert!(file.errors().is_empty());

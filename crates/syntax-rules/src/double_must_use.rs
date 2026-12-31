@@ -54,7 +54,9 @@ pub fn has_active_reasonless_must_use(function: &ast::Fn) -> bool {
         let Some(ast::CfgPredicate::CfgComposite(predicate)) = cfg_attr.cfg_predicate() else {
             return false;
         };
-        if predicate.keyword().is_none_or(|keyword| keyword.text() != "all")
+        if predicate
+            .keyword()
+            .is_none_or(|keyword| keyword.text() != "all")
             || predicate.cfg_predicates().next().is_some()
         {
             return false;
@@ -145,9 +147,8 @@ fn uninhabited(ty: &ast::Type, owner: &SyntaxNode, types: &WrittenTypes) -> bool
         || bare_name(ty)
             .and_then(|name| types.declaration(owner, &name))
             .is_some_and(|declaration| declaration.uninhabited)
-        || base_path(ty).is_some_and(|path| {
-            types.standard_path(owner, &path, "Infallible", "convert")
-        })
+        || base_path(ty)
+            .is_some_and(|path| types.standard_path(owner, &path, "Infallible", "convert"))
 }
 
 #[cfg(test)]
