@@ -75,9 +75,7 @@ impl Site {
         let first = crate::operator_value::bare_type(
             facts.type_of(crate::ask(*self.operands.first()?, Want::Type).span)?,
         );
-        if !matches!(first, Type::Integer(_))
-            && !is_duration(first)
-        {
+        if !matches!(first, Type::Integer(_)) && !is_duration(first) {
             return None;
         }
         if self.operands.iter().any(|range| {
