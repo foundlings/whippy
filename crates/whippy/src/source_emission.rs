@@ -60,7 +60,12 @@ pub(crate) fn append<'a>(
             }
         }
         let source_site = |candidate: &whippy_candidate::Candidate| {
-            if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
+            // rustc buffers this early format lint at crate scope.
+            if candidate.lint.name
+                == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
+            {
+                Site::Crate
+            } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
                 && item.profile == crate::profile::Profile::Clippy
                 && let Ok(relative) = item.source.physical.strip_prefix(root)
                 && let Some(facts) = observations.get(relative, item.unit())

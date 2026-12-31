@@ -163,6 +163,14 @@ impl Written {
                         .iter()
                         .map(|arg| (arg.name().map(|name| name.text().to_string()), arg.expr()))
                         .unzip();
+                    let name_ranges = operands
+                        .iter()
+                        .map(|argument| {
+                            argument
+                                .name()
+                                .and_then(|name| source(name.syntax().text_range()))
+                        })
+                        .collect::<Vec<_>>();
                     if let Some(template) = Template::parse(&token, &names) {
                         let borrowed = call
                             .syntax()
@@ -175,6 +183,8 @@ impl Written {
                             range,
                             template: &template,
                             expressions: &expressions,
+                            names: &names,
+                            name_ranges: &name_ranges,
                             prefix: *prefix,
                             start: *start,
                         };
@@ -199,6 +209,9 @@ impl Written {
                                 wrapper,
                                 checks,
                             });
+                        }
+                        if matches!(name, "format" | "format_args" | "print" | "println") {
+                            checks.extend(crate::named_arguments_used_positionally::checks(&model));
                         }
                         checks.extend(crate::format_in_format_args::checks(&model));
                         checks.extend(crate::unused_format_specs::checks(&model));
@@ -276,6 +289,8 @@ pub(crate) struct Format<'a> {
     pub(crate) range: TextRange,
     pub(crate) template: &'a Template,
     expressions: &'a [Option<ast::Expr>],
+    pub(crate) names: &'a [Option<String>],
+    pub(crate) name_ranges: &'a [Option<TextRange>],
     prefix: TextSize,
     start: TextSize,
 }
