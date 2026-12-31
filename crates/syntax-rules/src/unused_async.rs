@@ -22,15 +22,12 @@ fn direct_call(path: &ast::PathExpr) -> bool {
 }
 
 fn path_name(path: &ast::PathExpr) -> Option<String> {
-    path.path()?
-        .segment()?
-        .name_ref()
-        .map(|name| {
-            name.text()
-                .strip_prefix("r#")
-                .unwrap_or(name.text())
-                .to_owned()
-        })
+    path.path()?.segment()?.name_ref().map(|name| {
+        name.text()
+            .strip_prefix("r#")
+            .unwrap_or(name.text())
+            .to_owned()
+    })
 }
 
 fn function_name(function: &ast::Fn) -> Option<String> {
@@ -107,8 +104,8 @@ pub fn collect(root: &SyntaxNode) -> Vec<Candidate> {
             let async_token = function.async_token()?;
             let name = function_name(&function)?;
             let parent = function.syntax().parent()?;
-            let is_free = ast::SourceFile::can_cast(parent.kind())
-                || ast::ItemList::can_cast(parent.kind());
+            let is_free =
+                ast::SourceFile::can_cast(parent.kind()) || ast::ItemList::can_cast(parent.kind());
             let is_inherent = parent
                 .parent()
                 .and_then(ast::Impl::cast)

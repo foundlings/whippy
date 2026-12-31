@@ -1167,7 +1167,9 @@ impl Extract for File {
             ));
         }
         equal_assertions.finish(parsed.file.syntax(), &mut equal_operands);
-        candidates.extend(whippy_syntax_rules::unused_async::collect(parsed.file.syntax()));
+        candidates.extend(whippy_syntax_rules::unused_async::collect(
+            parsed.file.syntax(),
+        ));
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());
         let method_sites = trait_methods.finish(&mut candidates);
