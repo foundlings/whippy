@@ -43,7 +43,7 @@ struct Arm {
     comparison: CmpOp,
 }
 
-fn strip(mut expr: Expr) -> Option<Expr> {
+pub(crate) fn strip(mut expr: Expr) -> Option<Expr> {
     while let Expr::ParenExpr(paren) = expr {
         expr = paren.expr()?;
     }

@@ -67,20 +67,21 @@ impl Site {
                 (&right, &left)
             }
         };
-        if !same_place(&sub_left, expected_left) || !same_place(&sub_right, expected_right) {
+        if !same_expression(&sub_left, expected_left)
+            || !same_expression(&sub_right, expected_right)
+        {
             return None;
         }
         let Expr::BinExpr(condition) = branch.condition()? else {
             return None;
         };
+        let operands = [&left, &right, &sub_left, &sub_right]
+            .into_iter()
+            .flat_map(expression_ranges)
+            .collect();
         Some(Self {
             range: condition.op_token()?.text_range(),
-            operands: vec![
-                left.syntax().text_range(),
-                right.syntax().text_range(),
-                sub_left.syntax().text_range(),
-                sub_right.syntax().text_range(),
-            ],
+            operands,
         })
     }
 
@@ -93,15 +94,18 @@ impl Site {
     }
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let first = facts.type_of(crate::ask(*self.operands.first()?, Want::Type).span)?;
-        let Type::Integer(name) = first else {
+        let Type::Integer(name) =
+            facts.type_of(crate::ask(*self.operands.first()?, Want::Type).span)?
+        else {
             return None;
         };
         if !name.starts_with('u')
-            || self
-                .operands
-                .iter()
-                .any(|range| facts.type_of(crate::ask(*range, Want::Type).span) != Some(first))
+            || self.operands.iter().any(|range| {
+                !matches!(
+                    facts.type_of(crate::ask(*range, Want::Type).span),
+                    Some(Type::Integer(operand_name)) if operand_name == name
+                )
+            })
         {
             return None;
         }
@@ -110,6 +114,38 @@ impl Site {
             range: self.range,
             message: "inverted arithmetic check before subtraction",
         })
+    }
+}
+
+fn expression_ranges(expression: &Expr) -> impl Iterator<Item = TextRange> + '_ {
+    expression
+        .syntax()
+        .descendants()
+        .filter_map(Expr::cast)
+        .map(|nested| nested.syntax().text_range())
+}
+
+fn same_expression(left: &Expr, right: &Expr) -> bool {
+    let (Some(left), Some(right)) = (strip(left.clone()), strip(right.clone())) else {
+        return false;
+    };
+    match (&left, &right) {
+        (Expr::PathExpr(_), Expr::PathExpr(_)) => same_place(&left, &right),
+        (Expr::BinExpr(left), Expr::BinExpr(right)) => {
+            left.op_kind() == right.op_kind()
+                && left
+                    .lhs()
+                    .zip(right.lhs())
+                    .is_some_and(|(left, right)| same_expression(&left, &right))
+                && left
+                    .rhs()
+                    .zip(right.rhs())
+                    .is_some_and(|(left, right)| same_expression(&left, &right))
+        },
+        (Expr::Literal(left), Expr::Literal(right)) => {
+            left.syntax().text() == right.syntax().text()
+        },
+        _ => false,
     }
 }
 

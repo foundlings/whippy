@@ -80,13 +80,13 @@ pub fn answer(
 ) -> Fact {
     let skipped = matches!(ask.want, Want::Definition | Want::Expansion)
         && node::<ast::MacroCall>(source, ask.span).is_some_and(|call| {
-            let needs_thread_local_identity = ask.want == Want::Definition
+            let needs_macro_identity = ask.want == Want::Definition
                 && call
                     .path()
                     .and_then(|path| path.segment())
                     .and_then(|segment| segment.name_ref())
-                    .is_some_and(|name| name.text() == "thread_local");
-            !needs_thread_local_identity && crate::expansion::irrelevant(context, &call)
+                    .is_some_and(|name| matches!(name.text(), "thread_local" | "println"));
+            !needs_macro_identity && crate::expansion::irrelevant(context, &call)
         });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
         Want::ThreadLocalConstCalls(initializer) => {
@@ -136,14 +136,47 @@ pub fn answer(
             crate::formatting_borrow::answer(sema, source, ask.span, kind)
         },
         Want::ExplicitWrite => crate::explicit_write::of(sema, source, ask.span),
+        Want::PrintedRawPointerOperations => {
+            crate::printed_pointer::of(sema, source, ask.span, &mut context.exported.borrow_mut())
+        },
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
+        Want::ManualBitWidth => crate::mismatched_bit_width::manual(sema, source, ask.span),
         Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),
         Want::UnitMapCallback => crate::option_map_unit_fn::of(sema, source, ask.span),
         Want::Unit => {
-            let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
+            let expr = if let Some(expr) = node::<ast::Expr>(source, ask.span) {
+                expr
+            } else {
+                let range = TextRange::new(ask.span.start.into(), ask.span.end.into());
+                let call = source
+                    .syntax()
+                    .covering_element(range)
+                    .ancestors()
+                    .find_map(ast::MacroCall::cast)
+                    .ok_or(Reason::NoNode)?;
+                let name = call
+                    .path()
+                    .and_then(|path| path.segment())
+                    .and_then(|segment| segment.name_ref())
+                    .ok_or(Reason::NoNode)?;
+                if !matches!(
+                    name.text(),
+                    "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne"
+                ) {
+                    return Err(Reason::NoNode);
+                }
+                if !crate::assertion_division::core_macro(sema, &call, name.text())
+                    .ok_or(Reason::Unresolved)?
+                {
+                    return Ok(Answer::Holds(false));
+                }
+                sema.expand_macro_call(&call).ok_or(Reason::Unresolved)?;
+                crate::macro_operand::written_operand(sema, source, ask.span, Some)
+                    .ok_or(Reason::NoNode)?
+            };
             let ty = sema
                 .type_of_expr(&expr)
                 .ok_or(Reason::UnknownType)?
@@ -166,6 +199,10 @@ pub fn answer(
         },
         Want::ExhaustiveType => crate::pattern_shape::exhaustive_type(sema, source, ask.span),
         Want::NegatablePredicate => crate::predicate_negation::of(sema, source, ask.span),
+        Want::LocalBooleanCall => {
+            let call = node::<ast::MacroCall>(source, ask.span).ok_or(Reason::NoNode)?;
+            crate::macro_scope::boolean_call(sema, context.file, &call).map(Answer::Holds)
+        },
         Want::Boolean => {
             let expr = node::<ast::Expr>(source, ask.span).ok_or(Reason::NoNode)?;
             let info = sema.type_of_expr(&expr).ok_or(Reason::UnknownType)?;
@@ -201,6 +238,9 @@ pub fn answer(
         Want::BuiltinTypePath => crate::written_types::builtin_type_path(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
+        Want::PointeeAlignmentAtLeast(requested) => {
+            crate::written_types::alignment(sema, source, ask.span, requested)
+        },
         Want::WrittenTypeSmallerThan(bytes) => {
             crate::written_types::smaller_than(sema, source, ask.span, bytes)
         },
@@ -274,6 +314,9 @@ pub fn answer(
         Want::OwnedComparison(other) => crate::owned_comparison::of(sema, source, ask.span, other),
         Want::SameType(other) => {
             crate::expression_relation::same_type(sema, source, ask.span, other)
+        },
+        Want::UnadjustedOrSamePayload(other) => {
+            crate::expression_relation::unadjusted_or_same_payload(sema, source, ask.span, other)
         },
         Want::SameLocal(other) => {
             crate::expression_relation::same_local(sema, source, ask.span, other)

@@ -46,16 +46,41 @@ fn float_candidate(expr: &Expr) -> bool {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Purpose {
+    Contradiction,
+    Containment,
+}
+
+fn float_literal(expr: &Expr) -> bool {
+    let literal = |value: &Expr| {
+        matches!(value, Expr::Literal(lit)
+        if matches!(lit.kind(), ast::LiteralKind::FloatNumber(_)))
+    };
+    literal(expr)
+        || matches!(expr, Expr::PrefixExpr(prefix)
+        if prefix.op_kind() == Some(ast::UnaryOp::Neg)
+            && prefix.expr().as_ref().is_some_and(literal))
+}
+
 impl Bounds {
-    fn lower(left: &Expr, right: &Expr, a: &Bound, b: &Bound) -> Option<Self> {
+    fn lower(left: &Expr, right: &Expr, a: &Bound, b: &Bound, purpose: Purpose) -> Option<Self> {
         let integers = Value::with_names(left).zip(Value::with_names(right));
-        if a.direction != b.direction && float_candidate(left) && float_candidate(right) {
-            // Ask whether the upper limit is at or below the lower limit.
-            let reversed = a.direction == Ordering::Greater;
-            let (upper, lower) = if reversed { (b, a) } else { (a, b) };
+        let float_pair = match purpose {
+            Purpose::Contradiction => float_candidate(left) && float_candidate(right),
+            Purpose::Containment => float_literal(left) && float_literal(right),
+        };
+        if a.direction != b.direction && float_pair {
+            // The worker proves increasing order only. Contradictions require
+            // upper < lower, while containment requires lower < upper.
+            let reversed = match purpose {
+                Purpose::Contradiction => a.direction == Ordering::Greater,
+                Purpose::Containment => a.direction == Ordering::Less,
+            };
+            let (first, second) = if reversed { (b, a) } else { (a, b) };
             let form = FloatClamp::Branch {
-                lower: crate::span(upper.constant),
-                upper: crate::span(lower.constant),
+                lower: crate::span(first.constant),
+                upper: crate::span(second.constant),
             };
             return Some(Self::Float {
                 question: crate::ask(a.constant, Want::FloatClamp(form)),
@@ -180,6 +205,14 @@ fn comparison(expr: Expr) -> Option<[(Expr, Expr, CmpOp); 2]> {
 
 impl Conjunction {
     pub(crate) fn lower(lhs: Expr, rhs: Expr, range: TextRange) -> Option<Self> {
+        Self::for_purpose(lhs, rhs, range, Purpose::Contradiction)
+    }
+
+    pub(crate) fn interval(lhs: Expr, rhs: Expr, range: TextRange) -> Option<Self> {
+        Self::for_purpose(lhs, rhs, range, Purpose::Containment)
+    }
+
+    fn for_purpose(lhs: Expr, rhs: Expr, range: TextRange, purpose: Purpose) -> Option<Self> {
         let left = comparison(lhs)?;
         let right = comparison(rhs)?;
         for (left_subject, left_const, left_op) in left {
@@ -187,7 +220,8 @@ impl Conjunction {
                 if same_place(&left_subject, right_subject)
                     && let Some(left) = Bound::lower(&left_subject, &left_const, left_op)
                     && let Some(right) = Bound::lower(right_subject, right_const, *right_op)
-                    && let Some(bounds) = Bounds::lower(&left_const, right_const, &left, &right)
+                    && let Some(bounds) =
+                        Bounds::lower(&left_const, right_const, &left, &right, purpose)
                 {
                     return Some(Self {
                         range,
@@ -227,13 +261,21 @@ impl Conjunction {
         questions
     }
 
-    pub(crate) fn prove_integer_range(&self, facts: &Facts) -> Option<Comparison> {
+    pub(crate) fn prove_range(&self, facts: &Facts, conjunction: bool) -> Option<Comparison> {
         let ty = read_type(facts, self.left.subject)?;
-        IntegerType::from_type(ty)?;
+        let float = matches!(ty, whippy_evidence::Type::Float(name) if matches!(name.as_str(), "f32" | "f64"));
+        if float {
+            if !conjunction {
+                return None;
+            }
+        } else {
+            IntegerType::from_type(ty)?;
+        }
         if read_type(facts, self.left.constant)? != ty {
             return None;
         }
         self.prove(facts)
+            .filter(|proof| !float || !proof.constants.is_eq())
     }
 
     pub(crate) fn prove(&self, facts: &Facts) -> Option<Comparison> {

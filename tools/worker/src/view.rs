@@ -179,6 +179,7 @@ impl View<'_> {
                 templates: crate::template::Selection {
                     casts: query.targets.template_casts,
                     fields: query.targets.template_fields,
+                    arithmetic: query.targets.template_arithmetic,
                 },
                 listed,
                 exported,

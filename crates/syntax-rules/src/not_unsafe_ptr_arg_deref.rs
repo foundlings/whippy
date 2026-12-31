@@ -141,7 +141,7 @@ fn direct_parameter(node: &SyntaxNode, names: &[String]) -> bool {
         .is_some_and(|name| names.iter().any(|candidate| candidate == name.text()))
 }
 
-fn raw_pointer_type(ty: &ast::Type, root: &SyntaxNode) -> bool {
+pub(crate) fn raw_pointer_type(ty: &ast::Type, root: &SyntaxNode) -> bool {
     if matches!(ty, ast::Type::PtrType(_)) {
         return true;
     }

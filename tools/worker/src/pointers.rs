@@ -1,5 +1,8 @@
 //! Resolve directly written pointer operations against standard item identities.
-use ra_ap_hir::{Adjust, AutoBorrow, ModuleDef, Mutability, PathResolution, Semantics, Type};
+use ra_ap_hir::{
+    Adjust, AsAssocItem, AssocItemContainer, AutoBorrow, ModuleDef, Mutability, PathResolution,
+    Semantics, Type,
+};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile, ast,
@@ -154,32 +157,92 @@ fn transmute_types(
     Ok(!input.contains_unknown() && predicate(&input, &output))
 }
 
-fn null_expression(sema: &Semantic<'_>, expression: &ast::Expr) -> bool {
+fn null_expression(
+    sema: &Semantic<'_>,
+    expression: &ast::Expr,
+    depth: u8,
+    function: bool,
+) -> Result<bool, Reason> {
+    let Some(next) = depth.checked_sub(1) else {
+        return Ok(false);
+    };
     match ungroup(expression.clone()) {
         Some(ast::Expr::Literal(literal)) => {
             let value = literal.token().text().replace('_', "");
-            [
+            Ok([
                 "0", "0u8", "0u16", "0u32", "0u64", "0u128", "0usize", "0i8", "0i16", "0i32",
                 "0i64", "0i128", "0isize", "0x0", "0b0", "0o0",
             ]
-            .contains(&value.as_str())
+            .contains(&value.as_str()))
         },
-        Some(ast::Expr::CastExpr(cast)) => cast
-            .expr()
-            .is_some_and(|inner| null_expression(sema, &inner)),
+        Some(ast::Expr::CastExpr(cast)) => {
+            let inner = cast.expr().ok_or(Reason::NoNode)?;
+            let input = sema
+                .type_of_expr(&inner)
+                .ok_or(Reason::UnknownType)?
+                .original;
+            if !function && input.is_raw_ptr() {
+                return Ok(false);
+            }
+            null_expression(sema, &inner, next, function)
+        },
+        Some(ast::Expr::PathExpr(path)) => {
+            let Some(path) = path.path() else {
+                return Err(Reason::NoNode);
+            };
+            match sema.resolve_path(&path) {
+                Some(PathResolution::Def(ModuleDef::Const(constant))) => {
+                    if zero_integer_constant(sema, constant) {
+                        return Ok(true);
+                    }
+                    let Some(source) = sema.source(constant) else {
+                        return Ok(false);
+                    };
+                    let Some(body) = source.value.body() else {
+                        return Ok(false);
+                    };
+                    null_expression(sema, &body, next, function)
+                },
+                Some(_) | None => Ok(false),
+            }
+        },
         Some(ast::Expr::CallExpr(call)) => match builtin(sema, &call).as_deref() {
-            Some("ptr::null" | "ptr::null_mut") => true,
-            Some("ptr::without_provenance" | "ptr::without_provenance_mut") => call
-                .arg_list()
-                .and_then(|list| list.args().next())
-                .is_some_and(|value| null_expression(sema, &value)),
-            _ => false,
+            Some("ptr::null" | "ptr::null_mut") => Ok(true),
+            Some("ptr::without_provenance" | "ptr::without_provenance_mut") => {
+                let Some(value) = call.arg_list().and_then(|list| list.args().next()) else {
+                    return Err(Reason::NoNode);
+                };
+                null_expression(sema, &value, next, function)
+            },
+            _ => Ok(false),
         },
-        Some(ast::Expr::BlockExpr(block)) => block
-            .tail_expr()
-            .is_some_and(|inner| null_expression(sema, &inner)),
-        _ => false,
+        Some(ast::Expr::BlockExpr(block)) => match block.tail_expr() {
+            Some(inner) => null_expression(sema, &inner, next, function),
+            None => Ok(false),
+        },
+        Some(_) | None => Ok(false),
     }
+}
+
+fn zero_integer_constant(sema: &Semantic<'_>, constant: ra_ap_hir::Const) -> bool {
+    let Some(name) = constant.name(sema.db) else {
+        return false;
+    };
+    if name.as_str() != "MIN" {
+        return false;
+    }
+    let Some(item) = constant.as_assoc_item(sema.db) else {
+        return false;
+    };
+    let AssocItemContainer::Impl(implementation) = item.container(sema.db) else {
+        return false;
+    };
+    let owner = implementation.self_ty(sema.db);
+    constant.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        && implementation.trait_(sema.db).is_none()
+        && owner
+            .as_builtin()
+            .is_some_and(|primitive| primitive.is_uint())
 }
 
 fn null_transmute(
@@ -190,7 +253,7 @@ fn null_transmute(
     let Some((argument, output)) = standard_transmute(sema, call)? else {
         return Ok(false);
     };
-    Ok(null_expression(sema, &argument)
+    Ok(null_expression(sema, &argument, 16, function)?
         && if function {
             output.is_fn()
         } else {

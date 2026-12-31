@@ -2,21 +2,60 @@
 
 ## Current checkpoint
 
+### Combined lint verification (#801)
+
+The draft union includes #885 through #890. Run
+`python3 scripts/check-opt-in-edits.py "$NAGZ"` with the pinned binary.
+The six selected diagnostics matched Clippy and nagz in native and both
+compatibility profiles, disappeared after edits and returned after reversal.
+These controls compare counts, primary starts and levels. They do not
+establish full coverage of suggestions or semantic behavior.
+
+Run `python3 scripts/clippy_catalog.py --check` against the generated
+inventory. Of 832 Clippy names, 630 have partial coverage and 202 remain
+untracked. Keep the batch open until the UI replay and per-PR checks pass.
+
+The release pair built at `c5ee2cad` passed
+`python3 scripts/check-projection-boundaries.py` and
+`python3 scripts/check-manual-ok-err.py`. The printed comparisons missed
+at `91308f43` now pass `python3 scripts/check-printed-empty.py` and
+`python3 scripts/check-lengths.py`. Keep the printed control separate from
+the UI replay because pruning expansion can hide the macro identity.
+
+The release replay (`python3 scripts/scan_ui.py --write`) retained all
+8,050 baseline matches and added 237, including all 211 required starts.
+It also retained all 8,277 matches from the rejected replay, recovered
+the three missing `manual_ok_err` sites and removed all ten extras.
+Across 943 sources, 2,151 occurrences remain unmatched. There were no
+wrong levels, failed inputs or extra diagnostics. Use this result as
+the baseline for #899. The scan compares primary starts and severity only.
+
+### Eight additional opt-in rules (#899–#906)
+
+These drafts share a base in #801. See [the plan](docs/plan.md) for
+the per-PR commands and Qew IDs. Preserve all branch histories when
+joining them. Keep the reference comparisons separate for crate-qualified
+wildcard imports and record Clippy's additional finding on a non-empty
+inherent async method. The trait implementation control excludes it.
+
 ### Test name suggestions (#382)
 
 Run `python3 scripts/check-test-prefix.py`. The pinned driver and Whippy
 agree on six review-only renames and four invalid suffixes without edits.
 The normal target stays quiet. Written references can overestimate
 collisions because the rule does not resolve bindings.
-The strict Clippy repair landed in #793. Verify the combined tree with
-`sh scripts/gate.sh --full` before completing #382.
+The repair in #793 passed integration in #792 together with #820, #842
+and #844. The fresh public clone passed `sh scripts/gate.sh` at 6d77accf.
+The same tracked files passed `sh scripts/gate.sh --full` in the build
+workspace with 847 Rust tests and 128 Python tests. Fixture builds shared
+one target directory and used separate debug profiles for config changes.
 
 ### Strict workspace checks (#791)
 
 Run `cargo clippy --locked --workspace --all-targets -- -D warnings`.
 The CLI, resolved rules and worker passed 423 tests with
 `cargo test --locked --release -p whippy-resolved-rules -p whippy-worker -p whippy --tests`.
-Recheck the combined full gate on the test rename branch (#792).
+The combined gate passed on #792.
 
 ### Parallel delivery workflow
 

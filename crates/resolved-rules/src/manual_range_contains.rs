@@ -24,13 +24,13 @@ impl Site {
     #[must_use]
     pub fn lower(left: Expr, right: Expr, range: TextRange, conjunction: bool) -> Option<Self> {
         if crate::saturating_guard::in_constant_context(left.syntax())
-            || !crate::written_msrv::supports_at(left.syntax(), (1, 49))
+            || !crate::written_msrv::supports_at(left.syntax(), (1, 35))
         {
             return None;
         }
         Some(Self {
             range,
-            comparison: Conjunction::lower(left, right, range)?,
+            comparison: Conjunction::interval(left, right, range)?,
             conjunction,
         })
     }
@@ -42,7 +42,7 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let proof = self.comparison.prove_integer_range(facts)?;
+        let proof = self.comparison.prove_range(facts, self.conjunction)?;
         if proof.lhs == proof.rhs {
             return None;
         }

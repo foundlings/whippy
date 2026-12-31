@@ -14,6 +14,7 @@ struct Definition {
     reaches: bool,
     casts: bool,
     fields: bool,
+    arithmetic: bool,
     calls: HashSet<String>,
 }
 
@@ -93,6 +94,9 @@ fn record(definition: &mut Definition, body: &[Token<'_>], names: &BTreeSet<Stri
             && colon.kind == SyntaxKind::COLON && value.kind == SyntaxKind::IDENT
             && key.text.trim_start_matches("r#") == value.text.trim_start_matches("r#"))
     });
+    definition.arithmetic |= body
+        .iter()
+        .any(|token| matches!(token.text, "+" | "-" | "*" | "/" | "%"));
     for (index, token) in body.iter().enumerate() {
         if token.kind == SyntaxKind::IDENT && names.contains(token.text) {
             definition.reaches = true;
@@ -239,24 +243,26 @@ impl Reach {
                 .map(|name| (name, name))
                 .collect(),
         );
-        let templates = if targets.template_casts || targets.template_fields {
-            trace(
-                &callers,
-                &aliases,
-                found
-                    .iter()
-                    .filter(|(_, def)| {
-                        (targets.template_casts && def.casts)
-                            || (targets.template_fields && def.fields)
-                    })
-                    .map(|(name, _)| (name.as_str(), name.as_str()))
-                    .collect(),
-            )
-            .into_keys()
-            .collect()
-        } else {
-            HashSet::new()
-        };
+        let templates =
+            if targets.template_casts || targets.template_fields || targets.template_arithmetic {
+                trace(
+                    &callers,
+                    &aliases,
+                    found
+                        .iter()
+                        .filter(|(_, def)| {
+                            (targets.template_casts && def.casts)
+                                || (targets.template_fields && def.fields)
+                                || (targets.template_arithmetic && def.arithmetic)
+                        })
+                        .map(|(name, _)| (name.as_str(), name.as_str()))
+                        .collect(),
+                )
+                .into_keys()
+                .collect()
+            } else {
+                HashSet::new()
+            };
         let mut spellings = HashSet::<String>::new();
         let mut renamed = names
             .iter()

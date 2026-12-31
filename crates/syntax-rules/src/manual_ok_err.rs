@@ -1,8 +1,11 @@
-//! Replace a direct Result-to-Option match with `Result::ok`.
-use crate::{maybe_flow_support as support, pattern_sites::holds};
+//! Direct projections from an owned or borrowed Result into an Option.
+use crate::{
+    maybe_flow_support as support,
+    pattern_sites::{ask, holds, unparenthesized},
+};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_evidence::{Ask, Facts, Origin, StandardVariant, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -13,73 +16,181 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    ok_pattern: Ask,
-    err_pattern: Ask,
-    some_result: Ask,
-    none_result: Ask,
+    projection: Projection,
+    questions: Vec<Ask>,
+    input_type: Ask,
+}
+
+#[derive(Clone, Copy)]
+enum Projection {
+    Ok,
+    Err,
+}
+
+enum Fallback {
+    Opposite(Ask),
+    Wildcard,
 }
 
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let matching = ast::MatchExpr::cast(node.clone())?;
-        if crate::constant_context::contains(matching.syntax()) {
+        let expr = ast::Expr::cast(node.clone())?;
+        if crate::constant_context::contains(node) {
             return None;
         }
-        let (first, second) = support::two_arms(&matching)?;
-        let first_pattern = first.pat()?;
-        let second_pattern = second.pat()?;
-        let first_body = first.expr()?;
-        let second_body = second.expr()?;
-        let (ok_pattern, ok_body, err_pattern, err_body) =
-            if support::is_variant_name(&first_pattern, "Ok")
-                && support::is_variant_name(&second_pattern, "Err")
-            {
-                (first_pattern, first_body, second_pattern, second_body)
-            } else if support::is_variant_name(&second_pattern, "Ok")
-                && support::is_variant_name(&first_pattern, "Err")
-            {
-                (second_pattern, second_body, first_pattern, first_body)
-            } else {
-                return None;
-            };
-        let (name, ok_pattern) = support::unwrapped_binding(&ok_pattern, "Ok")?;
-        let err_pattern = support::single_variant(&err_pattern, "Err", StandardVariant::ResultErr)?;
-        let mapped = support::plain_expr(support::constructor_argument(&ok_body, "Some")?)?;
-        if !support::same_written_name(&mapped, &name) {
+        if let ast::Expr::MatchExpr(matching) = expr {
+            let (first, second) = support::two_arms(&matching)?;
+            let range = support::match_range(&matching)?;
+            let input = ask(&matching.expr()?, Want::Type);
+            for (arm, other, first_arm) in [(&first, &second, true), (&second, &first, false)] {
+                let Some(mut site) =
+                    Self::projection(range, input, arm.pat()?, arm.expr()?, other.expr()?)
+                else {
+                    continue;
+                };
+                if let Fallback::Opposite(question) =
+                    fallback_variant(&other.pat()?, site.projection, first_arm)?
+                {
+                    site.questions.push(question);
+                }
+                return Some(site);
+            }
             return None;
         }
-        let some_result = support::constructor_ask(&ok_body, "Some")?;
-        let none_result = support::unit_variant_ask(&err_body, "None")?;
+        let branch = support::Branch::lower(&expr)?;
+        Self::projection(
+            branch.range,
+            ask(&branch.input, Want::Type),
+            branch.pattern,
+            branch.success,
+            branch.failure,
+        )
+    }
+
+    fn projection(
+        range: TextRange,
+        input_type: Ask,
+        pattern: ast::Pat,
+        success: ast::Expr,
+        failure: ast::Expr,
+    ) -> Option<Self> {
+        let pattern = unparenthesized(pattern)?;
+        let projection = if support::is_variant_name(&pattern, "Ok") {
+            Projection::Ok
+        } else if support::is_variant_name(&pattern, "Err") {
+            Projection::Err
+        } else {
+            return None;
+        };
+        let ast::Pat::TupleStructPat(tuple) = &pattern else {
+            return None;
+        };
+        let field = unparenthesized(crate::pattern_sites::tuple_field(tuple)?)?;
+        if matches!(field, ast::Pat::IdentPat(binding) if binding.mut_token().is_some()) {
+            return None;
+        }
+        let (name, variant) = support::unwrapped_binding(&pattern, projection.name())?;
+        let success = support::plain_expr(success)?;
+        let failure = support::plain_expr(failure)?;
+        let mapped = support::plain_expr(support::constructor_argument(&success, "Some")?)?;
+        let ast::Expr::PathExpr(path) = &mapped else {
+            return None;
+        };
+        if path.path()?.as_single_name_ref()?.text() != name.as_str() {
+            return None;
+        }
         Some(Self {
-            range: support::match_range(&matching)?,
-            ok_pattern,
-            err_pattern,
-            some_result,
-            none_result,
+            range,
+            projection,
+            input_type,
+            questions: vec![
+                variant,
+                support::constructor_ask(&success, "Some")?,
+                support::unit_variant_ask(&failure, "None")?,
+                // Reborrowing can adjust the expression without changing the Option payload.
+                ask(
+                    &mapped,
+                    Want::UnadjustedOrSamePayload(crate::pattern_sites::span(range)),
+                ),
+            ],
         })
     }
 
-    pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [
-            self.ok_pattern,
-            self.err_pattern,
-            self.some_result,
-            self.none_result,
-        ]
-        .into_iter()
+    pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
+        self.questions.iter().copied().chain([self.input_type])
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        if !self.questions().all(|ask| holds(facts, ask)) {
+        let mut input = facts.type_of(self.input_type.span)?;
+        while let Type::Reference(inner) = input {
+            input = inner;
+        }
+        if !self
+            .questions
+            .iter()
+            .all(|question| holds(facts, *question))
+            || !matches!(input, Type::Adt {
+                origin: Origin::Builtin, path, ..
+            } if path == "result::Result")
+        {
             return None;
         }
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "manual implementation of `Result::ok`",
+            message: match self.projection {
+                Projection::Ok => "manual implementation of `ok`",
+                Projection::Err => "manual implementation of `err`",
+            },
         })
+    }
+}
+
+impl Projection {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Ok => "Ok",
+            Self::Err => "Err",
+        }
+    }
+}
+
+fn fallback_variant(
+    pattern: &ast::Pat,
+    projected: Projection,
+    wildcard_allowed: bool,
+) -> Option<Fallback> {
+    let pattern = unparenthesized(pattern.clone())?;
+    let opposite = match projected {
+        Projection::Ok => ("Err", StandardVariant::ResultErr),
+        Projection::Err => ("Ok", StandardVariant::ResultOk),
+    };
+    if support::is_variant_name(&pattern, opposite.0) {
+        let ask = support::single_variant(&pattern, opposite.0, opposite.1)?;
+        let ast::Pat::TupleStructPat(tuple) = pattern else {
+            return None;
+        };
+        let field = crate::pattern_sites::tuple_field(&tuple)?;
+        return wildcard_or_binding(&field).then_some(Fallback::Opposite(ask));
+    }
+    (wildcard_allowed && wildcard_or_binding(&pattern)).then_some(Fallback::Wildcard)
+}
+
+fn wildcard_or_binding(pattern: &ast::Pat) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Only unguarded bindings and wildcards discard any payload"
+    )]
+    match pattern {
+        ast::Pat::WildcardPat(_) => true,
+        ast::Pat::IdentPat(binding) if binding.pat().is_none() => true,
+        ast::Pat::IdentPat(binding) if binding.pat().is_some() => binding
+            .pat()
+            .and_then(unparenthesized)
+            .is_some_and(|inner| matches!(inner, ast::Pat::WildcardPat(_))),
+        _ => false,
     }
 }
 

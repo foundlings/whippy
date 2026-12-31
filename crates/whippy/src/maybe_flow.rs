@@ -37,6 +37,7 @@ impl Sites {
                 .extend(self.templates.iter().filter_map(|t| t.invocation(&call)));
         }
         if ast::IfExpr::can_cast(node.kind()) {
+            self.ok_err.extend(manual_ok_err::Site::lower(node));
             self.unwrap_or_default
                 .extend(manual_unwrap_or_default::Site::lower(node));
             self.checked

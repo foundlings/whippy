@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, ast,
-    ast::{HasArgList, HasName},
+    ast::{HasArgList, HasName, RangeItem},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, RangeIndexUse, Want};
@@ -30,7 +30,20 @@ impl Bounded {
         if !simple(&start) {
             return None;
         }
+        let len_end = ast::MethodCallExpr::cast(end.syntax().clone()).is_some_and(|call| {
+            call.name_ref().is_some_and(|name| name.text() == "len")
+                && call
+                    .arg_list()
+                    .is_some_and(|args| args.args().next().is_none())
+                && call
+                    .receiver()
+                    .is_some_and(|receiver| matches!(receiver, ast::Expr::PathExpr(_)))
+        });
+        if len_end && range.op_kind()? != ast::RangeOp::Exclusive {
+            return None;
+        }
         let supported = simple(&end)
+            || len_end
             || ast::BinExpr::cast(end.syntax().clone()).is_some_and(|end| {
                 end.op_token().is_some_and(|token| token.text() == "+")
                     && end
@@ -109,6 +122,9 @@ pub fn check(node: &ra_ap_syntax::SyntaxNode) -> Option<Candidate> {
         .children()
         .filter_map(ast::BlockExpr::cast)
         .next()?;
+    if range.op_kind()? == ast::RangeOp::Exclusive && has_output_macro(&body) {
+        return None;
+    }
     if copies_indexed_value(&body, &pattern) {
         return None;
     }
@@ -172,6 +188,23 @@ fn copies_indexed_value(body: &ast::BlockExpr, binding: &str) -> bool {
                 return false;
             };
             uses_binding(&left_index, binding) || uses_binding(&right_index, binding)
+        })
+}
+
+fn has_output_macro(body: &ast::BlockExpr) -> bool {
+    body.syntax()
+        .descendants()
+        .filter_map(ast::MacroCall::cast)
+        .any(|call| {
+            call.path()
+                .and_then(|path| path.segments().last())
+                .and_then(|segment| segment.name_ref())
+                .is_some_and(|name| {
+                    matches!(
+                        name.text(),
+                        "print" | "println" | "eprint" | "eprintln" | "format" | "format_args"
+                    )
+                })
         })
 }
 

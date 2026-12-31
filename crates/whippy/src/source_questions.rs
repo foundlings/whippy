@@ -321,6 +321,17 @@ impl<'a> Active<'a> {
                         .flatten()
                 })
         });
+        let enum_discriminants = file
+            .enum_discriminants
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::enum_clike_unportable_variant::LINT,
+                    )
+            })
+            .map(whippy_syntax_rules::enum_clike_unportable_variant::Site::question);
         let sign_loss = file
             .lossless_casts
             .iter()
@@ -328,9 +339,9 @@ impl<'a> Active<'a> {
             .map(|cast| {
                 whippy_resolved_rules::cast_sign_loss::question(cast, self.profile.casts())
             });
-        let mismatched_bit_widths = file
-            .mismatched_bit_widths
-            .iter()
+        let bit_widths = file.mismatched_bit_widths.iter();
+        let mismatched_bit_widths = bit_widths
+            .clone()
             .filter(|site| {
                 every
                     || self.enabled(
@@ -340,6 +351,21 @@ impl<'a> Active<'a> {
             })
             .filter_map(|site| {
                 site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|v| (v.major, v.minor)),
+                )
+            });
+        let manual_bit_widths = bit_widths
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::manual_bit_width::LINT)
+            })
+            .filter_map(|site| {
+                site.manual_question(
                     self.package.settings.msrv.as_deref(),
                     self.visit
                         .target
@@ -471,6 +497,13 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
             })
             .flat_map(whippy_resolved_rules::duration_subsec::Site::asks);
+        let ip_constants = file
+            .ip_constants
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::ip_constant::LINT)
+            })
+            .map(whippy_resolved_rules::ip_constant::Site::question);
         let const_is_empty = file
             .const_is_empty
             .iter()
@@ -514,10 +547,13 @@ impl<'a> Active<'a> {
             .arithmetic
             .iter()
             .filter(|operation| {
-                self.arithmetic()
+                (!operation.is_macro_expansion() || file.template_arithmetic)
+                    && self.arithmetic()
                     && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
             })
-            .flat_map(whippy_arithmetic_rules::Operation::asks);
+            .flat_map(|operation| {
+                operation.asks(&self.package.settings.arithmetic_side_effects_allowed)
+            });
         let private_functions = !file.invocations.is_empty() && self.private_functions();
         let explicit_writes = file
             .explicit_writes
@@ -547,6 +583,7 @@ impl<'a> Active<'a> {
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
                 || enabled(&whippy_invocation_rules::todo::LINT)
+                || enabled(&whippy_invocation_rules::dbg_macro::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT)
                 || whippy_invocation_rules::format_targets(invocation, enabled)
@@ -730,6 +767,7 @@ impl<'a> Active<'a> {
             .chain(duration_subsecs)
             .chain(duration_units)
             .chain(const_is_empty)
+            .chain(ip_constants)
             .chain(manual_hash_ones)
             .chain(thread_local_initializers)
             .chain(drop_non_drops)
@@ -796,6 +834,18 @@ impl<'a> Active<'a> {
                         )
                 })
                 .flat_map(whippy_syntax_rules::regex_pattern::Site::asks),
+        );
+        questions.extend(
+            file.dangling_sites
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range(),
+                            &whippy_syntax_rules::manual_dangling_ptr::LINT,
+                        )
+                })
+                .map(whippy_syntax_rules::manual_dangling_ptr::Site::question),
         );
         questions.extend(matches
             .chain(
@@ -1053,6 +1103,18 @@ impl<'a> Active<'a> {
                 )
                 .chain(divisions)
                 .chain(
+                    file.printed_pointers
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range(),
+                                    &whippy_syntax_rules::not_unsafe_ptr_arg_deref::LINT,
+                                )
+                        })
+                        .map(whippy_syntax_rules::printed_pointer::Site::ask),
+                )
+                .chain(
                     file.remainders
                         .iter()
                         .filter(|site| {
@@ -1100,6 +1162,7 @@ impl<'a> Active<'a> {
                 .chain(format_literals)
                 .chain(sign_loss)
                 .chain(mismatched_bit_widths)
+                .chain(manual_bit_widths)
                 .chain(unnecessary_fallible_conversions)
                 .chain(needless_nonzero_get)
                 .chain(manual_bits)
@@ -1118,6 +1181,7 @@ impl<'a> Active<'a> {
                         .flat_map(whippy_syntax_rules::manual_rotate::Site::questions),
                 )
                 .chain(enum_casts)
+                .chain(enum_discriminants)
                 .chain(
                     file.question_mark_wrappings
                         .iter()
@@ -1451,6 +1515,15 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::system_calls::Site::questions),
         );
         questions.extend(
+            file.exits
+                .iter()
+                .filter(|site| {
+                    let (range, lint) = site.target();
+                    every || self.enabled(range, lint)
+                })
+                .flat_map(whippy_resolved_rules::exit::Site::questions),
+        );
+        questions.extend(
             file.pointers
                 .iter()
                 .copied()
@@ -1547,6 +1620,12 @@ impl<'a> Active<'a> {
                 .invocations
                 .iter()
                 .any(|invocation| self.template_casts(invocation)),
+            template_arithmetic: file.template_arithmetic
+                && file.arithmetic.iter().any(|operation| {
+                    self.arithmetic()
+                        && (every || self.enabled(operation.range, &whippy_arithmetic_rules::LINT))
+                        && operation.is_macro_expansion()
+                }),
             listed: self
                 .package
                 .settings

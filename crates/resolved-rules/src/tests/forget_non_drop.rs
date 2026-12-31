@@ -58,6 +58,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BorrowedBoxTarget
                 | Want::WrittenTypeSmallerThan(_)
                 | Want::WrittenTypeSized
+                | Want::PointeeAlignmentAtLeast(_)
                 | Want::BoxDefault
                 | Want::SizedBox
                 | Want::EmptyVector
@@ -102,6 +103,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)
                 | Want::SameType(_)
+                | Want::UnadjustedOrSamePayload(_)
                 | Want::SameReferent(_)
                 | Want::EagerDeref
                 | Want::SameLocal(_)
@@ -114,6 +116,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
+                | Want::ManualBitWidth
                 | Want::ManualMemcpy
                 | Want::LoopMacro
                 | Want::InfiniteLoop
@@ -148,6 +151,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::EqualWrittenOperands
                 | Want::NegatablePredicate
                 | Want::Boolean
+                | Want::LocalBooleanCall
                 | Want::UnitVariantPattern
                 | Want::InfallibleTuplePattern
                 | Want::IrrefutableBindingPattern
@@ -165,6 +169,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OptionIfLetExtraction
                 | Want::ResultIfLetPropagation
                 | Want::WrittenIdentifierBinding
+                | Want::PrintedRawPointerOperations
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd

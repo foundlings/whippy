@@ -280,6 +280,10 @@ pub(crate) fn append<'a>(
             {
                 continue;
             }
+            attribute_candidates.extend(whippy_syntax_rules::useless_attribute::check_active(
+                attributes.kind,
+                active.clone(),
+            ));
             whippy_syntax_rules::duplicated_attributes::check(
                 active.clone(),
                 &mut attribute_candidates,
@@ -304,6 +308,7 @@ pub(crate) fn append<'a>(
                 );
             }
         }
+        let mut resolved_range_loops = BTreeSet::new();
         let type_complexity = file.complexity.type_candidates(&item.package.settings);
         let mut semantic = resolved_candidates(root, item, observations, &type_complexity);
         semantic.extend(
@@ -338,6 +343,7 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
             semantic.extend(file.matching.resolved(item, facts));
             for site in &file.unit_calls.option_maps {
                 if item.includes(site.range)
@@ -753,6 +759,8 @@ pub(crate) fn append<'a>(
                 if item.includes(site.range)
                     && let Some((candidate, message)) = site.check(facts)
                 {
+                    // A direct index may also have a syntax fallback at this range.
+                    resolved_range_loops.insert(site.range.start());
                     emit(
                         root,
                         item,
@@ -933,6 +941,11 @@ pub(crate) fn append<'a>(
             .chain(configured_notice.iter())
             .map(|candidate| (candidate, source_site(candidate)));
         for (candidate, site) in written.chain(other) {
+            if candidate.lint.name == whippy_resolved_rules::needless_range_loop::LINT.name
+                && resolved_range_loops.contains(&candidate.range.start())
+            {
+                continue;
+            }
             if candidate.lint.name == whippy_syntax_rules::redundant_test_prefix::LINT.name
                 && item.visit.target.mode != whippy_targets::Mode::Test
             {
@@ -1707,6 +1720,13 @@ fn resolved_candidates(
     let file = &item.source.facts;
     let available = observations.get(relative, item.unit());
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
+    if let Some(facts) = available {
+        candidates.extend(
+            file.printed_pointers
+                .iter()
+                .flat_map(|site| site.candidates(facts)),
+        );
+    }
     candidates.extend(file.maybe_flow.candidates(item, available));
     candidates.extend(file.flow_checks.candidates(item, available));
     candidates.extend(
@@ -1740,9 +1760,20 @@ fn resolved_candidates(
         .into_iter()
         .flatten()
     }));
+    candidates.extend(
+        file.dangling_sites
+            .iter()
+            .filter(|site| {
+                item.enabled(
+                    site.range(),
+                    &whippy_syntax_rules::manual_dangling_ptr::LINT,
+                )
+            })
+            .filter_map(|site| site.check(facts)),
+    );
     let target_at = |range: TextRange| {
         if invoked == whippy_invocation_rules::Target::Test
-            && settings.allow_panic_in_tests
+            && (settings.allow_panic_in_tests || settings.allow_dbg_in_tests)
             && matches!(item.source.origin, whippy_modules::Origin::Root)
             && !file.in_test_scope(range)
         {
@@ -2011,6 +2042,31 @@ fn resolved_candidates(
                             .flatten()
                     })
             }))
+            .chain(file.mismatched_bit_widths.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::manual_bit_width::LINT)
+                    .then(|| {
+                        whippy_resolved_rules::manual_bit_width::check(
+                            site,
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            item.visit
+                                .target
+                                .package
+                                .rust_version
+                                .as_ref()
+                                .map(|v| (v.major, v.minor)),
+                        )
+                    })
+                    .flatten()
+            }))
+            .chain(file.enum_discriminants.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::enum_clike_unportable_variant::LINT,
+                )
+                .then(|| site.check(facts))
+                .flatten()
+            }))
             .chain(file.remainders.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
                     .then(|| site.check(facts))
@@ -2051,6 +2107,11 @@ fn resolved_candidates(
             }))
             .chain(file.duration_subsecs.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.ip_constants.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::ip_constant::LINT)
                     .then(|| site.check(facts))
                     .flatten()
             }))
@@ -2113,6 +2174,7 @@ fn resolved_candidates(
                         && item.enabled(operation.range, &whippy_arithmetic_rules::LINT)
                 }),
                 facts,
+                &item.package.settings.arithmetic_side_effects_allowed,
             )),
     );
     candidates.extend(

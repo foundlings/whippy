@@ -235,7 +235,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::arithmetic_side_effects",
         status: Status::Partial {
-            gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Gaps include nested methods, library wrappers, other methods, expansions and configured exemptions",
+            gap: "Fixed-width unsigned From bounds, Wrapping integer division and remainder, f16 and f128 binaries, direct and nested primitive integer binaries, signed boxed negation, borrowed operands, custom operators, core integer add, add_assign and sub_assign methods, saturating_div, wrapping_div, wrapping_rem and wrapping_rem_euclid. Also checks selected same-file macro operations and honors configured integer exemptions. Gaps include nested methods, library wrappers, other methods, external macros and other exemption types",
         },
     },
     Lint {
@@ -343,7 +343,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::bool_comparison",
         status: Status::Partial {
-            gap: "Written equality against boolean literals and strict ordering of proven primitive booleans. Calls, mutable static reads, overloaded operands, macros and fixes are unchecked",
+            gap: "Written equality against Boolean literals and strict ordering of proven primitive booleans, including visible same-file macros expanding to a direct Boolean call. Other macro shapes, mutable static reads, overloaded operands and fixes are unchecked",
         },
     },
     Lint {
@@ -487,13 +487,19 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cast_slice_different_sizes",
         status: Status::Partial {
-            gap: "Direct written casts between raw pointers to slices with different nonzero, layout-resolved element sizes. Nested cast chains, unsized or unavailable layouts, macro expansion and suggestions remain unchecked",
+            gap: "Direct written raw slice casts between different nonzero, layout-resolved element sizes, including nested tail block locations. Other cast chains, unavailable layouts, expansions and suggestions remain unchecked",
         },
     },
     Lint {
         name: "clippy::cast_slice_from_raw_parts",
         status: Status::Partial {
             gap: "Resolved slice constructors in written casts and direct coercions. Renamed functions, package MSRV, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::cfg_not_test",
+        status: Status::Partial {
+            gap: "Written cfg attributes with odd negation depth around test are checked on active scopes. cfg_attr, inner attributes, generated predicates, custom cfg evaluation and fixes are unchecked",
         },
     },
     Lint {
@@ -518,6 +524,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::chars_next_cmp",
         status: Status::Partial {
             gap: "Written standard str chars().next() comparisons to Some(character), including inequality. Nonliteral character expressions, other Option forms and macro expansion are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::checked_conversions",
+        status: Status::Partial {
+            gap: "Direct unsigned integer function parameters compared with cast primitive maxima using <=, including MAX, max_value() and conjunctions. General expressions, non-maximum bounds, signed parameter ranges, configured MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -583,7 +595,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::comparison_to_empty",
         status: Status::Partial {
-            gap: "Written equality, inequality and let conditions comparing standard strings or sequences with empty literals. Custom comparisons, generated expressions and fixes are unchecked",
+            gap: "Written equality, inequality and let conditions comparing standard strings or sequences with empty literals. Includes direct empty string comparisons in standard println arguments. Custom comparisons, generated expressions and fixes are unchecked",
         },
     },
     Lint {
@@ -608,6 +620,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::crosspointer_transmute",
         status: Status::Partial {
             gap: "Written standard transmute calls with resolved source and target types. Renamed functions, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::dbg_macro",
+        status: Status::Partial {
+            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Nested and generated invocations, non-root test scopes and fixes are unchecked",
         },
     },
     Lint {
@@ -895,7 +913,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::enum_clike_unportable_variant",
         status: Status::Partial {
-            gap: "Direct pointer-sized C-like enum discriminants with literal values outside the portable 32-bit range. Constant aliases, casts, implicit values following large variants, other repr types and generated enums are unchecked",
+            gap: "Pointer-sized enum discriminants outside the portable 32-bit range, including literals and selected binary or named values evaluated by the worker. Target-width gating, implicit values, macros and unresolved expressions remain unchecked",
         },
     },
     Lint {
@@ -913,7 +931,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::erasing_op",
         status: Status::Partial {
-            gap: "Written primitive integer multiplication, bitwise AND and zero numerator division. Named constants, overloaded operators, expansions and fixes are unchecked",
+            gap: "Written primitive integer multiplication, bitwise AND and division with a zero operand on the erasing side. Overloaded multiplication requires one literal zero and the same resolved ADT for the other operand and result after peeling references. Other overloaded operators and expansions remain unchecked",
         },
     },
     Lint {
@@ -932,6 +950,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::excessive_precision",
         status: Status::Partial {
             gap: "Written f32 and f64 decimals with surplus significant digits. Configured digit thresholds, expanded literals and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::exit",
+        status: Status::Partial {
+            gap: "Direct fully qualified standard process::exit calls with one argument in free functions other than main, with builtin resolution. Macro expansions, imported aliases, non-qualified paths and generated calls are unchecked",
         },
     },
     Lint {
@@ -1123,7 +1147,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ifs_same_cond",
         status: Status::Partial {
-            gap: "Repeated direct conditions made of paths, literals and simple operators. Calls, overloaded operator effects, generated conditions and companion locations are unchecked",
+            gap: "Repeated stable written conditions and selected literal contains calls on immutable local String initializers. General method resolution, indirect bindings, expanded branches and secondary diagnostic locations remain unchecked",
         },
     },
     Lint {
@@ -1225,7 +1249,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::infinite_iter",
         status: Status::Partial {
-            gap: "Written standard repeat calls, open ranges, cycle, chain, flat_map bodies and selected iterator adapters followed by exhausting consumers. Maybe-infinite sources, branch-dependent finiteness, non-standard collection targets and macro expansion are unchecked",
+            gap: "Standard repeat calls, open ranges, cycles, chains, pairs of infinite iterators zipped together and selected adapters including flat_map on an infinite receiver. Checks exhausting consumers and selected written collection targets. Inferred collection targets, aliases, branch-dependent finiteness and macro expansions are incomplete",
         },
     },
     Lint {
@@ -1303,7 +1327,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::inverted_saturating_sub",
         status: Status::Partial {
-            gap: "Written unsigned conditional subtraction with reversed operands and a zero alternative. Computed comparisons, side effects, constants, macro expansion and fixes are unchecked",
+            gap: "Reversed unsigned conditional subtraction with a zero alternative, including repeated arithmetic on simple names and integer literals of one unsigned type. Calls, mixed types, expanded expressions and fixes are unchecked",
         },
     },
     Lint {
@@ -1316,6 +1340,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::io_other_error",
         status: Status::Partial {
             gap: "Direct standard Error::new(ErrorKind::Other, value) calls are checked. Aliased constructors, non-direct ErrorKind expressions, MSRV variation and expanded calls are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::ip_constant",
+        status: Status::Partial {
+            gap: "Written literal arguments to resolved standard IPv4 and IPv6 constructors for localhost and unspecified addresses, plus IPv4 broadcast. Nonliteral and generated expressions, constants, and fixes are unchecked",
         },
     },
     Lint {
@@ -1535,9 +1565,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_assert",
+        status: Status::Partial {
+            gap: "Single-line conditions with a direct panic! using one string literal and no else branch. Shadowing is conservatively excluded when a preceding visible panic macro definition is in the enclosing syntax scope; semantic macro resolution, edits, expansions, non-string panic arguments and multiline conditions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_async_fn",
         status: Status::Partial {
             gap: "One async block tail with an opaque standard Future return and directly written lifetime bounds. Complex captures, aliases and generated signatures remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::manual_bit_width",
+        status: Status::Partial {
+            gap: "Matching primitive integer BITS subtraction from leading_zeros with written aliases and the Rust 1.97 minimum. Generated code and fixes remain unchecked",
         },
     },
     Lint {
@@ -1579,7 +1621,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_dangling_ptr",
         status: Status::Partial {
-            gap: "Written positive integer literal one or a direct standard align_of::<T>() call cast to a raw pointer with a matching written primitive pointee. Other aligned values, inferred pointer types, resolved type identity, layout and MSRV are unchecked",
+            gap: "Direct positive integer literals up to the resolved alignment of sized raw pointer targets, including inferred pointees, and matching primitive align_of calls. Indirect constants, expanded casts and fixes are unchecked",
         },
     },
     Lint {
@@ -1717,7 +1759,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_ok_err",
         status: Status::Partial {
-            gap: "Two direct Result match arms that preserve the Ok binding inside standard Some and discard Err as standard None. If-let forms, reversed variants, borrowed Results and fixes are unchecked",
+            gap: "Direct match and if let projections from owned and borrowed Result values that preserve an Ok or Err payload in Some and discard the other variant as None. Coercions that change the payload, expanded patterns and fixes are unchecked",
         },
     },
     Lint {
@@ -1753,7 +1795,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_range_contains",
         status: Status::Partial {
-            gap: "Paired ordered integer comparisons using conjunction or disjunction outside constant contexts. Float behavior, custom operators, expanded conditions, project MSRV and fixes are unchecked",
+            gap: "Paired ordered integer comparisons and floating-point interval conjunctions outside constant contexts. Local MSRV attributes gate the check. Custom operators, expanded conditions, workspace MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -1807,7 +1849,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_split_once",
         status: Status::Partial {
-            gap: "Standard str splitn or rsplitn with limit two and nth(1) or skip(1).next(). Indirect bindings, tuple extraction, project MSRV and expansion remain unchecked",
+            gap: "Standard str splitn or rsplitn with limit two and nth(1), skip(1).next() or two adjacent next bindings using matching unwrap or question mark. Tuple extraction, complex shadowing, project MSRV and expansions remain unchecked",
         },
     },
     Lint {
@@ -1916,6 +1958,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::map_unwrap_or",
         status: Status::Partial {
             gap: "Written Option and Result map calls followed by explicit fallbacks, with function-level minimum versions and local borrow checks. Written default fallbacks require a non-Boolean output and Rust 1.98. Caller expressions in standard formatting macros and complete default chains forwarded by local macros use exact source mappings. Other macro-owned chains, project-wide version handling for explicit fallbacks and suggestions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::map_with_unused_argument_over_ranges",
+        status: Status::Partial {
+            gap: "Direct bounded integer range map calls with a one-parameter wildcard closure. Named unused parameters, nonliteral bounds, unbounded ranges and fixes are unchecked",
         },
     },
     Lint {
@@ -2113,7 +2161,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::modulo_arithmetic",
         status: Status::Partial {
-            gap: "Written signed primitive remainder and remainder assignment with integer evidence. Floating-point arithmetic, generated syntax and additional constant forms remain unchecked",
+            gap: "Signed integer and stable floating remainder operations including assignments, with width-specific signs for decimal literals, sums and differences. Other floating constant forms, nightly widths, expanded syntax and exact constant messages remain unchecked",
         },
     },
     Lint {
@@ -2149,7 +2197,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::mut_from_ref",
         status: Status::Partial {
-            gap: "Named lifetimes shared by immutable reference inputs and a mutable reference return in functions with written unsafe code, unless any matching input lifetime occurs on a mutable reference or outside a reference. Elided or nested lifetime relations, traits, unsafe function declarations and generated items are unchecked",
+            gap: "Shared reference inputs tied to mutable returns by named lifetimes, elided shared receivers or a single input reference. Includes unsafe functions, written unsafe blocks and trait declarations. Nested lifetime relationships, typed receivers and macro expansions are incomplete",
         },
     },
     Lint {
@@ -2323,7 +2371,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_range_loop",
         status: Status::Partial {
-            gap: "Written zero-to-length loops and bounded loops that directly index one resolved array, slice or Vec, including standard formatting calls. Recognized direct copies stay quiet. General expansions, useful index uses and fixes remain incomplete",
+            gap: "Written zero-to-length loops and bounded loops that directly index one resolved array, slice or Vec, including standard formatting calls and a separately printed index. Recognized direct copies stay quiet. General expansions, other uses of the index and fixes remain incomplete",
         },
     },
     Lint {
@@ -2467,7 +2515,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::not_unsafe_ptr_arg_deref",
         status: Status::Partial {
-            gap: "Direct unary dereferences, as_ref or as_mut methods, and fully qualified ptr::read or read_unaligned calls on named raw pointer parameters in public safe functions. Complex type aliases, other unsafe operations, effective export reachability, generated bodies and other targets are unchecked",
+            gap: "Direct unary dereferences, as_ref or as_mut methods, and fully qualified ptr::read or read_unaligned calls on named raw pointer parameters in public safe functions. Includes selected println arguments and public trait implementations. Complex aliases, other unsafe operations, re-exports, generated bodies and other targets are unchecked",
         },
     },
     Lint {
@@ -2581,7 +2629,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::panicking_unwrap",
         status: Status::Partial {
-            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including implied conjunctions, disjunctions, negation and standard reference adapters. Other conditions, generated calls, ambiguous mutations and suggestions are unchecked",
+            gap: "Written unwrap, unwrap_err and expect on locals in variant-test branches, including implied conjunctions, disjunctions, negation and standard reference adapters. Direct Option field unwraps allow disjoint sibling writes. Indirect projections, generated calls, ambiguous mutations and suggestions are unchecked",
         },
     },
     Lint {
@@ -2767,13 +2815,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::recursive_format_impl",
         status: Status::Partial {
-            gap: "Standard ToString calls on self in Display formatting, plus direct self references matching the enclosing Display or Debug implementation, including references and one explicit dereference. Captures, deeper semantic dereference chains, nonstandard outer formatting-trait aliases on ToString calls and expansion are unchecked",
+            gap: "Selected formatting of self in Display or Debug implementations, including balanced borrows and dereferences in written Display write calls. Aliases, arbitrary expansion and indirect recursion remain unchecked",
         },
     },
     Lint {
         name: "clippy::redundant_allocation",
         status: Status::Partial {
-            gap: "Nested directly written standard Box, Rc or Arc wrappers in signatures and fields. Borrowed pointer parameters, cross-wrapper and unsized payload cases, aliases and macro expansion are unchecked",
+            gap: "Nested standard Box, Rc or Arc wrappers and direct reference payloads in non-exported signatures and fields. Aliases, allocator arguments, expanded types and fixes are unchecked",
         },
     },
     Lint {
@@ -2785,7 +2833,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_async_block",
         status: Status::Partial {
-            gap: "Direct async move blocks with one awaited expression whose receiver implements Future. Borrowed captures, side effects, macros and other block forms are unchecked",
+            gap: "Written async and async move blocks that only await a local, a parameter or selected nested async blocks with Future evidence. General capture analysis, complex expressions, expansions and fixes remain unchecked",
         },
     },
     Lint {
@@ -2947,7 +2995,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::result_map_unit_fn",
         status: Status::Partial {
-            gap: "Direct standard Result::map calls with a written closure whose output has worker-proven unit type. Function-item callbacks, never-returning closures, expanded code and fixes are unchecked",
+            gap: "Discarded standard Result::map calls with direct function items or closures returning unit or never. Function pointers, expanded code and fixes are unchecked",
         },
     },
     Lint {
@@ -2989,7 +3037,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::self_assignment",
         status: Status::Partial {
-            gap: "Equivalent written paths, fields, dereferences and structurally matching or simply evaluated indices. General index equivalence and expansions are unchecked",
+            gap: "Equivalent written paths, fields, dereferences and matching or simply evaluated indices, including commuted addition of a usize parameter and a literal. General index equivalence, shadowing and expansions remain unchecked",
         },
     },
     Lint {
@@ -3235,7 +3283,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::suspicious_splitn",
         status: Status::Partial {
-            gap: "Standard str or slice splitn and rsplitn calls with literal limits zero or one, excluding direct empty string and array literals. Other empty literal spellings, macro expansion and nonliteral limits are unchecked",
+            gap: "Standard str and slice splitn and rsplitn with limits zero or one, including selected block-local usize constants and literal addition. Direct empty string and array literals are skipped. Other empty values, arbitrary constants and expansions remain unchecked",
         },
     },
     Lint {
@@ -3355,7 +3403,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::transmute_null_to_fn",
         status: Status::Partial {
-            gap: "Resolved standard transmute calls from written zero literals, casts or standard null pointer constructors to function pointers. Constants, propagated values, pointer provenance constructors and macro expansion remain unchecked",
+            gap: "Standard transmute from zero, null pointer constructors, selected named null constants and unsigned MIN casts to function pointers. Other constant propagation, expansions and fixes remain unchecked",
         },
     },
     Lint {
@@ -3379,7 +3427,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::transmuting_null",
         status: Status::Partial {
-            gap: "Resolved standard transmute calls from written zero literals or standard null constructors into references. Constant evaluation, immutable binding propagation, provenance constructors and macro expansion remain unchecked",
+            gap: "Standard transmute from zero, null pointer constructors, selected named null constants and unsigned MIN casts to references. Other constant propagation, expansions and fixes remain unchecked",
         },
     },
     Lint {
@@ -3451,7 +3499,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unit_cmp",
         status: Status::Partial {
-            gap: "Written binary comparisons with a worker-proven unit operand. Assertion macros and expanded comparisons are unchecked",
+            gap: "Written comparisons and standard equality and inequality assertions, including debug variants, with a worker-proven unit left operand. Explicit unit assertion arguments are skipped. Macro aliases, indirect expansions and exact messages remain unchecked",
         },
     },
     Lint {
@@ -3463,7 +3511,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unit_return_expecting_ord",
         status: Status::Partial {
-            gap: "Written sort_by_key closures with worker-proven unit output. Other Ord or PartialOrd callback bounds, custom same-named methods, function items and expansions are unchecked",
+            gap: "Written sort_by_key and selected slice is_sorted_by_key closures with worker-proven unit output. Other Ord or PartialOrd bounds, function items and expansions remain unchecked",
         },
     },
     Lint {
@@ -3487,7 +3535,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_fallible_conversions",
         status: Status::Partial {
-            gap: "Direct standard conversion calls with an independently proven infallible conversion. User-defined From implementations, generic obligations, renamed functions and fixes are unchecked",
+            gap: "Fixed-width integer widening through standard try_from and inferred try_into or qualified conversions followed by unwrap or expect. User-defined From implementations, generic obligations, renamed functions and fixes are unchecked",
         },
     },
     Lint {
@@ -3524,6 +3572,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_lazy_evaluations",
         status: Status::Partial {
             gap: "Direct safe literals, paths, fields and standard variant values in supported Option and Result fallback methods. Checks primitive arithmetic in bool::then with constant operands and selected runtime operands. Preserves bind_instead_of_map priority. Skips unwrap_or_else after map. Complex fallback expressions, macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_literal_bound",
+        status: Status::Partial {
+            gap: "Written functions and methods returning elided shared str references with a direct string-literal tail and only literal explicit returns. Conditional tail expressions, generated code, other string type spellings and lifetime-resolved aliases remain unchecked",
         },
     },
     Lint {
@@ -3677,6 +3731,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unused_async",
+        status: Status::Partial {
+            gap: "Private written async free functions and inherent methods with no direct await in their own body, excluding nested async blocks, nested functions, non-call function-value references and todo or unimplemented stubs. Trait methods, public functions, macro-generated syntax, name resolution across shadowing or import aliases, async functions referenced from another file and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::unused_enumerate_index",
         status: Status::Partial {
             gap: "Standard enumerate consumed by loops and selected iterator methods, directly or through an immutable local initializer. Other bindings, generated code and fixes are unchecked",
@@ -3739,7 +3799,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::useless_attribute",
         status: Status::Partial {
-            gap: "Direct written lint-level attributes on use items, with Clippy's listed import exemptions. Extern crate cases and compiler-resolved lint identities are unchecked",
+            gap: "Written lint levels on use and extern crate items with selected import exemptions, including a simple active cfg_attr(clippy, ...) on extern crate. Nested predicates, compiler-resolved lint identities and suggestions remain unchecked",
         },
     },
     Lint {
@@ -3803,6 +3863,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::verbose_bit_mask",
+        status: Status::Partial {
+            gap: "Written bitwise AND with a trailing contiguous low-bit integer literal above the default threshold compared to a literal zero on the right. Generated expressions, configurable thresholds and suggestions are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::waker_clone_wake",
         status: Status::Partial {
             gap: "Direct clone().wake() method chains whose clone result has the standard Waker type. Other call shapes, macro expansion and unavailable type answers remain unchecked",
@@ -3811,7 +3877,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::while_immutable_condition",
         status: Status::Partial {
-            gap: "Simple written predicates and direct assignment or mutable-borrow checks in loop bodies. Calls, fields, statics, shadowing, inferred mutation and macro expansion are unchecked",
+            gap: "Simple written predicates with assignment and mutable borrow checks, including selected mutable borrows of same-block shadow bindings. Calls, fields, statics, other shadowing, inferred mutation and macros remain unchecked",
         },
     },
     Lint {
