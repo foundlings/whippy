@@ -26,7 +26,7 @@ macro_rules! unmarked_output {
 
 #[clippy::format_args]
 macro_rules! non_forwarding_output {
-    ($enabled:expr, $($arguments:tt)*) => {{ if $enabled { println!("constant") } }};
+    ($enabled:expr, $($arguments:tt)*) => {{ if $enabled { /* println!($($arguments)*) */ println!("constant") } }};
 }
 
 #[clippy::format_args]

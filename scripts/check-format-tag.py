@@ -1,60 +1,27 @@
-"""Check source-defined formatting wrappers against the pinned Clippy driver."""
+"""Check marked local format wrappers against the pinned driver."""
 from collections import Counter
 from pathlib import Path
-import json
-import os
-import subprocess
-import tempfile
+from tempfile import TemporaryDirectory
 
-from rule_controls import Finding, check, edits, locations, package, require
+from rule_controls import Finding, check, driver, edits, locations, package, require
 
 LINT = "clippy::format_in_format_args"
-NAMES = {LINT}
 SOURCE = Path("corpus/typed/fmt_tag.rs").read_text()
 
-
-def original_driver(folder, text, level):
-    source = folder / "main.rs"
-    source.write_text(text.replace("#![warn(clippy::format_in_format_args)]", f"#![{level}(clippy::format_in_format_args)]"))
-    process = subprocess.run(
-        ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
-         "--out-dir", folder, source], capture_output=True, timeout=180,
-        env=dict(os.environ, CLIPPY_CONF_DIR=str(folder)))
-    findings = Counter()
-    for line in process.stderr.splitlines():
-        message = json.loads(line)
-        code = message.get("code")
-        if code is None or code["code"] != LINT:
-            if message.get("level") == "error" and not message.get("message", "").startswith("aborting due to "):
-                raise ValueError(message)
-            continue
-        primary, = (span for span in message["spans"] if span["is_primary"])
-        if Path(primary["file_name"]) != source:
-            primary = primary.get("expansion", {}).get("span", primary)
-        if Path(primary["file_name"]) != source:
-            raise ValueError(primary)
-        site = Finding(LINT, "main.rs", primary["line_start"], primary["column_start"], message["level"])
-        findings[(site, message["message"])] += 1
-    if process.returncode != int(any(site.level == "error" for site, _ in findings)):
-        raise ValueError(("driver status", process.returncode))
-    return findings
-
-
-with tempfile.TemporaryDirectory(dir="scratch") as directory:
-    folder = Path(directory).resolve()
+with TemporaryDirectory(dir="scratch") as temp:
+    folder = Path(temp).resolve()
     root = package(folder)
-    for level in ("warn", "deny"):
-        source = SOURCE.replace("#![warn(clippy::format_in_format_args)]", f"#![{level}(clippy::format_in_format_args)]")
-        pinned = original_driver(folder, source, level)
-        expected = Counter({LINT: 5})
-        actual = Counter()
-        for (site, _), count in pinned.items():
-            actual[site.lint] += count
-        require(f"pinned {level} wrapper controls", expected, actual)
-        for profile in (False, True):
-            report = check(root, source, NAMES, pinned, clippy=profile)
-            clean_source = source.replace('format!("failed at {}", 1)', 'format_args!("failed at {}", 1)')
-            clean_driver = original_driver(folder, clean_source, level)
-            clean = check(root, clean_source, NAMES, clean_driver, clippy=profile)
-            edits(root, (source, report), (clean_source, clean), clippy=profile)
-    print("format wrapper counters, profile levels and served reversal matched")
+    for level, severity in (("warn", "warning"), ("deny", "error")):
+        source = SOURCE.replace("#![warn(", f"#![{level}(")
+        changed = source.replace('format!("failed at {}", 1)', 'format_args!("failed at {}", 1)')
+        before = driver(folder, source, {LINT})
+        after = driver(folder, changed, {LINT})
+        wanted = Counter(Finding(LINT, "main.rs", line, 5, severity) for line in range(14, 19))
+        require("marked wrappers", wanted, locations(before))
+        del wanted[Finding(LINT, "main.rs", 14, 5, severity)]
+        require("four retained wrappers", wanted, locations(after))
+        for clippy in (False, True):
+            report = check(root, source, {LINT}, before, clippy=clippy)
+            edited = check(root, changed, {LINT}, after, clippy=clippy)
+            edits(root, (source, report), (changed, edited), (source, report), clippy=clippy)
+    print("Marked wrapper locations, exclusions and reversals matched")
