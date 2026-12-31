@@ -252,9 +252,9 @@ Run `python3 scripts/compare-live.py` on [the original control](../corpus/contro
 | --- | ---: | ---: | ---: | ---: | ---: |
 | rustc alone, built-ins | 29 | 31 | 31 | 0 | 1 |
 | Clippy driver, built-ins | 29 | 32 | 32 | 0 | 0 |
-| Clippy driver, tool lints | 10 | 10 | 9 | 1 | 0 |
+| Clippy driver, tool lints | 10 | 10 | 10 | 0 | 0 |
 
-The missed tool lint is `clippy::blocks_in_conditions` at line 75. The same condition triggered `unused_braces`, which matched. The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.
+Whippy matched both `clippy::blocks_in_conditions` and `unused_braces` at line 75, column 8. The comparison checks each diagnostic separately. The extra against rustc alone is `unfulfilled_lint_expectations` at line 47. Only the Clippy driver checks the expectation on `clippy::too_many_arguments`. The gate retains both primary sites on the repeated zero pattern. Rust reports the unreachable second arm and Clippy reports the overlapping first arm. Keep untracked reference lints in the totals.
 
 Run `python3 scripts/check-overlap.py` on the [integer patterns](../corpus/overlap/main.rs). The driver reported 148 findings across 325 generated combinations. The script checks exact sites, levels and multiplicity, six named endpoint or catch-all examples, and a constant edit and reversal. The pinned UI pair adds eight overlap locations. Secondary spans and non-integer patterns remain open.
 
