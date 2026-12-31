@@ -72,7 +72,7 @@ def expected(source, reference):
 
 def whippy_expected(messages, *, compatibility):
     return Counter({(site, message): count for (site, message), count in messages.items()
-                    if compatibility or site not in INHERENT})
+                    if compatibility or all((site.line, site.column) != (item.line, item.column) for item in INHERENT)})
 
 
 def main(nagz=None):
@@ -164,6 +164,7 @@ fn main() {}
         if nagz is not None:
             check_binary(nagz)
             env = dict(os.environ, CARGO_NET_OFFLINE="true", WHIPPY_CACHE_DIR="")
+            (root / "main.rs").write_text(SOURCE)
             pinned = subprocess.run([nagz, "--threads", "1", f"-W{LINT}"], cwd=root,
                                     env=env, capture_output=True, text=True, timeout=60)
             nagz_findings = parse_nagz(pinned.returncode, pinned.stdout, pinned.stderr)
