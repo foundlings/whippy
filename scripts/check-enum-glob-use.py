@@ -43,14 +43,23 @@ def main() -> None:
         fixed_compat = check(root, fixed, {LINT}, remaining, messages=True, clippy=True)
         edits(root, (SOURCE, compat), (fixed, fixed_compat), clippy=True)
         default_source = SOURCE.replace("#![warn(clippy::enum_glob_use)]\n", "")
-        require("default allow", Counter(), locations(driver(folder, default_source, {LINT})))
+        default_findings = driver(folder, default_source, {LINT})
+        require("default allow", Counter(), locations(default_findings))
+        check(root, default_source, {LINT}, default_findings, messages=True)
+        check(root, default_source, {LINT}, default_findings, messages=True, clippy=True)
         denied = SOURCE.replace("#![warn(clippy::enum_glob_use)]", "#![deny(clippy::enum_glob_use)]")
         denied_findings = driver(folder, denied, {LINT})
-        require("explicit deny", Counter({Finding(site.lint, site.path, site.line, site.column, "error"): count
-                                          for site, count in expected.items()}), locations(denied_findings))
+        denied_expected = Counter({Finding(site.lint, site.path, site.line, site.column, "error"): count
+                                   for site, count in expected.items()})
+        require("explicit deny", denied_expected, locations(denied_findings))
+        check(root, denied, {LINT}, denied_findings, messages=True)
+        check(root, denied, {LINT}, denied_findings, messages=True, clippy=True)
         suppressed = SOURCE.replace("use self::Choice::*;", "#[allow(clippy::enum_glob_use)] use self::Choice::*;")
-        require("local suppression", Counter({site: count for site, count in expected.items() if site.line != 5}),
-                locations(driver(folder, suppressed, {LINT})))
+        suppressed_expected = Counter({site: count for site, count in expected.items() if site.line != 5})
+        suppressed_findings = driver(folder, suppressed, {LINT})
+        require("local suppression", suppressed_expected, locations(suppressed_findings))
+        check(root, suppressed, {LINT}, suppressed_findings, messages=True)
+        check(root, suppressed, {LINT}, suppressed_findings, messages=True, clippy=True)
         print("pinned Clippy confirms private enum glob controls and negatives")
 
 
