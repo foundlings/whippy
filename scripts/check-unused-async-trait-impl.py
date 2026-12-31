@@ -1,4 +1,4 @@
-"""Compare written async trait implementations with pinned Clippy."""
+"""Compare trait and inherent async implementation controls with pinned tools."""
 from collections import Counter
 import argparse
 import os
@@ -10,7 +10,11 @@ from rule_controls import check, driver, edits, locations, package
 from nagz_differential import Finding, check_binary, parse_nagz, require
 
 LINT = "clippy::unused_async_trait_impl"
-INHERENT = Finding(LINT, "main.rs", 25, 5, "warning")
+INHERENT = {
+    Finding(LINT, "main.rs", 25, 5, "warning"),
+    Finding(LINT, "main.rs", 26, 5, "warning"),
+}
+AWAITED = Finding(LINT, "main.rs", 27, 5, "warning")
 SOURCE = """#![warn(clippy::unused_async_trait_impl)]
 #![allow(dead_code)]
 use std::future::Future;
@@ -36,6 +40,7 @@ impl Contract for Service {
 
 impl Service {
     async fn inherent(&self) -> u32 { 7 } // warn
+    async fn nested(&self) -> u32 { let _future = async { std::future::ready(10).await }; 11 } // warn
     async fn awaited(&self) -> u32 { std::future::ready(8).await }
     async fn unfinished(&self) -> u32 { todo!() }
     async fn empty(&self) {}
@@ -67,7 +72,7 @@ def expected(source, reference):
 
 def whippy_expected(messages, *, compatibility):
     return Counter({(site, message): count for (site, message), count in messages.items()
-                    if compatibility or site != INHERENT})
+                    if compatibility or site not in INHERENT})
 
 
 def main(nagz=None):
@@ -107,7 +112,7 @@ def main(nagz=None):
             if source == awaited_source:
                 require("direct inherent await is quiet", Counter(),
                         Counter({site: count for site, count in locations(expected_clippy).items()
-                                 if site == INHERENT}))
+                                 if site == AWAITED}))
         edit_states = [(source, check(root, source, {LINT},
                                       whippy_expected(expected(source, reference), compatibility=True),
                                       messages=True, clippy=True))
@@ -118,7 +123,9 @@ def main(nagz=None):
         default_expected = driver(reference, default_source, {LINT})
         default_intended = whippy_expected(default_expected, compatibility=False)
         report = check(root, default_source, {LINT}, default_intended, messages=True)
-        check(root, default_source, {LINT}, default_intended, messages=True, clippy=True)
+        default_compatibility = whippy_expected(default_expected, compatibility=True)
+        default_clippy = check(root, default_source, {LINT}, default_compatibility,
+                               messages=True, clippy=True)
         if any(d["code"] == LINT for d in report["diagnostics"]):
             raise ValueError("default allow emitted unused_async_trait_impl")
 
@@ -127,8 +134,13 @@ def main(nagz=None):
         denied_expected = driver(reference, denied_source, {LINT})
         denied_native = whippy_expected(denied_expected, compatibility=False)
         denied_compatibility = whippy_expected(denied_expected, compatibility=True)
-        check(root, denied_source, {LINT}, denied_native, messages=True)
-        check(root, denied_source, {LINT}, denied_compatibility, messages=True, clippy=True)
+        denied_native_report = check(root, denied_source, {LINT}, denied_native, messages=True)
+        denied_clippy_report = check(root, denied_source, {LINT}, denied_compatibility,
+                                     messages=True, clippy=True)
+        edits(root, (SOURCE, initial_clippy), (default_source, default_clippy),
+              (denied_source, denied_clippy_report), (SOURCE, initial_clippy), clippy=True)
+        edits(root, (SOURCE, initial_native), (default_source, report),
+              (denied_source, denied_native_report), (SOURCE, initial_native))
 
         policy_source = """#![allow(dead_code)]
 trait Contract { async fn value(&self) -> u32; }

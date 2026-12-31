@@ -64,11 +64,12 @@ fn excludes_nested_function_awaits_and_unrelated_trait_impl_shapes() {
 }
 
 #[test]
-fn compatibility_candidates_include_inherent_literal_methods_only() {
+fn compatibility_candidates_include_inherent_nonawaiting_methods() {
     let source = "struct Worker;\n\
         impl Worker {\n\
             async fn answer(&self) -> usize { 12 }\n\
-            async fn awaited(&self) -> usize { std::future::ready(13).await }\n\
+            async fn nested(&self) -> usize { let _future = async { std::future::ready(13).await }; 14 }\n\
+            async fn awaited(&self) -> usize { std::future::ready(15).await }\n\
             async fn unfinished(&self) -> usize { todo!() }\n\
             async fn empty(&self) {}\n\
         }";
@@ -80,9 +81,13 @@ fn compatibility_candidates_include_inherent_literal_methods_only() {
         .filter(|function| function.async_token().is_some())
         .collect();
     let sites = super::collect_inherent(&functions);
-    assert_eq!(sites.len(), 1);
+    assert_eq!(sites.len(), 2);
     assert!(sites.iter().any(|site| {
         tree.syntax().text().slice(site.range).to_string()
             == "async fn answer(&self) -> usize { 12 }"
+    }));
+    assert!(sites.iter().any(|site| {
+        tree.syntax().text().slice(site.range).to_string()
+            == "async fn nested(&self) -> usize { let _future = async { std::future::ready(13).await }; 14 }"
     }));
 }

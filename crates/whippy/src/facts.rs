@@ -7,6 +7,7 @@ use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
     BindingPrimarySpans(Vec<TextRange>),
+    CompatibilityOnly,
     TestRename(String),
 }
 
@@ -1265,6 +1266,13 @@ impl Extract for File {
         candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
             &async_functions,
         ));
+        for candidate in whippy_syntax_rules::unused_async_trait_impl::collect_inherent(
+            &async_functions,
+        ) {
+            let index = candidates.len();
+            candidates.push(candidate);
+            candidate_details.insert(index, CandidateDetail::CompatibilityOnly);
+        }
         placeholder_names.finish(&test_scopes, &mut candidates);
         wildcard_imports.finish(parsed.file.syntax());
         candidates.extend(single_component_imports.finish());

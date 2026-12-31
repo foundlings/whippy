@@ -43,8 +43,11 @@ reported eight selected diagnostics for relative imports, zero after
 editing and eight on reversal. With a crate-qualified glob, Clippy
 reported eight and nagz seven. Both dropped to zero and returned to
 their original counts. Both pinned tools also diagnose a nonempty inherent async method
-in an independent control. Whippy excludes it. Track the compatibility
-work in #907 (`0476g8z5y`).
+in an independent control. Whippy's native profile remains trait-only; the
+Clippy and nagz compatibility profiles now cover inherent methods with no
+explicit parameters beyond an optional receiver, a direct primitive non-unit
+return type and a tail expression. #907 (`0476g8z5y`) includes original controls
+and served edit reversal; the lead still needs to run the gate.
 
 The revised release pair passed `python3 scripts/check-enum-glob-use.py`
 after changing a root

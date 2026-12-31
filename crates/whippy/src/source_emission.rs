@@ -921,8 +921,16 @@ pub(crate) fn append<'a>(
             .candidates
             .iter()
             .enumerate()
-            .map(|(index, candidate)| {
+            .filter_map(|(index, candidate)| {
                 use crate::facts::CandidateDetail;
+                if item.profile == crate::profile::Profile::Native
+                    && matches!(
+                        file.candidate_details.get(&index),
+                        Some(CandidateDetail::CompatibilityOnly)
+                    )
+                {
+                    return None;
+                }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => {
                         Site::BindingPrimarySpans(spans)
@@ -930,9 +938,9 @@ pub(crate) fn append<'a>(
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
-                    None => source_site(candidate),
+                    Some(CandidateDetail::CompatibilityOnly) | None => source_site(candidate),
                 };
-                (candidate, site)
+                Some((candidate, site))
             });
         let configured_notice = item.configured_restriction_notice();
         let other = semantic
