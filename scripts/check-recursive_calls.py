@@ -98,9 +98,33 @@ def expected(source, level="warning"):
     return result
 
 
+def check_parameter_names(root):
+    lint = "clippy::unconditional_recursion"
+    source = """#![warn(clippy::unconditional_recursion)]
+struct Token;
+impl PartialEq for Token {
+    fn eq(&self, rhs: &Self) -> bool { self == rhs }
+}
+fn main() {}
+"""
+    for name in ("rhs", "other"):
+        recursive = source.replace("rhs", name)
+        pointer = recursive.replace(f"self == {name}", f"std::ptr::eq(self, {name})")
+        positive = driver(root.parent, recursive, {lint})
+        negative = driver(root.parent, pointer, {lint})
+        require("direct comparison", Counter([Finding(lint, "main.rs", 4, 5, "warning")]),
+                locations(positive))
+        require("pointer equality", Counter(), locations(negative))
+        for compat in (False, True):
+            original = check(root, recursive, {lint}, positive, messages=True, clippy=compat)
+            changed = check(root, pointer, {lint}, negative, messages=True, clippy=compat)
+            edits(root, (recursive, original), (pointer, changed), clippy=compat)
+
+
 def main():
     with TemporaryDirectory(dir="scratch") as directory:
         root = package(Path(directory))
+        check_parameter_names(root)
         oracle = driver(root.parent, SOURCE, NAMES)
         require("explicit indexed lint set", set(NAMES), {site.lint for site in locations(oracle)})
         require("pinned original positives", expected(SOURCE), locations(oracle))
