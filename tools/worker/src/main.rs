@@ -121,6 +121,7 @@ mod fallback_borrow;
 mod needless_borrow;
 mod temporary_generic_borrow;
 mod implicit_clone;
+mod clone_on_ref_ptr;
 mod default_equivalent_borrow;
 mod default_equivalent_constructor;
 mod default_trait_access;

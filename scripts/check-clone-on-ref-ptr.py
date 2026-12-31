@@ -105,6 +105,7 @@ def main():
     default = default_source(source)
     unresolved = (
         "#![allow(dead_code)]\n"
+        "#![warn(clippy::clone_on_ref_ptr)]\n"
         "fn unresolved(unresolved_pointer: MissingType) { unresolved_pointer.clone(); }\n"
         "fn main() {}\n"
     )

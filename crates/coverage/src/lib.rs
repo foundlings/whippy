@@ -551,6 +551,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::clone_on_ref_ptr",
+        status: Status::Partial {
+            gap: "Written zero-argument Clone methods on standard Rc, Arc and Weak types after peeling references. Alias imports, unsized payloads, trait-object coercions, cyclic Weak receivers, parenthesized borrows and typed declarative macro receivers are checked. Expanded method calls, procedural macro execution and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::cloned_ref_to_slice_refs",
         status: Status::Partial {
             gap: "Shared singleton array borrows from resolved clone-like calls on stable receivers. Complex receiver expressions, inherited MSRV and generated code are unchecked",

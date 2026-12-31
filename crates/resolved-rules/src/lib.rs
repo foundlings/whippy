@@ -317,6 +317,7 @@ pub mod needless_pass_by_value;
 pub mod needless_pass_by_ref_mut;
 pub mod ownership_site;
 pub mod implicit_clone;
+pub mod clone_on_ref_ptr;
 pub mod suspicious_to_owned;
 pub mod default_trait_access;
 pub mod borrow_as_ptr;

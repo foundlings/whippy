@@ -266,6 +266,8 @@ pub enum Want {
     NeedlessBorrow,
     /// Whether a direct borrow of a standard String temporary satisfies one standard AsRef bound.
     TemporaryGenericBorrow,
+    /// Whether a written clone method receiver is a standard reference-counted pointer.
+    CloneOnRefPtr,
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     /// Whether a direct clone assignment has explicit reuse support and independent inputs.
