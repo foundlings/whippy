@@ -63,3 +63,49 @@ fn requires_standard_result_and_measured_error_layout() -> Result<(), &'static s
     assert!(site.check(&unknown).is_none());
     Ok(())
 }
+
+#[test]
+fn checks_explicit_closure_result_return_types() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "fn f() { let closure = || -> Result<(), [u8; 256]> { Ok(()) }; let _ = closure; }",
+        Edition::CURRENT,
+    );
+    let mut sites = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::lower(&node));
+    let site = sites.next().ok_or("missing closure site")?;
+    assert!(sites.next().is_none());
+    let answers = [
+        Answer::Listed(Some("result::Result".into())),
+        Answer::Holds(false),
+        Answer::Holds(true),
+    ];
+    let facts = site
+        .questions()
+        .zip(answers)
+        .map(|(ask, answer)| Fact {
+            ask,
+            answer,
+            provenance: Provenance::Source,
+        })
+        .collect();
+    assert!(site.check(&facts).is_some());
+    Ok(())
+}
+
+#[test]
+fn ignores_closures_without_written_result_return_types() {
+    let parsed = SourceFile::parse(
+        "fn f() { let closure = || Ok::<(), [u8; 256]>(()); let _ = closure; }",
+        Edition::CURRENT,
+    );
+    assert!(
+        parsed
+            .tree()
+            .syntax()
+            .descendants()
+            .all(|node| Site::lower(&node).is_none())
+    );
+}

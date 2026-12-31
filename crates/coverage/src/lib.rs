@@ -3133,7 +3133,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::result_large_err",
         status: Status::Partial {
-            gap: "Concrete standard Result error types in direct function return signatures at the default 128-byte host layout threshold. Configured thresholds, closures, generic layouts and macro output are unchecked",
+            gap: "Concrete standard Result error types in direct function and explicitly typed closure return signatures at the default 128-byte host layout threshold. Configured thresholds, inferred closure results, generic layouts and macro output are unchecked",
         },
     },
     Lint {
