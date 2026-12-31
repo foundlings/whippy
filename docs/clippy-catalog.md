@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 650 partial, 0 unsupported and 182 untracked.
+Of 832 driver lints, 0 are exact, 652 partial, 0 unsupported and 180 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -27,7 +27,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::assertions_on_constants` | warn | clippy::default, clippy::style | partial |
 | `clippy::assertions_on_result_states` | allow | clippy::restriction | untracked |
 | `clippy::assign_op_pattern` | warn | clippy::default, clippy::style | partial |
-| `clippy::assigning_clones` | allow | clippy::pedantic | untracked |
+| `clippy::assigning_clones` | allow | clippy::pedantic | partial |
 | `clippy::async_yields_async` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::await_holding_invalid_type` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::await_holding_lock` | warn | clippy::default, clippy::suspicious | partial |
@@ -442,7 +442,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::multiple_bound_locations` | warn | clippy::default, clippy::style | partial |
 | `clippy::multiple_crate_versions` | allow | clippy::cargo | untracked |
 | `clippy::multiple_inherent_impl` | allow | clippy::restriction | untracked |
-| `clippy::multiple_unsafe_ops_per_block` | allow | clippy::restriction | untracked |
+| `clippy::multiple_unsafe_ops_per_block` | allow | clippy::restriction | partial |
 | `clippy::must_use_candidate` | allow | clippy::pedantic | partial |
 | `clippy::must_use_unit` | warn | clippy::default, clippy::style | partial |
 | `clippy::mut_from_ref` | deny | clippy::correctness, clippy::default | partial |
