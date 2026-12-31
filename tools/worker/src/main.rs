@@ -31,6 +31,7 @@ mod legacy_numeric;
 mod constant;
 mod integer_boundary;
 mod consumption;
+mod needless_pass_by_ref_mut;
 mod parameter;
 mod value_bounds;
 mod variants;

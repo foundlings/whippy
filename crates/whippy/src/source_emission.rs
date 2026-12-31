@@ -2395,6 +2395,13 @@ fn resolved_candidates(
                 whippy_resolved_rules::needless_pass_by_value::check(*site, facts)
             }))
             .chain(
+                file.needless_mutable_vec_references
+                    .iter()
+                    .filter_map(|site| {
+                        whippy_resolved_rules::needless_pass_by_ref_mut::check(*site, facts)
+                    }),
+            )
+            .chain(
                 file.clonings.iter().filter_map(|cloning| {
                     whippy_resolved_rules::clone_on_copy::check(*cloning, facts)
                 }),

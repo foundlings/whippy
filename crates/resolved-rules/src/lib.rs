@@ -306,6 +306,7 @@ pub mod wildcard_enum_match_arm;
 pub mod match_wildcard_for_single_variants;
 pub mod must_use_candidate;
 pub mod needless_pass_by_value;
+pub mod needless_pass_by_ref_mut;
 pub mod ownership_site;
 pub mod implicit_clone;
 pub mod suspicious_to_owned;
@@ -675,6 +676,66 @@ impl ByValue {
                 }
                 Some(Self {
                     range: ty.syntax().text_range(),
+                    binding: binding.syntax().text_range(),
+                })
+            })
+            .collect()
+    }
+}
+
+/// A directly named mutable-reference parameter in a function with a written body.
+#[derive(Clone, Copy)]
+pub struct NeedlessMutableVecReference {
+    /// The written parameter type, used as the diagnostic range.
+    pub range: TextRange,
+    /// The binding queried for resolved type and use evidence.
+    pub binding: TextRange,
+}
+
+impl NeedlessMutableVecReference {
+    /// Candidate parameters in private synchronous free functions and inherent methods.
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Vec<Self> {
+        let Some(function) = ast::Fn::cast(node.clone()) else {
+            return Vec::new();
+        };
+        let owner = node.parent().and_then(|list| list.parent());
+        let chosen = match owner {
+            Some(owner) => {
+                !ast::Trait::can_cast(owner.kind())
+                    && ast::Impl::cast(owner).is_none_or(|block| block.trait_().is_none())
+            },
+            None => true,
+        };
+        if !chosen
+            || function.abi().is_some()
+            || function
+                .attrs()
+                .any(|attribute| attribute.syntax().text().to_string().contains("proc_macro"))
+            || function.async_token().is_some()
+            || function.visibility().is_some()
+            || function.body().is_none()
+        {
+            return Vec::new();
+        }
+        function
+            .param_list()
+            .into_iter()
+            .flat_map(|list| list.params())
+            .filter_map(|parameter| {
+                let ast::Pat::IdentPat(binding) = parameter.pat()? else {
+                    return None;
+                };
+                let ast::Type::RefType(reference) = parameter.ty()? else {
+                    return None;
+                };
+                reference.mut_token()?;
+                let name = binding.name()?;
+                if name.text().starts_with('_') || binding.mut_token().is_some() {
+                    return None;
+                }
+                Some(Self {
+                    range: reference.syntax().text_range(),
                     binding: binding.syntax().text_range(),
                 })
             })

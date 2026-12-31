@@ -681,6 +681,16 @@ impl<'a> Active<'a> {
                 )
             })
             .map(|site| whippy_resolved_rules::needless_pass_by_value::question(*site));
+        let needless_mutable_vec_references = file
+            .needless_mutable_vec_references
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::needless_pass_by_ref_mut::LINT,
+                )
+            })
+            .map(|site| whippy_resolved_rules::needless_pass_by_ref_mut::question(*site));
         let wildcards = file
             .matches
             .iter()
@@ -954,6 +964,7 @@ impl<'a> Active<'a> {
         );
         questions.extend(
             by_value
+            .chain(needless_mutable_vec_references)
             .chain(references)
             .chain(discards)
             .chain(clonings)
