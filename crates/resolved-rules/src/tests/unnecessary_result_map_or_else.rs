@@ -38,7 +38,6 @@ fn lowers_positive_shape_and_rejects_negative_shape() {
     assert_eq!(negative_count, 0);
 }
 
-
 #[test]
 fn lowers_shared_forwarding_shapes_for_result_and_keeps_changed_values_quiet() {
     let source = SourceFile::parse(
@@ -71,7 +70,7 @@ fn lowers_shared_forwarding_shapes_for_result_and_keeps_changed_values_quiet() {
         .syntax()
         .descendants()
         .filter_map(ast::MethodCallExpr::cast)
-        .filter_map(super::lower)
+        .filter_map(|call| super::lower(&call))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
 }

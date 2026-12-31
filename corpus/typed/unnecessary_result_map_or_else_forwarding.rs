@@ -14,13 +14,13 @@ impl<T> Wrapped<T> {
 }
 
 fn positives() {
-    let direct: Result<i32, ()> = Ok(1);
+    let direct: Result<i32, i32> = Ok(1);
     direct.map_or_else(|error| error, |value| value); // hit:direct.map_or_else
 
-    let typed: Result<i32, ()> = Ok(2);
-    typed.map_or_else(|error: ()| error, |value: i32| value); // hit:typed.map_or_else
+    let typed: Result<i32, i32> = Ok(2);
+    typed.map_or_else(|error: i32| error, |value: i32| value); // hit:typed.map_or_else
 
-    let temporary: Result<i32, ()> = Ok(3);
+    let temporary: Result<i32, i32> = Ok(3);
     temporary.map_or_else(|error| error, |value| { let forwarded = value; let forwarded_again = forwarded; forwarded_again }); // hit:temporary.map_or_else
 
     let tuple_temporary: Result<(i32, bool), (i32, bool)> = Ok((4, true));
@@ -29,7 +29,7 @@ fn positives() {
     let tuple: Result<(i32, bool), (i32, bool)> = Ok((5, false));
     tuple.map_or_else(|error| error, |(number, flag)| (number, flag)); // hit:tuple.map_or_else
 
-    let returned: Result<i32, ()> = Ok(6);
+    let returned: Result<i32, i32> = Ok(6);
     returned.map_or_else(|error| error, |value| { let forwarded = value; return forwarded; }); // hit:returned.map_or_else
 
     let returned_tuple: Result<(i32, bool), (i32, bool)> = Ok((7, true));
@@ -37,16 +37,16 @@ fn positives() {
 }
 
 fn negative_controls() {
-    let changed: Result<i32, ()> = Ok(8);
+    let changed: Result<i32, i32> = Ok(8);
     changed.map_or_else(|error| error, |value| { let forwarded = value + 1; forwarded }); // clean:changed
 
-    let shadowed: Result<i32, ()> = Ok(9);
+    let shadowed: Result<i32, i32> = Ok(9);
     shadowed.map_or_else(|error| error, |value| { let forwarded = value; let forwarded = 10; forwarded }); // clean:shadowed
 
-    let swapped: Result<(i32, i32), ()> = Ok((11, 12));
+    let swapped: Result<(i32, i32), (i32, i32)> = Ok((11, 12));
     swapped.map_or_else(|error| error, |(first, second)| (second, first)); // clean:tuple-reordered
 
-    let effect: Result<i32, ()> = Ok(13);
+    let effect: Result<i32, i32> = Ok(13);
     let mut calls = 0;
     effect.map_or_else(|error| error, |value| { calls += 1; value }); // clean:side-effect
 
@@ -60,13 +60,13 @@ fn negative_controls() {
 
 #[allow(clippy::unnecessary_result_map_or_else)]
 fn locally_allowed() {
-    let result: Result<i32, ()> = Ok(15);
+    let result: Result<i32, i32> = Ok(15);
     result.map_or_else(|error| error, |value| value); // clean:allowed
 }
 
 #[expect(clippy::unnecessary_result_map_or_else)]
 fn locally_expected() {
-    let result: Result<i32, ()> = Ok(16);
+    let result: Result<i32, i32> = Ok(16);
     result.map_or_else(|error| error, |value| value); // clean:expected
 }
 

@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasArgList, HasAttrs}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasAttrs, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Definition, Facts, Origin, Owner, StandardItem, Type, Want};
 use whippy_levels::Lint;
@@ -680,7 +683,6 @@ fn forwarding_parts(body: ast::Expr) -> Option<(Vec<ast::Stmt>, ast::Expr)> {
         expression => Some((Vec::new(), expression)),
     }
 }
-
 
 #[cfg(test)]
 pub(crate) fn control(

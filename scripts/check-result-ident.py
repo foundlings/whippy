@@ -60,7 +60,7 @@ def at_level(text, level):
 with tempfile.TemporaryDirectory(dir="scratch") as directory:
     folder = Path(directory).resolve()
     root = package(folder)
-    require_negative_controls(SOURCE)
+    require_negative_controls(EDITED)
     for profile in ("native", "clippy"):
         for level in ("warn", "deny"):
             original_text = at_level(SOURCE, level)

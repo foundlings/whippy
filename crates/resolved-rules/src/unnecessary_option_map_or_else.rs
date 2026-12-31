@@ -1,8 +1,5 @@
 use crate::option_transform::{Container, Proof, Site, closure, forwarded_identity_output};
-use ra_ap_syntax::{
-    AstNode, ast,
-    ast::{HasArgList, HasName},
-};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::StandardItem;
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
