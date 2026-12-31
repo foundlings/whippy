@@ -17,9 +17,16 @@ mod nested {
 }
 mod other { pub enum State { Ready } }
 use other::*;
-use Choice::First;
+use Choice::Second;
 mod exports { #[expect(unused_imports)] pub use std::cmp::Ordering::*; }
-fn main() { let _ = (Less, First); }
+fn main() { let _ = (Less, First, Second); }
+'''
+SHADOW_SOURCE = '''#![allow(dead_code)]
+#![warn(clippy::enum_glob_use)]
+enum Choice { First, Second }
+use self::Choice::*;
+use Choice::First;
+fn main() { let _ = First; }
 '''
 
 
@@ -28,20 +35,26 @@ def main() -> None:
         folder = Path(directory).resolve()
         observed = driver(folder, SOURCE, {LINT})
         expected = Counter({
-            Finding(LINT, "main.rs", 3, 1, "warning"): 1,
-            Finding(LINT, "main.rs", 5, 1, "warning"): 1,
-            Finding(LINT, "main.rs", 7, 5, "warning"): 1,
+            Finding(LINT, "main.rs", 3, 5, "warning"): 1,
+            Finding(LINT, "main.rs", 5, 5, "warning"): 1,
+            Finding(LINT, "main.rs", 7, 9, "warning"): 1,
         })
         require("exact enum glob locations, levels and count", expected, locations(observed))
         root = package(folder)
         report = check(root, SOURCE, {LINT}, observed, messages=True)
         compat = check(root, SOURCE, {LINT}, observed, messages=True, clippy=True)
         fixed = SOURCE.replace("use self::Choice::*;", "use Choice::First;")
+        fixed_findings = driver(folder, fixed, {LINT})
         remaining = Counter({site: count for site, count in expected.items() if site.line != 5})
-        fixed_report = check(root, fixed, {LINT}, remaining, messages=True)
+        require("served fix removes only the self glob", remaining, locations(fixed_findings))
+        fixed_report = check(root, fixed, {LINT}, fixed_findings, messages=True)
         edits(root, (SOURCE, report), (fixed, fixed_report), clippy=False)
-        fixed_compat = check(root, fixed, {LINT}, remaining, messages=True, clippy=True)
+        fixed_compat = check(root, fixed, {LINT}, fixed_findings, messages=True, clippy=True)
         edits(root, (SOURCE, compat), (fixed, fixed_compat), clippy=True)
+        shadow = driver(folder, SHADOW_SOURCE, {LINT})
+        require("explicit variant import shadows unused glob", Counter(), locations(shadow))
+        check(root, SHADOW_SOURCE, {LINT}, shadow, messages=True)
+        check(root, SHADOW_SOURCE, {LINT}, shadow, messages=True, clippy=True)
         default_source = SOURCE.replace("#![warn(clippy::enum_glob_use)]\n", "")
         default_findings = driver(folder, default_source, {LINT})
         require("default allow", Counter(), locations(default_findings))
