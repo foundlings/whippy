@@ -33,7 +33,7 @@ pub struct File {
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
-    pub explicit_iter_loops: Vec<whippy_resolved_rules::iterator_steps::Site>,
+    pub explicit_iter_loops: Vec<whippy_resolved_rules::explicit_iter_loop::Site>,
     pub cast_descriptions:
         std::collections::HashMap<TextRange, whippy_resolved_rules::unnecessary_cast::Description>,
     pub cast_edits: Vec<whippy_resolved_rules::unnecessary_cast::Edit>,
@@ -870,7 +870,7 @@ impl Extract for File {
                     );
                     if let Some(loop_expression) = ast::ForExpr::cast(node.clone()) {
                         if let Some(site) =
-                            whippy_resolved_rules::iterator_steps::explicit_iter_loop(&loop_expression)
+                            whippy_resolved_rules::explicit_iter_loop::Site::lower(loop_expression)
                         {
                             explicit_iter_loops.push(site);
                         }

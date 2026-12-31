@@ -289,6 +289,8 @@
   "ui/explicit_auto_deref.stderr": "62bdccbc5b22aeff971560ebe27a40eaf6cc9b4b",
   "ui/explicit_counter_loop.rs": "803b109d1908074b1c30babca2be4a804c7e3bbb",
   "ui/explicit_counter_loop.stderr": "d8a2e475da5144f6c4b87eb4f679457d3a42369d",
+  "ui/explicit_iter_loop.rs": "039670d6b9612796de0b73095c1517bd122a067b",
+  "ui/explicit_iter_loop.stderr": "599e2d66daa78dedfe711cf554f62a4d225f8a6a",
   "ui/explicit_write.rs": "e52ac4379ad97adb1871cacf27a4e3c7bf4f56e9",
   "ui/explicit_write.stderr": "2f9ea74e914aa734e335a5f3350f18ff5bb5bdeb",
   "ui/extend_with_drain.rs": "aa641a67f24174ee43193b1a8b5d02ee48767369",

@@ -12,10 +12,14 @@ fn direct_calls_in_for_iterables_are_candidates_pending_typed_proof() {
         .syntax()
         .descendants()
         .filter_map(ast::ForExpr::cast)
-        .filter_map(crate::iterator_steps::explicit_iter_loop)
+        .filter_map(super::Site::lower)
         .collect();
     assert_eq!(sites.len(), 2);
-    assert!(sites.iter().all(|site| site.check(&Facts::default()).is_none()));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.check(&Facts::default(), None, None).is_none())
+    );
 }
 
 #[test]
@@ -29,7 +33,7 @@ fn rejects_chains_and_calls_outside_the_for_iterable() {
         .syntax()
         .descendants()
         .filter_map(ast::ForExpr::cast)
-        .filter_map(crate::iterator_steps::explicit_iter_loop)
+        .filter_map(super::Site::lower)
         .collect();
     assert!(sites.is_empty());
 }

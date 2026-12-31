@@ -564,7 +564,7 @@ pub enum IteratorCheck {
     DoubleEndedLast,
     ByRefPeekablePeek,
     SkipWhileNext,
-    ExplicitIterLoop,
+    ExplicitIterLoop { allow_long_arrays: bool },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]

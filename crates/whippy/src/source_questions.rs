@@ -772,7 +772,17 @@ impl<'a> Active<'a> {
             .filter(|site| {
                 self.enabled(site.range, &whippy_resolved_rules::explicit_iter_loop::LINT)
             })
-            .map(whippy_resolved_rules::iterator_steps::Site::question);
+            .map(|site| {
+                site.question(
+                    self.package.settings.msrv.as_deref(),
+                    self.visit
+                        .target
+                        .package
+                        .rust_version
+                        .as_ref()
+                        .map(|version| (version.major, version.minor)),
+                )
+            });
         let iterator_maps = file
             .iterator_maps
             .iter()

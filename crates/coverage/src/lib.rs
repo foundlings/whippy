@@ -1127,6 +1127,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_iter_loop",
+        status: Status::Partial {
+            gap: "Written iter or iter_mut calls in for loops over resolved standard containers, slices and arrays under the pinned default reborrow policy. Custom IntoIterator projections, Box, generated receivers, alternate reborrow settings and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::explicit_write",
         status: Status::Partial {
             gap: "Direct unwraps of writes or write_fmt calls with standard stream constructors and written format arguments. Stored streams, generated call chains and fixes are unchecked",

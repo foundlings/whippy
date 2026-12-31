@@ -1,74 +1,68 @@
-"""Compare direct standard explicit iteration with the pinned Clippy driver."""
-import tempfile
+"""Compare explicit iteration diagnostics and served edits with pinned Clippy."""
+from collections import Counter
+import json
 from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 
-from rule_controls import check, driver, edits, locations, package, require
+from rule_controls import check, driver, edits, package, require
 
-lint = "clippy::explicit_iter_loop"
-names = {lint, "unfulfilled_lint_expectations"}
-source = '''#![warn(clippy::explicit_iter_loop)]
-use std::slice;
-use std::collections::LinkedList;
-fn run(mut values: Vec<u8>, shared: &Vec<u8>, mutable: &mut Vec<u8>, array: [u8; 33]) {
-    for _ in values.iter() {}
-    for _ in values.iter_mut() {}
-    for _ in shared.iter() {}
-    for _ in mutable.iter() {}
-    for _ in &values {}
-    values.iter();
-    for _ in array.iter() {}
-    #[clippy::msrv = "1.52"]
-    fn old(array: [u8; 33]) { for _ in array.iter() {} }
-    #[allow(clippy::explicit_iter_loop)]
-    fn allowed(values: Vec<u8>) { for _ in values.iter() {} }
-    struct Custom(Vec<u8>);
-    impl Custom { fn iter(&self) -> slice::Iter<'_, u8> { self.0.iter() } }
-    let custom = Custom(Vec::new());
-    for _ in custom.iter() {}
-    let list = LinkedList::<u8>::new();
-    for _ in list.iter() {}
-}
-'''
+LINT = "clippy::explicit_iter_loop"
+SOURCE = '#![allow(dead_code)]\n#![warn(clippy::explicit_iter_loop)]\n\nfn standard(mut values: Vec<u8>, array: [u8; 34]) {\n    for value in values.iter() { let _ = value; }\n    for value in values.iter_mut() { let _ = value; }\n    let shared = &values;\n    for value in shared.iter() { let _ = value; }\n    let borrowed = &mut values;\n    for value in borrowed.iter_mut() { let _ = value; }\n    for value in array.iter() { let _ = value; }\n    for value in &values { let _ = value; }\n    let _ = values.iter().count();\n}\n\nstruct Custom(Vec<u8>);\nimpl Custom {\n    fn iter(&self) -> std::slice::Iter<\'_, u8> { self.0.iter() }\n}\nfn custom(values: Custom) {\n    for value in values.iter() { let _ = value; }\n}\n\n#[clippy::msrv = "1.46"]\nfn old_array(array: [u8; 34]) {\n    for value in array.iter() { let _ = value; }\n}\n\nfn main() {}\n\n#[clippy::msrv = "1.46"]\nfn small_array(array: [u8; 32]) {\n    for value in array.iter() { let _ = value; }\n}\n#[clippy::msrv = "1.47"]\nfn longer_array(array: [u8; 33]) {\n    for value in array.iter() { let _ = value; }\n}\n'
+SPANS = [(5, 18, 5, 31), (6, 18, 6, 35), (8, 18, 8, 31), (11, 18, 11, 30), (33, 18, 33, 30), (37, 18, 37, 30)]
+BEFORE = "for value in values.iter()"
+AFTER = "for value in &values"
 
 
-
-with tempfile.TemporaryDirectory(dir="scratch") as directory:
-    folder = Path(directory).resolve()
-    root = package(folder)
-    accepted = (
-        "    for _ in values.iter() {}",
-        "    for _ in values.iter_mut() {}",
-        "    for _ in shared.iter() {}",
-        "    for _ in array.iter() {}",
-        "    for _ in list.iter() {}",
+def reference(folder, source, names, expected):
+    observations = driver(folder, source, names)
+    execute = subprocess.run(
+        ["clippy-driver", "--edition=2024", "--emit=metadata", "--error-format=json",
+         "--out-dir", folder, folder / "main.rs"],
+        capture_output=True, text=True, timeout=45,
     )
-    lines = source.splitlines()
-    expected_starts = set()
-    for line in accepted:
-        marker = next(
-            marker for marker in (
-                "values.iter_mut()", "values.iter()", "shared.iter()",
-                "array.iter()", "list.iter()",
-            ) if marker in line
-        )
-        expected_starts.add((lines.index(line) + 1, line.index(marker) + 1))
-    for level in ("warn", "deny"):
-        text = source.replace("#![warn(", f"#![{level}(", 1)
-        expected = driver(folder, text, names)
-        require("pinned direct iteration starts", expected_starts,
-                {(site.line, site.column) for site in locations(expected) if site.lint == lint})
-        for clippy in (False, True):
-            report = check(root, text, names, expected, clippy=clippy)
-            actual = [d for d in report["diagnostics"] if d["code"] == lint]
-            if len(actual) != len(expected_starts):
-                raise ValueError(("diagnostic count", len(expected_starts), actual))
+    spans = Counter(
+        (span["line_start"], span["column_start"], span["line_end"], span["column_end"])
+        for record in map(json.loads, execute.stderr.splitlines())
+        if (record.get("code") or {}).get("code") in names
+        for span in record["spans"] if span["is_primary"]
+    )
+    require("pinned Clippy full primary spans", expected, spans)
+    return observations
 
-    changed = source.replace("values.iter()", "&values", 1)
-    for clippy in (False, True):
-        states = []
-        for text in (source, changed, source):
-            expected = driver(folder, text, names)
-            states.append((text, check(root, text, names, expected, clippy=clippy)))
-        edits(root, *states, clippy=clippy)
 
-print("Explicit iteration starts, levels and served reversals matched.")
+def scan(root, source, names, oracle, expected, clippy):
+    report = check(root, source, names, oracle, clippy=clippy)
+    spans = Counter(
+        (span["line"], span["column"], span["end_line"], span["end_column"])
+        for row in report["diagnostics"] if row["code"] in names
+        for span in row.get("primary_spans", ())
+    )
+    require("Whippy full primary spans", expected, spans)
+    return report
+
+
+def main():
+    names = {LINT}
+    text = SOURCE
+    positive = Counter(SPANS)
+    changed = text.replace(BEFORE, AFTER, 1)
+    assert changed != text
+    changed_spans = positive - Counter([SPANS[0]])
+    with TemporaryDirectory(dir="scratch") as temporary:
+        folder = Path(temporary).resolve()
+        root = package(folder)
+        changed_oracle = reference(folder, changed, names, changed_spans)
+        for level in ("warn", "deny", "allow"):
+            source = text.replace("#![warn(", f"#![{level}(")
+            expected = Counter() if level == "allow" else positive
+            oracle = reference(folder, source, names, expected)
+            for clippy in (False, True):
+                report = scan(root, source, names, oracle, expected, clippy)
+                if level == "warn":
+                    report_after = scan(root, changed, names, changed_oracle, changed_spans, clippy)
+                    edits(root, (source, report), (changed, report_after), clippy=clippy)
+
+
+if __name__ == "__main__":
+    main()

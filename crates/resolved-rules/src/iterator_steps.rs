@@ -150,29 +150,6 @@ pub(crate) fn inner(call: &ast::MethodCallExpr) -> Option<ast::MethodCallExpr> {
 }
 
 /// An explicit standard collection iterator used directly as a `for` iterable.
-#[must_use]
-pub fn explicit_iter_loop(expression: &ast::ForExpr) -> Option<Site> {
-    let ast::Expr::MethodCallExpr(call) =
-        crate::extraction::ungroup(expression.iterable()?)?
-    else {
-        return None;
-    };
-    let name = call.name_ref()?;
-    if !matches!(name.text(), "iter" | "iter_mut")
-        || !call
-            .arg_list()
-            .is_some_and(|arguments| arguments.args().next().is_none())
-    {
-        return None;
-    }
-    Some(Site::on_call(
-        &call,
-        &super::explicit_iter_loop::LINT,
-        IteratorCheck::ExplicitIterLoop,
-        "it is more concise to loop over references to containers instead of using explicit iteration methods",
-    ))
-}
-
 #[cfg(test)]
 pub(crate) fn rejected_method(
     lower: impl Fn(&SyntaxNode) -> Option<Site>,
@@ -203,7 +180,6 @@ pub(crate) fn rejected_method(
         assert!(site.check(&Facts::default()).is_none());
     }
 }
-
 
 #[cfg(test)]
 pub(crate) fn control(
