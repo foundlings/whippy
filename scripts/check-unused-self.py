@@ -10,7 +10,7 @@ from rule_controls import BINARY, check, driver, locations, package, require
 
 LINT = "clippy::unused_self"
 SOURCE = '''#![warn(clippy::unused_self)]
-struct Widget;
+pub struct Widget;
 impl Widget {
     fn move_receiver(self) {} // hit
     fn shared_receiver(&self) {} // hit
@@ -21,10 +21,12 @@ impl Widget {
     fn associated_call(&self) { Self::helper(); } // hit
     fn helper() {}
     fn used(&self) { let _ = self; }
-    pub fn exported(self) {} // hit
+    pub fn exported(self) {}
     #[allow(clippy::unused_self)]
     fn locally_suppressed(self) {}
 }
+struct Internal;
+impl Internal { pub fn visible_on_private(self) {} } // hit
 struct Suppressed;
 #[allow(clippy::unused_self)]
 impl Suppressed { fn impl_suppressed(self) {} }
@@ -49,8 +51,8 @@ def oracle(folder, text, expected_lines):
 def main():
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
-        original = oracle(folder, SOURCE, [4, 5, 6, 7, 8, 9, 10, 13])
-        changed = oracle(folder, EDITED, [4, 6, 7, 8, 9, 10, 13])
+        original = oracle(folder, SOURCE, [4, 5, 6, 7, 8, 9, 10, 18])
+        changed = oracle(folder, EDITED, [4, 6, 7, 8, 9, 10, 18])
         root = package(folder)
         for clippy in (False, True):
             first = check(root, SOURCE, {LINT}, original, clippy=clippy)
