@@ -19,9 +19,9 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let block = ast::BlockExpr::cast(node.clone())?;
-        block.unsafe_token()?;
+        let keyword = block.unsafe_token()?;
         Some(Self {
-            range: node.text_range(),
+            range: TextRange::new(keyword.text_range().start(), node.text_range().end()),
             ask: Ask {
                 span: Span {
                     start: node.text_range().start().into(),

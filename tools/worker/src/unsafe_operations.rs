@@ -35,11 +35,23 @@ pub fn of(
         }
         if let Some(call) = ast::CallExpr::cast(node.clone()) {
             let callee = call.expr().ok_or(Reason::NoNode)?;
-            sema.resolve_expr_as_callable(&callee)
-                .ok_or(Reason::Unresolved)?;
+            if sema.resolve_expr_as_callable(&callee).is_none() {
+                sema.type_of_expr(&callee)
+                    .ok_or(Reason::UnknownType)?
+                    .original
+                    .strip_references()
+                    .as_callable(sema.db)
+                    .ok_or(Reason::Unresolved)?;
+            }
         }
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+        }
+        if let Some(reference) = ast::RefExpr::cast(node.clone())
+            && reference.raw_token().is_some()
+            && matches!(reference.expr(), Some(ast::Expr::FieldExpr(_)))
+        {
+            return Err(Reason::Unresolved);
         }
         if ast::MacroCall::can_cast(node.kind()) || ast::AsmExpr::can_cast(node.kind()) {
             return Err(Reason::Unresolved);
