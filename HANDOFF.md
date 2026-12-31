@@ -12,10 +12,14 @@ with nine deliveries. It does not establish general Clippy parity.
 At the review, the ordinary replay had 8,040 matches and 2,398 misses. On 68cd2da90b0e,
 `python3 scripts/compare-project.py` matched 205 target starts and ten
 edit parts with 128 missing. Cold and warm reports agreed. The edit gate
-passed. The open cache failures are `check-query-reuse.py` (#293) and
-`check-database.py` (#294). The #291 comparison is corrected below.
-Keep the existing query and shard assertions. Run builds only from the
-default workspace with four jobs and one target directory.
+passed. The #291 comparison is corrected below.
+
+Run `python3 scripts/check-query-reuse.py` for #293 and #782. The
+five-file fixture reuses 39 answers when idle. Preserve the separate
+normal and test counts in `python3 scripts/check-database.py` (#294).
+The old aggregate counted only the test graph. See the
+[shard measurements](docs/measurements.md#incremental-evidence-checks).
+Build only in the default workspace with four jobs and one target directory.
 
 - Qew `0473vwc81` matches all 14 targeted squared-power sites. The
   pinned original controls and served reversal preserve two simultaneous
