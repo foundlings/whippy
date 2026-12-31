@@ -1,4 +1,4 @@
-//! A direct field operation that is the unique mismatch in a related chain.
+//! A direct field operation that is the unique mismatch in a written left prefix.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -9,12 +9,12 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-#[derive(Clone)]
 struct Operation {
     kind: ast::BinaryOp,
     range: TextRange,
     left: [String; 2],
     right: [String; 2],
+    ends_prefix: bool,
 }
 
 #[must_use]
@@ -26,9 +26,9 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
     }
 
     let mut terms = Vec::new();
-    flatten_chain(ast::Expr::BinExpr(expression), chain_kind, &mut terms);
+    flatten_written_prefix(ast::Expr::BinExpr(expression), chain_kind, &mut terms);
     let mut operations = Vec::new();
-    for term in terms {
+    for (term, ends_prefix) in terms {
         let Some(binary) = as_binary(term) else {
             continue;
         };
@@ -46,6 +46,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
                 range: binary.syntax().text_range(),
                 left: [String::new(), String::new()],
                 right: [String::new(), String::new()],
+                ends_prefix,
             });
             continue;
         };
@@ -54,6 +55,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Candidate> {
             range: binary.syntax().text_range(),
             left,
             right,
+            ends_prefix,
         });
     }
 
@@ -107,19 +109,27 @@ fn has_same_chain_parent(node: &SyntaxNode, operator: ast::BinaryOp) -> bool {
     false
 }
 
-fn flatten_chain(expression: ast::Expr, operator: ast::BinaryOp, output: &mut Vec<ast::Expr>) {
+fn flatten_written_prefix(
+    expression: ast::Expr,
+    operator: ast::BinaryOp,
+    output: &mut Vec<(ast::Expr, bool)>,
+) {
+    // A same-operator right subtree is a separate grouping, not a written prefix.
     let expression = ungroup(expression);
     if let ast::Expr::BinExpr(binary) = &expression
         && binary.op_kind() == Some(operator)
     {
         if let Some(left) = binary.lhs() {
-            flatten_chain(left, operator, output);
+            flatten_written_prefix(left, operator, output);
         }
         if let Some(right) = binary.rhs() {
-            flatten_chain(right, operator, output);
+            let right = ungroup(right);
+            if !matches!(&right, ast::Expr::BinExpr(nested) if nested.op_kind() == Some(operator)) {
+                output.push((right, true));
+            }
         }
     } else {
-        output.push(expression);
+        output.push((expression, false));
     }
 }
 
@@ -158,9 +168,9 @@ fn unique_outlier<'operation>(group: &[&'operation Operation]) -> Option<&'opera
     if group.len() < 2 {
         return None;
     }
-    let mut expected_difference = None;
+    let mut aligned = false;
     let mut anomaly = None;
-    for operation in group {
+    for &operation in group {
         let Some((left_root, right_root)) = operation.left.first().zip(operation.right.first())
         else {
             return None;
@@ -168,27 +178,16 @@ fn unique_outlier<'operation>(group: &[&'operation Operation]) -> Option<&'opera
         if left_root.is_empty() || right_root.is_empty() || left_root == right_root {
             return None;
         }
-        let differences: Vec<_> = operation
-            .left
-            .iter()
-            .zip(&operation.right)
-            .enumerate()
-            .filter_map(|(index, (left, right))| (left != right).then_some(index))
-            .collect();
-        match differences.as_slice() {
-            [only] => {
-                if expected_difference.is_some_and(|expected| expected != *only) {
-                    return None;
-                }
-                expected_difference = Some(*only);
-            },
-            [first, second] if anomaly.is_none() => anomaly = Some((operation, *first, *second)),
-            _ => return None,
+        if operation.left.get(1)? == operation.right.get(1)? {
+            aligned = true;
+        } else if anomaly.replace(operation).is_some() {
+            return None;
+        }
+        if aligned && operation.ends_prefix && let Some(anomaly) = anomaly {
+            return Some(anomaly);
         }
     }
-    let (operation, first, second) = anomaly?;
-    let expected = expected_difference?;
-    (first == expected || second == expected).then_some(operation)
+    None
 }
 
 #[cfg(test)]

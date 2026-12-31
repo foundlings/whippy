@@ -82,6 +82,7 @@ fn only_written_subchains_can_establish_a_unique_outlier() {
             let _ = s1.a * s2.a + s1.b * s2.c + s1.c * s2.d;
             let _ = s1.b * s2.c + s1.c * s2.d + s1.a * s2.a;
             let _ = s1.a * s2.a + (s1.b * s2.c + s1.c * s2.d);
+            let _ = s1.a * s2.a + (s1.b * s2.c + s1.c * s2.c);
         }
     "#;
     let actual = findings(source);
