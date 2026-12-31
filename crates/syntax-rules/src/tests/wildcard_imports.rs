@@ -78,6 +78,13 @@ fn unrelated_module_qualifiers_do_not_mark_the_glob_as_used() {
 }
 
 #[test]
+fn excludes_used_prelude_globs() {
+    let source = "mod prelude { pub fn value() {} } use crate::prelude::*; fn main() { value(); }";
+    let imports = imports(source);
+    assert!(imports.check(&resolved(&imports)).is_empty());
+}
+
+#[test]
 fn excludes_enum_variant_globs() {
     let source = "mod colors { pub enum Color { Red } } use crate::colors::Color::*;";
     let imports = imports(source);

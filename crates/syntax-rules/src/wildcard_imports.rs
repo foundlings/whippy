@@ -120,7 +120,11 @@ impl Imports {
         };
         let spelling = path.syntax().text().to_string();
         let module = spelling.strip_prefix("crate::").unwrap_or(&spelling);
-        if module.is_empty() || module.contains("::") || module.contains(char::is_whitespace) {
+        if module.is_empty()
+            || module.contains("::")
+            || module.contains("prelude")
+            || module.contains(char::is_whitespace)
+        {
             return;
         }
         let range = tree.syntax().text_range();
