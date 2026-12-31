@@ -2554,6 +2554,13 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts, item.profile.forwarding())),
             )
             .chain(file.borrows.iter().filter_map(|site| site.check(facts)))
+            .chain(file.borrows.iter().filter_map(|site| {
+                let question = site.generic_question()?;
+                whippy_syntax_rules::needless_borrows_for_generic_args::temporary(
+                    site.range,
+                    facts.holds(question.span, question.want),
+                )
+            }))
             .chain(
                 file.numeric_fallbacks
                     .iter()

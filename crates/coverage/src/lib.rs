@@ -2311,7 +2311,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_borrows_for_generic_args",
         status: Status::Partial {
-            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows. General trait solving, one-use reference analysis, arbitrary methods and macro expansion are not checked",
+            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows, plus direct borrowed standard String temporaries passed to a resolved free function with one standard AsRef<str> or AsRef<[u8]> bound (including std::fs::write contents). Standard String new, ToOwned::to_owned and ToString::to_string calls are recognized. Named values, custom producers or traits, receiver calls, projections, nested borrows, additional bounds and macro expansion are not checked",
         },
     },
     Lint {

@@ -271,6 +271,7 @@ pub fn answer(
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Clippy)
         },
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
+        Want::TemporaryGenericBorrow => crate::temporary_generic_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
         Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {
