@@ -46,7 +46,11 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.answer(self.ask.span, self.ask.want), Some(Answer::Holds(true))).then_some(Candidate {
+        matches!(
+            facts.answer(self.ask.span, self.ask.want),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "sub-expression diverges",

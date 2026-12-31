@@ -1,7 +1,7 @@
 //! Resolve local inherent `_unchecked` siblings for a directly written call.
 use ra_ap_hir::{
-    AsAssocItem, AssocItem, AssocItemContainer, Function, GenericDef, HasVisibility, HirFileId, ModuleDef,
-    Semantics,
+    AsAssocItem, AssocItem, AssocItemContainer, Function, GenericDef, HasVisibility, HirFileId,
+    ModuleDef, Semantics,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasName};
@@ -103,9 +103,10 @@ fn matching(sema: &Sema<'_>, checked: Function, unchecked: Function) -> bool {
     let checked_params = checked.assoc_fn_params(db);
     let unchecked_params = unchecked.assoc_fn_params(db);
     if checked_params.len() != unchecked_params.len()
-        || !checked_params.iter().zip(&unchecked_params).all(|(left, right)| {
-            !left.ty().contains_unknown() && left.ty() == right.ty()
-        })
+        || !checked_params
+            .iter()
+            .zip(&unchecked_params)
+            .all(|(left, right)| !left.ty().contains_unknown() && left.ty() == right.ty())
     {
         return false;
     }
@@ -139,12 +140,17 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if implementation.trait_(sema.db).is_some() {
         return Ok(Answer::Holds(false));
     }
-    let sibling_name = format!("{}_unchecked", checked.name(sema.db));
-    let sibling = implementation.items(sema.db).into_iter().find_map(|item| match item {
-        AssocItem::Function(function) if function.name(sema.db).as_str() == sibling_name => {
-            Some(function)
-        },
-        AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
-    });
-    Ok(Answer::Holds(sibling.is_some_and(|unchecked| matching(sema, checked, unchecked))))
+    let sibling_name = format!("{}_unchecked", checked.name(sema.db).as_str());
+    let sibling = implementation
+        .items(sema.db)
+        .into_iter()
+        .find_map(|item| match item {
+            AssocItem::Function(function) if function.name(sema.db).as_str() == sibling_name => {
+                Some(function)
+            },
+            AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
+        });
+    Ok(Answer::Holds(sibling.is_some_and(|unchecked| {
+        matching(sema, checked, unchecked)
+    })))
 }

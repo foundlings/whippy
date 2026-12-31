@@ -41,5 +41,9 @@ fn collects_only_direct_short_circuit_call_operands_for_never_evidence() {
         })
         .collect();
     assert!(sites.iter().all(|site| site.check(&facts).is_some()));
-    assert!(sites.iter().all(|site| site.check(&Facts::default()).is_none()));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.check(&Facts::default()).is_none())
+    );
 }

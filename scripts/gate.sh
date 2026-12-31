@@ -386,3 +386,5 @@ nice -n 15 python3 scripts/check-discarded-child.py
 nice -n 15 python3 scripts/check-special-module.py
 nice -n 15 python3 scripts/check-inferred-cast-controls.py
 nice -n 15 python3 scripts/check-as-ptr-cast-mut.py
+nice -n 15 python3 scripts/check-never-calls.py
+nice -n 15 python3 scripts/check-unchecked-sibling.py

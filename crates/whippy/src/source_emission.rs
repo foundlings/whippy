@@ -2745,7 +2745,12 @@ fn resolved_candidates(
     candidates.extend(
         file.diverging_sub_expressions
             .iter()
-            .filter(|site| item.enabled(site.range, &whippy_syntax_rules::diverging_sub_expression::LINT))
+            .filter(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::diverging_sub_expression::LINT,
+                )
+            })
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(

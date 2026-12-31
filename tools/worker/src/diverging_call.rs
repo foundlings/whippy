@@ -11,7 +11,10 @@ pub fn of(
     let diverges = match &expression {
         ast::Expr::CallExpr(call) => {
             let callee = call.expr().ok_or(Reason::NoNode)?;
-            let callee_type = sema.type_of_expr(&callee).ok_or(Reason::UnknownType)?.original;
+            let callee_type = sema
+                .type_of_expr(&callee)
+                .ok_or(Reason::UnknownType)?
+                .original;
             callee_type.is_fn()
                 && callee_type
                     .as_callable(sema.db)

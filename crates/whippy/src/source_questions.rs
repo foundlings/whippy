@@ -1531,7 +1531,13 @@ impl<'a> Active<'a> {
         questions.extend(
             file.diverging_sub_expressions
                 .iter()
-                .filter(|site| every || self.enabled(site.range, &whippy_syntax_rules::diverging_sub_expression::LINT))
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_syntax_rules::diverging_sub_expression::LINT,
+                        )
+                })
                 .map(whippy_syntax_rules::diverging_sub_expression::Site::question),
         );
         questions.extend(

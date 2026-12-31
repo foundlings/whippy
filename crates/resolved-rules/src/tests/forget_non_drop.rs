@@ -220,6 +220,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BoundedRangeIndex
                 | Want::ReusedNonCopyKey
                 | Want::EquivalentSortKeys
+                | Want::DivergingCall
+                | Want::UncheckedSibling
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter
