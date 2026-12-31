@@ -1,4 +1,5 @@
 mod string_facts;
+mod standard_trait;
 mod regex_pattern;
 mod answer;
 mod ascii_receiver;
@@ -37,6 +38,7 @@ mod constant;
 mod const_evaluatable;
 mod time_duration;
 mod integer_boundary;
+mod primitive_nan;
 mod consumption;
 mod needless_pass_by_ref_mut;
 mod parameter;

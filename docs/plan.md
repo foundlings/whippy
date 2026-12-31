@@ -1,5 +1,14 @@
 # Plan
 
+## Getter, documentation, macro and compiler warnings
+
+- [x] #1026, PR #1033, Qew `04773gb79`. Check getters through one standard dereference.
+- [x] #1027, PR #1037, Qew `04773gbbk`. Check written macro parentheses and invocation counts.
+- [x] #1028, PR #1034, Qew `04773gbaa`. Map footnotes across written doc attributes.
+- [x] #1029, PR #1035, Qew `04773kf99`. Check standard Drop constraints and trait objects.
+- [x] #1030, PR #1036, Qew `04773kfet`. Check comparisons with primitive NaN constants.
+- [x] #1031, PR #1032, Qew `04773xq6d`. Pin three additional live compiler warnings.
+
 ## Array fills, byte lengths, callbacks and declarations
 
 - [x] #1010, PR #1021, Qew `04771m7bg`. Recognize complete array fill loops and stable values from Rust 1.50.

@@ -25,6 +25,15 @@ impl<'a> Active<'a> {
                     .map(|s| s.ask),
             );
             asks.extend(
+                file.macro_paren_sites
+                    .iter()
+                    .filter(|site| {
+                        every
+                            || self.enabled(site.range(), &whippy_syntax_rules::double_parens::LINT)
+                    })
+                    .map(whippy_syntax_rules::double_parens::MacroSite::ask),
+            );
+            asks.extend(
                 file.expect_messages
                     .iter()
                     .filter(|s| {
@@ -598,6 +607,20 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::drop_non_drop::LINT)
             })
             .flat_map(whippy_resolved_rules::drop_non_drop::Site::asks);
+        let drop_bounds = file
+            .drop_bounds
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::drop_bounds::LINT)
+            })
+            .map(whippy_resolved_rules::drop_bounds::Site::question);
+        let dyn_drops = file
+            .dyn_drops
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::dyn_drop::LINT)
+            })
+            .flat_map(whippy_resolved_rules::dyn_drop::Site::asks);
         let forget_non_drops = file
             .forget_non_drops
             .iter()
@@ -874,6 +897,8 @@ impl<'a> Active<'a> {
             .chain(manual_hash_ones)
             .chain(thread_local_initializers)
             .chain(drop_non_drops)
+            .chain(drop_bounds)
+            .chain(dyn_drops)
             .chain(forget_non_drops)
             .chain(panics)
             .chain(drops)
@@ -1280,6 +1305,19 @@ impl<'a> Active<'a> {
                         .flat_map(
                             whippy_resolved_rules::float_equality_without_abs::Comparison::asks,
                         ),
+                )
+                .chain(
+                    file.nan_comparisons
+                        .iter()
+                        .copied()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::invalid_nan_comparisons::LINT,
+                                )
+                        })
+                        .flat_map(whippy_resolved_rules::invalid_nan_comparisons::Comparison::asks),
                 )
                 .chain(character_casts)
                 .chain(format_literals)

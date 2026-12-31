@@ -19,7 +19,15 @@ pub struct Markup<'a> {
 impl<'a> Markup<'a> {
     #[must_use]
     pub fn lower(document: &'a Document) -> Self {
-        let lines: Vec<_> = document.lines().collect();
+        Self::from_lines(document.lines().collect())
+    }
+
+    #[must_use]
+    pub fn lower_for_footnotes(document: &'a Document) -> Self {
+        Self::from_lines(document.footnote_lines().collect())
+    }
+
+    fn from_lines(lines: Vec<Line<'a>>) -> Self {
         let roles = roles(lines.iter().map(|line| line.text)).collect();
         Self { lines, roles }
     }

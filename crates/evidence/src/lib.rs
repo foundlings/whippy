@@ -102,6 +102,12 @@ pub enum FormatCapture {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
+pub enum StandardTrait {
+    Drop,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
 pub enum FormattingTrait {
     Display,
     Debug,
@@ -120,6 +126,7 @@ pub enum MacroOperand {
     StandardFormat,
     StandardPrintln,
     StandardConcat,
+    StandardAssertEq,
     Type(FormatCapture),
     BooleanComparison,
     ConstantAssertion,
@@ -158,6 +165,8 @@ pub enum Want {
     RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
     MacroOperand(MacroOperand),
+    /// Written invocations that resolve to this local macro_rules definition.
+    LocalMacroInvocations,
     /// Type of a name captured by a written format template.
     FormatCapture(FormatCapture),
     /// Whether a borrowed formatting argument is Sized and implements Display or Debug.
@@ -188,6 +197,8 @@ pub enum Want {
     OptionAsRefClone,
     /// Whether a call is the standard libc strlen operation on a C string.
     CStringLength,
+    /// Whether a written path resolves to the primitive f32 or f64 NaN associated constant.
+    PrimitiveNanConstant,
     /// What a call or an import resolves to.
     Definition,
     /// Whether written `pub(crate)` visibility is redundant at an item site.
@@ -232,6 +243,8 @@ pub enum Want {
     Listed,
     /// Canonical path of an ADT defined by the standard library.
     BuiltinTypePath,
+    /// Whether a written trait path resolves to this standard lang item.
+    StandardTrait(StandardTrait),
     /// Whether a directly accessible public underscore field is eligible in the marker policy.
     PublicUnderscoreField(MarkerPolicy),
     /// Whether a written Box payload permits borrowing the payload directly.

@@ -317,6 +317,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::TraitImplementation(_)
                 | Want::LocalFloatInfinities
                 | Want::CStringLength
+                | Want::LocalMacroInvocations
+                | Want::PrimitiveNanConstant
                 | Want::Definition
                 | Want::ManualPopIf
                 | Want::RegexPattern
@@ -339,6 +341,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::EnumValueCast
                 | Want::Expansion
                 | Want::Listed
+                | Want::StandardTrait(_)
                 | Want::BuiltinTypePath
                 | Want::PublicUnderscoreField(_)
                 | Want::BorrowedBoxTarget

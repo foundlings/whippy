@@ -465,6 +465,14 @@ pub(crate) fn append<'a>(
                     .filter_map(|site| site.check(facts)),
             );
             semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
+            semantic.extend(
+                file.macro_paren_sites
+                    .iter()
+                    .filter(|site| {
+                        item.enabled(site.range(), &whippy_syntax_rules::double_parens::LINT)
+                    })
+                    .flat_map(|site| site.candidates(facts)),
+            );
             semantic.extend(file.matching.resolved(item, facts));
             for site in &file.unit_calls.option_maps {
                 if item.includes(site.range)
@@ -1016,6 +1024,10 @@ pub(crate) fn append<'a>(
         // A marked call returning a marked type has two independent obligations.
         let mut seen = std::collections::HashSet::new();
         semantic.retain(|candidate| {
+            // Each resolved invocation can report the same written template span.
+            if candidate.lint.name == whippy_syntax_rules::double_parens::LINT.name {
+                return true;
+            }
             let origin = (candidate.lint.name == whippy_resolved_rules::unused_must_use::LINT.name
                 || candidate.lint.name == whippy_syntax_rules::float_powf::LINT.name)
                 .then_some(candidate.message);
@@ -2338,6 +2350,16 @@ fn resolved_candidates(
                     .then(|| site.check(facts))
                     .flatten()
             }))
+            .chain(file.drop_bounds.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::drop_bounds::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
+            .chain(file.dyn_drops.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::dyn_drop::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(file.forget_non_drops.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::forget_non_drop::LINT)
                     .then(|| site.check(facts))
@@ -2391,6 +2413,11 @@ fn resolved_candidates(
             )
             .chain(
                 file.float_comparisons
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
+                file.nan_comparisons
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )

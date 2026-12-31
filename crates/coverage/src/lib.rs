@@ -71,6 +71,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "invalid_nan_comparisons",
+        status: Status::Partial {
+            gap: "Written comparisons with resolved primitive f32::NAN or f64::NAN on either side, including direct references and parenthesized operands. Deprecated module constants, user constants, local bindings, block-wrapped or computed operands, f16 and f128, expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "irrefutable_let_patterns",
         status: Status::Partial {
             gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
@@ -847,7 +853,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::doc_suspicious_footnotes",
         status: Status::Partial {
-            gap: "Unresolved numeric labels in simple written documentation. Complex Markdown layouts, raw literal groups, escaped literals and conditional or generated attributes are unchecked",
+            gap: "Unresolved numeric labels in raw doc attributes and cooked literals containing only newline and backslash escapes, with definitions collected across fragments. Conditional or generated attributes, unsupported escapes, complex Markdown layouts and fixes are unchecked",
         },
     },
     Lint {
@@ -871,7 +877,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::double_parens",
         status: Status::Partial {
-            gap: "Direct repeated grouping, outer grouping around tuples and single-argument grouping. Macro expansion and fixes are unchecked",
+            gap: "Direct repeated grouping, outer grouping around tuples and single-argument grouping, plus the first written unqualified standard assert_eq argument and substitution-free expressions in invoked same-file single-arm macro_rules templates when local identity resolves uniquely. Whippy emits one finding per identical template source range when Clippy reports once per invocation. Qualified assertion paths, multi-arm or ambiguous templates, substituted expressions, repetitions, shadowed assertions, generated expansion sources and fixes remain unchecked",
         },
     },
     Lint {
@@ -884,6 +890,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::drop_non_drop",
         status: Status::Partial {
             gap: "Direct standard mem::drop calls for proven non-Copy unit structs with no Drop implementation. Unknown types, other struct and enum layouts, nested drop fields, uninhabited Result payloads and the full side-effecting match-arm conditions remain unchecked",
+        },
+    },
+    Lint {
+        name: "drop_bounds",
+        status: Status::Partial {
+            gap: "Written standard Drop path bounds in free-function generic parameters and where clauses. Renamed imports, opaque impl-return bounds, associated items, other item contexts, macro expansion and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "dyn_drop",
+        status: Status::Partial {
+            gap: "Written standard Drop trait bounds in borrowed free-function parameters and boxed type aliases. Renamed imports, other type contexts, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
@@ -2155,7 +2173,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::misnamed_getters",
         status: Status::Partial {
-            gap: "Single-expression self field accessors when two written local record field types match. Resolved aliases, dereference coercions and expanded accessors remain unchecked",
+            gap: "Single-expression self field accessors with matching written local record field types, including one same-file explicitly qualified core::ops::Deref or std::ops::Deref layer with a unique non-generic target. Aliases, longer chains, conditional or ambiguous declarations and expanded accessors remain unchecked",
         },
     },
     Lint {

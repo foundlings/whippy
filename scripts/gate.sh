@@ -350,6 +350,11 @@ nice -n 15 python3 scripts/check-push-const.py
 nice -n 15 python3 scripts/check-bytes-len.py
 nice -n 15 python3 scripts/check-extern-abi.py
 nice -n 15 python3 scripts/check-where-assoc.py
+nice -n 15 python3 scripts/check-field-deref.py
+nice -n 15 python3 scripts/check-doc-fragments.py
+nice -n 15 python3 scripts/check-drop-trait.py
+nice -n 15 python3 scripts/check-nan-compare.py
+nice -n 15 python3 scripts/check-paren-macro.py
 nice -n 15 python3 scripts/check-implicit-return.py
 nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py

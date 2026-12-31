@@ -47,7 +47,9 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                     answer: match ask.want {
                         Want::ActiveCellInitializer
                         | Want::UnsafeOperations
-                        | Want::RepeatedPushValue => {
+                        | Want::RepeatedPushValue
+                        | Want::LocalMacroInvocations
+                        | Want::PrimitiveNanConstant => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::CompoundResultUnwrap
@@ -155,6 +157,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::CastSignLoss
                         | Want::DirectIntegerCastOperand
                         | Want::FunctionPointerCast
+                        | Want::StandardTrait(_)
                         | Want::BuiltinTypePath
                         | Want::PublicUnderscoreField(_)
                         | Want::BorrowedBoxTarget
