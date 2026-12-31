@@ -55,6 +55,9 @@ pub fn answer(
         (PointerCheck::SameMutabilityCast, ast::Expr::CastExpr(cast)) => {
             crate::ptr_as_ptr::check(sema, cast)?
         },
+        (PointerCheck::StandardAsPtrCastMut, ast::Expr::CastExpr(cast)) => {
+            standard_as_ptr_cast_mut(sema, &cast)?
+        },
         (PointerCheck::PointerConstnessCast, ast::Expr::CastExpr(cast)) => {
             pointer_constness_cast(sema, &cast)?
         },
@@ -795,9 +798,57 @@ fn transmute(
         | PointerCheck::ImplicitRawBorrow
         | PointerCheck::SameMutabilityCast
         | PointerCheck::PointerConstnessCast
+        | PointerCheck::StandardAsPtrCastMut
         | PointerCheck::PointerDerivedSwap => false,
     };
     Ok(result)
+}
+
+fn standard_as_ptr_cast_mut(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {
+    let Some(ast::Expr::MethodCallExpr(call)) = cast.expr().and_then(crate::pointers::ungroup)
+    else {
+        return Ok(false);
+    };
+    if call.name_ref().is_none_or(|name| name.text() != "as_ptr")
+        || call
+            .arg_list()
+            .is_none_or(|arguments| arguments.args().next().is_some())
+    {
+        return Ok(false);
+    }
+    let method = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+    if !method.module(sema.db).krate(sema.db).is_builtin(sema.db)
+        || method.name(sema.db).as_str() != "as_ptr"
+    {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let receiver_type = sema
+        .type_of_expr(&receiver)
+        .ok_or(Reason::UnknownType)?
+        .original
+        .strip_references();
+    let standard_receiver = receiver_type.is_slice()
+        || crate::collection_use::standard(
+            sema,
+            &receiver_type,
+            &["string::String", "vec::Vec"],
+        );
+    if !standard_receiver {
+        return Ok(false);
+    }
+    let input = sema
+        .type_of_expr(&ast::Expr::MethodCallExpr(call))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let output = sema
+        .type_of_expr(&ast::Expr::CastExpr(cast.clone()))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    Ok(matches!(
+        (input.as_raw_ptr(), output.as_raw_ptr()),
+        (Some((_, Mutability::Not)), Some((_, Mutability::Mut)))
+    ))
 }
 
 fn pointer_constness_cast(sema: &Semantic<'_>, cast: &ast::CastExpr) -> Result<bool, Reason> {

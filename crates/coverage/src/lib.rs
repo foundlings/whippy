@@ -281,6 +281,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::as_ptr_cast_mut",
+        status: Status::Partial {
+            gap: "Direct written casts of resolved standard String, Vec and slice as_ptr calls returning const pointers to mutable raw pointers, including inferred pointees. Custom methods, mutable-pointer returns, const targets, generated calls, block-wrapped calls and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::assert_is_empty",
         status: Status::Partial {
             gap: "Direct standard assert and debug_assert predicates without a message on strings, slices, arrays and vectors with printable and comparable elements. Generated predicates, macro aliases and fixes are unchecked",

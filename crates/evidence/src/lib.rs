@@ -701,6 +701,8 @@ pub enum PointerCheck {
     ImplicitRawBorrow,
     /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.
     SameMutabilityCast,
+    /// Whether a standard collection's shared `as_ptr` result is cast to a mutable raw pointer.
+    StandardAsPtrCastMut,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
