@@ -3415,7 +3415,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unconditional_recursion",
         status: Status::Partial {
-            gap: "Direct self-comparison expressions in written eq and ne methods inside PartialEq impl blocks. Trait identity, resolved operand types, default/from/to_string recursion, conditional-return analysis, macros and generated impls remain unchecked",
+            gap: "Direct tail comparisons of self with the named operand in written PartialEq eq and ne methods. Trait identity, resolved operand types, default/from/to_string recursion, conditional-return analysis, macros and generated impls remain unchecked",
         },
     },
     Lint {
