@@ -611,6 +611,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::dbg_macro",
+        status: Status::Partial {
+            gap: "Written invocations resolved to standard dbg macros, including qualified paths and resolved aliases, with test scope exemptions. Nested and generated invocations, non-root test scopes and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::decimal_bitwise_operands",
         status: Status::Partial {
             gap: "Written decimal integer masks in bitwise and compound assignment operands, including parentheses, blocks, casts, borrows and unary operators. Expanded masks and fixes are unchecked",
