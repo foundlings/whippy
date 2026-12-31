@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if not (SCRIPT_DIR / "benchmark.py").is_file():
@@ -258,6 +259,16 @@ def body_bytes(output):
     return (output / "body-edit.json").read_bytes()
 
 
+def staging_parent(requested):
+    # Cargo walks ancestors of the copied package looking for a workspace.
+    parent = (requested if requested is not None else Path(tempfile.gettempdir())).expanduser().resolve()
+    for directory in (parent, *parent.parents):
+        manifest = directory / "Cargo.toml"
+        if manifest.is_file() and "workspace" in tomllib.loads(manifest.read_text()):
+            raise ValueError(f"choose --scratch outside the workspace at {manifest}")
+    return parent
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True, help="reviewed release whippy binary")
@@ -267,7 +278,8 @@ def main():
     parser.add_argument("--syn-source", type=Path, help="published syn-3.0.10 source directory")
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=600)
-    parser.add_argument("--scratch", type=Path, default=Path("scratch"))
+    parser.add_argument("--scratch", type=Path,
+                        help="output parent outside Cargo workspaces (default: system temporary directory)")
     args = parser.parse_args()
     if args.samples != 3 or args.timeout <= 0:
         parser.error("the pinned protocol requires exactly three samples and a positive timeout")
@@ -285,6 +297,7 @@ def main():
     edited = edit_private_body_bytes(original)
     if edited == original:
         parser.error("private body edit produced no source change")
+    args.scratch = staging_parent(args.scratch)
     args.scratch.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="syn-edits.", dir=args.scratch)).resolve()
     print(output, flush=True)
