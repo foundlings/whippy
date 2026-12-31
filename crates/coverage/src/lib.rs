@@ -2371,7 +2371,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_bool",
         status: Status::Partial {
-            gap: "Direct boolean literal branches, paired returns and simple trailing boolean guards. Wrapped constructors, annotated or generated results and fixes are unchecked",
+            gap: "Direct boolean literal branches and trailing guards over bare bools or opposite bool literals wrapped by standard Option and Result constructors or an unqualified local tuple struct declared in the same source file. Constructor matching is syntax based; aliases, qualified local constructors, same-spelled shadowing outside detected function items, generated forms, annotated results, intervening adjacent guards, comments over the candidate span, and fixes are unchecked",
         },
     },
     Lint {

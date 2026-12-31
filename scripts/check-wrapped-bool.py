@@ -58,5 +58,6 @@ with TemporaryDirectory(dir="scratch") as tmp:
         for clippy in (False, True):
             check(root, text, {lint}, pinned if "green" in sys.argv else Counter(), clippy=clippy)
         suppressed = text.replace("#![allow(dead_code, clippy::needless_return)]", "#![allow(dead_code, clippy::needless_return, clippy::needless_bool)]")
-        check(root, suppressed, {lint}, Counter(), clippy=False)
+        for clippy in (False, True):
+            check(root, suppressed, {lint}, Counter(), clippy=clippy)
         print(level, starts, flush=True)
