@@ -2005,6 +2005,23 @@ fn resolved_candidates(
                             .flatten()
                     })
             }))
+            .chain(file.mismatched_bit_widths.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_resolved_rules::manual_bit_width::LINT)
+                    .then(|| {
+                        whippy_resolved_rules::manual_bit_width::check(
+                            site,
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            item.visit
+                                .target
+                                .package
+                                .rust_version
+                                .as_ref()
+                                .map(|v| (v.major, v.minor)),
+                        )
+                    })
+                    .flatten()
+            }))
             .chain(file.remainders.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
                     .then(|| site.check(facts))

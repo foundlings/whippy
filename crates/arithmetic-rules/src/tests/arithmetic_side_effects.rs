@@ -107,6 +107,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::BorrowedUnwrap
                         | Want::DirectGuardedExtraction
                         | Want::MismatchedBitWidth
+                        | Want::ManualBitWidth
                         | Want::ManualMemcpy
                         | Want::LoopMacro
                         | Want::InfiniteLoop

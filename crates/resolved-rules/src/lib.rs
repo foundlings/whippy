@@ -63,6 +63,7 @@ pub mod cast_enum_truncation;
 pub mod cast_abs_to_unsigned;
 pub mod unnecessary_cast;
 pub mod mismatched_bit_width_type;
+pub mod manual_bit_width;
 pub mod unnecessary_fallible_conversions;
 pub mod incompatible_msrv;
 pub mod needless_nonzero_get;

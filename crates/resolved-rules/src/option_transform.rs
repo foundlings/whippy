@@ -380,6 +380,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::BorrowedUnwrap
                 | Want::DirectGuardedExtraction
                 | Want::MismatchedBitWidth
+                | Want::ManualBitWidth
                 | Want::ManualMemcpy
                 | Want::LoopMacro
                 | Want::InfiniteLoop

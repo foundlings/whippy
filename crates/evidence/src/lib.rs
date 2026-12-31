@@ -414,6 +414,7 @@ pub enum Want {
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
+    ManualBitWidth,
     ManualMemcpy,
     InfiniteLoop,
     /// Whether a resolved macro diverges. Hidden loop transfers are unknown.

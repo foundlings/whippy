@@ -6,6 +6,7 @@ import tempfile
 from rule_controls import check, driver, edits, locations, package, require
 
 LINT = "clippy::manual_bit_width"
+MISMATCH = "clippy::mismatched_bit_width_type"
 SOURCE = """#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]
 #![allow(dead_code)]
 use std::num::{NonZero, NonZeroU16};
@@ -40,14 +41,41 @@ def main():
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         reference = Path(folder).resolve()
         root = package(reference)
-        expected = driver(reference, SOURCE, {LINT})
-        require("pinned positive control locations", marked(SOURCE, "// manual"), locations(expected))
-        require("pinned positive count", 4, sum(locations(expected).values()))
+        names = {LINT, MISMATCH}
+        expected = driver(reference, SOURCE, names)
+        manual_locations = Counter({site: count for site, count in locations(expected).items()
+                                    if site.lint == LINT})
+        mismatch_locations = Counter({site: count for site, count in locations(expected).items()
+                                      if site.lint == MISMATCH})
+        require("pinned manual positives", marked(SOURCE, "// manual"),
+                Counter({(site.line, site.column): count for site, count in manual_locations.items()}))
+        require("pinned mismatch control", 1, sum(mismatch_locations.values()))
+        require("pinned manual count", 4, sum(manual_locations.values()))
         edited = SOURCE.replace("u8::BITS - u.leading_zeros(); // manual", "u8::BITS - u.bit_width();", 1)
-        changed_expected = driver(reference, edited, {LINT})
-        original_report = check(root, SOURCE, {LINT}, expected, messages=True, clippy=True)
-        changed_report = check(root, edited, {LINT}, changed_expected, messages=True, clippy=True)
-        edits(root, (SOURCE, original_report), (edited, changed_report), clippy=True)
+        changed_expected = driver(reference, edited, names)
+        for is_clippy in (False, True):
+            original_report = check(root, SOURCE, names, expected, messages=True, clippy=is_clippy)
+            changed_report = check(root, edited, names, changed_expected,
+                                   messages=True, clippy=is_clippy)
+            edits(root, (SOURCE, original_report), (edited, changed_report), clippy=is_clippy)
+        default_source = SOURCE.replace("#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]",
+                                        "#![allow(clippy::mismatched_bit_width_type)]", 1)
+        default_expected = driver(reference, default_source, names)
+        require("default allow", Counter(), Counter({site: count for site, count in
+                locations(default_expected).items() if site.lint == LINT}))
+        check(root, default_source, names, default_expected, messages=True)
+        denied = SOURCE.replace("#![warn(clippy::manual_bit_width, clippy::mismatched_bit_width_type)]",
+                                "#![deny(clippy::manual_bit_width)]", 1)
+        denied_expected = driver(reference, denied, names)
+        require("explicit deny level", {"error"}, {site.level for site in locations(denied_expected)
+                if site.lint == LINT})
+        check(root, denied, names, denied_expected, messages=True)
+        suppressed = SOURCE.replace("let _ = u8::BITS - u.leading_zeros(); // manual",
+                                    "#[allow(clippy::manual_bit_width)]\n    let _ = u8::BITS - u.leading_zeros();", 1)
+        suppressed_expected = driver(reference, suppressed, names)
+        require("local suppression count", 3, sum(1 for site in locations(suppressed_expected)
+                if site.lint == LINT))
+        check(root, suppressed, names, suppressed_expected, messages=True)
         print("Pinned manual bit-width controls and served reversal matched.")
 
 

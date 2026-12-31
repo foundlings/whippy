@@ -2015,6 +2015,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_bit_width",
+        status: Status::Partial {
+            gap: "Matching primitive integer BITS subtraction from leading_zeros with written aliases and the Rust 1.97 minimum. Generated code and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mismatched_bit_width_type",
         status: Status::Partial {
             gap: "Written BITS subtraction from leading_zeros on primitive and standard NonZero integers, including resolved aliases. Honors the Rust 1.97 minimum. Generated code and fixes remain unchecked",
