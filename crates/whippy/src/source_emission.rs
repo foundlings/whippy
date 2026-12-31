@@ -40,6 +40,19 @@ pub(crate) fn append<'a>(
     let mut missing = BTreeSet::new();
     for item in items.clone() {
         let file = &item.source.facts;
+        if !item.source.active {
+            for condition in &item.conditions {
+                emit(
+                    root,
+                    item,
+                    &condition.candidate,
+                    Site::Condition(condition.owner),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+            continue;
+        }
         if matches!(item.source.origin, whippy_modules::Origin::Root) {
             for (candidate, cfg) in &file.special_module_names {
                 if item.includes(candidate.range)

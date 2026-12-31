@@ -88,6 +88,7 @@ pub struct Occurrence<F> {
     pub physical: Rc<Path>,
     pub key: SyntaxKey,
     pub origin: Origin,
+    pub active: bool,
     pub facts: std::sync::Arc<F>,
 }
 
@@ -191,25 +192,25 @@ impl<'r, 'a, T, F> Batch<'r, 'a, T, F> {
         let selected = (|| {
             let file = file?;
             let parent = descend(&owner.path, owner.parent.clone())?;
-            match file.attrs.select(owner.root.options)? {
-                Selection::Inactive => Ok(None),
-                Selection::Active(_) => Ok(Some((file, parent))),
-            }
+            let active = matches!(file.attrs.select(owner.root.options)?, Selection::Active(_));
+            Ok(Some((file, parent, active)))
         })();
         let Some(result) = selected.transpose() else {
             return;
         };
         let id = VisitId(self.visits.len());
         match result {
-            Ok((file, parent)) => {
-                self.children(
-                    &owner,
-                    &parent,
-                    id,
-                    &owner.scope,
-                    &owner.logical,
-                    &file.modules,
-                );
+            Ok((file, parent, active)) => {
+                if active {
+                    self.children(
+                        &owner,
+                        &parent,
+                        id,
+                        &owner.scope,
+                        &owner.logical,
+                        &file.modules,
+                    );
+                }
                 // Only edge errors can have been appended since reserving this index.
                 self.visits.insert(
                     id.index(),
@@ -221,6 +222,7 @@ impl<'r, 'a, T, F> Batch<'r, 'a, T, F> {
                             physical: Rc::clone(&parent.path),
                             key: file.key,
                             origin: owner.origin,
+                            active,
                             facts: std::sync::Arc::clone(&file.facts),
                         }),
                     },
