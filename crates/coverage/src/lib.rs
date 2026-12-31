@@ -889,13 +889,13 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "drop_bounds",
         status: Status::Partial {
-            gap: "Written standard Drop path bounds in free-function generic parameters and where clauses. Opaque impl-return bounds, associated items, other item contexts, macro expansion and fixes remain unchecked",
+            gap: "Written standard Drop path bounds in free-function generic parameters and where clauses. Renamed imports, opaque impl-return bounds, associated items, other item contexts, macro expansion and fixes remain unchecked",
         },
     },
     Lint {
         name: "dyn_drop",
         status: Status::Partial {
-            gap: "Written standard Drop trait bounds in borrowed free-function parameters and boxed type aliases. Other type contexts, macro expansion and fixes remain unchecked",
+            gap: "Written standard Drop trait bounds in borrowed free-function parameters and boxed type aliases. Renamed imports, other type contexts, macro expansion and fixes remain unchecked",
         },
     },
     Lint {

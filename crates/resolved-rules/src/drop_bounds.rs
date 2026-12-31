@@ -18,6 +18,9 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        if !ast::TypeBound::can_cast(node.kind()) {
+            return None;
+        }
         let bound = ast::TypeBound::cast(node.clone())?;
         let list = bound.syntax().parent()?;
         if !ast::TypeBoundList::can_cast(list.kind())
@@ -38,6 +41,10 @@ impl Site {
         let ast::Type::PathType(path_type) = bound.ty()? else {
             return None;
         };
+        if path_type.path()?.segment()?.name_ref()?.text() != "Drop" {
+            return None;
+        }
+
         Some(Self {
             range: path_type.syntax().text_range(),
         })
