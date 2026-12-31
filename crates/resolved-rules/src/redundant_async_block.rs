@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, ast};
+use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 use whippy_evidence::FutureCheck;
 use whippy_levels::{Level, Lint};
 
@@ -21,7 +21,8 @@ pub fn lower(block: &ast::BlockExpr) -> Option<Site> {
     };
     let future = awaited.expr()?;
     let direct_future = matches!(&future, ast::Expr::PathExpr(_));
-    let inner_async_future = matches!(&future, ast::Expr::BlockExpr(inner) if is_conservative_inner_async(inner));
+    let inner_async_future =
+        matches!(&future, ast::Expr::BlockExpr(inner) if is_conservative_inner_async(inner));
     if !direct_future && !inner_async_future {
         return None;
     }
@@ -42,11 +43,29 @@ fn is_conservative_inner_async(block: &ast::BlockExpr) -> bool {
     let Some(tail) = block.tail_expr() else {
         return false;
     };
-    matches!(&tail, ast::Expr::Literal(_))
-        || tail
-            .syntax()
-            .descendants()
-            .any(|node| ast::AwaitExpr::can_cast(node.kind()))
+    if block.move_token().is_some() || matches!(tail, ast::Expr::Literal(_)) {
+        return true;
+    }
+    // Keep mixed expressions with other captures out of this syntax-only path.
+    let awaited = match tail {
+        ast::Expr::BinExpr(binary) if matches!(binary.rhs(), Some(ast::Expr::Literal(_))) => {
+            binary.lhs()
+        },
+        other => Some(other),
+    };
+    let Some(ast::Expr::AwaitExpr(awaited)) = awaited else {
+        return false;
+    };
+    match awaited.expr() {
+        Some(ast::Expr::PathExpr(_)) => true,
+        Some(ast::Expr::CallExpr(call)) => {
+            matches!(call.expr(), Some(ast::Expr::PathExpr(_)))
+                && call
+                    .arg_list()
+                    .is_some_and(|arguments| arguments.args().next().is_none())
+        },
+        _ => false,
+    }
 }
 
 #[cfg(test)]
