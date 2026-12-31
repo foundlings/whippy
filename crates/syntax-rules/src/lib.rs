@@ -74,6 +74,7 @@ pub mod excessive_nesting;
 pub mod type_complexity;
 pub mod suspicious_assignment_formatting;
 pub mod suspicious_unary_op_formatting;
+pub mod suspicious_operation_groupings;
 pub mod suspicious_else_formatting;
 pub mod possible_missing_else;
 pub mod possible_missing_comma;

@@ -1002,6 +1002,9 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::suspicious_else_formatting::check(
                         node, parsed.text,
                     ));
+                    candidates.extend(
+                        whippy_syntax_rules::suspicious_operation_groupings::lower(node),
+                    );
                     whippy_syntax_rules::possible_missing_else::check(
                         node, parsed.text, &mut candidates,
                     );
