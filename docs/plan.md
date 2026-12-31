@@ -29,9 +29,9 @@
 
 ## Semver library comparison
 
-- [ ] Qew `0477noh88`. Apply package and scoped MSRV to manual_div_ceil.
-- [ ] Qew `0477nrney`. Recognize Cargo's bare docsrs configuration.
-- [ ] Qew `0477nrue1`. Skip item declarations before selecting unreachable statements.
+- [x] #1099, PR #1105, Qew `0477noh88`. Apply package and scoped MSRV to manual_div_ceil.
+- [x] #1100, PR #1106, Qew `0477nrney`. Recognize Cargo's bare docsrs configuration.
+- [x] #1101, PR #1107, Qew `0477nrue1`. Skip item declarations before selecting unreachable statements.
 
 ## Function item casts and borrowed iteration
 
