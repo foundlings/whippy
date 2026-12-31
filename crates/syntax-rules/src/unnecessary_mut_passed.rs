@@ -95,16 +95,15 @@ fn candidates(parameters: Vec<ParamType>, arguments: Vec<ast::Expr>) -> Vec<Cand
         .into_iter()
         .zip(arguments)
         .filter_map(|(parameter, argument)| {
-            let (shared, receiver) = match parameter {
+            let shared = match parameter {
                 ParamType::Explicit(ast::Type::RefType(reference)) => {
-                    (reference.mut_token().is_none(), false)
+                    reference.mut_token().is_none()
                 },
-                ParamType::Explicit(ast::Type::PtrType(pointer)) => (
-                    pointer.const_token().is_some() && pointer.mut_token().is_none(),
-                    false,
-                ),
-                ParamType::Explicit(_) | ParamType::Unknown => (false, false),
-                ParamType::ReceiverShared(shared) => (shared, true),
+                ParamType::Explicit(ast::Type::PtrType(pointer)) => {
+                    pointer.const_token().is_some() && pointer.mut_token().is_none()
+                },
+                ParamType::Explicit(_) | ParamType::Unknown => false,
+                ParamType::ReceiverShared(shared) => shared,
             };
             let reference = peel_parens(argument.clone());
             let ast::Expr::RefExpr(reference) = reference else {
@@ -113,11 +112,7 @@ fn candidates(parameters: Vec<ParamType>, arguments: Vec<ast::Expr>) -> Vec<Cand
             (shared && reference.mut_token().is_some() && reference.raw_token().is_none())
                 .then_some(Candidate {
                     lint: &LINT,
-                    range: if receiver {
-                        argument.syntax().text_range()
-                    } else {
-                        reference.syntax().text_range()
-                    },
+                    range: argument.syntax().text_range(),
                     message: "this function does not need a mutable reference",
                 })
         })
@@ -248,35 +243,40 @@ fn parameter_type_name(caller: &ast::Fn, receiver_name: &str) -> Option<String> 
 }
 
 fn receiver_type_name(
-    root: &SyntaxNode,
     caller: &ast::Fn,
     caller_block: &ast::BlockExpr,
     receiver_name: &str,
     call_start: ra_ap_syntax::TextSize,
 ) -> Option<String> {
-    let local = root
-        .descendants()
-        .filter_map(ast::LetStmt::cast)
-        .filter(|local| {
-            local.syntax().text_range().end() <= call_start
-                && local
-                    .syntax()
-                    .ancestors()
-                    .find_map(ast::Fn::cast)
-                    .is_some_and(|owner| owner.syntax() == caller.syntax())
-                && local
-                    .syntax()
-                    .ancestors()
-                    .find_map(ast::BlockExpr::cast)
-                    .is_some_and(|block| block.syntax() == caller_block.syntax())
-                && local
-                    .pat()
-                    .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))
-                    .and_then(|pattern| pattern.name())
-                    .is_some_and(|binding| binding.text() == receiver_name)
+    let local = caller_block
+        .stmt_list()?
+        .statements()
+        .filter_map(|statement| match statement {
+            ast::Stmt::LetStmt(local) => Some(local),
+            _ => None,
         })
-        .max_by_key(|local| local.syntax().text_range().end());
+        .filter(|local| local.syntax().text_range().end() <= call_start)
+        .filter(|local| {
+            local.pat().is_some_and(|pattern| {
+                pattern
+                    .syntax()
+                    .descendants()
+                    .filter_map(ast::IdentPat::cast)
+                    .any(|binding| {
+                        binding
+                            .name()
+                            .is_some_and(|name| name.text() == receiver_name)
+                    })
+            })
+        })
+        .last();
     if let Some(local) = local {
+        let ast::Pat::IdentPat(binding) = local.pat()? else {
+            return None;
+        };
+        if binding.pat().is_some() || binding.ref_token().is_some() {
+            return None;
+        }
         let ast::Expr::PathExpr(initializer) = local.initializer()? else {
             return None;
         };
@@ -388,6 +388,7 @@ fn matching_method(
     let caller = call.ancestors().find_map(ast::Fn::cast)?;
     let caller_block = call.ancestors().find_map(ast::BlockExpr::cast)?;
     let call_start = call.text_range().start();
+    let local_type = receiver_type_name(&caller, &caller_block, &receiver_name, call_start)?;
     let mut methods = root
         .descendants()
         .filter_map(ast::Fn::cast)
@@ -404,15 +405,6 @@ fn matching_method(
                     .find_map(ast::Impl::cast)
                     .is_some_and(|implementation| {
                         let Some(self_type) = implementation.self_ty() else {
-                            return false;
-                        };
-                        let Some(local_type) = receiver_type_name(
-                            root,
-                            &caller,
-                            &caller_block,
-                            &receiver_name,
-                            call_start,
-                        ) else {
                             return false;
                         };
                         self_type.syntax().text().to_string() == local_type

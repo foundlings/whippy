@@ -16,7 +16,6 @@ fn checks_direct_function_reference_parameters() {
     assert_eq!(candidates.len(), 1);
 }
 
-
 #[test]
 fn checks_typed_parameter_receivers_with_exact_shared_and_mutable_shapes() {
     let source = SourceFile::parse(
