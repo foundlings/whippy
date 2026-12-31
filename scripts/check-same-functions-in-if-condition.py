@@ -8,10 +8,9 @@ from rule_controls import check, driver, edits, locations, package
 
 LINT = "clippy::same_functions_in_if_condition"
 NAMES = {LINT}
-SOURCE = r'''#![allow(dead_code, unused_variables, clippy::all)]
+SOURCE = r'''#![allow(dead_code, unused_variables)]
 #![warn(clippy::same_functions_in_if_condition)]
-fn function() -> bool { true }
-fn argument(_: u8) -> bool { true }
+fn function() -> bool { true } fn argument(_: u8) -> bool { true }
 struct Struct;
 impl Struct {
     fn method(&self) -> bool { true }
@@ -38,7 +37,7 @@ fn negatives(value: u8) {
     if argument(value) {}
     else if argument(value + 1) {}
     if object.with_argument(value) {}
-    else if Struct.with_argument(&object, value + 1) {}
+    else if Struct.with_argument(value) {}
     if value == 1 {}
     else if value == 1 {}
 }
@@ -51,10 +50,11 @@ def main():
     with TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
-        lines = (14, 16, 18, 20, 22, 24)
+        lines = (13, 15, 17, 19, 21, 23)
         variants = (
             (SOURCE, "warning", lines),
             (EDITED, "warning", lines[1:]),
+            (SOURCE.replace("#![warn(clippy::same_functions_in_if_condition)]\n", ""), "warning", ()),
             (SOURCE.replace("#![warn(", "#![deny("), "error", lines),
             (SOURCE.replace("fn positives(value: u8)", "#[allow(clippy::same_functions_in_if_condition)]\nfn positives(value: u8)"), "warning", ()),
         )
