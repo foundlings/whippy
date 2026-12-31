@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::{HasName, HasVisibility}};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasName, HasVisibility},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
@@ -66,7 +69,11 @@ impl Site {
                 let (Some(name), Some(_items)) = (module.name(), module.item_list()) else {
                     return Vec::new();
                 };
-                (module.visibility(), name.syntax().text_range().end(), Kind::Module)
+                (
+                    module.visibility(),
+                    name.syntax().text_range().end(),
+                    Kind::Module,
+                )
             },
             ast::Item::Use(import) => {
                 let Some(tree) = import.use_tree() else {
@@ -88,6 +95,7 @@ impl Site {
             | ast::Item::ExternCrate(_)
             | ast::Item::Impl(_)
             | ast::Item::MacroCall(_)
+            | ast::Item::MacroDef(_)
             | ast::Item::MacroRules(_)
             | ast::Item::Static(_)
             | ast::Item::Struct(_)

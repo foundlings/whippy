@@ -8,7 +8,11 @@ use crate::expansion::Context;
 
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
-fn imports_macro(sema: &Sema<'_>, tree: &ast::UseTree, parent: ra_ap_hir::Module) -> Result<bool, Reason> {
+fn imports_macro(
+    sema: &Sema<'_>,
+    tree: &ast::UseTree,
+    parent: ra_ap_hir::Module,
+) -> Result<bool, Reason> {
     let path = tree.path().ok_or(Reason::NoNode)?;
     let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
     if matches!(resolution, PathResolution::Def(ModuleDef::Macro(_))) {
@@ -17,9 +21,10 @@ fn imports_macro(sema: &Sema<'_>, tree: &ast::UseTree, parent: ra_ap_hir::Module
     let PathResolution::Def(ModuleDef::Module(module)) = resolution else {
         return Ok(false);
     };
-    Ok(module.scope(sema.db, Some(parent)).iter().any(|(_, item)| {
-        matches!(item, ScopeDef::ModuleDef(ModuleDef::Macro(_)))
-    }))
+    Ok(module
+        .scope(sema.db, Some(parent))
+        .iter()
+        .any(|(_, item)| matches!(item, ScopeDef::ModuleDef(ModuleDef::Macro(_)))))
 }
 
 pub fn of(

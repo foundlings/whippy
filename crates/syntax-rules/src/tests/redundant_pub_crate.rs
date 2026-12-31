@@ -1,7 +1,7 @@
-use ra_ap_syntax::{Edition, SourceFile, TextSize};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, TextSize};
 
 #[test]
-fn lowers_every_marked_inline_pub_crate_site() {
+fn lowers_every_marked_inline_pub_crate_site() -> Result<(), &'static str> {
     let source = include_str!("../../../../corpus/typed/redundant_pub_crate.rs");
     let parsed = SourceFile::parse(source, Edition::Edition2024);
     assert!(parsed.errors().is_empty());
@@ -16,18 +16,19 @@ fn lowers_every_marked_inline_pub_crate_site() {
         if !line.contains("// lint") {
             continue;
         }
-        let Some(column) = line.find("pub(crate)") else {
-            continue;
-        };
+        let column = line.find("pub(crate)").ok_or("missing visibility")?;
         let offset = source
             .lines()
             .take(line_number)
             .map(|previous| previous.len() + 1)
             .sum::<usize>()
             + column;
-        let Ok(offset) = u32::try_from(offset) else {
-            continue;
-        };
-        assert!(sites.iter().any(|site| site.range.start() == TextSize::from(offset)));
+        let offset = u32::try_from(offset).map_err(|_| "invalid offset")?;
+        assert!(
+            sites
+                .iter()
+                .any(|site| site.range.start() == TextSize::from(offset))
+        );
     }
+    Ok(())
 }
