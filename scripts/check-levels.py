@@ -63,8 +63,9 @@ def clippy(root, flags):
 
 
 def verify_access(output, expected):
-    if batches(output, {"normal"})["normal"]["access"] != expected:
-        raise ValueError((expected, output[:250]))
+    for mode, row in batches(output, {"normal", "test"}).items():
+        if row["access"] != expected:
+            raise ValueError((mode, expected, row))
 
 
 def levels(directory):
