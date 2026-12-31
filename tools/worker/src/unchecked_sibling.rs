@@ -156,6 +156,6 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             AssocItem::Function(_) | AssocItem::Const(_) | AssocItem::TypeAlias(_) => None,
         });
     Ok(Answer::Holds(sibling.is_some_and(|unchecked| {
-        matching(sema, checked, unchecked)
+        Some(unchecked) != owner && matching(sema, checked, unchecked)
     })))
 }
