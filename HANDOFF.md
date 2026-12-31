@@ -2,6 +2,24 @@
 
 ## Current checkpoint
 
+### Drains, clones, mutable borrows, must-use attributes and pointer casts
+
+PR #989 combines #988, #990, #992, #993, #994 and #995.
+The [ordinary replay](docs/clippy-scan.md) retained 8,666 starts and added 44.
+Of 10,438 indexed occurrences, 8,710 matched and 1,728 remained missing.
+There were no indexed extras, severity differences or failed files.
+Run `python3 scripts/scan_ui.py --verify` with the release binaries to repeat
+the comparison. This checks starting positions and levels. End positions,
+suggestions and expansion coverage need separate verification.
+
+Reproduce the original controls with release binaries.
+
+- `python3 scripts/check-clear-with-drain.py`
+- `python3 scripts/check-clone-on-ref-ptr.py`
+- `python3 scripts/check-mut-param.py`
+- `python3 scripts/check-must-flow.py`
+- `python3 scripts/check-ptr-constness.py`
+
 ### Boolean chains, formatting, slices, clones and casts
 
 The [ordinary replay](docs/clippy-scan.md) retained 8,624 starts and added 42.

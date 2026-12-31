@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 655 partial, 0 unsupported and 177 untracked.
+Of 832 driver lints, 0 are exact, 658 partial, 0 unsupported and 174 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -75,9 +75,9 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::chars_next_cmp` | warn | clippy::default, clippy::style | partial |
 | `clippy::checked_conversions` | allow | clippy::pedantic | partial |
 | `clippy::chunks_exact_to_as_chunks` | warn | clippy::default, clippy::style | partial |
-| `clippy::clear_with_drain` | allow | clippy::nursery | untracked |
+| `clippy::clear_with_drain` | allow | clippy::nursery | partial |
 | `clippy::clone_on_copy` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::clone_on_ref_ptr` | allow | clippy::restriction | untracked |
+| `clippy::clone_on_ref_ptr` | allow | clippy::restriction | partial |
 | `clippy::cloned_instead_of_copied` | allow | clippy::pedantic | untracked |
 | `clippy::cloned_ref_to_slice_refs` | warn | clippy::default, clippy::perf | partial |
 | `clippy::cmp_null` | warn | clippy::default, clippy::style | partial |
@@ -556,7 +556,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::println_empty_string` | warn | clippy::default, clippy::style | partial |
 | `clippy::ptr_arg` | warn | clippy::default, clippy::style | partial |
 | `clippy::ptr_as_ptr` | allow | clippy::pedantic | partial |
-| `clippy::ptr_cast_constness` | allow | clippy::pedantic | untracked |
+| `clippy::ptr_cast_constness` | allow | clippy::pedantic | partial |
 | `clippy::ptr_eq` | warn | clippy::default, clippy::style | partial |
 | `clippy::ptr_offset_by_literal` | allow | clippy::pedantic | untracked |
 | `clippy::ptr_offset_with_cast` | warn | clippy::complexity, clippy::default | partial |
