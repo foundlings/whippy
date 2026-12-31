@@ -60,7 +60,7 @@ impl Site {
                 [Some(outer), Some(inner.question()), Some(*sized)]
                     .into_iter()
                     .flatten()
-            }
+            },
         }
     }
 

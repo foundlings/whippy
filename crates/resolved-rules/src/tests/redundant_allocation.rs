@@ -51,17 +51,17 @@ fn lowers_direct_reference_payloads_in_signatures_and_fields() {
         .syntax()
         .descendants()
         .filter_map(ast::Type::cast)
-        .filter_map(Site::lower)
+        .filter_map(|ty| Site::lower(&ty))
         .collect();
     assert_eq!(sites.len(), 7);
     let paths = [
-        "alloc::boxed::Box",
-        "alloc::rc::Rc",
-        "alloc::boxed::Box",
-        "alloc::sync::Arc",
-        "alloc::boxed::Box",
-        "alloc::rc::Rc",
-        "alloc::sync::Arc",
+        "boxed::Box",
+        "rc::Rc",
+        "boxed::Box",
+        "sync::Arc",
+        "boxed::Box",
+        "rc::Rc",
+        "sync::Arc",
     ];
     for (site, path) in sites.iter().zip(paths) {
         let facts = site

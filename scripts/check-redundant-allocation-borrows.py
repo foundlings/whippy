@@ -33,6 +33,7 @@ mod custom {
 fn main() {}
 '''
 CLEAN = (SOURCE
+         .replace("Record<'a>", "Record").replace("Choice<'a>", "Choice")
          .replace("Box<&'a MyStruct>", "Box<MyStruct>")
          .replace("std::rc::Rc<&'a mut u8>", "std::rc::Rc<u8>")
          .replace("Box<&'a u8>", "Box<u8>")
@@ -59,7 +60,7 @@ def main():
             actual = locations(reference)
             require(f"{label} pinned primary count", expected_count,
                     sum(count for site, count in actual.items() if site.lint == NAME))
-            states.append((text, actual))
+            states.append((text, reference))
         for clippy in (False, True):
             reports = [(text, check(root, text, NAMES, expected, clippy=clippy))
                        for text, expected in states]
