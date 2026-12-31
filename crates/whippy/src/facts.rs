@@ -42,6 +42,7 @@ pub struct File {
     pub needless_nonzero_get: Vec<whippy_resolved_rules::needless_nonzero_get::Site>,
     pub legacy_numeric: Vec<whippy_syntax_rules::legacy_numeric_constants::Site>,
     pub enum_discriminants: Vec<whippy_syntax_rules::enum_clike_unportable_variant::Site>,
+    pub redundant_pub_crate: Vec<whippy_syntax_rules::redundant_pub_crate::Site>,
     pub manual_bits: Vec<whippy_syntax_rules::manual_bits::Site>,
     pub useless_nonzero: Vec<whippy_syntax_rules::useless_nonzero_new_unchecked::Site>,
     pub manual_finite: Vec<whippy_syntax_rules::manual_is_finite::Site>,
@@ -53,6 +54,7 @@ pub struct File {
     pub divisions: Vec<whippy_resolved_rules::integer_division::Division>,
     pub duration_subsecs: Vec<whippy_resolved_rules::duration_subsec::Site>,
     pub duration_units: Vec<whippy_resolved_rules::duration_suboptimal_units::Site>,
+    pub time_subtractions: Vec<whippy_resolved_rules::unchecked_time_subtraction::Site>,
     pub duration_constructors: whippy_resolved_rules::duration_suboptimal_units::Constructors,
     pub const_is_empty: Vec<whippy_resolved_rules::const_is_empty::Site>,
     pub ip_constants: Vec<whippy_resolved_rules::ip_constant::Site>,
@@ -89,6 +91,7 @@ pub struct File {
     pub linkedlist: Vec<whippy_resolved_rules::linkedlist::Site>,
     pub vec_box: Vec<whippy_resolved_rules::vec_box::Site>,
     pub implicit_returns: Vec<whippy_resolved_rules::implicit_return::Site>,
+    pub rc_buffer: Vec<whippy_resolved_rules::rc_buffer::Site>,
     pub redundant_allocations: Vec<whippy_resolved_rules::redundant_allocation::Site>,
     pub interior_const_declarations:
         Vec<whippy_resolved_rules::declare_interior_mutable_const::Site>,
@@ -232,6 +235,7 @@ impl Extract for File {
         let mut needless_nonzero_get = Vec::new();
         let mut legacy_numeric = whippy_syntax_rules::legacy_numeric_constants::Sites::default();
         let mut enum_discriminants = Vec::new();
+        let mut redundant_pub_crate = Vec::new();
         let mut manual_bits = Vec::new();
         let mut useless_nonzero = Vec::new();
         let mut manual_finite = Vec::new();
@@ -243,6 +247,7 @@ impl Extract for File {
         let mut divisions = Vec::new();
         let mut duration_subsecs = Vec::new();
         let mut duration_units = Vec::new();
+        let mut time_subtractions = Vec::new();
         let mut const_is_empty = Vec::new();
         let mut ip_constants = Vec::new();
         let mut manual_hash_ones = Vec::new();
@@ -282,6 +287,7 @@ impl Extract for File {
         let mut linkedlist = Vec::new();
         let mut vec_box = Vec::new();
         let mut implicit_returns = Vec::new();
+        let mut rc_buffer = Vec::new();
         let mut redundant_allocations = Vec::new();
         let mut interior_const_declarations = Vec::new();
         let mut interior_const_borrows = Vec::new();
@@ -500,6 +506,9 @@ impl Extract for File {
                         unsafe_code, as_conversions, too_many_arguments::Signature,
                     };
                     candidates.extend(whippy_syntax_rules::crate_in_macro_def::check(node));
+                    redundant_pub_crate.extend(
+                        whippy_syntax_rules::redundant_pub_crate::Site::lower(node),
+                    );
                     candidates.extend(whippy_syntax_rules::manual_c_str_literals::check(
                         node,
                         parsed.key.edition.at_least_2021(),
@@ -574,6 +583,12 @@ impl Extract for File {
                         );
                         candidates.extend(whippy_syntax_rules::nonnull_unchecked_on_box_ptr::check(node));
                         candidates.extend(whippy_syntax_rules::from_raw_with_void_ptr::check(node));
+                    }
+                    if (ast::BinExpr::can_cast(kind) || ast::MethodCallExpr::can_cast(kind))
+                        && let Some(site) =
+                            whippy_resolved_rules::unchecked_time_subtraction::Site::lower(node)
+                    {
+                        time_subtractions.push(site);
                     }
                     if ast::CastExpr::can_cast(kind) {
                         candidates.extend(whippy_syntax_rules::cast_nan_to_int::check(node));
@@ -722,6 +737,7 @@ impl Extract for File {
                         box_collection.extend(whippy_resolved_rules::box_collection::Site::lower(&ty));
                         linkedlist.extend(whippy_resolved_rules::linkedlist::Site::lower(&ty));
                         vec_box.extend(whippy_resolved_rules::vec_box::Site::lower(&ty));
+                        rc_buffer.extend(whippy_resolved_rules::rc_buffer::Site::lower(&ty));
                         redundant_allocations.extend(whippy_resolved_rules::redundant_allocation::Site::lower(&ty));
                         mutable_key_types.extend(whippy_resolved_rules::mutable_key_type::Site::lower(&ty));
                     }
@@ -1351,6 +1367,7 @@ impl Extract for File {
             needless_nonzero_get,
             legacy_numeric: legacy_numeric.finish(parsed.file.syntax()),
             enum_discriminants,
+            redundant_pub_crate,
             manual_bits,
             useless_nonzero,
             manual_finite,
@@ -1362,6 +1379,7 @@ impl Extract for File {
             divisions,
             duration_subsecs,
             duration_units,
+            time_subtractions,
             duration_constructors:
                 whippy_resolved_rules::duration_suboptimal_units::Constructors::from_crate_root(
                     parsed.file.syntax(),
@@ -1407,6 +1425,7 @@ impl Extract for File {
             linkedlist,
             vec_box,
             implicit_returns,
+            rc_buffer,
             redundant_allocations,
             interior_const_declarations,
             interior_const_borrows,

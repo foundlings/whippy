@@ -1846,6 +1846,7 @@ fn resolved_candidates(
     );
     written_types.extend(file.linkedlist.iter().filter_map(|site| site.check(facts)));
     written_types.extend(file.vec_box.iter().filter_map(|site| site.check(facts)));
+    written_types.extend(file.rc_buffer.iter().filter_map(|site| site.check(facts)));
     written_types.extend(
         file.redundant_allocations
             .iter()
@@ -2118,6 +2119,11 @@ fn resolved_candidates(
                 .then(|| site.check(facts))
                 .flatten()
             }))
+            .chain(file.redundant_pub_crate.iter().filter_map(|site| {
+                item.enabled(site.range, &whippy_syntax_rules::redundant_pub_crate::LINT)
+                    .then(|| site.check(facts))
+                    .flatten()
+            }))
             .chain(file.remainders.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::modulo_one::LINT)
                     .then(|| site.check(facts))
@@ -2160,6 +2166,25 @@ fn resolved_candidates(
                 item.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
                     .then(|| site.check(facts))
                     .flatten()
+            }))
+            .chain(file.time_subtractions.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::unchecked_time_subtraction::LINT,
+                )
+                .then(|| {
+                    site.check(
+                        facts,
+                        item.package.settings.msrv.as_deref(),
+                        item.visit
+                            .target
+                            .package
+                            .rust_version
+                            .as_ref()
+                            .map(|version| (version.major, version.minor)),
+                    )
+                })
+                .flatten()
             }))
             .chain(file.ip_constants.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::ip_constant::LINT)

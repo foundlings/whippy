@@ -2,6 +2,27 @@
 
 ## Current checkpoint
 
+### Combined verification for PRs #932 through #935
+
+Qew joined all four branches on #932. Both profiles matched the pinned
+driver for all four rules. Run the following controls with the release
+CLI and worker to check edits and reversals.
+
+- `python3 scripts/check-rc-buffer.py` checks the slice repair.
+- `python3 scripts/check-unchecked-time-subtraction.py` checks underflow,
+  including two diagnostics at each chained expression.
+- `python3 scripts/check-needless-pass-by-ref-mut.py` checks independent
+  writes through a scalar reference and a Vec reference.
+- `python3 scripts/check-redundant-pub-crate.py` removes and restores a
+  re-export that changes a nested module's visibility.
+
+The [ordinary replay](docs/clippy-scan.md) retained all 8,448 earlier
+matches and added 66. Of 10,438 indexed occurrences, 8,514 matched
+and 1,924 remain missing. No indexed extras, wrong levels or failed
+inputs were observed. Untracked diagnostics and coverage gaps remain.
+See the [plan](docs/plan.md) for Qew IDs and the [coverage table](docs/lint-status.md)
+for exclusions.
+
 ### Local reads and eager fallbacks (PRs #927 and #928)
 
 Qew joined #921 (`0476knkfw`) and #922 (`0476kufdd`) on #927.

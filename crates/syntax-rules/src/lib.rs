@@ -37,6 +37,7 @@ pub mod collapsible_if;
 pub mod msrv;
 pub mod needless_lifetimes;
 pub mod redundant_field_names;
+pub mod redundant_pub_crate;
 pub mod redundant_semicolons;
 pub mod while_true;
 mod written_mutation;

@@ -339,6 +339,13 @@ impl<'a> Active<'a> {
                     )
             })
             .map(whippy_syntax_rules::enum_clike_unportable_variant::Site::question);
+        let redundant_pub_crate = file
+            .redundant_pub_crate
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_syntax_rules::redundant_pub_crate::LINT)
+            })
+            .map(whippy_syntax_rules::redundant_pub_crate::Site::question);
         let sign_loss = file
             .lossless_casts
             .iter()
@@ -515,6 +522,17 @@ impl<'a> Active<'a> {
                 every || self.enabled(site.range, &whippy_resolved_rules::duration_subsec::LINT)
             })
             .flat_map(whippy_resolved_rules::duration_subsec::Site::asks);
+        let time_subtractions = file
+            .time_subtractions
+            .iter()
+            .filter(|site| {
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::unchecked_time_subtraction::LINT,
+                    )
+            })
+            .flat_map(whippy_resolved_rules::unchecked_time_subtraction::Site::asks);
         let ip_constants = file
             .ip_constants
             .iter()
@@ -813,6 +831,7 @@ impl<'a> Active<'a> {
             .map(|site| whippy_invocation_rules::panic::question(site.range));
         let mut questions: Vec<Ask> = calls
             .chain(duration_subsecs)
+            .chain(time_subtractions)
             .chain(duration_units)
             .chain(const_is_empty)
             .chain(ip_constants)
@@ -1081,8 +1100,14 @@ impl<'a> Active<'a> {
             .chain(
                 file.implicit_returns
                     .iter()
-                    .filter(|site| every || self.includes(site.range))
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::implicit_return::LINT))
                     .flat_map(|site| site.asks()),
+            )
+            .chain(
+                file.rc_buffer
+                    .iter()
+                    .filter(|site| every || self.enabled(site.range, &whippy_resolved_rules::rc_buffer::LINT))
+                    .flat_map(|site| site.questions(&file.renames)),
             )
             .chain(
                 file.box_default
@@ -1240,6 +1265,7 @@ impl<'a> Active<'a> {
                 )
                 .chain(enum_casts)
                 .chain(enum_discriminants)
+                .chain(redundant_pub_crate)
                 .chain(
                     file.question_mark_wrappings
                         .iter()

@@ -182,6 +182,7 @@ pub mod box_collection;
 pub mod linkedlist;
 pub mod vec_box;
 pub mod redundant_allocation;
+pub mod rc_buffer;
 pub mod borrow_interior_mutable_const;
 pub mod declare_interior_mutable_const;
 pub mod implied_bounds_in_impls;
@@ -279,6 +280,7 @@ pub mod invalid_upcast_comparisons;
 pub mod manual_range_contains;
 pub mod duration_subsec;
 pub mod duration_suboptimal_units;
+pub mod unchecked_time_subtraction;
 pub mod const_is_empty;
 pub mod ip_constant;
 pub mod manual_hash_one;
@@ -736,7 +738,9 @@ impl NeedlessMutableVecReference {
                 };
                 reference.mut_token()?;
                 let name = binding.name()?;
-                if name.text().starts_with('_') || binding.mut_token().is_some() {
+                if name.text().trim_start_matches("r#").starts_with('_')
+                    || binding.mut_token().is_some()
+                {
                     return None;
                 }
                 Some(Self {

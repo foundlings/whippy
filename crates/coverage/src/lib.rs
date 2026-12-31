@@ -875,6 +875,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::unchecked_time_subtraction",
+        status: Status::Partial {
+            gap: "Written binary subtraction and resolved standard Sub::sub for standard Instant minus Duration or Duration minus Duration. Proven direct Duration constructor values suppress safe pairs and identify known underflow; named constants, indirect constructor arguments, expanded operators, manual Instant::elapsed, suggestions and unresolved operand types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::eager_transmute",
         status: Status::Partial {
             gap: "Guarded local projections, range contains checks and lazy edits on standard transmute calls. Renamed functions, complex indexes, opaque macros and incomplete validity ranges remain partial",
@@ -2383,7 +2389,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_pass_by_ref_mut",
         status: Status::Partial {
-            gap: "Private synchronous free functions and inherent methods with directly named mutable Vec references. Resolved shared-receiver method calls and direct calls to shared Vec-reference parameters are checked; mutation, returns, aliases, unresolved uses, unsafe bodies, function-item uses, closures, async code, trait methods, receivers, macros, other collection types and fixes remain unchecked",
+            gap: "Private synchronous safe free functions and inherent methods with directly named mutable references are checked when their resolved parameter has no body uses, including safe function-pointer parameter types. Standard Vec references also check shared receiver methods and direct forwarding to shared Vec-reference parameters. Used non-Vec parameters, outer unsafe or foreign-ABI functions, unsafe blocks, mutation and alias analysis, unresolved or macro-hidden uses, function-item uses, closures, async code, trait methods, receivers and fixes remain unchecked",
         },
     },
     Lint {
@@ -2849,6 +2855,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::rc_buffer",
+        status: Status::Partial {
+            gap: "Direct standard Rc or Arc of standard String, PathBuf, OsString or Vec in private fields and non-trait function signatures. Aliases, nested type positions, trait signatures, exported types, generated types, custom configuration and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::rc_clone_in_vec_init",
         status: Status::Partial {
             gap: "Direct standard Rc, Arc or weak pointer constructor repeated by the standard vector macro. Nested macro expansions and fixes are unchecked",
@@ -2960,6 +2972,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::redundant_pattern_matching",
         status: Status::Partial {
             gap: "Direct standard variants and bool conditions, including written standard matches! calls on bool and discarded standard variants. Expansion sites, qualified macro patterns, complex guards and fixes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_pub_crate",
+        status: Status::Partial {
+            gap: "Written pub(crate) functions and inline modules plus local glob imports, including both braced and unbraced glob syntax, inside inline modules when worker reachability proves the parent and item are not exported. Out-of-line modules, other item kinds, named imports, macros, unresolved reachability and fixes remain unchecked",
         },
     },
     Lint {
