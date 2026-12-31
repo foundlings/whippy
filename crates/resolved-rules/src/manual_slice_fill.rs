@@ -1,9 +1,10 @@
-use crate::code_range;
+use crate::{ask, code_range};
 use ra_ap_syntax::{
     AstNode, TextRange, ast,
-    ast::{HasLoopBody, HasName},
+    ast::{HasArgList, HasLoopBody, RangeItem},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::manual_slice_fill",
@@ -13,6 +14,7 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub struct Site {
     pub range: TextRange,
+    question: TextRange,
 }
 
 impl Site {
@@ -21,123 +23,86 @@ impl Site {
         let ast::Pat::IdentPat(binding) = loop_.pat()? else {
             return None;
         };
-        let binding_name = binding.name()?;
-        let ast::Expr::PathExpr(iterable) = loop_.iterable()? else {
-            return None;
-        };
-        let iterable_name = iterable.path()?.as_single_name_ref()?;
-        if !mutable_primitive_slice_parameter(loop_, iterable_name.text()) {
-            return None;
-        }
-        let block = loop_.loop_body()?;
-        let statements = block.stmt_list()?.statements().collect::<Vec<_>>();
+        let binding = binding.name()?.text().to_string();
+        let body = loop_.loop_body()?;
+        let statements = body.stmt_list()?.statements().collect::<Vec<_>>();
         let [ast::Stmt::ExprStmt(statement)] = statements.as_slice() else {
             return None;
         };
         let ast::Expr::BinExpr(assignment) = statement.expr()? else {
             return None;
         };
-        if assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None })
-            || !literal_fill_value(&assignment.rhs()?)
-        {
+        if assignment.op_kind() != Some(ast::BinaryOp::Assignment { op: None }) {
             return None;
         }
-        let ast::Expr::PrefixExpr(dereference) = assignment.lhs()? else {
+        let value = assignment.rhs()?;
+        if !matches!(value, ast::Expr::Literal(_) | ast::Expr::PathExpr(_)) {
             return None;
+        }
+        let lhs = assignment.lhs()?;
+        let iterable = loop_.iterable()?;
+        let matches_shape = match (&lhs, &iterable) {
+            (ast::Expr::IndexExpr(index), ast::Expr::RangeExpr(range)) => {
+                let (Some(start), Some(end), Some(base), Some(subscript)) =
+                    (range.start(), range.end(), index.base(), index.index())
+                else {
+                    return None;
+                };
+                range.op_kind()? == ast::RangeOp::Exclusive
+                    && start.syntax().text().to_string() == "0"
+                    && written_local(&subscript).as_deref() == Some(binding.as_str())
+                    && written_local(&base) == written_range_receiver(&end)
+            },
+            (ast::Expr::PrefixExpr(dereference), _) => {
+                dereference
+                    .op_token()
+                    .is_some_and(|token| token.text() == "*")
+                    && dereference
+                        .expr()
+                        .is_some_and(|expression| written_local(&expression).as_deref() == Some(binding.as_str()))
+                    && matches!(
+                        iterable,
+                        ast::Expr::PathExpr(_) | ast::Expr::RefExpr(_)
+                    )
+            },
+            _ => false,
         };
-        if dereference
-            .op_token()
-            .is_none_or(|token| token.text() != "*")
-            || !matches!(dereference.expr()?, ast::Expr::PathExpr(path)
-                if path.path()?.as_single_name_ref().is_some_and(|name| name.text() == binding_name.text()))
-        {
-            return None;
-        }
-        Some(Self {
+        matches_shape.then_some(Self {
             range: code_range(loop_.syntax()),
+            question: loop_.syntax().text_range(),
         })
     }
 
     #[must_use]
-    pub fn candidate(&self) -> Candidate {
-        Candidate {
+    pub fn ask(&self) -> whippy_evidence::Ask {
+        ask(self.question, Want::ManualSliceFill)
+    }
+
+    #[must_use]
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+        facts.holds(self.ask().span, Want::ManualSliceFill).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "manually filling a slice",
-        }
+        })
     }
 }
 
-fn mutable_primitive_slice_parameter(loop_: &ast::ForExpr, wanted: &str) -> bool {
-    let Some(function) = loop_.syntax().ancestors().find_map(ast::Fn::cast) else {
-        return false;
+fn written_local(expression: &ast::Expr) -> Option<String> {
+    let ast::Expr::PathExpr(path) = expression else {
+        return None;
     };
-    function
-        .param_list()
-        .into_iter()
-        .flat_map(|list| list.params())
-        .any(|parameter| {
-            let Some(ast::Pat::IdentPat(binding)) = parameter.pat() else {
-                return false;
-            };
-            if !binding.name().is_some_and(|name| name.text() == wanted) {
-                return false;
-            }
-            let Some(ast::Type::RefType(reference)) = parameter.ty() else {
-                return false;
-            };
-            if reference.mut_token().is_none() {
-                return false;
-            }
-            matches!(
-                reference.ty(),
-                Some(ast::Type::ArrayType(_) | ast::Type::SliceType(_))
-            ) && reference.ty().is_some_and(|ty| primitive_element(&ty))
-        })
+    Some(path.path()?.as_single_name_ref()?.text().to_string())
 }
 
-fn primitive_element(ty: &ast::Type) -> bool {
-    #[expect(
-        clippy::wildcard_enum_match_arm,
-        reason = "Only written array and slice types expose an element here"
-    )]
-    let inner = match ty {
-        ast::Type::ArrayType(array) => array.ty(),
-        ast::Type::SliceType(slice) => slice.ty(),
-        _ => return false,
+fn written_range_receiver(expression: &ast::Expr) -> Option<String> {
+    let ast::Expr::MethodCallExpr(call) = expression else {
+        return None;
     };
-    let Some(ast::Type::PathType(path)) = inner else {
-        return false;
-    };
-    path.path()
-        .and_then(|path| path.as_single_name_ref())
-        .is_some_and(|name| {
-            matches!(
-                name.text(),
-                "bool"
-                    | "char"
-                    | "u8"
-                    | "u16"
-                    | "u32"
-                    | "u64"
-                    | "u128"
-                    | "usize"
-                    | "i8"
-                    | "i16"
-                    | "i32"
-                    | "i64"
-                    | "i128"
-                    | "isize"
-            )
-        })
-}
-
-fn literal_fill_value(expression: &ast::Expr) -> bool {
-    matches!(expression, ast::Expr::Literal(literal)
-        if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)
-            | ast::LiteralKind::FloatNumber(_)
-            | ast::LiteralKind::Bool(_)
-            | ast::LiteralKind::Char(_)))
+    if call.name_ref()?.text() != "len" || call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    written_local(&call.receiver()?)
 }
 
 #[cfg(test)]

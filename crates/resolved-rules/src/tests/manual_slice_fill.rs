@@ -1,5 +1,6 @@
 use super::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile, ast};
+use whippy_evidence::Want;
 
 #[test]
 fn accepts_constant_fill_on_typed_primitive_parameter_only() {
@@ -29,4 +30,7 @@ fn asks_about_complete_array_fills_and_stable_copy_values() {
         .filter_map(|node| ast::ForExpr::cast(node).and_then(|loop_| Site::lower(&loop_)))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
+    assert!(sites
+        .iter()
+        .all(|site| site.ask().want == Want::ManualSliceFill));
 }

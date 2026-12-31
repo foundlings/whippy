@@ -1909,7 +1909,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_slice_fill",
         status: Status::Partial {
-            gap: "A direct loop over a mutably borrowed primitive array or slice parameter that assigns one literal to each element. Indexed loops, locals, side effects beyond literals, custom element Clone implementations, generated loops and fixes are unchecked",
+            gap: "Complete zero-to-length loops over standard arrays and slices, plus direct mutable iteration, assigning a literal or immutable Copy local. Other ranges, source identity through aliases, side effects, non-Copy fills, non-Clone elements, generated loops and fixes are unchecked",
         },
     },
     Lint {

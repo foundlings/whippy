@@ -253,6 +253,8 @@ pub enum Want {
     RepeatedReferenceCounted,
     /// A small vector literal with exclusively slice-compatible uses.
     ArrayInsteadOfVector,
+    /// Whether a direct loop assigns one stable Copy value to each array element.
+    ManualSliceFill,
     /// The original collection and the collected drain have equal standard types.
     SameDrainCollection,
     /// Whether an iterator clone or copy collects a direct standard slice into a matching Vec.
