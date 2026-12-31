@@ -1242,6 +1242,9 @@ impl Extract for File {
             parsed.file.syntax(),
             &async_functions,
         ));
+        candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
+            &async_functions,
+        ));
         placeholder_names.finish(&test_scopes, &mut candidates);
         candidates.extend(single_component_imports.finish());
         let method_sites = trait_methods.finish(&mut candidates);

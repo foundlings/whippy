@@ -9,6 +9,7 @@ from nagz_differential import Finding, require
 LINT = "clippy::unused_async_trait_impl"
 SOURCE = """#![warn(clippy::unused_async_trait_impl)]
 #![allow(dead_code)]
+use std::future::Future;
 
 trait Contract {
     async fn value(&self) -> u32;
