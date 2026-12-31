@@ -43,7 +43,10 @@ fn requires_standard_slice_method_and_unit_closure_result() -> Result<(), &'stat
     let [method, output] = asks.as_slice() else {
         return Err("standard sorted-key asks missing");
     };
-    assert_eq!(method.want, Want::StandardItem(StandardItem::SliceIsSortedByKey));
+    assert_eq!(
+        method.want,
+        Want::StandardItem(StandardItem::SliceIsSortedByKey)
+    );
     assert_eq!(output.want, Want::Unit);
     assert!(site.check(&Facts::default()).is_none());
     assert!(site.check(&evidence(false, true)?).is_none());
@@ -103,6 +106,35 @@ fn preserves_existing_sort_by_key_unit_check() -> Result<(), &'static str> {
         return Err("sort-by-key should request only closure result evidence");
     };
     assert_eq!(ask.want, Want::Unit);
+    assert!(site.check(&Facts::default()).is_none());
+    let facts = [Fact {
+        ask: *ask,
+        answer: Answer::Holds(true),
+        provenance: Provenance::Source,
+    }]
+    .into_iter()
+    .collect();
+    assert!(site.check(&facts).is_some());
+    Ok(())
+}
+
+#[test]
+fn sort_key_closure_requires_unit_evidence() -> Result<(), &'static str> {
+    let tree = SourceFile::parse(
+        "fn f() { values.sort_by_key(|_| side_effect()); values.sort(); }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let site = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| super::Site::lower(&node))
+        .ok_or("sort key closure missing")?;
+    let asks = site.asks();
+    let [ask] = asks.as_slice() else {
+        return Err("one key result required");
+    };
+    assert!(site.check(&Facts::default()).is_none());
     let facts = [Fact {
         ask: *ask,
         answer: Answer::Holds(true),

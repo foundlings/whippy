@@ -50,7 +50,7 @@ impl Site {
     pub fn asks(&self) -> Vec<Ask> {
         let mut asks = Vec::with_capacity(2);
         match &self.method {
-            Method::SortByKey => {}
+            Method::SortByKey => {},
             Method::IsSortedByKey { call } => asks.push(Ask {
                 span: Span {
                     start: call.start().into(),
@@ -86,10 +86,10 @@ impl Site {
                 message: match &self.method {
                     Method::SortByKey => {
                         "this closure returns unit where an ordered key is expected"
-                    }
+                    },
                     Method::IsSortedByKey { .. } => {
                         "this closure returns the unit type which also implements PartialOrd"
-                    }
+                    },
                 },
             })
     }
