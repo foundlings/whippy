@@ -60,10 +60,11 @@ impl Site {
     #[must_use]
     pub fn edit_question(&self) -> Option<Ask> {
         self.body_edit.as_ref().map(|_| {
-            crate::ask(
-                self.owner,
-                Want::TraitImplementation(ImplementationCheck::PartialOrdBodyEdit),
-            )
+            let check = match self.check {
+                ImplementationCheck::CloneOnCopy => self.check,
+                _ => ImplementationCheck::PartialOrdBodyEdit,
+            };
+            crate::ask(self.owner, Want::TraitImplementation(check))
         })
     }
 
