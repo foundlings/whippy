@@ -224,6 +224,9 @@ nice -n 15 python3 scripts/check-visibility.py
 nice -n 15 python3 scripts/check-cfg-names.py
 nice -n 15 python3 scripts/check-cfg-features.py
 nice -n 15 python3 scripts/check-dead-functions.py
+nice -n 15 python3 scripts/check-doc-broken-link.py
+nice -n 15 python3 scripts/check-manual-assert.py
+nice -n 15 python3 scripts/check-undocumented-unsafe-blocks.py
 nice -n 15 python3 scripts/check-overlap.py
 nice -n 15 python3 scripts/check-arm-values.py
 nice -n 15 python3 scripts/compare-ui.py --both
@@ -330,6 +333,11 @@ nice -n 15 python3 scripts/check-manual-option-as-slice.py
 nice -n 15 python3 scripts/check-fn-to-numeric-cast-any.py
 nice -n 15 python3 scripts/check-redundant-iter-cloned-reads.py
 nice -n 15 python3 scripts/check-format-tag.py
+nice -n 15 python3 scripts/check-clear-with-drain.py
+nice -n 15 python3 scripts/check-clone-on-ref-ptr.py
+nice -n 15 python3 scripts/check-mut-param.py
+nice -n 15 python3 scripts/check-must-flow.py
+nice -n 15 python3 scripts/check-ptr-constness.py
 nice -n 15 python3 scripts/check-implicit-return.py
 nice -n 15 python3 scripts/check-fallible-identity.py
 nice -n 15 python3 scripts/check-unused-async-trait-impl.py

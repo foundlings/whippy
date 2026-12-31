@@ -545,9 +545,21 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::clear_with_drain",
+        status: Status::Partial {
+            gap: "Direct discarded calls to resolved standard Vec, VecDeque and String drains over a full range, plus no-argument BinaryHeap, HashMap and HashSet drains. Aliases, arbitrary constants, macro expansions and fixes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::clone_on_copy",
         status: Status::Partial {
             gap: "Written method and qualified calls to the standard Clone trait, including by-value chains. Generated calls and suggestions are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::clone_on_ref_ptr",
+        status: Status::Partial {
+            gap: "Written zero-argument Clone methods on standard Rc, Arc and Weak types after peeling references. Alias imports, unsized payloads, trait-object coercions, cyclic Weak receivers, parenthesized borrows and typed declarative macro receivers are checked. Expanded method calls, procedural macro execution and fixes are unchecked",
         },
     },
     Lint {
@@ -829,7 +841,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::double_must_use",
         status: Status::Partial {
-            gap: "Written reasonless attributes with directly recognized must-use return types, tuples and nonempty literal arrays. Resolved aliases, external declarations and expanded attributes remain unchecked",
+            gap: "Written reasonless attributes, direct cfg_attr(all(), ...) payloads, and standard ControlFlow with an uninhabited standard Infallible break type and must-use continue payload. Other cfg predicates, aliases, generated attributes, proc-macro output, external declarations and fixes remain unchecked",
         },
     },
     Lint {
@@ -2813,6 +2825,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::ptr_cast_constness",
+        status: Status::Partial {
+            gap: "Explicit raw pointer as casts with changed mutability, identical resolved pointees and effective MSRV 1.65 or newer. Pointees containing lifetimes are rejected because semantic type equality erases regions. Null helpers, method forms, inferred pointer targets, macro expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::ptr_eq",
         status: Status::Partial {
             gap: "Written comparisons with proven pointer-preserving casts or paired pointer-to-usize casts. Expanded comparisons and fixes remain unchecked",
@@ -3727,7 +3745,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_mut_passed",
         status: Status::Partial {
-            gap: "Direct calls to a unique same-scope written function with a immutable-reference parameters and explicit mutable-reference arguments. Resolved methods, function pointers, later arguments, aliases and macro expansion are not checked",
+            gap: "Direct calls to unique same-scope written functions, preceding same-block function pointers, and unique same-file inherent methods whose receiver is a simple nominal local or immediate-body typed parameter. Explicit mutable-reference arguments are checked against shared-reference or raw-const-pointer parameters. Aliases, generic receivers, trait dispatch, cross-file lookup, macro expansion and fixes are unchecked",
         },
     },
     Lint {

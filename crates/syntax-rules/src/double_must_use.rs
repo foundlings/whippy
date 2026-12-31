@@ -22,10 +22,9 @@ pub fn check(
     self_name: Option<&str>,
     types: &WrittenTypes,
 ) -> Option<Candidate> {
-    let attribute = function
-        .attrs()
-        .find(|attr| attr.simple_name().as_deref() == Some("must_use"))?;
-    attribute.as_simple_atom()?;
+    if !has_active_reasonless_must_use(function) {
+        return None;
+    }
     if function
         .syntax()
         .parent()
@@ -38,6 +37,37 @@ pub fn check(
         lint: &LINT,
         range: header(function)?,
         message: "this function has a `#[must_use]` attribute with no message, but returns a type already considered as `#[must_use]`",
+    })
+}
+
+#[must_use]
+pub fn has_active_reasonless_must_use(function: &ast::Fn) -> bool {
+    function.attrs().any(|attribute| {
+        if attribute.simple_name().as_deref() == Some("must_use")
+            && attribute.as_simple_atom().is_some()
+        {
+            return true;
+        }
+        let Some(ast::Meta::CfgAttrMeta(cfg_attr)) = attribute.meta() else {
+            return false;
+        };
+        let Some(ast::CfgPredicate::CfgComposite(predicate)) = cfg_attr.cfg_predicate() else {
+            return false;
+        };
+        if predicate
+            .keyword()
+            .is_none_or(|keyword| keyword.text() != "all")
+            || predicate.cfg_predicates().next().is_some()
+        {
+            return false;
+        }
+        cfg_attr.metas().any(|meta| {
+            matches!(meta, ast::Meta::PathMeta(path) if path.path().is_some_and(|path| {
+                path.segment().and_then(|segment| segment.name_ref())
+                    .is_some_and(|name| name.text() == "must_use")
+                    && path.qualifier().is_none()
+            }))
+        })
     })
 }
 
@@ -101,6 +131,14 @@ fn path_must_use(
             .next()
             .is_some_and(|ty| must_use(&ty, owner, self_name, types));
     }
+    if types.standard_path(owner, &path, "ControlFlow", "ops") {
+        let mut arguments = arguments(&path);
+        let (Some(break_type), Some(continue_type)) = (arguments.next(), arguments.next()) else {
+            return false;
+        };
+        return uninhabited(&break_type, owner, types)
+            && must_use(&continue_type, owner, self_name, types);
+    }
     false
 }
 
@@ -110,8 +148,7 @@ fn uninhabited(ty: &ast::Type, owner: &SyntaxNode, types: &WrittenTypes) -> bool
             .and_then(|name| types.declaration(owner, &name))
             .is_some_and(|declaration| declaration.uninhabited)
         || base_path(ty)
-            .and_then(|path| path.segment()?.name_ref())
-            .is_some_and(|name| name.text() == "Infallible")
+            .is_some_and(|path| types.standard_path(owner, &path, "Infallible", "convert"))
 }
 
 #[cfg(test)]

@@ -256,6 +256,7 @@ pub fn answer(
         Want::RepeatedReferenceCounted => crate::vector::repeated_pointer(sema, source, ask.span),
         Want::ArrayInsteadOfVector => crate::useless_vec::of(sema, source, ask.span),
         Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
+        Want::ClearWithDrain => crate::clear_with_drain::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::MustUseType => {
             crate::resolved::must_use_type(sema, source, ask.span).map(Answer::Holds)
@@ -275,6 +276,7 @@ pub fn answer(
         Want::NeedlessBorrow => crate::needless_borrow::of(sema, source, ask.span),
         Want::TemporaryGenericBorrow => crate::temporary_generic_borrow::of(sema, source, ask.span),
         Want::CloneConversion => crate::implicit_clone::of(sema, source, ask.span),
+        Want::CloneOnRefPtr => crate::clone_on_ref_ptr::of(sema, source, ask.span),
         Want::AssigningClone => crate::assigning_clone::of(sema, source, ask.span),
         Want::DefaultEquivalentBorrow => {
             crate::default_equivalent_borrow::of(sema, source, ask.span)

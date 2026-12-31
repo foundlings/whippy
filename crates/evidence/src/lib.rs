@@ -253,6 +253,8 @@ pub enum Want {
     ArrayInsteadOfVector,
     /// The original collection and the collected drain have equal standard types.
     SameDrainCollection,
+    /// Whether a discarded drain call covers the same resolved standard collection.
+    ClearWithDrain,
     /// Whether dropping this expression's value is what `must_use` forbids.
     MustUse,
     /// The statement value's type independently requires use.
@@ -266,6 +268,8 @@ pub enum Want {
     NeedlessBorrow,
     /// Whether a direct borrow of a standard String temporary satisfies one standard AsRef bound.
     TemporaryGenericBorrow,
+    /// Whether a written clone method receiver is a standard reference-counted pointer.
+    CloneOnRefPtr,
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     /// Whether a direct clone assignment has explicit reuse support and independent inputs.
@@ -665,6 +669,8 @@ pub enum PointerCheck {
     PointerDerivedSwap,
     /// Whether a written raw pointer cast preserves mutability and pointee identity.
     RedundantCast,
+    /// Whether a written raw pointer cast changes only constness with identical pointees.
+    PointerConstnessCast,
     WrittenReferenceCast,
     ImplicitRawBorrow,
     /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.

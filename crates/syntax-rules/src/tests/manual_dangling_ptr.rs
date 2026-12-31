@@ -5,7 +5,7 @@ use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 #[test]
 fn checks_literals_against_worker_alignment_and_local_msrv() {
     let source = SourceFile::parse(
-        "struct Empty; #[repr(align(8))] struct Aligned(u8); fn f() { let _ = 1 as u8; let _ = 0 as *const u8; let _ = 8 as *const u8; let _ = 1 as *const u8; let _ = 1 as *const _; let _ = 2 as *const u32; let _ = 4 as *mut f32; let _ = 5 as *mut u32; let _ = 0 as *const Empty; let _ = 1 as *mut Empty; let _ = 8 as *const Aligned; let _ = 9 as *const Aligned; } #[clippy::msrv = \"1.83\"] fn old() { let _ = 4 as *const u32; } #[clippy::msrv = \"1.84\"] fn new() { let _ = 4 as *mut u32; }",
+        "struct Empty; #[repr(align(8))] struct Aligned(u8); fn f() { let _ = 1 as u8; let _ = 0 as *const u8; let _ = 8 as *const u8; let _ = 1 as *const u8; let _ = 1 as *const _; let _ = 2 as *const u32; let _ = 4 as *mut f32; let _ = 5 as *mut u32; let _ = 0 as *const Empty; let _ = 1 as *const Empty; let _ = 1 as *mut Empty; let _ = 8 as *const Aligned; let _ = 9 as *const Aligned; } #[clippy::msrv = \"1.83\"] fn old() { let _ = 4 as *const u32; } #[clippy::msrv = \"1.84\"] fn new() { let _ = 4 as *mut u32; }",
         Edition::CURRENT,
     );
     let mut checked = Vec::new();

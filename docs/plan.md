@@ -1,5 +1,16 @@
 # Plan
 
+## Drains, clones, mutable borrows, must-use attributes and pointer casts
+
+- [x] #981, PR #993, Qew `0476y9jez`. Check discarded drains of entire standard collections.
+- [x] #982, PR #994, Qew `0476y9j82`. Resolve clone calls on reference-counted pointers.
+- [x] #983, PR #990, Qew `0476y9jj2`. Check unnecessary mutable borrows on typed method parameters.
+- [x] #984, PR #989, Qew `0476y9jjj`. Recognize active must-use attributes and infallible ControlFlow payloads.
+- [x] #985, PR #995, Qew `0476y9jq9`. Check raw pointer constness changes at MSRV 1.65 with matching pointees and no erased lifetimes.
+- [x] #986, PR #988, Qew `0476yhc4n`. Link current inventories and distinguish historical measurements.
+- [x] #987, PR #988, Qew `0476yme1f`. Restore three independent driver controls to the combined gate.
+- [x] #991, PR #992, Qew `0476yy2gd`. Restore the nonzero Empty pointer fixture alongside the zero case.
+
 ## Boolean chains, formatting, slices, clones and casts
 
 - [x] #967, PR #975, Qew `0476vj2ch`. Check comparison receivers and lazy fallbacks on Boolean chains.
