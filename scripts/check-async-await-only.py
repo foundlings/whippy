@@ -58,6 +58,9 @@ where
     async { async { f().await + 1 }.await }
 }
 
+fn mixed_capture(s: String, f: impl Future<Output = usize>) {
+    let _ = async { async { f.await + s.len() }.await };
+}
 fn make_future<F: Future>(future: F) -> F { future }
 
 #[allow(clippy::redundant_async_block)]
@@ -127,11 +130,11 @@ def main():
             count for site, count in locations(pinned).items()
             if site.line == SOURCE.count("\n", 0, SOURCE.index("async { future.await }", SOURCE.index("fn locally_allowed"))) + 1
         ))
+        clean_driver = driver(folder, CLEAN, NAMES)
+        require("quiet negative cases", Counter(), locations(clean_driver))
         for clippy_profile in (False, True):
             report = check(root, SOURCE, NAMES, pinned, clippy=clippy_profile)
             check(root, suppressed_source, NAMES, suppressed, clippy=clippy_profile)
-            clean_driver = driver(folder, CLEAN, NAMES)
-        require("quiet negative cases", Counter(), locations(clean_driver))
             clean_report = check(root, CLEAN, NAMES, clean_driver, clippy=clippy_profile)
             edits(root, (SOURCE, report), (CLEAN, clean_report), clippy=clippy_profile)
         print("redundant async block starts, exclusions, allow and served reversal matched in both profiles")
