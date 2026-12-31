@@ -15,6 +15,24 @@ HEADER = "fn tokens_to_parse_buffer(tokens: &TokenBuffer) -> ParseBuffer {"
 SOURCE = ("before\n" + HEADER + "\n" + benchmark.ORIGINAL_BODY + "}\nafter\n").encode()
 
 
+class StagingTests(unittest.TestCase):
+    def test_default_stages_outside_whippy(self):
+        root = SCRIPT.resolve().parents[1]
+        self.assertFalse(benchmark.staging_parent(None).is_relative_to(root))
+
+    def test_rejects_nested_cargo_workspace(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            (root / "Cargo.toml").write_text("[workspace]\n")
+            with self.assertRaisesRegex(ValueError, "Cargo.toml"):
+                benchmark.staging_parent(root / "scratch" / "samples")
+
+    def test_accepts_explicit_external_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp).resolve() / "samples"
+            self.assertEqual(benchmark.staging_parent(parent), parent)
+
+
 class PrivateBodyEditTests(unittest.TestCase):
     def test_changes_only_the_pinned_private_body_and_can_be_reversed(self):
         edited = benchmark.edit_private_body_bytes(SOURCE)
