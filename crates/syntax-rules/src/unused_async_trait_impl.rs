@@ -18,6 +18,19 @@ fn is_trait_implementation(function: &ast::Fn) -> bool {
         .is_some_and(|implementation| implementation.trait_().is_some())
 }
 
+fn has_never_receiver(function: &ast::Fn) -> bool {
+    function
+        .param_list()
+        .is_some_and(|parameters| parameters.self_param().is_some())
+        && function
+            .syntax()
+            .parent()
+            .and_then(|items| items.parent())
+            .and_then(ast::Impl::cast)
+            .and_then(|implementation| implementation.self_ty())
+            .is_some_and(|self_type| matches!(self_type, ast::Type::NeverType(_)))
+}
+
 fn is_nested_async(node: &SyntaxNode, function: &ast::Fn) -> bool {
     for ancestor in node.ancestors().skip(1) {
         if &ancestor == function.syntax() {
@@ -75,6 +88,7 @@ pub fn collect(functions: &[ast::Fn]) -> Vec<Candidate> {
         .filter_map(|function| {
             let async_token = function.async_token()?;
             if !is_trait_implementation(function)
+                || has_never_receiver(function)
                 || has_direct_await(function)
                 || has_stub_tail(function)
             {

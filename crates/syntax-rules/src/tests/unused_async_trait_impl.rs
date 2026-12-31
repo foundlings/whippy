@@ -21,11 +21,15 @@ fn reports_trait_impl_methods_without_await_in_their_own_future() {
         impl Contract for Service {\n\
             async fn plain(&self) {}\n\
             async fn nested(&self) { let _future = async { std::future::ready(()).await; }; }\n\
-        }";
+        }\n\
+        trait GenericContract { async fn number() -> u32; }\n\
+        struct Wrapper<T>(std::marker::PhantomData<T>);\n\
+        impl<T: Sized> GenericContract for Wrapper<T> { async fn number() -> u32 { 8 } }";
     let sites = findings(source);
-    assert_eq!(sites.len(), 2);
+    assert_eq!(sites.len(), 3);
     assert!(sites.iter().any(|site| site.starts_with("async fn plain")));
     assert!(sites.iter().any(|site| site.starts_with("async fn nested")));
+    assert!(sites.iter().any(|site| site.starts_with("async fn number")));
 }
 
 #[test]
@@ -48,7 +52,8 @@ fn excludes_nested_function_awaits_and_unrelated_trait_impl_shapes() {
         impl Contract for Service {\n\
             async fn value(&self) { async fn nested() { std::future::ready(()).await; } }\n\
         }\n\
-        impl Service { async fn value(&self) {} }";
+        impl Service { async fn value(&self) {} }\n\
+        impl Contract for ! { async fn value(&self) { unreachable!() } }";
     let sites = findings(source);
     assert_eq!(sites.len(), 1);
     assert!(sites.first().is_some_and(|site| site.starts_with("async fn value")));
