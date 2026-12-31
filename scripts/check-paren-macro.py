@@ -30,11 +30,12 @@ def expected(source, anchors, level):
 
 
 def emitted(expected_driver, source, level):
-    """Whippy's source candidate pass keeps one identical template finding."""
+    """Keep the pinned invocation counts for supported source sites."""
     exclusions = (("let local_expected", "((13, 21))", 1),
                   ("macro_rules! permitted_pattern", "((33))", 1))
     outside_scope = expected(source, [row for row in exclusions if row[0] in source], level)
-    return Counter({(site, ""): 1 for site in expected_driver - outside_scope})
+    return Counter({(site, ""): count for site, count in
+                    (expected_driver - outside_scope).items()})
 
 
 def main():
