@@ -161,6 +161,10 @@ impl Site {
                 whippy_resolved_rules::single_range_in_vec_init::Site::lower(node)
                     .map(Self::SingleRange),
             );
+            sites.extend(
+                whippy_resolved_rules::zero_repeat_side_effects::Site::lower(node)
+                    .map(Self::ZeroRepeat),
+            );
         } else if ast::BinExpr::can_cast(node.kind()) {
             if let Some(assignment) = ast::BinExpr::cast(node.clone()) {
                 sites.extend(

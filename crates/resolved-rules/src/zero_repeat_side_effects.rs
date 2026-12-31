@@ -91,7 +91,18 @@ fn repeated_array(array: &ast::ArrayExpr) -> Option<(ast::Expr, bool)> {
     else {
         return None;
     };
-    Some((initializer, count.syntax().text() == "0"))
+    Some((initializer, literal_zero(&count)))
+}
+
+fn literal_zero(expression: &ast::Expr) -> bool {
+    let ast::Expr::Literal(literal) = expression else {
+        return false;
+    };
+    let ast::LiteralKind::IntNumber(number) = literal.kind() else {
+        return false;
+    };
+    let (_, digits, _) = number.split_into_parts();
+    digits.contains('0') && digits.bytes().all(|digit| matches!(digit, b'0' | b'_'))
 }
 
 fn has_effectful_shape(node: &SyntaxNode) -> bool {
@@ -116,28 +127,28 @@ fn report_range(node: &SyntaxNode) -> TextRange {
     let repeated = node.text_range();
     for parent in node.ancestors().skip(1) {
         if let Some(statement) = ast::LetStmt::cast(parent.clone())
-            && statement
-                .initializer()
-                .is_some_and(|initializer| initializer.syntax().text_range() == repeated)
+            && statement.initializer().is_some_and(|initializer| {
+                crate::vector::unparen(initializer)
+                    .is_some_and(|expression| expression.syntax().text_range() == repeated)
+            })
         {
             return parent.text_range();
         }
         if let Some(assignment) = ast::BinExpr::cast(parent.clone())
             && matches!(assignment.op_kind(), Some(ast::BinaryOp::Assignment { .. }))
-            && assignment
-                .rhs()
-                .is_some_and(|right| right.syntax().text_range() == repeated)
+            && assignment.rhs().is_some_and(|right| {
+                crate::vector::unparen(right)
+                    .is_some_and(|expression| expression.syntax().text_range() == repeated)
+            })
         {
             return parent.text_range();
         }
         if let Some(statement) = ast::ExprStmt::cast(parent.clone())
-            && statement
-                .expr()
-                .is_some_and(|expression| expression.syntax().text_range() == repeated)
+            && let Some(expression) = statement.expr()
+            && let Some(expression) = crate::vector::unparen(expression)
+            && expression.syntax().text_range() == repeated
         {
-            return statement
-                .expr()
-                .map_or(repeated, |expression| expression.syntax().text_range());
+            return expression.syntax().text_range();
         }
     }
     repeated

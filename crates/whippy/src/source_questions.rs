@@ -550,6 +550,13 @@ impl<'a> Active<'a> {
                     )
             })
             .flat_map(whippy_resolved_rules::duration_suboptimal_units::Site::asks);
+        let wrapped_bool_guards = file
+            .wrapped_bool_guards
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_syntax_rules::needless_bool::LINT)
+            })
+            .map(whippy_syntax_rules::needless_bool::WrappedGuard::asks);
         let duration_subsecs = file
             .duration_subsecs
             .iter()
@@ -892,6 +899,7 @@ impl<'a> Active<'a> {
             .chain(duration_subsecs)
             .chain(time_subtractions)
             .chain(duration_units)
+            .chain(wrapped_bool_guards)
             .chain(const_is_empty)
             .chain(ip_constants)
             .chain(manual_hash_ones)

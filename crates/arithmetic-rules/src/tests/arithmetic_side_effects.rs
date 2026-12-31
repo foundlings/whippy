@@ -87,6 +87,7 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::EquivalentSortKeys
                         | Want::DivergingCall
                         | Want::UncheckedSibling
+                        | Want::SameBooleanConstructor(_)
                         | Want::FloatLogDivision
                         | Want::FloatPowiAddend
                         | Want::RenamedTraitParameter

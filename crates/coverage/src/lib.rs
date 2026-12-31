@@ -2371,7 +2371,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_bool",
         status: Status::Partial {
-            gap: "Direct boolean literal branches, paired returns and simple trailing boolean guards. Wrapped constructors, annotated or generated results and fixes are unchecked",
+            gap: "Direct boolean literal branches and trailing guards over bare bools or opposite bool literals wrapped by the same resolved tuple struct or tuple enum variant. Resolved ordinary functions, different constructor IDs, equal values, annotated results, adjacent earlier guards and comments over the candidate span are excluded. Generated forms, fixes and non-tail control flow are unchecked",
         },
     },
     Lint {
@@ -4189,7 +4189,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::zero_repeat_side_effects",
         status: Status::Partial {
-            gap: "Written array repeats with a literal zero and a nested call, method call, macro, try or closure expression. Other side effects, vector macros, constant expressions, generated repeats and fixes are unchecked",
+            gap: "Written array and standard unqualified vec repeats with a literal zero count and a nested call or other recognized effectful expression. Other side effects, constant counts, generated repeats and fixes are unchecked",
         },
     },
     Lint {

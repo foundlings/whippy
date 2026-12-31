@@ -497,6 +497,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::EquivalentSortKeys
                 | Want::DivergingCall
                 | Want::UncheckedSibling
+                | Want::SameBooleanConstructor(_)
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter

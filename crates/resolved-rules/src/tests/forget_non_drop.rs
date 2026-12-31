@@ -222,6 +222,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::EquivalentSortKeys
                 | Want::DivergingCall
                 | Want::UncheckedSibling
+                | Want::SameBooleanConstructor(_)
                 | Want::FloatLogDivision
                 | Want::FloatPowiAddend
                 | Want::RenamedTraitParameter

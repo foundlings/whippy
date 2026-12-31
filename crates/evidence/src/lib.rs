@@ -205,6 +205,8 @@ pub enum Want {
     PrimitiveNanConstant,
     /// What a call or an import resolves to.
     Definition,
+    /// Whether two direct calls use the same tuple constructor.
+    SameBooleanConstructor(Span),
     /// Whether a direct call's local inherent item has a matching unsafe sibling.
     UncheckedSibling,
     /// Whether written `pub(crate)` visibility is redundant at an item site.

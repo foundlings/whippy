@@ -1,5 +1,11 @@
 # Plan
 
+## Zero-repeat vectors and wrapped boolean guards
+
+- [x] #1062, PR #1064, Qew `0477dc9d7`. Recover four standard vec repeat starts.
+- [x] #1063, PR #1065, Qew `0477dch44`. Recover four wrapped boolean guard starts.
+- [x] Verify original controls, the ordinary replay and wrapped guards against pinned nagz.
+
 ## Never-returning calls and matching unchecked siblings
 
 - [x] #1058, PR #1060, Qew `0477brq0g`. Check direct never-returning short-circuit operands and recover three pinned starts.

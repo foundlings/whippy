@@ -85,7 +85,7 @@ pub fn answer(
                     .path()
                     .and_then(|path| path.segment())
                     .and_then(|segment| segment.name_ref())
-                    .is_some_and(|name| matches!(name.text(), "thread_local" | "println"));
+                    .is_some_and(|name| matches!(name.text(), "thread_local" | "println" | "vec"));
             !needs_macro_identity && crate::expansion::irrelevant(context, &call)
         });
     let result = crate::trace::step(crate::trace::Step::Question(ask.want), || match ask.want {
@@ -121,6 +121,9 @@ pub fn answer(
                 .map(Answer::Definition)
                 .ok_or(Reason::Unresolved),
             None => definition(sema, source, ask.span),
+        },
+        Want::SameBooleanConstructor(second) => {
+            crate::same_boolean_constructor::of(sema, source, ask.span, second)
         },
         Want::UncheckedSibling => crate::unchecked_sibling::of(sema, source, ask.span),
         Want::RedundantPubCrate => crate::redundant_pub_crate::of(sema, context, source, ask.span),

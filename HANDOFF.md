@@ -2,6 +2,19 @@
 
 ## Current checkpoint
 
+### Zero-repeat vectors and wrapped boolean guards
+
+PR #1064 combines #1065. The ordinary replay recovered eight pinned
+starts and retained every prior match. It reached 8,804 matches and
+1,634 misses with zero indexed extras, severity differences or failed
+inputs. Run `python3 scripts/check-zero-repeat-side-effects.py` and
+`python3 scripts/check-wrapped-bool.py` for original driver controls
+and served reversals.
+
+Run `python3 scripts/check-nagz-wrapped-bool.py PATH_TO_NAGZ` separately.
+The pinned nagz binary recognizes the three original wrapped guards and rejects
+the zero-repeat vector lint name.
+
 ### Never-returning calls and matching unchecked siblings
 
 PR #1060 combines #1061. The ordinary replay recovered six pinned starts
