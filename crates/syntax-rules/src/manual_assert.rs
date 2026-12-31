@@ -18,11 +18,14 @@ pub fn check(branch: &ast::IfExpr) -> Option<Candidate> {
     if matches!(&condition, ast::Expr::LetExpr(_))
         || condition.syntax().text().to_string().contains('\n')
         || branch.syntax().ancestors().skip(1).any(|ancestor| {
-            ancestor.children().filter_map(ast::MacroRules::cast).any(|definition| {
-                definition.name().is_some_and(|name| name.text() == "panic")
-                    && definition.syntax().text_range().start()
-                        < branch.syntax().text_range().start()
-            })
+            ancestor
+                .children()
+                .filter_map(ast::MacroRules::cast)
+                .any(|definition| {
+                    definition.name().is_some_and(|name| name.text() == "panic")
+                        && definition.syntax().text_range().start()
+                            < branch.syntax().text_range().start()
+                })
         })
     {
         return None;
