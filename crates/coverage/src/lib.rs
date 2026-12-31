@@ -743,6 +743,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::doc_broken_link",
+        status: Status::Partial {
+            gap: "Simple Markdown HTTP and HTTPS links whose URL spans adjacent line doc comments. Generated doc expressions, block comments, inline code spans, reference links, whitespace-sensitive destinations, nondefault parser settings and automatic edits are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::doc_comment_double_space_linebreaks",
         status: Status::Partial {
             gap: "First hard break in simple written paragraphs. Complex Markdown containers, attributes and additional span highlights are unchecked",

@@ -241,6 +241,7 @@ pub mod mixed_attributes_style;
 pub mod no_mangle_with_rust_abi;
 
 pub mod doc_comment_double_space_linebreaks;
+pub mod doc_broken_link;
 pub mod doc_link_with_quotes;
 pub mod doc_markup;
 pub mod doc_include_without_cfg;

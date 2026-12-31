@@ -46,6 +46,7 @@ DENIED = SOURCE.replace(
     "#![warn(clippy::doc_broken_link)]",
     "#![deny(clippy::doc_broken_link)]",
 )
+DEFAULT = SOURCE.replace("#![warn(clippy::doc_broken_link)]\n", "")
 EDITED = SOURCE.replace("https://\n/// example.invalid", "https://example.invalid")
 EDITED = EDITED.replace("https://example\n/// .invalid", "https://example.invalid")
 
@@ -83,16 +84,19 @@ def main():
         warning = checked_driver(directory, SOURCE, "warning", True)
         clean = checked_driver(directory, EDITED, "warning", False)
         denied = checked_driver(directory, DENIED, "error", True)
+        default = checked_driver(directory, DEFAULT, "warning", False)
         root = package(directory)
 
         warning_report = check(root, SOURCE, NAMES, warning)
         clean_report = check(root, EDITED, NAMES, clean)
         check(root, DENIED, NAMES, denied)
-        check(root, SOURCE.replace("#![warn(clippy::doc_broken_link)]\n", ""), NAMES, Counter())
+        check(root, DEFAULT, NAMES, default)
         edits(root, (SOURCE, warning_report), (EDITED, clean_report))
 
         compat_warning = check(root, SOURCE, NAMES, warning, clippy=True)
         compat_clean = check(root, EDITED, NAMES, clean, clippy=True)
+        check(root, DENIED, NAMES, denied, clippy=True)
+        check(root, DEFAULT, NAMES, default, clippy=True)
         edits(root, (SOURCE, compat_warning), (EDITED, compat_clean), clippy=True)
         require("distinct positive starts", 2, len(warning))
         print("Matched two distinct broken-link starts, deny severity, default allow, suppression, and served repair reversal.")

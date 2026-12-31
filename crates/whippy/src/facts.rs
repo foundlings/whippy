@@ -862,6 +862,7 @@ impl Extract for File {
                     {
                         candidates.extend(whippy_syntax_rules::empty_docs::check(&document));
                         let markup = whippy_syntax_rules::doc_markup::Markup::lower(&document);
+                        whippy_syntax_rules::doc_broken_link::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_lazy_continuation::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_nested_refdefs::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_overindented_list_items::check(&markup, &mut candidates);
