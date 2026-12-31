@@ -1,5 +1,14 @@
 # Plan
 
+## Local reads and eager fallbacks (PRs #927 and #928)
+
+- [x] #921, Qew `0476knkfw`. Compare 13 local reads, 12 after repair
+  and 13 after reversal in both profiles with Rust 1.100.
+- [x] #922, Qew `0476kufdd`. Compare 17 eager calls at warn and deny,
+  a lazy fallback edit and reversal in both profiles.
+- [x] Retain 8,422 previous matches, recover the ten and 14 specified
+  sites and verify the combined gate.
+
 ## Trailing commas in println calls (#920, PR #924, Qew `0476kkh1z`)
 
 - [x] Compare seven original starts, six after repair and seven after
