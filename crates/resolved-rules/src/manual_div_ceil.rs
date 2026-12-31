@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, TextRange,
-    ast::{self, ArithOp, BinaryOp, Expr, HasArgList, HasAttrs, UnaryOp},
+    ast::{self, ArithOp, BinaryOp, Expr, HasArgList, HasAttrs, HasName, UnaryOp},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, StandardItem, Type, Want};
@@ -21,6 +21,7 @@ pub struct Site {
     divisor: TextRange,
     adjustment: Adjustment,
     integer_roundings_feature: bool,
+    shared_reference_divisor: bool,
 }
 
 enum Adjustment {
@@ -48,6 +49,7 @@ impl Site {
             return None;
         }
         let divisor = strip(binary.rhs()?)?;
+        let shared_reference_parameter = shared_unsigned_parameter(binary, &divisor);
         if let Some(magnitude) = negative_magnitude(&divisor) {
             return Self::lower_negative(binary, &divisor, magnitude);
         }
@@ -67,6 +69,7 @@ impl Site {
                 divisor: divisor.syntax().text_range(),
                 adjustment: proof,
                 integer_roundings_feature,
+                shared_reference_divisor: false,
             });
         }
         let Expr::BinExpr(adjustment) = numerator else {
@@ -117,12 +120,15 @@ impl Site {
         {
             return None;
         }
+        let shared_reference_divisor =
+            shared_reference_parameter && matches!(&proof, Adjustment::SameLocal(_));
         Some(Self {
             range: location(binary.syntax()),
             dividend: base.syntax().text_range(),
             divisor: divisor.syntax().text_range(),
             adjustment: proof,
             integer_roundings_feature,
+            shared_reference_divisor,
         })
     }
 
@@ -165,6 +171,7 @@ impl Site {
             divisor: divisor.syntax().text_range(),
             adjustment: Adjustment::NegativeLiteral,
             integer_roundings_feature: true,
+            shared_reference_divisor: false,
         })
     }
 
@@ -189,10 +196,19 @@ impl Site {
         }
         let dividend = facts.type_of(crate::ask(self.dividend, Want::Type).span)?;
         let divisor = facts.type_of(crate::ask(self.divisor, Want::Type).span)?;
-        if dividend != divisor || !matches!(dividend, Type::Integer(_)) {
+        let divisor_type = match &divisor {
+            Type::Reference(inner) if self.shared_reference_divisor => {
+                if !matches!(inner.as_ref(), Type::Integer(name) if name.starts_with('u')) {
+                    return None;
+                }
+                inner.as_ref()
+            },
+            other => other,
+        };
+        if &dividend != divisor_type || !matches!(dividend, Type::Integer(_)) {
             return None;
         }
-        let signed = matches!(dividend, Type::Integer(name) if name.starts_with('i'));
+        let signed = matches!(divisor_type, Type::Integer(name) if name.starts_with('i'));
         if (signed && !self.integer_roundings_feature)
             || (matches!(self.adjustment, Adjustment::NegativeLiteral) && !signed)
         {
@@ -203,6 +219,70 @@ impl Site {
             range: self.range,
             message: "manual implementation of `div_ceil`",
         })
+    }
+}
+
+fn shared_unsigned_parameter(binary: &ast::BinExpr, divisor: &Expr) -> bool {
+    let Expr::PathExpr(path_expr) = divisor else {
+        return false;
+    };
+    let Some(name) = path_expr.path().and_then(|path| path.as_single_name_ref()) else {
+        return false;
+    };
+    let name = name.text();
+    let Some(function) = binary.syntax().ancestors().find_map(ast::Fn::cast) else {
+        return false;
+    };
+    let Some(body) = function.body() else {
+        return false;
+    };
+    if body
+        .syntax()
+        .descendants()
+        .filter_map(ast::LetStmt::cast)
+        .any(|local| local.pat().is_some_and(|pattern| pattern_binds(&pattern, name)))
+    {
+        return false;
+    }
+    let Some(parameter) = function.param_list().and_then(|parameters| {
+        parameters.params().find(|parameter| {
+            matches!(parameter.pat(), Some(ast::Pat::IdentPat(binding))
+                if binding.pat().is_none()
+                    && binding.ref_token().is_none()
+                    && binding.mut_token().is_none()
+                    && binding.name().is_some_and(|binding| binding.text() == name))
+        })
+    }) else {
+        return false;
+    };
+    if parameter.attrs().next().is_some() {
+        return false;
+    }
+    let Some(ty) = parameter.ty() else {
+        return false;
+    };
+    let Some(inner) = crate::written_types::shared_reference(&ty) else {
+        return false;
+    };
+    let ast::Type::PathType(path) = inner else {
+        return false;
+    };
+    let Some(name) = path.path().and_then(|path| path.as_single_name_ref()) else {
+        return false;
+    };
+    matches!(name.text(), "u8" | "u16" | "u32" | "u64" | "u128" | "usize")
+}
+
+fn pattern_binds(pattern: &ast::Pat, wanted: &str) -> bool {
+    match pattern {
+        ast::Pat::IdentPat(binding) => {
+            binding.name().is_some_and(|name| name.text() == wanted)
+        },
+        _ => pattern
+            .syntax()
+            .descendants()
+            .filter_map(ast::IdentPat::cast)
+            .any(|binding| binding.name().is_some_and(|name| name.text() == wanted)),
     }
 }
 
