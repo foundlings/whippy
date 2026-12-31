@@ -3889,7 +3889,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_unwrap_unchecked",
         status: Status::Partial {
-            gap: "Direct standard str::from_utf8 calls and direct calls to nongeneric local inherent methods or associated functions whose same-impl unsafe sibling has matching parameter names, resolved parameter types, visibility and unwrapped Option or Result return type. ABI equivalence, free functions, trait methods, cross-impl siblings, generated calls and fixes remain unchecked",
+            gap: "Direct standard str::from_utf8 calls and direct calls to nongeneric local inherent methods or associated functions whose same-impl unsafe sibling has matching declared ABI, parameter bindings, resolved parameter types, visibility and unwrapped Option or Result return type. Free functions, trait methods, cross-impl siblings, generated calls and fixes remain unchecked",
         },
     },
     Lint {

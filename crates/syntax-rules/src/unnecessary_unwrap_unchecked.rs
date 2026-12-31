@@ -1,4 +1,4 @@
-//! Prefer the standard unchecked UTF-8 conversion over checking then unwrapping.
+//! Find checked calls with matching unchecked alternatives.
 use crate::{maybe_flow_support as support, pattern_sites::holds};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
@@ -34,7 +34,12 @@ impl Site {
                 let ast::Expr::PathExpr(path) = checked.expr()? else {
                     return None;
                 };
-                (path.path()?.segment()?.name_ref()?.text() == "from_utf8").then_some(Ask {
+                let target = path.path()?;
+                let from_utf8 = target.segment()?.name_ref()?.text() == "from_utf8";
+                if !from_utf8 && target.qualifier().is_none() {
+                    return None;
+                }
+                from_utf8.then_some(Ask {
                     span: crate::pattern_sites::span(checked.syntax().text_range()),
                     want: Want::StringFact(StringFact::FromUtf8),
                 })
@@ -62,21 +67,23 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let matches = if let Some(checked) = self.checked {
-            holds(facts, checked) && holds(facts, self.result_unchecked)
+        let utf8 = self.checked.is_some_and(|checked| holds(facts, checked))
+            && holds(facts, self.result_unchecked);
+        let message = if utf8 {
+            "use the matching unchecked UTF-8 conversion"
+        } else if holds(facts, self.sibling)
+            && [self.option_unchecked, self.result_unchecked]
+                .into_iter()
+                .any(|ask| holds(facts, ask))
+        {
+            "use the matching unchecked sibling"
         } else {
-            holds(facts, self.sibling)
-                && [self.option_unchecked, self.result_unchecked]
-                    .into_iter()
-                    .any(|ask| holds(facts, ask))
-        };
-        if !matches {
             return None;
-        }
+        };
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "use the matching unchecked sibling",
+            message,
         })
     }
 }
