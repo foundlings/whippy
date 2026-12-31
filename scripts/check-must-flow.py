@@ -24,34 +24,27 @@ def main():
     with TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
-        oracle = {}
-        for level, options in (("warning", ()), ("error", ("-D", "clippy::double_must_use"))):
-            want = expected(level)
-            observed = driver(directory, SOURCE, NAMES, options=options)
-            require("pinned Clippy sites and levels", want, locations(observed))
-            oracle[level] = observed
-        changed_payload = SOURCE.replace(", Signal> {", ", u8> {")
+        changed_payload = SOURCE.replace(", Signal> {", ", u8> {").replace(
+            "ControlFlow::Continue(Signal)", "ControlFlow::Continue(1)")
         changed_predicate = SOURCE.replace("cfg_attr(all(), must_use, deprecated)",
                                            "cfg_attr(any(), must_use, deprecated)")
-        for profile in ("clippy", "nagz"):
-            states = []
-            for text, positive in ((SOURCE, POSITIVE),
-                                   (changed_payload, POSITIVE[:-1]),
-                                   (SOURCE, POSITIVE),
-                                   (changed_predicate, ("active_first", "active_cfg_last", "imported_control_flow")),
-                                   (SOURCE, POSITIVE)):
+        cases = [(SOURCE, POSITIVE), (changed_payload, POSITIVE[:-1]),
+                 (changed_predicate, (POSITIVE[0], *POSITIVE[2:]))]
+        for attribute in ("allow", "expect"):
+            suppressed = SOURCE.replace("#[must_use]\nfn active_first",
+                                        f"#[{attribute}(clippy::double_must_use)]\n#[must_use]\nfn active_first")
+            cases.append((suppressed, POSITIVE[1:]))
+        for level, directive in (("warning", "warn"), ("error", "deny")):
+            oracle = []
+            for source, positive in cases:
+                text = source.replace("#![warn(", f"#![{directive}(")
                 raw = driver(directory, text, NAMES)
-                require("pinned Clippy sites and levels", expected(source=text, positive=positive),
-                        locations(raw))
-                report = check(root, text, NAMES, raw, messages=True, **{profile: True})
-                states.append((text, report))
-            edits(root, states[0], states[1], clippy=profile == "clippy", nagz=profile == "nagz")
-            edits(root, states[2], states[3], clippy=profile == "clippy", nagz=profile == "nagz")
-            denied = SOURCE.replace("#![warn(clippy::double_must_use)]",
-                                    "#![deny(clippy::double_must_use)]", 1)
-            raw = driver(directory, denied, NAMES)
-            require("pinned Clippy deny sites and levels", expected("error", denied), locations(raw))
-            check(root, denied, NAMES, raw, messages=True, **{profile: True})
+                require("pinned Clippy sites and levels", expected(level, text, positive), locations(raw))
+                oracle.append((text, raw))
+            for profile in ("clippy", "nagz"):
+                states = [(text, check(root, text, NAMES, raw, messages=True, **{profile: True}))
+                          for text, raw in oracle]
+                edits(root, states[0], states[1], states[0], states[2], states[0], **{profile: True})
 
 
 if __name__ == "__main__":

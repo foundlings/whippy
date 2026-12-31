@@ -40,7 +40,7 @@ fn default_continue() -> ControlFlow<std::convert::Infallible> {
 }
 
 #[must_use]
-fn ordinary_continue() -> ControlFlow<u8, u8> {
+fn ordinary_continue() -> ControlFlow<std::convert::Infallible, u8> {
     ControlFlow::Continue(1)
 }
 
