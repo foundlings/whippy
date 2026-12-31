@@ -1,5 +1,5 @@
 use super::Site;
-use ra_ap_syntax::{Edition, SourceFile, TextRange};
+use ra_ap_syntax::{AstNode, Edition, SourceFile, TextRange};
 use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 fn sites(text: &str) -> Vec<Site> {
@@ -59,11 +59,7 @@ fn recovers_written_match_let_and_parameter_controls() {
     ";
     let sites = sites(source);
     assert_eq!(
-        findings(
-            &sites,
-            source,
-            &["(_left, _right)", "Some(_)"],
-        ),
+        findings(&sites, source, &["(_left, _right)", "Some(_)"],),
         6
     );
 }
@@ -108,23 +104,15 @@ fn includes_nested_patterns_and_or_alternatives() {
 
 #[test]
 fn queries_the_first_or_alternative_and_reports_the_whole_or_pattern() {
-    let source = "enum Value { A, B } fn f(value: &Value) { if let Value::B | Value::A = value {} }";
+    let source =
+        "enum Value { A, B } fn f(value: &Value) { if let Value::B | Value::A = value {} }";
     let sites = sites(source);
     let evidence = facts(&sites, source, &["Value::B"]);
     let parsed = SourceFile::parse(source, Edition::Edition2024);
     let candidate = sites.iter().find_map(|site| site.check(&evidence));
-    let Some(candidate) = candidate else {
-        assert!(false);
-        return;
-    };
     assert_eq!(
-        parsed
-            .tree()
-            .syntax()
-            .text()
-            .slice(candidate.range)
-            .to_string(),
-        "Value::B | Value::A"
+        candidate.map(|hit| parsed.tree().syntax().text().slice(hit.range).to_string()),
+        Some("Value::B | Value::A".to_owned())
     );
 }
 

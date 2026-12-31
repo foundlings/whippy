@@ -9,7 +9,10 @@ pub(crate) fn adjustment(
     span: Span,
 ) -> Result<Answer, Reason> {
     let pattern = crate::answer::node::<ast::Pat>(source, span).ok_or(Reason::NoNode)?;
-    let ty = sema.type_of_pat(&pattern).ok_or(Reason::UnknownType)?.original;
+    let ty = sema
+        .type_of_pat(&pattern)
+        .ok_or(Reason::UnknownType)?
+        .original;
     if ty.contains_unknown() {
         return Err(Reason::UnknownType);
     }

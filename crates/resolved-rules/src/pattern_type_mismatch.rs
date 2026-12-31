@@ -83,20 +83,19 @@ impl Site {
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        self.patterns
-            .iter()
-            .map(|pattern| pattern.ask)
-            .collect()
+        self.patterns.iter().map(|pattern| pattern.ask).collect()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         self.patterns.iter().find_map(|pattern| {
-            facts.holds(pattern.ask.span, pattern.ask.want).then_some(Candidate {
-                lint: &LINT,
-                range: pattern.range,
-                message: "type of pattern does not match the expression type",
-            })
+            facts
+                .holds(pattern.ask.span, pattern.ask.want)
+                .then_some(Candidate {
+                    lint: &LINT,
+                    range: pattern.range,
+                    message: "type of pattern does not match the expression type",
+                })
         })
     }
 }
