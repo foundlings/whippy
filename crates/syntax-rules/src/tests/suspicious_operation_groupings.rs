@@ -91,12 +91,9 @@ fn only_written_subchains_can_establish_a_unique_outlier() {
         .iter()
         .map(|range| usize::from(range.start()))
         .collect();
-    let expected: Vec<_> = [
-        source.find("s1.b * s2.c"),
-        source.find("s1.d * s2.b"),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
+    let expected: Vec<_> = [source.find("s1.b * s2.c"), source.find("s1.d * s2.b")]
+        .into_iter()
+        .flatten()
+        .collect();
     assert_eq!(starts, expected);
 }
