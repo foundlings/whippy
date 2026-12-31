@@ -28,7 +28,7 @@ fn nonzero_reference() { unsafe { let _: &u8 = mem::transmute(NONZERO_POINTER); 
 fn raw_destination() { unsafe { let _: *const u8 = mem::transmute(NULL_POINTER); } }
 fn custom_min_reference() { unsafe { let _: &u8 = mem::transmute(Custom::MIN as *const u8); } }
 fn shadowed_name() {
-    let NULL_POINTER: *const u8 = 1 as *const u8;
+    const NULL_POINTER: *const u8 = 1 as *const u8;
     unsafe { let _: &u8 = mem::transmute(NULL_POINTER); }
 }
 mod custom {
