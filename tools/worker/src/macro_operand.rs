@@ -199,7 +199,7 @@ pub(crate) fn of(
     } else {
         None
     };
-    let answer = written_operand(sema, source, span, |expr| match operand {
+    let read = |expr: ast::Expr| match operand {
         MacroOperand::StandardFormat | MacroOperand::StandardConcat => {
             let ast::Expr::MacroExpr(expression) = expr else {
                 return None;
@@ -227,6 +227,30 @@ pub(crate) fn of(
             let evaluated = crate::assertion_constant::boolean(sema, &expr)?;
             Some(!evaluated.named || named_assertion)
         },
+    };
+    let answer = written_operand(sema, source, span, &read).or_else(|| {
+        if operand != MacroOperand::StandardFormat {
+            return None;
+        }
+        // Cross one same-file declarative wrapper. The forwarded call must
+        // resolve to standard println and the inner operand must map exactly.
+        let range = TextRange::new(span.start.into(), span.end.into());
+        let call = enclosing(source, range)?;
+        let item = sema.resolve_macro_call(&call)?;
+        crate::macro_scope::local(
+            sema,
+            item,
+            sema.original_range(call.syntax()).file_id.file_id(sema.db),
+        )?;
+        let expansion = sema.expand_macro_call(&call)?.value;
+        let mut calls = expansion.descendants().filter_map(ast::MacroCall::cast);
+        let output = calls.next()?;
+        if calls.next().is_some()
+            || builtin_macro(sema, &output)?.name(sema.db).as_str() != "println"
+        {
+            return None;
+        }
+        find(sema, &output, range, 4, &read)
     });
     // A token inside an argument can disappear or be given an artificial
     // span by a built-in. Only use exact original expression matches.

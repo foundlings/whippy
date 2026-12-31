@@ -648,10 +648,6 @@ impl<'a> Active<'a> {
                 || enabled(&whippy_invocation_rules::dbg_macro::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT)
-                || invocation
-                    .format_questions(|range, lint| self.enabled(range, lint))
-                    .next()
-                    .is_some()
                 || whippy_invocation_rules::format_targets(invocation, enabled)
                     .next()
                     .is_some();

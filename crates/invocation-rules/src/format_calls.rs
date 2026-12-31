@@ -1,6 +1,6 @@
 use ra_ap_syntax::{
     AstNode, Edition, SyntaxKind, TextRange, TextSize,
-    ast::{self, HasAttrs, HasGenericArgs, HasName},
+    ast::{self, HasGenericArgs, HasName},
 };
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, DisplayReceiver, Facts, FormatCapture, MacroOperand, Origin, Want};
@@ -78,6 +78,7 @@ impl Written {
     pub(crate) fn lower<'a>(
         call: &ast::MacroCall,
         edition: Edition,
+        wrappers: &crate::FormatWrappers,
         parsed: impl FnOnce() -> Option<&'a Parsed>,
     ) -> Option<Self> {
         let spelling = call.path()?.segment()?.name_ref()?;
@@ -86,7 +87,8 @@ impl Written {
             .copied()
             .chain(["concat", "anyhow"])
             .find(|name| *name == spelling.text());
-        let wrapper = name.is_none().then(|| marked_wrapper(call)).flatten();
+        let wrapper = (name.is_none() && wrappers.contains(call, spelling.text()))
+            .then(|| spelling.text().to_owned());
         let name = name.or_else(|| wrapper.as_ref().map(|_| "format"))?;
         let range = call.syntax().text_range();
         let tree = call.token_tree()?;
@@ -100,103 +102,132 @@ impl Written {
         if name == "concat" {
             checks.extend(crate::useless_concat::check(call, range, edition, false));
         } else {
-            let forwarded = wrapper
-            .as_ref()
-                .and_then(|_| crate::output_format::parse_forwarded_arguments(tree, edition));
-            let format_arguments = forwarded.as_ref().or_else(parsed);
-            if (name == "format"
-            || name.contains("assert")
-            || tree.syntax().children_with_tokens().any(|part| {
-                part.as_token().is_some_and(|token| {
-                    token.kind() == SyntaxKind::STRING && token.text().contains(['{', '\\'])
-                })
-            }))
-            && let Some(Parsed {
+            if !(name == "format"
+                || name.contains("assert")
+                || tree.syntax().children_with_tokens().any(|part| {
+                    part.as_token().is_some_and(|token| {
+                        token.kind() == SyntaxKind::STRING && token.text().contains(['{', '\\'])
+                    })
+                }))
+            {
+                return (!checks.is_empty()).then_some(Self {
+                    name,
+                    wrapper,
+                    checks,
+                });
+            }
+            let forwarded;
+            let format_arguments = if wrapper.is_some() {
+                forwarded = crate::output_format::parse_forwarded_arguments(&tree, edition)?;
+                Some(&forwarded)
+            } else {
+                parsed()
+            };
+            if let Some(Parsed {
                 arguments,
                 prefix,
                 start,
             }) = format_arguments
-        {
-            let source = |range| translated(range, *prefix, *start);
-            let operands = arguments.args().collect::<Vec<_>>();
-            let template = match name {
-                "assert" | "debug_assert" => {
-                    let condition = arguments.template()?;
-                    checks.extend(crate::assertions_on_constants::check(
-                        &condition,
-                        range,
-                        source(condition.syntax().text_range())?,
-                        name,
-                    ));
-                    template_at(&operands, 0)
-                },
-                "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => {
-                    let left = arguments.template()?;
-                    if let Some(right) = operands.first().and_then(ast::FormatArgsArg::expr) {
-                        checks.extend(crate::bool_assert_comparison::check(
-                            &left, &right, range, source,
-                        ));
-                    }
-                    template_at(&operands, 1)
-                },
-                "write" | "writeln" => template_at(&operands, 0),
-                _ => arguments
-                    .template()
-                    .map(|template| (template, operands.as_slice())),
-            };
-            if let Some((literal, operands)) = template
-                && let Some(token) = string(literal)
             {
-                let (names, expressions): (Vec<_>, Vec<_>) = operands
-                    .iter()
-                    .map(|arg| (arg.name().map(|name| name.text().to_string()), arg.expr()))
-                    .unzip();
-                if let Some(template) = Template::parse(&token, &names) {
-                    let borrowed = call
-                        .syntax()
-                        .parent()
-                        .and_then(|parent| parent.parent())
-                        .and_then(ast::RefExpr::cast)
-                        .filter(|reference| reference.mut_token().is_none())
-                        .map(|reference| reference.syntax().text_range());
-                    let model = Format {
-                        range,
-                        template: &template,
-                        expressions: &expressions,
-                        prefix: *prefix,
-                        start: *start,
-                    };
-                    crate::unnecessary_debug_formatting::collect(call, name, &model, &mut checks);
-                    if name == "anyhow" {
-                        return (!checks.is_empty()).then_some(Self { name, wrapper, checks });
-                    }
-                    checks.extend(crate::format_in_format_args::checks(&model));
-                    checks.extend(crate::unused_format_specs::checks(&model));
-                    checks.extend(crate::recursive_format_impl::checks(call, &model));
-                    checks.extend(crate::to_string_in_format_args::checks(&model));
-                    checks.extend(crate::uninlined_format_args::check(&model));
-                    checks.extend(crate::useless_borrows_in_formatting::checks(&model));
-                    if name == "format" {
-                        checks.extend(crate::useless_format::check(&model, borrowed));
-                    }
-                    for expression in expressions.iter().flatten() {
-                        if let ast::Expr::MacroExpr(nested) = unparenthesized(expression.clone())
-                            && let Some(nested) = nested.macro_call()
-                            && let Some(range) = source(nested.syntax().text_range())
-                        {
-                            checks.extend(crate::useless_concat::check(
-                                &nested, range, edition, true,
+                let source = |range| translated(range, *prefix, *start);
+                let operands = arguments.args().collect::<Vec<_>>();
+                let template = match name {
+                    "assert" | "debug_assert" => {
+                        let condition = arguments.template()?;
+                        checks.extend(crate::assertions_on_constants::check(
+                            &condition,
+                            range,
+                            source(condition.syntax().text_range())?,
+                            name,
+                        ));
+                        template_at(&operands, 0)
+                    },
+                    "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => {
+                        let left = arguments.template()?;
+                        if let Some(right) = operands.first().and_then(ast::FormatArgsArg::expr) {
+                            checks.extend(crate::bool_assert_comparison::check(
+                                &left, &right, range, source,
                             ));
+                        }
+                        template_at(&operands, 1)
+                    },
+                    "write" | "writeln" => template_at(&operands, 0),
+                    _ => arguments
+                        .template()
+                        .map(|template| (template, operands.as_slice())),
+                };
+                if let Some((literal, operands)) = template
+                    && let Some(token) = string(literal)
+                {
+                    let (names, expressions): (Vec<_>, Vec<_>) = operands
+                        .iter()
+                        .map(|arg| (arg.name().map(|name| name.text().to_string()), arg.expr()))
+                        .unzip();
+                    if let Some(template) = Template::parse(&token, &names) {
+                        let borrowed = call
+                            .syntax()
+                            .parent()
+                            .and_then(|parent| parent.parent())
+                            .and_then(ast::RefExpr::cast)
+                            .filter(|reference| reference.mut_token().is_none())
+                            .map(|reference| reference.syntax().text_range());
+                        let model = Format {
+                            range,
+                            template: &template,
+                            expressions: &expressions,
+                            prefix: *prefix,
+                            start: *start,
+                        };
+                        if wrapper.is_some() {
+                            checks.extend(crate::format_in_format_args::checks(&model));
+                            return (!checks.is_empty()).then_some(Self {
+                                name,
+                                wrapper,
+                                checks,
+                            });
+                        }
+                        crate::unnecessary_debug_formatting::collect(
+                            call,
+                            name,
+                            &model,
+                            &mut checks,
+                        );
+                        if name == "anyhow" {
+                            return (!checks.is_empty()).then_some(Self {
+                                name,
+                                wrapper,
+                                checks,
+                            });
+                        }
+                        checks.extend(crate::format_in_format_args::checks(&model));
+                        checks.extend(crate::unused_format_specs::checks(&model));
+                        checks.extend(crate::recursive_format_impl::checks(call, &model));
+                        checks.extend(crate::to_string_in_format_args::checks(&model));
+                        checks.extend(crate::uninlined_format_args::check(&model));
+                        checks.extend(crate::useless_borrows_in_formatting::checks(&model));
+                        if name == "format" {
+                            checks.extend(crate::useless_format::check(&model, borrowed));
+                        }
+                        for expression in expressions.iter().flatten() {
+                            if let ast::Expr::MacroExpr(nested) =
+                                unparenthesized(expression.clone())
+                                && let Some(nested) = nested.macro_call()
+                                && let Some(range) = source(nested.syntax().text_range())
+                            {
+                                checks.extend(crate::useless_concat::check(
+                                    &nested, range, edition, true,
+                                ));
+                            }
                         }
                     }
                 }
             }
-            }
         }
-        if wrapper.is_some() {
-            checks.retain(|check| check.lint.name == crate::format_in_format_args::LINT.name);
-        }
-        (!checks.is_empty()).then_some(Self { name, wrapper, checks })
+        (!checks.is_empty()).then_some(Self {
+            name,
+            wrapper,
+            checks,
+        })
     }
 
     pub(crate) fn findings<'a>(
@@ -227,71 +258,6 @@ impl Written {
             })
             .filter_map(|check| check.finding(facts))
     }
-}
-
-fn marked_wrapper(call: &ast::MacroCall) -> Option<String> {
-    let name = call.path()?.segment()?.name_ref()?.text().to_string();
-    let root = call.syntax().ancestors().last()?;
-    if root
-        .descendants()
-        .filter_map(ast::MacroRules::cast)
-        .any(|definition| {
-            definition
-                .name()
-                .is_some_and(|defined| defined.text() == "println")
-        })
-    {
-        return None;
-    }
-    let mut definitions = root
-        .descendants()
-        .filter_map(ast::MacroRules::cast)
-        .filter(|definition| {
-            definition
-                .name()
-                .is_some_and(|defined| defined.text() == name)
-        });
-    let definition = definitions.next()?;
-    if definitions.next().is_some()
-        || !definition.attrs().any(|attribute| {
-            attribute
-                .syntax()
-                .text()
-                .to_string()
-                .chars()
-                .filter(|character| !character.is_whitespace())
-                .collect::<String>()
-                == "#[clippy::format_args]"
-        })
-    {
-        return None;
-    }
-    let text = definition
-        .syntax()
-        .text()
-        .to_string()
-        .chars()
-        .filter(|character| !character.is_whitespace())
-        .collect::<String>();
-    let (pattern, forwarding) = text.split_once(":expr,$(")?;
-    let expression = pattern.rsplit('$').next()?;
-    if expression.is_empty()
-        || !expression
-            .chars()
-            .all(|character| character == '_' || character.is_ascii_alphanumeric())
-    {
-        return None;
-    }
-    let tail = forwarding.strip_prefix('$')?.split_once(":tt)*")?.0;
-    if tail.is_empty()
-        || !tail
-            .chars()
-            .all(|character| character == '_' || character.is_ascii_alphanumeric())
-        || !text.contains(&format!("println!($({tail})*)"))
-    {
-        return None;
-    }
-    Some(name)
 }
 
 fn template_at(

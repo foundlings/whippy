@@ -10,6 +10,8 @@ pub mod disallowed_macros;
 pub mod dbg_macro;
 pub mod explicit_write;
 mod format_calls;
+mod format_wrappers;
+pub use format_wrappers::FormatWrappers;
 pub mod format_in_format_args;
 mod format_template;
 pub mod opaque;
@@ -76,13 +78,20 @@ fn constant(node: &SyntaxNode) -> bool {
 impl Invocation {
     #[must_use]
     pub fn lower(node: &SyntaxNode, edition: Edition) -> Option<Self> {
-        Self::lower_with_arguments(node, edition, |_, _| {}, |_, _| {})
+        Self::lower_with_arguments(
+            node,
+            edition,
+            &FormatWrappers::default(),
+            |_, _| {},
+            |_, _| {},
+        )
     }
 
     /// Visit written comparison operands while the shared argument parse is alive.
     pub fn lower_with_arguments(
         node: &SyntaxNode,
         edition: Edition,
+        wrappers: &FormatWrappers,
         mut visit: impl FnMut(ast::Expr, &dyn Fn(TextRange) -> Option<TextRange>),
         mut printed: impl FnMut(ast::Expr, &dyn Fn(TextRange) -> Option<TextRange>),
     ) -> Option<Self> {
@@ -159,7 +168,7 @@ impl Invocation {
                 .and_then(|segment| segment.name_ref())
                 .is_some_and(|name| name.text() == "matches"),
             output: output_format::Output::lower(&call, parse),
-            written: format_calls::Written::lower(&call, edition, parse),
+            written: format_calls::Written::lower(&call, edition, wrappers, parse),
             trailing_comma: unnecessary_trailing_comma::lower(&call),
         })
     }
@@ -266,13 +275,12 @@ pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Ve
 pub fn format_targets(
     invocation: &Invocation,
     enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool,
-) -> impl Iterator<Item = &'static str> {
+) -> impl Iterator<Item = &str> {
     let written = invocation
         .written
         .as_ref()
-        .filter(|call| call.wrapper.is_none())
         .filter(|call| call.checks.iter().any(|check| enabled(check.lint)))
-        .map(|call| call.name);
+        .map(|call| call.wrapper.as_deref().unwrap_or(call.name));
     [
         (
             println_empty_string::applies(invocation),

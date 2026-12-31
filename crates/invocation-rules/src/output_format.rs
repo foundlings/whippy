@@ -118,10 +118,7 @@ pub(crate) fn parse_arguments(tree: &ast::TokenTree, edition: Edition) -> Option
 }
 
 /// Parse the forwarded formatting arguments after a wrapper's leading expression.
-pub(crate) fn parse_forwarded_arguments(
-    tree: &ast::TokenTree,
-    edition: Edition,
-) -> Option<Parsed> {
+pub(crate) fn parse_forwarded_arguments(tree: &ast::TokenTree, edition: Edition) -> Option<Parsed> {
     let comma = tree
         .syntax()
         .children_with_tokens()

@@ -407,6 +407,7 @@ impl Extract for File {
         let discarded_constructors =
             whippy_syntax_rules::discarded_expression::Constructors::default();
         let mut ownership = Vec::new();
+        let wrappers = whippy_invocation_rules::FormatWrappers::default();
         let type_names = whippy_resolved_rules::type_names::TypeNames::collect(&parsed.file);
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
@@ -733,7 +734,7 @@ impl Extract for File {
                         });
                     }
                     if let Some(mut invocation) = whippy_invocation_rules::Invocation::lower_with_arguments(
-                        node, parsed.key.edition, |expr, source| {
+                        node, parsed.key.edition, &wrappers, |expr, source| {
                             whippy_resolved_rules::unnecessary_cast::Edit::assertion(&expr, source, &mut cast_edits);
                             abs_casts.extend(whippy_resolved_rules::cast_abs_to_unsigned::Site::assertion(node, expr, source));
                         },
