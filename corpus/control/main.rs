@@ -105,3 +105,19 @@ pub fn warnings(n: u8, maybe: Option<u8>) {
     let _ = n >= 0;
     for item in maybe { let _ = item; }
 }
+
+pub fn sign(value: i32) -> i32 { --value }
+
+pub trait Fetch {
+    async fn fetch(&self);
+}
+
+pub extern fn notify() {}
+
+pub trait View {
+    type Item<'a> where Self: 'a;
+}
+
+impl View for i32 {
+    type Item<'a> where Self: 'a = &'a i32;
+}

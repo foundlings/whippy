@@ -258,6 +258,7 @@ pub fn answer(
         Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
         Want::SliceVecCollect => crate::slice_vec_collect::of(sema, source, ask.span),
         Want::ClearWithDrain => crate::clear_with_drain::of(sema, source, ask.span),
+        Want::ManualSliceFill => crate::manual_slice_fill::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::MustUseType => {
             crate::resolved::must_use_type(sema, source, ask.span).map(Answer::Holds)
@@ -496,6 +497,10 @@ pub fn answer(
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))
             .map(Answer::Constant),
+        Want::RepeatedPushValue => node::<ast::Expr>(source, ask.span)
+            .ok_or(Reason::NoNode)
+            .and_then(|expr| crate::constant::repeated_push_value(sema, &expr))
+            .map(Answer::Holds),
         Want::ConstEvaluatable => crate::const_evaluatable::of(sema, source, ask.span),
         Want::TimeDurationNanoseconds => crate::time_duration::nanoseconds(sema, source, ask.span),
         Want::StandardSubMethod => {

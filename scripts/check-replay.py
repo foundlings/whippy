@@ -10,7 +10,7 @@ import tempfile
 
 from oracle import Site, observations
 from project_comparison import compare_project, require_primary_matches
-from replay import (exact, mutation_cases, report, require_exact,
+from replay import (arrayvec_library, exact, mutation_cases, report, require_exact,
                     validate_arrayvec_holdout, validate_holdout)
 
 
@@ -30,6 +30,16 @@ def show_mutations():
             raise ValueError(f"mutation escaped exact replay: {name}")
 
 
+def clippy_output(package, selection):
+    run = subprocess.run(["cargo", "clippy", "--offline", "--locked", "--quiet", selection,
+                          "--message-format=json"], cwd=package,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True, check=False)
+    if run.returncode:
+        raise ValueError(f"Clippy control failed: {run.stderr[-1500:]}")
+    return run.stdout
+
+
 def clippy_sites(source, work, name):
     package = work / name
     if source.is_file():
@@ -45,14 +55,9 @@ def clippy_sites(source, work, name):
                    cwd=package, check=True)
     inspected = work / (name + "-scan")
     shutil.copytree(package, inspected)
-    run = subprocess.run(["cargo", "clippy", "--offline", "--locked", "--quiet", "--lib",
-                          "--message-format=json"], cwd=package,
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         text=True, check=False)
-    if run.returncode:
-        raise ValueError(f"Clippy control failed: {run.stderr[-1500:]}")
+    stream = clippy_output(package, "--lib")
     sites = []
-    for raw in run.stdout.splitlines():
+    for raw in stream.splitlines():
         record = json.loads(raw)
         message = record.get("message") or {}
         if record.get("reason") != "compiler-message" or not message.get("code"):
@@ -73,7 +78,7 @@ def clippy_sites(source, work, name):
         sites.append(Site(LINT, relative, span["line_start"], span["column_start"]))
     if not sites:
         raise ValueError(f"licensed holdout has no positive controls: {sites}")
-    return sites, inspected, package, run.stdout
+    return sites, inspected, package, stream
 
 
 def whippy_sites(package, cache):
@@ -140,13 +145,24 @@ def main():
             if Counter((site.path, site.line, site.column) for site in expected) != Counter(pinned):
                 raise ValueError(f"unexpected {name} Clippy locations: {expected}")
             scanned, actual = whippy_sites(package, work / (name + "-cache"))
-            result = compare_project(stream.splitlines(), scanned, oracle)
+            library = arrayvec_library(scanned) if name == "arrayvec_replay" else scanned
+            result = compare_project(stream.splitlines(), library, oracle)
             if (not result["cargo_success"]
                     or result["lints"][LINT]["matched"] != len(pinned)
                     or result["unlocated"] or result["whippy_issues"]):
                 raise ValueError(f"invalid project comparison for {name}")
-            print(name, "all project diagnostics", json.dumps(result["counts"], sort_keys=True))
+            print(name, "library diagnostics", json.dumps(result["counts"], sort_keys=True))
             require_primary_matches(result, {"itoa_replay": 5, "arrayvec_replay": 17}[name])
+            if name == "arrayvec_replay":
+                # Only the reference package needs the upstream tests' macro dependency.
+                with (oracle / "Cargo.toml").open("a") as manifest:
+                    manifest.write('\n[dev-dependencies]\nmatches="=0.1.10"\n')
+                subprocess.run(["cargo", "generate-lockfile", "--offline", "--quiet"],
+                               cwd=oracle, check=True)
+                tests = clippy_output(oracle, "--tests")
+                combined = compare_project(tests.splitlines(), scanned, oracle)
+                print(name, "test diagnostics", json.dumps(combined["counts"], sort_keys=True))
+                require_primary_matches(combined, 18)
             names = {entry["name"] for entry in scanned["coverage"]}
             if LINT not in names:
                 raise ValueError(f"Whippy registry does not contain {LINT}")

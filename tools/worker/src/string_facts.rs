@@ -164,7 +164,15 @@ pub fn answer(
         | StringFact::IteratorMethod
         | StringFact::RepeatMethod
         | StringFact::SplitMethod => {
-            method(sema, &node(source, span).ok_or(Reason::NoNode)?, fact)?
+            let call = crate::macro_operand::written_operand(sema, source, span, |expression| {
+                if let ast::Expr::MethodCallExpr(call) = expression {
+                    Some(call)
+                } else {
+                    None
+                }
+            })
+            .ok_or(Reason::NoNode)?;
+            method(sema, &call, fact)?
         },
         StringFact::DisplayToString => {
             let call = crate::macro_operand::written_operand(sema, source, span, |expression| {
@@ -186,7 +194,9 @@ pub fn answer(
         | StringFact::RepeatElement
         | StringFact::Byte
         | StringFact::Character => {
-            let ty = original(sema, &node(source, span).ok_or(Reason::NoNode)?)?;
+            let expression = crate::macro_operand::written_operand(sema, source, span, Some)
+                .ok_or(Reason::NoNode)?;
+            let ty = original(sema, &expression)?;
             let db = sema.db;
             let base = ty.strip_references();
             match fact {

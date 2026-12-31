@@ -2,6 +2,37 @@
 
 ## Current checkpoint
 
+### Array fills, byte lengths, callbacks and declarations
+
+PR #1016 combines #1017 through #1021, #1023 and #1025. The
+[ordinary replay](docs/clippy-scan.md) retained 8,732 indexed matches and added 20.
+Of 10,438 indexed occurrences, 8,752 matched and 1,686 remained missing.
+No indexed extras, level mismatches or failed files were observed.
+Run `python3 scripts/scan_ui.py --verify` with release binaries to compare starts
+and levels. This does not check end positions, suggestions or general expansion.
+
+Run `python3 scripts/compare-live.py` for 36 built-in diagnostics and 10 tool
+diagnostics from the pinned Clippy driver. The independent rustc run omits one
+Clippy-specific expectation. See [live controls](docs/measurements.md#live-compiler-controls).
+
+Run `python3 scripts/check-replay.py` with matches 0.1.10 cached for the
+offline test oracle. Five itoa and 17 arrayvec library sites matched. The
+arrayvec test run matched 18 sites including a test-only array fill. Four
+suggested edits remain missing in that run.
+
+Reproduce the written controls with release binaries.
+
+- `python3 scripts/check-fill-array.py`
+- `python3 scripts/check-bytes-len.py`
+- `python3 scripts/check-result-ident.py`
+- `python3 scripts/check-push-const.py`
+- `python3 scripts/check-extern-abi.py`
+- `python3 scripts/check-where-assoc.py`
+
+Clippy checks the concrete String receiver even if a trait supplies `bytes()`.
+Whippy reports that case without a replacement. A macro-generated leading
+where clause remains outside the associated type check.
+
 ### Iterator callbacks, chunk sizes and built-in warnings
 
 PR #1004 combines #1003 and #1005 through #1009. The

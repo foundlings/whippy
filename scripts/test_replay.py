@@ -12,6 +12,20 @@ class Replay(unittest.TestCase):
         self.other = Site("clippy::cast_possible_truncation", "udiv128.rs", 39, 18)
         self.expected = Counter([self.first, self.first, self.second, self.other])
 
+    def test_arrayvec_library_projection_requires_exact_test_fill(self):
+        from replay import arrayvec_library
+
+        fill = dict(code="clippy::manual_slice_fill", mode="test", severity="warning",
+                    path="src/char.rs", line=65, column=13)
+        normal = dict(fill, mode="normal", line=12)
+        original = dict(diagnostics=[normal, fill])
+        self.assertEqual(arrayvec_library(original)["diagnostics"], [normal])
+        self.assertEqual(original["diagnostics"], [normal, fill])
+        for cases in ([], [fill, fill], [dict(fill, column=14)], [dict(fill, mode="normal")],
+                      [dict(fill, severity="error")], [dict(fill, code="clippy::other")]):
+            with self.subTest(cases=cases), self.assertRaises(ValueError):
+                arrayvec_library(dict(diagnostics=[normal, *cases]))
+
     def test_only_exact_multiset_passes(self):
         self.assertTrue(exact(self.expected, self.expected))
         self.assertFalse(exact(self.expected, Counter([self.first, self.second, self.other])))

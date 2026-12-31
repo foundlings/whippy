@@ -4,7 +4,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasLoopBody},
 };
 use whippy_candidate::Candidate;
-use whippy_evidence::{Definition, Facts, Origin, Type, Want};
+use whippy_evidence::{Answer, Definition, Facts, Origin, Type, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -17,6 +17,7 @@ pub struct Site {
     pub range: TextRange,
     call: TextRange,
     receiver: TextRange,
+    value: TextRange,
 }
 
 impl Site {
@@ -27,15 +28,45 @@ impl Site {
             return None;
         }
         let body = loop_.loop_body()?;
-        let statements = body.stmt_list()?.statements().collect::<Vec<_>>();
-        let [ast::Stmt::ExprStmt(statement)] = statements.as_slice() else {
+        let list = body.stmt_list()?;
+        if list.tail_expr().is_some() {
             return None;
-        };
-        let call = ast::MethodCallExpr::cast(statement.expr()?.syntax().clone())?;
+        }
+        let mut binding_seen = false;
+        let mut call = None;
+        for statement in list.statements() {
+            match statement {
+                ast::Stmt::LetStmt(binding) if !binding_seen && call.is_none() => {
+                    let ast::Pat::IdentPat(name) = binding.pat()? else {
+                        return None;
+                    };
+                    if name.mut_token().is_some()
+                        || name.ref_token().is_some()
+                        || name.pat().is_some()
+                        || binding.let_else().is_some()
+                    {
+                        return None;
+                    }
+                    let initializer = binding.initializer()?;
+                    if !matches!(initializer, ast::Expr::Literal(_) | ast::Expr::PathExpr(_)) {
+                        return None;
+                    }
+                    binding_seen = true;
+                },
+                ast::Stmt::ExprStmt(statement) if call.is_none() => {
+                    call = Some(ast::MethodCallExpr::cast(
+                        statement.expr()?.syntax().clone(),
+                    )?);
+                },
+                _ => return None,
+            }
+        }
+        let call = call?;
         if call.name_ref()?.text() != "push" || call.arg_list()?.args().count() != 1 {
             return None;
         }
-        if !matches!(call.arg_list()?.args().next()?, ast::Expr::Literal(_)) {
+        let value = call.arg_list()?.args().next()?;
+        if !matches!(value, ast::Expr::Literal(_) | ast::Expr::PathExpr(_)) {
             return None;
         }
         let ast::Expr::PathExpr(receiver) = call.receiver()? else {
@@ -45,6 +76,7 @@ impl Site {
             range: receiver.syntax().text_range(),
             call: call.syntax().text_range(),
             receiver: receiver.syntax().text_range(),
+            value: value.syntax().text_range(),
         })
     }
 
@@ -52,6 +84,7 @@ impl Site {
         asks.extend([
             ask(self.call, Want::Definition),
             ask(self.receiver, Want::Type),
+            ask(self.value, Want::RepeatedPushValue),
         ]);
     }
 
@@ -59,7 +92,11 @@ impl Site {
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let standard_push = matches!(facts.definition(crate::span(self.call)), Some(Definition::Method { owner: whippy_evidence::Owner::Inherent { origin: Origin::Builtin, path }, name }) if path == "vec::Vec" && name == "push");
         let standard_vector = matches!(facts.type_of(crate::span(self.receiver)), Some(Type::Adt { origin: Origin::Builtin, path, .. }) if path == "vec::Vec");
-        (standard_push && standard_vector).then_some(Candidate {
+        let repeatable_value = matches!(
+            facts.answer(crate::span(self.value), Want::RepeatedPushValue),
+            Some(Answer::Holds(true))
+        );
+        (standard_push && standard_vector && repeatable_value).then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "it looks like the same item is being pushed into this `Vec`",

@@ -29,6 +29,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "deprecated_where_clause_location",
+        status: Status::Partial {
+            gap: "Leading where clauses before equals in written associated type definitions in trait impls. Macro expansion, unstable defaults and compiler fixes are unchecked",
+        },
+    },
+    Lint {
         name: "double_negations",
         status: Status::Partial {
             gap: "Directly written adjacent unary minus expressions, reporting only the innermost pair in a chain. Macro expansions, pairs crossing macro boundaries and compiler fixes are unchecked",
@@ -68,6 +74,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "irrefutable_let_patterns",
         status: Status::Partial {
             gap: "Direct if-let and while-let patterns when worker evidence proves a simple irrefutable binding. Let-else, guards, nested patterns, expansions and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "missing_abi",
+        status: Status::Partial {
+            gap: "Written extern functions, function pointer types and extern blocks without an ABI string in Rust 2021 and 2024. Macro-expanded declarations, editions before 2021 and ABI suggestions remain unchecked",
         },
     },
     Lint {
@@ -1909,7 +1921,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_slice_fill",
         status: Status::Partial {
-            gap: "A direct loop over a mutably borrowed primitive array or slice parameter that assigns one literal to each element. Indexed loops, locals, side effects beyond literals, custom element Clone implementations, generated loops and fixes are unchecked",
+            gap: "Complete zero-to-length loops over standard arrays and slices, plus direct mutable iteration, assigning a literal or immutable Copy local. Other ranges, source identity through aliases, side effects, non-Copy fills, non-Clone elements, generated loops and fixes are unchecked",
         },
     },
     Lint {
@@ -2305,7 +2317,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_as_bytes",
         status: Status::Partial {
-            gap: "Written as_bytes and bytes followed by standard len or is_empty on str and String. Calls in macro arguments or expansions, custom methods on String and other dereferenced wrappers are unchecked",
+            gap: "Written as_bytes and bytes followed by standard len or is_empty on str and String, including exact written expressions in standard println! arguments. The receiver check includes trait methods on String. Other macros, arbitrary deref wrappers and fixes are unchecked",
         },
     },
     Lint {
@@ -3139,7 +3151,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::same_item_push",
         status: Status::Partial {
-            gap: "A written for loop with one literal Vec::push; worker evidence confirms standard Vec and its push method. Named constant values, immutable variables, multiple pushes with identical values, loop mutation and generated control flow are unchecked",
+            gap: "A written wildcard for loop with one standard Vec::push of a literal, named integer constant, or immutable local initialized directly by a literal or constant. Allows one simple local binding in the loop body. Multiple pushes, loop-dependent or reassigned values, call-derived values, additional effects, custom methods and generated control flow are unchecked",
         },
     },
     Lint {
@@ -3787,7 +3799,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_result_map_or_else",
         status: Status::Partial {
-            gap: "Builtin Result map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
+            gap: "Builtin Result map_or_else with direct identity closures, exact local temporary forwarding, flat tuple destructuring and reconstruction, and explicit tail returns. Side effects, changed or shadowed values, component reordering, macros and fixes are unchecked",
         },
     },
     Lint {

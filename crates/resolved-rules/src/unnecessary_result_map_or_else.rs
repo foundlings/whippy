@@ -1,4 +1,4 @@
-use crate::option_transform::{Container, Proof, Site, closure, empty_blocks, forwards};
+use crate::option_transform::{Container, Proof, Site, closure, forwarded_identity_output};
 use ra_ap_syntax::{AstNode, ast, ast::HasArgList};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
@@ -20,9 +20,8 @@ pub fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         return None;
     }
     let (parameter, body) = closure(mapping)?;
-    let body = empty_blocks(body)?;
-    let unchanged = Proof::unchanged(&body);
-    forwards(parameter, body)?;
+    let output = forwarded_identity_output(parameter, body)?;
+    let unchanged = Proof::unchanged(&output);
     Some(Site::new(
         call.syntax(),
         &LINT,

@@ -544,6 +544,10 @@ impl Extract for File {
                     ));
                     candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
                     candidates.extend(whippy_syntax_rules::double_negations::check(node));
+                    candidates.extend(whippy_syntax_rules::missing_abi::check(node));
+                    candidates.extend(
+                        whippy_syntax_rules::deprecated_where_clause_location::check(node),
+                    );
                     candidates.extend(whippy_syntax_rules::unused_parens::check(node));
                     candidates.extend(whippy_syntax_rules::unused_braces::check(node));
                     candidates.extend(whippy_syntax_rules::blocks_in_conditions::check(node));
