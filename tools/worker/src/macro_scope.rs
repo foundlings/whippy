@@ -1,4 +1,4 @@
-//! Textual scope of block-local macro_rules declarations.
+//! Textual scope of macro_rules declarations.
 use ra_ap_vfs::FileId;
 use ra_ap_hir::{
     HasSource, HirFileId, Macro, ModuleDef, PathResolution, SemanticsScope, ScopeDef, Semantics,
@@ -12,6 +12,28 @@ pub fn visible(
     sema: &Semantics<'_, RootDatabase>,
     call: &ast::MacroCall,
     resolved: Macro,
+) -> Option<Macro> {
+    visible_in(sema, call, resolved, ast::StmtList::can_cast)
+}
+
+/// For checks that only inspect macro identity, include later module declarations.
+/// The expansion itself still belongs to the originally resolved macro.
+pub(crate) fn written_macro(
+    sema: &Semantics<'_, RootDatabase>,
+    call: &ast::MacroCall,
+) -> Option<Macro> {
+    visible_in(sema, call, sema.resolve_macro_call(call)?, |kind| {
+        ast::StmtList::can_cast(kind)
+            || ast::SourceFile::can_cast(kind)
+            || ast::ItemList::can_cast(kind)
+    })
+}
+
+fn visible_in(
+    sema: &Semantics<'_, RootDatabase>,
+    call: &ast::MacroCall,
+    resolved: Macro,
+    scope_kind: impl Fn(ra_ap_syntax::SyntaxKind) -> bool,
 ) -> Option<Macro> {
     let db = sema.db;
     if !resolved.module(db).krate(db).origin(db).is_local()
@@ -28,7 +50,7 @@ pub fn visible(
     };
     if declaration.syntax().text_range().start() <= call.syntax().text_range().start()
         || !declaration.syntax().parent().is_some_and(|parent| {
-            ast::StmtList::can_cast(parent.kind())
+            scope_kind(parent.kind())
                 && parent
                     .text_range()
                     .contains_range(call.syntax().text_range())

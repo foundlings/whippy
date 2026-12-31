@@ -2,6 +2,28 @@
 
 ## Current checkpoint
 
+### Iterator callbacks, chunk sizes and built-in warnings
+
+PR #1004 combines #1003 and #1005 through #1009. The
+[ordinary replay](docs/clippy-scan.md) retained 8,710 matches and added 22.
+Of 10,438 indexed occurrences, 8,732 matched and 1,706 remained missing.
+No indexed extras, severity differences or failed files were observed.
+Run `python3 scripts/scan_ui.py --verify` with release binaries to repeat it.
+These counts cover starts and levels. They exclude end spans and fixes.
+
+The [rustc catalog](docs/rustc-catalog.md) now includes partial coverage of
+`double_negations` and `async_fn_in_trait`. The latter checks explicit public
+inline module paths. Re-exports and external module reachability remain open.
+
+Reproduce the original controls with release binaries.
+
+- `python3 scripts/check-slice-vec.py`
+- `python3 scripts/check-inspect-map.py`
+- `python3 scripts/check-map-ident.py`
+- `python3 scripts/check-chunk-const.py`
+- `python3 scripts/check-negpair.py`
+- `python3 scripts/check-asynctrait.py`
+
 ### Drains, clones, mutable borrows, must-use attributes and pointer casts
 
 PR #989 combines #988, #990, #992, #993, #994 and #995.

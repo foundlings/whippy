@@ -17,9 +17,21 @@ pub struct Lint {
 
 pub const REGISTRY: &[Lint] = &[
     Lint {
+        name: "async_fn_in_trait",
+        status: Status::Partial {
+            gap: "Written async methods, required or provided, in explicitly public traits at crate root or nested through explicitly public inline modules. Restricted visibility and private modules are excluded. Re-exports, external modules, generated items, cfg-dependent reachability and nightly return-type notation remain unchecked",
+        },
+    },
+    Lint {
         name: "dead_code",
         status: Status::Partial {
             gap: "Unreferenced private functions in self-contained ASCII roots and direct nested functions of entry points or exported functions. External modules, general reachability, recursive groups, other items, uncertain macros and fixes remain unchecked",
+        },
+    },
+    Lint {
+        name: "double_negations",
+        status: Status::Partial {
+            gap: "Directly written adjacent unary minus expressions, reporting only the innermost pair in a chain. Macro expansions, pairs crossing macro boundaries and compiler fixes are unchecked",
         },
     },
     Lint {
@@ -541,7 +553,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::chunks_exact_to_as_chunks",
         status: Status::Partial {
-            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
+            gap: "Direct chunks_exact() or chunks_exact_mut() calls whose resolved method belongs to a non-ADT slice and whose chunk size is a positive direct constant, plus standalone const parameters, concrete size_of calls, simple const and unsafe blocks, and local const identity functions with literal const arguments. If or match contexts are skipped to avoid unified result types; generic const expressions, package MSRV and fixes are unchecked",
         },
     },
     Lint {
@@ -1429,7 +1441,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::iter_cloned_collect",
         status: Status::Partial {
-            gap: "Direct Vec.iter().cloned().collect() chains with standard Vec source and result types. Other iterator adapters, custom clone behavior, generated chains and fixes are unchecked",
+            gap: "Direct array, slice or standard Vec iter().cloned() or copied().collect() chains whose element type matches the standard Vec result. Other adapters, custom collection shapes, generated chains and fixes are unchecked",
         },
     },
     Lint {
@@ -1735,7 +1747,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_inspect",
         status: Status::Partial {
-            gap: "Standard Iterator, Option and Result map closures, plus Result map_err closures, with a side-effecting block and direct return of the closure parameter. Captured-variable use analysis, callback aliases, macros and other identity forms are unchecked",
+            gap: "Standard Iterator, Option and Result identity map closures, plus Result map_err closures, with side-effecting blocks. Supports empty resolved core panic calls, direct returns of the callback binding, shared borrows and shared Cell field mutation; Option and Result require MSRV 1.76. Custom or expanded macros, transformed returns, captured moves, nonidentity branches and fixes are unchecked",
         },
     },
     Lint {
@@ -3757,7 +3769,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unnecessary_option_map_or_else",
         status: Status::Partial {
-            gap: "Builtin Option map_or_else with a direct one-parameter identity mapping closure whose result needs no type adjustment. Resolved identity functions, closure aliases and fixes are unchecked",
+            gap: "Builtin Option map_or_else with direct identity closures, exact local temporary forwarding, flat tuple destructuring and reconstruction, explicit tail returns, or the resolved convert::identity function. Side effects, changed or shadowed values, component reordering, macros and fixes are unchecked",
         },
     },
     Lint {

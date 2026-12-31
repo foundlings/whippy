@@ -50,17 +50,25 @@ impl Site {
     }
 
     #[must_use]
+    pub fn const_evaluatable_ask(&self) -> whippy_evidence::Ask {
+        ask(self.argument, Want::ConstEvaluatable)
+    }
+
+    #[must_use]
     pub fn definition_ask(&self) -> whippy_evidence::Ask {
         ask(self.call, Want::Definition)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let Some(Answer::Constant(Constant::Integer(count))) =
-            facts.answer(crate::span(self.argument), Want::DirectConstant)
-        else {
-            return None;
-        };
+        let direct = facts.answer(crate::span(self.argument), Want::DirectConstant);
+        let const_evaluatable = facts.answer(crate::span(self.argument), Want::ConstEvaluatable);
+        match direct {
+            Some(Answer::Constant(Constant::Integer(count))) if *count > 0 => {},
+            Some(Answer::Constant(Constant::Integer(_))) => return None,
+            _ if const_evaluatable == Some(&Answer::Holds(true)) => {},
+            _ => return None,
+        }
         let method = match facts.definition(crate::span(self.call)) {
             Some(Definition::Method {
                 owner: Owner::NonAdt,
@@ -71,7 +79,7 @@ impl Site {
         if !matches!(method.as_str(), "chunks_exact" | "chunks_exact_mut") {
             return None;
         }
-        (*count > 0).then_some(Candidate {
+        Some(Candidate {
             lint: &LINT,
             range: self.range,
             message: "using `chunks_exact` with a constant chunk size",

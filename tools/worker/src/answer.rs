@@ -256,6 +256,7 @@ pub fn answer(
         Want::RepeatedReferenceCounted => crate::vector::repeated_pointer(sema, source, ask.span),
         Want::ArrayInsteadOfVector => crate::useless_vec::of(sema, source, ask.span),
         Want::SameDrainCollection => crate::vector::same_drain_collection(sema, source, ask.span),
+        Want::SliceVecCollect => crate::slice_vec_collect::of(sema, source, ask.span),
         Want::ClearWithDrain => crate::clear_with_drain::of(sema, source, ask.span),
         Want::MustUse => crate::resolved::must_use(sema, source, ask.span),
         Want::MustUseType => {
@@ -495,6 +496,7 @@ pub fn answer(
             .ok_or(Reason::NoNode)
             .and_then(|expr| crate::constant::direct(sema, &expr))
             .map(Answer::Constant),
+        Want::ConstEvaluatable => crate::const_evaluatable::of(sema, source, ask.span),
         Want::TimeDurationNanoseconds => crate::time_duration::nanoseconds(sema, source, ask.span),
         Want::StandardSubMethod => {
             crate::time_duration::standard_sub_method(sema, source, ask.span)

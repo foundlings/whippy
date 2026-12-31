@@ -46,6 +46,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FileIo(_)
                 | Want::Constant
                 | Want::DirectConstant
+                | Want::ConstEvaluatable
                 | Want::TimeDurationNanoseconds
                 | Want::IntegerBoundary
                 | Want::PatternInteger
@@ -75,6 +76,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::ArrayInsteadOfVector
                 | Want::ClearWithDrain
                 | Want::SameDrainCollection
+                | Want::SliceVecCollect
                 | Want::MustUse
                 | Want::MustUseType
                 | Want::ThreadLocalConstCalls(_)

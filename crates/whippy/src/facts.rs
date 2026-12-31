@@ -543,6 +543,7 @@ impl Extract for File {
                         parsed.file.syntax(),
                     ));
                     candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
+                    candidates.extend(whippy_syntax_rules::double_negations::check(node));
                     candidates.extend(whippy_syntax_rules::unused_parens::check(node));
                     candidates.extend(whippy_syntax_rules::unused_braces::check(node));
                     candidates.extend(whippy_syntax_rules::blocks_in_conditions::check(node));
@@ -1359,6 +1360,9 @@ impl Extract for File {
         candidates.extend(whippy_syntax_rules::unused_async::collect(
             parsed.file.syntax(),
             &async_functions,
+        ));
+        candidates.extend(whippy_syntax_rules::async_fn_in_trait::collect(
+            parsed.file.syntax(),
         ));
         candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
             &async_functions,

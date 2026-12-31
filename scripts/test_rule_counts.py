@@ -1,7 +1,7 @@
 import unittest
 
 from oracle import Site, compare
-from rule_counts import counts, require_compiler_controls, require_rustc_only
+from rule_counts import counts, require_live_controls, require_rustc_only
 
 
 class RuleCounts(unittest.TestCase):
@@ -16,7 +16,7 @@ class RuleCounts(unittest.TestCase):
         with self.assertRaises(ValueError):
             counts(rows, "other")
 
-    def test_each_compiler_control_is_required(self):
+    def test_each_live_control_is_required(self):
         reference = [
             Site(lint, "main.rs", line, column) for lint, line, column in [
                 ("unexpected_cfgs", 7, 7), ("unused_imports", 5, 5), ("unsafe_code", 12, 1),
@@ -50,21 +50,31 @@ class RuleCounts(unittest.TestCase):
         for bad in (reference, reference[:-2], reference[:-1] + reference[:1]):
             with self.assertRaises(ValueError):
                 require_rustc_only(reference, bad)
-        names = {item.lint for item in reference}
-        require_compiler_controls(reference, reference, names)
+        block = Site("clippy::blocks_in_conditions", "main.rs", 75, 8)
+        names = {item.lint for item in reference} | {block.lint}
+        paired = [*reference, block]
+        require_live_controls(paired, paired, names)
+        moved = Site(block.lint, block.path, block.line, block.column + 1)
+        for change, sites in (("missing", []), ("moved", [moved]), ("repeated", [block, block])):
+            changed = [*reference, *sites]
+            with self.subTest(change=change, side="Whippy"), self.assertRaises(ValueError):
+                require_live_controls(paired, changed, names)
+            with self.subTest(change=change, side="driver"), self.assertRaises(ValueError):
+                require_live_controls(changed, paired, names)
+        reference = paired
         for index, site in enumerate(reference):
             with self.assertRaises(ValueError):
-                require_compiler_controls(reference, reference + [site], names)
+                require_live_controls(reference, reference + [site], names)
             missing = reference[:index] + reference[index + 1:]
             with self.subTest(site=site), self.assertRaises(ValueError):
-                require_compiler_controls(missing, reference, names)
+                require_live_controls(missing, reference, names)
             with self.assertRaises(ValueError):
-                require_compiler_controls(reference, reference, names - {site.lint})
+                require_live_controls(reference, reference, names - {site.lint})
             with self.assertRaises(ValueError):
-                require_compiler_controls(reference, reference + [site], names)
+                require_live_controls(reference, reference + [site], names)
             with self.assertRaises(ValueError):
-                require_compiler_controls(reference, missing, names)
+                require_live_controls(reference, missing, names)
         for must_match in names:
             with self.assertRaises(ValueError):
-                require_compiler_controls(reference,
+                require_live_controls(reference,
                                           [s for s in reference if s.lint != must_match], names)

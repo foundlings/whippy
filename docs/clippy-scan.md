@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,710 | 0 | 1,728 | 0 | 0 |
+| 8,732 | 0 | 1,706 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -84,7 +84,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 225 |
 | `untracked` | 200 |
-| `unchecked_expectation` | 185 |
+| `unchecked_expectation` | 184 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -148,7 +148,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::chars_last_cmp` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::chars_next_cmp` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::checked_conversions` | yes | 6 | 0 | 12 | 0 | 0 |
-| `clippy::chunks_exact_to_as_chunks` | yes | 10 | 0 | 5 | 0 | 0 |
+| `clippy::chunks_exact_to_as_chunks` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::clear_with_drain` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::clone_on_copy` | yes | 38 | 0 | 0 | 0 | 0 |
 | `clippy::clone_on_ref_ptr` | yes | 13 | 0 | 0 | 0 | 0 |
@@ -319,7 +319,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::is_digit_ascii_radix` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::items_after_statements` | yes | 2 | 0 | 1 | 0 | 0 |
 | `clippy::items_after_test_module` | yes | 1 | 0 | 0 | 0 | 0 |
-| `clippy::iter_cloned_collect` | yes | 1 | 0 | 5 | 0 | 0 |
+| `clippy::iter_cloned_collect` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::iter_count` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::iter_filter_is_ok` | no | 0 | 0 | 12 | 0 | 0 |
 | `clippy::iter_filter_is_some` | no | 0 | 0 | 10 | 0 | 0 |
@@ -382,7 +382,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_hash_one` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::manual_ignore_case_cmp` | yes | 51 | 0 | 0 | 0 | 0 |
 | `clippy::manual_ilog2` | no | 0 | 0 | 5 | 0 | 0 |
-| `clippy::manual_inspect` | yes | 7 | 0 | 6 | 0 | 0 |
+| `clippy::manual_inspect` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::manual_instant_elapsed` | no | 0 | 0 | 4 | 0 | 0 |
 | `clippy::manual_is_ascii_check` | yes | 31 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_finite` | yes | 2 | 0 | 0 | 0 | 0 |
@@ -764,7 +764,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unnecessary_min_or_max` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_mut_passed` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_operation` | yes | 21 | 0 | 0 | 0 | 0 |
-| `clippy::unnecessary_option_map_or_else` | yes | 2 | 0 | 6 | 0 | 0 |
+| `clippy::unnecessary_option_map_or_else` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_owned_empty_strings` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::unnecessary_rest_pattern` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::unnecessary_result_map_or_else` | yes | 2 | 0 | 5 | 0 | 0 |

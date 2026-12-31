@@ -202,6 +202,8 @@ pub enum Want {
     Constant,
     /// Evaluate an integer expression without substituting local initializers.
     DirectConstant,
+    /// Whether a written integer expression is one of the supported const-generic arguments.
+    ConstEvaluatable,
     /// Evaluate a directly written standard Duration constructor as nanoseconds.
     TimeDurationNanoseconds,
     /// Whether a written method call resolves to the standard Sub trait.
@@ -253,6 +255,8 @@ pub enum Want {
     ArrayInsteadOfVector,
     /// The original collection and the collected drain have equal standard types.
     SameDrainCollection,
+    /// Whether an iterator clone or copy collects a direct standard slice into a matching Vec.
+    SliceVecCollect,
     /// Whether a discarded drain call covers the same resolved standard collection.
     ClearWithDrain,
     /// Whether dropping this expression's value is what `must_use` forbids.

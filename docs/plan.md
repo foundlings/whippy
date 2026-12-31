@@ -1,5 +1,15 @@
 # Plan
 
+## Iterator callbacks, chunk sizes and built-in warnings
+
+- [x] #996, PR #1007, Qew `0476zy51z`. Check matching collection elements and start the diagnostic at the end of the receiver.
+- [x] #997, PR #1008, Qew `0476zy560`. Check identity callbacks with panic paths, shared fields and direct returns.
+- [x] #998, PR #1004, Qew `0476zy55z`. Resolve identity callbacks and tuple forwarding for Option map_or_else.
+- [x] #999, PR #1009, Qew `0476zy54s`. Recognize const chunk sizes including local const functions.
+- [x] #1000, PR #1005, Qew `047706e4f`. Report the innermost written double negation.
+- [x] #1001, PR #1006, Qew `047706edj`. Check async methods of public traits in reachable inline modules.
+- [x] #1002, PR #1003, Qew `04770b49i`. Require both overlapping diagnostics in live comparisons.
+
 ## Drains, clones, mutable borrows, must-use attributes and pointer casts
 
 - [x] #981, PR #993, Qew `0476y9jez`. Check discarded drains of entire standard collections.
