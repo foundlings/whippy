@@ -7,6 +7,7 @@ use whippy_evidence::{Ask, Definition, Facts, Origin, Span, Want};
 pub mod assertions_on_constants;
 pub mod bool_assert_comparison;
 pub mod disallowed_macros;
+pub mod dbg_macro;
 pub mod explicit_write;
 mod format_calls;
 pub mod format_in_format_args;
@@ -235,6 +236,7 @@ pub fn invoked_targets(enabled: impl Fn(&whippy_levels::Lint<'_>) -> bool) -> Ve
     [
         (&panic::LINT, panic::NAMES.as_slice()),
         (&todo::LINT, todo::NAMES.as_slice()),
+        (&dbg_macro::LINT, dbg_macro::NAMES.as_slice()),
         (&print_stdout::LINT, print_stdout::NAMES.as_slice()),
         (&print_stderr::LINT, print_stderr::NAMES.as_slice()),
     ]
@@ -319,6 +321,7 @@ pub fn direct(
     [
         panic::check(invocation, origin, path, settings, target),
         todo::check(invocation, origin, path),
+        dbg_macro::check(invocation, origin, path, settings, target),
         print_stdout::check(invocation, origin, path, settings, target),
         print_stderr::check(invocation, origin, path, settings, target),
         println_empty_string::check(invocation, origin, path),

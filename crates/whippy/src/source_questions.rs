@@ -547,6 +547,7 @@ impl<'a> Active<'a> {
             let named = (private_functions && self.includes(invocation.range))
                 || enabled(&whippy_invocation_rules::panic::LINT)
                 || enabled(&whippy_invocation_rules::todo::LINT)
+                || enabled(&whippy_invocation_rules::dbg_macro::LINT)
                 || enabled(&whippy_invocation_rules::print_stdout::LINT)
                 || enabled(&whippy_invocation_rules::print_stderr::LINT)
                 || whippy_invocation_rules::format_targets(invocation, enabled)

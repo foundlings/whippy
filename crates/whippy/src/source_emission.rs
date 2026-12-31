@@ -1736,7 +1736,6 @@ fn resolved_candidates(
     }));
     let target_at = |range: TextRange| {
         if invoked == whippy_invocation_rules::Target::Test
-            && settings.allow_panic_in_tests
             && matches!(item.source.origin, whippy_modules::Origin::Root)
             && !file.in_test_scope(range)
         {
