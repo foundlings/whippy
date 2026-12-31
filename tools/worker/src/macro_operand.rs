@@ -111,6 +111,19 @@ fn forwarded_println(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<ast::Macr
     Some(output)
 }
 
+fn forwarded_template(sema: &Sema<'_>, call: &ast::MacroCall) -> Option<ra_ap_syntax::SyntaxToken> {
+    let output = forwarded_println(sema, call)?;
+    let tree = output.token_tree()?;
+    let first = tree
+        .syntax()
+        .children_with_tokens()
+        .filter(|child| !child.kind().is_trivia())
+        .nth(1)?
+        .into_token()?;
+    let file = sema.original_range(call.syntax()).file_id.file_id(sema.db);
+    crate::template::mapped(sema, file, &call.token_tree()?, &first)
+}
+
 /// Only accept an exact written operand or subexpression of core's assertion.
 pub(crate) fn assertion_expression(
     sema: &Sema<'_>,
@@ -284,8 +297,7 @@ pub(crate) fn of(
     let answer = written_operand(sema, source, span, &read).or_else(|| {
         if !matches!(
             operand,
-            MacroOperand::StandardFormat
-                | MacroOperand::Type(FormatCapture::Arguments)
+            MacroOperand::StandardFormat | MacroOperand::Type(FormatCapture::Arguments)
         ) {
             return None;
         }
@@ -294,6 +306,24 @@ pub(crate) fn of(
         let range = TextRange::new(span.start.into(), span.end.into());
         let call = enclosing(source, range)?;
         let output = forwarded_println(sema, &call)?;
+        if operand == MacroOperand::Type(FormatCapture::Arguments) {
+            let spelling = source.syntax().text().slice(range).to_string();
+            let parsed = ast::Expr::parse(&spelling, Edition::CURRENT);
+            let ast::Expr::MacroExpr(written) = parsed.tree() else {
+                return None;
+            };
+            let path = written.macro_call()?.path()?.segment()?.name_ref()?;
+            if !parsed.errors().is_empty() || path.text() != "format_args" {
+                return None;
+            }
+            return find(sema, &output, range, 4, &|expr| {
+                let ast::Expr::MacroExpr(macro_expr) = expr else {
+                    return None;
+                };
+                let item = builtin_macro(sema, &macro_expr.macro_call()?)?;
+                Some(item.name(sema.db).as_str() == "format_args")
+            });
+        }
         find(sema, &output, range, 4, &read)
     });
     // A token inside an argument can disappear or be given an artificial
@@ -378,19 +408,7 @@ pub(crate) fn capture(
         && !(kind == FormatCapture::DebugDisplay
             && crate::debug_display::forwarded_literal(sema, &call, &token))
         && !(kind == FormatCapture::Arguments
-            && forwarded_println(sema, &call).is_some()
-            && sema
-                .descend_into_macros_exact(token.syntax().clone())
-                .into_iter()
-                .any(|mapped| {
-                    mapped.parent_ancestors().any(|node| {
-                        ast::FormatArgsExpr::can_cast(node.kind())
-                            || ast::MacroCall::cast(node).is_some_and(|nested| {
-                                builtin_macro(sema, &nested)
-                                    .is_some_and(|item| item.name(sema.db).as_str() == "format_args")
-                            })
-                    })
-                }))
+            && forwarded_template(sema, &call).is_some_and(|written| written == *token.syntax()))
     {
         return Err(Reason::Unresolved);
     }

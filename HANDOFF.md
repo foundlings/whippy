@@ -2,6 +2,19 @@
 
 ## Current checkpoint
 
+### Marked formatting wrappers and live boxed places
+
+Draft PR #1070 joins #1069. The worker compares the original source of
+the forwarded template before resolving a named formatting capture. The
+boxed-place scan stops at the nearest binding while keeping the following
+bare-use guard. Generated arguments, full move analysis and fixes remain
+unchecked.
+
+Run `python3 scripts/check-marked-format-specs-controls.py` and
+`python3 scripts/check-replace-box-fields.py` for exact driver controls,
+lint levels and served reversals. The ordinary replay and fresh clone
+checks are pending.
+
 ### Zero-repeat vectors and wrapped boolean guards
 
 PR #1064 combines #1065. The ordinary replay recovered eight pinned

@@ -20,7 +20,6 @@ fn distinguishes_literal_width_and_other_options() {
     assert_eq!(shape(r#"println!("{:x?}", args)"#), Some(true));
 }
 
-
 #[test]
 fn marked_wrapper_checks_explicit_and_named_arguments() {
     let source = r#"

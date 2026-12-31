@@ -93,7 +93,7 @@ fn has_consuming_neighbor(assign: &ast::BinExpr, target: &str) -> bool {
                     continue;
                 };
                 if binding.name().is_some_and(|name| name.text() == root) {
-                    return false;
+                    break;
                 }
                 let binds_value = binding.ref_token().is_none();
                 if binds_value

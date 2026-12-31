@@ -103,3 +103,10 @@ fn actual_field_move_makes_replacement_inapplicable() {
         "struct Holder { data: Box<String> } fn check(mut holder: Holder) { let _moved = holder.data; holder.data = Box::new(String::new()); }"
     ));
 }
+
+#[test]
+fn preserves_the_following_path_statement_exclusion() {
+    assert!(!source_has_site(
+        "fn check() { let mut place = Box::new(String::new()); place = Box::new(String::new()); place; }"
+    ));
+}
