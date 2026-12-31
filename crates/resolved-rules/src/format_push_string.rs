@@ -1,0 +1,74 @@
+use crate::string_sites::{self, Requirement, Site};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode,
+    ast::{self, HasArgList},
+};
+use whippy_evidence::{MacroOperand, StringFact};
+use whippy_levels::{Level, Lint};
+
+pub static LINT: Lint<'static> = Lint {
+    name: "clippy::format_push_string",
+    groups: &["clippy::pedantic"],
+    default: Level::Allow,
+};
+
+#[cfg(test)]
+#[path = "tests/format_push_string.rs"]
+mod tests;
+
+fn format_requirement(expression: ast::Expr) -> Option<Requirement> {
+    let mut expression = string_sites::peel(expression)?;
+    while let ast::Expr::RefExpr(reference) = expression {
+        expression = string_sites::peel(reference.expr()?)?;
+    }
+    let ast::Expr::MacroExpr(expression) = expression else {
+        return None;
+    };
+    let call = expression.macro_call()?;
+    let path = call.path()?;
+    let name = path.segment()?.name_ref()?;
+    (name.text() == "format").then_some(Requirement::MacroOperand(
+        call.syntax().text_range(),
+        MacroOperand::StandardFormat,
+    ))
+}
+
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+        if call.name_ref()?.text() != "push_str" || call.arg_list()?.args().count() != 1 {
+            return None;
+        }
+        let argument = call.arg_list()?.args().next()?;
+        let format = format_requirement(argument)?;
+        return Some(Site::new(
+            &LINT,
+            call.syntax().text_range(),
+            "`format!(..)` appended to existing `String`",
+            [
+                Requirement::Fact(call.syntax().text_range(), StringFact::StringMethod),
+                format,
+            ],
+        ));
+    }
+
+    let assignment = ast::BinExpr::cast(node.clone())?;
+    if !matches!(
+        assignment.op_kind()?,
+        ast::BinaryOp::Assignment {
+            op: Some(ast::ArithOp::Add)
+        }
+    ) {
+        return None;
+    }
+    let receiver = string_sites::peel(assignment.lhs()?)?;
+    let format = format_requirement(assignment.rhs()?)?;
+    Some(Site::new(
+        &LINT,
+        assignment.syntax().text_range(),
+        "`format!(..)` appended to existing `String`",
+        [
+            Requirement::Fact(receiver.syntax().text_range(), StringFact::OwnedString),
+            format,
+        ],
+    ))
+}

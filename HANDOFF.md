@@ -2,30 +2,26 @@
 
 ## Current checkpoint
 
-### Arrayvec suggested edits
+### Formatting, returned closures and arrayvec edits
 
-PR #1089 matches Clippy's complete deletion and
-`MaybeIncorrect` applicability in both profiles. The arrayvec library
-comparison matches 17 primary diagnostics and two of three exact edits.
-The test comparison matches 18 primary diagnostics and three of four
-exact edits. Both have zero extra edits. The while-let header is the
-remaining replacement. Run `python3 scripts/check-clone-from-edits.py`
-and `python3 scripts/check-replay.py` for the original controls and holdout.
+PR #1094 combines #1095, #1096 and #1097. The ordinary Clippy replay
+matches 31 additional sites. These include all 15 scoped format_push_string
+sites, two separate no_std format sites, and all 14 scoped return_and_then
+sites. The three return_and_then break values remain open.
 
-PR #1086 joins #1087. The independent arrayvec test comparison matches
-two of four exact suggested edits and all 18 primary diagnostics. The
-ordinary Clippy replay retained every indexed match without extras, wrong
-levels, or failed inputs.
+The arrayvec library comparison matches all 17 primary diagnostics and
+three exact edits. The test comparison matches all 18 primary diagnostics
+and four exact edits. Both have zero extra edits. The while-let edit is
+verified for direct sized owned locals and mutable self, including a
+label and explicit reuse after the loop.
 
-The manual fill replacement covers the full
-loop and preserves the pinned applicability for comments. The PartialOrd
-replacement covers only the method body and requires a simple parameter
-binding with unambiguous standard Ord comparison dispatch.
-
-Run `python3 scripts/check-manual-fill-edits.py` and
-`python3 scripts/check-partial-ord-edits.py` for exact original driver
-groups and served reversals. The independent arrayvec comparison matches
-both edits and all primary diagnostics.
+Run `python3 scripts/check-format-push-string.py`,
+`python3 scripts/check-return-and-then.py`, and
+`python3 scripts/check-while-iterator-edit.py` for driver and served
+controls. Run `python3 scripts/check-replay.py` for the independent
+arrayvec and itoa checks. The exact worker protocol test
+`python3 scripts/check-mode-cache.py` includes written type queries and
+retains both per-mode and shared cache checks.
 
 ### Pointer formatting and c_void return types
 

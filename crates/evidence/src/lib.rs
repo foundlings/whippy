@@ -555,6 +555,7 @@ pub enum IteratorCheck {
     CollectionNth,
     FilterNext,
     WhileLet,
+    WhileLetEdit,
     UnboundedRange,
     RedundantClonedItems,
     RedundantClonedCallback,

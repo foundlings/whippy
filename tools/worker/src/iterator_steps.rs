@@ -130,7 +130,7 @@ pub fn of(
     use IteratorCheck::{
         ByRefPeekablePeek, CollectionNth, DoubleEndedLast, FilterNext, Next, NthZero,
         RedundantClonedCallback, RedundantClonedItems, ReverseNext, SkipNext, SkipWhileNext,
-        SkipZero, SliceIteratorNext, StepByZero, UnboundedRange, WhileLet,
+        SkipZero, SliceIteratorNext, StepByZero, UnboundedRange, WhileLet, WhileLetEdit,
     };
     let call = || node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode);
     let standard = |verify: fn(&Sema<'_>, &ast::MethodCallExpr) -> Result<bool, Reason>| {
@@ -154,6 +154,7 @@ pub fn of(
         FilterNext => filter_next(sema, &call()?)?,
         UnboundedRange => crate::for_unbounded_range::of(sema, source, span)?,
         WhileLet => crate::while_let_on_iterator::of(sema, source, span)?,
+        WhileLetEdit => crate::while_let_on_iterator::edit_supported(sema, source, span)?,
         RedundantClonedItems => redundant_cloned_items(sema, &call()?)?,
         RedundantClonedCallback => redundant_cloned_callback(sema, &call()?)?,
         SliceIteratorNext => slice_iterator_next(sema, &call()?)?,

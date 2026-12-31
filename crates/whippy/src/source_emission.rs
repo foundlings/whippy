@@ -69,6 +69,8 @@ pub(crate) fn append<'a>(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
+                    || name == whippy_resolved_rules::format_push_string::LINT.name
+                    || name == whippy_resolved_rules::return_and_then::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
@@ -123,6 +125,19 @@ pub(crate) fn append<'a>(
                         Skipped::Unresolved,
                         site.range.start().into(),
                         whippy_resolved_rules::implicit_return::LINT.name.to_owned(),
+                    ));
+                }
+            }
+            for site in &file.return_and_then {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::return_and_then::LINT)
+                    && site.unresolved(facts)
+                {
+                    skipped.insert((
+                        path.to_owned(),
+                        Skipped::Unresolved,
+                        site.range.start().into(),
+                        whippy_resolved_rules::return_and_then::LINT.name.to_owned(),
                     ));
                 }
             }
@@ -500,6 +515,32 @@ pub(crate) fn append<'a>(
         semantic.extend(type_complexity);
         semantic.extend(file.complexity.function_candidates(&item.package.settings));
         semantic.extend(file.matching.written(item));
+        if let Ok(relative) = item.source.physical.strip_prefix(root)
+            && let Some(facts) = observations.get(relative, item.unit())
+        {
+            for site in &file.iterator_steps {
+                if !item.enabled(site.range, site.lint) || !item.includes(site.range) {
+                    continue;
+                }
+                let Some(candidate) = site.check(facts) else {
+                    continue;
+                };
+                if let Some(edit) = site.source_edit(facts)
+                    && edit.range == candidate.range
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::SourceEdit(candidate.message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else {
+                    semantic.push(candidate);
+                }
+            }
+        }
         for finding in crate::trait_impls::findings(root, item, observations) {
             if let Some(edit) = finding.edit
                 && item.includes(edit.range())
@@ -2117,6 +2158,12 @@ fn resolved_candidates(
             .filter_map(|site| site.check(facts)),
     );
     candidates.extend(
+        file.return_and_then
+            .iter()
+            .filter(|site| item.enabled(site.range, &whippy_resolved_rules::return_and_then::LINT))
+            .filter_map(|site| site.check(facts)),
+    );
+    candidates.extend(
         file.c_void_returns
             .iter()
             .filter(|site| item.enabled(site.range, &whippy_resolved_rules::c_void_returns::LINT))
@@ -2819,7 +2866,6 @@ fn resolved_candidates(
             item.package.settings.allow_comparison_to_zero,
         )
     }));
-    candidates.extend(crate::iterator_steps::candidates(item, facts));
     candidates.extend(
         file.diverging_sub_expressions
             .iter()

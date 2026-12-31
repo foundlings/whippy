@@ -11,12 +11,19 @@
 - [x] #1080, PR #1086, Qew `0477i9850`. Match the complete manual_slice_fill edit and its applicability.
 - [x] #1081, PR #1087, Qew `0477idh0y`. Match the canonical PartialOrd body edit on a resolved Ord implementation.
 - [x] #1085, PR #1089, Qew `0477j6w92`. Match the Copy clone_from deletion.
-- [ ] #1084, Qew `0477j9jb5`. Match the verified while-let header replacement.
+- [x] #1084, PR #1097, Qew `0477j9jb5`. Match the verified while-let header replacement.
 
 ## Direct formatting and closure diagnostics
 
-- [ ] #1088, Qew `0477katdw`. Match direct standard format allocations appended to String.
-- [ ] Qew `0477kb1g5`. Match returning Option and Result and_then closures.
+- [x] #1088, PR #1094, Qew `0477katdw`. Match direct standard format allocations appended to String.
+- [x] #1090, PR #1095, Qew `0477kb1g5`. Match returning Option and Result and_then closures.
+
+- [x] #1093, PR #1096, Qew `0477mbaeg`. Verify written type evidence in the mode cache protocol.
+
+## Explicit iteration and Option branch diagnostics
+
+- [ ] #1091, Qew `0477kuodv`. Match explicit iter and iter_mut over standard containers.
+- [ ] #1092, Qew `0477kuv3a`. Match written if expressions that construct Some or None.
 
 ## Function item casts and borrowed iteration
 
