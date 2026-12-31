@@ -47,6 +47,7 @@ fn repeated_arithmetic_operands_must_match_structurally() {
 #[test]
 fn nested_primitive_operands_have_eight_unique_type_asks() {
     let asks = asks("if b * 2 <= a { 0 } else { a - b * 2 }");
+    assert_eq!(asks.len(), 8);
     let unique = asks.iter().copied().collect::<BTreeSet<_>>();
     assert_eq!(unique.len(), 8);
 }
