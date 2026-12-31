@@ -2971,7 +2971,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_iter_cloned",
         status: Status::Partial {
-            gap: "Direct standard Iterator cloned followed by count. Other consumers, item-usage analysis and cloned calls separated by adapters are unchecked",
+            gap: "Direct standard Iterator cloned followed by count, plus map, for_each, all and any closures with shared reads of an inferred String parameter. Shared method receivers, core assert reads and move closures capturing derived values are covered. Moves, mutation, capturing the parameter by value, nonclosure callbacks, custom iterators, other consumers, generalized ownership analysis and intervening adapters are unchecked",
         },
     },
     Lint {

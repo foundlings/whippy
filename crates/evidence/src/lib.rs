@@ -517,6 +517,7 @@ pub enum IteratorCheck {
     WhileLet,
     UnboundedRange,
     RedundantClonedItems,
+    RedundantClonedCallback,
     SliceIteratorNext,
     ReverseNext,
     DoubleEndedLast,

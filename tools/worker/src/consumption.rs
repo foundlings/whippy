@@ -224,3 +224,30 @@ pub fn needless(sema: &Sema<'_>, source: &ast::SourceFile, span: Span) -> Result
         .all(|token| harmless(sema, token, local, body.syntax()));
     Ok(Answer::Holds(all_borrowed))
 }
+
+pub(crate) fn callback_reads(
+    sema: &Sema<'_>,
+    binding: &ast::IdentPat,
+    local: Local<'_>,
+    body: &Expr,
+) -> Result<bool, Reason> {
+    let name = binding.name().ok_or(Reason::NoNode)?;
+    let tokens = body
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(ra_ap_syntax::NodeOrToken::into_token)
+        .filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == name.text());
+    for token in tokens {
+        if token
+            .parent_ancestors()
+            .take_while(|node| node != body.syntax())
+            .any(|node| ast::ClosureExpr::can_cast(node.kind()))
+            || matches!(body, Expr::ClosureExpr(_))
+            || matches!(body, Expr::BlockExpr(block) if block.move_token().is_some())
+            || !harmless(sema, token, local, body.syntax())
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}

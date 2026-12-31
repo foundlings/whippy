@@ -21,6 +21,9 @@ pub(crate) fn lower(node: &SyntaxNode, sites: &mut Vec<Site>) {
                 return;
             };
             match name.text() {
+                "map" | "for_each" | "all" | "any" => sites.extend(
+                    whippy_resolved_rules::redundant_iter_cloned::lower_read_callback(&call),
+                ),
                 "count" => sites.extend(whippy_resolved_rules::redundant_iter_cloned::lower(&call)),
                 "skip" => sites.extend(iter_skip_zero::lower(&call)),
                 "step_by" => sites.extend(iterator_step_by_zero::lower(&call)),
