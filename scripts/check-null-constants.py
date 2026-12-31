@@ -19,6 +19,8 @@ unsafe fn named_function() { let _: fn() = mem::transmute(NULL_POINTER); }
 unsafe fn named_cast_reference() { let _: &u8 = mem::transmute(NULL_POINTER as *const u8); }
 unsafe fn inline_min_reference() { let _: &u8 = mem::transmute(usize::MIN as *const u8); }
 unsafe fn named_min_function() { let _: fn() = mem::transmute(MIN_POINTER); }
+#[allow(clippy::transmuting_null)]
+unsafe fn allowed_reference() { let _: &u8 = mem::transmute(NULL_POINTER); }
 unsafe fn nonzero_reference() { let _: &u8 = mem::transmute(NONZERO_POINTER); }
 unsafe fn raw_destination() { let _: *const u8 = mem::transmute(NULL_POINTER); }
 unsafe fn custom_min_reference() { let _: &u8 = mem::transmute(Custom::MIN as *const u8); }
@@ -47,5 +49,7 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     changed = SOURCE.replace("mem::transmute(NULL_POINTER);", "mem::transmute(NONZERO_POINTER);", 1)
     changed_expected = driver(folder, changed, NAMES)
     changed_report = check(root, changed, NAMES, changed_expected)
+    changed_clippy_report = check(root, changed, NAMES, changed_expected, clippy=True)
     edits(root, (SOURCE, report), (changed, changed_report))
+    edits(root, (SOURCE, clippy_report), (changed, changed_clippy_report), clippy=True)
     print("pinned null constant controls, both profiles, and served reversal matched")
