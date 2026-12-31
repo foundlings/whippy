@@ -119,3 +119,16 @@ trait SharedRequirement {
 impl SharedRequirement for Inspector {
     fn inspect(value: &mut i32) {}
 }
+
+fn raw_parameter(r#value: &mut u32) {
+    *value = 1;
+}
+
+fn raw_write(value: &mut u32) {
+    *r#value = 1;
+}
+
+#[allow(clippy::needless_pass_by_ref_mut)]
+fn allowed_unused(value: &mut u32) {}
+
+fn unused_raw_underscore(r#_value: &mut u32) {}
