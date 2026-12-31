@@ -19,12 +19,30 @@ fn lint_is_suppressed(node: &SyntaxNode) -> bool {
         })
         .flatten()
         .any(|attribute| {
-            matches!(attribute.simple_name().as_deref(), Some("allow" | "expect"))
-                && attribute
-                    .syntax()
-                    .text()
-                    .to_string()
-                    .contains("clippy::used_underscore_binding")
+            let Some((name, args)) = attribute.as_simple_call() else {
+                return false;
+            };
+            if !matches!(name.as_str(), "allow" | "expect") {
+                return false;
+            }
+            let mut path = String::new();
+            for element in args.syntax().children_with_tokens() {
+                if element.kind().is_trivia() {
+                    continue;
+                }
+                match element.as_token().map(|token| token.text()) {
+                    Some("(") => {},
+                    Some("," | ")") => {
+                        if path == "clippy::used_underscore_binding" {
+                            return true;
+                        }
+                        path.clear();
+                    },
+                    Some("=") | None => return false,
+                    Some(token) => path.push_str(token),
+                }
+            }
+            false
         })
 }
 
@@ -53,8 +71,11 @@ fn projected_field_use(
     if base.syntax().text_range() != cursor.text_range() {
         return Ok(None);
     }
-    let adjustments = sema.expr_adjustments(&base).ok_or(Reason::UnknownType)?;
-    if adjustments.is_empty() {
+    let info = sema.type_of_expr(&base).ok_or(Reason::UnknownType)?;
+    if info.original.is_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    if info.adjusted.is_none() {
         Ok(Some(field.syntax().clone()))
     } else {
         Ok(None)
@@ -81,6 +102,10 @@ fn used(sema: &Semantics<'_, RootDatabase>, path: &ast::PathExpr) -> Result<bool
         let Some(parent) = cursor.parent() else {
             return Ok(true);
         };
+        if ast::ParenExpr::can_cast(parent.kind()) {
+            cursor = parent;
+            continue;
+        }
         if let Some(field) = ast::FieldExpr::cast(parent.clone()) {
             match projected_field_use(sema, &cursor, &field)? {
                 Some(projected) => {
