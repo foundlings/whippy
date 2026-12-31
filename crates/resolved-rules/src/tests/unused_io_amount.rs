@@ -12,3 +12,21 @@ fn only_reports_the_outer_discarded_expression() {
         ]
     );
 }
+
+#[test]
+fn follows_await_into_discarding_wrappers_and_statements() {
+    let source = r#"async fn sample() {
+        writer.write(b"x").await.unwrap();
+        reader.read(&mut buf).await.or(Err(error))?;
+        writer.write(b"x");
+        let _ = writer.write(b"x").await.unwrap();
+    }"#;
+    assert_eq!(
+        written_sites(source, &LINT),
+        [
+            r#"writer.write(b"x").await.unwrap()"#,
+            r#"reader.read(&mut buf).await.or(Err(error))?"#,
+            r#"writer.write(b"x")"#,
+        ]
+    );
+}

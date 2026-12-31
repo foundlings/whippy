@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 652 partial, 0 unsupported and 180 untracked.
+Of 832 driver lints, 0 are exact, 654 partial, 0 unsupported and 178 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -667,8 +667,8 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::std_instead_of_core` | allow | clippy::restriction | untracked |
 | `clippy::str_split_at_newline` | allow | clippy::pedantic | untracked |
 | `clippy::str_to_string` | allow | clippy::restriction | untracked |
-| `clippy::string_add` | allow | clippy::restriction | untracked |
-| `clippy::string_add_assign` | allow | clippy::pedantic | untracked |
+| `clippy::string_add` | allow | clippy::restriction | partial |
+| `clippy::string_add_assign` | allow | clippy::pedantic | partial |
 | `clippy::string_extend_chars` | warn | clippy::default, clippy::style | partial |
 | `clippy::string_from_utf8_as_bytes` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::string_lit_as_bytes` | allow | clippy::nursery | untracked |

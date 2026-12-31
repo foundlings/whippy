@@ -1,4 +1,4 @@
-//! Plain primitive assignment which repeats its destination in a binary operation.
+//! Written assignment forms that can use a compound operator safely.
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -10,7 +10,8 @@ pub static LINT: Lint<'static> = Lint {
 
 use crate::assignment_binding::primitive;
 use crate::assignment_syntax::{Assignment, commutative, same_place};
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
@@ -51,6 +52,75 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         range: assignment.range,
         message: "manual implementation of an assign operation",
     })
+}
+
+#[derive(Clone, Copy)]
+pub struct TypedSite {
+    pub range: TextRange,
+    ask: Ask,
+}
+
+impl TypedSite {
+    #[must_use]
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let assignment = Assignment::lower(node)?;
+        if !assignment.plain()
+            || crate::assignment_binding::primitive(&assignment.target).is_some()
+            || crate::assignment_syntax::local_name(&assignment.target).is_none()
+        {
+            return None;
+        }
+        let ast::Expr::BinExpr(operation) = &assignment.value else {
+            return None;
+        };
+        if operation.op_kind()? != ast::BinaryOp::ArithOp(ast::ArithOp::Add) {
+            return None;
+        }
+        let left = operation.lhs()?;
+        let right = operation.rhs()?;
+        if !same_place(&assignment.target, &left)
+            || operation
+                .syntax()
+                .descendants()
+                .filter_map(ast::Expr::cast)
+                .filter(|part| same_place(&assignment.target, part))
+                .count()
+                != 1
+            || right.syntax().descendants().any(|part| {
+                ast::ClosureExpr::can_cast(part.kind()) || ast::MacroCall::can_cast(part.kind())
+            })
+        {
+            return None;
+        }
+        Some(Self {
+            range: assignment.range,
+            ask: Ask {
+                span: Span {
+                    start: assignment.range.start().into(),
+                    end: assignment.range.end().into(),
+                },
+                want: Want::StandardAssignOperator,
+            },
+        })
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Ask {
+        self.ask
+    }
+
+    #[must_use]
+    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+        matches!(
+            facts.answer(self.ask.span, self.ask.want),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "manual implementation of an assign operation",
+        })
+    }
 }
 
 #[cfg(test)]

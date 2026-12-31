@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Async I/O, temporary borrows, constants and assignments
+
+Qew joined #957, #958, #959 and #960 into #954. The [ordinary replay](docs/clippy-scan.md)
+retained all 8,569 previous starts and added 23. Of 10,438 indexed occurrences,
+8,592 matched and 1,846 remained missing. There were no indexed extras,
+level mismatches or failed files. This comparison covers starts and levels.
+Suggestions, fixes and expansion behavior still need separate checks.
+
+Reproduce the focused comparisons with the release binaries.
+
+- `python3 scripts/check-async-io-amount.py`
+- `python3 scripts/check-needless-borrows-for-generic-args-temporary.py`
+- `python3 scripts/check-cell-projection-const.py`
+- `python3 scripts/check-assign-standard.py`
+- `python3 scripts/check-string-add-pair.py`
+
 ### Unsafe blocks, tail loops, clone assignments and formatted unwraps
 
 Qew joined PRs #948, #949 and #950 into #946. The [ordinary replay](docs/clippy-scan.md)

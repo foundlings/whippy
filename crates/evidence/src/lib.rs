@@ -151,6 +151,8 @@ pub enum FloatAccuracy {
 pub enum Want {
     /// Whether a written expression implements the standard Future trait.
     FutureCheck(FutureCheck),
+    /// Whether a constant's active written initializer constructs a standard Cell.
+    ActiveCellInitializer,
     /// Whether the value or element must be initialized before it can be used.
     RequiresInitialization(InitTarget),
     /// Evidence about an explicitly written expression passed to a macro.
@@ -163,6 +165,8 @@ pub enum Want {
     ExplicitWrite,
     /// Written raw pointer operations in standard print macro arguments.
     PrintedRawPointerOperations,
+    /// Whether a written assignment resolves to a standard owned-string or wrapping Add.
+    StandardAssignOperator,
     /// Count unsafe operations in one written unsafe block.
     UnsafeOperations,
     /// Resolve a directly written trait implementation in its own generic environment.
@@ -260,6 +264,8 @@ pub enum Want {
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
     NeedlessBorrow,
+    /// Whether a direct borrow of a standard String temporary satisfies one standard AsRef bound.
+    TemporaryGenericBorrow,
     /// Resolve both implicit cloning and the more specific Cow conversion.
     CloneConversion,
     /// Whether a direct clone assignment has explicit reuse support and independent inputs.

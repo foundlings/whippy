@@ -328,6 +328,8 @@ pub mod needless_as_bytes;
 pub mod redundant_as_str;
 pub mod single_char_add_str;
 pub mod single_char_pattern;
+pub mod string_add;
+pub mod string_add_assign;
 pub mod string_extend_chars;
 pub mod string_from_utf8_as_bytes;
 pub mod sliced_string_as_bytes;
