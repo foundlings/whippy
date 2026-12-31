@@ -53,8 +53,8 @@ fn control_return(option: Option<u8>) -> u8 {
     }) // quiet
 }
 
-fn unresolved_call<T>(option: Option<T>, fallback: impl FnOnce() -> T) {
-    option.unwrap_or(fallback()); // gap
+fn generic_call<T>(option: Option<T>, fallback: impl FnOnce() -> T) {
+    option.unwrap_or(fallback()); // hit
 }
 
 fn main() {
@@ -85,6 +85,8 @@ fn main() {
 
     let mut slot = Some(42_u8);
     slot.get_or_insert(number()); // hit
+    option_number.ok_or(number()); // hit
+    result_number.or(successful()); // hit
     option_number.and(optional()); // hit
     result_number.and(successful()); // hit
 

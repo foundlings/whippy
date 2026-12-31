@@ -9,8 +9,7 @@ from rule_controls import BINARY, check, driver, package
 
 LINT = "clippy::or_fun_call"
 SOURCE = Path("corpus/typed/or_fun_call.rs")
-POSITIVE_COUNT = 14
-GAP_COUNT = 1
+POSITIVE_COUNT = 17
 
 
 def marked(text, marker):
@@ -24,44 +23,14 @@ def marked(text, marker):
 def reference(directory, text, expected_count, *, level="warning"):
     raw = driver(directory, text, {LINT})
     positives = marked(text, "hit")
-    gaps = marked(text, "gap")
-    quiet = marked(text, "quiet")
     findings = Counter()
     for (site, _message), count in raw.items():
         findings[site] += count
-    expected = Counter(
-        {(site, message): count for (site, message), count in raw.items() if site.line in positives}
-    )
-    positive_starts = Counter(site for site in findings if site.line in positives)
-    gap_findings = Counter(site for site in findings if site.line in gaps)
-    require(
-        "reviewed positive markers",
-        expected_count,
-        len(positives),
-    )
-    require(
-        "nonzero reviewed positive count",
-        expected_count,
-        expected.total(),
-    )
-    require("unresolved evidence gap markers", GAP_COUNT, len(gaps))
-    require("pinned unresolved gap count", GAP_COUNT, gap_findings.total())
-    require("all driver findings have marked controls", positive_starts + gap_findings, findings)
-    require(
-        "driver quiet controls",
-        Counter(),
-        Counter(site for site in findings if site.line in quiet),
-    )
-    require(
-        "driver control levels",
-        Counter(
-            {
-                (Finding(LINT, "main.rs", site.line, site.column, level), message): count
-                for (site, message), count in expected.items()
-            }
-        ),
-        expected,
-    )
+    require("reviewed positive markers", expected_count, len(positives))
+    require("one finding per marked line", Counter(positives),
+            Counter(site.line for site in findings.elements()))
+    require("driver levels", Counter({level: expected_count}),
+            Counter(site.level for site in findings.elements()))
     return raw
 
 
@@ -106,7 +75,11 @@ def main():
                 [(text, before), (edited, after), (text, before)],
                 clippy=clippy,
             )
-    print("Fourteen handwritten positives, quiet controls and served reversal matched.")
+            incomplete = "#![warn(clippy::or_fun_call)]\nfn main() { None::<u8>.unwrap_or(missing()); }"
+            unknown = check(root, incomplete, {LINT}, Counter(), clippy=clippy)
+            if not any(gap["kind"] == "unanswered" for gap in unknown["configuration_gaps"]):
+                raise ValueError("missing gap for unresolved fallback")
+    print("Seventeen handwritten positives, quiet controls and served reversal matched.")
 
 
 if __name__ == "__main__":

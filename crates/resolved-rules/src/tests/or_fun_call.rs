@@ -87,7 +87,8 @@ fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str
         .filter_map(ast::MethodCallExpr::cast)
         .find_map(|call| super::Site::lower(&call))
         .ok_or("missing direct fallback site")?;
-    let facts = |eager: bool, default: bool| {
+    let facts = |eager: bool, default: Answer| {
+        let mut default = Some(default);
         site.questions()
             .into_iter()
             .map(|ask| {
@@ -100,10 +101,9 @@ fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str
                         name: "unwrap_or".to_owned(),
                     }),
                     Want::EagerFallback => Answer::Holds(eager),
-                    Want::StandardDefaultFallback if default => {
-                        Answer::DefaultMethod(whippy_evidence::DefaultMethod::Unwrap)
-                    },
-                    Want::StandardDefaultFallback => Answer::Unavailable(Reason::Unresolved),
+                    Want::StandardDefaultFallback => default
+                        .take()
+                        .unwrap_or(Answer::Unavailable(Reason::Unresolved)),
                     _ => Answer::Unavailable(Reason::Unresolved),
                 };
                 Fact {
@@ -114,8 +114,14 @@ fn requires_standard_method_and_eager_call_evidence() -> Result<(), &'static str
             })
             .collect()
     };
-    assert!(site.check(&facts(true, false)).is_some());
-    assert!(site.check(&facts(false, false)).is_none());
-    assert!(site.check(&facts(true, true)).is_none());
+    assert!(site.check(&facts(true, Answer::Holds(false))).is_some());
+    assert!(site.check(&facts(false, Answer::Holds(false))).is_none());
+    for evidence in [
+        Answer::Holds(true),
+        Answer::DefaultMethod(whippy_evidence::DefaultMethod::Unwrap),
+        Answer::Unavailable(Reason::Unresolved),
+    ] {
+        assert!(site.check(&facts(true, evidence)).is_none());
+    }
     Ok(())
 }
