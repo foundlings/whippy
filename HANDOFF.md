@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+### Never-returning calls and matching unchecked siblings
+
+Draft PR #1060 combines #1061. Original controls reproduced the six intended
+indexed misses on public main. The next check is the combined release run.
+Use `python3 scripts/check-never-calls.py` and
+`python3 scripts/check-unchecked-sibling.py` before the ordinary replay.
+The worker distinguishes function pointers from closures and checks local
+same-impl sibling signatures before reporting an unchecked method.
+
 ### Inferred cast targets and standard as_ptr casts
 
 PR #1056 combines #1057. The ordinary replay matched all eight intended
