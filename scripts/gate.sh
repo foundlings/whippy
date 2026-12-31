@@ -266,6 +266,7 @@ nice -n 15 python3 scripts/check-cast-demand.py
 nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-empty-const.py
 nice -n 15 python3 scripts/check-closure-err.py
+nice -n 15 python3 scripts/check-typed-op-ref.py
 nice -n 15 python3 scripts/check-format-counts.py
 nice -n 15 python3 scripts/check-div-ref.py
 nice -n 15 python3 scripts/check-div-ceil-paths.py

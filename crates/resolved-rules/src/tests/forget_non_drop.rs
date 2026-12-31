@@ -40,6 +40,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::OptionAsRefClone
                 | Want::CStringLength
                 | Want::LocalMacroInvocations
+                | Want::OperatorReference
                 | Want::PrimitiveNanConstant
                 | Want::Definition
                 | Want::ManualPopIf
