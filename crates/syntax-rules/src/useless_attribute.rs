@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxToken, ast::{self, HasAttrs}};
+use ra_ap_syntax::{
+    AstNode, SyntaxToken,
+    ast::{self, HasAttrs},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -48,7 +51,8 @@ pub fn check(attr: &ast::Attr) -> Option<Candidate> {
         return None;
     }
     let skip_unused_imports = external.as_ref().is_some_and(|item| {
-        item.attrs().any(|attribute| attribute.simple_name().as_deref() == Some("macro_use"))
+        item.attrs()
+            .any(|attribute| attribute.simple_name().as_deref() == Some("macro_use"))
     });
     if lint_list_exemptions(&tree, import, skip_unused_imports) != Some(false) {
         return None;
@@ -69,7 +73,9 @@ pub fn check_active<'a>(
         return Vec::new();
     }
     let attributes: Vec<_> = attributes.collect();
-    let skip_unused_imports = attributes.iter().any(|attribute| attribute.path == "macro_use");
+    let skip_unused_imports = attributes
+        .iter()
+        .any(|attribute| attribute.path == "macro_use");
     attributes
         .iter()
         .filter_map(|attribute| {

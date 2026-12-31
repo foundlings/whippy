@@ -37,7 +37,7 @@ fn extern_crate_lint_levels_and_clippy_cfg_payloads() -> Result<(), Box<dyn std:
         .syntax()
         .descendants()
         .filter_map(ast::Attr::cast)
-        .filter_map(super::check)
+        .filter_map(|attr| super::check(&attr))
         .collect();
     let external = parsed
         .tree()
@@ -54,7 +54,7 @@ fn extern_crate_lint_levels_and_clippy_cfg_payloads() -> Result<(), Box<dyn std:
         .iter()
         .map(|candidate| {
             source
-                .get(std::ops::Range::<usize>::from(candidate.range))
+                .get(usize::from(candidate.range.start())..usize::from(candidate.range.end()))
                 .ok_or("direct candidate span")
         })
         .collect::<Result<_, _>>()?;
@@ -62,7 +62,7 @@ fn extern_crate_lint_levels_and_clippy_cfg_payloads() -> Result<(), Box<dyn std:
         .iter()
         .map(|candidate| {
             source
-                .get(std::ops::Range::<usize>::from(candidate.range))
+                .get(usize::from(candidate.range.start())..usize::from(candidate.range.end()))
                 .ok_or("conditional candidate span")
         })
         .collect::<Result<_, _>>()?;
