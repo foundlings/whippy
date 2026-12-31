@@ -354,8 +354,7 @@ impl Extract for File {
         let discarded_constructors =
             whippy_syntax_rules::discarded_expression::Constructors::default();
         let mut ownership = Vec::new();
-        let map_names =
-            whippy_resolved_rules::zero_sized_map_values::MapNames::collect(&parsed.file);
+        let type_names = whippy_resolved_rules::type_names::TypeNames::collect(&parsed.file);
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut trait_impls = Vec::new();
@@ -682,7 +681,7 @@ impl Extract for File {
                         whippy_resolved_rules::unused_must_use::StatementValue::lower(node),
                     );
                     clonings.extend(whippy_resolved_rules::clone_on_copy::Cloning::lower(node));
-                    crate::ownership::lower(node, &mut ownership, &map_names);
+                    crate::ownership::lower(node, &mut ownership, &type_names);
                     method_forwarding.extend(whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding::lower(node));
                     forwarding.extend(whippy_resolved_rules::redundant_closure::Forwarding::lower(
                         node,
@@ -964,7 +963,7 @@ impl Extract for File {
                             Elision::Object(site) => object_lifetimes.push(site),
                         }
                     }
-                    matching.collect(node, &mut candidates);
+                    matching.collect(&type_names, node, &mut candidates);
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
                     candidates.extend(whippy_syntax_rules::redundant_at_rest_pattern::check(node));
                     whippy_syntax_rules::unneeded_field_pattern::check(node, &mut candidates);

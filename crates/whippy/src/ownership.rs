@@ -10,7 +10,7 @@ use crate::source_policy::Active;
 pub(crate) fn lower(
     node: &SyntaxNode,
     sites: &mut Vec<Site>,
-    names: &whippy_resolved_rules::zero_sized_map_values::MapNames,
+    names: &whippy_resolved_rules::type_names::TypeNames,
 ) {
     let kind = node.kind();
     sites.extend(whippy_resolved_rules::zero_sized_map_values::lower(

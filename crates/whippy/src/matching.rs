@@ -23,10 +23,17 @@ pub struct Sites {
 }
 
 impl Sites {
-    pub fn collect(&mut self, node: &SyntaxNode, candidates: &mut Vec<Candidate>) {
+    pub fn collect(
+        &mut self,
+        names: &whippy_resolved_rules::type_names::TypeNames,
+        node: &SyntaxNode,
+        candidates: &mut Vec<Candidate>,
+    ) {
         if ast::PathType::can_cast(node.kind()) {
             self.use_self_sites
-                .extend(whippy_resolved_rules::use_self::Site::lower_signature(node));
+                .extend(whippy_resolved_rules::use_self::Site::lower_signature(
+                    node, names,
+                ));
             self.use_self_sites
                 .extend(whippy_resolved_rules::use_self::Site::lower_recursive(node));
         }

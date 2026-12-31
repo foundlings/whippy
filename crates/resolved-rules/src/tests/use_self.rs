@@ -3,9 +3,12 @@ use ra_ap_syntax::{Edition, SourceFile};
 
 fn count(text: &str) -> usize {
     let file = SourceFile::parse(text, Edition::CURRENT).tree();
+    let names = TypeNames::collect(&file);
     file.syntax()
         .descendants()
-        .filter_map(|node| Site::lower_signature(&node).or_else(|| Site::lower_expression(&node)))
+        .filter_map(|node| {
+            Site::lower_signature(&node, &names).or_else(|| Site::lower_expression(&node))
+        })
         .count()
 }
 
