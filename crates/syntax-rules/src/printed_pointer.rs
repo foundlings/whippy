@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::{
+    AstNode, SyntaxNode, TextRange, ast,
+    ast::{HasName, HasVisibility},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 
@@ -8,8 +11,44 @@ pub struct Site {
 }
 
 impl Site {
+    #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let function = ast::Fn::cast(node.clone())?;
+        let trait_impl = node
+            .parent()?
+            .parent()
+            .and_then(ast::Impl::cast)
+            .is_some_and(|owner| owner.trait_().is_some());
+        if function.unsafe_token().is_some()
+            || !(trait_impl
+                || function
+                    .visibility()
+                    .is_some_and(|v| v.visibility_inner().is_none()))
+        {
+            return None;
+        }
+        let body = function.body()?;
+        if !body.syntax().descendants().any(|node| {
+            if let Some(call) = ast::MacroCall::cast(node.clone()) {
+                return call
+                    .path()
+                    .and_then(|p| p.segment())
+                    .and_then(|s| s.name_ref())
+                    .is_some_and(|name| name.text() == "println");
+            }
+            trait_impl && ast::CallExpr::can_cast(node.kind())
+        }) {
+            return None;
+        }
+        let root = node.ancestors().last()?;
+        if !function.param_list()?.params().any(|parameter| {
+            matches!(parameter.pat(), Some(ast::Pat::IdentPat(_)))
+                && parameter
+                    .ty()
+                    .is_some_and(|ty| super::not_unsafe_ptr_arg_deref::raw_pointer_type(&ty, &root))
+        }) {
+            return None;
+        }
         let name = function.name()?;
         Some(Self {
             ask: Ask {
@@ -35,7 +74,7 @@ impl Site {
             return Vec::new();
         };
         spans
-            .into_iter()
+            .iter()
             .map(|span| Candidate {
                 lint: &super::not_unsafe_ptr_arg_deref::LINT,
                 range: TextRange::new(span.start.into(), span.end.into()),

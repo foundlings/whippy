@@ -5,7 +5,7 @@ use ra_ap_hir::{
     AsAssocItem, AssocItemContainer, CallableKind, Local, ModuleDef, PathResolution, Semantics,
 };
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, TextRange, ast};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::{answer::node, candidate::Exported};
@@ -44,21 +44,17 @@ pub(crate) fn of(
     if pointers.is_empty() {
         return Ok(Answer::Spans(Vec::new()));
     }
-    let mut ranges = std::collections::BTreeSet::new();
-    let parameter_names = syntax
-        .param_list()
-        .into_iter()
-        .flat_map(|list| list.params())
-        .filter_map(|parameter| {
-            let ast::Pat::IdentPat(pattern) = parameter.pat()? else {
-                return None;
-            };
-            let local = sema.to_def(&pattern)?;
-            pointers
-                .contains(&local)
-                .then(|| pattern.name().map(|name| name.text().to_owned()))
-                .flatten()
+    let trait_impl = function
+        .as_assoc_item(sema.db)
+        .and_then(|item| match item.container(sema.db) {
+            AssocItemContainer::Impl(owner) => Some(owner.trait_(sema.db).is_some()),
+            AssocItemContainer::Trait(_) => Some(true),
         })
+        .unwrap_or(false);
+    let mut ranges = std::collections::BTreeSet::new();
+    let parameter_names = pointers
+        .iter()
+        .map(|local| local.name(sema.db).as_str().to_owned())
         .collect::<HashSet<_>>();
     for token in body
         .syntax()
@@ -88,6 +84,16 @@ pub(crate) fn of(
             }
         }
     }
+    for call in body.syntax().descendants().filter_map(ast::CallExpr::cast) {
+        if !trait_impl || !standard_pointer_read(sema, &call) {
+            continue;
+        }
+        for argument in call.arg_list().into_iter().flat_map(|list| list.args()) {
+            if pointer_local(sema, &argument, &pointers) {
+                ranges.insert(argument.syntax().text_range());
+            }
+        }
+    }
     let spans = ranges
         .into_iter()
         .map(|range| Span {
@@ -108,13 +114,47 @@ fn exported(sema: &Sema<'_>, function: ra_ap_hir::Function, known: &mut Exported
             function.module(sema.db).krate(sema.db),
             ModuleDef::Trait(owner),
         ),
-        None | Some(AssocItemContainer::Impl(_)) => {
-            crate::candidate::exported(sema, function, known)
+        None => crate::candidate::exported(sema, function, known),
+        Some(AssocItemContainer::Impl(owner)) if owner.trait_(sema.db).is_some() => {
+            let krate = function.module(sema.db).krate(sema.db);
+            let trait_item = owner.trait_(sema.db).map(ModuleDef::Trait);
+            let self_item = owner.self_ty(sema.db).as_adt().map(ModuleDef::Adt);
+            matches!((trait_item, self_item), (Some(trait_item), Some(self_item))
+                if known.contains(sema, krate, trait_item)
+                    && known.contains(sema, krate, self_item))
         },
+        Some(AssocItemContainer::Impl(_)) => crate::candidate::exported(sema, function, known),
     }
 }
 
-fn pointer_local(sema: &Sema<'_>, expression: &ast::Expr, pointers: &HashSet<Local>) -> bool {
+fn standard_pointer_read(sema: &Sema<'_>, call: &ast::CallExpr) -> bool {
+    let Some(callee) = call.expr() else {
+        return false;
+    };
+    let Some(callable) = sema.resolve_expr_as_callable(&callee) else {
+        return false;
+    };
+    let CallableKind::Function(function) = callable.kind() else {
+        return false;
+    };
+    if !function.is_unsafe(sema.db) {
+        return false;
+    }
+    let krate = function.module(sema.db).krate(sema.db);
+    krate.is_builtin(sema.db)
+        && matches!(
+            ModuleDef::Function(function)
+                .canonical_path(sema.db, krate.edition(sema.db))
+                .as_deref(),
+            Some("ptr::read" | "ptr::read_unaligned")
+        )
+}
+
+fn pointer_local<'db>(
+    sema: &Sema<'db>,
+    expression: &ast::Expr,
+    pointers: &HashSet<Local<'db>>,
+) -> bool {
     let ast::Expr::PathExpr(path) = expression else {
         return false;
     };
@@ -124,14 +164,13 @@ fn pointer_local(sema: &Sema<'_>, expression: &ast::Expr, pointers: &HashSet<Loc
     )
 }
 
-fn unsafe_pointer_operation(
-    sema: &Sema<'_>,
-    path: &ast::PathExpr,
-) -> bool {
+fn unsafe_pointer_operation(sema: &Sema<'_>, path: &ast::PathExpr) -> bool {
     for ancestor in path.syntax().ancestors().skip(1) {
         if let Some(prefix) = ast::PrefixExpr::cast(ancestor.clone())
             && prefix.op_kind() == Some(ast::UnaryOp::Deref)
-            && prefix.expr().is_some_and(|expr| expr.syntax() == path.syntax())
+            && prefix
+                .expr()
+                .is_some_and(|expr| expr.syntax() == path.syntax())
         {
             return true;
         }
