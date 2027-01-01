@@ -91,8 +91,9 @@ fn written_elements(expression: &ast::Expr) -> Option<Vec<ast::Expr>> {
 fn projection(expression: &ast::Expr) -> Option<(ast::Expr, usize, bool)> {
     match expression {
         ast::Expr::FieldExpr(field) => {
-            let field_name = field.name_ref()?.syntax().text().to_string();
-            let index = field_name.parse::<usize>().ok()?;
+            let Ok(index) = field.name_ref()?.text().parse::<usize>() else {
+                return None;
+            };
             Some((field.expr()?, index, true))
         },
         ast::Expr::IndexExpr(index) => {
@@ -102,11 +103,13 @@ fn projection(expression: &ast::Expr) -> Option<(ast::Expr, usize, bool)> {
             let ast::LiteralKind::IntNumber(number) = literal.kind() else {
                 return None;
             };
-            let (_, digits, suffix) = number.split_into_parts();
-            if !suffix.is_empty() {
+            let Ok(value) = number.value() else {
                 return None;
-            }
-            Some((index.base()?, digits.parse::<usize>().ok()?, false))
+            };
+            let Ok(position) = usize::try_from(value) else {
+                return None;
+            };
+            Some((index.base()?, position, false))
         },
         _ => None,
     }

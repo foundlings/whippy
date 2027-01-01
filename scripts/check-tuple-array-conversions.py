@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from rule_controls import Finding, check, driver, edits, locations, package, require
+from rule_controls import Finding, check, driver, edits, locations, package, primary_ranges, require
 
 LINT = "clippy::tuple_array_conversions"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
@@ -19,6 +19,10 @@ fn check(t: (u8, u8), a: [u8; 2], borrowed: &[u8; 2], vec: Vec<u8>, three: [u8; 
     let _: (u8, u8) = (vec[0], vec[1]);
     let _: (u8, u8) = (three[0], three[1]);
 }
+#[clippy::msrv = "1.70"]
+fn too_old(input: [u8; 2]) {
+    let _ = (input[0], input[1]);
+}
 """
 REPAIRED = SOURCE.replace("[t.0, t.1]", "t.into()", 1)
 
@@ -30,7 +34,9 @@ with TemporaryDirectory(dir="scratch") as temporary:
             text = SOURCE.replace("#![warn(clippy::tuple_array_conversions)]", "", 1)
         else:
             text = SOURCE.replace("#![warn(clippy::tuple_array_conversions)]", f"#![{level}(clippy::tuple_array_conversions)]", 1)
-        expected = driver(folder, text, NAMES)
+        spans, suggestions = Counter(), Counter()
+        expected = driver(folder, text, NAMES, primary_ranges=spans, suggestions=suggestions)
+        require("no pinned conversion edits", Counter(), suggestions)
         severity = {"warn": "warning", "deny": "error"}.get(level)
         starts = []
         if severity:
@@ -41,11 +47,11 @@ with TemporaryDirectory(dir="scratch") as temporary:
         require(f"{level} pinned direct conversion locations", Counter(
             Finding(LINT, "main.rs", line, column, severity) for line, column in starts
         ), locations(expected))
-        if level in {"warn", "deny"}:
-            for clippy in (False, True):
-                report = check(root, text, NAMES, expected, messages=True, clippy=clippy)
-                if any(row.get("suggestions") for row in report["diagnostics"] if row["code"] == LINT):
-                    raise ValueError("tuple_array_conversions must not provide fixes")
+        for clippy in (False, True):
+            report = check(root, text, NAMES, expected, messages=True, clippy=clippy)
+            require("direct conversion ranges", spans, primary_ranges(report, NAMES))
+            if any(row.get("suggestions") for row in report["diagnostics"] if row["code"] == LINT):
+                raise ValueError("tuple_array_conversions must not provide fixes")
     for clippy in (False, True):
         states = []
         for text in (SOURCE, REPAIRED, SOURCE):

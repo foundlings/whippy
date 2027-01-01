@@ -48,8 +48,7 @@ fn partition(node: &SyntaxNode) -> Option<Partition> {
         for attr in owner.children().filter_map(ast::Attr::cast) {
             match attr.simple_name().as_deref() {
                 Some("cfg") => {
-                    let (_, tree) = attr.as_simple_call()?;
-                    if !crate::spelling(tree.syntax(), &["(", "test", ")"]) {
+                    if !crate::spelling(attr.syntax(), &["#", "[", "cfg", "(", "test", ")", "]"]) {
                         return None;
                     }
                     result = Partition::Test;

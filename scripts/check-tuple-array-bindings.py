@@ -1,8 +1,10 @@
+"""Compare ordered single-use bindings and coercion exclusions with Clippy."""
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from rule_controls import driver,check,package,require,edits,primary_ranges
-from collections import Counter
+
 from project_edits import scan_groups
+from rule_controls import check, driver, edits, package, primary_ranges, require
 
 LINT = 'clippy::tuple_array_conversions'
 SOURCE = r'''#![warn(clippy::tuple_array_conversions)]
@@ -35,25 +37,31 @@ fn weaken(input: [&mut u8; 2]) -> (&u8, &mut u8) {
     (a, b)
 }
 '''
-def compare(folder,root,text,lines,reference):
-    spans, fixes=Counter(),Counter()
-    expected=driver(folder,text,{LINT},primary_ranges=spans,suggestions=fixes)
-    actual=sorted(s.line for s,_ in expected.elements())
-    print(actual,flush=True)
-    require("independent destructuring lines",lines,actual)
-    require("no pinned edits",Counter(),fixes)
-    if reference:return
-    report=check(root,text,{LINT},expected,messages=True,clippy=True)
-    require("full ranges",spans,primary_ranges(report,{LINT}))
-    for r in report["diagnostics"]:
-        if r['code']==LINT: require("no fixes",[],list(scan_groups(r,lambda p:p)))
-    return text,report
 
-def main(reference=False):
-    with TemporaryDirectory(dir='scratch') as folder:
-        path=Path(folder).resolve()
-        root=package(path)
-        before=compare(path,root,SOURCE,[4,5,7,24],reference)
-        after=compare(path,root,SOURCE.replace('(first, last)','(last, first)'),[4,5,7],reference)
-        if not reference:edits(root,before,after,clippy=True)
-if __name__=='__main__':main()
+
+def compare(folder, root, text, lines):
+    spans, fixes = Counter(), Counter()
+    expected = driver(folder, text, {LINT}, primary_ranges=spans, suggestions=fixes)
+    actual = sorted(site.line for site, _ in expected.elements())
+    require("independent destructuring lines", lines, actual)
+    require("no pinned edits", Counter(), fixes)
+    report = check(root, text, {LINT}, expected, messages=True, clippy=True)
+    require("full ranges", spans, primary_ranges(report, {LINT}))
+    for row in report["diagnostics"]:
+        if row["code"] == LINT:
+            require("no fixes", [], list(scan_groups(row, lambda path: path)))
+    return text, report
+
+
+def main():
+    with TemporaryDirectory(dir="scratch") as folder:
+        path = Path(folder).resolve()
+        root = package(path)
+        before = compare(path, root, SOURCE, [4, 5, 7, 24])
+        changed = SOURCE.replace("(first, last)", "(last, first)")
+        after = compare(path, root, changed, [4, 5, 7])
+        edits(root, before, after, clippy=True)
+
+
+if __name__ == "__main__":
+    main()
