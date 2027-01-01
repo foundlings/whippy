@@ -92,6 +92,8 @@
 - [x] #1398, PR #1400, Qew `0479bhgac`. Identify pointer formatting.
 - [x] #1401, PR #1403, Qew `0479cem2p`. Check refutable slice bindings.
 - [x] #1402, PR #1404, Qew `0479cf04b`. Identify redundant safety comments.
+- [x] #1405, PR #1407, Qew `0479ddp8h`. Check manual integer logarithms.
+- [x] #1406, PR #1408, Qew `0479de1a1`. Check explicit Clone implementations on Copy types.
 
 ## Result branches and floating-point expressions
 

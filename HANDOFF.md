@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Integer logarithms and explicit Clone implementations
+
+PRs #1407 and #1408 add ten indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,743 matches, 695 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 763 partial lints, 69 untracked and zero exact.
+
+- `python3 scripts/check-manual-ilog2.py` checks integer widths and replacements. Run `python3 scripts/check-ilog2-msrv.py` and `python3 scripts/check-ilog2-macros.py` for version and macro behavior.
+- `python3 scripts/check-expl-impl-clone-on-copy.py` checks trait bounds. `python3 scripts/check-copy-scopes.py` checks aliases and declaration and implementation levels.
+
+Both lints remain partial. Generated operations, complex expansions and cross-file type declarations remain unchecked.
+
 ### Slice bindings and safety comments
 
 PRs #1403 and #1404 add 19 indexed matches.
