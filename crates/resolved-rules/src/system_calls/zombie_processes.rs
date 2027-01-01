@@ -23,15 +23,12 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     } else {
         return None;
     };
-    let unwaited_child = if direct_call {
+    let message = if direct_call {
         let block = expression.ancestors().find_map(ast::BlockExpr::cast)?;
-        !exits_unconditionally_after(&expression, &block)
+        (!exits_unconditionally_after(&expression, &block)).then_some(UNWAITED)?
     } else {
-        unwaited(&expression)
+        unwaited(&expression)?
     };
-    if !unwaited_child {
-        return None;
-    }
     let range = expression.text_range();
     let definition = if direct_call {
         None
@@ -45,7 +42,7 @@ pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Site> {
     Some(Site::new(
         &LINT,
         range,
-        "not waiting on a spawned child process",
+        message,
         Questions {
             definition,
             receiver_type: Some(asked(range, Want::Type)),
@@ -79,38 +76,34 @@ fn directly_discarded(expression: &ra_ap_syntax::SyntaxNode) -> bool {
         .is_some_and(|written| written.syntax().text_range() == expression.text_range())
 }
 
-fn unwaited(expression: &ra_ap_syntax::SyntaxNode) -> bool {
-    if expression
-        .ancestors()
-        .any(|parent| ast::ReturnExpr::can_cast(parent.kind()))
-    {
-        return false;
-    }
+const UNWAITED: &str = "not waiting on a spawned child process";
+fn unwaited(expression: &ra_ap_syntax::SyntaxNode) -> Option<&'static str> {
     let Some(block) = expression.ancestors().find_map(ast::BlockExpr::cast) else {
-        return false;
+        return None;
     };
     if exits_unconditionally_after(expression, &block) {
-        return false;
+        return None;
     }
     let Some(statement) = expression.ancestors().find_map(ast::LetStmt::cast) else {
         return expression
             .ancestors()
-            .any(|parent| ast::ExprStmt::cast(parent).is_some());
+            .any(|parent| ast::ExprStmt::cast(parent).is_some())
+            .then_some(UNWAITED);
     };
     let Some(pattern) = statement.pat() else {
-        return false;
+        return None;
     };
     if !statement
         .initializer()
         .is_some_and(|initializer| initializer.syntax().text_range() == expression.text_range())
     {
-        return false;
+        return None;
     }
     let name = match pattern {
-        ast::Pat::WildcardPat(_) => return true,
+        ast::Pat::WildcardPat(_) => return Some(UNWAITED),
         ast::Pat::IdentPat(binding) => match binding.name() {
             Some(name) => name.text().to_string(),
-            None => return false,
+            None => return None,
         },
         ast::Pat::BoxPat(_)
         | ast::Pat::CfgPredPat(_)
@@ -128,66 +121,242 @@ fn unwaited(expression: &ra_ap_syntax::SyntaxNode) -> bool {
         | ast::Pat::RestPat(_)
         | ast::Pat::SlicePat(_)
         | ast::Pat::TuplePat(_)
-        | ast::Pat::TupleStructPat(_) => return false,
+        | ast::Pat::TupleStructPat(_) => return None,
     };
     let Some(block) = statement
         .syntax()
         .ancestors()
         .find_map(ast::BlockExpr::cast)
     else {
-        return false;
+        return None;
     };
-    let after_binding = statement.syntax().text_range().end();
-    for use_name in block.syntax().descendants().filter_map(ast::NameRef::cast) {
-        if use_name.text() != name || use_name.syntax().text_range().start() <= after_binding {
-            continue;
-        }
-        if let Some(method) = use_name
-            .syntax()
-            .ancestors()
-            .find_map(ast::MethodCallExpr::cast)
-            && method
-                .receiver()
-                .is_some_and(|receiver| receiver.syntax().text().to_string().trim() == name)
-        {
-            let method_name = method
-                .name_ref()
-                .map(|name_ref| name_ref.text().to_string());
-            if matches!(
-                method_name.as_deref(),
-                Some("wait" | "wait_with_output" | "try_wait")
-            ) {
-                return false;
-            }
-            if matches!(method_name.as_deref(), Some("id" | "kill")) {
-                continue;
-            }
-            return false;
-        }
-        if use_name
-            .syntax()
-            .ancestors()
-            .any(|parent| ast::FieldExpr::cast(parent.clone()).is_some())
-        {
-            continue;
-        }
-        if let Some(reference) = use_name.syntax().ancestors().find_map(ast::RefExpr::cast)
-            && reference.mut_token().is_none()
-        {
-            continue;
-        }
-        if use_name.syntax().ancestors().any(|parent| {
-            ast::ExprStmt::cast(parent.clone()).is_some_and(|statement| {
-                statement
-                    .expr()
-                    .is_some_and(|expr| expr.syntax() == use_name.syntax())
-            })
-        }) {
-            continue;
-        }
-        return false;
+    let paths = analyze_block(
+        &block,
+        &name,
+        statement.syntax().text_range().end(),
+        vec![PathState::Pending],
+    )?;
+    if !paths
+        .iter()
+        .any(|path| matches!(path, PathState::Pending | PathState::ReturnedPending))
+    {
+        return None;
     }
-    true
+    Some(
+        if paths
+            .iter()
+            .any(|path| matches!(path, PathState::Waited | PathState::ReturnedWaited))
+        {
+            "spawned process is not `wait()`ed on in all code paths"
+        } else {
+            UNWAITED
+        },
+    )
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PathState {
+    Pending,
+    Waited,
+    ReturnedPending,
+    ReturnedWaited,
+}
+
+#[derive(Clone, Copy)]
+enum ChildUse {
+    Wait,
+    Safe,
+    Unknown,
+}
+
+fn analyze_block(
+    block: &ast::BlockExpr,
+    name: &str,
+    after: ra_ap_syntax::TextSize,
+    mut paths: Vec<PathState>,
+) -> Option<Vec<PathState>> {
+    let list = block.stmt_list()?;
+    for statement in list.statements() {
+        if statement.syntax().text_range().end() <= after {
+            continue;
+        }
+        paths = match statement {
+            ast::Stmt::ExprStmt(statement) => analyze_expr(&statement.expr()?, name, paths)?,
+            ast::Stmt::LetStmt(statement) => {
+                if statement.pat().is_some_and(|pattern| {
+                    pattern
+                        .syntax()
+                        .descendants()
+                        .filter_map(ast::IdentPat::cast)
+                        .any(|binding| {
+                            binding
+                                .name()
+                                .is_some_and(|binding_name| binding_name.text() == name)
+                        })
+                }) {
+                    return None;
+                }
+                let Some(initializer) = statement.initializer() else {
+                    continue;
+                };
+                analyze_expr(&initializer, name, paths)?
+            },
+            ast::Stmt::Item(_) => paths,
+        };
+    }
+    if let Some(tail) = list.tail_expr() {
+        paths = analyze_expr(&tail, name, paths)?;
+    }
+    Some(paths)
+}
+
+fn analyze_expr(
+    expression: &ast::Expr,
+    name: &str,
+    paths: Vec<PathState>,
+) -> Option<Vec<PathState>> {
+    if let ast::Expr::IfExpr(branch) = expression {
+        let condition = branch.condition()?;
+        if condition
+            .syntax()
+            .descendants()
+            .filter_map(ast::IdentPat::cast)
+            .any(|binding| {
+                binding
+                    .name()
+                    .is_some_and(|binding_name| binding_name.text() == name)
+            })
+        {
+            return None;
+        }
+        let mut paths = apply_child_uses(condition.syntax(), name, paths)?;
+        let then_paths = analyze_block(
+            &branch.then_branch()?,
+            name,
+            ra_ap_syntax::TextSize::new(0),
+            paths.clone(),
+        )?;
+        let else_paths = match branch.else_branch() {
+            Some(ast::ElseBranch::Block(block)) => {
+                analyze_block(&block, name, ra_ap_syntax::TextSize::new(0), paths)?
+            },
+            Some(ast::ElseBranch::IfExpr(nested)) => {
+                analyze_expr(&ast::Expr::IfExpr(nested), name, paths)?
+            },
+            None => paths,
+        };
+        paths = then_paths;
+        for state in else_paths {
+            if !paths.contains(&state) {
+                paths.push(state);
+            }
+        }
+        return Some(paths);
+    }
+    if let ast::Expr::ReturnExpr(returned) = expression {
+        let mut paths = if let Some(value) = returned.expr() {
+            apply_child_uses(value.syntax(), name, paths)?
+        } else {
+            paths
+        };
+        for path in &mut paths {
+            *path = match *path {
+                PathState::Pending => PathState::ReturnedPending,
+                PathState::Waited => PathState::ReturnedWaited,
+                PathState::ReturnedPending | PathState::ReturnedWaited => *path,
+            };
+        }
+        return Some(paths);
+    }
+    apply_child_uses(expression.syntax(), name, paths)
+}
+
+fn apply_child_uses(
+    syntax: &ra_ap_syntax::SyntaxNode,
+    name: &str,
+    mut paths: Vec<PathState>,
+) -> Option<Vec<PathState>> {
+    if syntax
+        .descendants()
+        .any(|node| ast::IfExpr::can_cast(node.kind()))
+    {
+        return None;
+    }
+    let mut waited = false;
+    for use_name in syntax.descendants().filter_map(ast::NameRef::cast) {
+        if use_name.text() != name {
+            continue;
+        }
+        let use_kind = child_use(&use_name, name);
+        match use_kind {
+            ChildUse::Wait => waited = true,
+            ChildUse::Safe => {},
+            ChildUse::Unknown => return None,
+        }
+    }
+    if waited {
+        for path in &mut paths {
+            if matches!(path, PathState::Pending) {
+                *path = PathState::Waited;
+            }
+        }
+    }
+    Some(paths)
+}
+
+fn child_use(use_name: &ast::NameRef, name: &str) -> ChildUse {
+    if use_name.syntax().ancestors().any(|parent| {
+        ast::ClosureExpr::cast(parent.clone()).is_some()
+            || ast::LoopExpr::cast(parent.clone()).is_some()
+            || ast::WhileExpr::cast(parent.clone()).is_some()
+            || ast::ForExpr::cast(parent.clone()).is_some()
+            || ast::MatchExpr::cast(parent.clone()).is_some()
+            || ast::BinExpr::cast(parent.clone()).is_some()
+            || ast::MacroCall::cast(parent.clone()).is_some()
+            || ast::BlockExpr::cast(parent.clone())
+                .is_some_and(|block| block.async_token().is_some())
+    }) {
+        return ChildUse::Unknown;
+    }
+    if let Some(method) = use_name
+        .syntax()
+        .ancestors()
+        .find_map(ast::MethodCallExpr::cast)
+        && method
+            .receiver()
+            .is_some_and(|receiver| receiver.syntax().text().to_string().trim() == name)
+    {
+        let method_name = method
+            .name_ref()
+            .map(|name_ref| name_ref.text().to_string());
+        return match method_name.as_deref() {
+            Some("wait" | "wait_with_output" | "try_wait") => ChildUse::Wait,
+            Some("id" | "kill") => ChildUse::Safe,
+            _ => ChildUse::Unknown,
+        };
+    }
+    if use_name
+        .syntax()
+        .ancestors()
+        .any(|parent| ast::FieldExpr::cast(parent.clone()).is_some())
+    {
+        return ChildUse::Safe;
+    }
+    if let Some(reference) = use_name.syntax().ancestors().find_map(ast::RefExpr::cast)
+        && reference.mut_token().is_none()
+    {
+        return ChildUse::Safe;
+    }
+    if use_name.syntax().ancestors().any(|parent| {
+        ast::ExprStmt::cast(parent.clone()).is_some_and(|statement| {
+            statement
+                .expr()
+                .is_some_and(|expr| expr.syntax() == use_name.syntax())
+        })
+    }) {
+        return ChildUse::Safe;
+    }
+    ChildUse::Unknown
 }
 
 fn exits_unconditionally_after(

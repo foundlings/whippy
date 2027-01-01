@@ -447,6 +447,7 @@ pub fn answer(
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::CollectionWriteOnly => crate::collection_write_only::of(sema, source, ask.span),
         Want::ZeroSizedMapValue => crate::zero_sized_map_values::of(sema, source, ask.span),
+        Want::MutableKeyFields => crate::mutable_key_fields::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {
             if let Some(binary) = node::<ast::BinExpr>(source, ask.span) {

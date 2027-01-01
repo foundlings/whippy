@@ -97,10 +97,12 @@ nice -n 15 python3 scripts/check-sequence_calls.py
 nice -n 15 python3 scripts/check-standard_values.py
 nice -n 15 python3 scripts/check-synchronization.py
 nice -n 15 python3 scripts/check-system_calls.py
+nice -n 15 python3 scripts/check-child-branches.py
 nice -n 15 python3 scripts/check-text_operations.py
 nice -n 15 python3 scripts/check-trait_contracts.py
 nice -n 15 python3 scripts/check-version_policy.py
 nice -n 15 python3 scripts/check-api_types.py
+nice -n 15 python3 scripts/check-key-fields.py
 nice -n 15 python3 scripts/check-key-demand.py
 nice -n 15 python3 scripts/check-closure_values.py
 nice -n 15 python3 scripts/check-async-capture.py
