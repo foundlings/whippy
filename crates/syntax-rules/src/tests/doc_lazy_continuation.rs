@@ -14,7 +14,7 @@ fn reports_unindented_continuation_and_keeps_blank_paragraphs_quiet()
         return Err("written docs missing".into());
     };
     let mut candidates = Vec::new();
-    super::check(
+    let _edits = super::check(
         &crate::doc_markup::Markup::lower(&document),
         &mut candidates,
     );
@@ -42,7 +42,7 @@ fn reports_each_consecutive_unindented_continuation() -> Result<(), Box<dyn std:
         return Err("written docs missing".into());
     };
     let mut candidates = Vec::new();
-    super::check(
+    let _edits = super::check(
         &crate::doc_markup::Markup::lower(&document),
         &mut candidates,
     );
@@ -74,7 +74,7 @@ fn reports_each_consecutive_block_doc_continuation() -> Result<(), Box<dyn std::
         return Err("written docs missing".into());
     };
     let mut candidates = Vec::new();
-    super::check(
+    let _edits = super::check(
         &crate::doc_markup::Markup::lower(&document),
         &mut candidates,
     );
@@ -90,5 +90,38 @@ fn reports_each_consecutive_block_doc_continuation() -> Result<(), Box<dyn std::
         })
         .collect();
     assert_eq!(actual, expected);
+    Ok(())
+}
+
+#[test]
+fn returns_exact_ordered_and_unordered_indentation_insertions() -> Result<(), Box<dyn std::error::Error>> {
+    let source = "/// - unordered item\n/// continuation\n/// 1. ordered item\n/// continuation\n/**\n1. block ordered item\nblock continuation\n*/\nfn f() {}";
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let Some(document) = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| crate::documentation::Document::lower(&node))
+    else {
+        return Err("written docs missing".into());
+    };
+    let mut candidates = Vec::new();
+    let edits = super::check(
+        &crate::doc_markup::Markup::lower(&document),
+        &mut candidates,
+    );
+    let expected = ["  ", "   ", "   "];
+    let actual: Vec<_> = edits.iter().map(|edit| edit.replacement.as_str()).collect();
+    assert_eq!(actual, expected);
+    for edit in edits {
+        assert_eq!(edit.insertion.len(), 0.into());
+        assert_eq!(
+            source.get(
+                usize::from(edit.insertion.start())..usize::from(edit.insertion.end())
+            ),
+            Some("")
+        );
+        assert!(candidates.iter().any(|candidate| candidate.range == edit.candidate));
+    }
     Ok(())
 }

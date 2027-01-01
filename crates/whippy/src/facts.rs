@@ -29,6 +29,7 @@ pub struct File {
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
     pub booleans: Vec<whippy_syntax_rules::boolean_expression::Site>,
     pub eager_edits: Vec<whippy_resolved_rules::eager_transmute::LazyEdit>,
+    pub doc_lazy_continuations: Vec<whippy_syntax_rules::doc_lazy_continuation::IndentationEdit>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
@@ -245,6 +246,7 @@ impl Extract for File {
         let mut literal_results = whippy_resolved_rules::unit_arg::LiteralResults::default();
         let mut matching = crate::matching::Sites::default();
         let mut eager_edits = Vec::new();
+        let mut doc_lazy_continuations = Vec::new();
         let mut pointers = Vec::new();
         let mut printed_pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
@@ -1052,7 +1054,12 @@ impl Extract for File {
                             parsed.text,
                             &mut candidates,
                         );
-                        whippy_syntax_rules::doc_lazy_continuation::check(&markup, &mut candidates);
+                        doc_lazy_continuations.extend(
+                            whippy_syntax_rules::doc_lazy_continuation::check(
+                                &markup,
+                                &mut candidates,
+                            ),
+                        );
                         whippy_syntax_rules::doc_nested_refdefs::check(&markup, &mut candidates);
                         whippy_syntax_rules::doc_overindented_list_items::check(&markup, &mut candidates);
                         candidates.extend(
@@ -1492,6 +1499,7 @@ impl Extract for File {
             unreferenced: functions.finish(&words),
             booleans,
             eager_edits,
+            doc_lazy_continuations,
             pointers,
             printed_pointers,
             strlen_on_c_strings,

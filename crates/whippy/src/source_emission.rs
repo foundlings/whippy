@@ -1705,6 +1705,21 @@ fn emit<'a>(
             })
             .into_iter()
             .collect()
+    } else if candidate.lint.name == whippy_syntax_rules::doc_lazy_continuation::LINT.name {
+        file.doc_lazy_continuations
+            .iter()
+            .find(|edit| edit.candidate == candidate.range)
+            .and_then(|edit| {
+                Some(diagnostic::Suggestion {
+                    applicability: diagnostic::Applicability::MaybeIncorrect,
+                    edits: vec![diagnostic::Edit {
+                        source: source_range(file, edit.insertion, &site.path)?,
+                        replacement: edit.replacement.clone(),
+                    }],
+                })
+            })
+            .into_iter()
+            .collect()
     } else if candidate.lint.name == whippy_resolved_rules::eager_transmute::LINT.name {
         file.eager_edits
             .iter()
