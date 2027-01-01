@@ -37,6 +37,20 @@ async fn delayed(value: Option<u8>) -> u8 {
 fn capture(value: Option<u8>, out: &mut u8) -> u8 {
     match value { Some(x) => { *out = x; x }, None => { *out = 0; 0 } }
 }
+fn results(r: Result<i32, i32>, out: &mut i32) {
+    let _ = match r { Ok(v) => v + 2, _ => 3 };
+    let _ = match r { Err(_) => 3, Ok(v) => v + 2 };
+    let _ = if let Ok(v) = r { v + 2 } else { 3 };
+    let _ = match r { Ok(v) if v > 0 => v + 2, _ => 3 };
+    let _ = match r { Ok(v) => v + 2, Err(e) => e };
+    let _ = match r { Ok(v) => { *out = v; v }, Err(_) => { *out = 0; 0 } };
+    let _ = match r { Ok(_) => return, Err(_) => 0 };
+}
+mod other {
+    enum Local { Ok(i32), Err(i32) }
+    use Local::{Ok, Err};
+    fn run(r: Local) -> i32 { match r { Ok(v) => v + 2, Err(_) => 3 } }
+}
 fn main() {}
 """
 
@@ -46,6 +60,9 @@ def compare(folder, root, source, expected_lines):
     expected = driver(folder, source, {LINT}, primary_ranges=ranges, suggestions=suggestions)
     require("pinned control lines", Counter(expected_lines),
             Counter(site.line for site, _ in expected.elements()))
+    require("one fix per diagnostic", len(expected_lines), suggestions.total())
+    for _, group in suggestions:
+        require("review applicability", ("MaybeIncorrect",), tuple(edit[-1] for edit in group))
     report = check(root, source, {LINT}, expected, messages=True, clippy=True)
     require("primary spans", ranges, primary_ranges(report, {LINT}))
     actual = Counter(
@@ -61,15 +78,22 @@ def main():
     with TemporaryDirectory(dir="scratch") as directory:
         folder = Path(directory).resolve()
         root = package(folder)
-        original = compare(folder, root, SOURCE, (3, 6, 9))
+        first = SOURCE.splitlines().index("fn results(r: Result<i32, i32>, out: &mut i32) {") + 2
+        original = compare(folder, root, SOURCE, (3, 6, 9, first, first + 1, first + 2))
         fixed = SOURCE.replace("match value { Some(text) => text.len(), None => 3 }",
                                "value.map_or(3, |text| text.len())").replace(
             "match value { Some(text) => text.len(), None => 0 }", "value.map_or(0, |text| text.len())"
         ).replace("match Some(2u32) { Some(value) => value + 1, None => 4 }",
                   "Some(2u32).map_or(4, |value| value + 1)")
+        for branch in (
+            "match r { Ok(v) => v + 2, _ => 3 }",
+            "match r { Err(_) => 3, Ok(v) => v + 2 }",
+            "if let Ok(v) = r { v + 2 } else { 3 }",
+        ):
+            fixed = fixed.replace(branch, "r.map_or(3, |v| v + 2)", 1)
         clean = compare(folder, root, fixed, ())
         edits(root, (SOURCE, original), (fixed, clean), clippy=True)
-    print("Three Option match fixes and served reversals matched Clippy.")
+    print("Six Option and Result fixes and served reversals matched Clippy.")
 
 
 if __name__ == "__main__":
