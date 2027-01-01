@@ -599,6 +599,65 @@ pub(crate) fn append<'a>(
         if let Ok(relative) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(relative, item.unit())
         {
+            for site in &file.redundant_clones {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::redundant_clone::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.non_zero_suggestions {
+                if !item.includes(site.range)
+                    || !item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::non_zero_suggestions::LINT,
+                    )
+                {
+                    continue;
+                }
+                let Some(finding) = site.check(facts) else {
+                    continue;
+                };
+                if finding.machine_applicable {
+                    let edit = whippy_resolved_rules::SourceEdit {
+                        range: finding.candidate.range,
+                        replacement: finding.replacement,
+                    };
+                    emit(
+                        root,
+                        item,
+                        &finding.candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&finding.candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: &finding.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else {
+                    emit(
+                        root,
+                        item,
+                        &finding.candidate,
+                        Site::PrimaryReviewEdit(&finding.message, &finding.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.iterator_steps {
                 if !item.enabled(site.range, site.lint) || !item.includes(site.range) {
                     continue;
@@ -1640,6 +1699,26 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    } else if let crate::collection_checks::Site::ClonedInsteadOfCopied(cloned) =
+                        site
+                        && let Some((_, edit)) = cloned.check(
+                            facts,
+                            item.package.settings.msrv.as_deref(),
+                            manifest_msrv,
+                        )
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else {
                         semantic.push(candidate);
                     }
@@ -1995,6 +2074,7 @@ enum Site<'a> {
     Removal(whippy_resolved_rules::needless_nonzero_get::Removal),
     SourceEdit(&'a str, &'a str),
     ReviewEdit(&'a str, &'a str),
+    PrimaryReviewEdit(&'a str, &'a str),
     PlaceholderEdit(&'a str),
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
@@ -2050,6 +2130,7 @@ fn emit<'a>(
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
         | Site::UnspecifiedEditAt(..)
+        | Site::PrimaryReviewEdit(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
@@ -2073,9 +2154,10 @@ fn emit<'a>(
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
-        Site::PrimaryMessage(_) | Site::PlaceholderEdit(_) | Site::PrimaryRange => {
-            Some(std::slice::from_ref(&candidate.range))
-        },
+        Site::PrimaryReviewEdit(..)
+        | Site::PrimaryMessage(_)
+        | Site::PlaceholderEdit(_)
+        | Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
             Some(std::slice::from_ref(&candidate.range))
         },
@@ -2115,13 +2197,13 @@ fn emit<'a>(
     );
     let review_edit = matches!(
         &site,
-        Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))
+        Site::PrimaryReviewEdit(..) | Site::ReviewEdit(..) | Site::Removal(Removal::Review(_))
     );
     let (replacement, custom_message) = match &site {
         Site::Removal(_) => (Some(""), None),
-        Site::SourceEdit(message, text) | Site::ReviewEdit(message, text) => {
-            (Some(*text), Some(*message))
-        },
+        Site::PrimaryReviewEdit(message, text)
+        | Site::SourceEdit(message, text)
+        | Site::ReviewEdit(message, text) => (Some(*text), Some(*message)),
         Site::PlaceholderEdit(text)
         | Site::UnspecifiedEdit(text)
         | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
@@ -2149,6 +2231,7 @@ fn emit<'a>(
         | Site::SourceEdit(_, _)
         | Site::UnspecifiedEdit(_)
         | Site::UnspecifiedEditAt(..)
+        | Site::PrimaryReviewEdit(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)

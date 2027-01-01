@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Cloned items, NonZero conversions and redundant clones
+
+PRs #1261, #1262 and #1263 add 29 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,401 matches, 1,037 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 709 partial lints,
+123 untracked and zero exact.
+
+- `python3 scripts/check-copy-items.py` checks Copy payloads and separate Rust 1.35 and 1.36 thresholds.
+- `python3 scripts/check-nonzero-conversions.py` distinguishes unsigned divisor edits from standalone conversions requiring review.
+- `python3 scripts/check-owned-clones.py` covers owned strings and paths. General control flow and field moves remain open.
+
 ### Single-use collections and borrowed Option branches
 
 PRs #1256 and #1257 add 16 indexed matches.

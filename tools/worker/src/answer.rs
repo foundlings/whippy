@@ -159,6 +159,8 @@ pub fn answer(
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
+        Want::RedundantOwnedClone => crate::implicit_clone::redundant_owned(sema, source, ask.span),
+        Want::NonZeroConversion => crate::non_zero_conversion::answer(sema, source, ask.span),
         Want::AdtTypeParameterNames => crate::adt_type_parameter_names::of(sema, source, ask.span),
         Want::ManualBitWidth => crate::mismatched_bit_width::manual(sema, source, ask.span),
         Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
@@ -288,6 +290,7 @@ pub fn answer(
             crate::resolved::must_use_function(sema, source, ask.span).map(Answer::Holds)
         },
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
+        Want::ClonedCopyItem => crate::cloned_copy_item::of(sema, source, ask.span),
         Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
         Want::ForwardingClosure => {

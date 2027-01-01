@@ -44,6 +44,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::LocalMacroInvocations
                 | Want::OperatorReference
                 | Want::PrimitiveNanConstant
+                | Want::ClonedCopyItem
+                | Want::NonZeroConversion
+                | Want::RedundantOwnedClone
                 | Want::AdtTypeParameterNames
                 | Want::FloatConstValue
                 | Want::Definition

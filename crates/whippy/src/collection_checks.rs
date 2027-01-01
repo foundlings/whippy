@@ -42,6 +42,7 @@ pub enum Site {
     ManualSliceSize(whippy_resolved_rules::manual_slice_size_calculation::Site),
     SameItemPush(whippy_resolved_rules::same_item_push::Site),
     NeedlessCollect(whippy_resolved_rules::needless_collect::Site),
+    ClonedInsteadOfCopied(whippy_resolved_rules::cloned_instead_of_copied::Site),
 }
 
 impl Site {
@@ -55,6 +56,10 @@ impl Site {
             };
             match name.text() {
                 "sort" => sites.extend(stable_sort_primitive::Site::lower(&call).map(Self::Sort)),
+                "cloned" => sites.extend(
+                    whippy_resolved_rules::cloned_instead_of_copied::Site::lower(&call)
+                        .map(Self::ClonedInsteadOfCopied),
+                ),
                 "chunks_exact" | "chunks_exact_mut" => sites.extend(
                     whippy_resolved_rules::chunks_exact_to_as_chunks::Site::lower(node)
                         .map(Self::ChunksExact),
@@ -274,6 +279,10 @@ impl Site {
             Self::NeedlessCollect(site) => {
                 (site.range, &whippy_resolved_rules::needless_collect::LINT)
             },
+            Self::ClonedInsteadOfCopied(site) => (
+                site.range,
+                &whippy_resolved_rules::cloned_instead_of_copied::LINT,
+            ),
         }
     }
 
@@ -315,6 +324,7 @@ impl Site {
             Self::ManualSliceSize(site) => asks.push(site.ask()),
             Self::SameItemPush(site) => site.asks(asks),
             Self::NeedlessCollect(site) => asks.push(site.ask()),
+            Self::ClonedInsteadOfCopied(site) => asks.push(site.ask()),
         }
     }
 
@@ -357,6 +367,9 @@ impl Site {
             Self::ManualSliceSize(site) => site.check(facts),
             Self::SameItemPush(site) => site.check(facts),
             Self::NeedlessCollect(site) => site.check(facts),
+            Self::ClonedInsteadOfCopied(site) => site
+                .check(facts, configured, manifest)
+                .map(|(candidate, _)| candidate),
         }
     }
 }

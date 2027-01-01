@@ -21,6 +21,7 @@ pub(crate) enum CandidateDetail {
 }
 
 pub struct File {
+    pub redundant_clones: Vec<whippy_resolved_rules::redundant_clone::Site>,
     pub wrapped_bool_guards: Vec<whippy_syntax_rules::needless_bool::WrappedGuard>,
     pub(crate) unit_calls: crate::unit_calls::Sites,
     pub(crate) await_sites: Vec<whippy_resolved_rules::await_holding_invalid_type::Site>,
@@ -56,6 +57,7 @@ pub struct File {
     pub function_item_casts: Vec<whippy_syntax_rules::function_item_cast::Site>,
     pub tuple_array_conversions: Vec<whippy_syntax_rules::tuple_array_conversions::Site>,
     pub mismatched_bit_widths: Vec<whippy_resolved_rules::mismatched_bit_width_type::Site>,
+    pub non_zero_suggestions: Vec<whippy_resolved_rules::non_zero_suggestions::Site>,
     pub unnecessary_fallible_conversions:
         Vec<whippy_resolved_rules::unnecessary_fallible_conversions::Site>,
     pub needless_nonzero_get: Vec<whippy_resolved_rules::needless_nonzero_get::Site>,
@@ -294,6 +296,7 @@ impl Extract for File {
         let mut tuple_array_conversions = Vec::new();
         let mut cast_scopes = whippy_resolved_rules::cast_input::Scopes::default();
         let mut mismatched_bit_widths = Vec::new();
+        let mut non_zero_suggestions = Vec::new();
         let mut unnecessary_fallible_conversions = Vec::new();
         let mut needless_nonzero_get = Vec::new();
         let mut legacy_numeric = whippy_syntax_rules::legacy_numeric_constants::Sites::default();
@@ -405,6 +408,7 @@ impl Extract for File {
         let mut or_fun_calls = Vec::new();
         let mut assigning_clones = Vec::new();
         let mut owned_views = Vec::new();
+        let mut redundant_clones = Vec::new();
         let mut identity_conversions = Vec::new();
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
@@ -692,6 +696,9 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::unnecessary_mut_passed::check(node));
                     candidates.extend(whippy_syntax_rules::needless_borrows_for_generic_args::check(node));
                     candidates.extend(whippy_syntax_rules::owned_cow::check(node));
+                    if let Some(site) = whippy_resolved_rules::redundant_clone::Site::lower(node) {
+                        redundant_clones.push(site);
+                    }
                     candidates.extend(whippy_syntax_rules::boxed_local::check(node));
                     for site in [
                         whippy_syntax_rules::bool_comparison::lower(node),
@@ -1453,6 +1460,9 @@ impl Extract for File {
                         whippy_syntax_rules::multi_assignments::check(node, &mut candidates);
                         candidates.extend(whippy_syntax_rules::temporary_assignment::check(node));
                     }
+                    if let Some(site) = whippy_resolved_rules::non_zero_suggestions::Site::lower(node) {
+                        non_zero_suggestions.push(site);
+                    }
                     if ast::Stmt::can_cast(node.kind()) {
                         candidates.extend(whippy_syntax_rules::almost_swapped::check(node));
                         candidates.extend(whippy_syntax_rules::manual_swap::check(node));
@@ -1719,6 +1729,7 @@ impl Extract for File {
         raw_hashes.sort_by_key(|hashes| hashes.range.start());
         min_ident_chars.sort_unstable_by_key(|site| site.range.start());
         Self {
+            redundant_clones,
             wrapped_bool_guards,
             dormant_tuple_items: dormant_items.finish(),
             source_range: parsed.file.syntax().text_range(),
@@ -1749,6 +1760,7 @@ impl Extract for File {
             function_item_casts,
             tuple_array_conversions,
             mismatched_bit_widths,
+            non_zero_suggestions,
             unnecessary_fallible_conversions,
             needless_nonzero_get,
             legacy_numeric: legacy_numeric.finish(parsed.file.syntax()),

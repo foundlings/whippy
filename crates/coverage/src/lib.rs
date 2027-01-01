@@ -305,6 +305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::cloned_instead_of_copied",
+        status: Status::Partial {
+            gap: "Standard Option and Iterator receivers with Copy referents and separate MSRV thresholds. Generated calls and additional adjustments remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::deref_by_slicing",
         status: Status::Partial {
             gap: "Written full-range borrows of vectors, strings and slices. Custom dereference targets and macro expansions remain incomplete",
@@ -1058,6 +1064,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::mutex_integer",
         status: Status::Partial {
             gap: "Standard Mutex constructors for fixed-width integers up to 64 bits. Reassignment and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::non_zero_suggestions",
+        status: Status::Partial {
+            gap: "Written primitive From conversions on standard NonZero values. Other conversion functions and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_clone",
+        status: Status::Partial {
+            gap: "Selected owned String, PathBuf and OsString temporaries and adjacent String locals. General control flow, field moves, custom types and expansions remain incomplete",
         },
     },
     Lint {

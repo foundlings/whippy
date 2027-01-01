@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 656 names are registered in this build
-and 93 are untracked. Untracked names account for 542
+749 distinct Clippy names. 659 names are registered in this build
+and 90 are untracked. Untracked names account for 495
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,372 | 0 | 1,066 | 0 | 0 |
+| 9,401 | 0 | 1,037 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -85,8 +85,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `unchecked_expectation` | 168 |
-| `untracked` | 137 |
+| `unchecked_expectation` | 166 |
+| `untracked` | 131 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -154,7 +154,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::clear_with_drain` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::clone_on_copy` | yes | 38 | 0 | 0 | 0 | 0 |
 | `clippy::clone_on_ref_ptr` | yes | 13 | 0 | 0 | 0 | 0 |
-| `clippy::cloned_instead_of_copied` | no | 0 | 0 | 8 | 0 | 0 |
+| `clippy::cloned_instead_of_copied` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::cloned_ref_to_slice_refs` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::cmp_null` | yes | 6 | 0 | 1 | 0 | 0 |
 | `clippy::cmp_owned` | yes | 18 | 0 | 4 | 0 | 0 |
@@ -537,7 +537,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::non_canonical_partial_ord_impl` | yes | 6 | 0 | 1 | 0 | 0 |
 | `clippy::non_minimal_cfg` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::non_octal_unix_permissions` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::non_zero_suggestions` | no | 0 | 0 | 9 | 0 | 0 |
+| `clippy::non_zero_suggestions` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::nonminimal_bool` | yes | 60 | 0 | 10 | 0 | 0 |
 | `clippy::nonnull_unchecked_on_box_ptr` | yes | 13 | 0 | 4 | 0 | 0 |
 | `clippy::nonsensical_open_options` | yes | 8 | 0 | 0 | 0 | 0 |
@@ -607,7 +607,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_as_str` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_async_block` | yes | 8 | 0 | 2 | 0 | 0 |
 | `clippy::redundant_at_rest_pattern` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::redundant_clone` | no | 0 | 0 | 30 | 0 | 0 |
+| `clippy::redundant_clone` | yes | 12 | 0 | 18 | 0 | 0 |
 | `clippy::redundant_closure` | yes | 31 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_closure_call` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_closure_for_method_calls` | yes | 16 | 0 | 0 | 0 | 0 |

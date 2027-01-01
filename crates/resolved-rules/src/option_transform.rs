@@ -334,6 +334,9 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::LocalMacroInvocations
                 | Want::OperatorReference
                 | Want::PrimitiveNanConstant
+                | Want::ClonedCopyItem
+                | Want::NonZeroConversion
+                | Want::RedundantOwnedClone
                 | Want::AdtTypeParameterNames
                 | Want::FloatConstValue
                 | Want::Definition

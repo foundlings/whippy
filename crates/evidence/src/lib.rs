@@ -317,6 +317,8 @@ pub enum Want {
     MustUseFunction,
     /// Whether a `clone` call is `Clone::clone` on a `Copy` value.
     CopyClone,
+    /// Whether standard Option or Iterator cloned copies a Copy referent.
+    ClonedCopyItem,
     NeedlessBorrow,
     /// Whether a direct borrow of a standard String temporary satisfies one standard AsRef bound.
     TemporaryGenericBorrow,
@@ -533,6 +535,9 @@ pub enum Want {
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
+    /// Primitive target type of a standard From call whose argument is standard NonZero::get.
+    NonZeroConversion,
+    RedundantOwnedClone,
     /// Type parameter names declared by the resolved ADT at a written impl target.
     AdtTypeParameterNames,
     ManualBitWidth,
@@ -1053,6 +1058,7 @@ pub enum Answer {
     /// Which wildcard rule applies at the final arm, if any.
     Wildcard(Wildcard),
     CloneEffect(CloneEffect),
+    ClonedCopyItem(Option<ClonedCopyItem>),
     /// Byte offsets in the queried source.
     Offsets(Vec<u32>),
     /// Verified byte ranges in the queried source.
@@ -1067,6 +1073,13 @@ pub enum Answer {
     /// An unadjusted receiver provides the iterator required by a generic argument.
     IteratorArgument,
     Unavailable(Reason),
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ClonedCopyItem {
+    Iterator,
+    Option,
 }
 
 /// Atomic type that can replace a standard mutex's primitive payload.
@@ -1440,6 +1453,7 @@ impl Facts {
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
+            | Answer::ClonedCopyItem(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1483,6 +1497,7 @@ impl Facts {
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
+            | Answer::ClonedCopyItem(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1526,6 +1541,7 @@ impl Facts {
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
+            | Answer::ClonedCopyItem(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1561,6 +1577,7 @@ impl Facts {
                 | Answer::DebugAssertionMutations(_)
                 | Answer::Wildcard(_)
                 | Answer::CloneEffect(_)
+                | Answer::ClonedCopyItem(_)
                 | Answer::Type(_)
                 | Answer::AdtTypeParameterNames(_)
                 | Answer::Definition(_)
@@ -1626,6 +1643,7 @@ impl Facts {
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
+            | Answer::ClonedCopyItem(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1672,6 +1690,7 @@ impl Facts {
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
+            | Answer::ClonedCopyItem(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1715,6 +1734,7 @@ impl Facts {
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
+            | Answer::ClonedCopyItem(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::DebugAssertionMutations(_)
