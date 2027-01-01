@@ -31,7 +31,7 @@ def main():
         driver_folder.mkdir()
         root = package(folder)
         for name, attributes, level in CASES:
-            source = SOURCE.format(attributes=attributes)
+            source = SOURCE.replace("{attributes}", attributes)
             pinned = driver(driver_folder, source, NAMES)
             actual = Counter({site: count for site, count in locations(pinned).items()
                               if site.lint == LINT})
