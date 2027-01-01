@@ -1,11 +1,11 @@
 use crate::collection_expression::{one_argument, ungroup};
-use ra_ap_syntax::{ast, AstNode, TextRange};
+use ra_ap_syntax::{ast, ast::HasArgList, AstNode, TextRange};
 use whippy_candidate::Candidate;
 use whippy_evidence::{collection_use::CollectionUse, Ask, Facts, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::set_contains_or_insert",
-    groups: &["clippy::all", "clippy::nursery"],
+    groups: &["clippy::nursery"],
     default: whippy_levels::Level::Allow,
 };
 
@@ -21,9 +21,8 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(branch: &ast::IfExpr) -> Option<Self> {
-        let mut condition = branch.condition()?.expr()?;
-        while let Some(prefix) =
-            ast::PrefixExpr::cast(ungroup(condition.clone())?.syntax().clone())
+        let mut condition = branch.condition()?;
+        while let Some(prefix) = ast::PrefixExpr::cast(ungroup(condition.clone())?.syntax().clone())
         {
             if prefix.op_kind()? != ast::UnaryOp::Not {
                 return None;
@@ -101,7 +100,7 @@ impl Site {
         let btree = facts.holds(self.contains_btree.span, self.contains_btree.want)
             && facts.holds(self.insert_btree.span, self.insert_btree.want);
         (hash || btree).then_some(Candidate {
-            range: self.ranges[0],
+            range: *self.ranges.first()?,
             lint: &LINT,
             message: if hash {
                 "usage of `HashSet::insert` after `HashSet::contains`"
@@ -144,4 +143,3 @@ fn normalize(mut expr: ast::Expr) -> Option<ast::Expr> {
         }
     }
 }
-

@@ -1369,6 +1369,20 @@ pub(crate) fn append<'a>(
                     &mut emitted,
                 );
             }
+            for candidate in file
+                .redundant_type_annotations
+                .iter()
+                .filter_map(|site| site.check(facts))
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::PrimaryRange,
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
@@ -1390,11 +1404,7 @@ pub(crate) fn append<'a>(
                             root,
                             item,
                             &candidate,
-                            Site::ChangesWithPrimarySpans {
-                                spans: &pair.ranges,
-                                edits: &[],
-                                message: candidate.message,
-                            },
+                            Site::PrimarySpans(&pair.ranges),
                             diagnostics,
                             &mut emitted,
                         );

@@ -205,6 +205,9 @@ pub fn answer(
         Want::NonBorrowingCallOutputs => {
             crate::non_borrowing_call_outputs::of(sema, source, ask.span)
         },
+        Want::RedundantTypeAnnotation => {
+            crate::redundant_type_annotation::of(sema, source, ask.span)
+        },
         Want::ResultUnit => crate::unit_result::of(sema, source, ask.span),
         Want::StandardVariant(variant) => {
             crate::pattern_shape::standard_variant(sema, source, ask.span, variant)

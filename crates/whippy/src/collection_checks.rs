@@ -204,7 +204,10 @@ impl Site {
             Self::FirstThenCheck(site) => (site.range, &unnecessary_first_then_check::LINT),
             Self::GetThenCheck(site) => (site.range, &unnecessary_get_then_check::LINT),
             Self::SetContainsOrInsert(site) => (
-                site.ranges[0],
+                {
+                    let [first, _] = site.ranges;
+                    first
+                },
                 &whippy_resolved_rules::set_contains_or_insert::LINT,
             ),
             Self::MinMax(site) => (site.range, &unnecessary_min_or_max::LINT),

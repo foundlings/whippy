@@ -305,6 +305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::derive_partial_eq_without_eq",
+        status: Status::Partial {
+            gap: "Public written derives with simple Eq-capable fields or bare type parameters. Associated projections, custom derives and general trait solving remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_arithmetic",
         status: Status::Partial {
             gap: "Written runtime primitive f16, f32, f64 and f128 addition, subtraction, multiplication, division, remainder, compound assignment and supported unary negation, including float references and outermost reports. Constant and static initializers, folded unary constants, uncertain types, custom operators and generated macro syntax are unchecked",
@@ -1016,6 +1022,18 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::multiple_inherent_impl",
         status: Status::Partial {
             gap: "Repeated written inherent blocks on local same-file types, including inline modules and direct test partitions. Aliases, indirect cfg, cross-file identity, first-block notes and nondefault scope settings remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::redundant_type_annotations",
+        status: Status::Partial {
+            gap: "Written local annotations on selected literals, primitive bounds and calls with concrete declared returns. Generic inference, projections and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::set_contains_or_insert",
+        status: Status::Partial {
+            gap: "Written standard set membership checks followed by insertion of the same value. Complex mutation paths, control flow and expansions remain incomplete",
         },
     },
     Lint {
