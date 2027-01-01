@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Floating-point expressions, slices and raw addresses
+
+PRs #1222 through #1225 add 36 indexed matches. Run
+`python3 scripts/scan_ui.py --verify` with release binaries to reproduce
+9,195 matches, 1,243 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 691 partial lints,
+141 untracked and zero exact. Next are #1226, #1227 and #1228.
+
+- `python3 scripts/check-float-abs.py` and `python3 scripts/check-float-angle.py`
+  compare primitive float fixes. Clippy also reports integer absolute values
+  and an overloaded multiplication that Whippy deliberately skips.
+- `python3 scripts/check-slice-index.py` checks ordered spans and fixes.
+  Unguarded indexing and general control flow remain incomplete.
+- `python3 scripts/check-raw-fields.py` checks counts for raw addresses.
+  Adjusted projections and union fields remain incomplete.
+
 ### Result branches
 
 PR #1219 adds three indexed Result sites. With release binaries,
@@ -10,7 +26,7 @@ and zero extras, wrong levels or failed inputs. The earlier 9,156 sites
 are retained. `python3 scripts/check-option-matches.py` compares six
 fixes including served edits and reversals. Result support covers simple
 Ok arithmetic and ignored errors. Captures and reference adjustments
-remain incomplete. Next are absolute values (#1217) and angles (#1218).
+remain incomplete.
 
 ### Aliases, literals and branches
 
