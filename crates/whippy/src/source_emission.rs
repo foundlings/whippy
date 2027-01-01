@@ -609,6 +609,18 @@ pub(crate) fn append<'a>(
                     semantic.push(candidate);
                 }
             }
+            for site in &file.volatile_records {
+                if let Some((candidate, message)) = site.check(facts) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(&message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.iterator_filters {
                 if let Some(candidate) = site.check(facts) {
                     emit(
@@ -1686,6 +1698,7 @@ struct FindingKey<'a> {
 
 enum Site<'a> {
     Source(Option<&'a str>),
+    PrimaryMessage(&'a str),
     SourceMessage(&'a str),
     Removal(whippy_resolved_rules::needless_nonzero_get::Removal),
     SourceEdit(&'a str, &'a str),
@@ -1752,6 +1765,7 @@ fn emit<'a>(
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PlaceholderEdit(_)
+        | Site::PrimaryMessage(_)
         | Site::PrimaryRange
         | Site::Crate
         | Site::Expansion(_)
@@ -1767,7 +1781,7 @@ fn emit<'a>(
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
-        Site::PlaceholderEdit(_) | Site::PrimaryRange => {
+        Site::PrimaryMessage(_) | Site::PlaceholderEdit(_) | Site::PrimaryRange => {
             Some(std::slice::from_ref(&candidate.range))
         },
         Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
@@ -1819,9 +1833,9 @@ fn emit<'a>(
         Site::PlaceholderEdit(text)
         | Site::UnspecifiedEdit(text)
         | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
-        Site::SourceMessage(message) | Site::ChangesWithPrimarySpans { message, .. } => {
-            (None, Some(*message))
-        },
+        Site::PrimaryMessage(message)
+        | Site::SourceMessage(message)
+        | Site::ChangesWithPrimarySpans { message, .. } => (None, Some(*message)),
         Site::Source(_)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
@@ -1850,6 +1864,7 @@ fn emit<'a>(
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PlaceholderEdit(_)
+        | Site::PrimaryMessage(_)
         | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Crate => (

@@ -799,6 +799,16 @@ impl<'a> Active<'a> {
             .iter()
             .filter(|site| self.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT))
             .map(whippy_resolved_rules::needless_borrow::Borrow::question);
+        let volatile_records = file
+            .volatile_records
+            .iter()
+            .filter(|site| {
+                self.enabled(
+                    site.range,
+                    &whippy_resolved_rules::volatile_composites::LINT,
+                )
+            })
+            .map(whippy_resolved_rules::volatile_composites::Site::question);
         let iterator_filters = file
             .iterator_filters
             .iter()
@@ -1201,6 +1211,7 @@ impl<'a> Active<'a> {
             .chain(file.borrows.iter()
                 .filter(|site| self.enabled(site.range, &whippy_syntax_rules::needless_borrows_for_generic_args::LINT))
                 .filter_map(whippy_resolved_rules::needless_borrow::Borrow::generic_question))
+            .chain(volatile_records)
             .chain(iterator_filters)
             .chain(integer_casts)
             .chain(numeric_fallbacks)

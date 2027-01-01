@@ -174,6 +174,7 @@ nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-collect-option-edits.py
 nice -n 15 python3 scripts/check-cast-const-edits.py
 nice -n 15 python3 scripts/check-filter-lifetime.py
+nice -n 15 python3 scripts/check-volatile-composites.py
 nice -n 15 python3 scripts/check-iterator_steps.py
 nice -n 15 python3 scripts/check-lengths.py
 nice -n 15 python3 scripts/check-len-zero.py

@@ -104,6 +104,7 @@ impl Site {
                 | Answer::ReceiverAdjustment(_)
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::VolatileRecord(_)
                 | Answer::DefaultMethod(_)
                 | Answer::SliceBytes(_)
                 | Answer::ProjectedBorrow(_)

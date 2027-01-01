@@ -65,6 +65,7 @@ pub mod ptr_cast_constness;
 pub mod ptr_offset_with_cast;
 pub mod ptr_offset_by_literal;
 pub mod ptr_eq;
+pub mod volatile_composites;
 pub mod pointer_site;
 pub mod pointers_in_nomem_asm_block;
 pub mod strlen_on_c_strings;

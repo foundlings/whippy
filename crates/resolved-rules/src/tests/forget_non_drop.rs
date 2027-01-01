@@ -109,6 +109,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::NumericFallback
                 | Want::IteratorFilterSome
                 | Want::IteratorFilterOk
+                | Want::VolatileRecord
                 | Want::IntegerCastTarget
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions

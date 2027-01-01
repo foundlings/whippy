@@ -336,6 +336,8 @@ pub enum Want {
     MethodForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
+    /// Name of a concrete multi-integer C record accessed by a standard volatile operation.
+    VolatileRecord,
     /// The iterator yields standard Options and the callback tests that exact item.
     IteratorFilterSome,
     /// The iterator yields standard Results and the callback tests that exact item.
@@ -995,6 +997,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    VolatileRecord(String),
     DefaultMethod(DefaultMethod),
     SliceBytes(Option<SliceBytes>),
     ProjectedBorrow(BorrowProjection),
@@ -1389,6 +1392,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
@@ -1427,6 +1431,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
@@ -1465,6 +1470,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
@@ -1504,6 +1510,7 @@ impl Facts {
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
+                | Answer::VolatileRecord(_)
                 | Answer::DefaultMethod(_)
                 | Answer::SliceBytes(_)
                 | Answer::ProjectedBorrow(_)
@@ -1528,6 +1535,7 @@ impl Facts {
             Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
@@ -1596,6 +1604,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)
@@ -1633,6 +1642,7 @@ impl Facts {
             | Answer::IteratorArgument
             | Answer::DisplayReceiver(_)
             | Answer::EnumCast(_)
+            | Answer::VolatileRecord(_)
             | Answer::DefaultMethod(_)
             | Answer::SliceBytes(_)
             | Answer::ProjectedBorrow(_)

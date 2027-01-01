@@ -5,8 +5,8 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::needless_collect",
-    groups: &["clippy::all", "clippy::default", "clippy::nursery"],
-    default: Level::Warn,
+    groups: &["clippy::nursery"],
+    default: Level::Allow,
 };
 
 #[derive(Clone, Copy)]

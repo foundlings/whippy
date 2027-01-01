@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 638 names are registered in this build
-and 111 are untracked. Untracked names account for 749
+749 distinct Clippy names. 639 names are registered in this build
+and 110 are untracked. Untracked names account for 735
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,109 | 0 | 1,329 | 0 | 0 |
+| 9,117 | 0 | 1,321 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 171 |
-| `untracked` | 157 |
+| `untracked` | 156 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -823,7 +823,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::vec_resize_to_zero` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::verbose_bit_mask` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::verbose_file_reads` | no | 0 | 0 | 2 | 0 | 0 |
-| `clippy::volatile_composites` | no | 0 | 0 | 14 | 0 | 0 |
+| `clippy::volatile_composites` | yes | 8 | 0 | 6 | 0 | 0 |
 | `clippy::waker_clone_wake` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::while_float` | no | 0 | 0 | 2 | 0 | 0 |
 | `clippy::while_immutable_condition` | yes | 11 | 0 | 0 | 0 | 0 |
