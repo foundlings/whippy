@@ -58,7 +58,7 @@ fn array_lengths_require_a_written_identifier_and_keep_replacement_context() {
     let edits = sites
         .iter()
         .filter_map(super::SingleBinding::array_length_edit)
-        .map(|(_, replacement)| replacement)
+        .map(|(_, replacement)| replacement.to_owned())
         .collect::<Vec<_>>();
     assert_eq!(edits, ["{\nlet n = 4;\nn + 1\n}", "let n = 4;\nn + 1"]);
 }

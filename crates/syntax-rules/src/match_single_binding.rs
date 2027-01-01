@@ -102,8 +102,10 @@ impl SingleBinding {
 
 
     #[must_use]
-    pub fn array_length_edit(&self) -> Option<(TextRange, String)> {
-        self.array_length_edit.clone()
+    pub fn array_length_edit(&self) -> Option<(TextRange, &str)> {
+        self.array_length_edit
+            .as_ref()
+            .map(|(range, replacement)| (*range, replacement.as_str()))
     }
 
     #[must_use]
@@ -151,9 +153,9 @@ fn array_length_edit(matching: &ast::MatchExpr, pattern: &ast::Pat) -> Option<(T
                     && list.tail_expr().is_some_and(|tail| tail.syntax() == matching.syntax())
             })
         });
-    let binding = pattern.syntax().text();
-    let scrutinee = matching.expr()?.syntax().text();
-    let body = matching.match_arm_list()?.arms().next()?.expr()?.syntax().text();
+    let binding = pattern.syntax().text().to_string();
+    let scrutinee = matching.expr()?.syntax().text().to_string();
+    let body = matching.match_arm_list()?.arms().next()?.expr()?.syntax().text().to_string();
     let replacement = if block_wrapped {
         format!("let {binding} = {scrutinee};\n{body}")
     } else {

@@ -1494,7 +1494,10 @@ pub(crate) fn append<'a>(
             if let Some(candidate) = binding.check(facts)
                 && let Some((range, replacement)) = binding.array_length_edit()
             {
-                let edits = [whippy_resolved_rules::SourceEdit { range, replacement }];
+                let edits = [whippy_resolved_rules::SourceEdit {
+                    range,
+                    replacement: replacement.to_owned(),
+                }];
                 emit(
                     root,
                     item,
