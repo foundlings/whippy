@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 784 partial, 0 unsupported and 48 untracked.
+Of 832 driver lints, 0 are exact, 786 partial, 0 unsupported and 46 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -82,7 +82,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::cloned_ref_to_slice_refs` | warn | clippy::default, clippy::perf | partial |
 | `clippy::cmp_null` | warn | clippy::default, clippy::style | partial |
 | `clippy::cmp_owned` | warn | clippy::default, clippy::perf | partial |
-| `clippy::coerce_container_to_any` | allow | clippy::nursery | untracked |
+| `clippy::coerce_container_to_any` | allow | clippy::nursery | partial |
 | `clippy::cognitive_complexity` | allow | clippy::restriction | partial |
 | `clippy::collapsible_else_if` | allow | clippy::pedantic | partial |
 | `clippy::collapsible_if` | warn | clippy::default, clippy::style | partial |
@@ -432,7 +432,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::mistyped_literal_suffixes` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::mixed_attributes_style` | warn | clippy::default, clippy::style | partial |
 | `clippy::mixed_case_hex_literals` | warn | clippy::default, clippy::style | partial |
-| `clippy::mixed_read_write_in_expression` | allow | clippy::restriction | untracked |
+| `clippy::mixed_read_write_in_expression` | allow | clippy::restriction | partial |
 | `clippy::mod_module_files` | allow | clippy::restriction | partial |
 | `clippy::module_inception` | warn | clippy::default, clippy::style | partial |
 | `clippy::module_name_repetitions` | allow | clippy::restriction | partial |

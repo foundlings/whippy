@@ -3161,6 +3161,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::coerce_container_to_any",
+        status: Status::Partial {
+            gap: "Direct borrows and local references only. Custom dereference chains and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::mixed_read_write_in_expression",
+        status: Status::Partial {
+            gap: "Written sibling reads and block assignments. General control flow and expansions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

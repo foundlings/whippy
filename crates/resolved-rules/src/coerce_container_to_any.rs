@@ -20,6 +20,12 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let expression = ast::Expr::cast(node.clone())?;
+        if !matches!(expression, ast::Expr::PathExpr(_) | ast::Expr::RefExpr(_)) {
+            return None;
+        }
+        if !supported_context(node) {
+            return None;
+        }
         let (operand, direct_borrow) = match &expression {
             ast::Expr::RefExpr(reference) => {
                 let referent = reference.expr()?;
@@ -27,16 +33,13 @@ impl Site {
                     return None;
                 };
                 (path.syntax().text().to_string(), true)
-            }
+            },
             ast::Expr::PathExpr(path) => {
                 path.path()?.segment()?;
                 (path.syntax().text().to_string(), false)
-            }
+            },
             _ => return None,
         };
-        if !supported_context(node) {
-            return None;
-        }
         let range = node.text_range();
         Some(Self {
             range,
@@ -53,7 +56,8 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, String)> {
-        let Answer::AnyBorrow(Some(kind)) = facts.answer(self.question.span, self.question.want)? else {
+        let Answer::AnyBorrow(Some(kind)) = facts.answer(self.question.span, self.question.want)?
+        else {
             return None;
         };
         let (message, prefix) = match kind {
@@ -72,7 +76,7 @@ impl Site {
         };
         let replacement = if self.direct_borrow {
             format!("{prefix}{}", self.operand)
-        } else if kind == AnyBorrow::Mutable {
+        } else if *kind == AnyBorrow::Mutable {
             format!("&mut **{}", self.operand)
         } else {
             format!("&**{}", self.operand)
@@ -103,13 +107,9 @@ fn supported_context(node: &SyntaxNode) -> bool {
         return binding.ty().is_some();
     }
     ast::ArgList::cast(parent).is_some_and(|arguments| {
-        arguments
-            .syntax()
-            .parent()
-            .is_some_and(|owner| {
-                ast::CallExpr::can_cast(owner.kind())
-                    || ast::MethodCallExpr::can_cast(owner.kind())
-            })
+        arguments.syntax().parent().is_some_and(|owner| {
+            ast::CallExpr::can_cast(owner.kind()) || ast::MethodCallExpr::can_cast(owner.kind())
+        })
     })
 }
 
