@@ -389,7 +389,11 @@ impl<'a> Active<'a> {
             .tuple_array_conversions
             .iter()
             .filter(|site| {
-                every || self.enabled(site.range, &whippy_syntax_rules::tuple_array_conversions::LINT)
+                every
+                    || self.enabled(
+                        site.range,
+                        &whippy_syntax_rules::tuple_array_conversions::LINT,
+                    )
             })
             .map(whippy_syntax_rules::tuple_array_conversions::Site::question);
         let function_casts = file
@@ -1455,8 +1459,8 @@ impl<'a> Active<'a> {
                 )
                 .chain(enum_casts)
                 .chain(function_casts)
-            .chain(function_item_casts)
-            .chain(tuple_array_conversions)
+                .chain(function_item_casts)
+                .chain(tuple_array_conversions)
                 .chain(enum_discriminants)
                 .chain(redundant_pub_crate)
                 .chain(

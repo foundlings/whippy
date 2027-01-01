@@ -32,7 +32,10 @@ pub(super) fn matches(
         ast::Pat::SlicePat(slice) => slice.pats(),
         _ => return Ok(false),
     };
-    let src = sema.type_of_pat(&pattern).ok_or(Reason::UnknownType)?.original;
+    let src = sema
+        .type_of_pat(&pattern)
+        .ok_or(Reason::UnknownType)?
+        .original;
     if src.contains_unknown() {
         return Err(Reason::UnknownType);
     }
@@ -51,21 +54,27 @@ pub(super) fn matches(
     let scope = SearchScope::single_file(sema.original_range(pattern.syntax()).file_id);
     let mut fields = fields;
     for expr in elements {
-        let (Some(ast::Pat::IdentPat(field)), ast::Expr::PathExpr(path)) = (fields.next(), expr) else {
+        let (Some(ast::Pat::IdentPat(field)), ast::Expr::PathExpr(path)) = (fields.next(), expr)
+        else {
             return Ok(false);
         };
         if field.pat().is_some() || field.ref_token().is_some() {
             return Ok(false);
         }
         let local = sema.to_def(&field).ok_or(Reason::Unresolved)?;
-        if sema.resolve_path(&path.path().ok_or(Reason::NoNode)?) != Some(PathResolution::Local(local)) {
+        if sema.resolve_path(&path.path().ok_or(Reason::NoNode)?)
+            != Some(PathResolution::Local(local))
+        {
             return Ok(false);
         }
         let mut uses = 0;
-        Definition::Local(local).usages(sema).in_scope(&scope).search(&mut |_, _| {
-            uses += 1;
-            uses > 1
-        });
+        Definition::Local(local)
+            .usages(sema)
+            .in_scope(&scope)
+            .search(&mut |_, _| {
+                uses += 1;
+                uses > 1
+            });
         match uses {
             0 => return Err(Reason::Unresolved),
             1 => {},

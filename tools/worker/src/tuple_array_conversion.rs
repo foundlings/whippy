@@ -10,7 +10,10 @@ type Sema<'db> = Semantics<'db, RootDatabase>;
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let expression = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
-    let destination = sema.type_of_expr(&expression).ok_or(Reason::UnknownType)?.original;
+    let destination = sema
+        .type_of_expr(&expression)
+        .ok_or(Reason::UnknownType)?
+        .original;
     if destination.contains_unknown() {
         return Err(Reason::UnknownType);
     }
@@ -21,7 +24,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     };
     if matches!(first, ast::Expr::PathExpr(_)) {
-        return crate::tuple_array_bindings::matches(sema, &elements, &destination).map(Answer::Holds);
+        return crate::tuple_array_bindings::matches(sema, &elements, &destination)
+            .map(Answer::Holds);
     }
     let Some((base, first_index, source_is_tuple)) = projection(first) else {
         return Ok(Answer::Holds(false));
@@ -40,7 +44,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
             return Ok(Answer::Holds(false));
         }
     }
-    let source_type = sema.type_of_expr(&base).ok_or(Reason::UnknownType)?.original;
+    let source_type = sema
+        .type_of_expr(&base)
+        .ok_or(Reason::UnknownType)?
+        .original;
     if source_type.contains_unknown() {
         return Err(Reason::UnknownType);
     }
@@ -73,7 +80,9 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
 
 fn written_elements(expression: &ast::Expr) -> Option<Vec<ast::Expr>> {
     match expression {
-        ast::Expr::ArrayExpr(array) if array.semicolon_token().is_none() => Some(array.exprs().collect()),
+        ast::Expr::ArrayExpr(array) if array.semicolon_token().is_none() => {
+            Some(array.exprs().collect())
+        },
         ast::Expr::TupleExpr(tuple) => Some(tuple.fields().collect()),
         _ => None,
     }

@@ -23,7 +23,11 @@ impl Site {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let expression = ast::Expr::cast(node.clone())?;
-        if expression.syntax().ancestors().any(|ancestor| ast::MacroCall::can_cast(ancestor.kind())) {
+        if expression
+            .syntax()
+            .ancestors()
+            .any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()))
+        {
             return None;
         }
         let msrv = msrv::inherited(node)?;
@@ -31,7 +35,9 @@ impl Site {
             return None;
         }
         let elements = match &expression {
-            ast::Expr::ArrayExpr(array) if array.semicolon_token().is_none() => array.exprs().collect::<Vec<_>>(),
+            ast::Expr::ArrayExpr(array) if array.semicolon_token().is_none() => {
+                array.exprs().collect::<Vec<_>>()
+            },
             ast::Expr::TupleExpr(tuple) => tuple.fields().collect::<Vec<_>>(),
             _ => return None,
         };
@@ -39,20 +45,23 @@ impl Site {
             return None;
         }
         let first = elements.first()?;
-        if !elements.iter().all(|value| matches!(value, ast::Expr::PathExpr(_))) {
-        let (base, first_index, tuple_source) = projection(first)?;
-        if first_index != 0 || !matches!(base, ast::Expr::PathExpr(_)) {
-            return None;
-        }
-        for (expected, element) in elements.iter().enumerate() {
-            let (current_base, index, current_tuple_source) = projection(element)?;
-            if index != expected
-                || current_tuple_source != tuple_source
-                || current_base.syntax().text() != base.syntax().text()
-            {
+        if !elements
+            .iter()
+            .all(|value| matches!(value, ast::Expr::PathExpr(_)))
+        {
+            let (base, first_index, tuple_source) = projection(first)?;
+            if first_index != 0 || !matches!(base, ast::Expr::PathExpr(_)) {
                 return None;
             }
-        }
+            for (expected, element) in elements.iter().enumerate() {
+                let (current_base, index, current_tuple_source) = projection(element)?;
+                if index != expected
+                    || current_tuple_source != tuple_source
+                    || current_base.syntax().text() != base.syntax().text()
+                {
+                    return None;
+                }
+            }
         }
         let range = expression.syntax().text_range();
         Some(Self {
@@ -79,21 +88,27 @@ impl Site {
 
     #[must_use]
     pub fn question(&self) -> Ask {
-        Ask { span: self.span, want: Want::TupleArrayConversion }
+        Ask {
+            span: self.span,
+            want: Want::TupleArrayConversion,
+        }
     }
 
     #[must_use]
     pub fn candidate(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.answer(self.span, Want::TupleArrayConversion), Some(Answer::Holds(true)))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: if self.tuple_to_array {
-                    "it looks like you're trying to convert a tuple to an array"
-                } else {
-                    "it looks like you're trying to convert an array to a tuple"
-                },
-            })
+        matches!(
+            facts.answer(self.span, Want::TupleArrayConversion),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: if self.tuple_to_array {
+                "it looks like you're trying to convert a tuple to an array"
+            } else {
+                "it looks like you're trying to convert an array to a tuple"
+            },
+        })
     }
 }
 
@@ -123,4 +138,3 @@ fn projection(expression: &ast::Expr) -> Option<(ast::Expr, usize, bool)> {
 #[cfg(test)]
 #[path = "tests/tuple_array_conversions.rs"]
 mod tests;
-

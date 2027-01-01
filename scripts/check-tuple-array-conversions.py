@@ -12,6 +12,7 @@ fn main() {}
 fn check(t: (u8, u8), a: [u8; 2], borrowed: &[u8; 2], vec: Vec<u8>, three: [u8; 3]) {
     let _: [u8; 2] = [t.0, t.1];
     let _: (u8, u8) = (a[0], a[1]);
+    let _ = (a[0usize], a[0x1]);
     let _: (u8, u8) = (borrowed[0], borrowed[1]);
     let _: [u8; 2] = [t.1, t.0];
     let _: [u8; 2] = [t.0, t.0];
@@ -34,7 +35,7 @@ with TemporaryDirectory(dir="scratch") as temporary:
         starts = []
         if severity:
             for line_number, line in enumerate(text.splitlines(), 1):
-                for expression in ("[t.0, t.1]", "(a[0], a[1])", "(borrowed[0], borrowed[1])"):
+                for expression in ("[t.0, t.1]", "(a[0], a[1])", "(borrowed[0], borrowed[1])", "(a[0usize], a[0x1])"):
                     if expression in line:
                         starts.append((line_number, line.index(expression) + 1))
         require(f"{level} pinned direct conversion locations", Counter(
