@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 701 partial, 0 unsupported and 131 untracked.
+Of 832 driver lints, 0 are exact, 703 partial, 0 unsupported and 129 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -112,7 +112,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::deprecated_clippy_cfg_attr` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::deprecated_semver` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::deref_addrof` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::deref_by_slicing` | allow | clippy::restriction | untracked |
+| `clippy::deref_by_slicing` | allow | clippy::restriction | partial |
 | `clippy::derivable_impls` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::derive_ord_xor_partial_ord` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::derive_partial_eq_without_eq` | allow | clippy::nursery | partial |
@@ -766,7 +766,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unnecessary_self_imports` | allow | clippy::restriction | partial |
 | `clippy::unnecessary_semicolon` | allow | clippy::pedantic | untracked |
 | `clippy::unnecessary_sort_by` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::unnecessary_struct_initialization` | allow | clippy::nursery | untracked |
+| `clippy::unnecessary_struct_initialization` | allow | clippy::nursery | partial |
 | `clippy::unnecessary_to_owned` | warn | clippy::default, clippy::perf | partial |
 | `clippy::unnecessary_trailing_comma` | allow | clippy::pedantic | partial |
 | `clippy::unnecessary_unwrap` | warn | clippy::complexity, clippy::default | partial |

@@ -468,6 +468,8 @@ pub enum Want {
     MissingFields,
     LifetimeFreeTrait,
     CompleteUpdate,
+    SameRecordSource,
+    SliceDeref,
     /// Whether this operator resolved to a trait method.
     Operator,
     /// Whether both path operands resolve to the same value with a primitive operator.
@@ -1009,6 +1011,7 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    SliceDeref(Option<SliceDeref>),
     MutexAtomicType(Option<MutexAtomicType>),
     VolatileRecord(String),
     DefaultMethod(DefaultMethod),
@@ -1435,6 +1438,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1475,6 +1479,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1515,6 +1520,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1556,6 +1562,7 @@ impl Facts {
                 | Answer::AsciiComparison(_)
                 | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
+                | Answer::SliceDeref(_)
                 | Answer::MutexAtomicType(_)
                 | Answer::Unavailable(_),
             )
@@ -1598,6 +1605,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1652,6 +1660,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         }
@@ -1691,6 +1700,7 @@ impl Facts {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::SliceDeref(_)
             | Answer::MutexAtomicType(_)
             | Answer::UnsafeOperations(_)
             | Answer::Unavailable(_) => None,
@@ -1713,4 +1723,13 @@ pub struct SliceBytes {
 pub enum SliceLibrary {
     Std,
     Core,
+}
+
+/// Resolved receiver of a full-range borrow, with its original reference depth.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SliceDeref {
+    Container { depth: u8 },
+    Reborrow { depth: u8 },
+    Shared { depth: u8 },
 }

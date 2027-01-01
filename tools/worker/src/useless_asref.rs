@@ -157,6 +157,7 @@ pub fn option_as_ref_clone(
         | Answer::AsciiComparison(_)
         | Answer::AsciiReceiver(_)
         | Answer::BoundedRangeIndex { .. }
+        | Answer::SliceDeref(_)
         | Answer::MutexAtomicType(_)
         | Answer::Unavailable(_) => false,
     };

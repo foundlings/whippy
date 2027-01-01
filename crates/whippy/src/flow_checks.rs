@@ -13,7 +13,7 @@ pub(crate) struct Sites {
     future_calls: crate::future_calls::Sites,
     irrefutable: Vec<irrefutable_let_patterns::Site>,
     comparisons: Vec<unused_comparisons::Comparison>,
-    checked_conversions: Vec<whippy_resolved_rules::checked_conversions::Site>,
+    pub(crate) checked_conversions: Vec<whippy_resolved_rules::checked_conversions::Site>,
     fallible_loops: Vec<for_loops_over_fallibles::Site>,
     spin_loops: Vec<missing_spin_loop::Site>,
     pop_loops: Vec<manual_while_let_some::Site>,
@@ -130,11 +130,6 @@ impl Sites {
             .iter()
             .filter_map(|site| site.check(facts))
             .chain(self.comparisons.iter().filter_map(|site| site.check(facts)))
-            .chain(
-                self.checked_conversions
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            )
             .chain(
                 self.fallible_loops
                     .iter()

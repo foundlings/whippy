@@ -179,6 +179,8 @@ pub struct File {
     pub underscore_binding_uses: Vec<whippy_resolved_rules::used_underscore_binding::Site>,
     pub object_lifetimes: Vec<whippy_syntax_rules::needless_lifetimes::Object>,
     pub updates: Vec<whippy_resolved_rules::needless_update::Update>,
+    pub unnecessary_struct_initializations:
+        Vec<whippy_resolved_rules::unnecessary_struct_initialization::Site>,
     pub records: Vec<crate::record::Record>,
     pub unit_patterns: Vec<whippy_syntax_rules::unneeded_struct_pattern::BracedVariant>,
     pub reference_matches: Vec<whippy_syntax_rules::match_ref_pats::ReferenceMatch>,
@@ -410,6 +412,7 @@ impl Extract for File {
         let mut underscore_binding_uses = Vec::new();
         let mut object_lifetimes = Vec::new();
         let mut updates = Vec::new();
+        let mut unnecessary_struct_initializations = Vec::new();
         let mut records = Vec::new();
         let mut matches = Vec::new();
         let mut unit_patterns = Vec::new();
@@ -1041,6 +1044,7 @@ impl Extract for File {
                         underscore_binding_uses.push(site);
                     }
                     updates.extend(whippy_resolved_rules::needless_update::Update::lower(node));
+                    if let Some(site) = whippy_resolved_rules::unnecessary_struct_initialization::Site::lower(node) { unnecessary_struct_initializations.push(site); }
                     records.extend(crate::record::Record::lower(node));
                     matches.extend(whippy_resolved_rules::Matching::lower(node));
                     whippy_resolved_rules::operator_site::Site::lower(node, &mut operators, || {
@@ -1859,6 +1863,7 @@ impl Extract for File {
             underscore_binding_uses,
             object_lifetimes,
             updates,
+            unnecessary_struct_initializations,
             records,
             matches,
             unit_patterns,

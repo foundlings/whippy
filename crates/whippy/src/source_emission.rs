@@ -992,6 +992,50 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.flow_checks.checked_conversions {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::checked_conversions::LINT,
+                    )
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: &[site.edit()],
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.unnecessary_struct_initializations {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::unnecessary_struct_initialization::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.mutex_atomic {
                 if !item.includes(site.range)
                     || !(item.enabled(
@@ -1502,6 +1546,24 @@ pub(crate) fn append<'a>(
                                 edits: &[whippy_resolved_rules::SourceEdit {
                                     range: candidate.range,
                                     replacement: String::new(),
+                                }],
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else if let crate::collection_checks::Site::DerefSlice(slice) = site
+                        && let Some(replacement) = slice.replacement(facts)
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: &[whippy_resolved_rules::SourceEdit {
+                                    range: candidate.range,
+                                    replacement,
                                 }],
                                 message: candidate.message,
                             },
