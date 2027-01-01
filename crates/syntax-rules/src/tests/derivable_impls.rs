@@ -10,7 +10,7 @@ fn checks_nontrivial_default_body_and_local_default_trait() -> Result<(), Box<dy
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| super::check(&node))
+        .filter_map(|node| super::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(findings.len(), 1);
     Ok(())
@@ -25,7 +25,7 @@ fn recognizes_scoped_msrv_on_enum_default_impl() -> Result<(), Box<dyn std::erro
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| super::check(&node))
+        .filter_map(|node| super::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(findings.len(), 1);
     Ok(())
@@ -40,7 +40,7 @@ fn keeps_struct_and_unrelated_attributed_impls_out() -> Result<(), Box<dyn std::
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| super::check(&node))
+        .filter_map(|node| super::lower(&node))
         .collect::<Vec<_>>();
     assert!(findings.is_empty());
     Ok(())

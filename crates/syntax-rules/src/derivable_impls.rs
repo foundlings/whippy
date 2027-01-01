@@ -5,25 +5,37 @@ use ra_ap_syntax::{
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
+use crate::msrv::{self, Msrv};
+
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::derivable_impls",
     groups: &["clippy::complexity", "clippy::default"],
     default: Level::Warn,
 };
 
-pub struct Site {
-    pub candidate: Candidate,
-    /// Some marks enum Default; its inner value is a written scoped minimum.
-    pub enum_msrv: Option<Option<(u32, u32)>>,
+enum Body {
+    Struct,
+    Enum(Msrv),
 }
 
-#[must_use]
-pub fn lower(node: &SyntaxNode) -> Option<Site> {
-    let candidate = check(node)?;
-    Some(Site {
-        candidate,
-        enum_msrv: enum_msrv(node),
-    })
+pub struct Site {
+    pub candidate: Candidate,
+    body: Body,
+}
+
+impl Site {
+    #[must_use]
+    pub fn supports_msrv(&self, config: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        let minimum = (1, 62);
+        match self.body {
+            Body::Struct => true,
+            Body::Enum(Msrv::Explicit(major, minor)) => (major, minor) >= minimum,
+            Body::Enum(Msrv::Unspecified) => match config {
+                Some(version) => msrv::parse(version).is_some_and(|version| version >= minimum),
+                None => manifest.is_none_or(|version| version >= (1, 62)),
+            },
+        }
+    }
 }
 
 fn standard_default(implementation: &ast::Impl) -> bool {
@@ -783,7 +795,7 @@ fn local_default_shadows(node: &SyntaxNode) -> bool {
 }
 
 #[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let implementation = ast::Impl::cast(node.clone())?;
     if !standard_default(&implementation) {
         return None;
@@ -801,69 +813,35 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     if method.name()?.text() != "default" {
         return None;
     }
-    if has_doc_comment(node)
-        || method.attrs().next().is_some()
-        || has_doc_comment(method.syntax())
+    if has_doc_comment(node) || method.attrs().next().is_some() || has_doc_comment(method.syntax())
     {
         return None;
     }
     let root = node.ancestors().last()?;
     let value = body_value(&method, node, &root)?;
-    let enum_default = matches!(value, ast::Expr::PathExpr(_));
-    if implementation.attrs().next().is_some()
-        && (!enum_default || enum_msrv(node).is_none_or(|version| version.is_none()))
-    {
-        return None;
-    }
-    Some(Candidate {
-        lint: &LINT,
-        range: crate::item_span(node)?,
-        message: "this implementation can be derived",
-    })
-}
-
-#[must_use]
-pub fn enum_msrv(node: &SyntaxNode) -> Option<Option<(u32, u32)>> {
-    let implementation = ast::Impl::cast(node.clone())?;
-    let root = node.ancestors().last()?;
-    let method = implementation.assoc_item_list()?.assoc_items().next()?;
-    let ast::AssocItem::Fn(method) = method else {
-        return None;
-    };
-    let value = body_value(&method, node, &root)?;
-    if !matches!(value, ast::Expr::PathExpr(_)) {
-        return None;
-    }
     let mut attributes = implementation.attrs();
-    let Some(attribute) = attributes.next() else {
-        return Some(None);
+    let body = if matches!(value, ast::Expr::PathExpr(_)) {
+        if attributes.next().is_some()
+            && (attributes.next().is_some()
+                || !matches!(msrv::local(&implementation), Some(Msrv::Explicit(..))))
+        {
+            return None;
+        }
+        Body::Enum(msrv::inherited(node)?)
+    } else {
+        if attributes.next().is_some() {
+            return None;
+        }
+        Body::Struct
     };
-    if attributes.next().is_some() {
-        return None;
-    }
-    let ast::Meta::KeyValueMeta(meta) = attribute.meta()? else {
-        return None;
-    };
-    if !meta.path().is_some_and(|path| {
-        path.segment().and_then(|segment| segment.name_ref()).is_some_and(|name| name.text() == "msrv")
-            && path.qualifier().and_then(|path| path.as_single_name_ref()).is_some_and(|name| name.text() == "clippy")
-    }) {
-        return None;
-    }
-    let ast::Expr::Literal(literal) = meta.expr()? else {
-        return None;
-    };
-    let ast::LiteralKind::String(value) = literal.kind() else {
-        return None;
-    };
-    let value = value.text().strip_prefix('"')?.strip_suffix('"')?;
-    let mut parts = value.split('.');
-    let major = parts.next()?.parse().ok()?;
-    let minor = parts.next()?.parse().ok()?;
-    if let Some(patch) = parts.next() {
-        patch.parse::<u32>().ok()?;
-    }
-    parts.next().is_none().then_some(Some((major, minor)))
+    Some(Site {
+        candidate: Candidate {
+            lint: &LINT,
+            range: crate::item_span(node)?,
+            message: "this implementation can be derived",
+        },
+        body,
+    })
 }
 
 #[cfg(test)]

@@ -448,24 +448,9 @@ pub(crate) fn append<'a>(
             .as_ref()
             .map(|version| (version.major, version.minor));
         for site in &file.derivable_defaults {
-            let parse_msrv = |text: &str| {
-                let mut parts = text.split('.');
-                let major = parts.next()?.parse::<u32>().ok()?;
-                let minor = parts.next()?.parse::<u32>().ok()?;
-                if let Some(patch) = parts.next() {
-                    patch.parse::<u32>().ok()?;
-                }
-                parts.next().is_none().then_some((major, minor))
-            };
-            let supports_enum_default = match site.enum_msrv {
-                None => true,
-                Some(Some((major, minor))) => (major, minor) >= (1, 62),
-                Some(None) => match item.package.settings.msrv.as_deref() {
-                    Some(text) => parse_msrv(text).is_some_and(|version| version >= (1, 62)),
-                    None => manifest_msrv.is_none_or(|version| version >= (1, 62)),
-                },
-            };
-            if supports_enum_default && item.includes(site.candidate.range) {
+            if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                && item.includes(site.candidate.range)
+            {
                 emit(
                     root,
                     item,
