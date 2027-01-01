@@ -397,6 +397,7 @@ starts on the first failing comparison against the release pair built at
 - [x] Check shared and mutable Option dereference mappings and their fixes. Qew `0474x6ud9`.
 - [x] Match written signed abs casts and preserve necessary conversions. Qew `0474zefde`.
 - [x] Check signed abs casts inside standard `assert_eq!` arguments. Qew `047509o43`.
+- [ ] Recognize resolved non-const method operands in manual assertion equality checks, with const method and unsupported operand controls. Qew `0477uyrab` (#1125).
 - [x] Verify Option map edits for if let, wildcards, references and destructuring. Qew `04751hc0h`.
 - [x] Check unit-valued mappings against option_map_unit_fn levels. Qew `04751r87a`.
 - [x] Preserve unsafe blocks in Option map edits. Qew `04751rh22`.

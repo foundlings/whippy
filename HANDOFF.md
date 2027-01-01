@@ -2,6 +2,11 @@
 
 ## Current checkpoint
 
+Qew `0477uyrab` (#1125) adds controls for runtime and const method operands
+to `scripts/check-manual-assert-eq.py` and worker evidence tests. The
+implementation classifies only resolved non-const method calls; the lead
+still needs to run the differential script and default gate.
+
 ### Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 
 The Qew union of PRs #1122, #1123 and #1124 passed the default gate.
