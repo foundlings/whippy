@@ -10,6 +10,7 @@ fn classify(x: i32, y: i32, z: i32) {
     if x < y {} else if x > z {} else {}
     if x <= y {} else if x > y {} else {}
     if x < y {} else if x > y {}
+    if x > 1 {} else if x < 1 {} else if x == 1 {}
 }
 fn partial(x: f32, y: f32) {
     if x < y {} else if x > y {} else {}
@@ -22,4 +23,4 @@ fn main() {}
 
 if __name__ == "__main__":
     changed = SOURCE.replace("x == y", "x == z")
-    reversal(LINT, SOURCE, (3, 4, 5), changed, (4, 5), applicability="HasPlaceholders")
+    reversal(LINT, SOURCE, (3, 4, 5, 9), changed, (4, 5, 9), applicability="HasPlaceholders")
