@@ -1,10 +1,7 @@
 use crate::written_types::{Path, Standard};
-use ra_ap_syntax::{
-    AstNode, TextRange,
-    ast::{self, HasGenericArgs},
-};
+use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts};
+use whippy_evidence::{Answer, Ask, Facts, Span, Want};
 
 pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
     name: "clippy::mutable_key_type",
@@ -16,6 +13,7 @@ pub struct Site {
     pub range: TextRange,
     collection: Path,
     mutable_paths: Vec<Path>,
+    key_fields: Vec<TextRange>,
 }
 
 impl Site {
@@ -102,16 +100,21 @@ impl Site {
         {
             return None;
         }
-        let mutable_paths = key_ty
-            .syntax()
-            .descendants()
-            .filter_map(ast::Type::cast)
-            .filter_map(|nested| Path::lower(&nested, Standard::InteriorMutable))
-            .collect::<Vec<_>>();
-        (!mutable_paths.is_empty()).then_some(Self {
+        let key_types = direct_key_types(key_ty);
+        let mutable_paths = key_types
+            .iter()
+            .filter_map(|ty| Path::lower(ty, Standard::InteriorMutable))
+            .collect();
+        let key_fields = key_types
+            .iter()
+            .filter(|ty| named_without_arguments(ty))
+            .map(|ty| ty.syntax().text_range())
+            .collect();
+        Some(Self {
             range,
             collection,
             mutable_paths,
+            key_fields,
         })
     }
 
@@ -124,23 +127,88 @@ impl Site {
             .iter()
             .filter(|key| key.may_match(renames))
             .peekable();
-        // Spelling only prunes requests. Both standard identities still need proof.
-        let possible = self.collection.may_match(renames) && keys.peek().is_some();
-        possible
-            .then(|| std::iter::once(self.collection.question()).chain(keys.map(Path::question)))
+        let possible = self.collection.may_match(renames);
+        let direct = possible
+            .then(|| {
+                std::iter::once(self.collection.question())
+                    .chain(keys.by_ref().map(Path::question))
+            })
+            .into_iter()
+            .flatten();
+        let fields = possible
+            .then_some(self.key_fields.iter().copied())
             .into_iter()
             .flatten()
+            .map(|range| Ask {
+                span: Span {
+                    start: range.start().into(),
+                    end: range.end().into(),
+                },
+                want: Want::MutableKeyFields,
+            });
+        direct.chain(fields)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        (self.collection.resolves(facts)
-            && self.mutable_paths.iter().any(|path| path.resolves(facts)))
-        .then_some(Candidate {
-            lint: &LINT,
-            range: self.range,
-            message: "this collection uses a key with interior mutability",
-        })
+        let direct_mutability = self.mutable_paths.iter().any(|path| path.resolves(facts));
+        let field_mutability = self.key_fields.iter().any(|range| {
+            matches!(
+                facts.answer(span(*range), Want::MutableKeyFields),
+                Some(Answer::Holds(true))
+            )
+        });
+        (self.collection.resolves(facts) && (direct_mutability || field_mutability)).then_some(
+            Candidate {
+                lint: &LINT,
+                range: self.range,
+                message: "this collection uses a key with interior mutability",
+            },
+        )
+    }
+}
+
+fn direct_key_types(key: &ast::Type) -> Vec<ast::Type> {
+    let peeled = peel(key.clone());
+    match peeled {
+        ast::Type::TupleType(tuple) => tuple.types().collect(),
+        other => vec![other],
+    }
+}
+
+fn peel(mut ty: ast::Type) -> ast::Type {
+    loop {
+        match ty {
+            ast::Type::ParenType(paren) => {
+                let Some(inner) = paren.ty() else {
+                    return ast::Type::ParenType(paren);
+                };
+                ty = inner;
+            },
+            ast::Type::RefType(reference) => {
+                let Some(inner) = reference.ty() else {
+                    return ast::Type::RefType(reference);
+                };
+                ty = inner;
+            },
+            _ => return ty,
+        }
+    }
+}
+
+fn named_without_arguments(ty: &ast::Type) -> bool {
+    let ast::Type::PathType(path) = peel(ty.clone()) else {
+        return false;
+    };
+    path.path()
+        .and_then(|path| path.segment())
+        .is_some_and(|segment| segment.generic_arg_list().is_none())
+}
+
+fn span(range: TextRange) -> Span {
+    Span {
+        start: range.start().into(),
+        end: range.end().into(),
     }
 }
 

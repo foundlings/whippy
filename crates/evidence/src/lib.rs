@@ -444,6 +444,8 @@ pub enum Want {
     CollectionWriteOnly,
     /// Whether a written standard map type has a zero-sized value.
     ZeroSizedMapValue,
+    /// Whether a local nongeneric struct key has a direct standard mutable field.
+    MutableKeyFields,
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Whether a written compound guard proves a subsequent Result unwrap succeeds.

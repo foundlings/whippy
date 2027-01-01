@@ -24,18 +24,21 @@ mod atomic { pub struct AtomicUsize; }
 type AliasedKey = AtomicField;
 fn keys(
     _: HashMap<AtomicField, usize>,
+    _: HashMap<Cell<u8>, usize>,
     _: HashSet<CellField>,
     _: HashMap<(PlainField, RefCellField), usize>,
     _: HashSet<AliasedKey>,
     _: HashMap<PlainField, AtomicField>,
     _: HashSet<PointerField>,
     _: HashSet<*const AtomicField>,
-    _: HashSet<Wrapper<AtomicField>>,
     _: HashSet<AtomicLookalike>,
 ) {}
+fn generic<T>(_: HashSet<Wrapper<T>>) {}
+fn generic_tuple<T>(_: HashSet<(AtomicField, T)>, _: HashSet<T>) {}
 fn inferred() {
-    let _ = HashMap::<AtomicField, usize>::new();
-    let _ = HashSet::<(PlainField, CellField)>::new();
+    let map = HashMap::<AtomicField, usize>::new();
+    let set = HashSet::<(PlainField, CellField)>::new();
+    drop((map, set));
 }
 fn main() {}
 '''
@@ -58,7 +61,7 @@ def main():
             expected = driver(directory, text, NAMES, primary_ranges=spans,
                               suggestions=suggestions)
             if text == SOURCE:
-                require("pinned key-field controls", 6, sum(locations(expected).values()))
+                require("pinned key-field controls", 8, sum(locations(expected).values()))
             require("no machine suggestions", Counter(), suggestions)
             report = check(root, text, NAMES, expected, messages=True, clippy=True)
             require("complete primary ranges", spans, primary_ranges(report, NAMES))

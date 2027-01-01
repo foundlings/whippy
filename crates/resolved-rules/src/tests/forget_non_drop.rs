@@ -212,6 +212,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::MatchesCalls
                 | Want::ImpliedBy
                 | Want::ZeroSizedMapValue
+                | Want::MutableKeyFields
                 | Want::SharedMatchTail
                 | Want::MovableFallbackInput(_)
                 | Want::CopyValue
