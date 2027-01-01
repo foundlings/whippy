@@ -7,7 +7,7 @@ use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
     BindingPrimarySpans(Vec<TextRange>),
-    ElidableImplLifetime {
+    MachineEditsWithPrimarySpans {
         primary_spans: Vec<TextRange>,
         edits: Vec<whippy_resolved_rules::SourceEdit>,
         message: String,
@@ -1332,7 +1332,7 @@ impl Extract for File {
                                 candidates.push(site.candidate);
                                 candidate_details.insert(
                                     index,
-                                    CandidateDetail::ElidableImplLifetime {
+                                    CandidateDetail::MachineEditsWithPrimarySpans {
                                         primary_spans,
                                         edits,
                                         message: site.message,
@@ -1340,6 +1340,20 @@ impl Extract for File {
                                 );
                             },
                         }
+                    }
+                    for finding in whippy_syntax_rules::missing_asserts_for_indexing::check(node) {
+                        candidate_details.insert(
+                            candidates.len(),
+                            CandidateDetail::MachineEditsWithPrimarySpans {
+                                primary_spans: finding.primary_spans,
+                                edits: vec![whippy_resolved_rules::SourceEdit {
+                                    range: finding.edit_range,
+                                    replacement: finding.replacement,
+                                }],
+                                message: finding.candidate.message.to_owned(),
+                            },
+                        );
+                        candidates.push(finding.candidate);
                     }
                     matching.collect(&type_names, node, &mut candidates);
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);

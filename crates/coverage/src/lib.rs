@@ -2363,6 +2363,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::missing_asserts_for_indexing",
+        status: Status::Partial {
+            gap: "Insufficient length assertions before repeated literal indexes or ranges on borrowed slice parameters. Missing assertions, computed indexes, fields and complex control flow remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::missing_const_for_fn",
         status: Status::Partial {
             gap: "Selected literal and identity bodies in written free functions only. Calls, trait and inherent methods, complex bounds and macro expansions remain unchecked",

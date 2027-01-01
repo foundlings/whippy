@@ -1562,7 +1562,7 @@ pub(crate) fn append<'a>(
                 }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => Site::PrimarySpans(spans),
-                    Some(CandidateDetail::ElidableImplLifetime {
+                    Some(CandidateDetail::MachineEditsWithPrimarySpans {
                         primary_spans,
                         edits,
                         message,

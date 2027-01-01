@@ -274,6 +274,7 @@ pub mod too_long_first_doc_paragraph;
 pub mod doc_suspicious_footnotes;
 pub mod documentation;
 pub mod doc_contract;
+pub mod missing_asserts_for_indexing;
 pub mod missing_errors_doc;
 pub mod missing_panics_doc;
 pub mod missing_safety_doc;
