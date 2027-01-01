@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+### Midpoint edits and literal format arguments
+
+PRs #1160 and #1161 cover written primitive midpoint arithmetic and
+format arguments in ordinary strings. The pinned driver emitted 13
+midpoint suggestions and 13 formatting warnings with 16 primary spans.
+The comparison checks ordered spans and grouped edits. The first full
+replay gained 26 sites for 9,023 matches and 1,415 misses with no losses,
+extras, wrong levels or failed inputs. Run `python3 scripts/scan_ui.py --verify`
+to compare the saved observations with release binaries.
+
+The midpoint rewrite retains comments between operands where Clippy
+may remove them. Nested format fields, malformed formats and exact MIR
+visibility remain partial. Both lints default to allow.
+
 ### Written method diagnostics
 
 PRs #1155, #1156 and #1157 implement literal raw-pointer offsets,
