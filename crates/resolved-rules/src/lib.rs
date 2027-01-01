@@ -63,6 +63,7 @@ pub mod ptr_as_ptr;
 pub mod as_ptr_cast_mut;
 pub mod ptr_cast_constness;
 pub mod ptr_offset_with_cast;
+pub mod ptr_offset_by_literal;
 pub mod ptr_eq;
 pub mod pointer_site;
 pub mod pointers_in_nomem_asm_block;

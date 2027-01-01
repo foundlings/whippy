@@ -709,6 +709,7 @@ pub enum PointerCheck {
     AnyPointerOperand,
     AsmMacroInput,
     OffsetCast,
+    PointerOffsetLiteral,
     ZeroSizedOffset,
     RawSliceCast,
     ReferenceSize,
