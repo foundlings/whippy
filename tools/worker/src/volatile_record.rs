@@ -6,7 +6,7 @@ use crate::{
 };
 use ra_ap_hir::{Adt, ModuleDef, Type};
 use ra_ap_syntax::{
-    SourceFile, ast,
+    AstNode, SourceFile, ast,
     ast::{HasArgList, HasGenericParams},
 };
 use whippy_evidence::{Answer, Reason, Span};
@@ -105,8 +105,15 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
             Ok(Answer::VolatileRecord(
                 record.name(sema.db).as_str().to_owned(),
             ))
-        }
+        },
         Some(Adt::Enum(enumeration)) => {
+            let owner = sema
+                .scope(source.syntax())
+                .ok_or(Reason::Unresolved)?
+                .krate();
+            if enumeration.module(sema.db).krate() != owner {
+                return Ok(Answer::Holds(false));
+            }
             let written = sema.source(enumeration).ok_or(Reason::Unresolved)?.value;
             if written.generic_param_list().is_some() {
                 return Ok(Answer::Holds(false));
@@ -115,9 +122,15 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
             if variants.len() < 2 {
                 return Ok(Answer::Holds(false));
             }
-            let has_payload = variants
-                .iter()
-                .any(|variant| !variant.fields(sema.db).is_empty());
+            let mut has_payload = false;
+            for variant in variants {
+                for field in variant.fields(sema.db) {
+                    if field.ty(sema.db).contains_unknown() {
+                        return Err(Reason::UnknownType);
+                    }
+                    has_payload = true;
+                }
+            }
             let repr = enumeration.repr(sema.db);
             let incompatible = if has_payload {
                 !repr.is_some_and(|repr| repr.transparent())
@@ -130,7 +143,7 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
             Ok(Answer::VolatileRecord(
                 enumeration.name(sema.db).as_str().to_owned(),
             ))
-        }
+        },
         Some(Adt::Union(_)) | None => Ok(Answer::Holds(false)),
     }
 }
