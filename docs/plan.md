@@ -102,6 +102,8 @@
 - [x] #1418, PR #1420, Qew `0479gnhc6`. Check NonNull conversions through identity macros.
 - [x] #1421, PR #1423, Qew `0479het8t`. Check large Copy arguments.
 - [x] #1422, PR #1424, Qew `0479hf6bb`. Check wildcard Result arms that panic.
+- [x] #1425, PR #1427, Qew `0479i21ae`. Check immediate pushes on PathBuf.
+- [x] #1426, PR #1428, Qew `0479i297x`. Check fallible From implementations.
 
 ## Result branches and floating-point expressions
 
