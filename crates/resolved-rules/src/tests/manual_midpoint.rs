@@ -204,3 +204,15 @@ fn preserves_comments_between_written_operands() {
         Some("u32::midpoint(a, /* keep this */ 5)".to_owned())
     );
 }
+
+#[test]
+fn permits_a_shift_count_type_that_differs_from_the_unsigned_operands() {
+    let source = "fn f(value: u16) { let _ = (value + 10) >> 1u32; }";
+    let site = sites(source).into_iter().next().expect("shift expression");
+    let evidence = facts(&site, "u16", false);
+    assert!(site.check(&evidence, None, None).is_some());
+    assert_eq!(
+        site.edit(&evidence).map(|edit| edit.replacement),
+        Some("u16::midpoint(value, 10)".to_owned())
+    );
+}

@@ -117,11 +117,14 @@ impl Site {
 
     #[must_use]
     pub fn asks(&self) -> Vec<Ask> {
-        vec![
+        let mut asks = vec![
             crate::ask(self.left, Want::Type),
             crate::ask(self.right, Want::Type),
-            crate::ask(self.factor, Want::Type),
-        ]
+        ];
+        if !self.require_unsigned {
+            asks.push(crate::ask(self.factor, Want::Type));
+        }
+        asks
     }
 
     #[must_use]
@@ -133,8 +136,12 @@ impl Site {
     ) -> Option<Candidate> {
         let left = facts.type_of(crate::ask(self.left, Want::Type).span)?;
         let right = facts.type_of(crate::ask(self.right, Want::Type).span)?;
-        let factor = facts.type_of(crate::ask(self.factor, Want::Type).span)?;
-        if left != right || left != factor {
+        if left != right {
+            return None;
+        }
+        if !self.require_unsigned
+            && facts.type_of(crate::ask(self.factor, Want::Type).span)? != left
+        {
             return None;
         }
         let minimum = match left {

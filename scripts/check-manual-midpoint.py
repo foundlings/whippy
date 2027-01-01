@@ -44,6 +44,9 @@ fn main(a: u32, f: f32, i: i32) {
     let _ = (a + 5) / two!();
     let _ = (i + 10) / 2;
 }
+#[clippy::msrv = "1.85"]
+fn different_shift_count(value: u16) { let _ = (value + 10) >> 1u32; // lint
+}
 fn overloaded(custom: Custom) { let _ = (custom + custom) / 2; }
 #[clippy::msrv = "1.86"]
 fn old_signed(i: i32) { let _ = (i + 10) / 2; }
@@ -64,6 +67,7 @@ REPLACEMENTS = (
     "u32::midpoint(two!(), two!())",
     "f32::midpoint(f, 1.0)",
     "f32::midpoint(1.0, f)",
+    "u16::midpoint(value, 10)",
     "i32::midpoint(i, 10)",
 )
 EXPRESSIONS = (
@@ -79,6 +83,7 @@ EXPRESSIONS = (
     "(two!() + two!()) / 2",
     "(f + 1.0) / 2.0",
     "(1.0 + f) / 2.0",
+    "(value + 10) >> 1u32",
     "(i + 10) / 2",
 )
 
