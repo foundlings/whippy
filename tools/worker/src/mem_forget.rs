@@ -1,12 +1,17 @@
 use ra_ap_hir::{LangItem, Trait};
-use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, DropKind, Reason, Span};
 
 use crate::{extraction::Sema, standard_item};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     if !matches!(
-        standard_item::of(sema, source, span, whippy_evidence::StandardItem::MemoryForget)?,
+        standard_item::of(
+            sema,
+            source,
+            span,
+            whippy_evidence::StandardItem::MemoryForget
+        )?,
         Answer::Holds(true)
     ) {
         return Ok(Answer::ForgottenValue(None));

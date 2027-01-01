@@ -1,5 +1,5 @@
 use crate::{answer::node, extraction::Sema};
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {

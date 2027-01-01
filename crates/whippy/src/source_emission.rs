@@ -396,11 +396,16 @@ pub(crate) fn append<'a>(
                     && item.includes(candidate.range)
                     && seen.insert(candidate.range)
                 {
+                    let alternatives = whippy_resolved_rules::endian_bytes::alternatives(
+                        &candidate,
+                        &reference.name,
+                        |lint| item.enabled(candidate.range, lint),
+                    );
                     emit(
                         root,
                         item,
                         &candidate,
-                        Site::Source(None),
+                        Site::SuggestionGroups(&alternatives, true),
                         diagnostics,
                         &mut emitted,
                     );
@@ -1019,6 +1024,61 @@ pub(crate) fn append<'a>(
                             item,
                             &candidate,
                             Site::MaybeIncorrectChanges(std::slice::from_ref(&edit)),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.while_float_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::while_float::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.manual_instant_elapsed_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::manual_instant_elapsed::LINT,
+                    )
+                {
+                    if let Some((candidate, edit)) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.mem_forget_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::mem_forget::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
                             diagnostics,
                             &mut emitted,
                         );

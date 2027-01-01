@@ -65,10 +65,9 @@ pub fn check(reference: &crate::Reference, facts: &Facts) -> Option<Candidate> {
     let Answer::Listed(Some(path)) = facts.answer(ask.span, ask.want)? else {
         return None;
     };
-    if !path
-        .rsplit_once("::")
-        .is_some_and(|(_, method)| method == reference.name.as_str())
-    {
+    if !path.rsplit_once("::").is_some_and(|(owner, method)| {
+        PRIMITIVES.contains(&owner) && method == reference.name.as_str()
+    }) {
         return None;
     }
     let name_size = TextSize::of(&reference.name);
@@ -95,6 +94,34 @@ pub fn check(reference: &crate::Reference, facts: &Facts) -> Option<Candidate> {
             _ => "use of `from_le_bytes`",
         },
     })
+}
+
+/// Each permitted byte order is a separate possible replacement.
+#[must_use]
+pub fn alternatives(
+    candidate: &Candidate,
+    name: &str,
+    enabled: impl Fn(&whippy_levels::Lint<'static>) -> bool,
+) -> Vec<Vec<crate::SourceEdit>> {
+    let direction = if name.starts_with("from_") {
+        "from"
+    } else {
+        "to"
+    };
+    [
+        (&HOST_ENDIAN_BYTES, "ne"),
+        (&LITTLE_ENDIAN_BYTES, "le"),
+        (&BIG_ENDIAN_BYTES, "be"),
+    ]
+    .into_iter()
+    .filter(|(lint, _)| lint.name != candidate.lint.name && !enabled(lint))
+    .map(|(_, order)| {
+        vec![crate::SourceEdit {
+            range: candidate.range,
+            replacement: format!("{direction}_{order}_bytes"),
+        }]
+    })
+    .collect()
 }
 
 #[cfg(test)]

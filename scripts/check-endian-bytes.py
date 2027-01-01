@@ -21,8 +21,8 @@ STABLE_LINES = {
     *range(31, 37), *range(38, 44), 46, 47, 52, 53,
     58, 59, 60, 61, 66, 67, 68, 69,
 }
-EXTENDED_LINES = {74, 75, 76, 77}
-MACRO_LINES = {26, 29, 45, 48, 83, 84}
+EXTENDED_LINES = {26, 29, 45, 48}
+MACRO_LINES = {74, 75, 76, 77, 83, 84}
 SOURCE = r'''#![allow(dead_code)]
 #![warn(clippy::big_endian_bytes, clippy::host_endian_bytes, clippy::little_endian_bytes)]
 type Word = u32;

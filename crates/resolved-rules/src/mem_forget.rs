@@ -11,7 +11,6 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
-    call: TextRange,
 }
 
 impl Site {
@@ -20,7 +19,6 @@ impl Site {
         let call = ast::CallExpr::cast(node.clone())?;
         (call.arg_list()?.args().count() == 1).then_some(Self {
             range: node.text_range(),
-            call: node.text_range(),
         })
     }
 
@@ -28,8 +26,8 @@ impl Site {
     pub fn question(&self) -> Ask {
         Ask {
             span: Span {
-                start: self.call.start().into(),
-                end: self.call.end().into(),
+                start: self.range.start().into(),
+                end: self.range.end().into(),
             },
             want: Want::ForgottenValue,
         }
@@ -38,7 +36,7 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let asked = self.question();
-        let Some(whippy_evidence::Answer::ForgottenValue(Some(_))) =
+        let Some(whippy_evidence::Answer::ForgottenValue(Some(kind))) =
             facts.answer(asked.span, asked.want)
         else {
             return None;
@@ -46,7 +44,10 @@ impl Site {
         Some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "`mem::forget` usage on a `Drop` type, likely to cause memory leaks",
+            message: match kind {
+                DropKind::Direct => "usage of `mem::forget` on `Drop` type",
+                DropKind::Fields => "usage of `mem::forget` on type with `Drop` fields",
+            },
         })
     }
 }
