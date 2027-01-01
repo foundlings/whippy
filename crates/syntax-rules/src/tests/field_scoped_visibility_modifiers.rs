@@ -9,7 +9,7 @@ fn reports_only_scoped_visibility_on_struct_fields() {
     let spans: Vec<_> = tree
         .syntax()
         .descendants()
-        .flat_map(super::check)
+        .flat_map(|node| super::check(&node))
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect();
     assert_eq!(spans, [
