@@ -16,6 +16,7 @@ AUTHORED = r'''#![allow(dead_code, unused_variables)]
 fn cases(item: Option<usize>) {
     let local = 1;
     item.expect("{local} {local:?}");
+    item.expect("{0:?} {:06x}");
     item.expect("{absent:?}");
     item.expect("{0}");
     item.expect("{{local}}");
@@ -35,6 +36,7 @@ EDITED = AUTHORED.replace('"{local} {local:?}"', '"{missing} {missing:?}"', 1)
 def reference(folder, source, *, expected_count, paired_lines=None):
     companions = Counter()
     exact = Counter()
+    edits = Counter()
     expected = driver(
         folder,
         source,
@@ -42,11 +44,22 @@ def reference(folder, source, *, expected_count, paired_lines=None):
         paired_primary=(LINT, companions),
         companion_count={0, 1},
         primary_ranges=exact,
+        suggestions=edits,
     )
+    anchors = exact.copy()
+    for (line, column), count in companions.items():
+        source_line = source.splitlines()[line - 1]
+        start = column - 1
+        end = source_line.find("}", start)
+        if end < start:
+            raise ValueError((line, column, source_line))
+        finding = Finding(LINT, "main.rs", line, column, "warning")
+        exact[finding, line, end + 1] += count
     require("pinned diagnostic count", expected_count, locations(expected).total())
     if paired_lines is not None:
         require("pinned companion lines", Counter(paired_lines), Counter(line for line, _ in companions.elements()))
-    require("primary span anchors", locations(expected), Counter(site for site, _, _ in exact.elements()))
+    require("primary span anchors", locations(expected), Counter(site for site, _, _ in anchors.elements()))
+    require("pinned no-edit behavior", Counter(), edits)
     return expected, exact
 
 
@@ -69,8 +82,8 @@ def main():
         root = package(folder)
         pinned_source = PINNED.read_text()
         pinned = reference(folder, pinned_source, expected_count=13, paired_lines=(36, 38, 40))
-        authored = reference(folder, AUTHORED, expected_count=2)
-        edited = reference(folder, EDITED, expected_count=1)
+        authored = reference(folder, AUTHORED, expected_count=3, paired_lines=(5, 6))
+        edited = reference(folder, EDITED, expected_count=2, paired_lines=(6,))
         for clippy in (False, True):
             first = compare(root, pinned_source, pinned, clippy)
             authored_report = compare(root, AUTHORED, authored, clippy)
