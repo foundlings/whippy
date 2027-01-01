@@ -32,6 +32,7 @@ pub enum Site {
     ManualPopIf(whippy_resolved_rules::manual_pop_if::Site),
     SliceFill(whippy_resolved_rules::manual_slice_fill::Site),
     RedundantSlice(whippy_resolved_rules::redundant_slicing::Site),
+    DerefSlice(whippy_resolved_rules::deref_by_slicing::Site),
     SingleRange(whippy_resolved_rules::single_range_in_vec_init::Site),
     ZeroRepeat(whippy_resolved_rules::zero_repeat_side_effects::Site),
     ManualRepeatN(whippy_resolved_rules::manual_repeat_n::Site),
@@ -153,6 +154,10 @@ impl Site {
             }
         } else if ast::RefExpr::can_cast(node.kind()) {
             sites.extend(
+                whippy_resolved_rules::deref_by_slicing::Site::lower(node)
+                    .map(Self::DerefSlice),
+            );
+            sites.extend(
                 whippy_resolved_rules::redundant_slicing::Site::lower(node)
                     .map(Self::RedundantSlice),
             );
@@ -236,6 +241,9 @@ impl Site {
             Self::RedundantSlice(site) => {
                 (site.range, &whippy_resolved_rules::redundant_slicing::LINT)
             },
+            Self::DerefSlice(site) => {
+                (site.range, &whippy_resolved_rules::deref_by_slicing::LINT)
+            },
             Self::SingleRange(site) => (
                 site.range,
                 &whippy_resolved_rules::single_range_in_vec_init::LINT,
@@ -291,6 +299,7 @@ impl Site {
             Self::ManualPopIf(site) => asks.push(site.ask()),
             Self::SliceFill(site) => asks.push(site.ask()),
             Self::RedundantSlice(site) => site.asks(asks),
+            Self::DerefSlice(site) => site.asks(asks),
             Self::SingleRange(site) => site.ask(asks),
             Self::ZeroRepeat(site) => asks.extend(site.ask()),
             Self::ManualRepeatN(site) => site.asks(asks),
@@ -336,6 +345,7 @@ impl Site {
             Self::ManualClear(site) => site.check(facts),
             Self::SliceFill(site) => site.check(facts),
             Self::RedundantSlice(site) => site.check(facts),
+            Self::DerefSlice(site) => site.check(facts),
             Self::SingleRange(site) => site.check(facts),
             Self::ZeroRepeat(site) => site.candidate(facts),
             Self::ManualRepeatN(site) => site.check(facts),

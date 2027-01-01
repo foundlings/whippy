@@ -1508,6 +1508,22 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    } else if let crate::collection_checks::Site::DerefSlice(slice) = site {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: &[whippy_resolved_rules::SourceEdit {
+                                    range: candidate.range,
+                                    replacement: slice.replacement().to_owned(),
+                                }],
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else {
                         semantic.push(candidate);
                     }
