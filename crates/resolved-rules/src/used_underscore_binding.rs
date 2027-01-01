@@ -16,7 +16,9 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let path = ast::PathExpr::cast(node.clone())?;
+        if !matches!(node.kind(), SyntaxKind::PATH_EXPR | SyntaxKind::FIELD_EXPR) {
+            return None;
+        }
         if node.ancestors().any(|ancestor| {
             matches!(
                 ancestor.kind(),
@@ -25,6 +27,16 @@ impl Site {
         }) {
             return None;
         }
+        if let Some(field) = ast::FieldExpr::cast(node.clone()) {
+            let name = field.name_ref()?;
+            let text = name.text();
+            let name = text.strip_prefix("r#").unwrap_or(text);
+            return (name.starts_with('_') && !name.starts_with("__")).then(|| Self {
+                range: node.text_range(),
+                ask: crate::ask(node.text_range(), Want::UnderscoreBindingUse),
+            });
+        }
+        let path = ast::PathExpr::cast(node.clone())?;
         let path = path.path()?;
         if path.qualifier().is_some() || path.coloncolon_token().is_some() {
             return None;

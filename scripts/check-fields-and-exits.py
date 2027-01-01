@@ -1,0 +1,87 @@
+"""Compare written field projections and nested exits with pinned Clippy."""
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from project_edits import scan_groups
+from rule_controls import check, driver, edits, package, primary_ranges, require
+
+FIELD = "clippy::used_underscore_binding"
+ELSE = "clippy::redundant_else"
+FIELDS = """#![warn(clippy::used_underscore_binding)]
+use std::marker::PhantomData;
+struct Point<'a> {
+    _data: &'a mut (u8,u8),
+    __skip: u8,
+    _marker: PhantomData<u8>,
+    #[allow(clippy::used_underscore_binding)]
+    _allowed: u8,
+}
+fn main() {
+    let mut first = (0,0);
+    let mut second = (1,2);
+    let mut point = Point { _data: &mut first, __skip: 0, _marker: PhantomData, _allowed: 1 };
+    point._data;
+    point._data = &mut second;
+    *point._data;
+    *point._data = (3,4);
+    (*point._data).0 = 1;
+    point._data.0 = 2;
+    point.__skip;
+    point._marker;
+    point._allowed;
+    let mut _local = 0;
+    _local = 1;
+}
+"""
+BLOCKS = """#![warn(clippy::redundant_else)]
+fn work() {}
+fn demo(c: bool) {
+    if c { { work(); return; } } else { work(); }
+    loop {
+        if c { { break } } else { work(); }
+        if c { { continue; } } else { work(); }
+        break;
+    }
+    if c { { work(); } } else { work(); }
+    if c { 'out: { break 'out; } } else { work(); }
+    if c { async { return; }; } else { work(); }
+    if c { let _ = || { return; }; } else { work(); }
+}
+fn main() {}
+"""
+
+
+def compare(folder, root, lint, source, count):
+    spans, fixes = Counter(), Counter()
+    names = {lint}
+    expected = driver(folder, source, names, primary_ranges=spans, suggestions=fixes)
+    require("pinned count", count, expected.total())
+    if lint == FIELD:
+        require("driver suggestions", Counter(), fixes)
+    else:
+        require("pinned suggestions still outside Whippy coverage", count, fixes.total())
+    report = check(root, source, names, expected, messages=True, clippy=True)
+    require("full primary ranges", spans, primary_ranges(report, names))
+    for row in report["diagnostics"]:
+        if row["code"] == lint:
+            require("diagnostic only", [], list(scan_groups(row, lambda path: path)))
+    return source, report
+
+
+def main():
+    for lint, source, count, removed in (
+        (FIELD, FIELDS, 6, "point._data;"),
+        (ELSE, BLOCKS, 3, "return;"),
+    ):
+        with TemporaryDirectory(dir="scratch") as directory:
+            folder = Path(directory).resolve()
+            root = package(folder)
+            before = compare(folder, root, lint, source, count)
+            changed = source.replace(removed, "", 1)
+            after = compare(folder, root, lint, changed, count - 1)
+            edits(root, before, after, before, clippy=True)
+
+
+if __name__ == "__main__":
+    main()

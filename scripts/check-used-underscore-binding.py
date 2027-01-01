@@ -54,8 +54,8 @@ with tempfile.TemporaryDirectory(dir="scratch") as directory:
     root = package(folder)
     baseline = pinned(folder, SOURCE)
     fixed_driver = pinned(folder, FIXED)
-    require("reviewed local count", 13, expected(SOURCE).total())
-    require("one repaired local read", 12, expected(FIXED).total())
+    require("reviewed local and field count", 14, expected(SOURCE).total())
+    require("one repaired local read", 13, expected(FIXED).total())
     reverse_driver = baseline
     for compat in (False, True):
         original = check(root, SOURCE, {LINT}, checked(baseline, SOURCE), clippy=compat)

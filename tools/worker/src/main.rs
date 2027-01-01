@@ -397,5 +397,8 @@ mod unnecessary_to_owned_tests;
 #[path = "tests/function_item_cast.rs"]
 mod function_item_cast_tests;
 #[cfg(test)]
+#[path = "tests/underscore_binding.rs"]
+mod underscore_binding_tests;
+#[cfg(test)]
 #[path = "tests/tuple_array_conversion.rs"]
 mod tuple_array_conversion_tests;
