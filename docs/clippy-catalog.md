@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 753 partial, 0 unsupported and 79 untracked.
+Of 832 driver lints, 0 are exact, 755 partial, 0 unsupported and 77 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -259,7 +259,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::integer_division` | allow | clippy::restriction | partial |
 | `clippy::integer_division_remainder_used` | allow | clippy::restriction | partial |
 | `clippy::into_iter_on_ref` | warn | clippy::default, clippy::style | partial |
-| `clippy::into_iter_without_iter` | allow | clippy::pedantic | untracked |
+| `clippy::into_iter_without_iter` | allow | clippy::pedantic | partial |
 | `clippy::invalid_regex` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::invalid_upcast_comparisons` | allow | clippy::pedantic | partial |
 | `clippy::inverted_saturating_sub` | deny | clippy::correctness, clippy::default | partial |
@@ -287,7 +287,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::iter_skip_next` | warn | clippy::default, clippy::style | partial |
 | `clippy::iter_skip_zero` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::iter_with_drain` | allow | clippy::nursery | partial |
-| `clippy::iter_without_into_iter` | allow | clippy::pedantic | untracked |
+| `clippy::iter_without_into_iter` | allow | clippy::pedantic | partial |
 | `clippy::iterator_step_by_zero` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::join_absolute_paths` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::just_underscores_and_digits` | warn | clippy::default, clippy::style | partial |

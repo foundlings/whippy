@@ -111,6 +111,7 @@ pub struct File {
     pub template_fields: bool,
     pub template_arithmetic: bool,
     pub derives: Vec<TextRange>,
+    pub iter_without_into_iter: Vec<whippy_resolved_rules::iter_without_into_iter::Site>,
     pub trait_impls: Vec<whippy_resolved_rules::trait_impl::Site>,
     test_scopes: Vec<TextRange>,
     pub explicit_writes: Vec<TextRange>,
@@ -581,6 +582,7 @@ impl Extract for File {
             );
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
+        let mut iter_without_into_iter = Vec::new();
         let mut trait_impls = Vec::new();
         let mut placeholder_names = whippy_syntax_rules::disallowed_names::Names::default();
         let mut test_scopes: Vec<TextRange> = Vec::new();
@@ -1804,7 +1806,7 @@ impl Extract for File {
                     }
                     inherent_blocks.observe(node);
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
-                        crate::trait_impls::collect(&implementation, &mut trait_impls);
+                        crate::trait_impls::collect(&implementation, &mut trait_impls, &mut iter_without_into_iter);
                     }
                     if let Some(structure) = ast::Struct::cast(node.clone())
                         && let Some((range, affix)) =
@@ -2051,6 +2053,7 @@ impl Extract for File {
             template_fields,
             template_arithmetic,
             derives,
+            iter_without_into_iter,
             trait_impls,
             test_scopes,
             explicit_writes,

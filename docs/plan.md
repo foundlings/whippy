@@ -84,6 +84,8 @@
 - [x] #1383, PR #1386, Qew `04798c501`. Remove rest tokens in fully bound structures.
 - [x] #1385, PR #1387, Qew `04798cm7n`. Isolate the non-exhaustive record helper.
 - [x] #1384, PR #1388, Qew `04798cd4c`. Name omitted accessible fields.
+- [x] #1389, PR #1391, Qew `047994o7h`. Check iterator methods for borrowed IntoIterator support.
+- [x] #1390, PR #1392, Qew `047994w71`. Check borrowed IntoIterator implementations for inherent methods.
 
 ## Result branches and floating-point expressions
 

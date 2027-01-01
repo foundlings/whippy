@@ -195,6 +195,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::StringReference
                 | Want::BorrowedComparison(_)
                 | Want::SwapVector
+                | Want::IterWithoutIntoIter
                 | Want::SwapRecord
                 | Want::ExportedAdt
                 | Want::ExportedFunction

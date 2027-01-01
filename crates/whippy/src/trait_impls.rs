@@ -7,7 +7,11 @@ use whippy_resolved_rules::{
     trait_impl::Site,
 };
 
-pub(crate) fn collect(implementation: &ast::Impl, output: &mut Vec<Site>) {
+pub(crate) fn collect(
+    implementation: &ast::Impl,
+    output: &mut Vec<Site>,
+    borrowed: &mut Vec<whippy_resolved_rules::iter_without_into_iter::Site>,
+) {
     if implementation.trait_().is_none() {
         if let Some(items) = implementation.assoc_item_list() {
             for method in items.assoc_items().filter_map(|item| match item {
@@ -16,6 +20,10 @@ pub(crate) fn collect(implementation: &ast::Impl, output: &mut Vec<Site>) {
                 | ast::AssocItem::MacroCall(_)
                 | ast::AssocItem::TypeAlias(_) => None,
             }) {
+                borrowed.extend(whippy_resolved_rules::iter_without_into_iter::Site::lower(
+                    implementation,
+                    &method,
+                ));
                 if method.name().is_some_and(|name| name.text() == "to_string") {
                     output.extend(whippy_resolved_rules::inherent_to_string::lower(
                         implementation,
@@ -35,6 +43,13 @@ pub(crate) fn collect(implementation: &ast::Impl, output: &mut Vec<Site>) {
     let Some(items) = implementation.assoc_item_list() else {
         return;
     };
+    if matches!(implementation.self_ty(), Some(ast::Type::RefType(_)))
+        && whippy_resolved_rules::into_iter_without_iter::has_into_iter_method(implementation)
+    {
+        output.push(whippy_resolved_rules::into_iter_without_iter::lower(
+            implementation,
+        ));
+    }
     if copy_iterator::has_next_method(implementation) {
         output.push(copy_iterator::lower(implementation));
     }

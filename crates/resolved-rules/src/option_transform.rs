@@ -492,6 +492,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::StringReference
                 | Want::BorrowedComparison(_)
                 | Want::SwapVector
+                | Want::IterWithoutIntoIter
                 | Want::SwapRecord
                 | Want::ExportedAdt
                 | Want::ExportedFunction

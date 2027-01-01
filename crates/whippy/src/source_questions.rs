@@ -1755,6 +1755,18 @@ impl<'a> Active<'a> {
                 })
                 .flat_map(|site| std::iter::once(site.ask()).chain(site.edit_question())),
         );
+        questions.extend(
+            file.iter_without_into_iter
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::iter_without_into_iter::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
         questions.extend(file.control_flow.asks(self, every));
         questions.extend(file.maybe_flow.asks(
             |range| {

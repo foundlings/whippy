@@ -313,7 +313,9 @@ pub fn answer(
         },
         Want::CopyClone => crate::copy_clone::of(sema, source, ask.span),
         Want::ClonedCopyItem => crate::cloned_copy_item::of(sema, source, ask.span),
-        Want::TraitImplementation(check) => crate::trait_impls::of(sema, source, ask.span, check),
+        Want::TraitImplementation(check) => {
+            crate::trait_impls::of(sema, source, ask.span, check, &context.exported)
+        },
         Want::MethodForwardingClosure => crate::method_forwarding::of(sema, source, ask.span),
         Want::ForwardingClosure => {
             crate::forwarding::of(sema, source, ask.span, ForwardingModel::Conservative)
@@ -464,6 +466,12 @@ pub fn answer(
         },
         Want::SwapVector => crate::swap_place::vector(sema, source, ask.span),
         Want::SwapRecord => crate::swap_place::record(sema, source, ask.span),
+        Want::IterWithoutIntoIter => crate::iter_without_into_iter::of(
+            sema,
+            source,
+            ask.span,
+            &mut context.exported.borrow_mut(),
+        ),
         Want::ExportedAdt => crate::documentation::exported_adt(
             sema,
             source,

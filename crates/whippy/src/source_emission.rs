@@ -136,6 +136,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_invocation_rules::manual_assert_eq::LINT.name
                     || name == whippy_syntax_rules::field_scoped_visibility_modifiers::LINT.name
                     || name == whippy_resolved_rules::copy_iterator::LINT.name
+                    || name == whippy_resolved_rules::into_iter_without_iter::LINT.name
                     || name == whippy_arithmetic_rules::float_arithmetic::LINT.name
                     || name == whippy_resolved_rules::ptr_offset_by_literal::LINT.name
                     || name == whippy_resolved_rules::integer_division_remainder_used::LINT.name
@@ -2101,6 +2102,24 @@ pub(crate) fn append<'a>(
                         item,
                         &candidate,
                         Site::SourceMessage(&site.message()),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.iter_without_into_iter {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::iter_without_into_iter::LINT,
+                    )
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(&site.message()),
                         diagnostics,
                         &mut emitted,
                     );

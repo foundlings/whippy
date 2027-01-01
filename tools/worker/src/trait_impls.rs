@@ -17,6 +17,7 @@ pub fn of(
     source: &SourceFile,
     at: Span,
     check: ImplementationCheck,
+    exported: &std::cell::RefCell<crate::candidate::Exported>,
 ) -> Result<Answer, Reason> {
     use ImplementationCheck::{
         CloneOnCopy, CopyIterator, DerivedHash, DerivedOrd, DirectInto, DirectToString,
@@ -31,6 +32,9 @@ pub fn of(
     }
     let trait_ref = imp.trait_ref(db).ok_or(Reason::Unresolved)?;
     let expected = match check {
+        ImplementationCheck::IntoIterWithoutIter => {
+            return crate::into_iter_without_iter::of(sema, source, at, &mut exported.borrow_mut());
+        },
         CopyIterator => "iter::traits::iterator::Iterator",
         CloneOnCopy => "clone::Clone",
         PartialOrdOnOrd | PartialOrdBodyEdit | DerivedOrd => "cmp::PartialOrd",
@@ -86,7 +90,9 @@ pub fn of(
         DirectToString | FormattingTrait(_) => Ok(Answer::Holds(true)),
         DirectInto => direct_into(db, &trait_ref, ty),
         InfallibleTryFrom => infallible(db, imp).map(Answer::Holds),
-        InherentToString | InherentToStringShadowDisplay => Err(Reason::NoNode),
+        ImplementationCheck::IntoIterWithoutIter
+        | InherentToString
+        | InherentToStringShadowDisplay => Err(Reason::NoNode),
     }
 }
 
