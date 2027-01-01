@@ -1,4 +1,5 @@
-use crate::written_types::{Path, Standard, direct_collection_position, exported, only_argument, unparen};
+use crate::written_types::{Path, Standard, direct_collection_position, exported, unparen};
+use ra_ap_syntax::ast::HasGenericArgs;
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Want};
@@ -14,7 +15,7 @@ pub struct Site {
     vector: Path,
     boxed: Path,
     payload: Ask,
-    payload_text: String,
+    pub replacement: String,
     allocators: Allocators,
 }
 
@@ -24,20 +25,21 @@ enum Allocators {
     Same(Ask),
 }
 
-fn allocator(ty: &ast::Type) -> Option<Option<ast::Type>> {
+fn arguments(ty: &ast::Type) -> Option<(ast::Type, Option<ast::Type>)> {
     let ast::Type::PathType(path) = unparen(ty.clone())? else {
         return None;
     };
     let list = path.path()?.segment()?.generic_arg_list()?;
-    let mut arguments = list.generic_args();
-    arguments.next()?;
-    match arguments.next() {
-        None => Some(None),
-        Some(ast::GenericArg::TypeArg(argument)) if arguments.next().is_none() => {
-            Some(Some(unparen(argument.ty()?)?))
-        }
-        _ => None,
-    }
+    let mut args = list.generic_args();
+    let ast::GenericArg::TypeArg(first) = args.next()? else {
+        return None;
+    };
+    let allocator = match args.next() {
+        None => None,
+        Some(ast::GenericArg::TypeArg(arg)) if args.next().is_none() => Some(unparen(arg.ty()?)?),
+        _ => return None,
+    };
+    Some((first.ty()?, allocator))
 }
 
 impl Site {
@@ -46,27 +48,23 @@ impl Site {
         let ast::Type::PathType(_) = ty else {
             return None;
         };
-        let boxed = only_argument(ty)?;
-        let payload = only_argument(&boxed)?;
-        let vector_allocator = allocator(ty)?;
-        let box_allocator = allocator(&boxed)?;
+        let (boxed, vector_allocator) = arguments(ty)?;
+        let (payload, box_allocator) = arguments(&boxed)?;
         let allocators = match (vector_allocator, box_allocator) {
             (None, None) => Allocators::Default,
             (Some(left), Some(right)) => Allocators::Same(crate::ask(
                 left.syntax().text_range(),
-                Want::SameWrittenType(right.syntax().text_range()),
+                Want::SameWrittenType(crate::ask(right.syntax().text_range(), Want::Type).span),
             )),
-            (Some(explicit), None) | (None, Some(explicit)) => {
-                Allocators::Explicit(crate::ask(
-                    explicit.syntax().text_range(),
-                    Want::BuiltinTypePath,
-                ))
-            }
+            (Some(explicit), None) | (None, Some(explicit)) => Allocators::Explicit(crate::ask(
+                explicit.syntax().text_range(),
+                Want::BuiltinTypePath,
+            )),
         };
         let vector = Path::lower(ty, Standard::Vec)?;
         let boxed = Path::lower(&boxed, Standard::Box)?;
         let node = ty.syntax();
-        (direct_collection_position(node, false) && !exported(node)).then_some(Self {
+        (direct_collection_position(node, false) && !exported(node)).then(|| Self {
             range: node.text_range(),
             vector,
             boxed,
@@ -74,16 +72,15 @@ impl Site {
                 payload.syntax().text_range(),
                 Want::WrittenTypeSmallerThan(4096),
             ),
-            payload_text: payload.syntax().text().to_string(),
+            replacement: format!("Vec<{}>", payload.syntax().text()),
             allocators,
         })
     }
 
     pub fn questions(&self, renames: &[(String, String)]) -> impl Iterator<Item = Ask> {
         let allocators = match self.allocators {
-            Allocators::Default => Vec::new(),
-            Allocators::Explicit(ask) => vec![ask],
-            Allocators::Same(ask) => vec![ask],
+            Allocators::Default => None,
+            Allocators::Explicit(ask) | Allocators::Same(ask) => Some(ask),
         };
         [self.vector.question(), self.boxed.question(), self.payload]
             .into_iter()
@@ -110,15 +107,7 @@ impl Site {
             Allocators::Same(ask) => facts.holds(ask.span, ask.want),
             Allocators::Explicit(ask) => facts
                 .listed_for(ask)
-                .is_some_and(|path| path == "alloc::alloc::Global"),
-        }
-    }
-
-    #[must_use]
-    pub fn edit(&self) -> crate::SourceEdit {
-        crate::SourceEdit {
-            range: self.range,
-            replacement: format!("Vec<{}>", self.payload_text),
+                .is_some_and(|path| matches!(path, "alloc::Global" | "alloc::alloc::Global")),
         }
     }
 }

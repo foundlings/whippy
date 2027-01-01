@@ -150,6 +150,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::ProjectedBorrow(_)
                 | Want::OrderedProjection(_)
                 | Want::OwnedComparison(_)
+                | Want::SameWrittenType(_)
                 | Want::SameType(_)
                 | Want::GlobMember(_)
                 | Want::UnadjustedOrSamePayload(_)

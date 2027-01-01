@@ -481,7 +481,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::assign_op_pattern",
         status: Status::Partial {
-            gap: "Written primitive operands and selected standard String, Cow and Wrapping Add assignments when typed resolution proves both Add and matching AddAssign. Direct local targets must occur exactly once. Generic operator bounds, projections, index targets, const stability, other overloaded types, expansions and fixes remain unchecked; unresolved operator evidence is reported as unanswered",
+            gap: "Written primitive operands and selected standard String, Cow and Wrapping Add assignments when typed resolution proves both Add and matching AddAssign. Direct local targets must occur exactly once. Integer vector addition supports distinct literal indices on one local with a compound edit. Generic bounds, other projections, const stability, expansions and other fixes remain incomplete",
         },
     },
     Lint {
@@ -4645,7 +4645,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::vec_box",
         status: Status::Partial {
-            gap: "Direct Vec of Box with a concrete sized payload smaller than 4096 bytes. Generic layouts, explicit allocators, configured thresholds, export reachability through re-exports, generated types and fixes are unchecked",
+            gap: "Direct Vec of Box with a concrete sized payload smaller than 4096 bytes. Explicit allocator pairs require equal resolved types. A single allocator must resolve to Global. Suggestions use the written payload. Generic layouts, configured thresholds, re-exports and generated types remain incomplete",
         },
     },
     Lint {
