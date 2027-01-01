@@ -36,6 +36,7 @@ fn controls(f: f32, g: f32, rf: &f32, rg: &f32) {
     let _ = f - g * 2.0;
     let _ = (f + g) < 2.0;
     let _ = -f;
+    let _ = -rf;
     let _ = -1.0f32;
     let _ = -LIMIT;
     let _ = -(2.0 + 3.0);
@@ -43,8 +44,9 @@ fn controls(f: f32, g: f32, rf: &f32, rg: &f32) {
     let _ = 1_i32 + 2_i32;
     let _ = Custom + Custom;
 }
+fn main() {}
 '''
-CLEAN = "fn main() { let left = 1_i32; let right = 2_i32; let _ = left + right; }\n"
+CLEAN = "#![warn(clippy::float_arithmetic)]\nfn main() { let left = 1_i32; let right = 2_i32; let _ = left + right; }\n"
 
 EXPECTED = [
     ("let _ = f + g;", "f + g"),
@@ -60,43 +62,47 @@ EXPECTED = [
     ("let _ = f + rg;", "f + rg"),
     ("let _ = rf + rg;", "rf + rg"),
     ("let _ = f - g * 2.0;", "f - g * 2.0"),
-    ("let _ = (f + g) < 2.0;", "f + g"),
+    ("let _ = (f + g) < 2.0;", "(f + g)"),
     ("let _ = -f;", "-f"),
     ("let _ = -LIMIT;", "-LIMIT"),
-    ("let _ = -(2.0 + 3.0);", "2.0 + 3.0"),
+    ("let _ = -(2.0 + 3.0);", "(2.0 + 3.0)"),
     ("const fn negate_in_const_fn", "-value"),
 ]
 
 
-def expected_ranges(source):
+def expected_ranges(source, level):
     lines = source.splitlines()
     result = Counter()
+    if level == "allow":
+        return result
     for prefix, expression in EXPECTED:
         line_number = next(index for index, line in enumerate(lines, 1) if line.strip().startswith(prefix))
         line = lines[line_number - 1]
         column = line.index(expression) + 1
-        site = Finding(LINT, "main.rs", line_number, column, "warning")
+        site = Finding(LINT, "main.rs", line_number, column, "warning" if level == "warn" else "error")
         result[site, line_number, column + len(expression)] += 1
     return result
 
 
 def main():
-    source = SOURCE
-    with TemporaryDirectory(dir="scratch") as directory:
-        root = package(Path(directory))
-        driver_ranges = Counter()
-        original_driver = driver(Path(directory), source, NAMES, primary_ranges=driver_ranges)
-        expected = locations(original_driver)
-        require("18 independent float arithmetic controls", 18, expected.total())
-        require("Clippy driver levels", {"warning"}, {site.level for site in expected})
-        require("expected controls", expected_ranges(source), driver_ranges)
-        original = check(root, source, NAMES, original_driver)
-        require("whole primary spans", driver_ranges, primary_ranges(original, NAMES))
-
-        clean_driver = driver(Path(directory), CLEAN, NAMES)
+    with TemporaryDirectory(dir="scratch") as scratch:
+        directory = Path(scratch).resolve()
+        root = package(directory)
+        clean_driver = driver(directory, CLEAN, NAMES)
         require("clean integer control", Counter(), locations(clean_driver))
-        clean = check(root, CLEAN, NAMES, clean_driver)
-        edits(root, (source, original), (CLEAN, clean))
+        for level in ("warn", "deny", "allow"):
+            source = SOURCE.replace("#![warn(", f"#![{level}(", 1)
+            driver_ranges = Counter()
+            expected = driver(directory, source, NAMES, primary_ranges=driver_ranges)
+            require("expected controls", expected_ranges(source, level), driver_ranges)
+            require("18 independent float arithmetic controls",
+                    0 if level == "allow" else 18, locations(expected).total())
+            for clippy in (False, True):
+                original = check(root, source, NAMES, expected, clippy=clippy, messages=True)
+                require("whole primary spans", driver_ranges, primary_ranges(original, NAMES))
+                if level == "warn":
+                    clean = check(root, CLEAN, NAMES, clean_driver, clippy=clippy)
+                    edits(root, (source, original), (CLEAN, clean), clippy=clippy)
     print("18 float arithmetic controls matched by full primary span and level; exclusions, clean control and served reversal matched")
 
 

@@ -1,5 +1,10 @@
 # Plan
 
+## Written arithmetic coverage
+
+- [x] #1148, PR #1150, Qew `047823oba`. Match 17 primitive float arithmetic diagnostics.
+- [x] #1149, PR #1151, Qew `047823wan`. Match 11 written integer division and remainder diagnostics.
+
 ## Inline bounds and mutable reference chains
 
 - [x] #1144, PR #1146, Qew `047807025`. Match written function inline bounds and their machine edits.

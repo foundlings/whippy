@@ -684,8 +684,16 @@ impl<'a> Active<'a> {
             .flat_map(|operation| {
                 operation.asks(&self.package.settings.arithmetic_side_effects_allowed)
             });
-        let float_arithmetic = file.float_arithmetic.iter()
-            .filter(|operation| every || self.enabled(operation.range, &whippy_arithmetic_rules::float_arithmetic::LINT))
+        let float_arithmetic = file
+            .float_arithmetic
+            .iter()
+            .filter(|operation| {
+                every
+                    || self.enabled(
+                        operation.range,
+                        &whippy_arithmetic_rules::float_arithmetic::LINT,
+                    )
+            })
             .flat_map(whippy_arithmetic_rules::float_arithmetic::Operation::asks);
         let private_functions = !file.invocations.is_empty() && self.private_functions();
         let explicit_writes = file

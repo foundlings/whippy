@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 673 partial, 0 unsupported and 159 untracked.
+Of 832 driver lints, 0 are exact, 675 partial, 0 unsupported and 157 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -192,7 +192,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::filter_next` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::flat_map_identity` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::flat_map_option` | allow | clippy::pedantic | untracked |
-| `clippy::float_arithmetic` | allow | clippy::restriction | untracked |
+| `clippy::float_arithmetic` | allow | clippy::restriction | partial |
 | `clippy::float_cmp` | allow | clippy::pedantic | untracked |
 | `clippy::float_cmp_const` | allow | clippy::restriction | untracked |
 | `clippy::float_equality_without_abs` | warn | clippy::default, clippy::suspicious | partial |
@@ -257,7 +257,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::inspect_for_each` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::int_plus_one` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::integer_division` | allow | clippy::restriction | partial |
-| `clippy::integer_division_remainder_used` | allow | clippy::restriction | untracked |
+| `clippy::integer_division_remainder_used` | allow | clippy::restriction | partial |
 | `clippy::into_iter_on_ref` | warn | clippy::default, clippy::style | partial |
 | `clippy::into_iter_without_iter` | allow | clippy::pedantic | untracked |
 | `clippy::invalid_regex` | deny | clippy::correctness, clippy::default | partial |

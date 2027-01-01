@@ -1523,6 +1523,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::integer_division_remainder_used",
+        status: Status::Partial {
+            gap: "Written primitive integer division and remainder operators, including assignment forms and reference operands. Macro expansions, unresolved types and custom operands are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::into_iter_on_ref",
         status: Status::Partial {
             gap: "Resolved IntoIterator methods on visibly borrowed arrays, slices and standard containers, plus direct calls returning standard Rc or Arc slices, Path or PathBuf. Other implicit receivers, expansions and fixes are unchecked",
