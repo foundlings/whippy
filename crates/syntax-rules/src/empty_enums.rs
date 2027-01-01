@@ -26,12 +26,14 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
 }
 
 fn has_conditional_attribute(node: &SyntaxNode) -> bool {
-    node.children().filter_map(ast::Attr::cast).any(|attribute| {
-        matches!(
-            attribute.meta(),
-            Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
-        )
-    })
+    node.children()
+        .filter_map(ast::Attr::cast)
+        .any(|attribute| {
+            matches!(
+                attribute.meta(),
+                Some(ast::Meta::CfgMeta(_) | ast::Meta::CfgAttrMeta(_))
+            )
+        })
 }
 
 #[cfg(test)]

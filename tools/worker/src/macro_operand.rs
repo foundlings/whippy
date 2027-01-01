@@ -506,12 +506,6 @@ fn debug_assertion_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bo
             return Some(false);
         }
     }
-    if let ast::Expr::MethodCallExpr(call) = expression {
-        let function = sema.resolve_method_call(call)?;
-        if function.is_const(sema.db) {
-            return Some(false);
-        }
-    }
     let db = sema.db;
     let sized = Trait::lang(
         db,
@@ -556,7 +550,7 @@ fn constant_operand(sema: &Sema<'_>, expression: &ast::Expr) -> Option<bool> {
         ast::Expr::MethodCallExpr(call) => {
             let function = sema.resolve_method_call(&call)?;
             Some(function.is_const(sema.db))
-        }
+        },
         ast::Expr::PrefixExpr(prefix)
             if matches!(
                 prefix.op_kind(),

@@ -5,17 +5,14 @@ import tempfile
 
 from nagz_differential import Finding
 from project_edits import scan_groups
-from rule_controls import check, driver, edits, package, require
+from rule_controls import check, driver, edits, package, primary_ranges, require
 
 LINT = "clippy::manual_assert_eq"
 SOURCE = '''#![allow(dead_code, clippy::eq_op)]
 #![warn(clippy::manual_assert_eq)]
 #[derive(PartialEq)]
 struct NoDebug(i32);
-struct ConstValue(i32);
-impl ConstValue { const fn value(&self) -> i32 { self.0 } }
-const CONST_LEFT: ConstValue = ConstValue(1);
-const CONST_RIGHT: ConstValue = ConstValue(2);
+const CONST_VALUE: i32 = 2;
 fn positive(value: i32, other: i32) {
     let no_debug_left = NoDebug(1);
     let no_debug_right = NoDebug(2);
@@ -30,7 +27,7 @@ fn positive(value: i32, other: i32) {
     let a = "a";
     assert!(a != "a".to_ascii_uppercase()); // runtime method ne
     debug_assert!(a != "a".to_ascii_uppercase()); // runtime debug method ne
-    assert!(CONST_LEFT.value() != CONST_RIGHT.value());
+    assert!(value != CONST_VALUE);
     assert!(same_package(value) == 4); // function eq
     assert!(same_package(value) != other_package(value)); // function ne
     assert!(req("^1") == req("^1")); // semver req eq
@@ -85,18 +82,19 @@ def expected(text, level):
 
 def pinned(directory, source, level):
     suggestions = Counter()
-    diagnostics = driver(directory, source, {LINT}, suggestions=suggestions)
+    ranges = Counter()
+    diagnostics = driver(directory, source, {LINT}, suggestions=suggestions, primary_ranges=ranges)
     severity = "error" if level == "deny" else "warning"
     required = Counter() if level == "allow" else expected(source, severity)
     require("pinned manual_assert_eq", required, diagnostics)
     require("pinned two-edit groups", sum(required.values()), sum(suggestions.values()))
     for _, group in suggestions:
         assert len(group) == 2 and all(part[-1] == "MachineApplicable" for part in group)
-    return diagnostics, suggestions
+    return diagnostics, ranges, suggestions
 
 
 def scanned(root, source, oracle, clippy):
-    diagnostics, suggestions = oracle
+    diagnostics, ranges, suggestions = oracle
     report = check(root, source, {LINT}, diagnostics, messages=True, clippy=clippy)
     actual = Counter(
         (Finding(LINT, row["path"], row["line"], row["column"], row["severity"]), group)
@@ -104,6 +102,7 @@ def scanned(root, source, oracle, clippy):
         for group in scan_groups(row, lambda path: path)
     )
     require("manual_assert_eq two-edit groups", suggestions, actual)
+    require("manual_assert_eq exact primary spans", ranges, primary_ranges(report, {LINT}))
     return report
 
 

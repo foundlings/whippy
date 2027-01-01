@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from nagz_differential import Finding, require
-from rule_controls import check, driver, edits, locations, package
+from rule_controls import check, driver, edits, locations, package, primary_ranges
 
 LINT = "clippy::empty_enums"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
@@ -43,11 +43,12 @@ def main():
         root = package(folder)
         for level in ("warn", "deny", "allow"):
             source = leveled(SOURCE, level)
-            oracle = driver(folder, source, NAMES)
+            ranges = Counter()
+            oracle = driver(folder, source, NAMES, primary_ranges=ranges)
             require(f"{level} pinned empty enum starts and levels", expected(source, level), locations(oracle))
             for clippy in (False, True):
                 report = check(root, source, NAMES, oracle, clippy=clippy)
-                require(f"{level} Whippy empty enum starts and levels", expected(source, level), locations(report))
+                require(f"{level} Whippy empty enum ranges", ranges, primary_ranges(report, NAMES))
 
         initial_source = leveled(SOURCE, "warn")
         changed_source = leveled(REPAIRED, "warn")

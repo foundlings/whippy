@@ -1,5 +1,12 @@
 # Plan
 
+## Empty enums, assertion operands and dormant items
+
+- [x] #1126, PR #1127, Qew `0477uyz23`. Match written empty enum diagnostics and verify served variant edits.
+- [x] #1125, PR #1128, Qew `0477uyrab`. Match runtime method inequalities and their paired edits, preserving constant operand exclusions.
+- [ ] #1121, Qew `0477tt2g4`. Prove dormant tuple structs and inherent methods with resolved reachability.
+- [ ] Qew `0477vk2d7`. Update the mode-reply unit fixture for the existing builtin type question.
+
 ## Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 
 - [x] #1120, PR #1122, Qew `0477szgdj`. Match indentation edits for written lazy list continuations.

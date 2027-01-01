@@ -2,10 +2,22 @@
 
 ## Current checkpoint
 
-Qew `0477uyrab` (#1125) adds controls for runtime and const method operands
-to `scripts/check-manual-assert-eq.py` and worker evidence tests. The
-implementation classifies only resolved non-const method calls; the lead
-still needs to run the differential script and default gate.
+PR #1127 joins #1128. `python3 scripts/check-empty-enums.py` matched
+exact pinned spans and levels for written empty enums. `python3
+scripts/check-manual-assert-eq.py` matched the runtime-method assertion
+spans and paired edits. Both verified served reversals. The ordinary
+indexed replay via `scripts/scan_ui.py` recovered three sites for 8,900
+matches and 1,538 misses, with zero extras, wrong levels or failed inputs.
+The pinned Nagz report still verifies.
+
+The Python unit sweep found a stale mode-reply fixture. The failure also
+reproduces from the two unchanged scripts on main. Qew `0477vk2d7`
+tracks the fixture repair.
+
+Qew `0477tt2g4` (#1121) remains open. Its local
+`qew-0477tt2g4-dormant-red` bookmark preserves the original rustc control,
+which reports the dormant tuple struct and method that Whippy misses.
+The implementation needs resolved reachability across local modules.
 
 ### Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 
