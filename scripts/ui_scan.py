@@ -11,10 +11,12 @@ from ui_targets import compiler_flags, test_target
 from oracle import Site, observations
 
 PACKAGE = "whippy-ui-scan"
-INTERIOR_MUTABLE_AUX = "interior_mutable_const"
-INTERIOR_MUTABLE_AUX_PATH = f"auxiliary/{INTERIOR_MUTABLE_AUX}"
-INTERIOR_MUTABLE_DIRECTIVE = re.compile(
-    r"(?m)^[ 	]*//@[ 	]*aux-build:[ 	]*interior_mutable_const\.rs[ 	]*$"
+AUXILIARY_CRATES = {
+    "interior_mutable_const.rs": "interior_mutable_const",
+    "non-exhaustive-struct.rs": "non_exhaustive_struct",
+}
+AUXILIARY_DIRECTIVE = re.compile(
+    r"(?m)^[ \t]*//@[ \t]*aux-build:[ \t]*(interior_mutable_const|non-exhaustive-struct)\.rs[ \t]*$"
 )
 ASYNC_IO_UI = "ui/unused_io_amount.rs"
 ASYNC_IO_LOCK = Path(__file__).resolve().parent.parent / "corpus/control/async-io-Cargo.lock"
@@ -26,7 +28,7 @@ def isolate_auxiliary(source, paths):
     for name in paths:
         check_path(name)
         text = (source / name).read_text()
-        if name == ASYNC_IO_UI or INTERIOR_MUTABLE_DIRECTIVE.search(text):
+        if name == ASYNC_IO_UI or AUXILIARY_DIRECTIVE.search(text):
             if standalone:
                 yield standalone
                 standalone = []
@@ -37,17 +39,19 @@ def isolate_auxiliary(source, paths):
         yield standalone
 
 
-def attach_interior_mutable_aux(source, root, manifest):
-    dependency = root / INTERIOR_MUTABLE_AUX_PATH
+def attach_auxiliary(source, root, manifest, filename):
+    crate = AUXILIARY_CRATES[filename]
+    dependency_path = f"auxiliary/{crate}"
+    dependency = root / dependency_path
     dependency.mkdir(parents=True)
-    shutil.copyfile(source / f"ui/auxiliary/{INTERIOR_MUTABLE_AUX}.rs", dependency / "lib.rs")
+    shutil.copyfile(source / f"ui/auxiliary/{filename}", dependency / "lib.rs")
     (dependency / "Cargo.toml").write_text(
-        f'[package]\nname = "{INTERIOR_MUTABLE_AUX}"\nversion = "0.1.0"\n'
+        f'[package]\nname = "{crate}"\nversion = "0.1.0"\n'
         'edition = "2024"\nbuild = false\n[lib]\npath = "lib.rs"\ntest = false\n'
     )
-    manifest.insert(1, f'exclude = ["{INTERIOR_MUTABLE_AUX_PATH}"]')
+    manifest.insert(1, f'exclude = ["{dependency_path}"]')
     manifest.extend(["", "[dependencies]",
-                     f'{INTERIOR_MUTABLE_AUX} = {{ path = "{INTERIOR_MUTABLE_AUX_PATH}" }}'])
+                     f'{crate} = {{ path = "{dependency_path}" }}'])
 
 
 def prepare(source, root, paths):
@@ -55,7 +59,7 @@ def prepare(source, root, paths):
                 'version = "0.1.0"', "autobins = false", "autotests = false",
                 "autoexamples = false", "autobenches = false", "build = false"]
     requirements = Counter()
-    auxiliary = False
+    auxiliary = None
     async_io = False
     for index, name in enumerate(paths):
         check_path(name)
@@ -65,10 +69,11 @@ def prepare(source, root, paths):
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / name, path)
         text = path.read_text()
-        if INTERIOR_MUTABLE_DIRECTIVE.search(text):
+        auxiliary_match = AUXILIARY_DIRECTIVE.search(text)
+        if auxiliary_match:
             if len(paths) != 1:
                 raise ValueError(f"auxiliary importer must be replayed separately: {name}")
-            auxiliary = True
+            auxiliary = auxiliary_match[1] + ".rs"
         if name == ASYNC_IO_UI:
             if len(paths) != 1:
                 raise ValueError(f"async I/O fixture must be replayed separately: {name}")
@@ -87,9 +92,10 @@ def prepare(source, root, paths):
                          "test = true" if harness else "test = false"])
     lock = f'version = 4\n\n[[package]]\nname = "{PACKAGE}"\nversion = "0.1.0"\n'
     if auxiliary:
-        attach_interior_mutable_aux(source, root, manifest)
-        lock += (f'dependencies = ["{INTERIOR_MUTABLE_AUX}"]\n\n'
-                 f'[[package]]\nname = "{INTERIOR_MUTABLE_AUX}"\nversion = "0.1.0"\n')
+        crate = AUXILIARY_CRATES[auxiliary]
+        attach_auxiliary(source, root, manifest, auxiliary)
+        lock += (f'dependencies = ["{crate}"]\n\n'
+                 f'[[package]]\nname = "{crate}"\nversion = "0.1.0"\n')
     if async_io:
         manifest.extend(["", "[dependencies]", 'futures = "=0.3.34"',
                          'tokio = { version = "=1.55.1", features = ["io-util"] }'])
