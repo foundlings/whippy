@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 #[test]
 fn reports_only_short_lifetime_declarations_with_the_full_token_span() {
