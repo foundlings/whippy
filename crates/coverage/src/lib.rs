@@ -1979,6 +1979,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_midpoint",
+        status: Status::Partial {
+            gap: "Written primitive additions with division by two, unsigned right shift by one, or float multiplication by one-half, with uint/float and signed integer MSRV boundaries and machine edits. Macro operands are retained when their types resolve, and comments between operands are preserved; macro-produced additions or factors, overloaded operators, and unresolved or mismatched types remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::manual_next_back",
         status: Status::Partial {
             gap: "Adjacent standard Iterator rev and next calls. Other DoubleEndedIterator-producing expressions and custom adapters are unchecked",

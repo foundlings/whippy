@@ -46,6 +46,13 @@ impl Site {
         }
     }
 
+    pub fn midpoint_edit(&self, facts: &Facts) -> Option<crate::SourceEdit> {
+        match self {
+            Self::ManualMidpoint(site) => site.edit(facts),
+            _ => None,
+        }
+    }
+
     /// Whether package and configuration MSRV settings permit this operator lint.
     #[must_use]
     pub fn supports_msrv(&self, configured: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
@@ -297,6 +304,8 @@ impl Site {
         facts: &Facts,
         clamp_bound_order: BoundOrder,
         allow_comparison_to_zero: bool,
+        configured_msrv: Option<&str>,
+        manifest_msrv: Option<(u64, u64)>,
     ) -> std::vec::IntoIter<Candidate> {
         let mut findings = Vec::new();
         match self {
@@ -319,7 +328,9 @@ impl Site {
             Self::ManualIsMultipleOf(site) => findings.extend(site.check(facts)),
             Self::ManualRemEuclid(site) => findings.extend(site.check(facts)),
             Self::ManualDivCeil(site) => findings.extend(site.check(facts)),
-            Self::ManualMidpoint(site) => findings.extend(site.check(facts)),
+            Self::ManualMidpoint(site) => {
+                findings.extend(site.check(facts, configured_msrv, manifest_msrv))
+            },
             Self::ModuloArithmetic(site) => {
                 findings.extend(site.check(facts, allow_comparison_to_zero))
             },
