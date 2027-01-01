@@ -55,6 +55,7 @@ mod value_bounds;
 mod variants;
 mod candidate;
 mod redundant_pub_crate;
+mod redundant_type_annotation;
 mod initialization;
 mod documentation;
 mod cast_limits;

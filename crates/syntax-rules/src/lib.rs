@@ -1,4 +1,5 @@
 pub mod op_ref;
+pub mod derive_partial_eq_without_eq;
 pub mod literal_string_with_formatting_args;
 pub mod special_module_name;
 pub mod tuple_array_conversions;
@@ -71,6 +72,7 @@ pub mod min_ident_chars;
 pub mod float_log;
 pub mod float_mul_add;
 pub mod float_abs;
+pub mod redundant_type_annotations;
 pub mod float_angle;
 pub mod float_powf;
 pub mod float_powi;

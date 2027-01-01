@@ -1369,6 +1369,20 @@ pub(crate) fn append<'a>(
                     &mut emitted,
                 );
             }
+            for candidate in file
+                .redundant_type_annotations
+                .iter()
+                .filter_map(|site| site.check(facts))
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::PrimaryRange,
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
@@ -1385,6 +1399,15 @@ pub(crate) fn append<'a>(
                             Edit::Review(text) => Site::ReviewEdit(candidate.message, text),
                         };
                         emit(root, item, &candidate, edit, diagnostics, &mut emitted);
+                    } else if let crate::collection_checks::Site::SetContainsOrInsert(pair) = site {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimarySpans(&pair.ranges),
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else if let crate::collection_checks::Site::ManualSliceSize(size) = site
                         && let Some(text) = size.replacement(facts)
                     {

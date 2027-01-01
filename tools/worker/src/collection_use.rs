@@ -56,7 +56,11 @@ pub fn of(
         | CollectionUse::SliceOrDequeGet
         | CollectionUse::PrimitiveSliceSort
         | CollectionUse::SliceFirst
-        | CollectionUse::MapOrSetGet => {
+        | CollectionUse::MapOrSetGet
+        | CollectionUse::HashSetContains
+        | CollectionUse::BTreeSetContains
+        | CollectionUse::HashSetInsert
+        | CollectionUse::BTreeSetInsert => {
             let call =
                 crate::answer::node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
             method_matches(sema, &call, kind)?
@@ -186,6 +190,28 @@ fn method_matches(
                 "collections::hash::set::HashSet",
             ],
         ),
+        CollectionUse::HashSetContains
+        | CollectionUse::BTreeSetContains
+        | CollectionUse::HashSetInsert
+        | CollectionUse::BTreeSetInsert => {
+            let expected = if matches!(
+                kind,
+                CollectionUse::HashSetContains | CollectionUse::BTreeSetContains
+            ) {
+                "contains"
+            } else {
+                "insert"
+            };
+            let path = if matches!(
+                kind,
+                CollectionUse::HashSetContains | CollectionUse::HashSetInsert
+            ) {
+                "collections::hash::set::HashSet"
+            } else {
+                "collections::btree::set::BTreeSet"
+            };
+            method.name(sema.db).as_str() == expected && standard(sema, &peeled, &[path])
+        },
         CollectionUse::HasIsEmpty
         | CollectionUse::HasIsEmptyBefore147
         | CollectionUse::MacroZero

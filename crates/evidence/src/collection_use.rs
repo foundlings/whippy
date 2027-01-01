@@ -15,4 +15,8 @@ pub enum CollectionUse {
     SliceFirst,
     PrimitiveSliceSort,
     MapOrSetGet,
+    HashSetContains,
+    BTreeSetContains,
+    HashSetInsert,
+    BTreeSetInsert,
 }

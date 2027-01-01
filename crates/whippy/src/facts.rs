@@ -184,6 +184,7 @@ pub struct File {
     pub float_log: Vec<whippy_syntax_rules::float_log::Site>,
     pub float_mul_add: Vec<whippy_syntax_rules::float_mul_add::Site>,
     pub float_abs: Vec<whippy_syntax_rules::float_abs::Site>,
+    pub redundant_type_annotations: Vec<whippy_syntax_rules::redundant_type_annotations::Site>,
     pub float_angles: Vec<whippy_syntax_rules::float_angle::Site>,
     pub square_addends: Vec<whippy_syntax_rules::float_powi::Site>,
     pub float_powers: Vec<whippy_syntax_rules::float_powf::Site>,
@@ -414,6 +415,7 @@ impl Extract for File {
         let mut float_log = Vec::new();
         let mut float_mul_add = Vec::new();
         let mut float_abs = Vec::new();
+        let mut redundant_type_annotations = Vec::new();
         let mut float_angles = Vec::new();
         let mut square_addends = Vec::new();
         let mut float_powers = Vec::new();
@@ -480,6 +482,10 @@ impl Extract for File {
         let mut ownership = Vec::new();
         let wrappers = whippy_invocation_rules::FormatWrappers::default();
         let type_names = whippy_resolved_rules::type_names::TypeNames::collect(&parsed.file);
+        let derive_manual_equality =
+            whippy_syntax_rules::derive_partial_eq_without_eq::ManualEquality::collect(
+                parsed.file.syntax(),
+            );
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut trait_impls = Vec::new();
@@ -1194,6 +1200,7 @@ impl Extract for File {
                     float_log.extend(whippy_syntax_rules::float_log::Site::lower(node));
                     float_mul_add.extend(whippy_syntax_rules::float_mul_add::Site::lower(node));
                     float_abs.extend(whippy_syntax_rules::float_abs::Site::lower(node));
+                    redundant_type_annotations.extend(whippy_syntax_rules::redundant_type_annotations::Site::lower(node));
                     float_angles.extend(whippy_syntax_rules::float_angle::Site::lower(node));
                     square_addends.extend(whippy_syntax_rules::float_powi::Site::lower(node));
                     float_powers.extend(whippy_syntax_rules::float_powf::Site::lower(node));
@@ -1529,6 +1536,14 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::items_after_test_module::check(node));
                     candidates.extend(whippy_syntax_rules::manual_non_exhaustive::check(node));
                     candidates.extend(whippy_syntax_rules::partialeq_ne_impl::check(node));
+                    if let Some(candidate) = whippy_syntax_rules::derive_partial_eq_without_eq::check(node, &derive_manual_equality) {
+                        let edit = whippy_resolved_rules::SourceEdit {
+                            range: candidate.range,
+                            replacement: "PartialEq, Eq".to_owned(),
+                        };
+                        candidate_details.insert(candidates.len(), CandidateDetail::MachineEditsWithRange(vec![edit]));
+                        candidates.push(candidate);
+                    }
                     inherent_blocks.observe(node);
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
                         crate::trait_impls::collect(&implementation, &mut trait_impls);
@@ -1835,6 +1850,7 @@ impl Extract for File {
             float_log,
             float_mul_add,
             float_abs,
+            redundant_type_annotations,
             float_angles,
             square_addends,
             float_powers,

@@ -1,5 +1,13 @@
 # Plan
 
+## Annotations, collections and equality
+
+- [x] #1226, PR #1233, Qew `0478i8ke3`. Detect selected redundant concrete local annotations.
+- [x] #1227, PR #1231, Qew `0478ia76m`. Highlight standard set membership and insertion together.
+- [x] #1228, PR #1232, Qew `0478iaeea`. Suggest Eq for simple public derives.
+- [ ] #1229, Qew `0478iz8br`. Check unsigned power-of-two expressions.
+- [ ] #1230, Qew `0478izg1u`. Check literal newline splits on trimmed strings.
+
 ## Result branches and floating-point expressions
 
 - [x] #1216, PR #1219, Qew `0478gv56x`. Compare simple Ok arithmetic with an ignored error.
