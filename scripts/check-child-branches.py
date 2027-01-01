@@ -26,6 +26,8 @@ fn custom_method() {{ let mut child = {SPAWN}; child.custom_wait(); }}
 fn returning_wait() -> std::io::Result<std::process::ExitStatus> {{ let mut child = {SPAWN}; return child.wait(); }}
 trait ChildExtension {{ fn custom_wait(&mut self); }}
 impl ChildExtension for Child {{ fn custom_wait(&mut self) {{}} }}
+fn return_child() -> Child {{ return {SPAWN}; }}
+fn transfer_child() {{ consume({SPAWN}); }}
 fn consume(_: Child) {{}}
 fn main() {{}}
 '''

@@ -85,10 +85,7 @@ fn unwaited(expression: &ra_ap_syntax::SyntaxNode) -> Option<&'static str> {
         return None;
     }
     let Some(statement) = expression.ancestors().find_map(ast::LetStmt::cast) else {
-        return expression
-            .ancestors()
-            .any(|parent| ast::ExprStmt::cast(parent).is_some())
-            .then_some(UNWAITED);
+        return directly_discarded(expression).then_some(UNWAITED);
     };
     let Some(pattern) = statement.pat() else {
         return None;
