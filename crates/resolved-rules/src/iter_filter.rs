@@ -129,6 +129,10 @@ fn parent_is_map(call: &ast::MethodCallExpr) -> bool {
 }
 
 fn predicate(expression: &ast::Expr) -> Option<Predicate> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only direct paths and single-parameter closures can be filter predicates"
+    )]
     match expression {
         ast::Expr::PathExpr(path) => path_predicate(path),
         ast::Expr::ClosureExpr(closure) => {
@@ -139,6 +143,10 @@ fn predicate(expression: &ast::Expr) -> Option<Predicate> {
             }
             let binding = pattern_binding(parameter.pat()?)?;
             let body = crate::iterator_map_site::tail(closure.body()?)?;
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "only direct predicate methods and associated predicate calls are relevant"
+            )]
             match body {
                 ast::Expr::MethodCallExpr(method) => {
                     if method.arg_list()?.args().next().is_some()
@@ -184,6 +192,10 @@ fn path_predicate(path: &ast::PathExpr) -> Option<Predicate> {
 }
 
 fn pattern_binding(pattern: ast::Pat) -> Option<String> {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only simple bindings and reference bindings can identify the closure input"
+    )]
     match pattern {
         ast::Pat::IdentPat(binding) if binding.pat().is_none() => {
             Some(binding.name()?.text().to_owned())
