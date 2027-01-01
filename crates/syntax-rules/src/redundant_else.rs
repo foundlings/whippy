@@ -64,3 +64,7 @@ fn exits(block: &ast::BlockExpr) -> bool {
         Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_))
     )
 }
+
+#[cfg(test)]
+#[path = "tests/redundant_else.rs"]
+mod tests;
