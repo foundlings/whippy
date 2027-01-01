@@ -68,8 +68,8 @@ impl Site {
             - usize::from(add.syntax().text_range().start());
         let operator_start = usize::from(operator_range.start()) - expression_start;
         let operator_end = usize::from(operator_range.end()) - expression_start;
-        let right_start = usize::from(right_operand.syntax().text_range().start())
-            - expression_start;
+        let right_start =
+            usize::from(right_operand.syntax().text_range().start()) - expression_start;
         let before = expression.get(before_start..operator_start)?;
         let after = expression.get(operator_end..right_start)?;
         let preserved_before = if before.contains("//") || before.contains("/*") {
@@ -86,7 +86,8 @@ impl Site {
             left_text: left_operand.syntax().text().to_string(),
             right_text: right_operand.syntax().text().to_string(),
             comma_gap,
-            has_integer_one: integer_literal(&left_operand, 1) || integer_literal(&right_operand, 1),
+            has_integer_one: integer_literal(&left_operand, 1)
+                || integer_literal(&right_operand, 1),
             msrv: crate::written_msrv::inherited(binary.syntax())?,
             require_unsigned,
         })
@@ -108,9 +109,7 @@ impl Site {
             crate::written_msrv::Msrv::Explicit(major, minor) => (major, minor) >= minimum,
             crate::written_msrv::Msrv::Unspecified => match configured {
                 Some(text) => crate::written_msrv::parse(text).is_some_and(|v| v >= minimum),
-                None => manifest.is_none_or(|v| {
-                    v >= (u64::from(minimum.0), u64::from(minimum.1))
-                }),
+                None => manifest.is_none_or(|v| v >= (u64::from(minimum.0), u64::from(minimum.1))),
             },
         }
     }
@@ -146,7 +145,11 @@ impl Site {
         }
         let minimum = match left {
             Type::Integer(name) if !self.require_unsigned && primitive_integer(name) => {
-                if name.starts_with('i') { (1, 87) } else { (1, 85) }
+                if name.starts_with('i') {
+                    (1, 87)
+                } else {
+                    (1, 85)
+                }
             },
             Type::Integer(name) if self.require_unsigned && unsigned_integer(name) => (1, 85),
             Type::Float(name)
@@ -189,7 +192,17 @@ impl Site {
 fn primitive_integer(name: &str) -> bool {
     matches!(
         name,
-        "i8" | "i16" | "i32" | "i64" | "i128" | "isize" | "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
+        "i8" | "i16"
+            | "i32"
+            | "i64"
+            | "i128"
+            | "isize"
+            | "u8"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u128"
+            | "usize"
     )
 }
 

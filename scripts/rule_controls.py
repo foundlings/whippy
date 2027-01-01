@@ -22,7 +22,7 @@ def package(directory, *, edition=2024):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None, primary_ranges=None, options=(), compiler="clippy-driver"):
+def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None, primary_ranges=None, ordered_ranges=None, options=(), compiler="clippy-driver"):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
@@ -60,6 +60,11 @@ def driver(directory, text, names, *, paired_primary=None, companion_count=1, te
             findings[(site, message["message"])] += 1
             if primary_ranges is not None:
                 primary_ranges[site, primary["line_end"], primary["column_end"]] += 1
+            if ordered_ranges is not None:
+                ordered_ranges[site, tuple(
+                    (inputs[Path(span["file_name"])], span["line_start"], span["column_start"],
+                     span["line_end"], span["column_end"]) for span in primary_spans
+                )] += 1
             if suggestions is not None:
                 for group in cargo_groups(message, lambda name: inputs[Path(name)]):
                     suggestions[(site, group)] += 1

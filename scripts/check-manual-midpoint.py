@@ -24,7 +24,7 @@ impl std::ops::Div<u32> for Custom {
 #[clippy::msrv = "1.84"]
 fn older(a: u32) { let _ = (a + 5) / 2; }
 #[clippy::msrv = "1.85"]
-fn main(a: u32, f: f32, i: i32) {
+fn cases(a: u32, f: f32, i: i32) {
     let _ = (a + 5) / 2; // lint
     let _ = (a + 5) >> 1; // lint
     let _ = (f + 5.0) / 2.0; // lint
@@ -47,6 +47,7 @@ fn main(a: u32, f: f32, i: i32) {
 #[clippy::msrv = "1.85"]
 fn different_shift_count(value: u16) { let _ = (value + 10) >> 1u32; // lint
 }
+fn main() {}
 fn overloaded(custom: Custom) { let _ = (custom + custom) / 2; }
 #[clippy::msrv = "1.86"]
 fn old_signed(i: i32) { let _ = (i + 10) / 2; }

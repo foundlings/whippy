@@ -84,7 +84,8 @@ fn matches_all_thirteen_original_forms_and_reverses_served_edits() {
     for (site, (type_name, floating, replacement)) in found.iter().zip(expected) {
         let evidence = facts(site, type_name, floating);
         assert_eq!(
-            site.check(&evidence, None, None).map(|candidate| candidate.range),
+            site.check(&evidence, None, None)
+                .map(|candidate| candidate.range),
             Some(site.range)
         );
         let edit = site.edit(&evidence).expect("resolved midpoint edit");
@@ -183,21 +184,30 @@ fn keeps_the_two_signed_msrv_boundaries_distinct() {
 #[test]
 fn applies_configured_manifest_and_local_unsigned_msrv_precedence() {
     let source = "fn f(a: u32) { let _ = (a + 10) / 2; }";
-    let site = sites(source).into_iter().next().expect("unsigned expression");
+    let site = sites(source)
+        .into_iter()
+        .next()
+        .expect("unsigned expression");
     assert!(!site.supports_msrv(None, Some((1, 84))));
     assert!(site.supports_msrv(None, Some((1, 85))));
     assert!(!site.supports_msrv(Some("1.84"), Some((1, 85))));
     assert!(site.supports_msrv(Some("1.85"), Some((1, 84))));
 
     let local = "#[clippy::msrv = \"1.84\"] fn f(a: u32) { let _ = (a + 10) / 2; }";
-    let local_site = sites(local).into_iter().next().expect("local unsigned expression");
+    let local_site = sites(local)
+        .into_iter()
+        .next()
+        .expect("local unsigned expression");
     assert!(!local_site.supports_msrv(Some("1.85"), Some((1, 85))));
 }
 
 #[test]
 fn preserves_comments_between_written_operands() {
     let source = "fn f(a: u32) { let _ = (a + /* keep this */ 5) / 2; }";
-    let site = sites(source).into_iter().next().expect("commented expression");
+    let site = sites(source)
+        .into_iter()
+        .next()
+        .expect("commented expression");
     let evidence = facts(&site, "u32", false);
     assert_eq!(
         site.edit(&evidence).map(|edit| edit.replacement),

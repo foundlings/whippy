@@ -1,4 +1,5 @@
 pub mod op_ref;
+pub mod literal_string_with_formatting_args;
 pub mod special_module_name;
 pub mod ptr_arg;
 pub mod unnecessary_mut_passed;
