@@ -139,7 +139,7 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     if kind == NeedlessCollect::Indirect {
-        return Ok(Answer::Holds(indirect(sema, source, &collect, &iterator)?));
+        return Ok(Answer::Holds(indirect(sema, &collect, &iterator)?));
     }
     if kind == NeedlessCollect::IntoIteratorArgument {
         return Ok(Answer::Holds(crate::iterator_argument::accepts_argument(
@@ -175,7 +175,9 @@ pub fn of(
                 NeedlessCollect::Length => "len",
                 NeedlessCollect::Empty => "is_empty",
                 NeedlessCollect::Contains => "contains",
-                NeedlessCollect::Index | NeedlessCollect::IntoIteratorArgument | NeedlessCollect::Indirect => {
+                NeedlessCollect::Index
+                | NeedlessCollect::IntoIteratorArgument
+                | NeedlessCollect::Indirect => {
                     return Ok(Answer::Holds(false));
                 },
             };
@@ -219,21 +221,13 @@ pub fn of(
 
 fn indirect(
     sema: &Sema<'_>,
-    _source: &SourceFile,
     collect: &ast::MethodCallExpr,
     iterator: &ast::Expr,
 ) -> Result<bool, Reason> {
-    if collect.generic_arg_list().is_some_and(|arguments| {
-        !arguments.syntax().descendants().any(|node| {
-            ast::Type::cast(node).is_some_and(|ty| matches!(ty, ast::Type::InferType(_)))
-        })
-    }) {
-        return Ok(false);
-    }
     let Some(statement) = collect.syntax().parent().and_then(ast::LetStmt::cast) else {
         return Ok(false);
     };
-    let Some(binding) = statement.pat().and_then(ast::IdentPat::cast) else {
+    let Some(ast::Pat::IdentPat(binding)) = statement.pat() else {
         return Ok(false);
     };
     let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
@@ -247,13 +241,17 @@ fn indirect(
     let mut use_count = 0usize;
     let mut consumer = None;
     for path in block.syntax().descendants().filter_map(ast::PathExpr::cast) {
-        if matches!(path.path().and_then(|path| sema.resolve_path(&path)), Some(PathResolution::Local(found)) if found == local) {
+        if matches!(path.path().and_then(|path| sema.resolve_path(&path)), Some(PathResolution::Local(found)) if found == local)
+        {
             use_count = use_count.checked_add(1).ok_or(Reason::UnknownType)?;
             let parent = path.syntax().parent().ok_or(Reason::NoNode)?;
             let Some(method) = ast::MethodCallExpr::cast(parent) else {
                 return Ok(false);
             };
-            if !method.receiver().is_some_and(|receiver| receiver.syntax() == path.syntax()) {
+            if !method
+                .receiver()
+                .is_some_and(|receiver| receiver.syntax() == path.syntax())
+            {
                 return Ok(false);
             }
             consumer = Some(method);
@@ -262,21 +260,16 @@ fn indirect(
     let Some(consumer) = consumer.filter(|_| use_count == 1) else {
         return Ok(false);
     };
-    let method = consumer.name_ref().ok_or(Reason::NoNode)?.text();
-    if !matches!(method.as_str(), "len" | "is_empty" | "contains" | "into_iter") {
+    let method_name = consumer.name_ref().ok_or(Reason::NoNode)?;
+    let method = method_name.text();
+    if !matches!(method, "len" | "is_empty" | "contains" | "into_iter") {
         return Ok(false);
     }
     let collected = sema
         .type_of_expr(&ast::Expr::MethodCallExpr(collect.clone()))
         .ok_or(Reason::UnknownType)?
         .original;
-    let paths = [
-        "vec::Vec",
-        "collections::vec_deque::VecDeque",
-        "collections::linked_list::LinkedList",
-        "collections::binary_heap::BinaryHeap",
-    ];
-    if !standard(sema, &collected, &paths) {
+    if !standard(sema, &collected, collection_paths(NeedlessCollect::Length)) {
         return Ok(false);
     }
     if !standard_consumer(sema, &consumer) {
@@ -289,8 +282,13 @@ fn indirect(
         let Some(argument_type) = sema.type_of_expr(&argument).map(|info| info.original) else {
             return Err(Reason::UnknownType);
         };
-        let item = sema.type_of_expr(iterator).and_then(|info| info.original.iterator_item(sema.db));
-        if !argument_type.as_reference().is_some_and(|(referent, _)| Some(referent) == item) {
+        let item = sema
+            .type_of_expr(iterator)
+            .and_then(|info| info.original.iterator_item(sema.db));
+        if !argument_type
+            .as_reference()
+            .is_some_and(|(referent, _)| Some(referent) == item)
+        {
             return Ok(false);
         }
     }

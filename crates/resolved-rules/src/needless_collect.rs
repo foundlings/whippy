@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasArgList, HasGenericArgs, HasName}};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasArgList, HasGenericArgs, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, NeedlessCollect, Want};
 use whippy_levels::{Level, Lint};
@@ -9,7 +12,7 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Site {
     pub range: TextRange,
     collect: TextRange,
@@ -88,64 +91,65 @@ impl Site {
             return None;
         }
         let statement = ast::LetStmt::cast(call.syntax().parent()?)?;
-        let binding = ast::IdentPat::cast(statement.pat()?)?;
-        if binding.mut_token().is_some() {
+        let ast::Pat::IdentPat(binding) = statement.pat()? else {
             return None;
-        }
-        let name = binding.name()?.text().to_string();
-        let block = statement
-            .syntax()
-            .ancestors()
-            .find_map(ast::BlockExpr::cast)?;
-        let mut uses = Vec::new();
-        for method in block.syntax().descendants().filter_map(ast::MethodCallExpr::cast) {
-            if method.receiver().is_some_and(|receiver| {
-                ast::PathExpr::cast(receiver).and_then(|path| path.path()).is_some_and(|path| path.syntax().text().to_string() == name)
-            }) {
-                uses.push(method);
-            }
-        }
-        let [consumer] = uses.as_slice() else { return None; };
-        let consumer = consumer.clone();
-        let statements = block.statements().collect::<Vec<_>>();
-        let let_index = statements
-            .iter()
-            .position(|item| item.syntax() == statement.syntax())?;
-        let next = statements.get(let_index.checked_add(1)?)?;
-        if !consumer.syntax().ancestors().any(|ancestor| ancestor == next.syntax()) {
-            return None;
-        }
-        if consumer
-            .syntax()
-            .ancestors()
-            .skip(1)
-            .take_while(|ancestor| *ancestor != next.syntax())
-            .any(|ancestor| ast::BlockExpr::cast(ancestor).is_some())
+        };
+        if binding.mut_token().is_some() || binding.ref_token().is_some() || binding.pat().is_some()
         {
             return None;
         }
-        let method = consumer.name_ref()?.text();
-        if !matches!(method.as_str(), "len" | "is_empty" | "contains" | "into_iter") {
-            return None;
-        }
+        let name = binding.name()?;
+        let next = statement.syntax().next_sibling()?;
+        let mut expression = if let Some(stmt) = ast::ExprStmt::cast(next.clone()) {
+            stmt.expr()?
+        } else {
+            ast::Expr::cast(next)?
+        };
+        // Walk only the receiver chain of the adjacent statement or block tail.
+        let consumer = loop {
+            let ast::Expr::MethodCallExpr(method) = expression else {
+                return None;
+            };
+            expression = method.receiver()?;
+            if let ast::Expr::PathExpr(path) = &expression {
+                if path.path()?.as_single_name_ref()?.text() != name.text() {
+                    return None;
+                }
+                break method;
+            }
+        };
+        let method_name = consumer.name_ref()?;
+        let method = method_name.text();
         let iterator = call.receiver()?;
         let iterator_text = iterator.syntax().text().to_string();
-        let replacement = match method.as_str() {
+        let replacement = match method {
             "len" => format!("{iterator_text}.count()"),
             "is_empty" => format!("{iterator_text}.next().is_none()"),
             "contains" => {
-                let argument = consumer.arg_list()?.args().next()?;
-                format!("{iterator_text}.any(|item| item == {})", argument.syntax().text())
+                let ast::Expr::RefExpr(reference) = consumer.arg_list()?.args().next()? else {
+                    return None;
+                };
+                let argument = reference.expr()?;
+                format!("{iterator_text}.any(|x| x == {})", argument.syntax().text())
             },
             "into_iter" => iterator_text,
             _ => return None,
         };
         let stmt_range = statement.syntax().text_range();
         let consumer_range = consumer.syntax().text_range();
-        let edits = [
-            crate::SourceEdit { range: consumer_range, replacement },
-            crate::SourceEdit { range: stmt_range, replacement: String::new() },
+        let mut edits = [
+            crate::SourceEdit {
+                range: consumer_range,
+                replacement,
+            },
+            crate::SourceEdit {
+                range: stmt_range,
+                replacement: String::new(),
+            },
         ];
+        if method != "into_iter" {
+            edits.reverse();
+        }
         Some(Self {
             range: call.name_ref()?.syntax().text_range(),
             collect: call.syntax().text_range(),
@@ -155,12 +159,12 @@ impl Site {
     }
 
     #[must_use]
-    pub fn ask(self) -> Ask {
+    pub fn ask(&self) -> Ask {
         crate::ask(self.collect, Want::NeedlessCollect(self.kind))
     }
 
     #[must_use]
-    pub fn check(self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let ask = self.ask();
         facts.holds(ask.span, ask.want).then_some(Candidate {
             range: self.range,
@@ -170,7 +174,7 @@ impl Site {
     }
 
     #[must_use]
-    pub const fn has_empty_replacement(self) -> bool {
+    pub const fn has_empty_replacement(&self) -> bool {
         matches!(self.kind, NeedlessCollect::IntoIteratorArgument)
     }
 
