@@ -171,7 +171,7 @@ impl Site {
 fn direct_key_types(key: &ast::Type) -> Vec<ast::Type> {
     let peeled = peel(key.clone());
     match peeled {
-        ast::Type::TupleType(tuple) => tuple.types().collect(),
+        ast::Type::TupleType(tuple) => tuple.types().map(peel).collect(),
         other => vec![other],
     }
 }
