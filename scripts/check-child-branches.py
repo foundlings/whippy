@@ -19,8 +19,12 @@ fn then_only(flag: bool) {{ let mut child = {SPAWN}; if flag {{ child.wait().unw
 fn else_only(flag: bool) {{ let mut child = {SPAWN}; if flag {{ }} else {{ child.wait().unwrap(); }} }}
 fn both(flag: bool) {{ let mut child = {SPAWN}; if flag {{ child.wait().unwrap(); }} else {{ child.wait().unwrap(); }} }}
 fn following_wait(flag: bool) {{ let mut child = {SPAWN}; if flag {{ child.kill().unwrap(); }} child.wait().unwrap(); }}
+fn wait_or_transfer(flag: bool) {{ let mut child = {SPAWN}; if flag {{ child.wait().unwrap(); }} else {{ consume(child); }} }}
 fn transferred() {{ let child = {SPAWN}; consume(child); }}
+fn custom_method() {{ let mut child = {SPAWN}; child.custom_wait(); }}
 fn returning_wait() -> std::io::Result<std::process::ExitStatus> {{ let mut child = {SPAWN}; return child.wait(); }}
+trait ChildExtension {{ fn custom_wait(&mut self); }}
+impl ChildExtension for Child {{ fn custom_wait(&mut self) {{}} }}
 fn consume(_: Child) {{}}
 fn main() {{}}
 '''

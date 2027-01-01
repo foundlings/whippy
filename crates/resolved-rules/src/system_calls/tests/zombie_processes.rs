@@ -86,10 +86,20 @@ fn ignores_complete_or_uncertain_wait_uses() {
             let child = std::process::Command::new("x").spawn().unwrap();
             consume(child);
         }
+        fn wait_or_transfer(flag: bool) {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            if flag { child.wait().unwrap(); } else { consume(child); }
+        }
         fn returning_wait() -> std::io::Result<std::process::ExitStatus> {
             let mut child = std::process::Command::new("x").spawn().unwrap();
             return child.wait();
         }
+        fn custom_method() {
+            let mut child = std::process::Command::new("x").spawn().unwrap();
+            child.custom_wait();
+        }
+        trait ChildExtension { fn custom_wait(&mut self); }
+        impl ChildExtension for std::process::Child { fn custom_wait(&mut self) {} }
         fn consume(_: std::process::Child) {}
     "#;
     let tree = SourceFile::parse(source, Edition::Edition2024).tree();
