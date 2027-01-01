@@ -115,6 +115,8 @@
 - [x] #1444, PR #1448, Qew `0479m1e98`. Collect owned strings directly before an empty join.
 - [x] #1445, PR #1449, Qew `0479m1m7q`. Detect rooted literals passed to PathBuf push.
 - [x] #1446, PR #1449, Qew `0479mkg32`. Protect grouped collect edits and skip custom joins.
+- [x] #1450, PR #1452, Qew `0479mxm6z`. Check debug placeholders in print and write macros.
+- [x] #1451, PR #1453, Qew `0479mxt3v`. Check direct file reads into buffers.
 
 ## Result branches and floating-point expressions
 

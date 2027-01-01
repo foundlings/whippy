@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 729 names are registered in this build
-and 20 are untracked. Untracked names account for 121
+749 distinct Clippy names. 731 names are registered in this build
+and 18 are untracked. Untracked names account for 116
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,821 | 0 | 617 | 0 | 0 |
+| 9,826 | 0 | 612 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 162 |
 | `unexpanded` | 72 |
-| `untracked` | 57 |
+| `untracked` | 55 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -804,7 +804,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::unwrap_or_default` | yes | 36 | 0 | 0 | 0 | 0 |
 | `clippy::unwrap_used` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::upper_case_acronyms` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::use_debug` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::use_debug` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::use_self` | yes | 70 | 0 | 0 | 0 | 0 |
 | `clippy::used_underscore_binding` | yes | 16 | 0 | 8 | 0 | 0 |
 | `clippy::used_underscore_items` | yes | 9 | 0 | 0 | 0 | 0 |
@@ -822,7 +822,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::vec_init_then_push` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::vec_resize_to_zero` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::verbose_bit_mask` | yes | 2 | 0 | 0 | 0 | 0 |
-| `clippy::verbose_file_reads` | no | 0 | 0 | 2 | 0 | 0 |
+| `clippy::verbose_file_reads` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::volatile_composites` | yes | 11 | 0 | 3 | 0 | 0 |
 | `clippy::waker_clone_wake` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::while_float` | yes | 2 | 0 | 0 | 0 | 0 |
