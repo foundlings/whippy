@@ -22,7 +22,7 @@ fn matched(flag: bool, value: u8) {
     if flag { match value { 0 => return, _ => panic!("arm") } } else { work(); }
 }
 fn complete_if(flag: bool, inner: bool) {
-    if flag { if inner { panic!() } else { return } } else { work(); }
+    if flag { if inner { panic!() } else { return; } } else { work(); }
 }
 fn chain(first: bool, second: bool) {
     if first { panic!() } else if second { return; } else { work(); }
@@ -41,7 +41,7 @@ fn excluded(flag: bool, inner: bool, value: u8) {
 }
 fn main() {}
 '''
-EDITED = SOURCE.replace("else { work(); }", "work();", 6).replace("else { return }", "return;")
+EDITED = SOURCE.replace("else { work(); }", "work();", 6).replace("else { return; }", "return;")
 
 
 def main():

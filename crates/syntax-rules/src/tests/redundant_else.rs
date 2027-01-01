@@ -48,7 +48,7 @@ fn check(a: bool, b: bool, n: u8) {
     if a { panic!("direct"); } else { work(); }
     if a { { panic!("nested") } } else { work(); }
     if a { match n { 0 => return, _ => panic!("arm") } } else { work(); }
-    if a { if b { panic!() } else { return } } else { work(); }
+    if a { if b { panic!() } else { return; } } else { work(); }
     if a { panic!() } else if b { return; } else { work(); }
     if a { match n { 0 if b => return, _ => panic!() } } else { work(); }
     if a { match n { 0 => return, _ => work() } } else { work(); }
@@ -77,8 +77,40 @@ mod shadowed {
             " else { work(); }",
             " else { work(); }",
             " else { work(); }",
-            " else { return }",
+            " else { return; }",
             " else if b { return; } else { work(); }",
         ]
+    );
+}
+
+#[test]
+fn simple_statement_edit_only_covers_one_line_semicolon_statements() {
+    let parsed = SourceFile::parse(
+        r#"fn work() {}
+fn check(flag: bool) {
+    if flag { return; } else { work(); }
+    if flag { return; } else { let value = 1; work(); }
+    if flag { return; } else { work() }
+    if flag { return; } else {
+        work();
+    }
+}
+"#,
+        Edition::Edition2024,
+    );
+    assert!(parsed.errors().is_empty());
+    let tree = parsed.tree();
+    let edits: Vec<_> = tree
+        .syntax()
+        .descendants()
+        .filter_map(ast::IfExpr::cast)
+        .filter_map(|branch| super::simple_statement_edit(&branch))
+        .collect();
+    assert_eq!(edits.len(), 1);
+    let edit = &edits[0];
+    assert_eq!(edit.replacement, " work();");
+    assert_eq!(
+        tree.syntax().text().slice(edit.range).to_string(),
+        " else { work(); }"
     );
 }

@@ -1,5 +1,5 @@
 //! Written else blocks preceded by branches with explicit exits.
-use ra_ap_syntax::{AstNode, TextRange, ast};
+use ra_ap_syntax::{AstNode, SyntaxKind, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
@@ -11,6 +11,66 @@ pub static LINT: Lint<'static> = Lint {
 
 #[must_use]
 pub fn check(initial: &ast::IfExpr) -> Option<Candidate> {
+    let (then, other) = site(initial)?;
+    Some(Candidate {
+        lint: &LINT,
+        range: TextRange::new(
+            then.syntax().text_range().end(),
+            other.syntax().text_range().end(),
+        ),
+        message: "redundant else block",
+    })
+}
+
+/// A small edit for a one-line else block containing one ordinary statement.
+pub struct Edit {
+    pub range: TextRange,
+    pub replacement: String,
+}
+
+/// Return a machine-safe replacement for a simple else statement.
+#[must_use]
+pub fn simple_statement_edit(initial: &ast::IfExpr) -> Option<Edit> {
+    let (then, other) = site(initial)?;
+    let body = other.stmt_list()?;
+    if body.tail_expr().is_some()
+        || other.syntax().text().to_string().contains('\n')
+        || other
+            .syntax()
+            .descendants_with_tokens()
+            .any(|element| {
+                element
+                    .as_token()
+                    .is_some_and(|token| token.kind() == SyntaxKind::COMMENT)
+            })
+    {
+        return None;
+    }
+    let mut statements = body.statements();
+    let ast::Stmt::ExprStmt(statement) = statements.next()? else {
+        return None;
+    };
+    if statements.next().is_some() {
+        return None;
+    }
+    statement.semicolon_token()?;
+    if statement
+        .syntax()
+        .children()
+        .any(|child| child.kind() == SyntaxKind::ATTR)
+    {
+        return None;
+    }
+    Some(Edit {
+        range: TextRange::new(
+            then.syntax().text_range().end(),
+            other.syntax().text_range().end(),
+        ),
+        replacement: format!(" {}", statement.syntax().text().to_string()),
+    })
+}
+
+fn site(initial: &ast::IfExpr) -> Option<(ast::BlockExpr, ast::BlockExpr)> {
     let parent = initial.syntax().parent()?;
     if !ast::ExprStmt::can_cast(parent.kind()) && !ast::StmtList::can_cast(parent.kind()) {
         return None;
@@ -33,14 +93,7 @@ pub fn check(initial: &ast::IfExpr) -> Option<Candidate> {
         match branch.else_branch()? {
             ast::ElseBranch::IfExpr(next) => branch = next,
             ast::ElseBranch::Block(other) => {
-                return Some(Candidate {
-                    lint: &LINT,
-                    range: TextRange::new(
-                        then.syntax().text_range().end(),
-                        other.syntax().text_range().end(),
-                    ),
-                    message: "redundant else block",
-                });
+                return Some((then, other));
             },
         }
     }
@@ -66,13 +119,93 @@ fn exits(block: &ast::BlockExpr) -> bool {
         };
         statement.expr()
     });
-    match last {
-        Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_)) => {
-            true
+    last.is_some_and(expression_exits)
+}
+
+fn expression_exits(expression: ast::Expr) -> bool {
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only explicit written control flow and panic shapes prove divergence"
+    )]
+    match expression {
+        ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_) => true,
+        ast::Expr::BlockExpr(block) => exits(&block),
+        ast::Expr::MacroExpr(expression) => written_panic(&expression),
+        ast::Expr::MatchExpr(expression) => {
+            let Some(arms) = expression.match_arm_list() else {
+                return false;
+            };
+            let arms: Vec<_> = arms.arms().collect();
+            !arms.is_empty()
+                && arms.iter().all(|arm| {
+                    arm.guard().is_none()
+                        && arm.expr().is_some_and(|body| expression_exits(body))
+                })
         },
-        Some(ast::Expr::BlockExpr(nested)) => exits(&nested),
+        ast::Expr::IfExpr(expression) => {
+            let Some(then) = expression.then_branch() else {
+                return false;
+            };
+            let Some(other) = expression.else_branch() else {
+                return false;
+            };
+            exits(&then)
+                && match other {
+                    ast::ElseBranch::Block(block) => exits(&block),
+                    ast::ElseBranch::IfExpr(branch) => {
+                        expression_exits(ast::Expr::IfExpr(branch))
+                    },
+                }
+        },
         _ => false,
     }
+}
+
+fn written_panic(expression: &ast::MacroExpr) -> bool {
+    let Some(call) = expression.macro_call() else {
+        return false;
+    };
+    let Some(path) = call.path() else {
+        return false;
+    };
+    let syntax = path.syntax();
+    let written = [
+        &["panic"][..],
+        &["std", "::", "panic"][..],
+        &["core", "::", "panic"][..],
+        &["::", "std", "::", "panic"][..],
+        &["::", "core", "::", "panic"][..],
+    ]
+    .iter()
+    .any(|parts| crate::spelling(syntax, parts));
+    if !written {
+        return false;
+    }
+    let Some(root) = expression.syntax().ancestors().last() else {
+        return false;
+    };
+    !root
+        .descendants()
+        .filter_map(ast::MacroRules::cast)
+        .any(|definition| {
+            definition.name().is_some_and(|name| name.text() == "panic")
+                && definition.syntax().text_range().start()
+                    < expression.syntax().text_range().start()
+                && macro_scope_contains(&definition, expression.syntax())
+        })
+}
+
+fn macro_scope_contains(
+    definition: &ast::MacroRules,
+    use_site: &ra_ap_syntax::SyntaxNode,
+) -> bool {
+    let scope = definition.syntax().ancestors().find(|ancestor| {
+        ast::BlockExpr::can_cast(ancestor.kind())
+            || ast::Fn::can_cast(ancestor.kind())
+            || ast::Module::can_cast(ancestor.kind())
+            || ancestor.kind() == SyntaxKind::SOURCE_FILE
+    });
+    scope.is_some_and(|scope| use_site.ancestors().any(|ancestor| ancestor == scope))
 }
 
 #[cfg(test)]
