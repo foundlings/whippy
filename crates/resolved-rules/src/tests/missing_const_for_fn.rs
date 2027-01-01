@@ -12,14 +12,16 @@ fn sites(source: &str) -> Vec<Site> {
 
 #[test]
 fn suggests_const_for_simple_free_functions_at_the_correct_insertion_point() {
-    let found = sites("fn value() -> i32 { 3 }\npub fn local() -> u8 { let x = 4; x }\nunsafe fn raw() -> u32 { 8 }\nfn identity<T>(v: T) -> T { v }");
+    let found = sites(
+        "fn value() -> i32 { 3 }\npub fn local() -> u8 { let x = 4; x }\nunsafe fn raw() -> u32 { 8 }\nfn identity<T>(v: T) -> T { v }",
+    );
     assert_eq!(found.len(), 4);
     assert_eq!(
         found.iter().map(|site| site.insertion).collect::<Vec<_>>(),
         vec![
             TextRange::empty(0.into()),
             TextRange::empty(27.into()),
-            TextRange::empty(69.into()),
+            TextRange::empty(62.into()),
             TextRange::empty(91.into()),
         ]
     );
@@ -43,4 +45,20 @@ fn rejects_macros_and_unsupported_generic_bounds() {
         "macro_rules! make { () => { fn generated() -> i32 { 1 } } }\nmake!();\nfn bounded<T: Copy>(value: T) -> T { value }\nfn opaque<T: SomeTrait>(value: T) -> T { value }\n",
     );
     assert!(found.is_empty());
+}
+
+#[test]
+fn respects_configuration_and_manifest_before_emitting_const() {
+    let found = sites("unsafe fn raw() -> u32 { 8 }");
+    assert_eq!(found.len(), 1);
+    for site in found {
+        assert!(site.edit(None, Some((1, 45))).is_none());
+        assert!(site.edit(Some("1.45"), Some((1, 46))).is_none());
+        let edit = site.edit(None, Some((1, 46)));
+        assert_eq!(
+            edit.as_ref().map(|e| e.replacement.as_str()),
+            Some("const ")
+        );
+        assert_eq!(edit.map(|e| e.range), Some(TextRange::empty(0.into())));
+    }
 }

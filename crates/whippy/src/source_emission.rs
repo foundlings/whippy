@@ -457,6 +457,24 @@ pub(crate) fn append<'a>(
             .rust_version
             .as_ref()
             .map(|version| (version.major, version.minor));
+        for site in &file.const_functions {
+            if item.includes(site.range)
+                && item.enabled(
+                    site.range,
+                    &whippy_resolved_rules::missing_const_for_fn::LINT,
+                )
+                && let Some(edit) = site.edit(item.package.settings.msrv.as_deref(), manifest_msrv)
+            {
+                emit(
+                    root,
+                    item,
+                    &site.candidate(),
+                    Site::Changes(std::slice::from_ref(&edit)),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         for site in &file.derivable_defaults {
             if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
                 && item.includes(site.candidate.range)
@@ -2867,13 +2885,6 @@ fn resolved_candidates(
                 )
                 .then(|| site.check(facts))
                 .flatten()
-            }))
-            .chain(file.const_functions.iter().filter_map(|site| {
-                item.enabled(
-                    site.range,
-                    &whippy_resolved_rules::missing_const_for_fn::LINT,
-                )
-                .then(|| site.candidate())
             }))
             .chain(file.drop_non_drops.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_resolved_rules::drop_non_drop::LINT)

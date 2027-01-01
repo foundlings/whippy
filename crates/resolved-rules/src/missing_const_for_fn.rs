@@ -1,24 +1,21 @@
-use ra_ap_syntax::{AstNode, TextRange, ast, ast::{HasAttrs, HasGenericParams, HasVisibility}};
+use ra_ap_syntax::{
+    AstNode, TextRange, ast,
+    ast::{HasName, HasTypeBounds, HasAttrs, HasGenericParams, HasVisibility},
+};
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::missing_const_for_fn",
     groups: &["clippy::nursery"],
-    default: Level::Warn,
+    default: Level::Allow,
 };
 
 pub struct Site {
     pub range: TextRange,
     pub insertion: TextRange,
-}
-
-#[derive(Clone, Copy)]
-enum ConstBody {
-    Empty,
-    IntegerLiteral,
-    ReturnedLiteralBinding,
-    ReturnedParameter,
+    written: crate::written_msrv::Msrv,
+    replacement: &'static str,
 }
 
 impl Site {
@@ -26,6 +23,7 @@ impl Site {
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let function = ast::Fn::cast(node.clone())?;
         if !crate::written_msrv::supports_at(node, (1, 46))
+            || function.name()?.text() == "main"
             || function.const_token().is_some()
             || function.abi().is_some()
             || function.async_token().is_some()
@@ -37,19 +35,18 @@ impl Site {
         {
             return None;
         }
-        let parameters = function
-            .param_list()?
-            .params()
-            .collect::<Vec<_>>();
+        let parameters = function.param_list()?.params().collect::<Vec<_>>();
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
-        let body_kind = match (statements.statements().next(), tail) {
-            (None, None) => ConstBody::Empty,
+        match (statements.statements().next(), tail) {
+            (None, None) if parameters.is_empty() => {},
             (None, Some(ast::Expr::Literal(literal)))
                 if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) =>
             {
-                ConstBody::IntegerLiteral
+                if !parameters.is_empty() {
+                    return None;
+                }
             },
             (Some(ast::Stmt::LetStmt(binding)), Some(ast::Expr::PathExpr(path))) => {
                 let initializer = binding.initializer()?;
@@ -63,6 +60,9 @@ impl Site {
                     .pat()
                     .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
                     .name()?;
+                if path.path()?.qualifier().is_some() {
+                    return None;
+                }
                 let returned_name = path.path()?.segment()?.name_ref()?;
                 if binding_name.text() != returned_name.text() {
                     return None;
@@ -70,7 +70,9 @@ impl Site {
                 if statements.statements().count() != 1 {
                     return None;
                 }
-                ConstBody::ReturnedLiteralBinding
+                if !parameters.is_empty() {
+                    return None;
+                }
             },
             (None, Some(ast::Expr::PathExpr(path))) if parameters.len() == 1 => {
                 let parameter_name = parameters
@@ -78,23 +80,55 @@ impl Site {
                     .pat()
                     .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
                     .name()?;
+                if path.path()?.qualifier().is_some() {
+                    return None;
+                }
                 let returned_name = path.path()?.segment()?.name_ref()?;
                 if parameter_name.text() != returned_name.text() {
                     return None;
                 }
-                ConstBody::ReturnedParameter
             },
             _ => return None,
         };
-        let _proof = body_kind;
-        let insertion = function
-            .visibility()
-            .map_or_else(|| TextRange::empty(node.text_range().start()), |visibility| {
-                TextRange::empty(visibility.syntax().text_range().end())
-            });
+        let start = function
+            .unsafe_token()
+            .or_else(|| function.fn_token())?
+            .text_range()
+            .start();
+        let (insertion, replacement, start) = match function.visibility() {
+            Some(vis) => (
+                vis.syntax().text_range().end(),
+                " const",
+                vis.syntax().text_range().start(),
+            ),
+            None => (start, "const ", start),
+        };
         Some(Self {
-            range: node.text_range(),
-            insertion,
+            range: TextRange::new(start, node.text_range().end()),
+            insertion: TextRange::empty(insertion),
+            replacement,
+            written: crate::written_msrv::inherited(node)?,
+        })
+    }
+
+    #[must_use]
+    pub fn edit(
+        &self,
+        configured: Option<&str>,
+        manifest: Option<(u64, u64)>,
+    ) -> Option<crate::SourceEdit> {
+        if self.written == crate::written_msrv::Msrv::Unspecified {
+            let supported = match configured {
+                Some(text) => crate::written_msrv::parse(text)? >= (1, 46),
+                None => manifest.is_none_or(|version| version >= (1, 46)),
+            };
+            if !supported {
+                return None;
+            }
+        }
+        Some(crate::SourceEdit {
+            range: self.insertion,
+            replacement: self.replacement.to_owned(),
         })
     }
 
@@ -129,13 +163,9 @@ fn has_test_attribute(function: &ast::Fn) -> bool {
 }
 
 fn has_procedural_macro_attribute(function: &ast::Fn) -> bool {
-    function.attrs().any(|attribute| {
-        attribute
-            .syntax()
-            .text()
-            .to_string()
-            .contains("proc_macro")
-    })
+    function
+        .attrs()
+        .any(|attribute| attribute.syntax().text().to_string().contains("proc_macro"))
 }
 
 fn has_excluded_ancestor(node: &ra_ap_syntax::SyntaxNode) -> bool {
