@@ -9,6 +9,7 @@ fn asks_about_written_parameter_type_and_obeys_default_boundary() {
         .syntax()
         .descendants()
         .find_map(|node| Site::lower(&node));
+    assert!(site.is_some());
     let Some(site) = site else { return };
     let ask = site.ask();
     assert_eq!(ask.want, Want::CopyArgumentSize);
@@ -18,10 +19,11 @@ fn asks_about_written_parameter_type_and_obeys_default_boundary() {
         answer: Answer::Sizes(vec![size]),
     };
     assert!(site.check(&Facts::from_iter([fact(256)])).is_none());
-    let Some((candidate, message, edit)) = site.check(&Facts::from_iter([fact(257)])) else {
-        return;
-    };
-    assert_eq!(candidate.lint.name, LINT.name);
-    assert!(message.contains("257 byte"));
-    assert!(edit.replacement.starts_with('&'));
+    let result = site.check(&Facts::from_iter([fact(257)]));
+    assert!(result.is_some());
+    if let Some((candidate, message, edit)) = result {
+        assert_eq!(candidate.lint.name, LINT.name);
+        assert!(message.contains("257 byte"));
+        assert!(edit.replacement.starts_with('&'));
+    }
 }
