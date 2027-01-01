@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ordered_controls import reversal
-from rule_controls import driver, package, require
+from rule_controls import check, driver, package, require
 
 LINT = "clippy::same_name_method"
 SOURCE = """#![warn(clippy::same_name_method)]
@@ -22,10 +22,14 @@ struct Other;
 impl First for Other { fn shared(&self) {} }
 impl Other { fn shared(&self) {} // primary
 }
-trait Only { fn isolated(&self) {} }
+trait Only { type Item; fn isolated(&self) {} }
 struct TraitOnly;
-impl Only for TraitOnly {}
+impl Only for TraitOnly { type Item = (); }
 impl TraitOnly { fn unrelated(&self) {} }
+struct Allowed;
+impl First for Allowed { fn shared(&self) {} }
+impl Allowed { #[allow(clippy::same_name_method)] fn shared(&self) {} }
+fn main() {}
 """
 
 
@@ -36,7 +40,9 @@ def main():
         folder = Path(temporary).resolve()
         root = package(folder)
         quiet = SOURCE.replace("#![warn(clippy::same_name_method)]\n", "")
-        require("default silence", Counter(), driver(folder, quiet, {LINT}))
+        expected = driver(folder, quiet, {LINT})
+        require("pinned default silence", Counter(), expected)
+        check(root, quiet, {LINT}, expected, clippy=True)
 
 
 if __name__ == "__main__":
