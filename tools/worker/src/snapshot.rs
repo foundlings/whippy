@@ -11,7 +11,7 @@ use ra_ap_base_db::{CrateGraphBuilder, CrateBuilderId, SourceDatabase};
 use crate::view::View;
 use crate::reach::Reach;
 use ra_ap_vfs::{FileExcluded, Vfs, VfsPath};
-use whippy_evidence::{Gap, Mode, Query, Response, Targets};
+use whippy_evidence::{Gap, Mode, Query, Response, Targets, WorkspaceFeatures};
 
 fn load_config() -> LoadCargoConfig {
     LoadCargoConfig {
@@ -47,13 +47,30 @@ impl Snapshot {
     }
 
     pub fn load(root: &Path, members: &[String]) -> anyhow::Result<Self> {
-        Self::configured(root, members, None)
+        Self::load_with_features(root, members, WorkspaceFeatures::Default)
+    }
+
+    pub fn load_with_features(
+        root: &Path,
+        members: &[String],
+        features: WorkspaceFeatures,
+    ) -> anyhow::Result<Self> {
+        Self::configured_with_features(root, members, None, features)
     }
 
     pub fn configured(
         root: &Path,
         members: &[String],
         graph: Option<cargo_metadata::Metadata>,
+    ) -> anyhow::Result<Self> {
+        Self::configured_with_features(root, members, graph, WorkspaceFeatures::Default)
+    }
+
+    pub fn configured_with_features(
+        root: &Path,
+        members: &[String],
+        graph: Option<cargo_metadata::Metadata>,
+        features: WorkspaceFeatures,
     ) -> anyhow::Result<Self> {
         let path = root.canonicalize()?;
         let root = AbsPathBuf::try_from(
@@ -62,18 +79,23 @@ impl Snapshot {
         )
         .map_err(|path| anyhow::anyhow!("expected absolute root {path}"))?;
         let manifest = ProjectManifest::from_manifest_file(root.join("Cargo.toml"))?;
-        let cargo = CargoConfig {
+        let mut cargo = CargoConfig {
             set_test: false,
             sysroot: Some(RustLibSource::Discover),
             metadata_extra_args: vec!["--offline".into(), "--locked".into()],
             ..CargoConfig::default()
         };
+        if features == WorkspaceFeatures::NoDefault {
+            cargo
+                .metadata_extra_args
+                .push("--no-default-features".into());
+        }
         let project = if let Some(metadata) = graph {
             crate::subgraph::supplied(manifest.manifest_path(), &cargo, members, metadata)?
         } else if members.is_empty() {
             ProjectWorkspace::load(manifest, &cargo, &|_| {})?
         } else {
-            crate::subgraph::project(manifest.manifest_path(), &cargo, members)?
+            crate::subgraph::project(manifest.manifest_path(), &cargo, members, features)?
         };
         let ProjectWorkspaceKind::Cargo { error, .. } = &project.kind else {
             anyhow::bail!("expected Cargo project")

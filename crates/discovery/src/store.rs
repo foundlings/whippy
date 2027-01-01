@@ -1,4 +1,4 @@
-//! Keeps one resolved Cargo graph per workspace on disk. An entry only ever
+//! Keeps one resolved Cargo graph per workspace feature selection on disk. An entry only ever
 //! saves work: one that is missing, out of date or damaged is rebuilt.
 
 use std::{
@@ -10,6 +10,7 @@ use std::{
 use cargo_metadata::Metadata;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use whippy_evidence::WorkspaceFeatures;
 
 /// Why an entry could not be kept. The scan goes on without it.
 #[derive(Debug, Error)]
@@ -79,11 +80,18 @@ pub(crate) fn toolchain(root: &Path) -> io::Result<String> {
     Ok(hash.finalize().to_hex().to_string())
 }
 
-pub(crate) fn file(directory: &Path, root: &Path) -> PathBuf {
+pub(crate) fn file(
+    directory: &Path,
+    root: &Path,
+    features: WorkspaceFeatures,
+) -> PathBuf {
     // A slot collision only costs a miss. GraphCache validates workspace_root.
     let digest = blake3::hash(root.as_os_str().as_encoded_bytes());
     let slot = digest.as_bytes().first().copied().unwrap_or(0) & 1;
-    directory.join(format!("graph-{slot}.json"))
+    match features {
+        WorkspaceFeatures::Default => directory.join(format!("graph-{slot}.json")),
+        WorkspaceFeatures::NoDefault => directory.join(format!("graph-no-default-{slot}.json")),
+    }
 }
 
 /// What the store holds for a workspace.
@@ -93,8 +101,8 @@ pub(crate) enum Stored {
     Damaged,
 }
 
-pub(crate) fn read(directory: &Path, root: &Path) -> Stored {
-    match fs::read(file(directory, root)) {
+pub(crate) fn read(directory: &Path, root: &Path, features: WorkspaceFeatures) -> Stored {
+    match fs::read(file(directory, root, features)) {
         Ok(data) => match serde_json::from_slice(&data) {
             Ok(entry) => Stored::Found(Box::new(entry)),
             Err(_damaged) => Stored::Damaged,
@@ -108,9 +116,10 @@ pub(crate) fn read(directory: &Path, root: &Path) -> Stored {
 pub(crate) fn write(
     directory: &Path,
     root: &Path,
+    features: WorkspaceFeatures,
     entry: &Entry<&Metadata>,
 ) -> Result<(), StoreError> {
-    let path = file(directory, root);
+    let path = file(directory, root, features);
     let data = serde_json::to_vec(entry).map_err(|source| StoreError::Encode {
         path: path.clone(),
         source,

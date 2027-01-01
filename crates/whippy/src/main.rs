@@ -51,6 +51,7 @@ use whippy_discovery::resolution::Resolution;
 use whippy_modules::{Root, Session};
 use whippy_source::Input;
 use whippy_targets::Host;
+use whippy_evidence::WorkspaceFeatures;
 
 fn graph_cache() -> whippy_discovery::cache::GraphCache {
     whippy_discovery::store::user_directory().map_or_else(
@@ -96,6 +97,7 @@ enum Against<'a> {
 
 fn scan(
     directory: &Path,
+    features: WorkspaceFeatures,
     against: Against<'_>,
     action: &Action,
     session: &mut Session<facts::File>,
@@ -104,8 +106,8 @@ fn scan(
     observed: &mut Option<changes::Observed>,
 ) -> Result<Scan, SetupError> {
     let workspace = match cache {
-        Some(cache) => cache.syntax(directory)?,
-        None => std::rc::Rc::new(Resolution::syntax(directory)?),
+        Some(cache) => cache.syntax_with_features(directory, features)?,
+        None => std::rc::Rc::new(Resolution::syntax_with_features(directory, features)?),
     };
     let mut gaps = std::collections::BTreeSet::new();
     if let (Against::Units(reference), Action::Check(check, commands)) = (against, action)
@@ -256,6 +258,7 @@ fn scan(
     policies.gaps.extend(gaps);
     let (observations, expansions) = source_policy::check(
         &workspace.root,
+        features,
         &visits,
         &selection,
         &mut policies,
@@ -297,7 +300,7 @@ fn run_with_input(
         if arg == "--help" {
             writeln!(
                 out,
-                "Usage: whippy [directory] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json] [--diagnostic-occurrences=target]\n       whippy [directory] [--compat=clippy|nagz] [--diagnostic-occurrences=target] --serve (send scan on each line for JSON)\n       whippy --lint-status"
+                "Usage: whippy [directory] [--no-default-features] [-A LINT] [-W LINT] [-D LINT] [-F LINT] [--changed REV | --base REV] [--evidence | --traversal-only] [--compat=clippy|nagz] [--message-format=json] [--diagnostic-occurrences=target]\n       whippy [directory] [--no-default-features] [--compat=clippy|nagz] [--diagnostic-occurrences=target] --serve (send scan on each line for JSON)\n       whippy --lint-status"
             )?;
             return Ok(ExitCode::SUCCESS);
         }
@@ -309,6 +312,7 @@ fn run_with_input(
         Format::Human
     };
     let mut root = None;
+    let mut features = WorkspaceFeatures::Default;
     let mut base = Against::Nothing;
     let mut action = Action::Check(
         Check {
@@ -358,6 +362,10 @@ fn run_with_input(
             action = Action::Traverse;
             continue;
         }
+        if arg == "--no-default-features" {
+            features = WorkspaceFeatures::NoDefault;
+            continue;
+        }
         if (arg == "--base" || arg == "--changed") && matches!(base, Against::Nothing) {
             let Some(reference) = remaining
                 .next()
@@ -399,7 +407,7 @@ fn run_with_input(
     let mut observed = None;
     if !serve {
         return report::emit(
-            scan(root, base, &action, &mut session, None, None, &mut observed),
+            scan(root, features, base, &action, &mut session, None, None, &mut observed),
             format,
             action.profile(),
             out,
@@ -413,6 +421,7 @@ fn run_with_input(
         let result = if request == "scan" {
             scan(
                 root,
+                features,
                 base,
                 &action,
                 &mut session,

@@ -218,7 +218,7 @@ use std::{
     io::{self, BufRead, Write},
     path::Path,
 };
-use whippy_evidence::{Query, Response, Gap};
+use whippy_evidence::{Query, Response, Gap, WorkspaceFeatures};
 
 /// This machine runs the gate beside the scan.
 const THREADS: usize = 4;
@@ -321,7 +321,13 @@ fn serve(
         loaded.set_cache(seed.as_ref(), &data, names)?;
         loaded
     } else {
-        snapshot::Snapshot::load(root, members)?
+        let (features, selected) = match members.split_first() {
+            Some((flag, names)) if flag == "--no-default-features" => {
+                (WorkspaceFeatures::NoDefault, names)
+            },
+            _ => (WorkspaceFeatures::Default, members),
+        };
+        snapshot::Snapshot::load_with_features(root, selected, features)?
     };
     trace::phase(start, "project loaded");
     // Every question is read before the first reply, so queries can run together.

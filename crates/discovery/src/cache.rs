@@ -4,18 +4,20 @@ use std::{
     rc::Rc,
 };
 use crate::{
-    resolution::{Features, Resolution},
+    resolution::Resolution,
     inputs, DiscoveryError,
     store::{self, StoreError},
 };
 
 use cargo_metadata::Metadata;
 use rayon::prelude::*;
+use whippy_evidence::WorkspaceFeatures;
 
 struct Entry<T> {
     graph: Rc<T>,
     dirs: BTreeSet<PathBuf>,
     digest: blake3::Hash,
+    features: WorkspaceFeatures,
 }
 
 #[derive(Default)]
@@ -28,9 +30,9 @@ fn syntax_digest(
     inputs::digest(
         &graph.root,
         graph
-            .members
+            .manifest_paths
             .par_iter()
-            .map(|m| m.package.manifest_path.as_std_path()),
+            .map(PathBuf::as_path),
         dirs,
     )
 }
@@ -50,23 +52,32 @@ fn canonical(directory: &Path) -> Result<PathBuf, DiscoveryError> {
 
 impl Cache {
     pub fn syntax(&mut self, directory: &Path) -> Result<Rc<Resolution>, DiscoveryError> {
+        self.syntax_with_features(directory, WorkspaceFeatures::Default)
+    }
+
+    pub fn syntax_with_features(
+        &mut self,
+        directory: &Path,
+        features: WorkspaceFeatures,
+    ) -> Result<Rc<Resolution>, DiscoveryError> {
         let path = canonical(directory)?;
         if let Some(entry) = &self.0
             && entry.graph.root == path
+            && entry.features == features
             && entry.digest == syntax_digest(&entry.graph, &entry.dirs)?
         {
             return Ok(Rc::clone(&entry.graph));
         }
         self.0 = None;
-        let graph = Rc::new(Resolution::syntax(&path)?);
-        if matches!(graph.source, Features::Declared)
-            && graph.root == path
+        let graph = Rc::new(Resolution::syntax_with_features(&path, features)?);
+        if graph.root == path
             && let Some(dirs) = inputs::watches(&path)?
         {
             self.0 = Some(Entry {
                 digest: syntax_digest(&graph, &dirs)?,
                 graph: Rc::clone(&graph),
                 dirs,
+                features,
             });
         }
         Ok(graph)
@@ -82,6 +93,7 @@ pub struct GraphCache {
     held: Option<Entry<Metadata>>,
     directory: Option<PathBuf>,
     unstored: Option<StoreError>,
+    features: Option<WorkspaceFeatures>,
 }
 
 fn resolved_digest(
@@ -114,11 +126,15 @@ impl GraphCache {
     }
 
     /// The stored entry of this workspace, if it still describes it.
-    fn stored(&self, root: &Path) -> Result<Option<Entry<Metadata>>, DiscoveryError> {
+    fn stored(
+        &self,
+        root: &Path,
+        features: WorkspaceFeatures,
+    ) -> Result<Option<Entry<Metadata>>, DiscoveryError> {
         let Some(directory) = &self.directory else {
             return Ok(None);
         };
-        let found = match store::read(directory, root) {
+        let found = match store::read(directory, root, features) {
             store::Stored::Found(found) => found,
             store::Stored::Absent | store::Stored::Damaged => return Ok(None),
         };
@@ -133,25 +149,36 @@ impl GraphCache {
             digest,
             graph: Rc::new(found.graph),
             dirs: found.dirs,
+            features,
         }))
     }
 
     /// A session has fixed process environment and host toolchain. Only the
     /// Cargo graph survives a request. The worker always reloads source files.
     pub fn resolve(&mut self, directory: &Path) -> Result<Rc<Metadata>, DiscoveryError> {
+        self.resolve_with_features(directory, WorkspaceFeatures::Default)
+    }
+
+    pub fn resolve_with_features(
+        &mut self,
+        directory: &Path,
+        features: WorkspaceFeatures,
+    ) -> Result<Rc<Metadata>, DiscoveryError> {
         let path = canonical(directory)?;
         let directory = path.as_path();
         if let Some(entry) = &self.held
             && entry.graph.workspace_root.as_std_path() == directory
+            && self.features == Some(features)
             && entry.digest == resolved_digest(&entry.graph, &entry.dirs)?
         {
             return Ok(Rc::clone(&entry.graph));
         }
-        self.held = self.stored(directory)?;
+        self.held = self.stored(directory, features)?;
+        self.features = Some(features);
         if let Some(entry) = &self.held {
             return Ok(Rc::clone(&entry.graph));
         }
-        let graph = Rc::new(crate::metadata(directory, crate::Mode::Resolved)?);
+        let graph = Rc::new(crate::metadata(directory, crate::Mode::Resolved, features)?);
         if graph.workspace_root.as_std_path() == directory
             && let Some(dirs) = inputs::watches(directory)?
         {
@@ -163,12 +190,13 @@ impl GraphCache {
                     dirs: dirs.clone(),
                     graph: graph.as_ref(),
                 };
-                self.unstored = store::write(store, directory, &entry).err();
+                self.unstored = store::write(store, directory, features, &entry).err();
             }
             self.held = Some(Entry {
                 digest,
                 graph: Rc::clone(&graph),
                 dirs,
+                features,
             });
         }
         Ok(graph)

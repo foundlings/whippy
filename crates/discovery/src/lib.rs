@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use cargo_metadata::{Metadata, MetadataCommand, Package, PackageId, Target};
 use thiserror::Error;
+use whippy_evidence::WorkspaceFeatures;
 
 #[derive(Debug, Error)]
 pub enum DiscoveryError {
@@ -55,7 +56,7 @@ pub struct TargetSource<'a> {
 impl Workspace {
     pub fn discover(directory: &Path) -> Result<Self, DiscoveryError> {
         // --no-deps returns only workspace members, even from a member directory.
-        let metadata = metadata(directory, Mode::Declared)?;
+        let metadata = metadata(directory, Mode::Declared, WorkspaceFeatures::Default)?;
         Ok(Self {
             root: metadata.workspace_root.into_std_path_buf(),
             members: metadata.packages,
@@ -84,9 +85,16 @@ enum Mode {
     Resolved,
 }
 
-fn metadata(directory: &Path, mode: Mode) -> Result<Metadata, DiscoveryError> {
+fn metadata(
+    directory: &Path,
+    mode: Mode,
+    features: WorkspaceFeatures,
+) -> Result<Metadata, DiscoveryError> {
     let mut command = MetadataCommand::new();
     let mut options = vec!["--offline".into(), "--locked".into()];
+    if features == WorkspaceFeatures::NoDefault {
+        options.push("--no-default-features".into());
+    }
     match mode {
         Mode::Declared => {
             command.no_deps();

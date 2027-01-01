@@ -1,5 +1,6 @@
 use std::{fs, path::Path, rc::Rc};
 use super::Cache;
+use whippy_evidence::WorkspaceFeatures;
 
 fn add(root: &Path, name: &str) -> std::io::Result<()> {
     let dir = root.join("packages").join(name);
@@ -159,7 +160,8 @@ fn a_stored_graph_serves_a_later_process_until_an_input_changes()
         fs::read_to_string(&entry)?.replace("\"version\":\"0.1.0\"", "\"version\":\"9.9.9\"");
     fs::write(&entry, marked)?;
     let version = |root: &Path| -> Result<String, Box<dyn std::error::Error>> {
-        let graph = super::GraphCache::stored_in(store.clone()).resolve(root)?;
+        let graph = super::GraphCache::stored_in(store.clone())
+            .resolve(root)?;
         let package = graph.packages.first().ok_or("no package")?;
         Ok(package.version.to_string())
     };
@@ -183,9 +185,83 @@ fn a_stored_graph_serves_a_later_process_until_an_input_changes()
 }
 
 #[test]
+fn graph_cache_separates_default_and_no_default_feature_resolutions()
+-> Result<(), Box<dyn std::error::Error>> {
+    let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scratch");
+    fs::create_dir_all(&scratch)?;
+    let dir = tempfile::tempdir_in(scratch)?;
+    let root = dir.path();
+    add(root, "consumer")?;
+    add(root, "helper")?;
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\nmembers=['packages/consumer']\nexclude=['packages/helper']\nresolver='3'",
+    )?;
+    let consumer = root.join("packages/consumer/Cargo.toml");
+    fs::write(
+        &consumer,
+        format!(
+            "{}\n[features]\ndefault=['ready']\nready=['dep:helper']\n\n[dependencies]\nhelper={{path='../helper',optional=true}}\n\n[[bin]]\nname='tools'\npath='src/main.rs'\nrequired-features=['ready']\n",
+            fs::read_to_string(&consumer)?
+        ),
+    )?;
+    fs::write(root.join("packages/consumer/src/main.rs"), "fn main() {}")?;
+    assert!(
+        std::process::Command::new("cargo")
+            .args(["generate-lockfile", "--offline"])
+            .current_dir(root)
+            .status()?
+            .success()
+    );
+    let store = dir.path().join("store");
+    let mut cache = super::GraphCache::stored_in(store.clone());
+    let default = cache.resolve(root)?;
+    let no_default = cache.resolve_with_features(root, WorkspaceFeatures::NoDefault)?;
+    let default_again = cache.resolve(root)?;
+    let package = |graph: &cargo_metadata::Metadata| {
+        graph
+            .packages
+            .iter()
+            .find(|package| package.name == "consumer")
+    };
+    let default_package = package(&default).ok_or("default consumer missing")?;
+    let no_default_package = package(&no_default).ok_or("no-default consumer missing")?;
+    assert!(default_package.targets.iter().any(cargo_metadata::Target::is_bin));
+    assert!(no_default_package.targets.iter().any(cargo_metadata::Target::is_bin));
+    let default_node = default
+        .resolve
+        .as_ref()
+        .and_then(|resolve| resolve.nodes.iter().find(|node| node.id == default_package.id))
+        .ok_or("default consumer resolution missing")?;
+    let no_default_node = no_default
+        .resolve
+        .as_ref()
+        .and_then(|resolve| resolve.nodes.iter().find(|node| node.id == no_default_package.id))
+        .ok_or("no-default consumer resolution missing")?;
+    assert!(default_node.features.iter().any(|feature| feature == "ready"));
+    assert!(!no_default_node.features.iter().any(|feature| feature == "ready"));
+    assert!(default.packages.iter().any(|package| package.name == "helper"));
+    assert!(!no_default.packages.iter().any(|package| package.name == "helper"));
+    assert!(default_again.packages.iter().any(|package| package.name == "helper"));
+    let stored_default = super::GraphCache::stored_in(store)
+        .resolve(root)?;
+    assert!(stored_default.packages.iter().any(|package| package.name == "helper"));
+    Ok(())
+}
+
+#[test]
 fn metadata_paths_are_bounded_across_workspaces() {
     let paths = (0_usize..100_usize)
-        .map(|index| crate::store::file(Path::new("cache"), Path::new(&index.to_string())))
+        .flat_map(|index| {
+            [WorkspaceFeatures::Default, WorkspaceFeatures::NoDefault]
+                .map(|features| {
+                    crate::store::file(
+                        Path::new("cache"),
+                        Path::new(&index.to_string()),
+                        features,
+                    )
+                })
+        })
         .collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(paths.len(), 2);
+    assert_eq!(paths.len(), 4);
 }

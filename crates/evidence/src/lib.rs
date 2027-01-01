@@ -8,6 +8,14 @@ pub mod collection_use;
 use collection_use::CollectionUse;
 use serde::{Serialize, Deserialize};
 
+/// Cargo's workspace-wide default feature selection for a scan.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WorkspaceFeatures {
+    #[default]
+    Default,
+    NoDefault,
+}
+
 /// A served request starts with this frame and commits only on its exact echo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

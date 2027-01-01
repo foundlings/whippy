@@ -49,6 +49,7 @@ whippy --lint-status
 - `--changed` focuses on modified and untracked Rust files and selected affected consumers. Check the reported gaps for inputs outside that scope.
 - `--base` selects target units containing changes, falling back to full selection for uncertain inputs.
 - `--evidence` shows the worker's answers. `--serve` reads one `scan` line per request and writes JSON lines. It reuses parsed files and keeps an isolated semantic worker. Compatible edits update its rust-analyzer database after a full source check. A worker failure is visible in the report. The next request can start a replacement. Separate runs can reuse Cargo metadata and semantic answers. A source edit invalidates answers for its source root and dependent roots. Shared macro inputs or a changed project graph can invalidate both modes. Use a full scan in CI.
+- `--no-default-features` scans the workspace with Cargo's default features disabled. The selection applies to clean and served scans and changes the Cargo graph used by target filtering and semantic analysis.
 - Human lint headers and JSON `severity` agree in every profile. Warn produces `warning`, and deny or forbid produces `error`. Setup and source inspection diagnostics keep their existing format. Run `python3 scripts/check-bounds.py` for level controls.
 - Exit codes are 0 for complete and clean, 1 for findings, 2 for setup or usage errors and 3 for incomplete coverage without findings. Read coverage and configuration gaps even on 1.
 

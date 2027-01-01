@@ -136,6 +136,7 @@ impl Session {
 
 pub fn collect<'a>(
     root: &Path,
+    features: whippy_evidence::WorkspaceFeatures,
     mode: Mode,
     demands: impl Iterator<Item = Demand<'a>>,
     session: Option<&mut Session>,
@@ -163,7 +164,7 @@ pub fn collect<'a>(
             (&mut temporary, None)
         },
     };
-    let resolved = cache.resolve(root)?;
+    let resolved = cache.resolve_with_features(root, features)?;
     if let Some(error) = cache.take_unstored() {
         gaps.insert(Gap::GraphNotStored {
             reason: error.to_string(),

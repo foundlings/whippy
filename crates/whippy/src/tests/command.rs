@@ -102,6 +102,68 @@ fn accepts_workspace_wide_no_default_features_for_clean_scans() -> TestResult {
 }
 
 #[test]
+fn no_default_selection_filters_required_targets_in_clean_and_served_scans() -> TestResult {
+    let dir = project()?;
+    let root = dir.path();
+    fs::create_dir_all(root.join("helper/src"))?;
+    fs::write(
+        root.join("helper/Cargo.toml"),
+        "[package]\nname='helper'\nversion='0.1.0'\nedition='2024'\n",
+    )?;
+    fs::write(root.join("helper/src/lib.rs"), "pub fn value() {}")?;
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\n[package]\nname='control'\nversion='0.1.0'\nedition='2024'\nautobins=false\n[features]\ndefault=['tooling']\ntooling=['dep:helper']\n[dependencies]\nhelper={path='helper',optional=true}\n[[bin]]\nname='tools'\npath='src/tools.rs'\nrequired-features=['tooling']\n",
+    )?;
+    fs::write(root.join("src/tools.rs"), "fn main() {}")?;
+    assert!(
+        Command::new("cargo")
+            .args(["generate-lockfile", "--offline"])
+            .current_dir(root)
+            .status()?
+            .success()
+    );
+    let scan_units = |features: Option<&str>| -> Result<u64, Box<dyn std::error::Error>> {
+        let mut args = vec![root.as_os_str().to_owned(), OsString::from("--traversal-only")];
+        if let Some(feature_flag) = features {
+            args.push(OsString::from(feature_flag));
+        }
+        args.push(OsString::from("--message-format=json"));
+        let mut out = Vec::new();
+        let status = super::run(args.into_iter(), &mut out)?;
+        assert_eq!(status, ExitCode::from(3));
+        Ok(serde_json::from_slice::<Value>(&out)?
+            .pointer("/scope/units")
+            .and_then(Value::as_u64)
+            .ok_or("missing unit count")?)
+    };
+    assert_eq!(scan_units(None)?, 2);
+    assert_eq!(scan_units(Some("--no-default-features"))?, 1);
+    let mut out = Vec::new();
+    let status = super::run_with_input(
+        [
+            root.as_os_str().to_owned(),
+            "--serve".into(),
+            "--traversal-only".into(),
+            "--no-default-features".into(),
+        ]
+        .into_iter(),
+        &b"scan\nscan\n"[..],
+        &mut out,
+    )?;
+    assert_eq!(status, ExitCode::from(3));
+    let reports = serde_json::Deserializer::from_slice(&out)
+        .into_iter::<Value>()
+        .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!(reports.len(), 2);
+    assert!(reports.iter().all(|report| {
+        report.pointer("/scope/units").and_then(Value::as_u64) == Some(1)
+    }));
+    assert!(!root.join("target").exists());
+    Ok(())
+}
+
+#[test]
 fn setup_errors_include_coverage_and_their_code() -> TestResult {
     let dir = project()?;
     fs::write(dir.path().join("Cargo.toml"), "[package")?;

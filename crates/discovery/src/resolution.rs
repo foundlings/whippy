@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use cargo_metadata::{Package, FeatureName, Target};
 use crate::DiscoveryError;
+use whippy_evidence::WorkspaceFeatures;
 
 #[derive(Debug)]
 pub enum Features {
@@ -14,6 +15,7 @@ pub struct Resolution {
     pub source: Features,
     pub root: PathBuf,
     pub members: Vec<Member>,
+    pub manifest_paths: Vec<PathBuf>,
 }
 
 #[derive(Debug)]
@@ -40,12 +42,27 @@ impl Member {
 
 impl Resolution {
     pub fn syntax(directory: &Path) -> Result<Self, DiscoveryError> {
+        Self::syntax_with_features(directory, WorkspaceFeatures::Default)
+    }
+
+    pub fn syntax_with_features(
+        directory: &Path,
+        selection: WorkspaceFeatures,
+    ) -> Result<Self, DiscoveryError> {
+        if selection == WorkspaceFeatures::NoDefault {
+            return Self::load_with_features(directory, selection);
+        }
         let workspace = crate::Workspace::discover(directory)?;
         let crate::features::Selection::Declared(features) =
             crate::features::select(&workspace.members)
         else {
-            return Self::load(directory);
+            return Self::load_with_features(directory, selection);
         };
+        let manifest_paths = workspace
+            .members
+            .iter()
+            .map(|package| package.manifest_path.as_std_path().to_owned())
+            .collect();
         let members = workspace
             .members
             .into_iter()
@@ -56,11 +73,24 @@ impl Resolution {
             source: Features::Declared,
             root: workspace.root,
             members,
+            manifest_paths,
         })
     }
 
     pub fn load(directory: &Path) -> Result<Self, DiscoveryError> {
-        let graph = crate::metadata(directory, crate::Mode::Resolved)?;
+        Self::load_with_features(directory, WorkspaceFeatures::Default)
+    }
+
+    pub fn load_with_features(
+        directory: &Path,
+        selection: WorkspaceFeatures,
+    ) -> Result<Self, DiscoveryError> {
+        let graph = crate::metadata(directory, crate::Mode::Resolved, selection)?;
+        let manifest_paths = graph
+            .packages
+            .iter()
+            .map(|package| package.manifest_path.as_std_path().to_owned())
+            .collect();
         let resolved = graph.resolve.ok_or_else(|| DiscoveryError::MissingGraph {
             directory: directory.to_owned(),
         })?;
@@ -89,6 +119,7 @@ impl Resolution {
             source: Features::Resolved,
             root: graph.workspace_root.into_std_path_buf(),
             members,
+            manifest_paths,
         })
     }
 }
