@@ -33,6 +33,11 @@
 - [x] #1282, PR #1285, Qew `0478t5eeo`. Identify omitted default trait methods.
 - [x] #1283, PR #1286, Qew `0478t5ogw`. Suggest match for ordered comparisons.
 - [x] #1284, PR #1287, Qew `0478t5x9y`. Detect full drains of owned sequences.
+- [x] #1288, PR #1293, Qew `0478u7q7r`. Check extended float byte conversions.
+- [x] #1289, PR #1294, Qew `0478u7ygj`. Check floating point while conditions.
+- [x] #1290, PR #1295, Qew `0478u854h`. Prefer elapsed for standard instants.
+- [x] #1291, PR #1296, Qew `0478u8ced`. Report forgotten values needing drop.
+- [x] #1292, PR #1296, Qew `0478uej96`. Preserve permitted byte-order alternatives.
 
 ## Result branches and floating-point expressions
 

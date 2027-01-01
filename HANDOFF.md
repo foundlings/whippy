@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Byte orders, float loops, elapsed time and forgotten values
+
+PRs #1293, #1294, #1295 and #1296 add 22 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks the recorded replay with
+9,515 matches, 923 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 724 partial lints,
+108 untracked and zero exact.
+
+- `python3 scripts/check-extended-endian.py` compares 12 extended float conversions.
+- `python3 scripts/check-endian-alternatives.py` checks independent suggestions as restrictions change.
+- `python3 scripts/check-float-loops.py` requires floating operands on both sides.
+- `python3 scripts/check-instant-elapsed.py` verifies machine edits and precedence.
+- `python3 scripts/check-forgotten-values.py` distinguishes destructors from drop fields.
+
+The 18 remaining byte-order fixture misses involve procedural macro spans.
+
 ### Trait methods, comparison chains and full drains
 
 PRs #1285, #1286 and #1287 add 20 indexed matches.
