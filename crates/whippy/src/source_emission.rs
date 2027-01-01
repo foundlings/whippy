@@ -1334,6 +1334,9 @@ pub(crate) fn append<'a>(
                         message,
                     },
                     Some(CandidateDetail::MachineEdits(edits)) => Site::Changes(edits),
+                    Some(CandidateDetail::MaybeIncorrectEdits(edits)) => {
+                        Site::MaybeIncorrectChanges(edits)
+                    },
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
@@ -1515,6 +1518,7 @@ enum Site<'a> {
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
+    MaybeIncorrectChanges(&'a [whippy_resolved_rules::SourceEdit]),
     ChangesWithPrimarySpans {
         spans: &'a [TextRange],
         edits: &'a [whippy_resolved_rules::SourceEdit],
@@ -1566,6 +1570,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::MaybeIncorrectChanges(_)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1580,6 +1585,7 @@ fn emit<'a>(
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
+        Site::MaybeIncorrectChanges(_) => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -1597,11 +1603,14 @@ fn emit<'a>(
         | Site::WithDeclaration(_) => None,
     };
     let changes = match &site {
-        Site::Changes(changes) | Site::ChangesWithPrimarySpans { edits: changes, .. } => {
+        Site::Changes(changes)
+        | Site::MaybeIncorrectChanges(changes)
+        | Site::ChangesWithPrimarySpans { edits: changes, .. } => {
             Some(*changes)
         },
         _ => None,
     };
+    let maybe_incorrect_changes = matches!(&site, Site::MaybeIncorrectChanges(_));
     use whippy_resolved_rules::needless_nonzero_get::Removal;
     let edit_range = match &site {
         Site::Removal(Removal::Machine(range) | Removal::Review(range))
@@ -1627,6 +1636,7 @@ fn emit<'a>(
         },
         Site::Source(_)
         | Site::Changes(_)
+        | Site::MaybeIncorrectChanges(_)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1646,6 +1656,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::MaybeIncorrectChanges(_)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
@@ -1766,7 +1777,11 @@ fn emit<'a>(
             })
             .collect::<Option<Vec<_>>>()
             .map(|edits| diagnostic::Suggestion {
-                applicability: diagnostic::Applicability::MachineApplicable,
+                applicability: if maybe_incorrect_changes {
+                    diagnostic::Applicability::MaybeIncorrect
+                } else {
+                    diagnostic::Applicability::MachineApplicable
+                },
                 edits,
             })
             .into_iter()
