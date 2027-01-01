@@ -165,6 +165,7 @@ pub struct File {
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
     pub file_extension_comparisons:
         Vec<whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site>,
+    pub option_if_let_else: Vec<whippy_resolved_rules::option_if_let_else::Site>,
     pub exits: Vec<whippy_resolved_rules::exit::Site>,
     pub by_value: Vec<whippy_resolved_rules::ByValue>,
     pub needless_mutable_vec_references: Vec<whippy_resolved_rules::NeedlessMutableVecReference>,
@@ -386,6 +387,7 @@ impl Extract for File {
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
         let mut file_extension_comparisons = Vec::new();
+        let mut option_if_let_else = Vec::new();
         let mut exits = Vec::new();
         let mut by_value = Vec::new();
         let mut needless_mutable_vec_references = Vec::new();
@@ -952,6 +954,11 @@ impl Extract for File {
                         && let Some(site) = whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site::lower(node)
                     {
                         file_extension_comparisons.push(site);
+                    }
+                    if ast::IfExpr::can_cast(kind)
+                        && let Some(site) = whippy_resolved_rules::option_if_let_else::lower(node)
+                    {
+                        option_if_let_else.push(site);
                     }
                     if ast::CallExpr::can_cast(kind)
                         && let Some(site) = whippy_resolved_rules::exit::Site::lower(node)
@@ -1753,6 +1760,7 @@ impl Extract for File {
             file_options,
             system_calls,
             file_extension_comparisons,
+            option_if_let_else,
             exits,
             by_value,
             needless_mutable_vec_references,

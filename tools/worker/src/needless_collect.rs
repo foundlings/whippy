@@ -170,7 +170,9 @@ pub fn of(
                 NeedlessCollect::Length => "len",
                 NeedlessCollect::Empty => "is_empty",
                 NeedlessCollect::Contains => "contains",
-                NeedlessCollect::Index => return Ok(Answer::Holds(false)),
+                NeedlessCollect::Index | NeedlessCollect::IntoIteratorArgument => {
+                    return Ok(Answer::Holds(false));
+                },
             };
             if !call.name_ref().is_some_and(|name| name.text() == wanted)
                 || !standard_consumer(sema, &call)

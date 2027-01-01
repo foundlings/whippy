@@ -726,6 +726,21 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.option_if_let_else {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::option_if_let_else::LINT)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(std::slice::from_ref(edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             semantic.extend(file.exits.iter().filter_map(|site| site.check(facts)));
             semantic.extend(
                 file.macro_paren_sites

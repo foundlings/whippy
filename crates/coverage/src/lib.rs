@@ -2557,7 +2557,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_collect",
         status: Status::Partial {
-            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Binding rewrites, generic arguments, custom collections, expansions and fixes are unchecked",
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Direct collect arguments to selected IntoIterator parameters include removal edits. Binding rewrites, other generic obligations, custom collections, expansions and other fixes remain unchecked",
         },
     },
     Lint {
@@ -2852,6 +2852,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::option_filter_map",
         status: Status::Partial {
             gap: "Standard Option or Iterator filter and map chains with direct Option predicates and extraction. Generated operations and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::option_if_let_else",
+        status: Status::Partial {
+            gap: "Written standard Option branches with a simple Some binding and selected tuple or arithmetic bodies. Reports map_or edits for review. Matches, Result, reference adjustments, general captures and expansions remain unchecked",
         },
     },
     Lint {

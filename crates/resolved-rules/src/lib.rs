@@ -140,6 +140,7 @@ pub mod map_or_identity;
 pub mod option_filter_map;
 pub mod option_map_or_none;
 pub mod option_transform;
+pub mod option_if_let_else;
 pub mod option_zip_none;
 pub mod if_then_some_else_none;
 pub mod expect_fun_call;
