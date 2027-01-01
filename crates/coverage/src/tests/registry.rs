@@ -33,6 +33,7 @@ fn every_workspace_lint_and_log_family_has_an_unambiguous_status()
             "clippy::cast_possible_truncation",
             "clippy::out_of_bounds_indexing",
             "clippy::integer_division",
+            "clippy::integer_division_remainder_used",
             "clippy::string_slice",
             "clippy::useless_conversion",
             "clippy::too_many_arguments",

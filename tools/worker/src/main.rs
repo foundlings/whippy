@@ -371,6 +371,9 @@ mod debug_assert_mutation_tests;
 #[path = "tests/arithmetic_side_effects.rs"]
 mod arithmetic_tests;
 #[cfg(test)]
+#[path = "tests/float_arithmetic.rs"]
+mod float_arithmetic_tests;
+#[cfg(test)]
 #[path = "tests/expansion.rs"]
 mod expansion_tests;
 #[cfg(test)]

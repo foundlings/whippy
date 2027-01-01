@@ -305,6 +305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::float_arithmetic",
+        status: Status::Partial {
+            gap: "Written runtime primitive f16, f32, f64 and f128 addition, subtraction, multiplication, division, remainder, compound assignment and supported unary negation, including float references and outermost reports. Constant and static initializers, folded unary constants, uncertain types, custom operators and generated macro syntax are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::as_conversions",
         status: Status::Partial {
             gap: "Only direct cast expressions. Macro expansion is missing",
@@ -1514,6 +1520,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::integer_division",
         status: Status::Partial {
             gap: "Direct written division for primitive integers and standard NonZero divisors, including explicitly dereferenced integers. Includes primitive integer divisions written in core debug_assert_eq arguments. Assignments, other macro contexts, generated operators and custom overloads are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::integer_division_remainder_used",
+        status: Status::Partial {
+            gap: "Written primitive integer division and remainder operators, including assignment forms and reference operands. Macro expansions, unresolved types and custom operands are unchecked",
         },
     },
     Lint {

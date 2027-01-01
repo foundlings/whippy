@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Written floating-point arithmetic and integer division
+
+PR #1150, Qew `047823oba`, matches primitive float arithmetic,
+including reference operands, compound assignments and supported
+unary negation. PR #1151, Qew `047823wan`, matches written primitive
+integer division and remainder including assignments. The original
+pinned controls matched full spans, messages, levels and served
+reversals in both profiles. The ordinary indexed replay added 17
+float sites and 11 written integer sites for 8,963 matches and 1,475
+misses, with zero extras, wrong levels or failed inputs. The indexed
+integer macro expansion remains unmatched.
+
 ### Inline bounds and mutable reference chains
 
 PR #1146, Qew `047807025`, matches the written function inline-bound

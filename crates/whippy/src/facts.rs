@@ -93,6 +93,7 @@ pub struct File {
     pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
     pub nan_comparisons: Vec<whippy_resolved_rules::invalid_nan_comparisons::Comparison>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
+    pub float_arithmetic: Vec<whippy_arithmetic_rules::float_arithmetic::Operation>,
     pub template_casts: bool,
     pub template_fields: bool,
     pub template_arithmetic: bool,
@@ -315,6 +316,7 @@ impl Extract for File {
         let mut float_comparisons = Vec::new();
         let mut nan_comparisons = Vec::new();
         let mut operations = Vec::new();
+        let mut float_arithmetic = Vec::new();
         let mut calls = Vec::new();
         let mut regex_sites = Vec::new();
         let mut dangling_sites = Vec::new();
@@ -805,6 +807,9 @@ impl Extract for File {
                         .extend(whippy_arithmetic_rules::Operation::lower(node).or_else(|| {
                             whippy_arithmetic_rules::Operation::overloaded_shift(node)
                         }));
+                    if let Some(operation) = whippy_arithmetic_rules::float_arithmetic::Operation::lower(node) {
+                        float_arithmetic.push(operation);
+                    }
                     if !template_fields && ast::MacroRules::can_cast(node.kind()) {
                         template_fields = whippy_syntax_rules::redundant_field_names::may_expand(node);
                     }
@@ -1644,6 +1649,7 @@ impl Extract for File {
             float_comparisons,
             nan_comparisons,
             arithmetic: operations,
+            float_arithmetic,
             calls,
             regex_sites,
             dangling_sites,

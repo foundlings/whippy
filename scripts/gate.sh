@@ -241,6 +241,7 @@ nice -n 15 python3 scripts/check-macros.py
 nice -n 15 python3 scripts/check-wildcards.py
 nice -n 15 python3 scripts/check-lint.py wildcard_enum_match_arm
 nice -n 15 python3 scripts/check-lint.py arithmetic_side_effects
+nice -n 15 python3 scripts/check-float-arithmetic.py
 nice -n 15 python3 scripts/check-integer-methods.py
 nice -n 15 python3 scripts/check-integer-operator-methods.py
 nice -n 15 python3 scripts/check-nested-arithmetic.py
@@ -276,6 +277,7 @@ nice -n 15 python3 scripts/check-div-ceil-paths.py
 nice -n 15 python3 scripts/check-div-ceil-multiple.py
 nice -n 15 python3 scripts/check-div-ceil-negative.py
 nice -n 15 python3 scripts/check-modulo-integral.py
+nice -n 15 python3 scripts/check-integer-division-remainder-used.py
 nice -n 15 python3 scripts/check-lazy-deref.py
 nice -n 15 python3 scripts/check-lazy-aggregate.py
 nice -n 15 python3 scripts/check-mode-cache.py

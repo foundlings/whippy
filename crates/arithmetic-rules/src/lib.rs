@@ -1,4 +1,5 @@
 //! `clippy::arithmetic_side_effects` for direct runtime operators.
+pub mod float_arithmetic;
 use ra_ap_syntax::{
     AstNode, SyntaxKind, SyntaxNode, TextRange,
     ast::{self, ArithOp, BinaryOp, HasArgList, HasAttrs, UnaryOp},

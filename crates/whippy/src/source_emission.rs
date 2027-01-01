@@ -93,6 +93,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_invocation_rules::manual_assert_eq::LINT.name
                     || name == whippy_syntax_rules::field_scoped_visibility_modifiers::LINT.name
                     || name == whippy_resolved_rules::copy_iterator::LINT.name
+                    || name == whippy_arithmetic_rules::float_arithmetic::LINT.name
+                    || name == whippy_resolved_rules::integer_division_remainder_used::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
@@ -2750,7 +2752,18 @@ fn resolved_candidates(
                 }),
                 facts,
                 &item.package.settings.arithmetic_side_effects_allowed,
-            )),
+            ))
+            .chain(
+                whippy_arithmetic_rules::float_arithmetic::Operation::checks(
+                    file.float_arithmetic.iter().filter(|operation| {
+                        item.enabled(
+                            operation.range,
+                            &whippy_arithmetic_rules::float_arithmetic::LINT,
+                        )
+                    }),
+                    facts,
+                ),
+            ),
     );
     candidates.extend(
         macros

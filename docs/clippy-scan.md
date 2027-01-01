@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 623 names are registered in this build
-and 126 are untracked. Untracked names account for 977
+749 distinct Clippy names. 625 names are registered in this build
+and 124 are untracked. Untracked names account for 948
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,935 | 0 | 1,503 | 0 | 0 |
+| 8,963 | 0 | 1,475 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,7 +83,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `untracked` | 177 |
+| `untracked` | 175 |
 | `unchecked_expectation` | 173 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
@@ -252,7 +252,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::filter_next` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::flat_map_identity` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::flat_map_option` | no | 0 | 0 | 2 | 0 | 0 |
-| `clippy::float_arithmetic` | no | 0 | 0 | 17 | 0 | 0 |
+| `clippy::float_arithmetic` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::float_cmp` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::float_cmp_const` | no | 0 | 0 | 11 | 0 | 0 |
 | `clippy::float_equality_without_abs` | yes | 13 | 0 | 0 | 0 | 0 |
@@ -309,7 +309,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::inspect_for_each` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::int_plus_one` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::integer_division` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::integer_division_remainder_used` | no | 0 | 0 | 12 | 0 | 0 |
+| `clippy::integer_division_remainder_used` | yes | 11 | 0 | 1 | 0 | 0 |
 | `clippy::into_iter_on_ref` | yes | 26 | 0 | 0 | 0 | 0 |
 | `clippy::into_iter_without_iter` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::invalid_upcast_comparisons` | yes | 27 | 0 | 1 | 0 | 0 |
