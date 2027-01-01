@@ -2065,6 +2065,23 @@ impl<'a> Active<'a> {
             );
         }
         questions.extend(
+            file.filter_map_next_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::filter_map_next::LINT)
+                })
+                .flat_map(|s| s.asks()),
+        );
+        questions.extend(
+            file.string_lit_chars_any_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(s.range, &whippy_resolved_rules::string_lit_chars_any::LINT)
+                })
+                .flat_map(|s| s.asks()),
+        );
+        questions.extend(
             file.empty_drop_sites
                 .iter()
                 .filter(|s| {

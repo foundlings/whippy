@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 742 partial, 0 unsupported and 90 untracked.
+Of 832 driver lints, 0 are exact, 745 partial, 0 unsupported and 87 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -188,7 +188,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::filetype_is_file` | allow | clippy::restriction | partial |
 | `clippy::filter_map_bool_then` | warn | clippy::default, clippy::style | partial |
 | `clippy::filter_map_identity` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::filter_map_next` | allow | clippy::pedantic | untracked |
+| `clippy::filter_map_next` | allow | clippy::pedantic | partial |
 | `clippy::filter_next` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::flat_map_identity` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::flat_map_option` | allow | clippy::pedantic | untracked |
@@ -672,7 +672,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::string_extend_chars` | warn | clippy::default, clippy::style | partial |
 | `clippy::string_from_utf8_as_bytes` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::string_lit_as_bytes` | allow | clippy::nursery | partial |
-| `clippy::string_lit_chars_any` | allow | clippy::restriction | untracked |
+| `clippy::string_lit_chars_any` | allow | clippy::restriction | partial |
 | `clippy::string_slice` | allow | clippy::restriction | partial |
 | `clippy::strlen_on_c_strings` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::struct_excessive_bools` | allow | clippy::pedantic | partial |
@@ -789,7 +789,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::unused_io_amount` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::unused_peekable` | allow | clippy::nursery | partial |
 | `clippy::unused_result_ok` | allow | clippy::restriction | partial |
-| `clippy::unused_rounding` | allow | clippy::nursery | untracked |
+| `clippy::unused_rounding` | allow | clippy::nursery | partial |
 | `clippy::unused_self` | allow | clippy::pedantic | partial |
 | `clippy::unused_trait_names` | allow | clippy::restriction | untracked |
 | `clippy::unused_unit` | warn | clippy::default, clippy::style | partial |

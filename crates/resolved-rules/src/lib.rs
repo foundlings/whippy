@@ -15,6 +15,8 @@ pub struct SourceEdit {
 mod evaluation;
 mod synchronization_types;
 
+pub mod filter_map_next;
+pub mod string_lit_chars_any;
 pub mod drop_bounds;
 pub mod create_dir;
 pub mod dyn_drop;

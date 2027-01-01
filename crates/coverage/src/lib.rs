@@ -383,6 +383,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::filter_map_next",
+        status: Status::Partial {
+            gap: "Written standard Iterator chains with MSRV checks. Generated calls and fix confidence remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_arithmetic",
         status: Status::Partial {
             gap: "Written runtime primitive f16, f32, f64 and f128 addition, subtraction, multiplication, division, remainder, compound assignment and supported unary negation, including float references and outermost reports. Constant and static initializers, folded unary constants, uncertain types, custom operators and generated macro syntax are unchecked",
@@ -1262,6 +1268,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::string_lit_as_bytes",
         status: Status::Partial {
             gap: "Short written ASCII literals and selected owned conversions. Macro inputs and indirect match contexts remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::string_lit_chars_any",
+        status: Status::Partial {
+            gap: "Written literal strings compared against local bindings. Generated predicates remain incomplete",
         },
     },
     Lint {
@@ -3278,6 +3290,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unused_result_ok",
         status: Status::Partial {
             gap: "Direct Result receivers in written semicolon statements. Macro statements and macro receivers remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unused_rounding",
+        status: Status::Partial {
+            gap: "Written whole float literals with ceil, floor or round. Macro expansions remain incomplete",
         },
     },
     Lint {
