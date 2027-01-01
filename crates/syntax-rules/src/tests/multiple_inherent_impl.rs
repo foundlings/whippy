@@ -3,7 +3,12 @@ use ra_ap_syntax::{Edition, SourceFile};
 
 fn findings(source: &str) -> Vec<String> {
     let tree = SourceFile::parse(source, Edition::CURRENT).tree();
-    super::check(tree.syntax())
+    let mut blocks = super::Blocks::default();
+    for node in tree.syntax().descendants() {
+        blocks.observe(&node);
+    }
+    blocks
+        .finish()
         .iter()
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect()
@@ -50,7 +55,10 @@ fn honors_type_and_implementation_suppressions_and_ignores_trait_impls() {
 
 #[test]
 fn counts_only_active_blocks_and_exact_suppressions() {
-    for attr in ["allow(clippy::all)", "allow(dead_code, reason = \"multiple_inherent_impl\")"] {
+    for attr in [
+        "allow(clippy::all)",
+        "allow(dead_code, reason = \"multiple_inherent_impl\")",
+    ] {
         let source = format!("struct A; #[{attr}] impl A {{}} impl A {{}}");
         assert_eq!(findings(&source).len(), 1);
     }

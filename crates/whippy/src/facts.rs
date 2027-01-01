@@ -311,6 +311,7 @@ impl Extract for File {
         let mut debug_assertions = Vec::new();
         let mut typed_assign_ops = Vec::new();
         let mut multiple_unsafe_ops = Vec::new();
+        let mut inherent_blocks = whippy_syntax_rules::multiple_inherent_impl::Blocks::default();
         let mut collection_checks = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut macro_paren_sites = Vec::new();
@@ -1466,6 +1467,7 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::items_after_test_module::check(node));
                     candidates.extend(whippy_syntax_rules::manual_non_exhaustive::check(node));
                     candidates.extend(whippy_syntax_rules::partialeq_ne_impl::check(node));
+                    inherent_blocks.observe(node);
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
                         crate::trait_impls::collect(&implementation, &mut trait_impls);
                     }
@@ -1583,9 +1585,7 @@ impl Extract for File {
         candidates.extend(whippy_syntax_rules::async_fn_in_trait::collect(
             parsed.file.syntax(),
         ));
-        candidates.extend(whippy_syntax_rules::multiple_inherent_impl::check(
-            parsed.file.syntax(),
-        ));
+        candidates.extend(inherent_blocks.finish());
         candidates.extend(whippy_syntax_rules::unused_async_trait_impl::collect(
             &async_functions,
         ));
