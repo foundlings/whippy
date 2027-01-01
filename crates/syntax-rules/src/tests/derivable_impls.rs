@@ -15,3 +15,18 @@ fn checks_nontrivial_default_body_and_local_default_trait() -> Result<(), Box<dy
     assert_eq!(findings.len(), 1);
     Ok(())
 }
+
+#[test]
+fn recognizes_scoped_msrv_on_enum_default_impl() -> Result<(), Box<dyn std::error::Error>> {
+    let source = "enum State { Ready } #[clippy::msrv = \"1.62\"] impl Default for State { fn default() -> Self { Self::Ready } }";
+    let file = SourceFile::parse(source, Edition::Edition2024);
+    assert!(file.errors().is_empty());
+    let findings = file
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::check(&node))
+        .collect::<Vec<_>>();
+    assert_eq!(findings.len(), 1);
+    Ok(())
+}
