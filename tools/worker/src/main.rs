@@ -197,6 +197,7 @@ mod iterator_argument;
 mod iterator_obligation;
 mod iterator_identity;
 mod iter_out_of_bounds;
+mod iterator_filter;
 mod iterator_maps;
 mod needless_collect;
 mod adapter_flow;

@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 685 partial, 0 unsupported and 147 untracked.
+Of 832 driver lints, 0 are exact, 688 partial, 0 unsupported and 144 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -271,8 +271,8 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::items_after_test_module` | warn | clippy::default, clippy::style | partial |
 | `clippy::iter_cloned_collect` | warn | clippy::default, clippy::style | partial |
 | `clippy::iter_count` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::iter_filter_is_ok` | allow | clippy::pedantic | untracked |
-| `clippy::iter_filter_is_some` | allow | clippy::pedantic | untracked |
+| `clippy::iter_filter_is_ok` | allow | clippy::pedantic | partial |
+| `clippy::iter_filter_is_some` | allow | clippy::pedantic | partial |
 | `clippy::iter_kv_map` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::iter_next_loop` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::iter_next_slice` | warn | clippy::default, clippy::style | partial |
@@ -648,7 +648,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::similar_names` | allow | clippy::pedantic | partial |
 | `clippy::single_call_fn` | allow | clippy::restriction | untracked |
 | `clippy::single_char_add_str` | warn | clippy::default, clippy::style | partial |
-| `clippy::single_char_lifetime_names` | allow | clippy::restriction | untracked |
+| `clippy::single_char_lifetime_names` | allow | clippy::restriction | partial |
 | `clippy::single_char_pattern` | allow | clippy::pedantic | partial |
 | `clippy::single_component_path_imports` | warn | clippy::default, clippy::style | partial |
 | `clippy::single_element_loop` | warn | clippy::complexity, clippy::default | partial |

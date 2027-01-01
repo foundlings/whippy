@@ -1,5 +1,11 @@
 # Plan
 
+## Iterator filters and lifetime declarations
+
+- [x] #1182, PR #1185, Qew `0478b3z11`. Check standard Option and Result predicates on iterator items.
+- [x] #1183, PR #1184, Qew `0478b46h1`. Report short generic lifetime declarations at their complete token spans.
+- [ ] #1186, Qew `0478byy0k`. Match the pinned needless_collect default level and group membership.
+
 ## Integer annotations and const functions
 
 - [x] #1178, PR #1180, Qew `0478a0s51`. Check every resolved integer use before changing a local annotation.

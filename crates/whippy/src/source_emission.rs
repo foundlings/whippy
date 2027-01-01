@@ -97,6 +97,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::ptr_offset_by_literal::LINT.name
                     || name == whippy_resolved_rules::integer_division_remainder_used::LINT.name
                     || name == whippy_syntax_rules::multiple_inherent_impl::LINT.name
+                    || name == whippy_syntax_rules::single_char_lifetime_names::LINT.name
                     || name == whippy_syntax_rules::redundant_else::LINT.name
                     || name == whippy_resolved_rules::used_underscore_binding::LINT.name
             ) {
@@ -606,6 +607,18 @@ pub(crate) fn append<'a>(
                     emit(root, item, &candidate, location, diagnostics, &mut emitted);
                 } else {
                     semantic.push(candidate);
+                }
+            }
+            for site in &file.iterator_filters {
+                if let Some(candidate) = site.check(facts) {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PlaceholderEdit("flatten()"),
+                        diagnostics,
+                        &mut emitted,
+                    );
                 }
             }
             for site in &file.integer_casts {
@@ -1677,6 +1690,7 @@ enum Site<'a> {
     Removal(whippy_resolved_rules::needless_nonzero_get::Removal),
     SourceEdit(&'a str, &'a str),
     ReviewEdit(&'a str, &'a str),
+    PlaceholderEdit(&'a str),
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
@@ -1737,6 +1751,7 @@ fn emit<'a>(
         | Site::SuggestionGroups(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
+        | Site::PlaceholderEdit(_)
         | Site::PrimaryRange
         | Site::Crate
         | Site::Expansion(_)
@@ -1752,7 +1767,9 @@ fn emit<'a>(
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
-        Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
+        Site::PlaceholderEdit(_) | Site::PrimaryRange => {
+            Some(std::slice::from_ref(&candidate.range))
+        },
         Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
             Some(std::slice::from_ref(&candidate.range))
         },
@@ -1785,6 +1802,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(range, _) => *range,
         _ => candidate.range,
     };
+    let placeholder = matches!(&site, Site::PlaceholderEdit(_));
     let unspecified = matches!(
         &site,
         Site::UnspecifiedEdit(_) | Site::UnspecifiedEditAt(..)
@@ -1798,7 +1816,9 @@ fn emit<'a>(
         Site::SourceEdit(message, text) | Site::ReviewEdit(message, text) => {
             (Some(*text), Some(*message))
         },
-        Site::UnspecifiedEdit(text) | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
+        Site::PlaceholderEdit(text)
+        | Site::UnspecifiedEdit(text)
+        | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
         Site::SourceMessage(message) | Site::ChangesWithPrimarySpans { message, .. } => {
             (None, Some(*message))
         },
@@ -1829,6 +1849,7 @@ fn emit<'a>(
         | Site::SuggestionGroups(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
+        | Site::PlaceholderEdit(_)
         | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),
         Site::Crate => (
@@ -1969,7 +1990,9 @@ fn emit<'a>(
     {
         source_range(file, edit_range, &site.path)
             .map(|source| diagnostic::Suggestion {
-                applicability: if unspecified {
+                applicability: if placeholder {
+                    diagnostic::Applicability::HasPlaceholders
+                } else if unspecified {
                     diagnostic::Applicability::Unspecified
                 } else if review_edit
                     || review_question

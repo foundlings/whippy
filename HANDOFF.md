@@ -2,6 +2,21 @@
 
 ## Current checkpoint
 
+### Iterator filters and lifetime declarations
+
+PRs #1184 and #1185 recovered five lifetime declarations, ten Option filters
+and twelve Result filters. Run `python3 scripts/scan_ui.py --verify` with
+release binaries to reproduce 9,109 matches, 1,329 misses and zero extras,
+wrong levels or failed inputs. All 9,082 previous matches survived.
+`python3 scripts/clippy_catalog.py --check` verifies 688 partial lints,
+144 untracked and zero exact.
+
+`python3 scripts/check-filter-lifetime.py` compares spans, messages,
+levels, suggestions and served edit reversals against independent controls.
+The flatten suggestions carry HasPlaceholders. General closure bodies and
+macro expansions remain unchecked. Qew `0478byy0k` tracks an independent
+needless_collect default-level mismatch.
+
 ### Integer annotations and const functions
 
 PRs #1180 and #1181 recover 12 integer cast sites and five const function

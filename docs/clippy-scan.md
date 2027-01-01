@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 635 names are registered in this build
-and 114 are untracked. Untracked names account for 776
+749 distinct Clippy names. 638 names are registered in this build
+and 111 are untracked. Untracked names account for 749
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,082 | 0 | 1,356 | 0 | 0 |
+| 9,109 | 0 | 1,329 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 171 |
-| `untracked` | 160 |
+| `untracked` | 157 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -323,8 +323,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::items_after_test_module` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::iter_cloned_collect` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::iter_count` | yes | 25 | 0 | 0 | 0 | 0 |
-| `clippy::iter_filter_is_ok` | no | 0 | 0 | 12 | 0 | 0 |
-| `clippy::iter_filter_is_some` | no | 0 | 0 | 10 | 0 | 0 |
+| `clippy::iter_filter_is_ok` | yes | 12 | 0 | 0 | 0 | 0 |
+| `clippy::iter_filter_is_some` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::iter_kv_map` | yes | 51 | 0 | 0 | 0 | 0 |
 | `clippy::iter_next_loop` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::iter_next_slice` | yes | 6 | 0 | 0 | 0 | 0 |
@@ -667,7 +667,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::similar_names` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::single_call_fn` | no | 0 | 0 | 6 | 0 | 0 |
 | `clippy::single_char_add_str` | yes | 21 | 0 | 0 | 0 | 0 |
-| `clippy::single_char_lifetime_names` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::single_char_lifetime_names` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::single_char_pattern` | yes | 35 | 0 | 0 | 0 | 0 |
 | `clippy::single_component_path_imports` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::single_element_loop` | yes | 10 | 0 | 0 | 0 | 0 |

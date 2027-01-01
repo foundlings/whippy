@@ -336,6 +336,10 @@ pub enum Want {
     MethodForwardingClosure,
     /// Literal spans with proven numeric fallback in an independent context.
     NumericFallback,
+    /// The iterator yields standard Options and the callback tests that exact item.
+    IteratorFilterSome,
+    /// The iterator yields standard Results and the callback tests that exact item.
+    IteratorFilterOk,
     /// Common primitive integer cast target of every resolved local use, or Holds(false).
     IntegerCastTarget,
     /// Unsuffixed i32 and f64 closure output literals under Clippy's heuristic.
