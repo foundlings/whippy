@@ -1,4 +1,4 @@
-use ra_ap_hir::{PathResolution, Semantics};
+use ra_ap_hir::{Either, FieldSource, HasSource, PathResolution, Semantics, Variant};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, ast, ast::HasAttrs};
 use whippy_evidence::{Answer, Reason, Span, Type};
@@ -13,8 +13,12 @@ fn lint_is_suppressed(node: &SyntaxNode) -> bool {
                         .map(|statement| statement.attrs().collect::<Vec<_>>())
                 })
                 .or_else(|| {
-                    ast::Param::cast(ancestor)
+                    ast::Param::cast(ancestor.clone())
                         .map(|parameter| parameter.attrs().collect::<Vec<_>>())
+                })
+                .or_else(|| {
+                    ast::RecordField::cast(ancestor)
+                        .map(|field| field.attrs().collect::<Vec<_>>())
                 })
         })
         .flatten()
@@ -136,6 +140,9 @@ pub(crate) fn of(
     source: &SourceFile,
     span: Span,
 ) -> Result<Answer, Reason> {
+    if let Some(field) = crate::answer::node::<ast::FieldExpr>(source, span) {
+        return field_of(sema, &field);
+    }
     let path = crate::answer::node::<ast::PathExpr>(source, span).ok_or(Reason::NoNode)?;
     let written = path.path().ok_or(Reason::NoNode)?;
     let reference = written
@@ -160,4 +167,39 @@ pub(crate) fn of(
         return Ok(Answer::Holds(false));
     }
     Ok(Answer::Holds(used(sema, &path)?))
+}
+
+fn field_of(sema: &Semantics<'_, RootDatabase>, expression: &ast::FieldExpr) -> Result<Answer, Reason> {
+    let name = expression.name_ref().ok_or(Reason::NoNode)?;
+    let text = name.text();
+    let name = text.strip_prefix("r#").unwrap_or(text);
+    if !name.starts_with('_') || name.starts_with("__") {
+        return Ok(Answer::Holds(false));
+    }
+    let Some(Either::Left(field)) = sema.resolve_field(expression) else {
+        return Err(Reason::Unresolved);
+    };
+    let variant = field.parent_def(sema.db);
+    let adt = variant.adt(sema.db);
+    let scope = sema.scope(expression.syntax()).ok_or(Reason::Unresolved)?;
+    if adt.krate(sema.db) != scope.krate()
+        || !matches!(variant, Variant::Struct(_) | Variant::Union(_))
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let declaration = field.source(sema.db).ok_or(Reason::Unresolved)?;
+    let FieldSource::Named(declaration) = declaration.value else {
+        return Ok(Answer::Holds(false));
+    };
+    if lint_is_suppressed(declaration.syntax()) {
+        return Ok(Answer::Holds(false));
+    }
+    let phantom_data = field.ty(sema.db).as_adt().is_some_and(|ty| {
+        ty.name(sema.db).as_str() == "PhantomData"
+            && ty
+                .krate(sema.db)
+                .display_name(sema.db)
+                .is_some_and(|crate_name| crate_name.to_string() == "core")
+    });
+    Ok(Answer::Holds(!phantom_data))
 }
