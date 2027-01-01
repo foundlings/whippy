@@ -1625,6 +1625,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_filter_is_ok",
+        status: Status::Partial {
+            gap: "Direct Result predicates and simple written closures on standard iterators only. Expanded predicates and more complex closure bodies remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_filter_is_some",
+        status: Status::Partial {
+            gap: "Direct Option predicates and simple written closures on standard iterators only. Expanded predicates and more complex closure bodies remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_kv_map",
         status: Status::Partial {
             gap: "Written HashMap and BTreeMap iter and into_iter calls followed by Iterator map, flat_map or filter_map with a supported tuple parameter. Named callbacks, generated calls and rewrites are unchecked",
@@ -3470,6 +3482,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::single_char_add_str",
         status: Status::Partial {
             gap: "Written standard String push_str and insert_str with one decoded scalar or a borrowed conversion from char. Generated arguments and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::single_char_lifetime_names",
+        status: Status::Partial {
+            gap: "Written lifetime declarations only. Lifetimes introduced through macro expansion remain unchecked",
         },
     },
     Lint {
