@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 704 partial, 0 unsupported and 128 untracked.
+Of 832 driver lints, 0 are exact, 706 partial, 0 unsupported and 126 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -373,7 +373,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::manual_slice_size_calculation` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_split_once` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_str_repeat` | warn | clippy::default, clippy::perf | partial |
-| `clippy::manual_string_new` | allow | clippy::pedantic | untracked |
+| `clippy::manual_string_new` | allow | clippy::pedantic | partial |
 | `clippy::manual_strip` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_swap` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::manual_take` | warn | clippy::complexity, clippy::default | partial |
@@ -412,7 +412,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::min_ident_chars` | allow | clippy::restriction | partial |
 | `clippy::min_max` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::mismatched_bit_width_type` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::mismatching_type_param_order` | allow | clippy::pedantic | untracked |
+| `clippy::mismatching_type_param_order` | allow | clippy::pedantic | partial |
 | `clippy::misnamed_getters` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::misrefactored_assign_op` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::missing_assert_message` | allow | clippy::restriction | untracked |

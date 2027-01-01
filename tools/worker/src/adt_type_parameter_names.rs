@@ -24,7 +24,7 @@ pub(crate) fn of(
         .params(sema.db)
         .into_iter()
         .filter_map(|parameter| match parameter {
-            GenericParam::TypeParam(parameter) => Some(parameter.name(sema.db).to_string()),
+            GenericParam::TypeParam(parameter) => Some(parameter.name(sema.db).as_str().to_owned()),
             GenericParam::LifetimeParam(_) | GenericParam::ConstParam(_) => None,
         })
         .collect();

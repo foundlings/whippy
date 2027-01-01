@@ -1560,7 +1560,7 @@ impl Facts {
                 | Answer::Wildcard(_)
                 | Answer::CloneEffect(_)
                 | Answer::Type(_)
-            | Answer::AdtTypeParameterNames(_)
+                | Answer::AdtTypeParameterNames(_)
                 | Answer::Definition(_)
                 | Answer::ManualPopIf(_)
                 | Answer::Constant(_)

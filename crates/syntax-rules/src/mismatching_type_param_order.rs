@@ -27,9 +27,6 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let implementation = ast::Impl::cast(node.clone())?;
-        if node.descendants().any(|child| ast::MacroCall::can_cast(child.kind())) {
-            return None;
-        }
         let target = implementation.self_ty()?;
         let ast::Type::PathType(path_type) = &target else {
             return None;
@@ -44,7 +41,7 @@ impl Site {
         let mut arguments = Vec::new();
         for argument in args.generic_args() {
             match argument {
-                ast::GenericArg::LifetimeArg(_) => {}
+                ast::GenericArg::LifetimeArg(_) => {},
                 ast::GenericArg::TypeArg(argument) => {
                     let ty = argument.ty()?;
                     let ast::Type::PathType(path_type) = ty else {
@@ -61,9 +58,9 @@ impl Site {
                     let name = segment.name_ref()?;
                     arguments.push(Argument {
                         name: name.text().to_owned(),
-                        range: name.text_range(),
+                        range: name.syntax().text_range(),
                     });
-                }
+                },
                 ast::GenericArg::ConstArg(_) | ast::GenericArg::AssocTypeArg(_) => return None,
             }
         }
@@ -120,5 +117,4 @@ impl Site {
             })
             .collect()
     }
-
 }

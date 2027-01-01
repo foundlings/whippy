@@ -1031,6 +1031,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_string_new",
+        status: Status::Partial {
+            gap: "Empty literal conversions with standard String results. Macro expansion and aliases remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::mismatching_type_param_order",
+        status: Status::Partial {
+            gap: "Simple impl type arguments on structs, enums and unions. Qualified targets, macro expansion and const generics remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::multiple_inherent_impl",
         status: Status::Partial {
             gap: "Repeated written inherent blocks on local same-file types, including inline modules and direct test partitions. Aliases, indirect cfg, cross-file identity, first-block notes and nondefault scope settings remain unchecked",
