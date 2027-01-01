@@ -108,6 +108,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::partial_pub_fields::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_syntax_rules::default_union_representation::LINT.name
+                    || name == whippy_syntax_rules::needless_match::LINT.name
                     || name == whippy_resolved_rules::partialeq_to_none::LINT.name
                     || name == whippy_syntax_rules::question_mark_used::LINT.name
                     || name == whippy_invocation_rules::unimplemented::LINT.name
@@ -1283,6 +1284,49 @@ pub(crate) fn append<'a>(
                                 spans: std::slice::from_ref(&candidate.range),
                                 edits: std::slice::from_ref(&edit),
                                 message: &message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.cmp_owned_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::cmp_owned::LINT)
+                {
+                    if let Some((candidate, edit)) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.manual_swap_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_syntax_rules::manual_swap::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: &[whippy_resolved_rules::SourceEdit {
+                                    range: candidate.range,
+                                    replacement: site.replacement.clone(),
+                                }],
+                                message: &site.message,
                             },
                             diagnostics,
                             &mut emitted,
@@ -2913,6 +2957,17 @@ fn emit<'a>(
                 .then(|| file.none_edits.get(&candidate.range))
                 .flatten()
                 .map(String::as_str)
+        })
+        .or_else(|| {
+            if candidate.lint.name != whippy_syntax_rules::needless_match::LINT.name {
+                return None;
+            }
+            file.control_flow
+                .rebuilt
+                .iter()
+                .find(|site| site.range == candidate.range)?
+                .replacement
+                .as_deref()
         })
         .or_else(|| projection.map(|edit| edit.replacement.as_str()))
     {

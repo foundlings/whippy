@@ -58,9 +58,17 @@ impl Rebuilt {
         Some(Self {
             range: TextRange::new(start, expression.end()),
             replacement: if matches!(&kind, Kind::Match)
-                && matches!(node.clone().cast::<ast::MatchExpr>()?.expr()?, ast::Expr::PathExpr(_))
-            {
-                Some(node.clone().cast::<ast::MatchExpr>()?.expr()?.syntax().text().to_string())
+                && matches!(
+                    ast::MatchExpr::cast(node.clone())?.expr()?,
+                    ast::Expr::PathExpr(_)
+                ) {
+                Some(
+                    ast::MatchExpr::cast(node.clone())?
+                        .expr()?
+                        .syntax()
+                        .text()
+                        .to_string(),
+                )
             } else {
                 None
             },
@@ -95,7 +103,14 @@ impl Rebuilt {
 }
 
 fn identical_arm(arm: &ast::MatchArm, input: &ast::Expr) -> bool {
-    if arm.guard().is_some_and(|guard| !simple_path(guard)) || pattern_sites::conditional(arm) {
+    if arm.guard().is_some_and(|guard| {
+        !guard
+            .syntax()
+            .children()
+            .find_map(ast::Expr::cast)
+            .is_some_and(simple_path)
+    }) || pattern_sites::conditional(arm)
+    {
         return false;
     }
     arm.pat()
@@ -214,9 +229,10 @@ fn same_constructor_path(pattern: &ast::Path, call: &ast::Path) -> bool {
         _ => false,
     };
     same_qualifier
-        && pattern_segment.name_ref().zip(call_segment.name_ref()).is_some_and(|(left, right)| {
-            same_tokens(left.syntax(), right.syntax())
-        })
+        && pattern_segment
+            .name_ref()
+            .zip(call_segment.name_ref())
+            .is_some_and(|(left, right)| same_tokens(left.syntax(), right.syntax()))
 }
 
 #[cfg(test)]

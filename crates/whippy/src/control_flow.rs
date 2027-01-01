@@ -18,7 +18,7 @@ pub(crate) struct Sites {
     nested: Vec<collapsible_match::Nested>,
     tails: Vec<semicolon_if_nothing_returned::Tail>,
     single_patterns: Vec<single_match::TwoArms>,
-    rebuilt: Vec<needless_match::Rebuilt>,
+    pub(crate) rebuilt: Vec<needless_match::Rebuilt>,
     late: Vec<needless_late_init::Site>,
     equivalent: Vec<if_same_then_else::Site>,
     shared_ifs: Vec<branches_sharing_code::IfBranches>,

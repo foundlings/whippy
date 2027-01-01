@@ -446,6 +446,11 @@ pub fn answer(
         ),
         Want::ImplementsError => crate::error_impl_error::of(sema, source, ask.span),
         Want::StringReference => crate::inefficient_to_string::of(sema, source, ask.span),
+        Want::BorrowedComparison(other) => {
+            crate::owned_comparison::borrowed(sema, source, ask.span, other)
+        },
+        Want::SwapVector => crate::swap_place::vector(sema, source, ask.span),
+        Want::SwapRecord => crate::swap_place::record(sema, source, ask.span),
         Want::ExportedAdt => crate::documentation::exported_adt(
             sema,
             source,

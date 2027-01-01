@@ -74,6 +74,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::TryErr(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::StringReference(_)
+            | Answer::BorrowedComparison(_)
             | Answer::ForgottenValue(_)
             | Answer::MissingTraitMethods(_)
             | Answer::FullDrain(_)

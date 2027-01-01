@@ -793,7 +793,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::cmp_owned",
         status: Status::Partial {
-            gap: "Direct standard ToOwned or ToString calls with an ADT result on either comparison side, checked against both PartialEq directions for written receiver and operand types. Non-ADT results, unresolved generic obligations, other owned conversions, macro expansions, operator edits and suggestions are unchecked",
+            gap: "Standard ToOwned and ToString comparisons plus selected String and PathBuf From calls and borrowed char edits. Generic obligations, expansions and other fixes remain incomplete",
         },
     },
     Lint {
@@ -2443,7 +2443,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::manual_swap",
         status: Status::Partial {
-            gap: "Written swaps of distinct roots, direct initialized fields and known array or slice indices. General borrow analysis, project-wide MSRV configuration and expansions are unchecked",
+            gap: "Written swaps including selected standard vector indices and fields through mutable references. General borrow analysis, configured MSRV and expansions remain incomplete",
         },
     },
     Lint {
@@ -2923,7 +2923,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_match",
         status: Status::Partial {
-            gap: "Written matches and if-let chains that reconstruct their input with the same resolved type. Guards, compound pattern reconstruction, generated matches and fixes are unchecked",
+            gap: "Written identity matches and if-let chains including simple path guards and bound variants. Complex guards, generated expressions and general fixes remain incomplete",
         },
     },
     Lint {

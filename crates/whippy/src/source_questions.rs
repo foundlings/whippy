@@ -2106,6 +2106,18 @@ impl<'a> Active<'a> {
                 .flat_map(|s| s.asks()),
         );
         questions.extend(
+            file.cmp_owned_sites
+                .iter()
+                .filter(|s| every || self.enabled(s.range, &whippy_resolved_rules::cmp_owned::LINT))
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.manual_swap_sites
+                .iter()
+                .filter(|s| every || self.enabled(s.range, &whippy_syntax_rules::manual_swap::LINT))
+                .map(|s| s.question()),
+        );
+        questions.extend(
             file.empty_drop_sites
                 .iter()
                 .filter(|s| {
