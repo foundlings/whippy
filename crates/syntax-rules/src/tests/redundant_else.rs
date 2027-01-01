@@ -16,7 +16,7 @@ fn recognizes_plain_nested_exit_blocks_and_rejects_other_control_flow() {
     if a { { const { 1 }; } } else { work(); }
     if a { { try { 1 }; } } else { work(); }
     let _ = if a { { return; } } else { work(); };
-    if a { if b { return; } else { work(); } } else { work(); }
+    if a { if b { return; } else { inner(); } } else { work(); }
 }"#,
         Edition::Edition2024,
     );
@@ -29,5 +29,13 @@ fn recognizes_plain_nested_exit_blocks_and_rejects_other_control_flow() {
         .filter_map(|branch| super::check(&branch))
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect();
-    assert_eq!(spans, ["else { work(); }", "else { work(); }", "else { work(); }"]);
+    assert_eq!(
+        spans,
+        [
+            " else { work(); }",
+            " else { work(); }",
+            " else { work(); }",
+            " else { inner(); }"
+        ]
+    );
 }

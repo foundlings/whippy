@@ -67,7 +67,9 @@ fn exits(block: &ast::BlockExpr) -> bool {
         statement.expr()
     });
     match last {
-        Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_)) => true,
+        Some(ast::Expr::ReturnExpr(_) | ast::Expr::BreakExpr(_) | ast::Expr::ContinueExpr(_)) => {
+            true
+        },
         Some(ast::Expr::BlockExpr(nested)) => exits(&nested),
         _ => false,
     }
