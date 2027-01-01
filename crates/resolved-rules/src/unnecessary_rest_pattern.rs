@@ -18,21 +18,33 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let pattern = ast::RecordPat::cast(node.clone())?;
-        if node.ancestors().any(|ancestor| {
-            matches!(
-                ancestor.kind(),
-                SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_DEF | SyntaxKind::MACRO_RULES
-            )
-        }) {
-            return None;
-        }
-        let rest = pattern.record_pat_field_list()?.rest_pat()?;
+        let dots = match node.kind() {
+            SyntaxKind::RECORD_PAT => ast::RecordPat::cast(node.clone())?
+                .record_pat_field_list()?
+                .rest_pat()?
+                .syntax()
+                .text_range(),
+            SyntaxKind::RECORD_EXPR => {
+                let fields = ast::RecordExpr::cast(node.clone())?.record_expr_field_list()?;
+                let dots = fields.dotdot_token()?;
+                if fields.spread().is_some() {
+                    return None;
+                }
+                let assignment = ast::BinExpr::cast(node.parent()?)?;
+                if assignment.op_kind()? != (ast::BinaryOp::Assignment { op: None })
+                    || assignment.lhs()?.syntax() != node
+                {
+                    return None;
+                }
+                dots.text_range()
+            },
+            _ => return None,
+        };
         let range = node.text_range();
         Some(Self {
             range,
             edit: crate::SourceEdit {
-                range: rest.syntax().text_range(),
+                range: dots,
                 replacement: String::new(),
             },
         })
@@ -40,18 +52,23 @@ impl Site {
 
     #[must_use]
     pub fn ask(&self) -> Ask {
-        crate::ask(self.range, Want::RedundantRecordRest)
+        crate::ask(self.range, Want::RecordFields)
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        facts
-            .holds(self.ask().span, Want::RedundantRecordRest)
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "unnecessary rest pattern (`..`)",
-            })
+        matches!(
+            facts.answer(self.ask().span, Want::RecordFields),
+            Some(whippy_evidence::Answer::RecordFields(
+                whippy_evidence::RecordFields::CompleteStruct
+                    | whippy_evidence::RecordFields::CompleteOther
+            ))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "unnecessary rest pattern (`..`)",
+        })
     }
 }
 

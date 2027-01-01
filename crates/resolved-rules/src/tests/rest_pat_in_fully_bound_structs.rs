@@ -13,11 +13,9 @@ fn site(source: &str) -> Option<Site> {
 }
 
 #[test]
-fn reports_only_complete_struct_evidence() {
+fn reports_only_complete_struct_evidence() -> Result<(), &'static str> {
     let source = "struct Point { x: u8, y: u8 } fn check(p: Point) { let Point { x, y, .. } = p; }";
-    let Some(site) = site(source) else {
-        return;
-    };
+    let site = site(source).ok_or("missing record pattern")?;
     let ask = site.ask();
     let complete = [Fact {
         ask,
@@ -36,4 +34,5 @@ fn reports_only_complete_struct_evidence() {
     .into_iter()
     .collect::<Facts>();
     assert!(check(&site, &incomplete).is_none());
+    Ok(())
 }

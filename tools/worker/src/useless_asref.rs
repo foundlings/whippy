@@ -136,6 +136,7 @@ pub fn option_as_ref_clone(
         | Answer::StringReference(_)
         | Answer::BorrowedComparison(_)
         | Answer::ForgottenValue(_)
+        | Answer::RecordFields(_)
         | Answer::MissingTraitMethods(_)
         | Answer::FullDrain(_)
         | Answer::Definition(_)

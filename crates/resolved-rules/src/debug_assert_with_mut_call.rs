@@ -126,6 +126,7 @@ impl Site {
                 | Answer::StringReference(_)
                 | Answer::BorrowedComparison(_)
                 | Answer::ForgottenValue(_)
+                | Answer::RecordFields(_)
                 | Answer::MissingTraitMethods(_)
                 | Answer::FullDrain(_)
                 | Answer::FloatConstValue(_)

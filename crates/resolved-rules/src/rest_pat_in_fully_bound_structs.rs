@@ -5,18 +5,17 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::rest_pat_in_fully_bound_structs",
-    groups: &["clippy::style"],
+    groups: &["clippy::restriction"],
     default: Level::Allow,
 };
 
 #[must_use]
-pub fn check(
-    site: &crate::unnecessary_rest_pattern::Site,
-    facts: &Facts,
-) -> Option<Candidate> {
+pub fn check(site: &crate::unnecessary_rest_pattern::Site, facts: &Facts) -> Option<Candidate> {
     matches!(
         facts.answer(site.ask().span, Want::RecordFields),
-        Some(whippy_evidence::Answer::RecordFields(RecordFields::CompleteStruct))
+        Some(whippy_evidence::Answer::RecordFields(
+            RecordFields::CompleteStruct
+        ))
     )
     .then_some(Candidate {
         lint: &LINT,

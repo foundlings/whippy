@@ -3335,6 +3335,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::rest_pat_in_fully_bound_structs",
+        status: Status::Partial {
+            gap: "Fully listed written exhaustive struct patterns, with removal of the rest token. Generated patterns, unions and unresolved type paths remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::rest_pattern_accessible_field",
+        status: Status::Partial {
+            gap: "Written record patterns and direct destructuring assignments. Visible fields follow declaration order and required rest tokens stay in place. Expanded patterns and unresolved definitions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::unnecessary_rest_pattern",
         status: Status::Partial {
             gap: "Written local record patterns with no fields left to match, including empty variants and unit aliases. External definitions and expanded patterns remain incomplete",
