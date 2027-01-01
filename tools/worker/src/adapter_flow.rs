@@ -102,8 +102,35 @@ pub(crate) fn suspicious_map(
         return Ok(false);
     }
     let callback = argument(&map)?;
-    let ast::Expr::ClosureExpr(closure) = callback else {
-        return Ok(false);
+    let closure = match callback {
+        ast::Expr::ClosureExpr(closure) => closure,
+        ast::Expr::PathExpr(_) => {
+            let Some(local) = local_of(sema, &callback)? else {
+                return Ok(false);
+            };
+            if local.is_mut(sema.db) {
+                return Ok(false);
+            }
+            let source = callback
+                .syntax()
+                .ancestors()
+                .find_map(SourceFile::cast)
+                .ok_or(Reason::NoNode)?;
+            let declaration = source.syntax().descendants().find_map(|node| {
+                let statement = ast::LetStmt::cast(node)?;
+                let pattern = statement.pat()?;
+                let binding = iterator_maps::ordinary_binding(pattern)?;
+                (sema.to_def(&binding) == Some(local)).then_some(statement)
+            });
+            let Some(declaration) = declaration else {
+                return Ok(false);
+            };
+            let Some(ast::Expr::ClosureExpr(closure)) = declaration.initializer() else {
+                return Ok(false);
+            };
+            closure
+        },
+        _ => return Ok(false),
     };
     let body = closure.body().ok_or(Reason::NoNode)?;
     let output = sema.type_of_expr(&body).ok_or(Reason::UnknownType)?;
