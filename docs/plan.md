@@ -1,5 +1,11 @@
 # Plan
 
+## Result branches and floating-point expressions
+
+- [x] #1216, PR #1219, Qew `0478gv56x`. Compare simple Ok arithmetic with an ignored error.
+- [ ] #1217, Qew `0478h7ufu`. Check positive and negative floating absolute values.
+- [ ] #1218, Qew `0478h814a`. Check written degree and radian conversions.
+
 ## Collection use, array lengths and child processes
 
 - [x] #1194, PR #1202, Qew `0478cw65p`. Report simple write-only standard collections.

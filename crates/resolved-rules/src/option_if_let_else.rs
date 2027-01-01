@@ -1,7 +1,7 @@
 use ra_ap_syntax::ast::HasArgList as _;
 use crate::{
     SourceEdit,
-    option_transform::{Proof},
+    option_transform::{Container, Proof},
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
@@ -53,7 +53,25 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let ast::Expr::LetExpr(condition) = expression.condition()? else {
         return None;
     };
-    let (binding, some) = some_binding(condition.pat()?)?;
+    let pattern = condition.pat()?;
+    if let Some(ok) = variant_binding(&pattern, "Ok") {
+        let ast::ElseBranch::Block(other) = expression.else_branch()? else {
+            return None;
+        };
+        let then = expression.then_branch()?.stmt_list()?;
+        if then.statements().next().is_some() {
+            return None;
+        }
+        return result_site(
+            node,
+            condition.expr()?,
+            ok,
+            then.tail_expr()?,
+            lower_fallback(&other)?,
+            None,
+        );
+    }
+    let (binding, some) = variant_binding(&pattern, "Some")?;
     let scrutinee = condition.expr()?;
     if !matches!(scrutinee, ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) {
         return None;
@@ -77,7 +95,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         &LINT,
         "use Option::map_or instead of an if let/else",
         [
-            Proof::variant(&some, StandardVariant::OptionSome),
+            Proof::variant(some, StandardVariant::OptionSome),
             Proof::option_type(&scrutinee),
             Proof::same_option_types(&then_value.value, &fallback),
         ],
@@ -95,11 +113,14 @@ struct ThenValue {
     closure_body: String,
 }
 
-fn some_binding(pattern: ast::Pat) -> Option<(String, ast::TupleStructPat)> {
+fn variant_binding<'a>(
+    pattern: &'a ast::Pat,
+    variant: &str,
+) -> Option<(String, &'a ast::TupleStructPat)> {
     let ast::Pat::TupleStructPat(pattern) = pattern else {
         return None;
     };
-    if pattern.path()?.segment()?.name_ref()?.text() != "Some" {
+    if pattern.path()?.segment()?.name_ref()?.text() != variant {
         return None;
     }
     let mut fields = pattern.fields();
@@ -220,7 +241,29 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
     if some_arm.guard().is_some() || none_arm.guard().is_some() {
         return None;
     }
-    let (binding, some_pattern) = some_binding(some_arm.pat()?)?;
+    let first = some_arm.pat()?;
+    let second = none_arm.pat()?;
+    if let Some(ok) = variant_binding(&first, "Ok") {
+        return result_site(
+            matching.syntax(),
+            scrutinee,
+            ok,
+            some_arm.expr()?,
+            none_arm.expr()?,
+            Some(&second),
+        );
+    }
+    if let Some(ok) = variant_binding(&second, "Ok") {
+        return result_site(
+            matching.syntax(),
+            scrutinee,
+            ok,
+            none_arm.expr()?,
+            some_arm.expr()?,
+            Some(&first),
+        );
+    }
+    let (binding, some_pattern) = variant_binding(&first, "Some")?;
     if !none_pattern(none_arm.pat()?) {
         return None;
     }
@@ -241,12 +284,80 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
         &LINT,
         "use Option::map_or instead of an if let/else",
         [
-            Proof::variant(&some_pattern, StandardVariant::OptionSome),
+            Proof::variant(some_pattern, StandardVariant::OptionSome),
             Proof::option_type(&scrutinee),
             Proof::same_option_types(&some_value, &fallback),
         ],
     );
     let range = proof.range;
+    Some(Site {
+        range,
+        proof,
+        edit: SourceEdit { range, replacement },
+    })
+}
+
+fn result_site(
+    node: &SyntaxNode,
+    scrutinee: ast::Expr,
+    (binding, ok): (String, &ast::TupleStructPat),
+    value: ast::Expr,
+    fallback: ast::Expr,
+    rejected: Option<&ast::Pat>,
+) -> Option<Site> {
+    let ast::Expr::BinExpr(binary) = &value else {
+        return None;
+    };
+    let ast::Expr::PathExpr(left) = binary.lhs()? else {
+        return None;
+    };
+    let ast::Expr::Literal(right) = binary.rhs()? else {
+        return None;
+    };
+    let ast::Expr::Literal(default) = &fallback else {
+        return None;
+    };
+    if !matches!(scrutinee, ast::Expr::PathExpr(_))
+        || left.path()?.as_single_name_ref()?.text() != binding
+        || !matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_)))
+        || !matches!(right.kind(), ast::LiteralKind::IntNumber(_))
+        || !matches!(default.kind(), ast::LiteralKind::IntNumber(_))
+    {
+        return None;
+    }
+    let error = match rejected {
+        None | Some(ast::Pat::WildcardPat(_)) => None,
+        Some(ast::Pat::TupleStructPat(err))
+            if err.path()?.segment()?.name_ref()?.text() == "Err" =>
+        {
+            let mut fields = err.fields();
+            if !matches!(fields.next()?, ast::Pat::WildcardPat(_)) || fields.next().is_some() {
+                return None;
+            }
+            Some(Proof::variant(err, StandardVariant::ResultErr))
+        },
+        _ => return None,
+    };
+    let proof = crate::option_transform::Site::new(
+        node,
+        &LINT,
+        "use Option::map_or instead of an if let/else",
+        [
+            Proof::variant(ok, StandardVariant::ResultOk),
+            Proof::unadjusted(&scrutinee, Container::Result),
+            Proof::same_option_types(&value, &fallback),
+        ]
+        .into_iter()
+        .chain(error),
+    );
+    let range = proof.range;
+    let replacement = format!(
+        "{}.map_or({}, |{}| {})",
+        scrutinee.syntax().text(),
+        fallback.syntax().text(),
+        binding,
+        value.syntax().text()
+    );
     Some(Site {
         range,
         proof,
