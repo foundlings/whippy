@@ -480,6 +480,7 @@ impl Extract for File {
         let mut ownership = Vec::new();
         let wrappers = whippy_invocation_rules::FormatWrappers::default();
         let type_names = whippy_resolved_rules::type_names::TypeNames::collect(&parsed.file);
+        let derive_manual_equality = whippy_syntax_rules::derive_partial_eq_without_eq::ManualEquality::collect(&parsed.file.syntax());
         let mut attribute_candidates = Vec::new();
         let mut derives = Vec::new();
         let mut trait_impls = Vec::new();
@@ -1529,6 +1530,11 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::items_after_test_module::check(node));
                     candidates.extend(whippy_syntax_rules::manual_non_exhaustive::check(node));
                     candidates.extend(whippy_syntax_rules::partialeq_ne_impl::check(node));
+                    if let Some(finding) = whippy_syntax_rules::derive_partial_eq_without_eq::check(node, parsed.text, &derive_manual_equality) {
+                        let index = candidates.len();
+                        candidates.push(finding.candidate);
+                        candidate_details.insert(index, CandidateDetail::MachineEditsWithRange(vec![finding.edit]));
+                    }
                     inherent_blocks.observe(node);
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
                         crate::trait_impls::collect(&implementation, &mut trait_impls);
