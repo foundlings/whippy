@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 721 names are registered in this build
-and 28 are untracked. Untracked names account for 141
+749 distinct Clippy names. 723 names are registered in this build
+and 26 are untracked. Untracked names account for 135
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,801 | 0 | 637 | 0 | 0 |
+| 9,807 | 0 | 631 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -87,7 +87,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `unanswered` | 249 |
 | `unchecked_expectation` | 162 |
 | `unexpanded` | 72 |
-| `untracked` | 65 |
+| `untracked` | 63 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -328,7 +328,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::iter_kv_map` | yes | 51 | 0 | 0 | 0 | 0 |
 | `clippy::iter_next_loop` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::iter_next_slice` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::iter_not_returning_iterator` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::iter_not_returning_iterator` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::iter_nth` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::iter_nth_zero` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::iter_on_empty_collections` | yes | 7 | 0 | 0 | 0 | 0 |
@@ -640,7 +640,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::result_map_unit_fn` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::result_unit_err` | yes | 10 | 0 | 1 | 0 | 0 |
 | `clippy::return_and_then` | yes | 14 | 0 | 3 | 0 | 0 |
-| `clippy::return_self_not_must_use` | no | 0 | 0 | 3 | 0 | 0 |
+| `clippy::return_self_not_must_use` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::reversed_empty_ranges` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::same_functions_in_if_condition` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::same_item_push` | yes | 6 | 0 | 0 | 0 | 0 |

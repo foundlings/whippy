@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Iterator methods and Self returns
+
+PRs #1435 and #1436 add six indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,807 matches, 631 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 774 partial lints, 58 untracked and zero exact.
+
+- `python3 scripts/check-iter-return.py` checks inherent and trait iterator signatures.
+- `python3 scripts/check-self-use.py` checks public methods, traits and must_use attributes.
+
+Both lints remain partial. Generated methods, indirect exports and aliases remain unchecked.
+
 ### Potentially infinite iterators and pointer alignment
 
 PRs #1431 and #1432 add eleven indexed matches.
