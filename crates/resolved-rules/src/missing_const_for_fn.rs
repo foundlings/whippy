@@ -35,16 +35,26 @@ impl Site {
         {
             return None;
         }
-        let parameters = function.param_list()?.params().collect::<Vec<_>>();
+        let inputs = function.param_list()?;
+        if inputs.syntax().descendants().any(|node| {
+            ast::ImplTraitType::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind())
+        }) {
+            return None;
+        }
+        let mut parameters = inputs.params();
+        let parameter = parameters.next();
+        if parameters.next().is_some() {
+            return None;
+        }
         let body = function.body()?;
         let statements = body.stmt_list()?;
         let tail = statements.tail_expr();
         match (statements.statements().next(), tail) {
-            (None, None) if parameters.is_empty() => {},
+            (None, None) if parameter.is_none() => {},
             (None, Some(ast::Expr::Literal(literal)))
                 if matches!(literal.kind(), ast::LiteralKind::IntNumber(_)) =>
             {
-                if !parameters.is_empty() {
+                if parameter.is_some() {
                     return None;
                 }
             },
@@ -70,13 +80,12 @@ impl Site {
                 if statements.statements().count() != 1 {
                     return None;
                 }
-                if !parameters.is_empty() {
+                if parameter.is_some() {
                     return None;
                 }
             },
-            (None, Some(ast::Expr::PathExpr(path))) if parameters.len() == 1 => {
-                let parameter_name = parameters
-                    .first()?
+            (None, Some(ast::Expr::PathExpr(path))) if parameter.is_some() => {
+                let parameter_name = parameter?
                     .pat()
                     .and_then(|pattern| ast::IdentPat::cast(pattern.syntax().clone()))?
                     .name()?;
