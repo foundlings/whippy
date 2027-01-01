@@ -8,6 +8,8 @@ from rule_controls import check, driver, edits, locations, package, primary_rang
 LINT = "clippy::field_scoped_visibility_modifiers"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
 SOURCE = """#![warn(clippy::field_scoped_visibility_modifiers)]
+mod allowed {
+pub mod scope {
 pub struct Named {
     pub(crate) crate_field: u8,
     pub(super) super_field: u8,
@@ -16,13 +18,15 @@ pub struct Named {
     private_field: u8,
     pub(self) self_field: u8,
 }
-struct Tuple(pub(crate) u8, pub(in super::allowed) u8, pub u8, u8, pub(self) u8);
+struct Tuple(pub(crate) u8, pub(in super) u8, pub u8, u8, pub(self) u8);
 mod nested {
-    pub struct Local { pub(in self::nested) field: u8 }
-    pub mod child { pub struct Child { pub(in super::nested) field: u8 } }
+    pub struct Local { pub(in self) field: u8 }
+    pub mod child { pub struct Child { pub(in super) field: u8 } }
 }
     enum E { Variant { field: u8 } }
 union U { field: u8 }
+}
+}
 mod ordinary { pub(crate) struct Module; }
 fn main() {}
 """
@@ -39,11 +43,10 @@ def main():
         baseline = leveled(SOURCE, "warn")
         ranges = Counter()
         oracle = driver(folder, baseline, NAMES, primary_ranges=ranges)
-    require("pinned warning field count", 6, sum(locations(oracle).values()))
+        require("pinned warning field count", 6, sum(locations(oracle).values()))
         for level in ("warn", "deny", "allow"):
             source = leveled(SOURCE, level)
             expected = driver(folder, source, NAMES)
-            observed_ranges = Counter()
             report = check(root, source, NAMES, expected)
             require(f"{level} Whippy exact primary visibility ranges", primary_ranges(expected, NAMES), primary_ranges(report, NAMES))
             if level == "warn":
