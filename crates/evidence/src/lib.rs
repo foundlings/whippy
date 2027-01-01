@@ -436,6 +436,9 @@ pub enum Want {
     ByValue,
     /// Whether a private synchronous `&mut Vec` parameter is only shared-read.
     NeedlessMutableVecReference,
+    UnderscoreItemUse,
+    UnusedInertBinding,
+    RedundantRecordRest,
     /// Whether a written path reads a single-underscore local binding.
     UnderscoreBindingUse,
     /// Whether the first adjustment for a written pattern is a reference.

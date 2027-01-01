@@ -183,6 +183,9 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::Parameter
                         | Want::ByValue
                         | Want::PatternAdjustment
+                        | Want::UnderscoreItemUse
+                        | Want::UnusedInertBinding
+                        | Want::RedundantRecordRest
                         | Want::UnderscoreBindingUse
                         | Want::DirectConstant
                         | Want::ConstEvaluatable

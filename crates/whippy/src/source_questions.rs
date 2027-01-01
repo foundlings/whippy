@@ -1237,6 +1237,39 @@ impl<'a> Active<'a> {
             )
         );
         questions.extend(
+            file.underscore_items
+                .iter()
+                .filter(|site| {
+                    self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::used_underscore_items::LINT,
+                    )
+                })
+                .map(whippy_resolved_rules::used_underscore_items::Site::ask),
+        );
+        questions.extend(
+            file.inert_bindings
+                .iter()
+                .filter(|site| {
+                    self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::no_effect_underscore_binding::LINT,
+                    )
+                })
+                .map(whippy_resolved_rules::no_effect_underscore_binding::Site::ask),
+        );
+        questions.extend(
+            file.record_rests
+                .iter()
+                .filter(|site| {
+                    self.enabled(
+                        site.range,
+                        &whippy_resolved_rules::unnecessary_rest_pattern::LINT,
+                    )
+                })
+                .map(whippy_resolved_rules::unnecessary_rest_pattern::Site::ask),
+        );
+        questions.extend(
             by_value
             .chain(needless_mutable_vec_references)
             .chain(pattern_type_mismatches)

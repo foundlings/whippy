@@ -1729,6 +1729,64 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.underscore_items {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::used_underscore_items::LINT,
+                    )
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryRange,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.inert_bindings {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::no_effect_underscore_binding::LINT,
+                    )
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryRange,
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.record_rests {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::unnecessary_rest_pattern::LINT,
+                    )
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&site.range),
+                            edits: std::slice::from_ref(&site.edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.string_sites {
                 if let Some(candidate) = site.check(facts) {
                     if let Some(edits) = site.maybe_incorrect_edits() {

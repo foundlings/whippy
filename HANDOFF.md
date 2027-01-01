@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Underscore names and record patterns
+
+PRs #1372, #1373 and #1374 add 23 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,661 matches, 777 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 751 partial lints, 81 untracked and zero exact.
+
+- `python3 scripts/check-underscore-items.py` checks local item uses and exclusions.
+- `python3 scripts/check-quiet-binding.py` compares unused and subsequently read bindings.
+- `python3 scripts/check-rest-fields.py` checks removal of redundant rest tokens.
+
+Generated expressions, general effect analysis and external record definitions remain incomplete.
+
 ### Arc pointers, character bindings and unit constructors
 
 PRs #1366, #1367 and #1368 add three indexed matches.
