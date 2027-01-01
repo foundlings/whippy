@@ -5,9 +5,9 @@ use ra_ap_syntax::{
 };
 use whippy_candidate::Candidate;
 use whippy_syntax_rules::{
-    empty_enum_variants_with_brackets, empty_structs_with_brackets, enum_variant_names,
-    inconsistent_struct_constructor, module_name_repetitions, similar_names, unnecessary_wraps,
-    upper_case_acronyms,
+    empty_enum_variants_with_brackets, empty_enums, empty_structs_with_brackets,
+    enum_variant_names, inconsistent_struct_constructor, module_name_repetitions, similar_names,
+    unnecessary_wraps, upper_case_acronyms,
 };
 
 #[derive(Default)]
@@ -46,6 +46,7 @@ impl Naming {
             candidates.extend(empty_structs_with_brackets::check(node));
         } else if ast::Enum::can_cast(kind) {
             enum_variant_names::check(node, candidates);
+            candidates.extend(empty_enums::check(node));
         } else if let Some(function) = ast::Fn::cast(node.clone()) {
             similar_names::check(&function, candidates);
             if function.ret_type().is_some() {

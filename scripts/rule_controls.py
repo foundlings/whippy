@@ -22,7 +22,7 @@ def package(directory, *, edition=2024):
     return root
 
 
-def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None, options=(), compiler="clippy-driver"):
+def driver(directory, text, names, *, paired_primary=None, companion_count=1, test_target=None, modules=(), edition=2024, externs=(), suggestions=None, primary_ranges=None, options=(), compiler="clippy-driver"):
     source = directory / "main.rs" if test_target is None else Path(test_target)
     input_file = source if test_target is None else directory / source
     input_file.write_text(text)
@@ -58,6 +58,8 @@ def driver(directory, text, names, *, paired_primary=None, companion_count=1, te
             site = Finding(code["code"], filename, primary["line_start"],
                            primary["column_start"], message["level"])
             findings[(site, message["message"])] += 1
+            if primary_ranges is not None:
+                primary_ranges[site, primary["line_end"], primary["column_end"]] += 1
             if suggestions is not None:
                 for group in cargo_groups(message, lambda name: inputs[Path(name)]):
                     suggestions[(site, group)] += 1
@@ -73,6 +75,16 @@ def locations(messages):
     for (site, _), count in messages.items():
         counts[site] += count
     return counts
+
+
+def primary_ranges(report, names):
+    return Counter(
+        (Finding(row["code"], row["path"], row["line"], row["column"], row["severity"]),
+         span["end_line"], span["end_column"])
+        for row in report["diagnostics"] if row["code"] in names
+        for span in row.get("primary_spans", [])
+        if (span["path"], span["line"], span["column"]) == (row["path"], row["line"], row["column"])
+    )
 
 
 def check(root, text, names, expected, *, messages=False, clippy=False, nagz=False, options=()):

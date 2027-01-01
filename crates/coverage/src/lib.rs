@@ -1031,6 +1031,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::empty_enums",
+        status: Status::Partial {
+            gap: "Written enums with an empty variant list and no direct conditional attributes. Generated enums and help text are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::empty_line_after_doc_comments",
         status: Status::Partial {
             gap: "Outer line and block doc comments on written items with blank lines outside comments. Generated comments and edits are unchecked",
