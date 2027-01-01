@@ -34,6 +34,7 @@ pub enum Site {
     ManualClamp(crate::manual_clamp::Site),
     FreeClamp(crate::manual_clamp::FreeCalls),
     FloatClamp(crate::manual_clamp::FloatSite),
+    IntegerDivisionRemainder(crate::integer_division_remainder_used::Operation),
 }
 
 impl Site {
@@ -77,6 +78,16 @@ impl Site {
             && let Some(rhs) = bin.rhs().and_then(strip)
         {
             let range = location(node);
+            if matches!(
+                op,
+                BinaryOp::ArithOp(ArithOp::Div | ArithOp::Rem)
+                    | BinaryOp::Assignment {
+                        op: Some(ArithOp::Div | ArithOp::Rem)
+                    }
+            ) && let Some(site) = crate::integer_division_remainder_used::Operation::lower(node)
+            {
+                questions.push(Self::IntegerDivisionRemainder(site));
+            }
             if let BinaryOp::CmpOp(comparison) = op {
                 questions.extend(
                     invalid_upcast_comparisons::Comparison::lower(&lhs, &rhs, comparison, range)
@@ -211,6 +222,7 @@ impl Site {
             Self::ManualClamp(site) => site.range,
             Self::FloatClamp(site) => site.range,
             Self::FreeClamp(site) => site.range,
+            Self::IntegerDivisionRemainder(site) => site.range,
         }
     }
 
@@ -250,6 +262,10 @@ impl Site {
             },
             Self::FloatClamp(site) if enabled(&crate::manual_clamp::LINT) => vec![site.ask],
             Self::FreeClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
+            Self::IntegerDivisionRemainder(site)
+                if enabled(&crate::integer_division_remainder_used::LINT) => {
+                    site.asks().into_iter().collect()
+                },
             Self::ManualClamp(site) if enabled(&crate::manual_clamp::LINT) => site.asks(),
             Self::Extreme(_)
             | Self::Widening(_)
@@ -269,6 +285,7 @@ impl Site {
             | Self::ManualClamp(_)
             | Self::FloatClamp(_)
             | Self::FreeClamp(_) => Vec::new(),
+            Self::IntegerDivisionRemainder(_) => Vec::new(),
         }
     }
 
@@ -309,6 +326,7 @@ impl Site {
             Self::ManualClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
             Self::FloatClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
             Self::FreeClamp(site) => findings.extend(site.check(facts, clamp_bound_order)),
+            Self::IntegerDivisionRemainder(site) => findings.extend(site.check(facts)),
         }
         findings.into_iter()
     }

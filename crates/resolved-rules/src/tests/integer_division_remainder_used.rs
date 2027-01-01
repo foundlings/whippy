@@ -56,3 +56,18 @@ fn excludes_float_and_custom_operator_evidence() -> Result<(), String> {
     )?);
     Ok(())
 }
+
+#[test]
+fn skips_macro_definition_operators() -> Result<(), String> {
+    let tree = SourceFile::parse(
+        "macro_rules! divide { () => { left / right }; }",
+        Edition::Edition2024,
+    )
+    .tree();
+    let operation = tree
+        .syntax()
+        .descendants()
+        .find_map(|node| Operation::lower(&node));
+    assert!(operation.is_none());
+    Ok(())
+}

@@ -15,7 +15,15 @@ pub struct Operation {
     pub range: TextRange,
     left: TextRange,
     right: TextRange,
-    operator: &'static str,
+    operator: Operator,
+}
+
+#[derive(Clone, Copy)]
+enum Operator {
+    Divide,
+    Remainder,
+    DivideAssign,
+    RemainderAssign,
 }
 
 impl Operation {
@@ -23,20 +31,20 @@ impl Operation {
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let binary = ast::BinExpr::cast(node.clone())?;
         let operator = match binary.op_kind()? {
-            ast::BinaryOp::ArithOp(ast::ArithOp::Div) => "/",
-            ast::BinaryOp::ArithOp(ast::ArithOp::Rem) => "%",
+            ast::BinaryOp::ArithOp(ast::ArithOp::Div) => Operator::Divide,
+            ast::BinaryOp::ArithOp(ast::ArithOp::Rem) => Operator::Remainder,
             ast::BinaryOp::Assignment {
                 op: Some(ast::ArithOp::Div),
-            } => "/=",
+            } => Operator::DivideAssign,
             ast::BinaryOp::Assignment {
                 op: Some(ast::ArithOp::Rem),
-            } => "%=",
+            } => Operator::RemainderAssign,
             _ => return None,
         };
-        if node.ancestors().any(|ancestor| {
-            ast::MacroRules::can_cast(ancestor.kind())
-                || ast::MacroCall::can_cast(ancestor.kind())
-        }) {
+        if node
+            .ancestors()
+            .any(|ancestor| ast::MacroRules::can_cast(ancestor.kind()))
+        {
             return None;
         }
         Some(Self {
@@ -54,8 +62,19 @@ impl Operation {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let _ = (self, facts);
-        None
+        let [left, right] = self.asks();
+        let left = facts.type_of(left.span)?;
+        let right = facts.type_of(right.span)?;
+        (primitive_integer(left) && primitive_integer(right)).then(|| Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: match self.operator {
+                Operator::Divide => "use of `/` has been disallowed in this context",
+                Operator::Remainder => "use of `%` has been disallowed in this context",
+                Operator::DivideAssign => "use of `/=` has been disallowed in this context",
+                Operator::RemainderAssign => "use of `%=` has been disallowed in this context",
+            },
+        })
     }
 }
 
