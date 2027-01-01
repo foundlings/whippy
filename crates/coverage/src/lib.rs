@@ -1319,6 +1319,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::float_cmp_const",
+        status: Status::Partial {
+            gap: "Scalar equality and inequality with named literal float constants. Arrays, assertion macros and computed constants remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::float_equality_without_abs",
         status: Status::Partial {
             gap: "Written strict comparisons of floating-point subtraction with a resolved primitive EPSILON constant. Expanded comparisons and fixes are unchecked",
@@ -3373,7 +3379,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::ref_as_ptr",
         status: Status::Partial {
-            gap: "Written borrow operands cast to raw pointers with a proven common pointee and an applicable MSRV. Temporary operands are limited to runtime call arguments. Inferred or aliased operands, generated code, borrow_as_ptr findings and fixes remain unchecked",
+            gap: "Written borrows and named references cast to raw pointers with a proven common pointee and an applicable MSRV. Temporary operands are limited to runtime call arguments. Aliases, generated code, no_std fixes and borrow_as_ptr findings remain incomplete",
         },
     },
     Lint {

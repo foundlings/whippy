@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 653 names are registered in this build
-and 96 are untracked. Untracked names account for 572
+749 distinct Clippy names. 654 names are registered in this build
+and 95 are untracked. Untracked names account for 561
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,319 | 0 | 1,119 | 0 | 0 |
+| 9,337 | 0 | 1,101 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 168 |
-| `untracked` | 140 |
+| `untracked` | 139 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -256,7 +256,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::flat_map_option` | no | 0 | 0 | 2 | 0 | 0 |
 | `clippy::float_arithmetic` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::float_cmp` | no | 0 | 0 | 6 | 0 | 0 |
-| `clippy::float_cmp_const` | no | 0 | 0 | 11 | 0 | 0 |
+| `clippy::float_cmp_const` | yes | 7 | 0 | 4 | 0 | 0 |
 | `clippy::float_equality_without_abs` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::fn_to_numeric_cast` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::fn_to_numeric_cast_any` | yes | 16 | 0 | 0 | 0 | 0 |
@@ -623,7 +623,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_static_lifetimes` | yes | 28 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_test_prefix` | yes | 52 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_type_annotations` | yes | 17 | 0 | 0 | 0 | 0 |
-| `clippy::ref_as_ptr` | yes | 36 | 0 | 11 | 0 | 0 |
+| `clippy::ref_as_ptr` | yes | 47 | 0 | 0 | 0 | 0 |
 | `clippy::ref_binding_to_reference` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::ref_option_ref` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::ref_patterns` | no | 0 | 0 | 3 | 0 | 0 |

@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Reference casts and named float constants
+
+PRs #1248 and #1249 add 18 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,337 matches, 1,101 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 704 partial lints,
+128 untracked and zero exact.
+
+- `python3 scripts/check-pointer-values.py` compares shared and mutable references, inferred pointees and the Rust 1.76 threshold. The fixes use std paths. Check no_std projects separately.
+- `python3 scripts/check-float-constants.py` compares scalar equality and inequality suggestions. Assertions, arrays and computed constants remain open.
+
 ### Full-range borrows, record updates and signed conversions
 
 PRs #1245, #1246 and #1247 add 28 indexed matches.

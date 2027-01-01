@@ -42,6 +42,7 @@ pub struct File {
     pub doc_lazy_continuations: Vec<whippy_syntax_rules::doc_lazy_continuation::IndentationEdit>,
     pub pointers: Vec<whippy_resolved_rules::pointer_site::Site>,
     pub pointer_offset_edits: Vec<whippy_resolved_rules::ptr_offset_by_literal::LiteralOffsetEdit>,
+    pub reference_cast_edits: Vec<whippy_resolved_rules::ref_as_ptr::ReferenceCastEdit>,
     pub printed_pointers: Vec<whippy_syntax_rules::printed_pointer::Site>,
     pub strlen_on_c_strings: Vec<whippy_resolved_rules::strlen_on_c_strings::Site>,
     pub counters: Vec<whippy_resolved_rules::explicit_counter_loop::Site>,
@@ -96,6 +97,7 @@ pub struct File {
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
     pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
+    pub float_const_comparisons: Vec<whippy_resolved_rules::float_cmp_const::Comparison>,
     pub nan_comparisons: Vec<whippy_resolved_rules::invalid_nan_comparisons::Comparison>,
     pub arithmetic: Vec<whippy_arithmetic_rules::Operation>,
     pub float_arithmetic: Vec<whippy_arithmetic_rules::float_arithmetic::Operation>,
@@ -277,6 +279,7 @@ impl Extract for File {
         let mut doc_lazy_continuations = Vec::new();
         let mut pointers = Vec::new();
         let mut pointer_offset_edits = Vec::new();
+        let mut reference_cast_edits = Vec::new();
         let mut printed_pointers = Vec::new();
         let mut strlen_on_c_strings = Vec::new();
         let mut counters = Vec::new();
@@ -337,6 +340,7 @@ impl Extract for File {
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
         let mut float_comparisons = Vec::new();
+        let mut float_const_comparisons = Vec::new();
         let mut nan_comparisons = Vec::new();
         let mut operations = Vec::new();
         let mut float_arithmetic = Vec::new();
@@ -723,6 +727,7 @@ impl Extract for File {
                         cast.as_ref(),
                         &mut pointers,
                         &mut pointer_offset_edits,
+                        &mut reference_cast_edits,
                         &mut candidates,
                     );
                     if ast::Fn::can_cast(kind) {
@@ -863,6 +868,9 @@ impl Extract for File {
                     }
                     float_comparisons.extend(
                         whippy_resolved_rules::float_equality_without_abs::Comparison::lower(node),
+                    );
+                    float_const_comparisons.extend(
+                        whippy_resolved_rules::float_cmp_const::Comparison::lower(node),
                     );
                     nan_comparisons.extend(
                         whippy_resolved_rules::invalid_nan_comparisons::Comparison::lower(node),
@@ -1723,6 +1731,7 @@ impl Extract for File {
             doc_lazy_continuations,
             pointers,
             pointer_offset_edits,
+            reference_cast_edits,
             printed_pointers,
             strlen_on_c_strings,
             counters,
@@ -1784,6 +1793,7 @@ impl Extract for File {
             float_literals,
             float_errors,
             float_comparisons,
+            float_const_comparisons,
             nan_comparisons,
             arithmetic: operations,
             float_arithmetic,

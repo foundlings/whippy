@@ -12,20 +12,58 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
+pub struct ReferenceCastEdit {
+    pub cast: ra_ap_syntax::TextRange,
+    pub edit: crate::SourceEdit,
+}
+
+#[must_use]
+pub fn edit(node: &SyntaxNode) -> Option<ReferenceCastEdit> {
+    let cast = ast::CastExpr::cast(node.clone())?;
+    let ast::Type::PtrType(target) = cast.ty()? else {
+        return None;
+    };
+    let expression = cast.expr()?;
+    let function = if target.mut_token().is_some() {
+        "from_mut"
+    } else {
+        "from_ref"
+    };
+    let pointee = target.ty()?;
+    let generic = if ast::InferType::can_cast(pointee.syntax().kind()) {
+        String::new()
+    } else {
+        format!("::<{}>", pointee.syntax().text())
+    };
+    let replacement = format!(
+        "std::ptr::{function}{generic}({})",
+        expression.syntax().text()
+    );
+    let range = node.text_range();
+    Some(ReferenceCastEdit {
+        cast: range,
+        edit: crate::SourceEdit { range, replacement },
+    })
+}
+
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let cast = ast::CastExpr::cast(node.clone())?;
     let ast::Type::PtrType(target) = cast.ty()? else {
         return None;
     };
-    let ast::Expr::RefExpr(reference) = ungroup(cast.expr()?)? else {
-        return None;
+    // The written operand can itself be a reference value (a local, parameter,
+    // or field projection), so syntax alone cannot require an explicit `&`.
+    // The worker query below proves that it is a reference with this pointee.
+    let (place, explicit) = match ungroup(cast.expr()?)? {
+        ast::Expr::RefExpr(reference) if reference.raw_token().is_none() => {
+            (is_written_place(ungroup(reference.expr()?)?), true)
+        },
+        value @ (ast::Expr::PathExpr(_) | ast::Expr::FieldExpr(_)) => {
+            (is_written_place(value), false)
+        },
+        _ => return None,
     };
-    if reference.raw_token().is_some() {
-        return None;
-    }
-    let operand = ungroup(reference.expr()?)?;
-    let place = is_written_place(operand);
     let ends_at_argument = node
         .ancestors()
         .skip(1)
@@ -49,7 +87,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         "reference as raw pointer",
     )
     .with_minimum(node, (1, 76))?;
-    let site = if place && !matches!(target.ty(), Some(ast::Type::DynTraitType(_))) {
+    let site = if explicit && place && !matches!(target.ty(), Some(ast::Type::DynTraitType(_))) {
         site.with_competing_lint(&crate::borrow_as_ptr::LINT)
     } else {
         site

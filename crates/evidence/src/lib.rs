@@ -216,6 +216,8 @@ pub enum Want {
     CStringLength,
     /// Whether a written path resolves to the primitive f32 or f64 NaN associated constant.
     PrimitiveNanConstant,
+    /// Classify a written floating constant or literal without following computed expressions.
+    FloatConstValue,
     /// What a call or an import resolves to.
     Definition,
     /// Whether two direct calls use the same tuple constructor.
@@ -1030,6 +1032,7 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    FloatConstValue(FloatConstValue),
     ReceiverAdjustment(Option<ReceiverAdjustment>),
     AsciiReceiver(Option<AsciiReceiver>),
     AsciiComparison(Option<AsciiArgument>),
@@ -1157,6 +1160,16 @@ pub enum Constant {
     Runtime,
     /// It may be one, its value is not established.
     Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FloatConstValue {
+    NotConstant,
+    Other,
+    Zero,
+    Infinite,
+    NonzeroFinite,
 }
 
 /// Internally tagged replies are buffered, which has no 128-bit integers.
@@ -1416,6 +1429,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1457,6 +1471,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1498,6 +1513,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1546,6 +1562,7 @@ impl Facts {
                 | Answer::Listed(_)
                 | Answer::SharedIf(_)
                 | Answer::Holds(_)
+                | Answer::FloatConstValue(_)
                 | Answer::ReceiverAdjustment(_)
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
@@ -1594,6 +1611,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1638,6 +1656,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
@@ -1679,6 +1698,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::FloatConstValue(_)
             | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)

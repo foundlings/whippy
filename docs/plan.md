@@ -12,6 +12,8 @@
 - [x] #1240, PR #1245, Qew `0478k4jbg`. Check full-range borrows and reborrows.
 - [x] #1241, PR #1246, Qew `0478k4s45`. Detect record reconstruction from one local.
 - [x] #1242, PR #1247, Qew `0478k4zh3`. Recognize signed conversion bounds.
+- [x] #1243, PR #1248, Qew `0478kwh0s`. Check pointer casts from named references and tuple fields.
+- [x] #1244, PR #1249, Qew `0478kwr0t`. Compare scalar floats with named literal constants.
 
 ## Result branches and floating-point expressions
 

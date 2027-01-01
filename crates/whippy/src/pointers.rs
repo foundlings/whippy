@@ -19,6 +19,7 @@ pub(crate) fn collect(
     cast: Option<&whippy_resolved_rules::cast_lossless::Cast>,
     sites: &mut Vec<Site>,
     literal_edits: &mut Vec<ptr_offset_by_literal::LiteralOffsetEdit>,
+    reference_cast_edits: &mut Vec<whippy_resolved_rules::ref_as_ptr::ReferenceCastEdit>,
     syntax: &mut Vec<Candidate>,
 ) {
     let kind = node.kind();
@@ -32,7 +33,12 @@ pub(crate) fn collect(
         sites.extend(ptr_eq::lower(node));
     } else if ast::CastExpr::can_cast(kind) {
         syntax.extend(zero_ptr::check(node));
-        sites.extend(whippy_resolved_rules::ref_as_ptr::lower(node));
+        if let Some(site) = whippy_resolved_rules::ref_as_ptr::lower(node) {
+            sites.push(site);
+            if let Some(edit) = whippy_resolved_rules::ref_as_ptr::edit(node) {
+                reference_cast_edits.push(edit);
+            }
+        }
         sites.extend(
             whippy_resolved_rules::borrow_as_ptr::explicit(node)
                 .into_iter()
