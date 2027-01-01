@@ -1,6 +1,6 @@
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Answer, Ask, Facts, Span, Want};
+use whippy_evidence::{Ask, Facts, Span, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -14,6 +14,7 @@ pub struct Site {
     left: TextRange,
     right: TextRange,
     right_text: String,
+    parenthesize: bool,
     method: Option<TextRange>,
 }
 
@@ -38,12 +39,14 @@ impl Site {
         } else {
             return None;
         };
-        let right_text = if let Some(binary) = ast::BinExpr::cast(node.clone()) {
-            binary.rhs()?.syntax().text().to_string()
+        let right_expr = if let Some(binary) = ast::BinExpr::cast(node.clone()) {
+            binary.rhs()?
         } else {
-            ast::MethodCallExpr::cast(node.clone())?.arg_list()?.args().next()?.syntax().text().to_string()
+            ast::MethodCallExpr::cast(node.clone())?.arg_list()?.args().next()?
         };
-        Some(Self { range: node.text_range(), left, right, right_text, method })
+        let right_text = right_expr.syntax().text().to_string();
+        let parenthesize = matches!(right_expr, ast::Expr::PrefixExpr(_) | ast::Expr::MacroExpr(_));
+        Some(Self { range: node.text_range(), left, right, right_text, parenthesize, method })
     }
 
     #[must_use]
@@ -68,15 +71,18 @@ impl Site {
         }
         let edit = crate::SourceEdit {
             range: self.range,
-            replacement: format!("({}).elapsed()", self.right_text),
+            replacement: if self.parenthesize {
+                format!("({}).elapsed()", self.right_text)
+            } else {
+                format!("{}.elapsed()", self.right_text)
+            },
         };
         Some((Candidate { lint: &LINT, range: self.range, message: "manual implementation of `Instant::elapsed`" }, edit))
     }
-
 }
 
-fn instant(answer: &Answer) -> bool {
-    matches!(answer, Answer::Type(whippy_evidence::Type::Adt { origin: whippy_evidence::Origin::Builtin, path, .. }) if path == "time::Instant")
+fn instant(ty: &whippy_evidence::Type) -> bool {
+    matches!(ty, whippy_evidence::Type::Adt { origin: whippy_evidence::Origin::Builtin, path, .. } if path == "time::Instant")
 }
 
 fn span(range: TextRange) -> Span {

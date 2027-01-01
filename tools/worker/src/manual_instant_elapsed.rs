@@ -31,6 +31,8 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if left_type.contains_unknown() || right_type.contains_unknown() {
         return Err(Reason::UnknownType);
     }
+    let left_type = crate::types::convert(sema.db, &left_type, 4);
+    let right_type = crate::types::convert(sema.db, &right_type, 4);
     let instant = |ty: &Type| matches!(ty, Type::Adt { origin: whippy_evidence::Origin::Builtin, path, .. } if path == "time::Instant");
     Ok(Answer::Holds(left_is_now && instant(&left_type) && instant(&right_type)))
 }
