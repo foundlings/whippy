@@ -7,6 +7,7 @@ pub mod ptr_arg;
 pub mod unnecessary_mut_passed;
 pub mod needless_borrows_for_generic_args;
 pub mod owned_cow;
+pub mod redundant_clone;
 pub mod boxed_local;
 pub mod zero_ptr;
 pub mod crate_in_macro_def;

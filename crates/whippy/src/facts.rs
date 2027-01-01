@@ -692,6 +692,21 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::unnecessary_mut_passed::check(node));
                     candidates.extend(whippy_syntax_rules::needless_borrows_for_generic_args::check(node));
                     candidates.extend(whippy_syntax_rules::owned_cow::check(node));
+                    if let Some(site) = whippy_syntax_rules::redundant_clone::lower(node) {
+                        let index = candidates.len();
+                        candidates.push(site.candidate);
+                        candidate_details.insert(
+                            index,
+                            CandidateDetail::MachineEditsWithPrimarySpans {
+                                primary_spans: vec![candidates[index].range],
+                                edits: vec![whippy_resolved_rules::SourceEdit {
+                                    range: TextRange::new(site.receiver_end, candidates[index].range.end()),
+                                    replacement: String::new(),
+                                }],
+                                message: "redundant clone".to_owned(),
+                            },
+                        );
+                    }
                     candidates.extend(whippy_syntax_rules::boxed_local::check(node));
                     for site in [
                         whippy_syntax_rules::bool_comparison::lower(node),
