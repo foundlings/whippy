@@ -74,6 +74,9 @@
 - [x] #1363, PR #1366, Qew `04794cmew`. Check raw pointers in standard Arc constructors.
 - [x] #1364, PR #1367, Qew `04794ctgu`. Simplify comparisons against a delimiter.
 - [x] #1365, PR #1368, Qew `04794d07h`. Simplify qualified unit defaults.
+- [x] #1369, PR #1372, Qew `047954r6b`. Resolve uses of underscore-prefixed items.
+- [x] #1370, PR #1373, Qew `047954yb7`. Find unused underscore bindings without side effects.
+- [x] #1371, PR #1374, Qew `0479555ef`. Remove redundant record rest patterns.
 
 ## Result branches and floating-point expressions
 
