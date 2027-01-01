@@ -58,3 +58,22 @@ fn requires_one_none_operand_and_an_option_expression() {
         .is_none()
     }));
 }
+
+#[test]
+fn replaces_borrowed_none_comparisons_and_rejects_ordering() {
+    let parsed = SourceFile::parse(
+        "fn f(x: &&Option<u8>, y: &Option<u8>) { let _ = x == &&None; let _ = &&None != x; let _ = &None != *x; let _ = y == &None; let _ = y < &None; }",
+        Edition::Edition2024,
+    );
+    let replacements: Vec<_> = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| super::replacement(&node))
+        .collect();
+    assert_eq!(replacements.len(), 4);
+    assert!(replacements[0].ends_with(".is_none()"));
+    assert!(replacements[1].ends_with(".is_some()"));
+    assert!(replacements[2].ends_with(".is_some()"));
+    assert!(replacements[3].ends_with(".is_none()"));
+}
