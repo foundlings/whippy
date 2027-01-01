@@ -2,6 +2,21 @@
 
 ## Current checkpoint
 
+### Scoped field visibility and Copy iterators
+
+PR #1133 joins #1134. The original controls
+`python3 scripts/check-field-scoped-visibility-modifiers.py` and
+`python3 scripts/check-copy-iterator.py` matched pinned primary spans,
+levels and served reversals. The ordinary indexed replay through
+`scripts/scan_ui.py` added four matches for 8,904 matches and 1,534 misses,
+with zero extras, wrong levels or failed inputs. The pinned Nagz report
+verification passed.
+
+The dormant tuple-item worker prototype stays in its own jj workspace.
+Its current syntax prefilter excludes attributed items, including the
+memchr cases. The original red control remains reachable and Qew
+`0477tt2g4` is open.
+
 PR #1127 joins #1128. `python3 scripts/check-empty-enums.py` matched
 exact pinned spans and levels for written empty enums. `python3
 scripts/check-manual-assert-eq.py` matched the runtime-method assertion

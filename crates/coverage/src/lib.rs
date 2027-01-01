@@ -713,6 +713,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::copy_iterator",
+        status: Status::Partial {
+            gap: "Written direct Iterator implementations on concrete local types with worker-proven Copy, including renamed standard Iterator imports and derived or explicit Copy implementations. Generic self types, generated implementations, unresolved traits or types, and diagnostic notes are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::const_is_empty",
         status: Status::Partial {
             gap: "Direct string and byte string literals plus immutable local chains initialized from them, with standard is_empty evidence and active use-site cfg. Cfg-dependent initializers, named constants, arrays, const blocks, macro expansion and fixes remain unchecked",
@@ -1172,6 +1178,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::field_reassign_with_default",
         status: Status::Partial {
             gap: "Consecutive written field assignments after standard Default initialization, with visibility, Copy and Drop checks. Same-name RHS uses are conservatively excluded. Expanded bindings and initializer notes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::field_scoped_visibility_modifiers",
+        status: Status::Partial {
+            gap: "Written named and tuple struct fields with restricted visibility other than self. Generated fields and help text remain unchecked",
         },
     },
     Lint {
