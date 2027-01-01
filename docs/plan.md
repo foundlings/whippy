@@ -18,6 +18,9 @@
 - [x] #1251, PR #1253, Qew `0478nhi4o`. Suggest String::new() for empty literal conversions.
 - [x] #1254, PR #1256, Qew `0478odqb7`. Replace a collected local and its adjacent single use together.
 - [x] #1255, PR #1257, Qew `0478odwgn`. Adjust borrowed Option receivers and mutable closure bindings.
+- [x] #1258, PR #1261, Qew `0478pm8ck`. Check Copy obligations for cloned calls.
+- [x] #1259, PR #1262, Qew `0478pme8r`. Preserve NonZero conversions and distinguish divisor fixes.
+- [x] #1260, PR #1263, Qew `0478pmm1t`. Remove redundant clone suffixes from selected owned values.
 
 ## Result branches and floating-point expressions
 
