@@ -110,6 +110,7 @@ pub mod result_filter_map;
 pub mod manual_flatten;
 pub mod inspect_for_each;
 pub mod manual_inspect;
+pub mod needless_for_each;
 pub mod unnecessary_filter_map;
 pub mod unnecessary_find_map;
 pub mod filter_map_bool_then;

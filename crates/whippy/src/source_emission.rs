@@ -1424,6 +1424,20 @@ pub(crate) fn append<'a>(
                 }
             }
         }
+        for site in &file.needless_for_each {
+            if let Some(candidate) = site.candidate(facts)
+                && item.includes(candidate.range)
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::SuggestionGroups(site.changes(), site.maybe_incorrect()),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
     }
     count_unexpanded(skipped, gaps);
     // A descendant can satisfy an expectation on its parent.
@@ -1532,6 +1546,7 @@ enum Site<'a> {
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
     MaybeIncorrectChanges(&'a [whippy_resolved_rules::SourceEdit]),
+    SuggestionGroups(&'a [Vec<whippy_resolved_rules::SourceEdit>], bool),
     ChangesWithPrimarySpans {
         spans: &'a [TextRange],
         edits: &'a [whippy_resolved_rules::SourceEdit],
@@ -1584,6 +1599,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1598,7 +1614,9 @@ fn emit<'a>(
         Site::PrimarySpans(spans) => Some(*spans),
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
-        Site::MaybeIncorrectChanges(_) => Some(std::slice::from_ref(&candidate.range)),
+        Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
+            Some(std::slice::from_ref(&candidate.range))
+        },
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -1607,6 +1625,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
+        | Site::SuggestionGroups(..)
         | Site::SourceAt(_)
         | Site::Crate
         | Site::Expansion(_)
@@ -1648,6 +1667,7 @@ fn emit<'a>(
         Site::Source(_)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1668,6 +1688,7 @@ fn emit<'a>(
         | Site::ReviewEdit(..)
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
@@ -1750,7 +1771,34 @@ fn emit<'a>(
         .then(|| file.maybe_flow.question_edit(candidate.range))
         .flatten();
     let review_question = matches!(question, Some(QuestionEdit::Review(_)));
-    let suggestions = if let Some(text) = question
+    let grouped_suggestions = match &site {
+        Site::SuggestionGroups(groups, maybe_incorrect) => groups
+            .iter()
+            .map(|group| {
+                group
+                    .iter()
+                    .map(|change| {
+                        Some(diagnostic::Edit {
+                            source: source_range(file, change.range, &site.path)?,
+                            replacement: change.replacement.clone(),
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()
+                    .map(|edits| diagnostic::Suggestion {
+                        applicability: if *maybe_incorrect {
+                            diagnostic::Applicability::MaybeIncorrect
+                        } else {
+                            diagnostic::Applicability::MachineApplicable
+                        },
+                        edits,
+                    })
+            })
+            .collect::<Option<Vec<_>>>(),
+        _ => None,
+    };
+    let suggestions = if let Some(groups) = grouped_suggestions {
+        groups
+    } else if let Some(text) = question
         .map(|edit| match edit {
             QuestionEdit::Review(text) | QuestionEdit::Machine(text) => text,
         })

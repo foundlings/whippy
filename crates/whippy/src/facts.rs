@@ -138,6 +138,7 @@ pub struct File {
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub delayed_clones: Vec<whippy_resolved_rules::iter_overeager_cloned::Delayed>,
     pub iterator_maps: Vec<whippy_resolved_rules::iterator_map_site::Site>,
+    pub needless_for_each: Vec<whippy_resolved_rules::needless_for_each::Site>,
     pub map_or_predicates: Vec<whippy_resolved_rules::unnecessary_map_or::Site>,
     pub ascii_comparisons: Vec<whippy_resolved_rules::manual_ignore_case_cmp::Site>,
     pub ascii_ranges: Vec<whippy_resolved_rules::manual_is_ascii_check::Site>,
@@ -357,6 +358,7 @@ impl Extract for File {
         let mut numeric_fallbacks = Vec::new();
         let mut delayed_clones = Vec::new();
         let mut iterator_maps = Vec::new();
+        let mut needless_for_each = Vec::new();
         let mut map_or_predicates = Vec::new();
         let mut ascii_comparisons = Vec::new();
         let mut ascii_ranges = Vec::new();
@@ -906,6 +908,7 @@ impl Extract for File {
                     crate::iterator_maps::collect(
                         node,
                         &mut iterator_maps,
+                        &mut needless_for_each,
                         &mut delayed_clones,
                         &mut candidates,
                     );
@@ -1694,6 +1697,7 @@ impl Extract for File {
             numeric_fallbacks,
             delayed_clones,
             iterator_maps,
+            needless_for_each,
             map_or_predicates,
             ascii_comparisons,
             ascii_ranges,

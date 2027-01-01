@@ -224,6 +224,88 @@ pub(crate) fn inspect_for_each(
         && method_owner(sema, &inspect)? == Some(Container::Iterator))
 }
 
+pub(crate) fn needless_for_each(
+    sema: &Sema<'_>,
+    call: &ast::MethodCallExpr,
+    owner: Option<Container>,
+) -> Result<bool, Reason> {
+    use crate::definition;
+    use ra_ap_hir::ModuleDef;
+
+    if owner != Some(Container::Iterator) {
+        return Ok(false);
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let ast::Expr::MethodCallExpr(iterator) = crate::iterator_maps::bare(receiver)? else {
+        return Ok(false);
+    };
+    let method = iterator
+        .name_ref()
+        .ok_or(Reason::NoNode)?
+        .text()
+        .to_string();
+    if !matches!(method.as_str(), "iter" | "iter_mut" | "into_iter" | "keys" | "values")
+        || iterator.arg_list().ok_or(Reason::NoNode)?.args().next().is_some()
+        || !matches!(
+            iterator.receiver().and_then(|expression| crate::iterator_maps::bare(expression).ok()),
+            Some(ast::Expr::ArrayExpr(_) | ast::Expr::CallExpr(_) | ast::Expr::PathExpr(_))
+        )
+    {
+        return Ok(false);
+    }
+    let Some(function) = sema.resolve_method_call(&iterator) else {
+        return Ok(false);
+    };
+    if !function.module(sema.db).krate(sema.db).is_builtin(sema.db) {
+        return Ok(false);
+    }
+    let source = iterator.receiver().ok_or(Reason::NoNode)?;
+    let ty = sema
+        .type_of_expr(&source)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let collection = ty.strip_references();
+    let standard = standard_iteration_collection(sema, &collection);
+    if !standard {
+        return Ok(false);
+    }
+    if matches!(method.as_str(), "keys" | "values")
+        && !collection.as_adt().is_some_and(|adt| {
+            definition::builtin_path(sema.db, ModuleDef::Adt(adt)).is_some_and(|path| {
+                matches!(
+                    path.as_str(),
+                    "collections::btree::map::BTreeMap"
+                        | "collections::hash::map::HashMap"
+                )
+            })
+        })
+    {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+fn standard_iteration_collection(sema: &Sema<'_>, ty: &ra_ap_hir::Type<'_>) -> bool {
+    use ra_ap_hir::ModuleDef;
+    ty.is_array()
+        || ty.as_slice().is_some()
+        || ty.as_adt().is_some_and(|adt| {
+            crate::definition::builtin_path(sema.db, ModuleDef::Adt(adt)).is_some_and(|path| {
+                matches!(
+                    path.as_str(),
+                    "vec::Vec"
+                        | "collections::vec_deque::VecDeque"
+                        | "collections::linked_list::LinkedList"
+                        | "collections::binary_heap::BinaryHeap"
+                        | "collections::btree::map::BTreeMap"
+                        | "collections::btree::set::BTreeSet"
+                        | "collections::hash::map::HashMap"
+                        | "collections::hash::set::HashSet"
+                )
+            })
+        })
+}
+
 pub(crate) fn manual_inspect(
     sema: &Sema<'_>,
     call: &ast::MethodCallExpr,

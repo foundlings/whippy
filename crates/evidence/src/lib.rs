@@ -620,6 +620,7 @@ pub enum IteratorMap {
     ManualFlatten,
     InspectForEach,
     ManualInspect,
+    NeedlessForEach,
     StringSearch,
 }
 
