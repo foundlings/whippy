@@ -62,8 +62,11 @@ fn rejects_out_of_range_literals_and_accepts_pointer_integer_targets_when_portab
     ]
     .into_iter()
     .collect();
-    assert!(sites[0].check(&facts).is_none());
-    assert!(sites[1].check(&facts).is_some());
-    assert!(sites[2].check(&facts).is_none());
-    assert!(sites[3].check(&facts).is_none());
+    assert_eq!(
+        sites
+            .iter()
+            .map(|site| site.check(&facts).is_some())
+            .collect::<Vec<_>>(),
+        [false, true, false, false]
+    );
 }

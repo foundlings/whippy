@@ -1,4 +1,4 @@
-use crate::{ask, cast_lossless::fixed_integer};
+use crate::{SourceEdit, ask, cast_lossless::fixed_integer};
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Type, Want};
@@ -47,6 +47,8 @@ impl Site {
             "u32" => "u32",
             "u64" => "u64",
             "u128" => "u128",
+            "isize" => "isize",
+            "usize" => "usize",
             _ => return None,
         };
         let initializer = literal_initializer(statement.initializer()?)?;
@@ -66,7 +68,7 @@ impl Site {
     }
 
     #[must_use]
-    pub fn check(&self, facts: &Facts) -> Option<Candidate> {
+    pub fn check(&self, facts: &Facts) -> Option<(Candidate, SourceEdit)> {
         let Answer::Type(target @ Type::Integer(_)) = facts.answer(
             self.target_question.span,
             self.target_question.want,
@@ -77,20 +79,35 @@ impl Site {
         let Type::Integer(target_name) = target else {
             return None;
         };
-        if target_name == self.source || fixed_integer(target).is_none() || !self.fits(target_name) {
+        if target_name == self.source || !self.fits(target_name) {
             return None;
         }
-        Some(Candidate {
-            lint: &LINT,
-            range: self.type_range,
-            message: "this binding is always cast to another integer type",
-        })
+        Some((
+            Candidate {
+                lint: &LINT,
+                range: self.type_range,
+                message: "this binding is always cast to another integer type",
+            },
+            SourceEdit {
+                range: self.type_range,
+                replacement: target_name.clone(),
+            },
+        ))
     }
 
     fn fits(&self, target: &str) -> bool {
-        let Some((sign, bits)) = fixed_integer(&Type::Integer(target.to_owned())) else {
-            return false;
-        };
+        let (sign, bits) =
+            if let Some((sign, bits)) = fixed_integer(&Type::Integer(target.to_owned())) {
+                (sign, bits)
+            } else {
+                match target {
+                    // The smallest pointer width supported by Rust is 16 bits.
+                    // A portable suggestion must fit that target as well.
+                    "usize" => (crate::cast_lossless::Signedness::Unsigned, 16),
+                    "isize" => (crate::cast_lossless::Signedness::Signed, 16),
+                    _ => return false,
+                }
+            };
         if self.initializer.negative {
             if sign == crate::cast_lossless::Signedness::Unsigned {
                 return false;
