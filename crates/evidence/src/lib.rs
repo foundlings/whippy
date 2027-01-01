@@ -220,6 +220,7 @@ pub enum Want {
     CStringLength,
     /// Whether a written path resolves to the primitive f32 or f64 NaN associated constant.
     PrimitiveNanConstant,
+    ExplImplCloneOnCopy,
     IndexRefutableSlice,
     FloatComparison,
     /// Classify a written floating constant or literal without following computed expressions.

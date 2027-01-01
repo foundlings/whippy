@@ -124,6 +124,7 @@ pub fn answer(
         })),
         Want::CStringLength => crate::c_string_length::of(sema, source, ask.span),
         Want::PrimitiveNanConstant => crate::primitive_nan::of(sema, source, ask.span),
+        Want::ExplImplCloneOnCopy => crate::expl_impl_clone_on_copy::of(sema, source, ask.span),
         Want::IndexRefutableSlice => crate::index_refutable_slice::of(sema, source, ask.span),
         Want::FloatComparison => crate::float_cmp::of(sema, source, ask.span),
         Want::FloatConstValue => crate::float_cmp_const::value(sema, source, ask.span),

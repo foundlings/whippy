@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 710 names are registered in this build
-and 39 are untracked. Untracked names account for 198
+749 distinct Clippy names. 712 names are registered in this build
+and 37 are untracked. Untracked names account for 188
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,733 | 0 | 705 | 0 | 0 |
+| 9,743 | 0 | 695 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -85,8 +85,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `unchecked_expectation` | 164 |
-| `untracked` | 77 |
+| `unchecked_expectation` | 163 |
+| `untracked` | 75 |
 | `unexpanded` | 72 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
@@ -234,7 +234,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::exit` | yes | 4 | 0 | 2 | 0 | 0 |
 | `clippy::expect_fun_call` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::expect_used` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::expl_impl_clone_on_copy` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::expl_impl_clone_on_copy` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::explicit_auto_deref` | yes | 46 | 0 | 0 | 0 | 0 |
 | `clippy::explicit_counter_loop` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::explicit_deref_methods` | yes | 13 | 0 | 0 | 0 | 0 |
@@ -383,7 +383,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_flatten` | yes | 9 | 0 | 1 | 0 | 0 |
 | `clippy::manual_hash_one` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::manual_ignore_case_cmp` | yes | 51 | 0 | 0 | 0 | 0 |
-| `clippy::manual_ilog2` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::manual_ilog2` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::manual_inspect` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::manual_instant_elapsed` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::manual_is_ascii_check` | yes | 31 | 0 | 0 | 0 | 0 |

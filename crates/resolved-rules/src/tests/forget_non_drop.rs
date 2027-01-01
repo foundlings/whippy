@@ -66,6 +66,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::ResultAssertion
                 | Want::TryErr
                 | Want::AdtTypeParameterNames
+                | Want::ExplImplCloneOnCopy
                 | Want::IndexRefutableSlice
                 | Want::FloatComparison
                 | Want::FloatConstValue
