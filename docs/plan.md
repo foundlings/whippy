@@ -1,8 +1,10 @@
 # Plan
 
-## Resolved NonNull and Box conversions
+## Memchr diagnostics and resolved Box conversions
 
-- [ ] #1110, PR pending, Qew `0477pxkdj`. Resolve both direct calls to standard `NonNull::new_unchecked` and `Box::into_raw`, including aliases. Compare the pinned driver and both Whippy profiles with warn, deny, allow, custom outer and inner identities, and served edits using `python3 scripts/check-nonnull-unchecked-on-box-ptr.py`.
+- [x] #1111, PR #1116, Qew `0477qis7q`. Report consecutive lazy list continuations in line and block documentation.
+- [x] #1113, PR #1117, Qew `0477qsg08`. Honor the enum Default minimum Rust version.
+- [x] #1110, PR #1118, Qew `0477pxkdj`. Resolve both direct calls to standard `NonNull::new_unchecked` and `Box::into_raw`, including aliases. Compare the pinned driver and both Whippy profiles with warn, deny, allow, custom outer and inner identities, and served edits using `python3 scripts/check-nonnull-unchecked-on-box-ptr.py`.
 
 ## Semver integration-test comparison
 
