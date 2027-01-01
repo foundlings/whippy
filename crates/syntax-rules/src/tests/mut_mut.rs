@@ -1,6 +1,6 @@
 #![allow(clippy::panic, clippy::indexing_slicing)]
 
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 
 fn sites(source: &str) -> Vec<super::Site> {
     let parsed = SourceFile::parse(source, Edition::Edition2024);
@@ -29,12 +29,12 @@ fn reports_written_expression_and_type_chains_once_with_prefix_edits() {
     assert_eq!(
         ranges,
         [
-            "&mut &mut u32",
-            "&mut &mut 1u32",
-            "&mut &mut u32",
-            "&mut &mut 2",
-            "&mut &mut &mut u32",
-            "&mut &mut &mut 3",
+            "&mut &mut ",
+            "&mut &mut ",
+            "&mut &mut ",
+            "&mut &mut ",
+            "&mut &mut &mut ",
+            "&mut &mut &mut ",
         ]
     );
     let edits = found
@@ -60,13 +60,13 @@ fn reports_written_expression_and_type_chains_once_with_prefix_edits() {
 
 #[test]
 fn skips_raw_shared_macro_and_single_mutable_borrows() {
-    let source = "fn f(raw: *mut *mut u32, shared: &mut &u32) { let _ = &mut 1; let _ = &mut (*raw); macro_rules! m { () => { &mut &mut 1 } } let _ = m!(); }";
+    let source = "fn f(raw: *mut *mut u32, shared: &mut &u32, shared_outer: & &mut u32) { let _ = &mut 1; let _ = & &mut 2; let _ = &mut (*raw); let mut n = 0; let _ = &mut &raw mut n; macro_rules! m { () => { &mut &mut 1 } } let _ = m!(); }";
     assert!(sites(source).is_empty());
 }
 
 #[test]
 fn keeps_comment_bearing_diagnostics_without_removing_comments() {
-    let found = sites("fn f() { let _ = &mut /* retain this */ &mut 1; }");
+    let found = sites("fn f() { let _ = &mut &mut /* retain this */ 1; }");
     assert_eq!(found.len(), 1);
     assert!(found[0].edit.is_none());
 }

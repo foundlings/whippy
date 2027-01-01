@@ -35,13 +35,19 @@ pub fn check(node: &SyntaxNode) -> Option<Site> {
     None
 }
 
+fn mutable_borrow(reference: &ast::RefExpr) -> bool {
+    reference.mut_token().is_some() && reference.raw_token().is_none()
+}
+
 fn expression_chain(node: &SyntaxNode, outer: ast::RefExpr) -> Option<Site> {
-    outer.mut_token()?;
+    if !mutable_borrow(&outer) {
+        return None;
+    }
     if node
         .parent()
         .and_then(ast::RefExpr::cast)
         .is_some_and(|parent| {
-            parent.mut_token().is_some()
+            mutable_borrow(&parent)
                 && parent
                     .expr()
                     .is_some_and(|expression| expression.syntax() == node)
@@ -53,11 +59,13 @@ fn expression_chain(node: &SyntaxNode, outer: ast::RefExpr) -> Option<Site> {
     let ast::Expr::RefExpr(inner_reference) = inner else {
         return None;
     };
-    inner_reference.mut_token()?;
+    if !mutable_borrow(&inner_reference) {
+        return None;
+    }
 
     let mut deepest = inner_reference.expr()?;
     while let ast::Expr::RefExpr(reference) = &deepest {
-        if reference.mut_token().is_none() {
+        if !mutable_borrow(reference) {
             break;
         }
         deepest = reference.expr()?;
@@ -115,7 +123,7 @@ fn make_site(node: &SyntaxNode, message: &'static str, edit_range: TextRange) ->
     Some(Site {
         candidate: Candidate {
             lint: &LINT,
-            range: node.text_range(),
+            range: TextRange::new(node_start, edit_range.end()),
             message,
         },
         edit,

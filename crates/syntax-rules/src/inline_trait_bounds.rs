@@ -1,7 +1,7 @@
 //! Function and method bounds belong in a `where` clause.
 use ra_ap_syntax::{
-    AstNode, SyntaxNode, TextRange,
-    ast::{self, HasGenericParams, HasTypeBounds},
+    AstNode, TextRange,
+    ast::{self, HasGenericParams, HasName, HasTypeBounds},
 };
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
@@ -11,6 +11,11 @@ pub static LINT: Lint<'static> = Lint {
     groups: &["clippy::restriction"],
     default: Level::Allow,
 };
+
+pub struct Site {
+    pub candidate: Candidate,
+    pub edits: Vec<Edit>,
+}
 
 pub struct Edit {
     pub range: TextRange,
@@ -62,7 +67,8 @@ fn automatically_derived(function: &ast::Fn) -> bool {
     })
 }
 
-fn lower(function: &ast::Fn) -> Option<(TextRange, Vec<Edit>)> {
+#[must_use]
+pub fn check(function: &ast::Fn) -> Option<Site> {
     if automatically_derived(function)
         || function
             .syntax()
@@ -122,24 +128,14 @@ fn lower(function: &ast::Fn) -> Option<(TextRange, Vec<Edit>)> {
             replacement: format!(" where {predicates}"),
         });
     }
-    Some((generics.syntax().text_range(), edits))
-}
-
-#[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
-    let function = ast::Fn::cast(node.clone())?;
-    let (range, _) = lower(&function)?;
-    Some(Candidate {
-        lint: &LINT,
-        range,
-        message: "inline trait bounds used",
+    Some(Site {
+        candidate: Candidate {
+            lint: &LINT,
+            range: generics.syntax().text_range(),
+            message: "inline trait bounds used",
+        },
+        edits,
     })
-}
-
-#[must_use]
-pub fn machine_edits(node: &SyntaxNode) -> Option<Vec<Edit>> {
-    let function = ast::Fn::cast(node.clone())?;
-    lower(&function).map(|(_, edits)| edits)
 }
 
 #[cfg(test)]

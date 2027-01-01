@@ -1334,6 +1334,13 @@ pub(crate) fn append<'a>(
                         message,
                     },
                     Some(CandidateDetail::MachineEdits(edits)) => Site::Changes(edits),
+                    Some(CandidateDetail::MachineEditsWithRange(edits)) => {
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits,
+                            message: candidate.message,
+                        }
+                    },
                     Some(CandidateDetail::MaybeIncorrectEdits(edits)) => {
                         Site::MaybeIncorrectChanges(edits)
                     },

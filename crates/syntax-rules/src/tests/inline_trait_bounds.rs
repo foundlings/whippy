@@ -30,7 +30,7 @@ fn finds_type_and_lifetime_bounds_and_preserves_existing_where_clause() {
         .next();
     assert!(function.is_some());
     if let Some(function) = function {
-        let candidate = super::check(function.syntax());
+        let candidate = super::check(&function).map(|site| site.candidate);
         assert!(candidate.is_some());
         if let Some(candidate) = candidate {
             assert_eq!(
@@ -43,7 +43,7 @@ fn finds_type_and_lifetime_bounds_and_preserves_existing_where_clause() {
                 "<'a: 'b, T: Clone + Send = u32>"
             );
         }
-        let edits = super::machine_edits(function.syntax());
+        let edits = super::check(&function).map(|site| site.edits);
         assert!(edits.is_some());
         if let Some(edits) = edits {
             assert_eq!(edits.len(), 3);
@@ -67,7 +67,7 @@ fn inserts_where_clause_after_return_or_parameter_list() {
         let function = parsed.tree().syntax().descendants().find_map(ast::Fn::cast);
         assert!(function.is_some(), "{source}");
         if let Some(function) = function {
-            let edits = super::machine_edits(function.syntax());
+            let edits = super::check(&function).map(|site| site.edits);
             assert!(edits.is_some(), "{source}");
             if let Some(edits) = edits {
                 let insertion = edits.last();
@@ -103,7 +103,7 @@ fn excludes_unbounded_nonfunctions_foreign_and_derived_items() {
         .syntax()
         .descendants()
         .filter_map(ast::Fn::cast)
-        .filter_map(|function| super::check(function.syntax()))
+        .filter_map(|function| super::check(&function).map(|site| site.candidate))
         .map(|candidate| tree.syntax().text().slice(candidate.range).to_string())
         .collect();
     assert!(found.is_empty());
@@ -117,7 +117,7 @@ fn preserves_parameter_defaults_when_removing_bounds() {
     let function = function(source, "defaulted");
     assert!(function.is_some());
     if let Some(function) = function {
-        let edits = super::machine_edits(function.syntax());
+        let edits = super::check(&function).map(|site| site.edits);
         assert!(edits.is_some());
         if let Some(edits) = edits {
             let removal = edits.first();
