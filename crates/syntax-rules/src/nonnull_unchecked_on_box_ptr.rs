@@ -136,6 +136,41 @@ fn path_name(expression: ast::Expr) -> Option<String> {
     Some(path.path()?.segment()?.name_ref()?.text().to_owned())
 }
 
+
+/// A local declarative identity macro around a standard NonNull conversion.
+#[derive(Clone, Copy)]
+pub struct MacroSite {
+    pub range: ra_ap_syntax::TextRange,
+    ask: Ask,
+}
+
+impl MacroSite {
+    pub fn lower(node: &SyntaxNode) -> Option<Self> {
+        let call = ast::MacroCall::cast(node.clone())?;
+        let block = call.syntax().ancestors().find_map(ast::BlockExpr::cast)
+            .filter(|block| block.unsafe_token().is_some())
+            .or_else(|| call.syntax().descendants().find_map(ast::BlockExpr::cast)
+                .filter(|block| block.unsafe_token().is_some()))?;
+        let token = block.unsafe_token()?;
+        let range = ra_ap_syntax::TextRange::new(token.text_range().start(), block.syntax().text_range().end());
+        Some(Self {
+            range,
+            ask: crate::range_context::ask(call.syntax().text_range(), Want::NonNullIdentity),
+        })
+    }
+
+    pub fn ask(self) -> Ask { self.ask }
+
+    pub fn check(self, facts: &Facts) -> Option<(Candidate, String)> {
+        let replacement = facts.listed_for(self.ask)?.to_owned();
+        Some((Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "use of `NonNull::new_unchecked` with `Box::into_raw`",
+        }, replacement))
+    }
+}
+
 #[path = "tests/nonnull_unchecked_on_box_ptr.rs"]
 #[cfg(test)]
 mod tests;

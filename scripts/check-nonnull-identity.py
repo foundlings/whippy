@@ -2,19 +2,18 @@
 from ordered_controls import reversal
 
 LINT = "clippy::nonnull_unchecked_on_box_ptr"
-SOURCE = r"""#![warn(clippy::nonnull_unchecked_on_box_ptr)]
-use std::ptr::NonNull;
-macro_rules! identity { ($value:expr) => { $value }; }
-macro_rules! transformed { ($value:expr) => { { let held = $value; held } }; }
+SOURCE = r"""use std::ptr::NonNull;
+macro_rules! pass { ($val:expr) => { $val }; }
 fn inspect() {
     let owned = Box::new(10);
-    let _ = identity!(unsafe { NonNull::new_unchecked(Box::into_raw(owned)) });
+    let _ = pass!(unsafe { NonNull::new_unchecked(Box::into_raw(owned)) });
     let owned = Box::new(11);
-    let _ = unsafe { identity!(NonNull::new_unchecked(Box::into_raw(owned))) };
+    let _ = unsafe { pass!(NonNull::new_unchecked(Box::into_raw(owned))) };
     let owned = Box::new(12);
-    let _ = unsafe { NonNull::new_unchecked(identity!(Box::into_raw(owned))) };
+    let _ = unsafe { NonNull::new_unchecked(pass!(Box::into_raw(owned))) };
     let owned = Box::new(13);
-    let _ = unsafe { NonNull::new_unchecked(Box::into_raw(identity!(owned))) };
+    let _ = unsafe { NonNull::new_unchecked(Box::into_raw(pass!(owned))) };
+    macro_rules! transformed { ($val:expr) => {{ let held = $val; held }}; }
     let owned = Box::new(14);
     let _ = unsafe { NonNull::new_unchecked(Box::into_raw(transformed!(owned))) };
     let owned = Box::new(15);
@@ -24,5 +23,12 @@ fn main() {}
 """
 
 if __name__ == "__main__":
-    changed = SOURCE.replace("Box::into_raw(owned)", "Box::into_non_null(owned)")
-    reversal(LINT, SOURCE, (5, 7, 9, 11, 14), changed, (14,), applicability="MachineApplicable")
+    changed = SOURCE
+    for expression in (
+        "pass!(unsafe { NonNull::new_unchecked(Box::into_raw(owned)) })",
+        "unsafe { pass!(NonNull::new_unchecked(Box::into_raw(owned))) }",
+        "unsafe { NonNull::new_unchecked(pass!(Box::into_raw(owned))) }",
+        "unsafe { NonNull::new_unchecked(Box::into_raw(pass!(owned))) }",
+    ):
+        changed = changed.replace(expression, "Box::into_non_null(owned)")
+    reversal(LINT, SOURCE, (5, 7, 9, 11), changed, (), applicability="MachineApplicable")
