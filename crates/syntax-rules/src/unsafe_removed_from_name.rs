@@ -10,7 +10,7 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 #[must_use]
-pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
+pub fn check(node: &SyntaxNode) -> Vec<(Candidate, String)> {
     if !ast::Use::can_cast(node.kind()) {
         return Vec::new();
     }
@@ -30,10 +30,17 @@ pub fn check(node: &SyntaxNode) -> Vec<Candidate> {
             ((source_name.contains("Unsafe") || source_name.contains("unsafe"))
                 && !alias_name.contains("Unsafe")
                 && !alias_name.contains("unsafe"))
-            .then_some(Candidate {
-                lint: &LINT,
-                range,
-                message: "unsafe removed from imported item name",
+            .then(|| {
+                (
+                    Candidate {
+                        lint: &LINT,
+                        range,
+                        message: "unsafe removed from imported item name",
+                    },
+                    format!(
+                        "removed `unsafe` from the name of `{source_name}` in use as `{alias_name}`"
+                    ),
+                )
             })
         })
         .collect()

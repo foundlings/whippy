@@ -353,6 +353,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::empty_drop",
+        status: Status::Partial {
+            gap: "Written standard destructors with empty bodies or nested empty tail blocks. Generated implementations remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::exhaustive_enums",
         status: Status::Partial {
             gap: "Written exported enums. Conditional attributes and generated declarations remain incomplete",
@@ -3235,7 +3241,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::partialeq_to_none",
         status: Status::Partial {
-            gap: "Direct written equality or inequality with one unqualified None operand and a resolved builtin Option expression. Qualified or referenced None forms, macro expansions and suggestions are unchecked",
+            gap: "Selected direct and referenced None comparisons with standard Option evidence. Qualified paths, custom dereference and complex fixes remain incomplete",
         },
     },
     Lint {
@@ -4441,7 +4447,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::unsafe_removed_from_name",
         status: Status::Partial {
-            gap: "Direct renamed imports whose final source segment contains Unsafe or unsafe and alias omits it. Nested import trees and generated imports are unchecked",
+            gap: "Direct and grouped unsafe import aliases. Generated imports remain incomplete",
         },
     },
     Lint {

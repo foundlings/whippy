@@ -18,7 +18,9 @@ fn checks_flat_and_nested_aliases_and_keeps_other_imports_quiet()
         .flat_map(|node| super::check(&node))
         .collect::<Vec<_>>();
     assert_eq!(findings.len(), 4);
-    let finding = findings.first().ok_or_else(|| std::io::Error::other("expected findings"))?;
+    let (finding, _) = findings
+        .first()
+        .ok_or_else(|| std::io::Error::other("expected findings"))?;
     assert_eq!(
         source.get(std::ops::Range::<usize>::from(finding.range)),
         Some("use api::UnsafeCell as Cell;")

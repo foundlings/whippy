@@ -2065,6 +2065,14 @@ impl<'a> Active<'a> {
             );
         }
         questions.extend(
+            file.empty_drop_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::empty_drop::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
             file.let_underscore_untyped_sites
                 .iter()
                 .filter(|s| {
