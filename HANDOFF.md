@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Literal conversions and public parameter suggestions
+
+PRs #1312, #1313 and #1314 add 15 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,554 matches, 884 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 734 partial lints, 98 untracked and zero exact.
+
+- `python3 scripts/check-literal-xor.py` compares numeric spelling and MaybeIncorrect edits.
+- `python3 scripts/check-byte-literals.py` checks MachineApplicable edits and the 32-byte boundary.
+- `python3 scripts/check-impl-params.py` checks HasPlaceholders insertion points and public visibility.
+
+Live edit comparisons cover direct cases. The full replay retains five misses for two local macro diagnostics, include_str and two nested generic bindings.
+
 ### Try expressions, union layouts and wildcard lets
 
 PRs #1306, #1307 and #1308 add ten indexed matches.
