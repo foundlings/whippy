@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Collection keys and conditional process waits
+
+PRs #1207, #1208 and #1209 retain all 9,135 prior matches. Run
+`python3 scripts/scan_ui.py --verify` with release binaries to reproduce
+9,143 matches, 1,295 misses and zero extras, wrong levels or failed inputs.
+These are indexed sites. Neither rule has complete semantic coverage.
+
+`python3 scripts/check-key-fields.py` covers direct fields of local structs
+including standard atomic aliases. Nested wrappers remain incomplete.
+`python3 scripts/check-child-branches.py` covers partial waits, returned
+children and transfers. Complex control flow remains incomplete.
+`python3 scripts/check-system_calls.py` checks that discarded IO calls
+remain eligible while the worker resolves possible child results.
+`cargo check --locked --workspace --tests` checks exhaustive evidence
+fixtures including arithmetic. Next check #1204 and #1205.
+
 ### Write-only collections and array length matches
 
 PRs #1201 and #1202 preserve all 9,120 previous matches. Run
@@ -15,8 +31,7 @@ families and served read edits. Seven indexed collection cases remain.
 Macros in the binding's active scope can suppress a finding.
 `python3 scripts/check-array-matches.py` compares direct and block-wrapped
 length suggestions including MaybeIncorrect applicability. Two macro
-cases remain for match_single_binding. Next check local atomic key fields
-(#1199) and conditional child waits (#1200).
+cases remain for match_single_binding.
 
 ### Lint groups and volatile enums
 

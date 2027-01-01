@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,135 | 0 | 1,303 | 0 | 0 |
+| 9,143 | 0 | 1,295 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -487,7 +487,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::mut_mut` | yes | 11 | 0 | 2 | 0 | 0 |
 | `clippy::mut_mutex_lock` | yes | 1 | 0 | 1 | 0 | 0 |
 | `clippy::mut_range_bound` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::mutable_key_type` | yes | 11 | 0 | 4 | 0 | 0 |
+| `clippy::mutable_key_type` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::mutex_atomic` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::mutex_integer` | no | 0 | 0 | 11 | 0 | 0 |
 | `clippy::naive_bytecount` | no | 0 | 0 | 3 | 0 | 0 |
@@ -842,5 +842,5 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::zero_ptr` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::zero_repeat_side_effects` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::zero_sized_map_values` | yes | 27 | 0 | 0 | 0 | 0 |
-| `clippy::zombie_processes` | yes | 8 | 0 | 4 | 0 | 0 |
+| `clippy::zombie_processes` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::zst_offset` | yes | 11 | 0 | 0 | 0 | 0 |

@@ -4,8 +4,12 @@
 
 - [x] #1194, PR #1202, Qew `0478cw65p`. Report simple write-only standard collections.
 - [x] #1198, PR #1201, Qew `0478d9d8x`. Suggest let bindings for direct and block-wrapped array lengths.
-- [ ] #1199, Qew `0478di8b5`. Resolve local atomic fields in collection keys.
-- [ ] #1200, Qew `0478dif5h`. Check waits on both branches after spawning a child.
+- [x] #1199, PR #1209, Qew `0478di8b5`. Resolve local atomic fields in collection keys.
+- [x] #1200, PR #1208, Qew `0478dif5h`. Check waits on both branches after spawning a child.
+- [x] #1203, PR #1207, Qew `0478ejm1u`. Restore exhaustive arithmetic fixtures.
+- [x] #1206, PR #1209, Qew `0478fawb7`. Preserve IO and child candidates independently.
+- [ ] #1204, Qew `0478en0g6`. Resolve large errors through aliases and explicit Ok expressions.
+- [ ] #1205, Qew `0478en7de`. Check borrowed string literals in Path::join.
 
 ## Volatile access and lint groups
 
