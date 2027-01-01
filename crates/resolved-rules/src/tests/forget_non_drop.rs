@@ -102,6 +102,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FallibleFrom
                 | Want::PossibleInfiniteConsumer
                 | Want::PointerAlignment
+                | Want::NonIteratorReturn
+                | Want::SelfNeedsMustUse
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

@@ -1,7 +1,7 @@
 //! Resolve whether a written iterator method's return type implements Iterator.
-use ra_ap_hir::{LangItem, Trait};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, LangItem, Trait};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{SourceFile, ast, ast::HasName};
+use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasName};
 use whippy_evidence::{Answer, Reason, Span};
 
 pub fn of(
@@ -20,11 +20,13 @@ pub fn of(
     let Some(_receiver) = method.self_param(sema.db) else {
         return Ok(Answer::Holds(false));
     };
-    if !matches!(
-        method.as_assoc_item(sema.db).map(|item| item.container(sema.db)),
-        Some(ra_ap_hir::AssocItemContainer::Impl(owner)) if owner.trait_(sema.db).is_none()
-    ) {
-        return Ok(Answer::Holds(false));
+    match method
+        .as_assoc_item(sema.db)
+        .map(|item| item.container(sema.db))
+    {
+        Some(AssocItemContainer::Impl(owner)) if owner.trait_(sema.db).is_none() => {},
+        Some(AssocItemContainer::Trait(_)) => {},
+        _ => return Ok(Answer::Holds(false)),
     }
     let result = method.ret_type(sema.db);
     if result.contains_unknown() {

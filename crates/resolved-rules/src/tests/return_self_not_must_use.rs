@@ -1,4 +1,4 @@
-use crate::return_self_not_must_use::{self, Method};
+use crate::return_self_not_must_use::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance};
 
@@ -12,7 +12,7 @@ fn lowers_public_receiver_methods_returning_self() {
     let methods = source
         .syntax()
         .descendants()
-        .filter_map(|node| Method::lower(&node))
+        .filter_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(methods.len(), 3);
     for site in methods {
@@ -24,7 +24,7 @@ fn lowers_public_receiver_methods_returning_self() {
         }]
         .into_iter()
         .collect();
-        assert!(return_self_not_must_use::check(site, &facts).is_some());
-        assert!(return_self_not_must_use::check(site, &Facts::default()).is_none());
+        assert!(site.check(&facts).is_some());
+        assert!(site.check(&Facts::default()).is_none());
     }
 }

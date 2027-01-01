@@ -2460,6 +2460,34 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.non_iterator_returns {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(candidate.message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.self_returns {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(candidate.message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.conditional_assignments {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)

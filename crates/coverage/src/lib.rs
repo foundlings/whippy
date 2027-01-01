@@ -3089,6 +3089,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::iter_not_returning_iterator",
+        status: Status::Partial {
+            gap: "Written iter and iter_mut signatures with resolved types. General expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::return_self_not_must_use",
+        status: Status::Partial {
+            gap: "Public methods returning Self. Type aliases, indirect exports and expansions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

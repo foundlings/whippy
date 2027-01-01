@@ -1,4 +1,4 @@
-use ra_ap_hir::{AsAssocItem, AssocItemContainer, ModuleDef, Visibility};
+use ra_ap_hir::{AsAssocItem, AssocItemContainer, ModuleDef, HasVisibility, Visibility};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
@@ -33,7 +33,7 @@ pub fn of(
                 .source(trait_)
                 .is_some_and(|found| crate::resolved::marked(&found.value));
             Ok(Answer::Holds(!trait_marked))
-        }
+        },
         AssocItemContainer::Impl(container) => {
             if container.trait_(db).is_some() {
                 return Ok(Answer::Holds(false));
@@ -45,10 +45,7 @@ pub fn of(
             let Some(adt) = self_ty.as_adt() else {
                 return Ok(Answer::Holds(false));
             };
-            let krate = adt.module(db).krate(db);
-            if !candidate::exported(sema, function, known)
-                || !known.contains(sema, krate, ModuleDef::Adt(adt))
-            {
+            if !candidate::exported(sema, function, known) {
                 return Ok(Answer::Holds(false));
             }
             let result = function.ret_type(db);
@@ -62,6 +59,6 @@ pub fn of(
                 .source(adt)
                 .is_some_and(|found| crate::resolved::marked(&found.value));
             Ok(Answer::Holds(!marked))
-        }
+        },
     }
 }

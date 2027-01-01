@@ -127,6 +127,8 @@ mod pathbuf_init_then_push;
 mod fallible_impl_from;
 mod maybe_infinite_iter;
 mod cast_ptr_alignment;
+mod iter_not_returning_iterator;
+mod return_self_not_must_use;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;
