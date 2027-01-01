@@ -1,4 +1,7 @@
-use ra_ap_syntax::{AstNode, Edition, SourceFile, ast::{self, HasName}};
+use ra_ap_syntax::{
+    AstNode, Edition, SourceFile,
+    ast::{self, HasName},
+};
 
 fn function(source: &str, name: &str) -> Option<ast::Fn> {
     SourceFile::parse(source, Edition::Edition2024)
@@ -53,7 +56,10 @@ fn finds_type_and_lifetime_bounds_and_preserves_existing_where_clause() {
 #[test]
 fn inserts_where_clause_after_return_or_parameter_list() {
     for (source, prefix) in [
-        ("fn value<T: Copy>() -> T { loop {} }", "fn value<T: Copy>() -> T"),
+        (
+            "fn value<T: Copy>() -> T { loop {} }",
+            "fn value<T: Copy>() -> T",
+        ),
         ("fn value<T: Copy>() {}", "fn value<T: Copy>()"),
     ] {
         let parsed = SourceFile::parse(source, Edition::Edition2024);

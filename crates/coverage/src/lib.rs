@@ -2417,6 +2417,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::mut_mut",
+        status: Status::Partial {
+            gap: "Written consecutive mutable borrow expressions and mutable reference types, with MaybeIncorrect prefix edits when removal preserves comments. Inferred mutable reborrows, macro expansions, raw pointers and shared-reference breaks are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::mut_mutex_lock",
         status: Status::Partial {
             gap: "Direct standard Mutex::lock calls on an explicit mutable reference with worker-proven Mutex receiver type. Reborrow adjustments, custom Deref, aliases and macro-generated calls remain unchecked",

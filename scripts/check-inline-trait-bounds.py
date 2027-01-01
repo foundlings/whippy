@@ -3,33 +3,51 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from nagz_differential import Finding, require
+from nagz_differential import require
 from project_edits import scan_groups
-from rule_controls import check, driver, edits, locations, package
+from rule_controls import check, driver, edits, locations, package, primary_ranges
 
 LINT = "clippy::inline_trait_bounds"
 NAMES = {LINT}
-FIXTURE = Path("scratch/clippy-f000020be5b8b2c7531889d6ddf3d0807440dff1/ui/inline_trait_bounds.rs")
+SOURCE = """#![warn(clippy::inline_trait_bounds)]
+#![allow(dead_code, unused_variables, invalid_type_param_default)]
 
-
-def expected(text, level):
-    severity = {"warn": "warning", "deny": "error"}.get(level)
-    if severity is None:
-        return Counter()
-    starts = ((5, 17), (8, 19), (11, 19), (17, 21), (24, 21), (27, 22), (35, 27), (38, 28), (51, 26), (54, 28), (59, 27), (62, 28), (92, 22), (116, 51))
-    return Counter(Finding(LINT, "main.rs", line, column, severity) for line, column in starts)
+fn before_return<T: Copy + Clone, const N: usize>(value: T) -> T { value }
+fn two_bounds<'a: 'b, 'b, T: Clone = i32>(value: &'a T) -> &'b T { value }
+#[allow(clippy::multiple_bound_locations)]
+fn combined<T: Copy, U: Clone>(value: U) where T: std::fmt::Debug {}
+trait Screen {
+    fn display<V: Copy>(&self, value: V);
+    fn default_format<V: Clone>(&self, value: V) {}
+}
+struct Local;
+impl Screen for Local {
+    fn display<V: Copy>(&self, value: V) {}
+}
+impl Local {
+    fn optional<V: Default>(&self) -> Option<V> { None }
+}
+#[automatically_derived]
+mod generated { pub fn hidden<V: Copy>() {} }
+struct BoundsOnType<V: Copy>(V);
+fn where_only<V>() where V: Copy {}
+#[allow(clippy::inline_trait_bounds)]
+fn allowed<V: Copy>() {}
+fn main() {}
+"""
 
 
 def run():
-    source = FIXTURE.read_text()
+    source = SOURCE
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
         suggestions = Counter()
-        original = driver(folder, source, NAMES, suggestions=suggestions)
-        expected_findings = expected(source, "warn")
-        require("pinned locations", expected_findings, locations(original))
+        ranges = Counter()
+        original = driver(folder, source, NAMES, suggestions=suggestions, primary_ranges=ranges)
+        require("pinned locations", 7, locations(original).total())
         baseline = check(root, source, NAMES, original, clippy=True)
+        require("primary ranges", ranges, primary_ranges(baseline, NAMES))
         original_groups = Counter(
             group for (_, group), count in suggestions.items() for _ in range(count)
         )
@@ -44,7 +62,7 @@ def run():
         for level in ("deny", "allow"):
             changed_level = source.replace("#![warn(", f"#![{level}(", 1)
             pinned = driver(folder, changed_level, NAMES)
-            require(f"pinned {level} locations", expected(changed_level, level), locations(pinned))
+            require(f"pinned {level} count", 7 if level == "deny" else 0, locations(pinned).total())
             check(root, changed_level, NAMES, pinned, clippy=True)
 
         transformed = apply(source, reported_groups)

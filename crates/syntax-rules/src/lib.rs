@@ -47,6 +47,7 @@ pub mod while_true;
 pub mod double_negations;
 pub mod deprecated_where_clause_location;
 mod written_mutation;
+pub mod mut_mut;
 pub mod while_immutable_condition;
 pub mod discarded_expression;
 pub mod no_effect;
