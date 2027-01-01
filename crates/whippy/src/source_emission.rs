@@ -447,6 +447,33 @@ pub(crate) fn append<'a>(
             .rust_version
             .as_ref()
             .map(|version| (version.major, version.minor));
+        for site in &file.derivable_defaults {
+            let scoped = site.enum_msrv.and_then(|version| version);
+            let configured = item.package.settings.msrv.as_deref().and_then(|text| {
+                let mut parts = text.split('.');
+                let major = parts.next()?.parse::<u32>().ok()?;
+                let minor = parts.next()?.parse::<u32>().ok()?;
+                if let Some(patch) = parts.next() {
+                    patch.parse::<u32>().ok()?;
+                }
+                parts.next().is_none().then_some((major, minor))
+            });
+            let supports_enum_default = site.enum_msrv.is_none()
+                || scoped
+                    .or(configured)
+                    .or(manifest_msrv)
+                    .is_none_or(|version| version >= (1, 62));
+            if supports_enum_default && item.includes(site.candidate.range) {
+                emit(
+                    root,
+                    item,
+                    &site.candidate,
+                    source_site(&site.candidate),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         for (scope, candidate) in &file.written_conditions {
             emit(
                 root,

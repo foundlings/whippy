@@ -203,6 +203,7 @@ pub struct File {
     pub struct_field_affixes:
         std::collections::HashMap<TextRange, whippy_syntax_rules::struct_field_names::CommonAffix>,
     pub candidates: Vec<whippy_candidate::Candidate>,
+    pub derivable_defaults: Vec<whippy_syntax_rules::derivable_impls::Site>,
     pub special_module_names: Vec<(
         whippy_candidate::Candidate,
         whippy_attributes::Attributes<()>,
@@ -420,6 +421,7 @@ impl Extract for File {
         let mut raw_hashes = Vec::new();
         let mut doc_contracts = crate::doc_sections::Contracts::default();
         let mut candidates = Vec::new();
+        let mut derivable_defaults = Vec::new();
         let mut wrapped_bool_guards = Vec::new();
         let mut special_module_names = Vec::new();
         let mut operator_references = Vec::new();
@@ -1347,7 +1349,7 @@ impl Extract for File {
                     }
                     candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
                     candidates.extend(whippy_syntax_rules::default_constructed_unit_structs::check(node));
-                    candidates.extend(whippy_syntax_rules::derivable_impls::check(node));
+                    derivable_defaults.extend(whippy_syntax_rules::derivable_impls::lower(node));
                     candidates.extend(whippy_syntax_rules::serde_api::check(node));
                     candidates.extend(whippy_syntax_rules::builtin_type_shadow::check(node));
                     candidates.extend(whippy_syntax_rules::unsafe_removed_from_name::check(node));
@@ -1655,6 +1657,7 @@ impl Extract for File {
             doc_contracts,
             struct_field_affixes,
             candidates,
+            derivable_defaults,
             special_module_names,
             operator_references,
             candidate_details,
