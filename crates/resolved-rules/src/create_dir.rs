@@ -29,6 +29,9 @@ impl Site {
         };
         let path = path_expr.path()?;
         let name = path.segment()?.name_ref()?;
+        if name.text() != "create_dir" {
+            return None;
+        }
         Some(Self {
             range: call.syntax().text_range(),
             name: name.syntax().text_range(),
@@ -43,12 +46,15 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.answer(self.question().span, Want::CreateDir), Some(Answer::Holds(true)))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: MESSAGE,
-            })
+        matches!(
+            facts.answer(self.question().span, Want::CreateDir),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: MESSAGE,
+        })
     }
 
     #[must_use]

@@ -864,6 +864,28 @@ pub(crate) fn append<'a>(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             );
+            for site in &file.deref_methods {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::explicit_deref_methods::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.create_dirs {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::create_dir::LINT)

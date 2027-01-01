@@ -154,6 +154,7 @@ mod default_trait_access;
 mod default_field_update;
 mod borrow_deref_ref;
 mod explicit_auto_deref;
+mod explicit_deref_method;
 mod borrowed_loop_adapter;
 mod opaque_tail_ownership;
 mod boxed_string_argument;

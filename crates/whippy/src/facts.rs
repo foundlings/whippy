@@ -174,6 +174,7 @@ pub struct File {
     pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
+    pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
     pub create_dirs: Vec<whippy_resolved_rules::create_dir::Site>,
     pub file_extension_comparisons:
         Vec<whippy_resolved_rules::case_sensitive_file_extension_comparisons::Site>,
@@ -414,6 +415,7 @@ impl Extract for File {
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
+        let mut deref_methods = Vec::new();
         let mut create_dirs = Vec::new();
         let mut file_extension_comparisons = Vec::new();
         let mut option_if_let_else = Vec::new();
@@ -698,6 +700,11 @@ impl Extract for File {
                     candidates.extend(whippy_syntax_rules::unnecessary_mut_passed::check(node));
                     candidates.extend(whippy_syntax_rules::needless_borrows_for_generic_args::check(node));
                     candidates.extend(whippy_syntax_rules::owned_cow::check(node));
+                    if ast::MacroCall::can_cast(node.kind()) {
+                        whippy_resolved_rules::explicit_deref_methods::macro_sites(node,&mut deref_methods);
+                    } else if ast::CallExpr::can_cast(node.kind()) || ast::MethodCallExpr::can_cast(node.kind()){
+                        deref_methods.extend(whippy_resolved_rules::explicit_deref_methods::lower(node));
+                    }
                     if let Some(site) = whippy_resolved_rules::redundant_clone::Site::lower(node) {
                         redundant_clones.push(site);
                     }
@@ -1017,7 +1024,7 @@ impl Extract for File {
                         if ast::CallExpr::can_cast(kind)
                             && let Some(site) = whippy_resolved_rules::create_dir::Site::lower(node)
                         {
-                            calls.push(site.question());
+
                             create_dirs.push(site);
                         }
                         system_calls.extend(whippy_resolved_rules::system_calls::lower(node, |minimum| {
@@ -1272,6 +1279,20 @@ impl Extract for File {
                         candidates.extend(zero_prefixed_literal::check(&literal));
                         candidates.extend(separated_literal_suffix::check(&literal));
                         candidates.extend(unseparated_literal_suffix::check(&literal));
+                        if let Some(site) = whippy_syntax_rules::decimal_literal_representation::check(node) {
+                            let index = candidates.len();
+                            let range = site.candidate.range;
+                            candidates.push(site.candidate);
+                            candidate_details.insert(
+                                index,
+                                CandidateDetail::MaybeIncorrectEdits(vec![
+                                    whippy_resolved_rules::SourceEdit {
+                                        range,
+                                        replacement: site.replacement,
+                                    },
+                                ]),
+                            );
+                        }
                         if let Some(candidate) = mistyped_literal_suffixes::check(&literal) {
                             candidates.push(candidate);
                         } else if let Some(grouping) = GroupingIssue::lower(&literal) {
@@ -1890,6 +1911,7 @@ impl Extract for File {
             duplicated_trait_bounds,
             file_options,
             system_calls,
+            deref_methods,
             create_dirs,
             file_extension_comparisons,
             option_if_let_else,

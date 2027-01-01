@@ -69,6 +69,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             Answer::Expansion(expansion) => expansion.unexpanded.first().map(|left| left.reason),
             Answer::Type(_)
             | Answer::ClonedCopyItem(_)
+            | Answer::DerefMethod(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)

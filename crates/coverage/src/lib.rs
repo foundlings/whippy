@@ -311,6 +311,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::create_dir",
+        status: Status::Partial {
+            gap: "Written standard create_dir calls with direct or module imports. Renamed functions, indirect calls and expansions remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::decimal_literal_representation",
+        status: Status::Partial {
+            gap: "Decimal integer expressions at the default threshold. Custom threshold settings and generated literals remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::deref_by_slicing",
         status: Status::Partial {
             gap: "Written full-range borrows of vectors, strings and slices. Custom dereference targets and macro expansions remain incomplete",
@@ -320,6 +332,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::derive_partial_eq_without_eq",
         status: Status::Partial {
             gap: "Public written derives with simple Eq-capable fields or bare type parameters. Associated projections, custom derives and general trait solving remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::explicit_deref_methods",
+        status: Status::Partial {
+            gap: "Selected written dereference calls and macro arguments. Complex dereference chains and generated calls remain incomplete",
         },
     },
     Lint {
