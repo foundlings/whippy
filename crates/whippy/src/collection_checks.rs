@@ -367,9 +367,9 @@ impl Site {
             Self::ManualSliceSize(site) => site.check(facts),
             Self::SameItemPush(site) => site.check(facts),
             Self::NeedlessCollect(site) => site.check(facts),
-            Self::ClonedInsteadOfCopied(site) => {
-                site.check(facts, configured, manifest).map(|(candidate, _)| candidate)
-            },
+            Self::ClonedInsteadOfCopied(site) => site
+                .check(facts, configured, manifest)
+                .map(|(candidate, _)| candidate),
         }
     }
 }

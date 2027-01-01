@@ -87,3 +87,34 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         CloneEffect::Neither
     }))
 }
+
+pub fn redundant_owned(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
+    let call = extraction::call(source, span)?;
+    let function = sema.resolve_method_call(&call).ok_or(Reason::Unresolved)?;
+    let input = sema
+        .type_of_expr(&call.receiver().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let output = sema
+        .type_of_expr(&ast::Expr::MethodCallExpr(call))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    let owned = matches!(
+        builtin_type(sema, &input).as_deref(),
+        Some("string::String" | "path::PathBuf" | "ffi::os_str::OsString")
+    );
+    Ok(Answer::Holds(
+        owned
+            && input == output
+            && (definition::builtin_trait_method(sema.db, function, "clone::Clone")
+                || matches!(
+                    conversion(sema, function),
+                    Some(
+                        Conversion::Owned
+                            | Conversion::String
+                            | Conversion::Path
+                            | Conversion::OsString
+                    )
+                )),
+    ))
+}

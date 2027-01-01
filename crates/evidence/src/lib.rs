@@ -535,6 +535,9 @@ pub enum Want {
     BorrowedUnwrap,
     DirectGuardedExtraction,
     MismatchedBitWidth,
+    /// Primitive target type of a standard From call whose argument is standard NonZero::get.
+    NonZeroConversion,
+    RedundantOwnedClone,
     /// Type parameter names declared by the resolved ADT at a written impl target.
     AdtTypeParameterNames,
     ManualBitWidth,

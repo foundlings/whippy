@@ -128,6 +128,7 @@ pub fn option_as_ref_clone(
         Answer::Holds(holds) => holds,
         Answer::Spans(spans) => !spans.is_empty(),
         Answer::Type(_)
+        | Answer::ClonedCopyItem(_)
         | Answer::AdtTypeParameterNames(_)
         | Answer::Definition(_)
         | Answer::ManualPopIf(_)

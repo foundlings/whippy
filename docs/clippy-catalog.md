@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 706 partial, 0 unsupported and 126 untracked.
+Of 832 driver lints, 0 are exact, 709 partial, 0 unsupported and 123 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -78,7 +78,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::clear_with_drain` | allow | clippy::nursery | partial |
 | `clippy::clone_on_copy` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::clone_on_ref_ptr` | allow | clippy::restriction | partial |
-| `clippy::cloned_instead_of_copied` | allow | clippy::pedantic | untracked |
+| `clippy::cloned_instead_of_copied` | allow | clippy::pedantic | partial |
 | `clippy::cloned_ref_to_slice_refs` | warn | clippy::default, clippy::perf | partial |
 | `clippy::cmp_null` | warn | clippy::default, clippy::style | partial |
 | `clippy::cmp_owned` | warn | clippy::default, clippy::perf | partial |
@@ -505,7 +505,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::non_octal_unix_permissions` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::non_send_fields_in_send_ty` | allow | clippy::nursery | untracked |
 | `clippy::non_std_lazy_statics` | allow | clippy::pedantic | untracked |
-| `clippy::non_zero_suggestions` | allow | clippy::restriction | untracked |
+| `clippy::non_zero_suggestions` | allow | clippy::restriction | partial |
 | `clippy::nonminimal_bool` | allow | clippy::pedantic | partial |
 | `clippy::nonnull_unchecked_on_box_ptr` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::nonsensical_open_options` | deny | clippy::correctness, clippy::default | partial |
@@ -580,7 +580,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::redundant_as_str` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::redundant_async_block` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::redundant_at_rest_pattern` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::redundant_clone` | allow | clippy::nursery | untracked |
+| `clippy::redundant_clone` | allow | clippy::nursery | partial |
 | `clippy::redundant_closure` | warn | clippy::default, clippy::style | partial |
 | `clippy::redundant_closure_call` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::redundant_closure_for_method_calls` | allow | clippy::pedantic | partial |

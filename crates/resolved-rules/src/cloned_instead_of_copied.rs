@@ -6,8 +6,8 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::cloned_instead_of_copied",
-    groups: &["clippy::style", "clippy::default", "clippy::all"],
-    default: Level::Warn,
+    groups: &["clippy::pedantic"],
+    default: Level::Allow,
 };
 
 pub struct Site {
@@ -44,7 +44,9 @@ impl Site {
         configured: Option<&str>,
         manifest: Option<(u64, u64)>,
     ) -> Option<(Candidate, SourceEdit)> {
-        let Answer::ClonedCopyItem(Some(kind)) = facts.answer(self.ask().span, Want::ClonedCopyItem)? else {
+        let Answer::ClonedCopyItem(Some(kind)) =
+            facts.answer(self.ask().span, Want::ClonedCopyItem)?
+        else {
             return None;
         };
         let minimum = match kind {
@@ -62,7 +64,7 @@ impl Site {
         Some((
             Candidate {
                 lint: &LINT,
-                range: self.range,
+                range: self.name,
                 message: "used `cloned` where `copied` could be used instead",
             },
             SourceEdit {

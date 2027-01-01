@@ -1,10 +1,13 @@
 //! Standard Option and slice iterator cloned calls whose referents implement Copy.
 use ra_ap_hir::Semantics;
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, ClonedCopyItem, Reason, Span};
 
-use crate::{answer::node, iterator_maps::{self, Container}};
+use crate::{
+    answer::node,
+    iterator_maps::{self, Container},
+};
 
 fn option_referent_is_copy(db: &RootDatabase, receiver: &ra_ap_hir::Type<'_>) -> bool {
     receiver
@@ -20,7 +23,9 @@ pub fn of(
     span: Span,
 ) -> Result<Answer, Reason> {
     let expression = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    if expression.name_ref().is_none_or(|name| name.text() != "cloned")
+    if expression
+        .name_ref()
+        .is_none_or(|name| name.text() != "cloned")
         || expression
             .arg_list()
             .is_none_or(|arguments| arguments.args().next().is_some())
@@ -36,7 +41,7 @@ pub fn of(
     let item = match owner {
         Some(Container::Iterator) => receiver_type
             .iterator_item(sema.db)
-            .and_then(|item| item.as_reference_inner())
+            .and_then(|item| item.as_reference().map(|(referent, _)| referent))
             .filter(|referent| referent.is_copy(sema.db))
             .map(|_| ClonedCopyItem::Iterator),
         Some(Container::Option) if option_referent_is_copy(sema.db, &receiver_type) => {

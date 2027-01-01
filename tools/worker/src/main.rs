@@ -167,6 +167,7 @@ mod needless_question_mark;
 mod error_mapping;
 mod macro_map_fallback;
 mod mismatched_bit_width;
+mod non_zero_conversion;
 mod map_fallback;
 mod map_or_predicate;
 mod map_key;
