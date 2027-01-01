@@ -20,7 +20,7 @@ def compare(folder, root, lint, source, lines, *, companions, applicability):
         require("one suggestion per site", locations(expected),
                 Counter(site for site, group in fixes.elements()))
         for _, group in fixes:
-            require("applicability", (applicability,), tuple(part[-1] for part in group))
+            require("applicability", applicability if isinstance(applicability, tuple) else (applicability,), tuple(part[-1] for part in group))
     report = check(root, source, names, expected, messages=True, clippy=True)
     observed_spans, observed_fixes = Counter(), Counter()
     for row in report["diagnostics"]:
