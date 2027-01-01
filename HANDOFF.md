@@ -2,6 +2,16 @@
 
 ## Current checkpoint
 
+### Result branches
+
+PR #1219 adds three indexed Result sites. With release binaries,
+`python3 scripts/scan_ui.py --verify` records 9,159 matches, 1,279 misses
+and zero extras, wrong levels or failed inputs. The earlier 9,156 sites
+are retained. `python3 scripts/check-option-matches.py` compares six
+fixes including served edits and reversals. Result support covers simple
+Ok arithmetic and ignored errors. Captures and reference adjustments
+remain incomplete. Next are absolute values (#1217) and angles (#1218).
+
 ### Aliases, literals and branches
 
 PRs #1212 through #1215 added 13 indexed matches. Reproduce with
@@ -16,7 +26,7 @@ lints, 142 untracked and zero exact.
 - `python3 scripts/check-path-literals.py` compares escaped literal fixes
   for Path::join. General generic argument inference remains open.
 - `python3 scripts/check-option-matches.py` checks simple Some and None
-  arms. The analogous Ok and Err arms still need Result-specific checks.
+  arms and selected Ok and Err arms.
 - `python3 scripts/check-diverging-else.py` checks panic branches, complete
   exits and single-statement suggestions. Macro expansion, typed divergence
   and complex edits remain incomplete.
