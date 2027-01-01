@@ -1,57 +1,54 @@
-"""Compare original inline manual ilog2 controls with pinned Clippy."""
+"""Check fixed-width subtraction and base-two logarithms against the driver."""
 from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ordered_controls import reversal
-from rule_controls import driver, package, require
+from rule_controls import check, driver, package, require
 
 LINT = "clippy::manual_ilog2"
-
-SOURCE = '''#![warn(clippy::manual_ilog2)]
-#![expect(clippy::unnecessary_operation)]
-fn f(a: u32, b: u64) {
-    let _ = 0;
-    let _ = 0;
-    let _ = 0;
-    let _ = 0;
-    31 - a.leading_zeros();
-    a.ilog(2);
-    let _ = 0;
-    63 - b.leading_zeros();
-    let _ = 64 - b.leading_zeros();
-    let _ = 31 - (a as i32).leading_zeros();
-    let _ = 31_i64 - a.leading_zeros() as i64;
-    let _ = a.ilog(3);
-    const TWO: u32 = 2;
-    let _ = a.ilog(TWO);
+SOURCE = """#![warn(clippy::manual_ilog2)]
+fn bits(byte: u8, wide: u128, signed: i64, native: usize) {
+    let _ = 7 - byte.leading_zeros();
+    let _ = 127 - wide.leading_zeros();
+    let _ = signed.ilog(2);
+    let _ = native.ilog(2);
+    let _ = 8 - byte.leading_zeros();
+    let _ = 63 - signed.leading_zeros();
+    let _ = 63 - native.leading_zeros();
+    let _ = byte.ilog(3);
+    const BASE: u8 = 2;
+    let _ = byte.ilog(BASE);
+    #[allow(clippy::manual_ilog2)]
+    let _ = byte.ilog(2);
+}
+struct Other;
+impl Other {
+    fn ilog(&self, _: u8) -> u32 { 0 }
+    fn leading_zeros(&self) -> u32 { 0 }
+}
+fn custom(x: Other) {
+    let _ = 31 - x.leading_zeros();
+    let _ = x.ilog(2);
+}
+fn referenced(input: &u32) {
+    let _ = input.ilog(2);
+    let _ = 31 - input.leading_zeros();
 }
 fn main() {}
-'''
-
-DEFAULT = '''fn f(a: u32) {
-    let _ = 31 - a.leading_zeros();
-    let _ = a.ilog(2);
-}
-fn main() {}
-'''
+"""
 
 
 def main():
-    with TemporaryDirectory(dir="scratch") as temporary:
-        folder = Path(temporary).resolve()
-        package(folder)
-        findings = driver(folder, SOURCE, {LINT})
-        require("pinned positive lines", Counter({8: 1, 9: 1, 11: 1}),
-                Counter(site.line for (site, _), count in findings.items() for _ in range(count)))
-        for changed, remaining in (
-            (SOURCE.replace("31 - a.leading_zeros()", "a.ilog2()", 1), (9, 11)),
-            (SOURCE.replace("a.ilog(2)", "a.ilog2()", 1), (8, 11)),
-            (SOURCE.replace("63 - b.leading_zeros()", "b.ilog2()", 1), (8, 9)),
-        ):
-            reversal(LINT, SOURCE, (8, 9, 11), changed, remaining,
-                     applicability="MachineApplicable")
-        require("pinned default silence", Counter(), driver(folder, DEFAULT, {LINT}))
+    changed = SOURCE.replace("7 - byte.leading_zeros()", "byte.ilog2()")
+    reversal(LINT, SOURCE, (3, 4, 5, 6, 26), changed, (4, 5, 6, 26),
+             applicability="MachineApplicable")
+    default = SOURCE.split("\n", 1)[1]
+    with TemporaryDirectory(dir="scratch") as directory:
+        folder = Path(directory).resolve()
+        root = package(folder)
+        require("driver default silence", Counter(), driver(folder, default, {LINT}))
+        check(root, default, {LINT}, Counter())
 
 
 if __name__ == "__main__":
