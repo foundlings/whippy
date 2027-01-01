@@ -162,12 +162,23 @@ fn lower_then(block: &ast::BlockExpr, binding: &str) -> Option<ThenValue> {
     if !closed_expression(&value, &locals) {
         return None;
     }
-    let body = if locals.len() == 1 {
-        value.syntax()
+    // Clippy spaces the outer operator but preserves each operand's written
+    // grouping. A multi-statement closure keeps its entire block.
+    let closure_body = if locals.len() > 1 {
+        block.syntax().text().to_string()
     } else {
-        block.syntax()
+        let tail = crate::extraction::ungroup(value.clone())?;
+        if let ast::Expr::BinExpr(binary) = tail {
+            format!(
+                "{} {} {}",
+                binary.lhs()?.syntax().text(),
+                binary.op_token()?.text(),
+                binary.rhs()?.syntax().text(),
+            )
+        } else {
+            tail.syntax().text().to_string()
+        }
     };
-    let closure_body = body.text().to_string();
     Some(ThenValue {
         value,
         closure_body,
