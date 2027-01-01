@@ -401,6 +401,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::IteratorFilterSome
                 | Want::IteratorFilterOk
                 | Want::VolatileRecord
+                | Want::CollectionWriteOnly
                 | Want::IntegerCastTarget
                 | Want::ClippyClosureOutputs
                 | Want::AssertionDivisions

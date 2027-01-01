@@ -8,7 +8,7 @@ from rule_controls import check, driver, edits, package, primary_ranges, require
 
 
 NAMES = {"clippy::collection_is_never_read"}
-POSITIVE_LINES = (*range(5, 15), 29)
+POSITIVE_LINES = (*range(5, 15), 31)
 SOURCE = """#![warn(clippy::collection_is_never_read)]
 #![allow(dead_code, unused_variables)]
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, HashSet, LinkedList, VecDeque};
@@ -23,6 +23,8 @@ fn positive() {
     let mut string = String::new(); string.push('x');
     let mut deque = VecDeque::new(); deque.push_front(1);
     let mut cleared = Vec::<i32>::new(); cleared.clear();
+}
+fn other_operations() {
     let mut sorted = vec![2, 1]; sorted.sort();
     let mut reversed = vec![1, 2]; reversed.reverse();
     let mut pushed = vec![1]; pushed.push(2);
@@ -37,7 +39,7 @@ fn negative(mut data: Vec<i32>, mut map: HashMap<i32, i32>) {
     let mut closure_read = Vec::<i32>::new(); closure_read.push(1); let _ = || closure_read.len();
     let mut closure_write = Vec::<i32>::new(); let _ = || closure_write.push(1);
     let mut custom = Custom; custom.push(1);
-    let mut shadow = Vec::<i32>::new(); shadow.push(1); let shadow = vec![2]; println!("{shadow:?}");
+    let mut shadow = Vec::<i32>::new(); shadow.push(1); let shadow = Vec::<i32>::new(); println!("{shadow:?}");
     let mut extension = Vec::new(); extension.push(1); extension.inspect_count();
 }
 fn consume(_: &[i32]) {}
@@ -53,7 +55,7 @@ def compare(folder, root, source, lines):
     ranges, suggestions = Counter(), Counter()
     reference = driver(folder, source, NAMES, primary_ranges=ranges, suggestions=suggestions)
     # The driver also covers sort, reverse, vec! and a write inside a closure.
-    gaps = {15, 16, 17, 27}
+    gaps = {17, 18, 19, 29}
     require("driver sites", Counter((*lines, *gaps)),
             Counter(site.line for site, _ in reference.elements()))
     require("driver edits", Counter(), suggestions)

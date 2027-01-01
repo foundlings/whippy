@@ -1859,7 +1859,7 @@ impl<'a> Active<'a> {
                 );
             }
         }
-        asks.extend(
+        questions.extend(
             file.collection_is_never_read
                 .iter()
                 .filter(|site| {

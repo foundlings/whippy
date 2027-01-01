@@ -61,7 +61,8 @@ impl SingleBinding {
             start: pattern_range.start().into(),
             end: pattern_range.end().into(),
         };
-        let array_length_edit = if matches!(&pattern, ast::Pat::IdentPat(ident) if ident.pat().is_none()) {
+        let array_length_edit = if matches!(&pattern, ast::Pat::IdentPat(ident) if ident.pat().is_none())
+        {
             array_length_edit(&matching, &pattern)
         } else {
             None
@@ -99,7 +100,6 @@ impl SingleBinding {
             },
         })
     }
-
 
     #[must_use]
     pub fn array_length_edit(&self) -> Option<(TextRange, &str)> {
@@ -140,22 +140,28 @@ fn array_length_edit(matching: &ast::MatchExpr, pattern: &ast::Pat) -> Option<(T
         .ancestors()
         .find_map(ast::ArrayType::cast)?;
     let length = array.const_arg()?.expr()?;
-    if !length.syntax().text_range().contains_range(matching.syntax().text_range()) {
-        return None;
-    }
-    let block_wrapped = matching
-        .syntax()
-        .parent()
-        .and_then(ast::BlockExpr::cast)
-        .is_some_and(|block| {
-            block.stmt_list().is_some_and(|list| {
-                list.statements().next().is_none()
-                    && list.tail_expr().is_some_and(|tail| tail.syntax() == matching.syntax())
-            })
-        });
+    let block_wrapped = match length {
+        ast::Expr::MatchExpr(direct) if direct == *matching => false,
+        ast::Expr::BlockExpr(block) => {
+            let list = block.stmt_list()?;
+            if list.statements().next().is_some() || list.tail_expr()?.syntax() != matching.syntax()
+            {
+                return None;
+            }
+            true
+        },
+        _ => return None,
+    };
     let binding = pattern.syntax().text().to_string();
     let scrutinee = matching.expr()?.syntax().text().to_string();
-    let body = matching.match_arm_list()?.arms().next()?.expr()?.syntax().text().to_string();
+    let body = matching
+        .match_arm_list()?
+        .arms()
+        .next()?
+        .expr()?
+        .syntax()
+        .text()
+        .to_string();
     let replacement = if block_wrapped {
         format!("let {binding} = {scrutinee};\n{body}")
     } else {
