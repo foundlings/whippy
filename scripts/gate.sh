@@ -414,6 +414,7 @@ nice -n 15 python3 scripts/check-iter-over-hash-type.py
 nice -n 15 python3 scripts/check-if-then-some-else-none.py
 nice -n 15 python3 scripts/check-explicit-iter-loop.py
 nice -n 15 python3 scripts/check-explicit-into-iter-loop.py
+nice -n 15 python3 scripts/check-file-extension-comparisons.py
 nice -n 15 python3 scripts/check-collapsible-if-edits.py
 nice -n 15 python3 scripts/check-inline-trait-bounds.py
 nice -n 15 python3 scripts/check-identity-multiply-edits.py
