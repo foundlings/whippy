@@ -35,3 +35,22 @@ fn indirect_and_custom_consumers_are_not_selected() {
     );
     assert!(found.is_empty());
 }
+
+#[test]
+fn direct_iterator_arguments_are_selected_with_their_argument_position() {
+    let found = sites(
+        "fn first(_: impl IntoIterator<Item = usize>) {} fn second<I: IntoIterator<Item = usize>>(_: Vec<usize>, _: I) {} fn third(_: (), _: usize, _: impl IntoIterator<Item = char>) {} fn f() { Vec::<u8>::new().extend((0..10).collect::<Vec<_>>()); first((0..10).collect::<Vec<_>>()); second((0..10).collect::<Vec<_>>(), (0..10).collect::<Vec<_>>()); third((), 0, ('a'..='z').collect::<Vec<_>>()); }",
+    );
+    assert_eq!(found.len(), 4);
+    assert!(found.iter().all(|site| {
+        site.ask().want == Want::NeedlessCollect(NeedlessCollect::IntoIteratorArgument)
+    }));
+}
+
+#[test]
+fn nested_and_indirect_iterator_arguments_are_not_selected() {
+    let found = sites(
+        "fn take(_: impl IntoIterator<Item = usize>) {} fn concrete(_: Vec<usize>) {} fn f() { take((0..10).collect::<Vec<_>>().into_iter()); concrete((0..10).collect::<Vec<_>>()); let items = (0..10).collect::<Vec<_>>(); take(items); }",
+    );
+    assert!(found.is_empty());
+}
