@@ -696,11 +696,23 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
-                    } else if candidate.lint.name == whippy_resolved_rules::manual_is_power_of_two::LINT.name
+                    } else if candidate.lint.name
+                        == whippy_resolved_rules::manual_is_power_of_two::LINT.name
                         && item.includes(candidate.range)
                         && let Some(edit) = site.power_of_two_edit()
                     {
-                        emit(root, item, &candidate, Site::SourceEdit(candidate.message, &edit.replacement), diagnostics, &mut emitted);
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else {
                         semantic.push(candidate);
                     }
@@ -980,11 +992,46 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
-            semantic.extend(
-                file.string_sites
-                    .iter()
-                    .filter_map(|site| site.check(facts)),
-            );
+            for site in &file.mutex_atomic {
+                if !item.includes(site.range)
+                    || !(item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::mutex_atomic::ATOMIC_LINT,
+                    ) || item.enabled(site.range, &whippy_resolved_rules::mutex_integer::LINT))
+                {
+                    continue;
+                }
+                if let Some((candidate, edits)) = site.check(facts)
+                    && item.enabled(candidate.range, candidate.lint)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(&edits),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.string_sites {
+                if let Some(candidate) = site.check(facts) {
+                    if let Some(edits) = site.maybe_incorrect_edits() {
+                        if item.includes(candidate.range) {
+                            emit(
+                                root,
+                                item,
+                                &candidate,
+                                Site::MaybeIncorrectChanges(edits),
+                                diagnostics,
+                                &mut emitted,
+                            );
+                        }
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
             for site in &file.string_additions {
                 let range = site.range();
                 if item.includes(range)
@@ -1636,6 +1683,7 @@ pub(crate) fn append<'a>(
                     Some(CandidateDetail::MaybeIncorrectEdits(edits)) => {
                         Site::MaybeIncorrectChanges(edits)
                     },
+                    Some(CandidateDetail::PrimaryMessage(message)) => Site::PrimaryMessage(message),
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },

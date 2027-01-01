@@ -209,6 +209,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FloatAngle
                 | Want::FloatMulAdd
                 | Want::FloatAbs
+                | Want::MutexAtomicType
                 | Want::RedundantTypeAnnotation
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)

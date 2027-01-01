@@ -1019,9 +1019,27 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::manual_is_power_of_two",
+        status: Status::Partial {
+            gap: "Written unsigned count and bit-mask tests. Expanded operators and macro receivers remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::multiple_inherent_impl",
         status: Status::Partial {
             gap: "Repeated written inherent blocks on local same-file types, including inline modules and direct test partitions. Aliases, indirect cfg, cross-file identity, first-block notes and nondefault scope settings remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::mutex_atomic",
+        status: Status::Partial {
+            gap: "Standard Mutex constructors for bool, pointer-sized integers and mutable raw pointers. Other initializers and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::mutex_integer",
+        status: Status::Partial {
+            gap: "Standard Mutex constructors for fixed-width integers up to 64 bits. Reassignment and expansions remain incomplete",
         },
     },
     Lint {
@@ -1034,6 +1052,30 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::set_contains_or_insert",
         status: Status::Partial {
             gap: "Written standard set membership checks followed by insertion of the same value. Complex mutation paths, control flow and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::shadow_reuse",
+        status: Status::Partial {
+            gap: "Written let initializers that use a prior binding. Complex patterns, closures and macro scopes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::shadow_same",
+        status: Status::Partial {
+            gap: "Written direct self-bindings with borrow and dereference. Record patterns and macro scopes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::shadow_unrelated",
+        status: Status::Partial {
+            gap: "Written let bindings with unrelated initializers. General pattern and macro scopes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::str_split_at_newline",
+        status: Status::Partial {
+            gap: "Written trim and split chains with literal newlines. Constant evaluation and macro receivers remain incomplete",
         },
     },
     Lint {

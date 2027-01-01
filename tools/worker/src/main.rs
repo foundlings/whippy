@@ -1,5 +1,6 @@
 mod string_facts;
 mod standard_trait;
+mod mutex_atomic;
 mod operator_reference;
 mod regex_pattern;
 mod answer;

@@ -496,6 +496,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FloatAngle
                 | Want::FloatMulAdd
                 | Want::FloatAbs
+                | Want::MutexAtomicType
                 | Want::RedundantTypeAnnotation
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)

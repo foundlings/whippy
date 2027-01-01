@@ -55,7 +55,10 @@ impl Site {
     }
 
     pub fn power_of_two_edit(&self) -> Option<crate::SourceEdit> {
-        match self { Self::ManualIsPowerOfTwo(site) => Some(site.edit()), _ => None }
+        match self {
+            Self::ManualIsPowerOfTwo(site) => Some(site.edit()),
+            _ => None,
+        }
     }
 
     /// Whether package and configuration MSRV settings permit this operator lint.
@@ -130,7 +133,6 @@ impl Site {
                         crate::manual_is_multiple_of::Site::lower(&bin)
                             .map(Self::ManualIsMultipleOf),
                     );
-                    questions.extend(crate::manual_is_power_of_two::Site::lower(&bin).map(Self::ManualIsPowerOfTwo));
                     let (less, greater) = if ordering == Ordering::Less {
                         (&lhs, &rhs)
                     } else {
@@ -165,9 +167,16 @@ impl Site {
                     crate::manual_range_contains::Site::lower(lhs, rhs, range, false)
                         .map(Self::ManualRangeContains),
                 ),
-                BinaryOp::CmpOp(CmpOp::Eq { .. }) => questions.extend(
-                    crate::manual_is_multiple_of::Site::lower(&bin).map(Self::ManualIsMultipleOf),
-                ),
+                BinaryOp::CmpOp(CmpOp::Eq { .. }) => {
+                    questions.extend(
+                        crate::manual_is_multiple_of::Site::lower(&bin)
+                            .map(Self::ManualIsMultipleOf),
+                    );
+                    questions.extend(
+                        crate::manual_is_power_of_two::Site::lower(&bin)
+                            .map(Self::ManualIsPowerOfTwo),
+                    );
+                },
                 BinaryOp::Assignment {
                     op: Some(ArithOp::Rem),
                 } => {
@@ -262,7 +271,9 @@ impl Site {
             Self::ManualIsMultipleOf(site) if enabled(&crate::manual_is_multiple_of::LINT) => {
                 site.asks()
             },
-            Self::ManualIsPowerOfTwo(site) if enabled(&crate::manual_is_power_of_two::LINT) => site.asks(),
+            Self::ManualIsPowerOfTwo(site) if enabled(&crate::manual_is_power_of_two::LINT) => {
+                site.asks()
+            },
             Self::ManualRemEuclid(site) if enabled(&crate::manual_rem_euclid::LINT) => site.asks(),
             Self::ModuloArithmetic(site) if enabled(&crate::modulo_arithmetic::LINT) => site.asks(),
             Self::ManualDivCeil(site) if enabled(&crate::manual_div_ceil::LINT) => site.asks(),

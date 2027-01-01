@@ -98,6 +98,7 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::AsciiComparison(_)
             | Answer::AsciiReceiver(_)
             | Answer::BoundedRangeIndex { .. }
+            | Answer::MutexAtomicType(_)
             | Answer::Unavailable(_) => None,
         })
         .collect::<Vec<_>>();
