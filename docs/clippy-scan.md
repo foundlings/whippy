@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 717 names are registered in this build
-and 32 are untracked. Untracked names account for 160
+749 distinct Clippy names. 719 names are registered in this build
+and 30 are untracked. Untracked names account for 152
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,782 | 0 | 656 | 0 | 0 |
+| 9,790 | 0 | 648 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -85,9 +85,9 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 249 |
-| `unchecked_expectation` | 163 |
+| `unchecked_expectation` | 162 |
 | `unexpanded` | 72 |
-| `untracked` | 70 |
+| `untracked` | 67 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
 
@@ -244,7 +244,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::extend_with_drain` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::extra_unused_lifetimes` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::extra_unused_type_parameters` | yes | 12 | 0 | 0 | 0 | 0 |
-| `clippy::fallible_impl_from` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::fallible_impl_from` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::field_reassign_with_default` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::field_scoped_visibility_modifiers` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::filetype_is_file` | yes | 3 | 0 | 0 | 0 | 0 |
@@ -569,7 +569,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::partialeq_to_none` | yes | 15 | 0 | 0 | 0 | 0 |
 | `clippy::path_buf_push_overwrite` | no | 0 | 0 | 1 | 0 | 0 |
 | `clippy::path_ends_with_ext` | yes | 2 | 0 | 0 | 0 | 0 |
-| `clippy::pathbuf_init_then_push` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::pathbuf_init_then_push` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::pattern_type_mismatch` | yes | 29 | 0 | 3 | 0 | 0 |
 | `clippy::permissions_set_readonly_false` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::pointer_format` | yes | 7 | 0 | 0 | 0 | 0 |

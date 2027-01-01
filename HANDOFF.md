@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### PathBuf initialization and fallible conversions
+
+PRs #1427 and #1428 add eight indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,790 matches, 648 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 770 partial lints, 62 untracked and zero exact.
+
+- `python3 scripts/check-path-push.py` checks typed bindings, reassignments and suggested edits.
+- `python3 scripts/check-fallible-from.py` checks trait and panic identity and multiple failing calls.
+
+Both lints remain partial. Generated statements, arbitrary macro wrappers and secondary notes remain unchecked.
+
 ### Large Copy arguments and wildcard error arms
 
 PRs #1423 and #1424 add twelve indexed matches.

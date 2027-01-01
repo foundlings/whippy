@@ -2349,6 +2349,28 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.path_pushes
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::pathbuf_init_then_push::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
+            file.fallible_conversions
+                .iter()
+                .filter(|site| {
+                    every
+                        || self
+                            .enabled(site.range, &whippy_resolved_rules::fallible_impl_from::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

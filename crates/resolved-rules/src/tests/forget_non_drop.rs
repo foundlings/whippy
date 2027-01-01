@@ -98,6 +98,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PublicUnderscoreField(_)
                 | Want::CopyArgumentSize
                 | Want::WildErrorPanic
+                | Want::PathBufPush
+                | Want::FallibleFrom
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

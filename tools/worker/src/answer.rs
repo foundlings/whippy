@@ -293,6 +293,8 @@ pub fn answer(
         Want::ReferenceBinding => crate::ref_binding_to_reference::of(sema, source, ask.span),
         Want::CopyArgumentSize => crate::large_types_passed_by_value::of(sema, source, ask.span),
         Want::WildErrorPanic => crate::match_wild_err_arm::of(sema, source, ask.span),
+        Want::PathBufPush => crate::pathbuf_init_then_push::of(sema, source, ask.span),
+        Want::FallibleFrom => crate::fallible_impl_from::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

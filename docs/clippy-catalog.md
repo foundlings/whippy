@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 768 partial, 0 unsupported and 64 untracked.
+Of 832 driver lints, 0 are exact, 770 partial, 0 unsupported and 62 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -182,7 +182,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::extend_with_drain` | warn | clippy::default, clippy::perf | partial |
 | `clippy::extra_unused_lifetimes` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::extra_unused_type_parameters` | warn | clippy::complexity, clippy::default | partial |
-| `clippy::fallible_impl_from` | allow | clippy::nursery | untracked |
+| `clippy::fallible_impl_from` | allow | clippy::nursery | partial |
 | `clippy::field_reassign_with_default` | warn | clippy::default, clippy::style | partial |
 | `clippy::field_scoped_visibility_modifiers` | allow | clippy::restriction | partial |
 | `clippy::filetype_is_file` | allow | clippy::restriction | partial |
@@ -539,7 +539,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::partialeq_to_none` | warn | clippy::default, clippy::style | partial |
 | `clippy::path_buf_push_overwrite` | allow | clippy::nursery | untracked |
 | `clippy::path_ends_with_ext` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::pathbuf_init_then_push` | allow | clippy::restriction | untracked |
+| `clippy::pathbuf_init_then_push` | allow | clippy::restriction | partial |
 | `clippy::pattern_type_mismatch` | allow | clippy::restriction | partial |
 | `clippy::permissions_set_readonly_false` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::pointer_format` | allow | clippy::restriction | partial |

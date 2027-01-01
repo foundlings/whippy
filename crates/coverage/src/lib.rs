@@ -3065,6 +3065,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::pathbuf_init_then_push",
+        status: Status::Partial {
+            gap: "Adjacent written PathBuf bindings or assignments and push statements. Complex destructuring and generated statements remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::fallible_impl_from",
+        status: Status::Partial {
+            gap: "Written From implementations with direct panic or Option and Result unwrap calls. Generated implementations, macro wrappers and secondary notes remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",
