@@ -42,7 +42,6 @@ pub fn check(markup: &Markup<'_>, candidates: &mut Vec<Candidate>) {
                     message: "doc list item without indentation",
                 });
             }
-            continuation = 0;
         }
     }
 }

@@ -2,6 +2,29 @@
 
 ## Current checkpoint
 
+### Memchr defaults and resolved Box conversions
+
+PR #1116 combines #1117 and #1118. The checksum-verified memchr 2.8.4
+default library comparison went from 94 matches, 58 misses and one extra
+to 149 matches, three misses and zero extras. Both copies used the same
+offline manifest with unused optional dependencies and test dependencies
+removed. The oracle used `cargo clippy --lib --offline --locked
+--message-format=json`. Whippy used `--compat=clippy --message-format=json`.
+The Clippy artifact identifies normal mode with alloc, default and std.
+
+Consecutive list continuation checks recovered all 55 missing diagnostics.
+Effective enum Default MSRV removed the one extra diagnostic. Two dead code
+diagnostics, one borrowed trait implementation lifetime diagnostic, and
+152 suggested edit parts remain unmatched. Direct `--no-default-features`
+support is tracked in Qew `0477qn40z`. The borrowed trait implementation
+lifetime issue is Qew `0477swe28`.
+
+The separate NonNull control verifies standard aliases and excludes
+same-spelled custom functions on either side. Run
+`python3 scripts/check-nonnull-unchecked-on-box-ptr.py`,
+`python3 scripts/check-doc-lazy-continuations.py`, and
+`python3 scripts/check-derivable-enum-msrv.py` for the original controls.
+
 ### Semver integration-test comparison
 
 Qew `0477pon73` and `0477pon4f` track inner cfg diagnostics on loaded test
@@ -18,14 +41,6 @@ The inspected copy produced no compilation artifacts.
 The ordinary indexed replay recovered six assertion sites and retained
 all 8,891 previous matches with zero extras or wrong levels. The remaining
 assertion cases are visible in the pinned replay report.
-
-The memchr 2.8.4 library comparison used
-`cargo clippy --lib --offline --locked --message-format=json` and
-`whippy --compat=clippy --message-format=json`. It has 94 primary matches, 58 misses
-and one extra in both the default configuration and an empty default
-feature list. Consecutive doc continuations in the crate documentation
-account for 23 misses (Qew `0477qis7q`). The enum Default MSRV guard
-accounts for the extra (Qew `0477qsg08`). Direct `--no-default-features` support is tracked as Qew `0477qn40z`.
 
 ### Semver library comparison
 

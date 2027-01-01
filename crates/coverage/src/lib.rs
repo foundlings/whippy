@@ -805,7 +805,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::derivable_impls",
         status: Status::Partial {
-            gap: "Direct standard Default implementations with one method returning a Self record literal containing false, zero or None. Generic bounds, enum defaults, field-specific derive semantics, other default values and generated implementations are unchecked",
+            gap: "Direct standard Default implementations returning supported struct values or a unit enum variant. Enum defaults honor written, configured and package minimum Rust versions. Generic bounds, field-specific derive semantics, other default values and generated implementations are unchecked",
         },
     },
     Lint {
@@ -877,7 +877,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::doc_lazy_continuation",
         status: Status::Partial {
-            gap: "Direct list continuation lines with visible indentation in written line and block documentation. Nested lists, blockquotes, blank-line container state and full Markdown parsing are unchecked",
+            gap: "Consecutive lazy list continuations in written line and block documentation. Nested lists, blockquotes, blank-line container state, full Markdown parsing and fixes remain unchecked",
         },
     },
     Lint {
@@ -2701,7 +2701,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::nonnull_unchecked_on_box_ptr",
         status: Status::Partial {
-            gap: "Direct nested NonNull::new_unchecked(Box::into_raw(value)) calls with written standard imports or visible aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Scoped import identity, intervening calls, macro expansion, local MSRV and standard item identity remain unchecked",
+            gap: "Direct written nested calls resolved to standard NonNull::new_unchecked and Box::into_raw, including aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Generated calls, intervening calls, package MSRV and suggestions remain unchecked",
         },
     },
     Lint {

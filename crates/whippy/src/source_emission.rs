@@ -447,6 +447,20 @@ pub(crate) fn append<'a>(
             .rust_version
             .as_ref()
             .map(|version| (version.major, version.minor));
+        for site in &file.derivable_defaults {
+            if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                && item.includes(site.candidate.range)
+            {
+                emit(
+                    root,
+                    item,
+                    &site.candidate,
+                    source_site(&site.candidate),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
+        }
         for (scope, candidate) in &file.written_conditions {
             emit(
                 root,
@@ -2415,6 +2429,14 @@ fn resolved_candidates(
                 item.enabled(
                     site.range,
                     &whippy_syntax_rules::useless_nonzero_new_unchecked::LINT,
+                )
+                .then(|| site.check(facts))
+                .flatten()
+            }))
+            .chain(file.nonnull_box_conversions.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::nonnull_unchecked_on_box_ptr::LINT,
                 )
                 .then(|| site.check(facts))
                 .flatten()

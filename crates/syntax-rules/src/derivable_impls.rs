@@ -5,11 +5,38 @@ use ra_ap_syntax::{
 use whippy_candidate::Candidate;
 use whippy_levels::{Level, Lint};
 
+use crate::msrv::{self, Msrv};
+
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::derivable_impls",
     groups: &["clippy::complexity", "clippy::default"],
     default: Level::Warn,
 };
+
+enum Body {
+    Struct,
+    Enum(Msrv),
+}
+
+pub struct Site {
+    pub candidate: Candidate,
+    body: Body,
+}
+
+impl Site {
+    #[must_use]
+    pub fn supports_msrv(&self, config: Option<&str>, manifest: Option<(u64, u64)>) -> bool {
+        let minimum = (1, 62);
+        match self.body {
+            Body::Struct => true,
+            Body::Enum(Msrv::Explicit(major, minor)) => (major, minor) >= minimum,
+            Body::Enum(Msrv::Unspecified) => match config {
+                Some(version) => msrv::parse(version).is_some_and(|version| version >= minimum),
+                None => manifest.is_none_or(|version| version >= (1, 62)),
+            },
+        }
+    }
+}
 
 fn standard_default(implementation: &ast::Impl) -> bool {
     let Some(trait_path) = implementation.trait_() else {
@@ -768,7 +795,7 @@ fn local_default_shadows(node: &SyntaxNode) -> bool {
 }
 
 #[must_use]
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let implementation = ast::Impl::cast(node.clone())?;
     if !standard_default(&implementation) {
         return None;
@@ -786,19 +813,34 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     if method.name()?.text() != "default" {
         return None;
     }
-    if has_doc_comment(node)
-        || implementation.attrs().next().is_some()
-        || method.attrs().next().is_some()
-        || has_doc_comment(method.syntax())
+    if has_doc_comment(node) || method.attrs().next().is_some() || has_doc_comment(method.syntax())
     {
         return None;
     }
     let root = node.ancestors().last()?;
-    body_value(&method, node, &root)?;
-    Some(Candidate {
-        lint: &LINT,
-        range: crate::item_span(node)?,
-        message: "this implementation can be derived",
+    let value = body_value(&method, node, &root)?;
+    let mut attributes = implementation.attrs();
+    let body = if matches!(value, ast::Expr::PathExpr(_)) {
+        if attributes.next().is_some()
+            && (attributes.next().is_some()
+                || !matches!(msrv::local(&implementation), Some(Msrv::Explicit(..))))
+        {
+            return None;
+        }
+        Body::Enum(msrv::inherited(node)?)
+    } else {
+        if attributes.next().is_some() {
+            return None;
+        }
+        Body::Struct
+    };
+    Some(Site {
+        candidate: Candidate {
+            lint: &LINT,
+            range: crate::item_span(node)?,
+            message: "this implementation can be derived",
+        },
+        body,
     })
 }
 
