@@ -84,6 +84,7 @@ pub(crate) fn append<'a>(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
+                    || name == whippy_resolved_rules::collection_is_never_read::LINT.name
                     || name == whippy_resolved_rules::format_push_string::LINT.name
                     || name == whippy_resolved_rules::return_and_then::LINT.name
                     || name == whippy_resolved_rules::iter_over_hash_type::LINT.name
@@ -1379,6 +1380,33 @@ pub(crate) fn append<'a>(
                     } else {
                         semantic.push(candidate);
                     }
+                }
+            }
+            for binding in &file.single_bindings {
+                if !binding.is_array_length()
+                    || !item.includes(binding.range)
+                    || !item.enabled(
+                        binding.range,
+                        &whippy_syntax_rules::match_single_binding::LINT,
+                    )
+                {
+                    continue;
+                }
+                if let Some(candidate) = binding.check(facts)
+                    && let Some((range, replacement)) = binding.array_length_edit()
+                {
+                    let edits = [whippy_resolved_rules::SourceEdit {
+                        range,
+                        replacement: replacement.to_owned(),
+                    }];
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(&edits),
+                        diagnostics,
+                        &mut emitted,
+                    );
                 }
             }
             for format in file
@@ -3201,8 +3229,14 @@ fn resolved_candidates(
                     .filter_map(|site| site.check(facts)),
             )
             .chain(
+                file.collection_is_never_read
+                    .iter()
+                    .filter_map(|site| site.check(facts)),
+            )
+            .chain(
                 file.single_bindings
                     .iter()
+                    .filter(|site| !site.is_array_length())
                     .filter_map(|site| site.check(facts)),
             )
             .chain(

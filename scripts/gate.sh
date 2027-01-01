@@ -207,6 +207,8 @@ nice -n 15 python3 scripts/check-test-prefix.py
 nice -n 15 python3 scripts/check-layout.py
 nice -n 15 python3 scripts/check-numbers.py
 nice -n 15 python3 scripts/check-patterns.py
+nice -n 15 python3 scripts/check-write-only.py
+nice -n 15 python3 scripts/check-array-matches.py
 nice -n 15 python3 scripts/check-print.py
 nice -n 15 python3 scripts/check-ranges.py
 nice -n 15 python3 scripts/check-returns.py

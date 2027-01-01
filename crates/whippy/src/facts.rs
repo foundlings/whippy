@@ -29,6 +29,7 @@ pub struct File {
     pub(crate) maybe_flow: crate::maybe_flow::Sites,
     pub(crate) flow_checks: crate::flow_checks::Sites,
     pub collection_checks: Vec<crate::collection_checks::Site>,
+    pub collection_is_never_read: Vec<whippy_resolved_rules::collection_is_never_read::Site>,
     pub macro_ranges: Vec<whippy_syntax_rules::manual_range_patterns::MacroSite>,
     pub macro_paren_sites: Vec<whippy_syntax_rules::double_parens::MacroSite>,
     pub implied_bounds: Vec<whippy_resolved_rules::implied_bounds_in_impls::Site>,
@@ -319,6 +320,7 @@ impl Extract for File {
         let mut multiple_unsafe_ops = Vec::new();
         let mut inherent_blocks = whippy_syntax_rules::multiple_inherent_impl::Blocks::default();
         let mut collection_checks = Vec::new();
+        let mut collection_is_never_read = Vec::new();
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut macro_paren_sites = Vec::new();
         let mut implied_bounds = Vec::new();
@@ -750,6 +752,12 @@ impl Extract for File {
                     maybe_flow.observe(node);
                     complexity.observe(node);
                     crate::collection_checks::Site::collect(node, &mut collection_checks);
+                    if let Some(statement) = ast::LetStmt::cast(node.clone())
+                        && let Some(site) =
+                            whippy_resolved_rules::collection_is_never_read::Site::lower(&statement)
+                    {
+                        collection_is_never_read.push(site);
+                    }
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
                     if ast::CallExpr::can_cast(kind)
@@ -1700,6 +1708,7 @@ impl Extract for File {
             typed_assign_ops,
             multiple_unsafe_ops,
             collection_checks,
+            collection_is_never_read,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             macro_paren_sites,
             implied_bounds,

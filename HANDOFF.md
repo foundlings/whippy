@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Write-only collections and array length matches
+
+PRs #1201 and #1202 preserve all 9,120 previous matches. Run
+`python3 scripts/scan_ui.py --verify` with release binaries to reproduce
+9,135 matches, 1,303 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` verifies 690 partial lints,
+142 untracked and zero exact.
+
+`python3 scripts/check-write-only.py` compares nine standard collection
+families and served read edits. Seven indexed collection cases remain.
+Macros in the binding's active scope can suppress a finding.
+`python3 scripts/check-array-matches.py` compares direct and block-wrapped
+length suggestions including MaybeIncorrect applicability. Two macro
+cases remain for match_single_binding. Next check local atomic key fields
+(#1199) and conditional child waits (#1200).
+
 ### Lint groups and volatile enums
 
 PRs #1195, #1196 and #1197 preserve all 9,117 previous indexed matches.
@@ -17,7 +33,6 @@ now work in either direction, including declarations listing only all.
 served representation edits. The worker excludes generic definitions
 even when instantiated with concrete types. The three remaining indexed
 volatile cases involve a transparent wrapper, a wide pointer and String.
-Next check write-only standard collections (#1194).
 
 ### Volatile access and collection defaults
 

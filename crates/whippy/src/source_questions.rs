@@ -1859,6 +1859,18 @@ impl<'a> Active<'a> {
                 );
             }
         }
+        questions.extend(
+            file.collection_is_never_read
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::collection_is_never_read::LINT,
+                        )
+                })
+                .map(whippy_resolved_rules::collection_is_never_read::Site::ask),
+        );
         questions.extend(explicit_writes);
         questions.extend(format_questions);
         questions.extend(self.vector_questions(every));

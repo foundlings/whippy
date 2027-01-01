@@ -199,6 +199,7 @@ pub mod ref_option_ref;
 pub mod ref_as_ptr;
 pub mod borrowed_box;
 pub mod box_collection;
+pub mod collection_is_never_read;
 pub mod linkedlist;
 pub mod vec_box;
 pub mod redundant_allocation;

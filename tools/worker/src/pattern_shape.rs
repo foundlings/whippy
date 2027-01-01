@@ -235,7 +235,54 @@ pub fn written_identifier_binding(
     if sema.to_def(&pattern).is_some() {
         return single_binding(sema, source, span);
     }
+    if pattern
+        .syntax()
+        .parent()
+        .is_some_and(|node| ast::MatchArm::can_cast(node.kind()))
+    {
+        return array_field_binding(sema, &pattern).map(Answer::Holds);
+    }
     nested_written_binding(&pattern).map(Answer::Holds)
+}
+
+// Anonymous array lengths may have no local definition in the semantic model.
+// Limit this fallback to struct fields and reject any competing value in scope.
+fn array_field_binding(sema: &Sema<'_>, pattern: &ast::IdentPat) -> Result<bool, Reason> {
+    use ra_ap_syntax::ast::HasGenericParams as _;
+    let mut parents = pattern.syntax().ancestors();
+    if pattern.pat().is_some() || !parents.any(|node| ast::ArrayType::can_cast(node.kind())) {
+        return Ok(false);
+    }
+    let Some(owner) = parents.find_map(ast::Struct::cast) else {
+        return Ok(false);
+    };
+    if owner.generic_param_list().is_some() {
+        return Err(Reason::Unresolved);
+    }
+    let ident = pattern.name().ok_or(Reason::NoNode)?;
+    let text = ident.text();
+    let name = text.trim_start_matches("r#");
+    let scope = sema.scope(owner.syntax()).ok_or(Reason::Unresolved)?;
+    let mut occupied = false;
+    scope.process_all_names(&mut |candidate, _| {
+        occupied |= candidate.as_str() == name;
+    });
+    if occupied {
+        return Ok(false);
+    }
+    for scope in pattern.syntax().ancestors().filter(|node| {
+        ast::StmtList::can_cast(node.kind())
+            || ast::ItemList::can_cast(node.kind())
+            || ast::SourceFile::can_cast(node.kind())
+    }) {
+        if scope
+            .children()
+            .any(|item| may_introduce_pattern_value(item, name))
+        {
+            return Err(Reason::Unresolved);
+        }
+    }
+    Ok(true)
 }
 
 fn nested_written_binding(pattern: &ast::IdentPat) -> Result<bool, Reason> {

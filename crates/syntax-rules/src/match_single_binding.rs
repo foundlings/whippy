@@ -14,6 +14,7 @@ pub static LINT: Lint<'static> = Lint {
 pub struct SingleBinding {
     pub range: TextRange,
     source: Rewrite,
+    array_length_edit: Option<(TextRange, String)>,
 }
 
 enum Rewrite {
@@ -52,6 +53,7 @@ impl SingleBinding {
             return Some(Self {
                 range: crate::pattern_sites::match_range(&matching)?,
                 source,
+                array_length_edit: None,
             });
         }
         let pattern_range = pattern.syntax().text_range();
@@ -59,10 +61,17 @@ impl SingleBinding {
             start: pattern_range.start().into(),
             end: pattern_range.end().into(),
         };
+        let array_length_edit = if matches!(&pattern, ast::Pat::IdentPat(ident) if ident.pat().is_none())
+        {
+            array_length_edit(&matching, &pattern)
+        } else {
+            None
+        };
         if let Some(range) = enclosing_assignment(node) {
             return Some(Self {
                 range,
                 source: Rewrite::Assignment(span),
+                array_length_edit: None,
             });
         }
         let range = match initializer_owner(node) {
@@ -72,6 +81,7 @@ impl SingleBinding {
         Some(Self {
             range,
             source: Rewrite::Binding(span),
+            array_length_edit,
         })
     }
 
@@ -83,8 +93,24 @@ impl SingleBinding {
         };
         Some(Ask {
             span,
-            want: Want::IrrefutableBindingPattern,
+            want: if self.array_length_edit.is_some() {
+                Want::WrittenIdentifierBinding
+            } else {
+                Want::IrrefutableBindingPattern
+            },
         })
+    }
+
+    #[must_use]
+    pub fn array_length_edit(&self) -> Option<(TextRange, &str)> {
+        self.array_length_edit
+            .as_ref()
+            .map(|(range, replacement)| (*range, replacement.as_str()))
+    }
+
+    #[must_use]
+    pub fn is_array_length(&self) -> bool {
+        self.array_length_edit.is_some()
     }
 
     #[must_use]
@@ -106,6 +132,42 @@ impl SingleBinding {
             message,
         })
     }
+}
+
+fn array_length_edit(matching: &ast::MatchExpr, pattern: &ast::Pat) -> Option<(TextRange, String)> {
+    let array = matching
+        .syntax()
+        .ancestors()
+        .find_map(ast::ArrayType::cast)?;
+    let length = array.const_arg()?.expr()?;
+    let block_wrapped = match length {
+        ast::Expr::MatchExpr(direct) if direct == *matching => false,
+        ast::Expr::BlockExpr(block) => {
+            let list = block.stmt_list()?;
+            if list.statements().next().is_some() || list.tail_expr()?.syntax() != matching.syntax()
+            {
+                return None;
+            }
+            true
+        },
+        _ => return None,
+    };
+    let binding = pattern.syntax().text().to_string();
+    let scrutinee = matching.expr()?.syntax().text().to_string();
+    let body = matching
+        .match_arm_list()?
+        .arms()
+        .next()?
+        .expr()?
+        .syntax()
+        .text()
+        .to_string();
+    let replacement = if block_wrapped {
+        format!("let {binding} = {scrutinee};\n{body}")
+    } else {
+        format!("{{\nlet {binding} = {scrutinee};\n{body}\n}}")
+    };
+    Some((matching.syntax().text_range(), replacement))
 }
 
 fn enclosing_assignment(node: &SyntaxNode) -> Option<TextRange> {

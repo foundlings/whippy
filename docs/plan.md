@@ -1,5 +1,12 @@
 # Plan
 
+## Collection use, array lengths and child processes
+
+- [x] #1194, PR #1202, Qew `0478cw65p`. Report simple write-only standard collections.
+- [x] #1198, PR #1201, Qew `0478d9d8x`. Suggest let bindings for direct and block-wrapped array lengths.
+- [ ] #1199, Qew `0478di8b5`. Resolve local atomic fields in collection keys.
+- [ ] #1200, Qew `0478dif5h`. Check waits on both branches after spawning a child.
+
 ## Volatile access and lint groups
 
 - [x] #1186, PR #1190, Qew `0478byy0k`. Enable needless_collect through nursery and explicit settings.
@@ -7,7 +14,6 @@
 - [x] #1188, PR #1195, Qew `0478ceq9f`. Select iter_cloned_collect through style.
 - [x] #1189, PR #1196, Qew `0478cexeo`. Match default selectors on 68 declarations listing all.
 - [x] #1192, PR #1197, Qew `0478cmxg9`. Detect volatile access to local multi-variant enums.
-- [ ] #1194, Qew `0478cw65p`. Report simple write-only standard collections.
 
 ## Iterator filters and lifetime declarations
 
