@@ -39,7 +39,7 @@ fn arguments(ty: &ast::Type) -> Option<(ast::Type, Option<ast::Type>)> {
         Some(ast::GenericArg::TypeArg(arg)) if args.next().is_none() => Some(unparen(arg.ty()?)?),
         _ => return None,
     };
-    Some((first.ty()?, allocator))
+    Some((unparen(first.ty()?)?, allocator))
 }
 
 impl Site {
