@@ -462,6 +462,13 @@ impl<'a> Active<'a> {
                         .map(|v| (v.major, v.minor)),
                 )
             });
+        let non_zero_suggestions = file
+            .non_zero_suggestions
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_resolved_rules::non_zero_suggestions::LINT)
+            })
+            .map(|site| site.clone().question());
         let unnecessary_fallible_conversions = file
             .unnecessary_fallible_conversions
             .iter()
@@ -1510,6 +1517,7 @@ impl<'a> Active<'a> {
                 .chain(sign_loss)
                 .chain(mismatched_bit_widths)
                 .chain(manual_bit_widths)
+                .chain(non_zero_suggestions)
                 .chain(unnecessary_fallible_conversions)
                 .chain(needless_nonzero_get)
                 .chain(manual_bits)

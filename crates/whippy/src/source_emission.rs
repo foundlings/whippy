@@ -599,6 +599,43 @@ pub(crate) fn append<'a>(
         if let Ok(relative) = item.source.physical.strip_prefix(root)
             && let Some(facts) = observations.get(relative, item.unit())
         {
+            for site in &file.non_zero_suggestions {
+                if !item.includes(site.range)
+                    || !item.enabled(site.range, &whippy_resolved_rules::non_zero_suggestions::LINT)
+                {
+                    continue;
+                }
+                let Some(finding) = site.clone().check(facts) else {
+                    continue;
+                };
+                if finding.machine_applicable {
+                    let edit = whippy_resolved_rules::SourceEdit {
+                        range: finding.candidate.range,
+                        replacement: finding.replacement,
+                    };
+                    emit(
+                        root,
+                        item,
+                        &finding.candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&finding.candidate.range),
+                            edits: std::slice::from_ref(&edit),
+                            message: &finding.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                } else {
+                    emit(
+                        root,
+                        item,
+                        &finding.candidate,
+                        Site::ReviewEdit(&finding.message, &finding.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.iterator_steps {
                 if !item.enabled(site.range, site.lint) || !item.includes(site.range) {
                     continue;
