@@ -349,6 +349,7 @@ pub mod reversed_empty_ranges;
 
 pub mod extra_unused_lifetimes;
 pub mod elidable_lifetime_names;
+pub mod single_char_lifetime_names;
 pub mod multiple_bound_locations;
 pub mod needless_arbitrary_self_type;
 pub mod needless_maybe_sized;
