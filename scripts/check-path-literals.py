@@ -1,5 +1,4 @@
 """Compare original Path::join literal-borrow controls with Whippy."""
-from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -18,15 +17,18 @@ def main():
         root = package(directory)
         expected = driver(directory, text, {LINT})
         require("original Path::join findings", 2, sum(expected.values()))
+        edited = text.replace('join(&"child")', 'join("child")', 1)
+        edited_expected = driver(directory, edited, {LINT})
+        require("served reversal findings", 1, sum(edited_expected.values()))
         for clippy in (False, True):
             report = check(root, text, {LINT}, expected, clippy=clippy)
-            edited = report
+            after = check(root, edited, {LINT}, edited_expected, clippy=clippy)
             compare_served(
                 BINARY,
                 root,
                 directory / f"cache-{clippy}",
                 root / "main.rs",
-                [(text, report), (text, edited)],
+                [(text, report), (edited, after), (text, report)],
                 clippy=clippy,
             )
     print("Original Path::join literal-borrow controls and served reversal matched.")
