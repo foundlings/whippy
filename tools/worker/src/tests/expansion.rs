@@ -73,6 +73,8 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             | Answer::UnwrapInResult(_)
             | Answer::TryErr(_)
             | Answer::AdtTypeParameterNames(_)
+            | Answer::MissingTraitMethods(_)
+            | Answer::FullDrain(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)
             | Answer::Constant(_)

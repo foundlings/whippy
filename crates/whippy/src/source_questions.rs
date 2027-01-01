@@ -1962,6 +1962,32 @@ impl<'a> Active<'a> {
                 })
                 .map(|s| s.question()),
         );
+        questions.extend(
+            file.missing_trait_methods_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self
+                            .enabled(s.range, &whippy_resolved_rules::missing_trait_methods::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.comparison_chain_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::comparison_chain::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.iter_with_drain_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::iter_with_drain::LINT)
+                })
+                .map(|s| s.question()),
+        );
         questions.extend(crate::ownership::questions(self, every));
         questions.extend(
             file.macro_ranges

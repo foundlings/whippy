@@ -123,6 +123,8 @@ impl Site {
                 | Answer::UnwrapInResult(_)
                 | Answer::TryErr(_)
                 | Answer::AdtTypeParameterNames(_)
+                | Answer::MissingTraitMethods(_)
+                | Answer::FullDrain(_)
                 | Answer::FloatConstValue(_)
                 | Answer::MutexAtomicType(_)
                 | Answer::Unavailable(_),
