@@ -25,6 +25,7 @@ pub mod let_and_return;
 pub mod needless_continue;
 pub mod deref_addrof;
 pub mod needless_borrowed_reference;
+pub mod unnecessary_safety_comment;
 pub mod needless_question_mark;
 mod maybe_flow_support;
 pub mod manual_map;

@@ -88,6 +88,7 @@ pub mod needless_nonzero_get;
 pub mod approx_constant;
 pub mod excessive_precision;
 pub mod float_equality_without_abs;
+pub mod index_refutable_slice;
 pub mod float_cmp;
 pub mod float_cmp_const;
 pub mod float_literal;

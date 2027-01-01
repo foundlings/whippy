@@ -90,6 +90,8 @@
 - [x] #1394, PR #1396, Qew `0479a3m65`. Suggest once for singleton iteration.
 - [x] #1397, PR #1399, Qew `0479bh8dk`. Check strict float comparisons.
 - [x] #1398, PR #1400, Qew `0479bhgac`. Identify pointer formatting.
+- [x] #1401, PR #1403, Qew `0479cem2p`. Check refutable slice bindings.
+- [x] #1402, PR #1404, Qew `0479cf04b`. Identify redundant safety comments.
 
 ## Result branches and floating-point expressions
 

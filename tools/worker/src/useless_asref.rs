@@ -170,6 +170,7 @@ pub fn option_as_ref_clone(
         | Answer::AsciiReceiver(_)
         | Answer::BoundedRangeIndex { .. }
         | Answer::SliceDeref(_)
+        | Answer::IndexRefutableSlice(_)
         | Answer::FloatComparison(_)
         | Answer::FloatConstValue(_)
         | Answer::MutexAtomicType(_)

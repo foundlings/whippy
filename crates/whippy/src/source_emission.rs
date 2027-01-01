@@ -1697,6 +1697,27 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.slice_bindings {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::index_refutable_slice::LINT,
+                    )
+                    && let Some((candidate, edits)) = site.check(
+                        facts,
+                        item.package.settings.max_suggested_slice_pattern_length,
+                    )
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(&edits),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.strict_float_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::float_cmp::LINT)

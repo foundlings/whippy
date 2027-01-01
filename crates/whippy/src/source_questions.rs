@@ -1537,6 +1537,18 @@ impl<'a> Active<'a> {
                         ),
                 )
                 .chain(
+                    file.slice_bindings
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::index_refutable_slice::LINT,
+                                )
+                        })
+                        .map(|site| site.question()),
+                )
+                .chain(
                     file.strict_float_sites
                         .iter()
                         .filter(|site| {

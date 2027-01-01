@@ -103,6 +103,7 @@ pub struct File {
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
     pub float_comparisons: Vec<whippy_resolved_rules::float_equality_without_abs::Comparison>,
+    pub slice_bindings: Vec<whippy_resolved_rules::index_refutable_slice::Site>,
     pub strict_float_sites: Vec<whippy_resolved_rules::float_cmp::Site>,
     pub float_const_comparisons: Vec<whippy_resolved_rules::float_cmp_const::Comparison>,
     pub nan_comparisons: Vec<whippy_resolved_rules::invalid_nan_comparisons::Comparison>,
@@ -390,6 +391,7 @@ impl Extract for File {
         let mut float_literals = Vec::new();
         let mut float_errors = Vec::new();
         let mut float_comparisons = Vec::new();
+        let mut slice_bindings = Vec::new();
         let mut strict_float_sites = Vec::new();
         let mut float_const_comparisons = Vec::new();
         let mut nan_comparisons = Vec::new();
@@ -1714,7 +1716,12 @@ impl Extract for File {
                             );
                         }
                     }
+                    if let Some(site) = whippy_syntax_rules::unnecessary_safety_comment::SafetyCommentSite::lower(node, parsed.text) {
+                        candidate_details.insert(candidates.len(), CandidateDetail::PrimaryMessage(site.message.to_owned()));
+                        candidates.push(whippy_syntax_rules::unnecessary_safety_comment::check(site));
+                    }
                     if let Some(branch) = ast::IfExpr::cast(node.clone()) {
+                        slice_bindings.extend(whippy_resolved_rules::index_refutable_slice::Site::lower(&branch));
                         candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
                         candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
                         if let Some(candidate) = whippy_syntax_rules::redundant_else::check(&branch) {
@@ -2049,6 +2056,7 @@ impl Extract for File {
             float_literals,
             float_errors,
             float_comparisons,
+            slice_bindings,
             strict_float_sites,
             float_const_comparisons,
             nan_comparisons,
