@@ -38,6 +38,7 @@ fn collection_paths(kind: NeedlessCollect) -> &'static [&'static str] {
             "collections::hash::set::HashSet",
         ],
         NeedlessCollect::Index => &["vec::Vec"],
+        NeedlessCollect::IntoIteratorArgument => &[],
     }
 }
 
@@ -136,6 +137,11 @@ pub fn of(
     if !same_iterator_item(sema, &iterator, &collect)? || has_effectful_closure(sema, &iterator)? {
         return Ok(Answer::Holds(false));
     }
+    if kind == NeedlessCollect::IntoIteratorArgument {
+        return Ok(Answer::Holds(crate::iterator_argument::accepts_argument(
+            sema, &collect,
+        )?));
+    }
     let collected_type = sema
         .type_of_expr(&ast::Expr::MethodCallExpr(collect.clone()))
         .ok_or(Reason::UnknownType)?
@@ -155,6 +161,7 @@ pub fn of(
                 .original
                 .is_usize()
         },
+            NeedlessCollect::IntoIteratorArgument => return Ok(Answer::Holds(false)),
         NeedlessCollect::Length | NeedlessCollect::Empty | NeedlessCollect::Contains => {
             let Some(call) = ast::MethodCallExpr::cast(parent) else {
                 return Ok(Answer::Holds(false));

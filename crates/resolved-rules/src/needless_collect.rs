@@ -29,6 +29,27 @@ impl Site {
         }) {
             return None;
         }
+        let mut argument = call.syntax().clone();
+        while let Some(parent) = argument
+            .parent()
+            .filter(|node| ast::ParenExpr::can_cast(node.kind()))
+        {
+            argument = parent;
+        }
+        if let Some(parent) = argument.parent()
+            && let Some(list) = ast::ArgList::cast(parent)
+            && list.args().any(|item| item.syntax() == &argument)
+        {
+            let receiver = call.receiver()?;
+            return Some(Self {
+                range: TextRange::new(
+                    receiver.syntax().text_range().end(),
+                    call.syntax().text_range().end(),
+                ),
+                collect: call.syntax().text_range(),
+                kind: NeedlessCollect::IntoIteratorArgument,
+            });
+        }
         let parent = call.syntax().parent()?;
         let (kind, end) = if let Some(consumer) = ast::MethodCallExpr::cast(parent.clone()) {
             let name = consumer.name_ref()?;
@@ -61,8 +82,13 @@ impl Site {
         facts.holds(ask.span, ask.want).then_some(Candidate {
             range: self.range,
             lint: &LINT,
-            message: "avoid collecting an iterator before using its collection directly",
+            message: "avoid using `collect()` when not needed",
         })
+    }
+
+    #[must_use]
+    pub const fn has_empty_replacement(self) -> bool {
+        matches!(self.kind, NeedlessCollect::IntoIteratorArgument)
     }
 }
 

@@ -1279,6 +1279,17 @@ pub(crate) fn append<'a>(
                             diagnostics,
                             &mut emitted,
                         );
+                    } else if let crate::collection_checks::Site::NeedlessCollect(collect) = site
+                        && collect.has_empty_replacement()
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::SourceEdit(candidate.message, ""),
+                            diagnostics,
+                            &mut emitted,
+                        );
                     } else {
                         semantic.push(candidate);
                     }

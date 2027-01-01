@@ -30,7 +30,9 @@ fn receiving_parameter(
         if method.generic_arg_list().is_some() {
             return None;
         }
-        return Some((sema.resolve_method_call(&method)?, index, None));
+        let function = sema.resolve_method_call(&method)?;
+        let index = index.checked_add(usize::from(function.self_param(sema.db).is_some()))?;
+        return Some((function, index, None));
     }
     let ast::Expr::CallExpr(function) = parent else {
         return None;
@@ -49,7 +51,6 @@ fn receiving_parameter(
     let PathResolution::Def(ModuleDef::Function(function)) = sema.resolve_path(&path)? else {
         return None;
     };
-    let index = index.checked_sub(usize::from(function.self_param(sema.db).is_some()))?;
     Some((function, index, path.segment()?.generic_arg_list()))
 }
 
@@ -241,4 +242,26 @@ pub fn accepts_receiver<'db>(
     Ok(effective
         .into_iterator_iter(sema.db)
         .is_some_and(|direct| direct == *iterator_type && !direct.contains_unknown()))
+}
+
+pub fn accepts_argument(sema: &Sema<'_>, argument: &ast::MethodCallExpr) -> Result<bool, Reason> {
+    let Some((function, index, explicit)) = receiving_parameter(sema, argument) else {
+        return Ok(false);
+    };
+    if explicit.is_some() {
+        return Ok(false);
+    }
+    let source = sema.source(function).ok_or(Reason::NoNode)?;
+    if !matches!(source.file_id, HirFileId::FileId(_)) {
+        return Ok(false);
+    }
+    let Some(parameter) = source
+        .value
+        .param_list()
+        .and_then(|list| list.params().nth(index))
+        .and_then(|parameter| parameter.ty())
+    else {
+        return Ok(false);
+    };
+    Ok(into_iter_bound(sema, function, parameter, &source.value).is_some())
 }
