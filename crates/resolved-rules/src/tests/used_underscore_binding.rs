@@ -49,3 +49,36 @@ fn unresolved_evidence_does_not_report() {
     let facts = facts(&sites, &[]);
     assert!(sites.iter().all(|site| site.check(&facts).is_none()));
 }
+
+#[test]
+fn lowers_written_single_underscore_field_projections() {
+    let source = r#"
+struct X<'a> { _x: &'a mut (u32, u32), __x: u32 }
+fn f(mut c: X<'static>, mut a: X<'static>, mut b: X<'static>) {
+    let mut pair = (0, 0);
+    c._x;
+    c._x = &mut pair;
+    *c._x;
+    *c._x = (0, 0);
+    (*c._x).0 = 0;
+    c._x.0 = 0;
+    b.__x;
+}
+"#;
+    let parsed = SourceFile::parse(source, Edition::Edition2024);
+    let sites = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .filter_map(|node| Site::lower(&node))
+        .collect::<Vec<_>>();
+    let projections = ["c._x", "c._x", "c._x", "c._x", "c._x", "c._x"];
+    assert_eq!(sites.len(), projections.len());
+    for (site, projection) in sites.iter().zip(projections) {
+        let span = site.range();
+        assert_eq!(
+            &source[usize::from(span.start())..usize::from(span.end())],
+            projection
+        );
+    }
+}
