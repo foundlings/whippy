@@ -305,6 +305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::deref_by_slicing",
+        status: Status::Partial {
+            gap: "Written full-range borrows of vectors, strings and slices. Custom dereference targets and macro expansions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::derive_partial_eq_without_eq",
         status: Status::Partial {
             gap: "Public written derives with simple Eq-capable fields or bare type parameters. Associated projections, custom derives and general trait solving remain incomplete",
@@ -637,7 +643,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::checked_conversions",
         status: Status::Partial {
-            gap: "Direct unsigned integer function parameters compared with cast primitive maxima using <=, including MAX, max_value() and conjunctions. General expressions, non-maximum bounds, signed parameter ranges, configured MSRV and fixes are unchecked",
+            gap: "Direct unsigned maximum checks and two-sided signed checks with widened primitive limits. General expressions, macro expansion and configured MSRV remain incomplete",
         },
     },
     Lint {
@@ -3044,6 +3050,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::pattern_type_mismatch",
         status: Status::Partial {
             gap: "The first implicit shared or mutable reference adjustment in written match arms, if or while let, initialized let, and function or closure parameter patterns, including nested constructors and alternatives. For-loop desugaring, macro patterns, unavailable type evidence, explicit dereferences without another adjustment and fixes are unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::unnecessary_struct_initialization",
+        status: Status::Partial {
+            gap: "Written local record reconstruction from one source. Temporaries, desugared ranges and macros remain incomplete",
         },
     },
     Lint {

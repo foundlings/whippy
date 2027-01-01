@@ -117,6 +117,7 @@ impl Site {
                 | Answer::AsciiComparison(_)
                 | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
+                | Answer::SliceDeref(_)
                 | Answer::MutexAtomicType(_)
                 | Answer::Unavailable(_),
             )

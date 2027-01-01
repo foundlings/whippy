@@ -154,8 +154,7 @@ impl Site {
             }
         } else if ast::RefExpr::can_cast(node.kind()) {
             sites.extend(
-                whippy_resolved_rules::deref_by_slicing::Site::lower(node)
-                    .map(Self::DerefSlice),
+                whippy_resolved_rules::deref_by_slicing::Site::lower(node).map(Self::DerefSlice),
             );
             sites.extend(
                 whippy_resolved_rules::redundant_slicing::Site::lower(node)
@@ -241,9 +240,7 @@ impl Site {
             Self::RedundantSlice(site) => {
                 (site.range, &whippy_resolved_rules::redundant_slicing::LINT)
             },
-            Self::DerefSlice(site) => {
-                (site.range, &whippy_resolved_rules::deref_by_slicing::LINT)
-            },
+            Self::DerefSlice(site) => (site.range, &whippy_resolved_rules::deref_by_slicing::LINT),
             Self::SingleRange(site) => (
                 site.range,
                 &whippy_resolved_rules::single_range_in_vec_init::LINT,
