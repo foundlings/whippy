@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Borrowed iterator APIs
+
+PRs #1391 and #1392 add 12 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,689 matches, 749 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 755 partial lints, 77 untracked and zero exact.
+
+- `python3 scripts/check-borrowed-iter.py` checks shared and mutable methods, iterator returns and visibility edits.
+- `python3 scripts/check-inherent-iter.py` checks trait identity, aliases, slice dereferencing and adding a missing method.
+
+Both lints remain partial. Generated implementations and methods account for two indexed misses. Suggestions remain unchecked.
+
 ### Record patterns and visible fields
 
 PRs #1386, #1387 and #1388 add 12 indexed matches.

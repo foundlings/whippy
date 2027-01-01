@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 702 names are registered in this build
-and 47 are untracked. Untracked names account for 257
+749 distinct Clippy names. 704 names are registered in this build
+and 45 are untracked. Untracked names account for 243
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,677 | 0 | 761 | 0 | 0 |
+| 9,689 | 0 | 749 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 166 |
-| `untracked` | 86 |
+| `untracked` | 84 |
 | `unexpanded` | 72 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
@@ -313,7 +313,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::integer_division` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::integer_division_remainder_used` | yes | 11 | 0 | 1 | 0 | 0 |
 | `clippy::into_iter_on_ref` | yes | 26 | 0 | 0 | 0 | 0 |
-| `clippy::into_iter_without_iter` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::into_iter_without_iter` | yes | 5 | 0 | 1 | 0 | 0 |
 | `clippy::invalid_upcast_comparisons` | yes | 27 | 0 | 1 | 0 | 0 |
 | `clippy::inverted_saturating_sub` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::invisible_characters` | yes | 7 | 0 | 0 | 0 | 0 |
@@ -339,7 +339,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::iter_skip_next` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::iter_skip_zero` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::iter_with_drain` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::iter_without_into_iter` | no | 0 | 0 | 8 | 0 | 0 |
+| `clippy::iter_without_into_iter` | yes | 7 | 0 | 1 | 0 | 0 |
 | `clippy::iterator_step_by_zero` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::join_absolute_paths` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::just_underscores_and_digits` | yes | 6 | 0 | 0 | 0 | 0 |
