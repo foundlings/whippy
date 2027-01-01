@@ -34,6 +34,9 @@ impl Site {
 
 #[must_use]
 pub fn lower(node: &SyntaxNode) -> Option<Site> {
+    if let Some(matching) = ast::MatchExpr::cast(node.clone()) {
+        return lower_match(&matching);
+    }
     let expression = ast::IfExpr::cast(node.clone())?;
     if expression
         .syntax()
@@ -192,6 +195,72 @@ fn lower_fallback(block: &ast::BlockExpr) -> Option<ast::Expr> {
     }
     let value = list.tail_expr()?;
     closed_expression(&value, &[]).then_some(value)
+}
+
+
+fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
+    if in_const_context(matching.syntax()) {
+        return None;
+    }
+    let scrutinee = matching.expr()?;
+    if !matches!(scrutinee, ast::Expr::PathExpr(_) | ast::Expr::CallExpr(_)) {
+        return None;
+    }
+    let arms = matching.match_arm_list()?.arms().collect::<Vec<_>>();
+    let [some_arm, none_arm] = arms.as_slice() else {
+        return None;
+    };
+    if some_arm.guard().is_some() || none_arm.guard().is_some() {
+        return None;
+    }
+    let (binding, some_pattern) = some_binding(some_arm.pat()?)?;
+    if !none_pattern(none_arm.pat()?) {
+        return None;
+    }
+    let some_value = some_arm.expr()?;
+    let fallback = none_arm.expr()?;
+    if !simple_match_value(&some_value, &binding) || !matches!(fallback, ast::Expr::Literal(_)) {
+        return None;
+    }
+    let replacement = format!(
+        "{}.map_or({}, |{}| {})",
+        scrutinee.syntax().text(),
+        fallback.syntax().text(),
+        binding,
+        some_value.syntax().text(),
+    );
+    let proof = crate::option_transform::Site::new(
+        matching.syntax(),
+        &LINT,
+        "use Option::map_or instead of a match",
+        [
+            Proof::variant(&some_pattern, StandardVariant::OptionSome),
+            Proof::option_type(&scrutinee),
+            Proof::same_option_types(&some_value, &fallback),
+        ],
+    );
+    let range = proof.range;
+    Some(Site { range, proof, edit: SourceEdit { range, replacement } })
+}
+
+fn none_pattern(pattern: ast::Pat) -> bool {
+    let ast::Pat::PathPat(path) = pattern else { return false; };
+    path.path().and_then(|path| path.segment()).and_then(|segment| segment.name_ref())
+        .is_some_and(|name| name.text() == "None")
+}
+
+fn simple_match_value(expression: &ast::Expr, binding: &str) -> bool {
+    match expression {
+        ast::Expr::PathExpr(path) => path.path().and_then(|path| path.segment())
+            .and_then(|segment| segment.name_ref()).is_some_and(|name| name.text() == binding),
+        ast::Expr::BinExpr(binary) => binary.lhs().is_some_and(|left| simple_match_value(&left, binding))
+            && binary.rhs().is_some_and(|right| matches!(right, ast::Expr::Literal(_)))
+            && matches!(binary.op_kind(), Some(ast::BinaryOp::ArithOp(_))),
+        ast::Expr::MethodCallExpr(call) => call.name_ref().is_some_and(|name| name.text() == "len")
+            && call.receiver().is_some_and(|receiver| simple_match_value(&receiver, binding))
+            && call.arg_list().is_some_and(|args| args.args().next().is_none()),
+        _ => false,
+    }
 }
 
 fn in_const_context(node: &SyntaxNode) -> bool {
