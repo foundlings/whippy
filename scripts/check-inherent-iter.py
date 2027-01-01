@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from nagz_differential import Finding, require
-from rule_controls import check, driver, edits, locations, package, primary_ranges
+from rule_controls import check, driver, edits, package, primary_ranges
 
 LINT = "clippy::into_iter_without_iter"
 NAMES = {LINT, "unfulfilled_lint_expectations"}
@@ -55,7 +55,8 @@ def main():
         root = package(folder)
         for level in ("warn", "deny", "allow", "default"):
             source = leveled(SOURCE, level)
-            oracle = driver(folder, source, NAMES)
+            ranges = Counter()
+            oracle = driver(folder, source, NAMES, primary_ranges=ranges)
             severity = {"warn": "warning", "deny": "error"}.get(level)
             expected = Counter()
             if severity:
@@ -68,11 +69,13 @@ def main():
             require(f"{level} pinned inherent iterator messages", expected, oracle)
             for clippy in (False, True):
                 report = check(root, source, NAMES, oracle, messages=True, clippy=clippy)
-                require(f"{level} primary spans", Counter((s, s.line, 1) for s in locations(oracle) for _ in range(locations(oracle)[s])),
-                        Counter((s, start, 1) for s, start, _, _ in primary_ranges(report, NAMES)))
+                require(f"{level} primary spans", ranges, primary_ranges(report, NAMES))
 
         initial = leveled(SOURCE, "warn")
         changed = initial.replace("pub struct Shared", "pub struct Changed", 1).replace("&'a Shared", "&'a Changed", 1)
+        changed = changed.replace("pub struct Exclusive", "pub struct SharedWithIter", 1)
+        changed = changed.replace("&'a mut Exclusive", "&'a mut SharedWithIter", 1)
+        changed = changed.replace("fn main() {}", "impl SharedWithIter { pub fn iter_mut(&mut self) -> std::slice::IterMut<'_ , u8> { self.0.iter_mut() } }\n\nfn main() {}", 1)
         initial_driver = driver(folder, initial, NAMES)
         changed_driver = driver(folder, changed, NAMES)
         for clippy in (False, True):
