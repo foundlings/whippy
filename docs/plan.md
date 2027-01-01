@@ -5,8 +5,10 @@
 - [x] #1226, PR #1233, Qew `0478i8ke3`. Detect selected redundant concrete local annotations.
 - [x] #1227, PR #1231, Qew `0478ia76m`. Highlight standard set membership and insertion together.
 - [x] #1228, PR #1232, Qew `0478iaeea`. Suggest Eq for simple public derives.
-- [ ] #1229, Qew `0478iz8br`. Check unsigned power-of-two expressions.
-- [ ] #1230, Qew `0478izg1u`. Check literal newline splits on trimmed strings.
+- [x] #1229, PR #1236, Qew `0478iz8br`. Check unsigned power-of-two expressions.
+- [x] #1230, PR #1237, Qew `0478izg1u`. Check literal newline splits on trimmed strings.
+- [x] #1234, PR #1238, Qew `0478j625m`. Compare standard mutex payloads and atomic suggestions.
+- [x] #1235, PR #1239, Qew `0478j6j64`. Classify same, reused and unrelated written let bindings.
 
 ## Result branches and floating-point expressions
 
