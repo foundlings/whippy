@@ -985,6 +985,8 @@ pub enum ManualPopIf {
 pub enum RangeIndexUse {
     #[default]
     SingleAxis,
+    /// Full read-only traversal of a named or tuple-field array.
+    FullArrayRead,
     MultipleAxes,
 }
 

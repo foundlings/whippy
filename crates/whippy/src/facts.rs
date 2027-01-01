@@ -36,6 +36,7 @@ pub struct File {
     pub macro_ranges: Vec<whippy_syntax_rules::manual_range_patterns::MacroSite>,
     pub macro_paren_sites: Vec<whippy_syntax_rules::double_parens::MacroSite>,
     pub implied_bounds: Vec<whippy_resolved_rules::implied_bounds_in_impls::Site>,
+    pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
     pub ownership: Vec<whippy_resolved_rules::ownership_site::Site>,
@@ -387,6 +388,7 @@ impl Extract for File {
         let mut macro_ranges = whippy_syntax_rules::manual_range_patterns::MacroPatterns::default();
         let mut macro_paren_sites = Vec::new();
         let mut implied_bounds = Vec::new();
+        let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
         let mut equal_assertions = whippy_resolved_rules::eq_op::Assertions::default();
@@ -1004,6 +1006,7 @@ impl Extract for File {
                     {
                         collection_is_never_read.push(site);
                     }
+                    conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
                     if ast::CallExpr::can_cast(kind)
@@ -2057,6 +2060,7 @@ impl Extract for File {
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
             macro_paren_sites,
             implied_bounds,
+            conditional_assignments,
             bounded_range_indexes,
             equal_operands,
             float_literals,

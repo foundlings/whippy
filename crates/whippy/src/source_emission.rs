@@ -2319,20 +2319,33 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.conditional_assignments {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ScopedPlaceholder(site.declaration, &site.edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.bounded_range_indexes {
                 if item.includes(site.range)
                     && let Some((candidate, message)) = site.check(facts)
                 {
                     // A direct index may also have a syntax fallback at this range.
                     resolved_range_loops.insert(site.range.start());
-                    emit(
-                        root,
-                        item,
-                        &candidate,
-                        Site::SourceMessage(&message),
-                        diagnostics,
-                        &mut emitted,
-                    );
+                    let edits = site.edits(facts);
+                    let detail = if edits.is_empty() {
+                        Site::SourceMessage(&message)
+                    } else {
+                        Site::PlaceholderChanges(&message, &edits)
+                    };
+                    emit(root, item, &candidate, detail, diagnostics, &mut emitted);
                 }
             }
             for (candidate, replacement) in file
@@ -2863,10 +2876,12 @@ enum Site<'a> {
     ReviewEdit(&'a str, &'a str),
     PrimaryReviewEdit(&'a str, &'a str),
     PlaceholderEdit(&'a str),
+    ScopedPlaceholder(TextRange, &'a str),
     PlaceholderEditAt(TextRange, &'a str),
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
+    PlaceholderChanges(&'a str, &'a [whippy_resolved_rules::SourceEdit]),
     MaybeIncorrectChanges(&'a [whippy_resolved_rules::SourceEdit]),
     SuggestionGroups(&'a [Vec<whippy_resolved_rules::SourceEdit>], bool),
     ChangesWithPrimarySpans {
@@ -2923,8 +2938,10 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
         | Site::SuggestionGroups(..)
+        | Site::PlaceholderChanges(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
+        | Site::ScopedPlaceholder(..)
         | Site::PlaceholderEdit(_)
         | Site::PlaceholderEditAt(..)
         | Site::PrimaryMessage(_)
@@ -2966,12 +2983,13 @@ fn emit<'a>(
         Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryReviewEdit(..)
         | Site::PrimaryMessage(_)
+        | Site::ScopedPlaceholder(..)
         | Site::PlaceholderEdit(_)
         | Site::PlaceholderEditAt(..)
         | Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
-        Site::MaybeIncorrectChanges(_) | Site::SuggestionGroups(..) => {
-            Some(std::slice::from_ref(&candidate.range))
-        },
+        Site::PlaceholderChanges(..)
+        | Site::MaybeIncorrectChanges(_)
+        | Site::SuggestionGroups(..) => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
         | Site::Removal(_)
@@ -2989,12 +3007,17 @@ fn emit<'a>(
         | Site::WithDeclaration(_) => None,
     };
     let changes = match &site {
-        Site::Changes(changes)
+        Site::PlaceholderChanges(_, changes)
+        | Site::Changes(changes)
         | Site::MaybeIncorrectChanges(changes)
         | Site::ChangesWithPrimarySpans { edits: changes, .. } => Some(*changes),
         _ => None,
     };
-    let maybe_incorrect_changes = matches!(&site, Site::MaybeIncorrectChanges(_));
+    let changes_applicability = match &site {
+        Site::MaybeIncorrectChanges(_) => diagnostic::Applicability::MaybeIncorrect,
+        Site::PlaceholderChanges(..) => diagnostic::Applicability::HasPlaceholders,
+        _ => diagnostic::Applicability::MachineApplicable,
+    };
     use whippy_resolved_rules::needless_nonzero_get::Removal;
     let edit_range = match &site {
         Site::Removal(Removal::Machine(range) | Removal::Review(range))
@@ -3005,7 +3028,7 @@ fn emit<'a>(
     let placeholder = candidate.lint.name == whippy_resolved_rules::or_fun_call::LINT.name
         || matches!(
             &site,
-            Site::PlaceholderEdit(_) | Site::PlaceholderEditAt(..)
+            Site::ScopedPlaceholder(..) | Site::PlaceholderEdit(_) | Site::PlaceholderEditAt(..)
         );
     let unspecified = matches!(
         &site,
@@ -3020,11 +3043,13 @@ fn emit<'a>(
         Site::PrimaryReviewEdit(message, text)
         | Site::SourceEdit(message, text)
         | Site::ReviewEdit(message, text) => (Some(*text), Some(*message)),
-        Site::PlaceholderEdit(text)
+        Site::ScopedPlaceholder(_, text)
+        | Site::PlaceholderEdit(text)
         | Site::PlaceholderEditAt(_, text)
         | Site::UnspecifiedEdit(text)
         | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
-        Site::PrimaryMessage(message)
+        Site::PlaceholderChanges(message, _)
+        | Site::PrimaryMessage(message)
         | Site::SourceMessage(message)
         | Site::ChangesWithPrimarySpans { message, .. } => (None, Some(*message)),
         Site::Source(_)
@@ -3053,6 +3078,7 @@ fn emit<'a>(
         | Site::Changes(_)
         | Site::MaybeIncorrectChanges(_)
         | Site::SuggestionGroups(..)
+        | Site::PlaceholderChanges(..)
         | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PlaceholderEdit(_)
@@ -3073,7 +3099,7 @@ fn emit<'a>(
             None,
             None,
         ),
-        Site::Attribute(scope) => (
+        Site::ScopedPlaceholder(scope, _) | Site::Attribute(scope) => (
             item.context
                 .record(scope, &item.package.levels, candidate.lint),
             None,
@@ -3247,11 +3273,7 @@ fn emit<'a>(
             })
             .collect::<Option<Vec<_>>>()
             .map(|edits| diagnostic::Suggestion {
-                applicability: if maybe_incorrect_changes {
-                    diagnostic::Applicability::MaybeIncorrect
-                } else {
-                    diagnostic::Applicability::MachineApplicable
-                },
+                applicability: changes_applicability,
                 edits,
             })
             .into_iter()
