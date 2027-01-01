@@ -189,6 +189,8 @@ pub struct ImplElision {
     pub candidate: Candidate,
     pub reference: ra_ap_syntax::TextRange,
     pub generic_edit: ra_ap_syntax::TextRange,
+    pub reference_edit: ra_ap_syntax::TextRange,
+    pub message: String,
 }
 
 pub struct Object {
@@ -362,9 +364,7 @@ fn elidable_impl_lifetime(implementation: &ast::Impl) -> Option<ImplElision> {
     let ast::Type::RefType(reference) = self_type else {
         return None;
     };
-    let used_lifetime = reference
-        .lifetime()?
-        .lifetime_ident_token()?;
+    let used_lifetime = reference.lifetime()?.lifetime_ident_token()?;
     if used_lifetime.text() != lifetime.text() {
         return None;
     }
@@ -388,15 +388,27 @@ fn elidable_impl_lifetime(implementation: &ast::Impl) -> Option<ImplElision> {
         .syntax()
         .descendants_with_tokens()
         .filter_map(NodeOrToken::into_token)
-        .filter(|token| token.kind() == SyntaxKind::LIFETIME_IDENT && token.text() == lifetime.text())
+        .filter(|token| {
+            token.kind() == SyntaxKind::LIFETIME_IDENT && token.text() == lifetime.text()
+        })
         .count();
     if occurrences != 2 {
         return None;
     }
+    let reference = used_lifetime.text_range();
+    let deletion_end = used_lifetime
+        .next_token()
+        .filter(|token| token.kind() == SyntaxKind::WHITESPACE)
+        .map_or(reference.end(), |token| token.text_range().end());
     Some(ImplElision {
         candidate: candidate(lifetime.text_range()),
-        reference: used_lifetime.text_range(),
+        reference,
         generic_edit,
+        reference_edit: ra_ap_syntax::TextRange::new(reference.start(), deletion_end),
+        message: format!(
+            "the following explicit lifetimes could be elided: {}",
+            lifetime.text()
+        ),
     })
 }
 

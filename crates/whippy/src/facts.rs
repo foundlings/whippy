@@ -10,6 +10,7 @@ pub(crate) enum CandidateDetail {
     ElidableImplLifetime {
         primary_spans: Vec<TextRange>,
         edits: Vec<whippy_resolved_rules::SourceEdit>,
+        message: String,
     },
     CompatibilityOnly,
     TestRename(String),
@@ -1226,7 +1227,7 @@ impl Extract for File {
                                         replacement: String::new(),
                                     },
                                     whippy_resolved_rules::SourceEdit {
-                                        range: site.reference,
+                                        range: site.reference_edit,
                                         replacement: String::new(),
                                     },
                                 ];
@@ -1236,6 +1237,7 @@ impl Extract for File {
                                     CandidateDetail::ElidableImplLifetime {
                                         primary_spans,
                                         edits,
+                                        message: site.message,
                                     },
                                 );
                             },

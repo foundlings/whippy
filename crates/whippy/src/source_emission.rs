@@ -1286,7 +1286,12 @@ pub(crate) fn append<'a>(
                     Some(CandidateDetail::ElidableImplLifetime {
                         primary_spans,
                         edits,
-                    }) => Site::ChangesWithPrimarySpans(primary_spans, edits),
+                        message,
+                    }) => Site::ChangesWithPrimarySpans {
+                        spans: primary_spans,
+                        edits,
+                        message,
+                    },
                     Some(CandidateDetail::TestRename(name)) => {
                         Site::ReviewEdit(candidate.message, name)
                     },
@@ -1464,10 +1469,11 @@ enum Site<'a> {
     UnspecifiedEdit(&'a str),
     UnspecifiedEditAt(TextRange, &'a str),
     Changes(&'a [whippy_resolved_rules::SourceEdit]),
-    ChangesWithPrimarySpans(
-        &'a [TextRange],
-        &'a [whippy_resolved_rules::SourceEdit],
-    ),
+    ChangesWithPrimarySpans {
+        spans: &'a [TextRange],
+        edits: &'a [whippy_resolved_rules::SourceEdit],
+        message: &'a str,
+    },
     SourceAt(ra_ap_syntax::TextSize),
     PrimarySpans(&'a [TextRange]),
     PrimaryRange,
@@ -1514,7 +1520,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
-        | Site::ChangesWithPrimarySpans(..)
+        | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
         | Site::Crate
@@ -1526,7 +1532,7 @@ fn emit<'a>(
     };
     let primary_ranges = match &site {
         Site::PrimarySpans(spans) => Some(*spans),
-        Site::ChangesWithPrimarySpans(spans, _) => Some(*spans),
+        Site::ChangesWithPrimarySpans { spans, .. } => Some(*spans),
         Site::PrimaryRange => Some(std::slice::from_ref(&candidate.range)),
         Site::Source(_)
         | Site::SourceMessage(_)
@@ -1545,7 +1551,9 @@ fn emit<'a>(
         | Site::WithDeclaration(_) => None,
     };
     let changes = match &site {
-        Site::Changes(changes) | Site::ChangesWithPrimarySpans(_, changes) => Some(*changes),
+        Site::Changes(changes) | Site::ChangesWithPrimarySpans { edits: changes, .. } => {
+            Some(*changes)
+        },
         _ => None,
     };
     use whippy_resolved_rules::needless_nonzero_get::Removal;
@@ -1568,10 +1576,11 @@ fn emit<'a>(
             (Some(*text), Some(*message))
         },
         Site::UnspecifiedEdit(text) | Site::UnspecifiedEditAt(_, text) => (Some(*text), None),
-        Site::SourceMessage(message) => (None, Some(*message)),
+        Site::SourceMessage(message) | Site::ChangesWithPrimarySpans { message, .. } => {
+            (None, Some(*message))
+        },
         Site::Source(_)
         | Site::Changes(_)
-        | Site::ChangesWithPrimarySpans(..)
         | Site::SourceAt(_)
         | Site::PrimarySpans(_)
         | Site::PrimaryRange
@@ -1591,7 +1600,7 @@ fn emit<'a>(
         | Site::UnspecifiedEditAt(..)
         | Site::ReviewEdit(..)
         | Site::Changes(_)
-        | Site::ChangesWithPrimarySpans(..)
+        | Site::ChangesWithPrimarySpans { .. }
         | Site::PrimarySpans(_)
         | Site::PrimaryRange => (record(), None, None),
         Site::Source(reason) => (record(), reason, None),

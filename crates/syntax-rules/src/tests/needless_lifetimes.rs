@@ -58,10 +58,16 @@ fn detects_elidable_lifetime_on_borrowed_trait_impl_self_type() {
     let implementation = file.syntax().descendants().find_map(ast::Impl::cast);
     assert!(implementation.is_some());
     if let Some(implementation) = implementation {
-        assert!(matches!(check(implementation.syntax()), Some(super::Elision::Impl(_))));
+        assert!(matches!(
+            check(implementation.syntax()),
+            Some(super::Elision::Impl(_))
+        ));
         if let Some(super::Elision::Impl(elision)) = check(implementation.syntax()) {
             assert_eq!(
-                file.syntax().text().slice(elision.candidate.range).to_string(),
+                file.syntax()
+                    .text()
+                    .slice(elision.candidate.range)
+                    .to_string(),
                 "'entry"
             );
             assert_eq!(
@@ -83,7 +89,13 @@ fn detects_lifetime_with_const_parameter_and_lifetime_only_impl() {
         let implementation = file.syntax().descendants().find_map(ast::Impl::cast);
         assert!(implementation.is_some(), "{source}");
         if let Some(implementation) = implementation {
-            assert!(matches!(check(implementation.syntax()), Some(super::Elision::Impl(_))), "{source}");
+            assert!(
+                matches!(
+                    check(implementation.syntax()),
+                    Some(super::Elision::Impl(_))
+                ),
+                "{source}"
+            );
             if let Some(super::Elision::Impl(elision)) = check(implementation.syntax()) {
                 let expected = if source.contains("const N") {
                     "'entry, "
