@@ -349,6 +349,7 @@ pub fn answer(
         Want::FloatLoop => crate::while_float::of(sema, source, ask.span),
         Want::InstantElapsed => crate::manual_instant_elapsed::of(sema, source, ask.span),
         Want::ForgottenValue => crate::mem_forget::of(sema, source, ask.span),
+        Want::UntypedLet => crate::let_underscore_untyped::of(sema, source, ask.span),
         Want::PanicInResult => crate::panic_in_result_fn::of(sema, source, ask.span),
         Want::DerefMethod => crate::explicit_deref_method::of(sema, source, ask.span),
         Want::UnnecessaryToOwned => crate::unnecessary_to_owned::of(sema, source, ask.span),

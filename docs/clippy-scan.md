@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 677 names are registered in this build
-and 72 are untracked. Untracked names account for 376
+749 distinct Clippy names. 680 names are registered in this build
+and 69 are untracked. Untracked names account for 366
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,529 | 0 | 909 | 0 | 0 |
+| 9,539 | 0 | 899 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -86,7 +86,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | --- | ---: |
 | `unanswered` | 247 |
 | `unchecked_expectation` | 166 |
-| `untracked` | 112 |
+| `untracked` | 109 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -182,7 +182,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::default_instead_of_iter_empty` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::default_numeric_fallback` | yes | 49 | 0 | 2 | 0 | 0 |
 | `clippy::default_trait_access` | yes | 9 | 0 | 0 | 0 | 0 |
-| `clippy::default_union_representation` | no | 0 | 0 | 4 | 0 | 0 |
+| `clippy::default_union_representation` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::deprecated_cfg_attr` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::deprecated_clippy_cfg_attr` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::deprecated_semver` | yes | 2 | 0 | 0 | 0 | 0 |
@@ -355,7 +355,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::let_and_return` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::let_underscore_future` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::let_underscore_must_use` | yes | 15 | 0 | 0 | 0 | 0 |
-| `clippy::let_underscore_untyped` | no | 0 | 0 | 5 | 0 | 0 |
+| `clippy::let_underscore_untyped` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::let_unit_value` | yes | 7 | 0 | 2 | 0 | 0 |
 | `clippy::let_with_type_underscore` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::lines_filter_map_ok` | yes | 6 | 0 | 0 | 0 | 0 |
@@ -593,7 +593,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::pub_with_shorthand` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::pub_without_shorthand` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::question_mark` | yes | 51 | 0 | 0 | 0 | 0 |
-| `clippy::question_mark_used` | no | 0 | 0 | 1 | 0 | 0 |
+| `clippy::question_mark_used` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::range_minus_one` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::range_plus_one` | yes | 10 | 0 | 3 | 0 | 0 |
 | `clippy::range_zip_with_len` | yes | 4 | 0 | 0 | 0 | 0 |

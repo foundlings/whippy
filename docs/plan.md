@@ -41,6 +41,9 @@
 - [x] #1297, PR #1300, Qew `0478vo86m`. Detect standard unimplemented and unreachable macros.
 - [x] #1298, PR #1301, Qew `0478vogfw`. Check assertion messages outside tests.
 - [x] #1299, PR #1302, Qew `0478voodx`. Identify panics inside Result functions.
+- [x] #1303, PR #1306, Qew `0478wf21n`. Report written try expressions.
+- [x] #1304, PR #1307, Qew `0478wf9cb`. Check default representation of unions with scalar and array fields.
+- [x] #1305, PR #1308, Qew `0478wff9u`. Check untyped wildcard lets using initializer types.
 
 ## Result branches and floating-point expressions
 

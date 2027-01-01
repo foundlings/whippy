@@ -2020,6 +2020,18 @@ impl<'a> Active<'a> {
                 .map(|s| s.question()),
         );
         questions.extend(
+            file.let_underscore_untyped_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(
+                            s.range,
+                            &whippy_resolved_rules::let_underscore_untyped::LINT,
+                        )
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
             file.panic_in_result_fn_sites
                 .iter()
                 .filter(|s| {

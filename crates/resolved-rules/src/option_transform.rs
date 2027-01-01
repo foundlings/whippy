@@ -339,6 +339,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::RedundantOwnedClone
                 | Want::CreateDir
                 | Want::DerefMethod
+                | Want::UntypedLet
                 | Want::PanicInResult
                 | Want::FloatLoop
                 | Want::InstantElapsed

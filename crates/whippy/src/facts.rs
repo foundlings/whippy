@@ -188,6 +188,7 @@ pub struct File {
     pub while_float_sites: Vec<whippy_resolved_rules::while_float::Site>,
     pub manual_instant_elapsed_sites: Vec<whippy_resolved_rules::manual_instant_elapsed::Site>,
     pub mem_forget_sites: Vec<whippy_resolved_rules::mem_forget::Site>,
+    pub let_underscore_untyped_sites: Vec<whippy_resolved_rules::let_underscore_untyped::Site>,
     pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
     pub create_dirs: Vec<whippy_resolved_rules::create_dir::Site>,
@@ -442,6 +443,7 @@ impl Extract for File {
         let mut while_float_sites = Vec::new();
         let mut manual_instant_elapsed_sites = Vec::new();
         let mut mem_forget_sites = Vec::new();
+        let mut let_underscore_untyped_sites = Vec::new();
         let mut panic_in_result_fn_sites = Vec::new();
         let mut deref_methods = Vec::new();
         let mut create_dirs = Vec::new();
@@ -578,6 +580,7 @@ impl Extract for File {
                         mutex_atomic.push(site);
                     }
                     if ast::LetStmt::can_cast(node.kind()) {
+                        let_underscore_untyped_sites.extend(whippy_resolved_rules::let_underscore_untyped::Site::lower(node));
                         if let Some(site) = whippy_resolved_rules::let_underscore_lock::Site::lower(node) {
                             let_underscore_lock.push(site);
                         }
@@ -695,6 +698,8 @@ impl Extract for File {
                     ));
                     candidates.extend(whippy_syntax_rules::nonstandard_macro_braces::check(node));
                     candidates.extend(whippy_syntax_rules::double_negations::check(node));
+                    candidates.extend(whippy_syntax_rules::default_union_representation::check(node));
+                    candidates.extend(whippy_syntax_rules::question_mark_used::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
                     if let Some(site) = whippy_syntax_rules::special_module_name::lower(node) {
                         let attrs = whippy_attributes::Attributes::lower(
@@ -1990,6 +1995,7 @@ impl Extract for File {
             while_float_sites,
             manual_instant_elapsed_sites,
             mem_forget_sites,
+            let_underscore_untyped_sites,
             panic_in_result_fn_sites,
             deref_methods,
             create_dirs,

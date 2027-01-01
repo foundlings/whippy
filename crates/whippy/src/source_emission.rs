@@ -106,6 +106,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
                     || name == whippy_syntax_rules::empty_enums::LINT.name
+                    || name == whippy_syntax_rules::default_union_representation::LINT.name
+                    || name == whippy_syntax_rules::question_mark_used::LINT.name
                     || name == whippy_invocation_rules::unimplemented::LINT.name
                     || name == whippy_invocation_rules::unreachable::LINT.name
                     || name == whippy_invocation_rules::missing_assert_message::LINT.name
@@ -1075,6 +1077,25 @@ pub(crate) fn append<'a>(
             for site in &file.mem_forget_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::mem_forget::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.let_underscore_untyped_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::let_underscore_untyped::LINT,
+                    )
                 {
                     if let Some(candidate) = site.check(facts) {
                         emit(
