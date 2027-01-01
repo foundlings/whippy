@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 672 partial, 0 unsupported and 160 untracked.
+Of 832 driver lints, 0 are exact, 673 partial, 0 unsupported and 159 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -176,7 +176,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::explicit_auto_deref` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_counter_loop` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::explicit_deref_methods` | allow | clippy::pedantic | untracked |
-| `clippy::explicit_into_iter_loop` | allow | clippy::pedantic | untracked |
+| `clippy::explicit_into_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_iter_loop` | allow | clippy::pedantic | partial |
 | `clippy::explicit_write` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::extend_with_drain` | warn | clippy::default, clippy::perf | partial |

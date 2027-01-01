@@ -24,15 +24,20 @@ pinned comparisons and served reversals. The full ordinary indexed replay
 retained all 8,904 matches and 1,534 misses, with no extras or wrong
 levels. It reports two additional unanswered evidence gaps.
 
-PR #1142 remains open. The original receiver controls pass, but the
-pinned indexed replay recovers only one of six scoped sites. The worker
-resolves the receiver types but returns no trait implementation for
-the five calls on block-local structs. In rust-analyzer 0.0.373, the
-trait lookup computes the declaration block from a simplified type
-key. Reference keys retain mutability and discard the referent's
-definition. This could account for the absent block-local impls. An
-owned-versus-reference runtime control is pending. Local bookmark
-`checkpoint-into-iter-local-proof` preserves the proof attempts.
+### Explicit IntoIterator in for loops
+
+PR #1142, Qew `0477y1ue2`, proves the required receiver adjustment for
+written standard `IntoIterator` calls. The worker's usual lookup misses
+reference impls for block-local types because the reference lookup key
+drops the referent definition. The block declaration query exposes
+those same impls. The worker uses that evidence when the nominal type,
+standard trait, active impl and receiver adaptation all resolve. It
+skips competing methods, ambiguous cases and macro receivers.
+`python3 scripts/check-explicit-into-iter-loop.py` matched the pinned
+spans and edits, and the served edit and reversal matched clean scans.
+The full ordinary replay recovered all six written scoped sites for
+8,935 matches and 1,503 misses with zero extras, wrong levels or failed
+inputs. The indexed macro receiver remains unmatched.
 
 ### Scoped field visibility and Copy iterators
 

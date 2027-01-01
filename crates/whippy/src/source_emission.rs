@@ -564,14 +564,18 @@ pub(crate) fn append<'a>(
                 if let Some(edit) = site.source_edit(facts)
                     && edit.range == candidate.range
                 {
-                    emit(
-                        root,
-                        item,
-                        &candidate,
-                        Site::SourceEdit(candidate.message, &edit.replacement),
-                        diagnostics,
-                        &mut emitted,
-                    );
+                    let location = if candidate.lint.name
+                        == whippy_resolved_rules::explicit_into_iter_loop::LINT.name
+                    {
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(edit),
+                            message: candidate.message,
+                        }
+                    } else {
+                        Site::SourceEdit(candidate.message, &edit.replacement)
+                    };
+                    emit(root, item, &candidate, location, diagnostics, &mut emitted);
                 } else {
                     semantic.push(candidate);
                 }

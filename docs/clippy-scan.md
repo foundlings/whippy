@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 622 names are registered in this build
-and 127 are untracked. Untracked names account for 984
+749 distinct Clippy names. 623 names are registered in this build
+and 126 are untracked. Untracked names account for 977
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,929 | 0 | 1,509 | 0 | 0 |
+| 8,935 | 0 | 1,503 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,7 +83,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `untracked` | 178 |
+| `untracked` | 177 |
 | `unchecked_expectation` | 173 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
@@ -236,7 +236,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::explicit_auto_deref` | yes | 46 | 0 | 0 | 0 | 0 |
 | `clippy::explicit_counter_loop` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::explicit_deref_methods` | no | 0 | 0 | 13 | 0 | 0 |
-| `clippy::explicit_into_iter_loop` | no | 0 | 0 | 7 | 0 | 0 |
+| `clippy::explicit_into_iter_loop` | yes | 6 | 0 | 1 | 0 | 0 |
 | `clippy::explicit_iter_loop` | yes | 16 | 0 | 4 | 0 | 0 |
 | `clippy::explicit_write` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::extend_with_drain` | yes | 4 | 0 | 0 | 0 | 0 |

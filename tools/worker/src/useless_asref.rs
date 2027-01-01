@@ -150,6 +150,7 @@ pub fn option_as_ref_clone(
         | Answer::DisplayReceiver(_)
         | Answer::DebugAssertionMutations(_)
         | Answer::IteratorArgument
+        | Answer::ReceiverAdjustment(_)
         | Answer::SharedIf(_)
         | Answer::MapOr(_)
         | Answer::AsciiComparison(_)

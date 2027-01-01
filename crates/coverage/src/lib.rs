@@ -1145,6 +1145,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::explicit_into_iter_loop",
+        status: Status::Partial {
+            gap: "Written standard IntoIterator method calls used directly as for iterables with proven receiver adjustments, including explicit shared or mutable reference implementations in the receiver type's declaration block. Macro receivers, UFCS, chained calls and uncertain adjustments remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::explicit_iter_loop",
         status: Status::Partial {
             gap: "Written iter or iter_mut calls in for loops over resolved standard containers, slices and arrays under the pinned default reborrow policy. Custom IntoIterator projections, Box, generated receivers, alternate reborrow settings and fixes are unchecked",

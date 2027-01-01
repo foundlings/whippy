@@ -172,6 +172,7 @@ pub mod manual_noop_waker;
 pub mod waker_clone_wake;
 pub mod iter_next_loop;
 pub mod explicit_iter_loop;
+pub mod explicit_into_iter_loop;
 pub mod iter_skip_zero;
 pub mod iterator_step_by_zero;
 pub mod iter_nth_zero;

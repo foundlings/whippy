@@ -577,6 +577,17 @@ pub enum IteratorCheck {
     ByRefPeekablePeek,
     SkipWhileNext,
     ExplicitIterLoop { allow_long_arrays: bool },
+    ExplicitIntoIterLoop,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum ReceiverAdjustment {
+    None,
+    Borrow,
+    BorrowMut,
+    Reborrow,
+    ReborrowMut,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -989,6 +1000,7 @@ pub enum Answer {
     /// The listed path it resolves to, if any.
     Listed(Option<String>),
     Holds(bool),
+    ReceiverAdjustment(Option<ReceiverAdjustment>),
     AsciiReceiver(Option<AsciiReceiver>),
     AsciiComparison(Option<AsciiArgument>),
     MapOr(Option<MapOr>),
@@ -1356,6 +1368,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
@@ -1393,6 +1406,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
@@ -1430,6 +1444,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
@@ -1474,6 +1489,7 @@ impl Facts {
                 | Answer::Listed(_)
                 | Answer::SharedIf(_)
                 | Answer::Holds(_)
+                | Answer::ReceiverAdjustment(_)
                 | Answer::IteratorArgument
                 | Answer::DisplayReceiver(_)
                 | Answer::EnumCast(_)
@@ -1517,6 +1533,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
@@ -1558,6 +1575,7 @@ impl Facts {
             | Answer::Expansion(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)
@@ -1595,6 +1613,7 @@ impl Facts {
             | Answer::Listed(_)
             | Answer::SharedIf(_)
             | Answer::Holds(_)
+            | Answer::ReceiverAdjustment(_)
             | Answer::Wildcard(_)
             | Answer::CloneEffect(_)
             | Answer::Offsets(_)

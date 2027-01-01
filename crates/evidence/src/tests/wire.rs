@@ -18,6 +18,23 @@ fn a_reply_with_a_wide_integer_survives_the_wire() -> Result<(), serde_json::Err
 }
 
 #[test]
+fn receiver_adjustment_evidence_survives_the_wire() -> Result<(), serde_json::Error> {
+    let reply = Response::Facts {
+        facts: vec![Fact {
+            ask: Ask {
+                span: Span { start: 3, end: 22 },
+                want: Want::IteratorCheck(IteratorCheck::ExplicitIntoIterLoop),
+            },
+            provenance: Provenance::Source,
+            answer: Answer::ReceiverAdjustment(Some(ReceiverAdjustment::ReborrowMut)),
+        }],
+    };
+    let text = serde_json::to_string(&reply)?;
+    assert_eq!(serde_json::from_str::<Response>(&text)?, reply);
+    Ok(())
+}
+
+#[test]
 fn string_like_indexing_survives_the_wire() -> Result<(), serde_json::Error> {
     let reply = Response::Facts {
         facts: vec![Fact {
