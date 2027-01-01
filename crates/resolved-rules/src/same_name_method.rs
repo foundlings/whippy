@@ -11,24 +11,16 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Allow,
 };
 
-fn method_range(function: &ast::Fn) -> TextRange {
-    let range = function.syntax().text_range();
-    function.body().map_or(range, |body| {
-        let body_start = body.syntax().text_range().start();
-        let end = function
-            .syntax()
-            .children_with_tokens()
-            .take_while(|child| child.text_range().end() <= body_start)
-            .filter(|child| {
-                child
-                    .as_token()
-                    .is_none_or(|token| !token.kind().is_trivia())
-            })
-            .map(|child| child.text_range().end())
-            .last()
-            .unwrap_or(body_start);
-        TextRange::new(range.start(), end)
-    })
+fn method_range(function: &ast::Fn) -> Option<TextRange> {
+    let body = function.body()?.syntax().text_range().start();
+    let mut signature = function
+        .syntax()
+        .children_with_tokens()
+        .take_while(|element| element.text_range().end() <= body)
+        .filter(|element| !element.kind().is_trivia() && !ast::Attr::can_cast(element.kind()))
+        .map(|element| element.text_range());
+    let first = signature.next()?;
+    Some(first.cover(signature.last().unwrap_or(first)))
 }
 
 #[derive(Clone, Copy)]
@@ -52,7 +44,7 @@ impl Site {
             return None;
         }
         Some(Self {
-            range: method_range(&function),
+            range: method_range(&function)?,
             query: function.syntax().text_range(),
         })
     }
