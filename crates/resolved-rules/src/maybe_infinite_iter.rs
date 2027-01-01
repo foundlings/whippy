@@ -19,8 +19,47 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let call = ast::MethodCallExpr::cast(node.clone())?;
-        let name = call.name_ref()?.text();
-        if !matches!(name, "find" | "rfind" | "position" | "rposition" | "any" | "all") {
+        let name_ref = call.name_ref()?;
+        let name = name_ref.text();
+        let search = matches!(
+            name,
+            "find" | "rfind" | "position" | "rposition" | "any" | "all"
+        );
+        if !search
+            && !matches!(
+                name,
+                "count"
+                    | "fold"
+                    | "for_each"
+                    | "partition"
+                    | "max"
+                    | "max_by"
+                    | "max_by_key"
+                    | "min"
+                    | "min_by"
+                    | "min_by_key"
+                    | "sum"
+                    | "product"
+            )
+        {
+            return None;
+        }
+        let receiver = crate::iterator_map_site::bare(call.receiver()?)?;
+        if matches!(&receiver, ast::Expr::MethodCallExpr(method) if method.name_ref().is_some_and(|n|n.text()=="take"))
+        {
+            return None;
+        }
+        if !search
+            && !receiver
+                .syntax()
+                .descendants()
+                .filter_map(ast::MethodCallExpr::cast)
+                .any(|method| {
+                    method
+                        .name_ref()
+                        .is_some_and(|n| matches!(n.text(), "scan" | "take_while"))
+                })
+        {
             return None;
         }
         Some(Self {
@@ -36,12 +75,15 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        matches!(facts.answer(self.question.span, self.question.want), Some(Answer::Holds(true)))
-            .then_some(Candidate {
-                lint: &LINT,
-                range: self.range,
-                message: "possible infinite iteration detected",
-            })
+        matches!(
+            facts.answer(self.question.span, self.question.want),
+            Some(Answer::Holds(true))
+        )
+        .then_some(Candidate {
+            lint: &LINT,
+            range: self.range,
+            message: "possible infinite iteration detected",
+        })
     }
 }
 

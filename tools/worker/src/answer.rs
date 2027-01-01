@@ -295,6 +295,8 @@ pub fn answer(
         Want::WildErrorPanic => crate::match_wild_err_arm::of(sema, source, ask.span),
         Want::PathBufPush => crate::pathbuf_init_then_push::of(sema, source, ask.span),
         Want::FallibleFrom => crate::fallible_impl_from::of(sema, source, ask.span),
+        Want::PossibleInfiniteConsumer => crate::maybe_infinite_iter::of(sema, source, ask.span),
+        Want::PointerAlignment => crate::cast_ptr_alignment::of(sema, source, ask.span),
         Want::BorrowedBoxTarget => crate::written_types::borrowed_payload(sema, source, ask.span),
         Want::WrittenTypeSized => crate::written_types::sized(sema, source, ask.span),
         Want::PointeeAlignmentAtLeast(requested) => {

@@ -43,6 +43,8 @@ pub struct File {
     pub wild_errors: Vec<whippy_resolved_rules::match_wild_err_arm::Site>,
     pub path_pushes: Vec<whippy_resolved_rules::pathbuf_init_then_push::Site>,
     pub fallible_conversions: Vec<whippy_resolved_rules::fallible_impl_from::Site>,
+    pub possible_infinite_consumers: Vec<whippy_resolved_rules::maybe_infinite_iter::Site>,
+    pub pointer_alignments: Vec<whippy_resolved_rules::cast_ptr_alignment::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -402,6 +404,8 @@ impl Extract for File {
         let mut wild_errors = Vec::new();
         let mut path_pushes = Vec::new();
         let mut fallible_conversions = Vec::new();
+        let mut possible_infinite_consumers = Vec::new();
+        let mut pointer_alignments = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1029,6 +1033,8 @@ impl Extract for File {
                     wild_errors.extend(whippy_resolved_rules::match_wild_err_arm::Site::lower(node));
                     path_pushes.extend(whippy_resolved_rules::pathbuf_init_then_push::Site::lower(node));
                     fallible_conversions.extend(whippy_resolved_rules::fallible_impl_from::Site::lower(node));
+                    possible_infinite_consumers.extend(whippy_resolved_rules::maybe_infinite_iter::Site::lower(node));
+                    pointer_alignments.extend(whippy_resolved_rules::cast_ptr_alignment::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2090,6 +2096,8 @@ impl Extract for File {
             wild_errors,
             path_pushes,
             fallible_conversions,
+            possible_infinite_consumers,
+            pointer_alignments,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

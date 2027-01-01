@@ -6,9 +6,10 @@ fn lowers_as_casts_and_explicit_pointer_cast_methods_only() {
     let text = "fn f(a: *const u8, b: *mut u16) { let _ = a as *const u32; let _ = b as *mut u32; let _ = a.cast::<u16>(); let _ = b.cast::<u64>(); let _ = b.cast::<u8>(); let _ = b.cast_const(); let _ = b as usize; }";
     let source = SourceFile::parse(text, Edition::Edition2024);
     let sites = source
+        .tree()
         .syntax()
         .descendants()
-        .filter_map(super::Site::lower)
+        .filter_map(|node| super::Site::lower(&node))
         .collect::<Vec<_>>();
     let written = sites
         .iter()
@@ -24,7 +25,9 @@ fn lowers_as_casts_and_explicit_pointer_cast_methods_only() {
             Some("b.cast::<u8>()"),
         ]
     );
-    assert!(sites
-        .iter()
-        .all(|site| site.ask().want == Want::PointerAlignment));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.ask().want == Want::PointerAlignment)
+    );
 }

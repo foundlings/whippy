@@ -1,6 +1,6 @@
 //! Semantic checks for iterator consumers that may not terminate.
 use crate::iterator_maps::{Container, Sema, bare, method_owner};
-use ra_ap_hir::{ModuleDef, PathResolution};
+
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::RangeItem};
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -11,7 +11,11 @@ enum Finiteness {
     Infinite,
 }
 
-fn source_finiteness(sema: &Sema<'_>, expression: ast::Expr) -> Result<Finiteness, Reason> {
+fn source_finiteness(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    expression: ast::Expr,
+) -> Result<Finiteness, Reason> {
     let expression = bare(expression)?;
     match expression {
         ast::Expr::RangeExpr(range) => Ok(if range.end().is_none() {
@@ -20,36 +24,47 @@ fn source_finiteness(sema: &Sema<'_>, expression: ast::Expr) -> Result<Finitenes
             Finiteness::Finite
         }),
         ast::Expr::CallExpr(call) => {
-            let Some(path) = call.expr().and_then(|expr| crate::iterator_maps::written_path(&expr)) else {
-                return Ok(Finiteness::Finite);
+            let range = call.syntax().text_range();
+            let span = Span {
+                start: range.start().into(),
+                end: range.end().into(),
             };
-            let resolution = sema.resolve_path(&path).ok_or(Reason::Unresolved)?;
-            Ok(match resolution {
-                PathResolution::Def(ModuleDef::Function(function))
-                    if crate::definition::builtin_path(sema.db, ModuleDef::Function(function))
-                        .as_deref() == Some("iter::repeat") => Finiteness::Infinite,
-                _ => Finiteness::Finite,
-            })
+            Ok(
+                if matches!(
+                    crate::vector::standard_repeat(sema, source, span)?,
+                    Answer::Holds(true)
+                ) {
+                    Finiteness::Infinite
+                } else {
+                    Finiteness::Finite
+                },
+            )
+        },
+        ast::Expr::BlockExpr(block) => match block.tail_expr() {
+            Some(expr) => source_finiteness(sema, source, expr),
+            None => Ok(Finiteness::Finite),
+        },
+        ast::Expr::RefExpr(reference) => {
+            source_finiteness(sema, source, reference.expr().ok_or(Reason::NoNode)?)
         },
         ast::Expr::MethodCallExpr(call) => {
             if method_owner(sema, &call)? != Some(Container::Iterator) {
                 return Ok(Finiteness::Finite);
             }
-            let name = call.name_ref().ok_or(Reason::NoNode)?.text();
+            let name_ref = call.name_ref().ok_or(Reason::NoNode)?;
+            let name = name_ref.text();
             let receiver = call.receiver().ok_or(Reason::NoNode)?;
-            let receiver_state = source_finiteness(sema, receiver)?;
+            let receiver_state = source_finiteness(sema, source, receiver)?;
             let argument_state = || -> Result<Finiteness, Reason> {
-                let args = call.arg_list().ok_or(Reason::NoNode)?;
-                let Some(arg) = args.args().next() else {
-                    return Err(Reason::NoNode);
-                };
-                source_finiteness(sema, arg)
+                source_finiteness(sema, source, crate::iterator_maps::argument(&call)?)
             };
             Ok(match name {
-                "cycle" if receiver_state != Finiteness::Finite => Finiteness::Infinite,
+                "cycle" => Finiteness::Infinite,
                 "chain" => match (receiver_state, argument_state()?) {
                     (Finiteness::Infinite, _) | (_, Finiteness::Infinite) => Finiteness::Infinite,
-                    (Finiteness::MaybeInfinite, _) | (_, Finiteness::MaybeInfinite) => Finiteness::MaybeInfinite,
+                    (Finiteness::MaybeInfinite, _) | (_, Finiteness::MaybeInfinite) => {
+                        Finiteness::MaybeInfinite
+                    },
                     _ => Finiteness::Finite,
                 },
                 "zip" => match (receiver_state, argument_state()?) {
@@ -60,9 +75,12 @@ fn source_finiteness(sema: &Sema<'_>, expression: ast::Expr) -> Result<Finitenes
                 "scan" | "take_while" if receiver_state != Finiteness::Finite => {
                     Finiteness::MaybeInfinite
                 },
-                "map" | "filter" | "filter_map" | "by_ref" | "cloned" | "rev"
-                | "inspect" | "enumerate" | "peekable" | "fuse" | "skip"
-                | "skip_while" if receiver_state != Finiteness::Finite => receiver_state,
+                "flat_map" | "map" | "filter" | "filter_map" | "by_ref" | "cloned" | "rev"
+                | "inspect" | "enumerate" | "peekable" | "fuse" | "skip" | "skip_while"
+                    if receiver_state != Finiteness::Finite =>
+                {
+                    receiver_state
+                },
                 _ => Finiteness::Finite,
             })
         },
@@ -72,12 +90,17 @@ fn source_finiteness(sema: &Sema<'_>, expression: ast::Expr) -> Result<Finitenes
 
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let call = crate::answer::node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
-    let name = call.name_ref().ok_or(Reason::NoNode)?.text();
-    if !matches!(name, "find" | "rfind" | "position" | "rposition" | "any" | "all")
-        || method_owner(sema, &call)? != Some(Container::Iterator)
-    {
+    let name_ref = call.name_ref().ok_or(Reason::NoNode)?;
+    let name = name_ref.text();
+    if method_owner(sema, &call)? != Some(Container::Iterator) {
         return Ok(Answer::Holds(false));
     }
-    let receiver = call.receiver().ok_or(Reason::NoNode)?;
-    Ok(Answer::Holds(source_finiteness(sema, receiver)? != Finiteness::Finite))
+    let state = source_finiteness(sema, source, call.receiver().ok_or(Reason::NoNode)?)?;
+    let search = matches!(
+        name,
+        "find" | "rfind" | "position" | "rposition" | "any" | "all"
+    );
+    Ok(Answer::Holds(
+        state == Finiteness::MaybeInfinite || (search && state == Finiteness::Infinite),
+    ))
 }

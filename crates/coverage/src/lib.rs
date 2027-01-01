@@ -3077,6 +3077,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::maybe_infinite_iter",
+        status: Status::Partial {
+            gap: "Short circuit consumers, scan and take_while over written standard unbounded sources. General expansions and custom iterator bodies remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::cast_ptr_alignment",
+        status: Status::Partial {
+            gap: "Explicit raw pointer casts with known layouts. General expansions and cfg-dependent aliases remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

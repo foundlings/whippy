@@ -406,6 +406,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::WildErrorPanic
                 | Want::PathBufPush
                 | Want::FallibleFrom
+                | Want::PossibleInfiniteConsumer
+                | Want::PointerAlignment
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

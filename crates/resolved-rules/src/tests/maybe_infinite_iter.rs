@@ -14,7 +14,11 @@ fn lowers_only_iterator_search_consumers() {
         .filter_map(|node| super::Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 4);
-    assert!(sites.iter().all(|site| site.ask().want == Want::PossibleInfiniteConsumer));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.ask().want == Want::PossibleInfiniteConsumer)
+    );
     assert!(sites.iter().all(|site| !site.range.is_empty()));
 }
 

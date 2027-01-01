@@ -1,5 +1,6 @@
 //! Raw pointer casts that raise the pointee's required alignment.
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
+use ra_ap_syntax::ast::HasGenericArgs;
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::{Level, Lint};
@@ -18,7 +19,19 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        let range = if ast::CastExpr::can_cast(node.kind()) {
+        let range = if let Some(cast) = ast::CastExpr::cast(node.clone()) {
+            match cast.ty()? {
+                ast::Type::PtrType(_) => {},
+                ast::Type::PathType(path)
+                    if path
+                        .syntax()
+                        .text()
+                        .to_string()
+                        .chars()
+                        .next()
+                        .is_some_and(char::is_uppercase) => {},
+                _ => return None,
+            }
             node.text_range()
         } else {
             let call = ast::MethodCallExpr::cast(node.clone())?;
@@ -44,14 +57,14 @@ impl Site {
         let Answer::Listed(message) = facts.answer(self.ask().span, self.ask().want)? else {
             return None;
         };
-        let message = message?;
+        let message = message.as_ref()?;
         Some((
             Candidate {
                 lint: &LINT,
                 range: self.range,
-                message: message.clone(),
+                message: "pointer cast increases alignment",
             },
-            message,
+            message.clone(),
         ))
     }
 }

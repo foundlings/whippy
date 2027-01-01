@@ -220,6 +220,8 @@ pub mod large_types_passed_by_value;
 pub mod match_wild_err_arm;
 pub mod pathbuf_init_then_push;
 pub mod fallible_impl_from;
+pub mod maybe_infinite_iter;
+pub mod cast_ptr_alignment;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;
