@@ -2,13 +2,28 @@
 
 ## Current checkpoint
 
+### Concrete annotations, set inserts and equality derives
+
+PRs #1231 through #1233 add 44 indexed matches. Run
+`python3 scripts/scan_ui.py --verify` with release binaries to reproduce
+9,239 matches, 1,199 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 694 partial lints,
+138 untracked and zero exact. Next are #1229 and #1230.
+
+- `python3 scripts/check-concrete-annotations.py` checks full let statements.
+  Generic inference, projections and expansions remain incomplete.
+- `python3 scripts/check-set-insert.py` checks both method spans with no edits.
+  Complex mutations and binding changes need deeper analysis.
+- `python3 scripts/check-derive-eq.py` compares token edits and guards
+  non-exhaustive fields and variants. The projection at UI line 192 remains open.
+
 ### Floating-point expressions, slices and raw addresses
 
 PRs #1222 through #1225 add 36 indexed matches. Run
 `python3 scripts/scan_ui.py --verify` with release binaries to reproduce
 9,195 matches, 1,243 misses and zero extras, wrong levels or failed inputs.
 `python3 scripts/clippy_catalog.py --check` records 691 partial lints,
-141 untracked and zero exact. Next are #1226, #1227 and #1228.
+141 untracked and zero exact.
 
 - `python3 scripts/check-float-abs.py` and `python3 scripts/check-float-angle.py`
   compare primitive float fixes. Clippy also reports integer absolute values
