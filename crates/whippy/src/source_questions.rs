@@ -2082,6 +2082,30 @@ impl<'a> Active<'a> {
                 .flat_map(|s| s.asks()),
         );
         questions.extend(
+            file.rc_mutex_sites
+                .iter()
+                .filter(|s| every || self.enabled(s.range, &whippy_resolved_rules::rc_mutex::LINT))
+                .flat_map(|s| s.asks()),
+        );
+        questions.extend(
+            file.error_impl_error_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::error_impl_error::LINT)
+                })
+                .flat_map(|s| s.asks()),
+        );
+        questions.extend(
+            file.inefficient_to_string_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self
+                            .enabled(s.range, &whippy_resolved_rules::inefficient_to_string::LINT)
+                })
+                .flat_map(|s| s.asks()),
+        );
+        questions.extend(
             file.empty_drop_sites
                 .iter()
                 .filter(|s| {

@@ -1234,6 +1234,62 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.rc_mutex_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::rc_mutex::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.error_impl_error_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::error_impl_error::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.inefficient_to_string_sites {
+                if site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::inefficient_to_string::LINT,
+                    )
+                {
+                    if let Some((candidate, message, edit)) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: std::slice::from_ref(&edit),
+                                message: &message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
             for site in &file.empty_drop_sites {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::empty_drop::LINT)

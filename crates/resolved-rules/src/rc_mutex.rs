@@ -8,7 +8,7 @@ use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::rc_mutex",
-    groups: &["clippy::style", "clippy::all", "clippy::default"],
+    groups: &["clippy::restriction"],
     default: Level::Allow,
 };
 
@@ -44,32 +44,28 @@ impl Site {
                 || ast::RecordField::can_cast(ancestor.kind())
                 || ast::TupleField::can_cast(ancestor.kind())
         })?;
-        let exclusion = if let Some(parameter) = ast::Param::cast(owner.clone()) {
-            let function = parameter
-                .ancestors()
-                .find_map(ast::Fn::cast)?;
-            crate::ask(function.name()?.syntax().text_range(), Want::ExportedFunction)
+        let exclusion = if ast::Param::can_cast(owner.kind()) {
+            let function = owner.ancestors().find_map(ast::Fn::cast)?;
+            Some(crate::ask(
+                function.name()?.syntax().text_range(),
+                Want::ExportedFunction,
+            ))
         } else {
-            let field = ast::RecordField::cast(owner.clone())
-                .map(|field| (field.visibility(), field.ancestors().find_map(ast::Struct::cast)))
-                .or_else(|| {
-                    ast::TupleField::cast(owner.clone()).map(|field| {
-                        (field.visibility(), field.ancestors().find_map(ast::Struct::cast))
-                    })
-                })?;
-            if field
-                .0
-                .is_some_and(|visibility| matches!(visibility.kind(), ast::VisibilityKind::Pub))
-            {
+            let structure = owner.ancestors().find_map(ast::Struct::cast)?;
+            let visibility = if let Some(field) = ast::RecordField::cast(owner.clone()) {
+                field.visibility()
+            } else {
+                ast::TupleField::cast(owner)?.visibility()
+            };
+            if visibility.is_some_and(|v| matches!(v.kind(), ast::VisibilityKind::Pub)) {
                 Some(crate::ask(
-                    field.1?.name()?.syntax().text_range(),
+                    structure.name()?.syntax().text_range(),
                     Want::ExportedAdt,
                 ))
             } else {
                 None
             }
         };
-
         Some(Self {
             range: node.text_range(),
             rc_path: outer_path.syntax().text_range(),
@@ -92,9 +88,12 @@ impl Site {
         let rc = crate::ask(self.rc_path, Want::BuiltinTypePath);
         let mutex = crate::ask(self.mutex_path, Want::BuiltinTypePath);
         if !matches!(facts.answer(rc.span, rc.want), Some(Answer::Listed(Some(path))) if path == "rc::Rc")
-            || !matches!(facts.answer(mutex.span, mutex.want), Some(Answer::Listed(Some(path))) if path == "sync::Mutex")
+            || !matches!(facts.answer(mutex.span, mutex.want), Some(Answer::Listed(Some(path))) if matches!(path.as_str(),"sync::Mutex" | "sync::mutex::Mutex" | "sync::poison::mutex::Mutex"))
             || self.exclusion.is_some_and(|exclusion| {
-                !matches!(facts.answer(exclusion.span, exclusion.want), Some(Answer::Holds(false)))
+                !matches!(
+                    facts.answer(exclusion.span, exclusion.want),
+                    Some(Answer::Holds(false))
+                )
             })
         {
             return None;

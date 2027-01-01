@@ -359,6 +359,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::error_impl_error",
+        status: Status::Partial {
+            gap: "Selected visible Error declarations and aliases. Generated items and complex visibility remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::exhaustive_enums",
         status: Status::Partial {
             gap: "Written exported enums. Conditional attributes and generated declarations remain incomplete",
@@ -434,6 +440,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::impl_trait_in_params",
         status: Status::Partial {
             gap: "Direct anonymous parameters in public free functions and inherent methods. Nested generic bindings and configurable trait API policy remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::inefficient_to_string",
+        status: Status::Partial {
+            gap: "Written shared references to str, String and Cow of str before Rust 1.82. Generated and mutable receivers remain incomplete",
         },
     },
     Lint {
@@ -1214,6 +1226,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::question_mark_used",
         status: Status::Partial {
             gap: "Written try expressions. Macro expansions and help notes remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::rc_mutex",
+        status: Status::Partial {
+            gap: "Written standard Rc and Mutex in fields and function parameters. Generated types, other positions and API configuration remain incomplete",
         },
     },
     Lint {

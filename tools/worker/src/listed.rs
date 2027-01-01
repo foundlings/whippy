@@ -98,7 +98,7 @@ fn lookup(db: &RootDatabase, from: Crate, path: &str, known: &mut Known) -> Vec<
         .clone()
 }
 
-fn within(db: &RootDatabase, krate: Crate, own: bool, path: &str) -> Vec<ModuleDef> {
+pub(crate) fn within(db: &RootDatabase, krate: Crate, own: bool, path: &str) -> Vec<ModuleDef> {
     let mut found = vec![ModuleDef::Module(krate.root_module(db))];
     for segment in path.split("::") {
         found = found
