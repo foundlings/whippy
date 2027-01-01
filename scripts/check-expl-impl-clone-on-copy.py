@@ -33,6 +33,22 @@ impl Clone for Callback {
 impl<T: Clone> Clone for Generic<T> {
     fn clone(&self) -> Self { Self(self.0.clone()) }
 }
+#[allow(clippy::expl_impl_clone_on_copy)] #[derive(Copy)] struct AllowedType;
+impl Clone for AllowedType {
+    fn clone(&self) -> Self { *self }
+}
+#[derive(Copy)] struct ExpectedType;
+#[expect(clippy::expl_impl_clone_on_copy)] impl Clone for ExpectedType {
+    fn clone(&self) -> Self { *self }
+}
+#[derive(Copy)] #[expect(clippy::expl_impl_clone_on_copy)] struct ExpectedAdt;
+impl Clone for ExpectedAdt {
+    fn clone(&self) -> Self { *self }
+}
+#[derive(Copy)] struct AllowedImpl;
+#[allow(clippy::expl_impl_clone_on_copy)] impl Clone for AllowedImpl {
+    fn clone(&self) -> Self { *self }
+}
 union NotDerivable { value: u8 }
 impl Clone for NotDerivable {
     fn clone(&self) -> Self { Self { value: 0 } }
