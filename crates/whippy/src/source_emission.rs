@@ -131,6 +131,7 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::suspicious_map::LINT.name
                     || name == whippy_resolved_rules::partialeq_to_none::LINT.name
                     || name == whippy_syntax_rules::question_mark_used::LINT.name
+                    || name == whippy_syntax_rules::ref_patterns::LINT.name
                     || name == whippy_invocation_rules::unimplemented::LINT.name
                     || name == whippy_invocation_rules::unreachable::LINT.name
                     || name == whippy_invocation_rules::missing_assert_message::LINT.name
@@ -2475,6 +2476,34 @@ pub(crate) fn append<'a>(
                 }
             }
             for site in &file.self_returns {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(candidate.message),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.byte_counts {
+                if item.includes(site.range)
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryReviewEdit(candidate.message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.format_collections {
                 if item.includes(site.range)
                     && let Some(candidate) = site.check(facts)
                 {

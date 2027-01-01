@@ -1,3 +1,4 @@
+use ra_ap_syntax::ast::HasName;
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
@@ -69,7 +70,9 @@ impl Site {
         let haystack = match &iterator {
             ast::Expr::MethodCallExpr(iter)
                 if iter.name_ref().is_some_and(|name| name.text() == "iter")
-                    && iter.arg_list().is_some_and(|args| args.args().next().is_none()) =>
+                    && iter
+                        .arg_list()
+                        .is_some_and(|args| args.args().next().is_none()) =>
             {
                 iter.receiver()?
             },
@@ -91,7 +94,10 @@ impl Site {
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, crate::SourceEdit)> {
-        if !matches!(facts.answer(self.question.span, Want::ByteSliceCount), Some(Answer::Holds(true))) {
+        if !matches!(
+            facts.answer(self.question.span, Want::ByteSliceCount),
+            Some(Answer::Holds(true))
+        ) {
             return None;
         }
         Some((
@@ -117,7 +123,9 @@ fn is_binding(mut expression: ast::Expr, name: &str) -> bool {
                 };
                 inner
             },
-            ast::Expr::PrefixExpr(prefix) if prefix.op_token().is_some_and(|op| op.text() == "*") => {
+            ast::Expr::PrefixExpr(prefix)
+                if prefix.op_token().is_some_and(|op| op.text() == "*") =>
+            {
                 let Some(inner) = prefix.expr() else {
                     return false;
                 };

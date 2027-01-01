@@ -104,6 +104,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::PointerAlignment
                 | Want::NonIteratorReturn
                 | Want::SelfNeedsMustUse
+                | Want::ByteSliceCount
+                | Want::FormatToString
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

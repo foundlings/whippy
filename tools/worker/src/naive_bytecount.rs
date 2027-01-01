@@ -1,6 +1,6 @@
 //! Confirm standard slice byte iteration and an independent byte equality needle.
 use crate::{answer::node, definition};
-use ra_ap_hir::Type;
+use ra_ap_hir::{PathResolution, Type};
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -9,7 +9,12 @@ use crate::iterator_maps::Sema;
 pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Reason> {
     let count = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
     if count.name_ref().ok_or(Reason::NoNode)?.text() != "count"
-        || count.arg_list().ok_or(Reason::NoNode)?.args().next().is_some()
+        || count
+            .arg_list()
+            .ok_or(Reason::NoNode)?
+            .args()
+            .next()
+            .is_some()
     {
         return Ok(Answer::Holds(false));
     }
@@ -30,7 +35,11 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let ast::Expr::ClosureExpr(closure) = predicate else {
         return Ok(Answer::Holds(false));
     };
-    let params = closure.param_list().ok_or(Reason::NoNode)?.params().collect::<Vec<_>>();
+    let params = closure
+        .param_list()
+        .ok_or(Reason::NoNode)?
+        .params()
+        .collect::<Vec<_>>();
     let [parameter] = params.as_slice() else {
         return Ok(Answer::Holds(false));
     };
@@ -72,24 +81,13 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         return Ok(Answer::Holds(false));
     }
     let receiver = filter.receiver().ok_or(Reason::NoNode)?;
-    let ast::Expr::MethodCallExpr(iter) = receiver else {
-        return Ok(Answer::Holds(false));
-    };
-    if iter.name_ref().ok_or(Reason::NoNode)?.text() != "iter"
-        || iter.arg_list().ok_or(Reason::NoNode)?.args().next().is_some()
-        || !slice_iter(sema, &iter)?
-    {
-        return Ok(Answer::Holds(false));
-    }
     let iterator = sema
-        .type_of_expr(&ast::Expr::MethodCallExpr(iter))
+        .type_of_expr(&receiver)
         .ok_or(Reason::UnknownType)?
-        .original;
-    let item_type = iterator
-        .iterator_item(sema.db)
-        .ok_or(Reason::UnknownType)?
+        .original
         .strip_references();
-    Ok(Answer::Holds(is_u8(&item_type)))
+    let slice = crate::iterator_maps::canonical_type(sema, &iterator, "slice::iter::Iter");
+    Ok(Answer::Holds(slice))
 }
 
 fn standard_iterator_method(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
@@ -101,37 +99,19 @@ fn standard_iterator_method(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Resu
     ))
 }
 
-fn slice_iter(sema: &Sema<'_>, call: &ast::MethodCallExpr) -> Result<bool, Reason> {
-    let method = sema.resolve_method_call(call).ok_or(Reason::Unresolved)?;
-    let receiver = call.receiver().ok_or(Reason::NoNode)?;
-    let receiver_type = sema.type_of_expr(&receiver).ok_or(Reason::UnknownType)?.original;
-    Ok(method.name(sema.db).as_str() == "iter"
-        && method.module(sema.db).krate(sema.db).is_builtin(sema.db)
-        && receiver_type.strip_references().as_slice().is_some())
-}
-
 fn is_u8(ty: &Type<'_>) -> bool {
     ty.as_builtin()
         .is_some_and(|builtin| builtin.name().as_str() == "u8")
 }
 
 fn peel_binding(mut pattern: ast::Pat) -> Option<ast::IdentPat> {
-    loop {
-        pattern = match pattern {
-            ast::Pat::RefPat(reference) => reference.pat()?,
-            ast::Pat::IdentPat(binding) if binding.ref_token().is_some() => {
-                ast::Pat::IdentPat(binding)
-            },
-            ast::Pat::IdentPat(binding) if binding.pat().is_none() => return Some(binding),
-            _ => return None,
-        };
-        if let ast::Pat::IdentPat(binding) = &pattern {
-            if binding.pat().is_none() {
-                return Some(binding.clone());
-            }
-            return None;
-        }
+    while let ast::Pat::RefPat(reference) = pattern {
+        pattern = reference.pat()?;
     }
+    let ast::Pat::IdentPat(binding) = pattern else {
+        return None;
+    };
+    binding.pat().is_none().then_some(binding)
 }
 
 fn refers_to(
@@ -142,7 +122,9 @@ fn refers_to(
     loop {
         expression = match expression {
             ast::Expr::ParenExpr(paren) => paren.expr().ok_or(Reason::NoNode)?,
-            ast::Expr::PrefixExpr(prefix) if prefix.op_token().is_some_and(|op| op.text() == "*") => {
+            ast::Expr::PrefixExpr(prefix)
+                if prefix.op_token().is_some_and(|op| op.text() == "*") =>
+            {
                 prefix.expr().ok_or(Reason::NoNode)?
             },
             _ => break,
@@ -151,7 +133,9 @@ fn refers_to(
     let ast::Expr::PathExpr(path) = expression else {
         return Ok(false);
     };
-    Ok(sema.to_def(&path).is_some_and(|found| found == local))
+    Ok(
+        matches!(sema.resolve_path(&path.path().ok_or(Reason::NoNode)?).ok_or(Reason::Unresolved)?, PathResolution::Local(found) if found == local),
+    )
 }
 
 fn local_used(
@@ -159,8 +143,13 @@ fn local_used(
     expression: &ast::Expr,
     local: ra_ap_hir::Local,
 ) -> Result<bool, Reason> {
-    for path in expression.syntax().descendants().filter_map(ast::PathExpr::cast) {
-        if sema.to_def(&path).is_some_and(|found| found == local) {
+    for path in expression
+        .syntax()
+        .descendants()
+        .filter_map(ast::PathExpr::cast)
+    {
+        if matches!(sema.resolve_path(&path.path().ok_or(Reason::NoNode)?).ok_or(Reason::Unresolved)?, PathResolution::Local(found) if found == local)
+        {
             return Ok(true);
         }
     }

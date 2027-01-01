@@ -27,13 +27,9 @@ fn lowers_equality_filter_count_shapes_in_both_operand_orders() {
 }
 
 #[test]
-fn check_uses_worker_evidence_and_replaces_the_complete_call() {
+fn check_uses_worker_evidence_and_replaces_the_complete_call() -> Result<(), &'static str> {
     let expression = "(&bytes[..]).iter().filter(|&n| *n == 5).count()";
-    let lowered = site(expression);
-    assert!(lowered.is_some());
-    let Some(site) = lowered else {
-        return;
-    };
+    let site = site(expression).ok_or("missing byte count")?;
     let facts = [Fact {
         ask: site.ask(),
         provenance: Provenance::Source,
@@ -47,6 +43,7 @@ fn check_uses_worker_evidence_and_replaces_the_complete_call() {
             && edit.range == site.range
             && edit.replacement == "bytecount::count((&bytes[..]), 5)"
     }));
+    Ok(())
 }
 
 #[test]
@@ -54,11 +51,23 @@ fn rejects_non_equality_shapes_and_requires_worker_confirmation() {
     for expression in [
         "bytes.iter().filter(|&&n| n != 5).count()",
         "bytes.iter().filter(|&&n| n > 5).count()",
+    ] {
+        assert!(site(expression).is_none(), "{expression}");
+    }
+    for expression in [
         "bytes.iter().filter(|&&n| n == n + 1).count()",
         "bytes.iter().copied().filter(|&n| n == 5).count()",
     ] {
-        if let Some(site) = site(expression) {
-            assert!(site.check(&Facts::default()).is_none(), "{expression}");
-        }
+        assert!(
+            site(expression).is_some_and(|site| {
+                let facts = Facts::from_iter([Fact {
+                    ask: site.ask(),
+                    provenance: Provenance::Source,
+                    answer: Answer::Holds(false),
+                }]);
+                site.check(&facts).is_none() && site.check(&Facts::default()).is_none()
+            }),
+            "{expression}"
+        );
     }
 }

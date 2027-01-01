@@ -129,6 +129,8 @@ mod maybe_infinite_iter;
 mod cast_ptr_alignment;
 mod iter_not_returning_iterator;
 mod return_self_not_must_use;
+mod naive_bytecount;
+mod format_collect;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;

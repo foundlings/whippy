@@ -467,6 +467,7 @@ pub mod enum_variant_names;
 pub mod empty_enums;
 pub mod default_union_representation;
 pub mod partial_pub_fields;
+pub mod ref_patterns;
 pub mod question_mark_used;
 pub mod suspicious_xor_used_as_pow;
 pub mod string_lit_as_bytes;
