@@ -1487,6 +1487,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::inline_trait_bounds",
+        status: Status::Partial {
+            gap: "Nonempty inline trait bounds on type and lifetime parameters of written free functions and associated methods, with multipart machine edits into an existing or new where clause. Foreign declarations, automatically derived ancestry, expanded macros and bounds on other item kinds are excluded",
+        },
+    },
+    Lint {
         name: "clippy::inspect_for_each",
         status: Status::Partial {
             gap: "Direct standard Iterator inspect followed by for_each. Callback rewriting, method aliases, custom iterator methods and generated calls are unchecked",
@@ -2408,6 +2414,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::mut_from_ref",
         status: Status::Partial {
             gap: "Shared reference inputs tied to mutable returns by named lifetimes, elided shared receivers or a single input reference. Includes unsafe functions, written unsafe blocks and trait declarations. Nested lifetime relationships, typed receivers and macro expansions are incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::mut_mut",
+        status: Status::Partial {
+            gap: "Written consecutive mutable borrow expressions and mutable reference types, with MaybeIncorrect prefix edits when removal preserves comments. Inferred mutable reborrows, macro expansions, raw pointers and shared-reference breaks are unchecked",
         },
     },
     Lint {

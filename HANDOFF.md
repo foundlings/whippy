@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Inline bounds and mutable reference chains
+
+PR #1146, Qew `047807025`, matches the written function inline-bound
+diagnostics and machine edits. PR #1147, Qew `047808bg2`, matches
+written mutable borrow and type-reference chains and preserves the
+pinned review applicability. Both original controls pass with pinned
+Clippy locations, edits, levels and served reversal. The ordinary
+indexed replay recovered 14 inline-bound sites and 11 mutable-chain
+sites for 8,929 matches and 1,509 misses, with zero extras, wrong
+levels or failed inputs. Inferred reborrows and macro-generated syntax
+remain outside these deliveries.
+
 ### Nested-if edits, integer identity edits and fixture repair
 
 PRs #1140, #1141 and #1143 track the two edit paths and the dormant
@@ -15,7 +27,11 @@ levels. It reports two additional unanswered evidence gaps.
 PR #1142 remains open. The original receiver controls pass, but the
 pinned indexed replay recovers only one of six scoped sites. The worker
 resolves the receiver types but returns no trait implementation for
-the five calls on block-local structs. Local bookmark
+the five calls on block-local structs. In rust-analyzer 0.0.373, the
+trait lookup computes the declaration block from a simplified type
+key. Reference keys retain mutability and discard the referent's
+definition. This could account for the absent block-local impls. An
+owned-versus-reference runtime control is pending. Local bookmark
 `checkpoint-into-iter-local-proof` preserves the proof attempts.
 
 ### Scoped field visibility and Copy iterators

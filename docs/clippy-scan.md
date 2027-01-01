@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 620 names are registered in this build
-and 129 are untracked. Untracked names account for 1,011
+749 distinct Clippy names. 622 names are registered in this build
+and 127 are untracked. Untracked names account for 984
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 8,904 | 0 | 1,534 | 0 | 0 |
+| 8,929 | 0 | 1,509 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -83,8 +83,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `untracked` | 181 |
-| `unchecked_expectation` | 174 |
+| `untracked` | 178 |
+| `unchecked_expectation` | 173 |
 | `unexpanded` | 71 |
 | `declared_features` | 34 |
 | `unavailable` | 1 |
@@ -305,7 +305,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::inline_asm_x86_att_syntax` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::inline_asm_x86_intel_syntax` | no | 0 | 0 | 5 | 0 | 0 |
 | `clippy::inline_fn_without_body` | yes | 3 | 0 | 0 | 0 | 0 |
-| `clippy::inline_trait_bounds` | no | 0 | 0 | 14 | 0 | 0 |
+| `clippy::inline_trait_bounds` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::inspect_for_each` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::int_plus_one` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::integer_division` | yes | 4 | 0 | 0 | 0 | 0 |
@@ -482,7 +482,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::must_use_candidate` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::must_use_unit` | yes | 3 | 0 | 2 | 0 | 0 |
 | `clippy::mut_from_ref` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::mut_mut` | no | 0 | 0 | 13 | 0 | 0 |
+| `clippy::mut_mut` | yes | 11 | 0 | 2 | 0 | 0 |
 | `clippy::mut_mutex_lock` | yes | 1 | 0 | 1 | 0 | 0 |
 | `clippy::mut_range_bound` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::mutable_key_type` | yes | 11 | 0 | 4 | 0 | 0 |
