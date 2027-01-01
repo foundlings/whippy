@@ -1,29 +1,18 @@
 //! Written local rebinding classification for the Clippy shadow lints.
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use whippy_candidate::Candidate;
-use whippy_levels::{Level, Lint};
-
-pub static SHADOW_SAME: Lint<'static> = Lint {
-    name: "clippy::shadow_same",
-    groups: &["clippy::restriction"],
-    default: Level::Allow,
-};
-pub static SHADOW_REUSE: Lint<'static> = Lint {
-    name: "clippy::shadow_reuse",
-    groups: &["clippy::restriction"],
-    default: Level::Allow,
-};
-pub static SHADOW_UNRELATED: Lint<'static> = Lint {
-    name: "clippy::shadow_unrelated",
-    groups: &["clippy::restriction"],
-    default: Level::Allow,
-};
+use whippy_levels::Lint;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Classification {
     Same,
     Reuse,
     Unrelated,
+}
+
+/// Returns a diagnostic for a written let that shadows an earlier binding.
+pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+    classify(node).map(|(_, candidate)| candidate)
 }
 
 /// Classifies a written let binding against the nearest earlier lexical binding.
@@ -47,9 +36,9 @@ pub fn classify(node: &SyntaxNode) -> Option<(Classification, Candidate)> {
         Classification::Unrelated
     };
     let lint = match classification {
-        Classification::Same => &SHADOW_SAME,
-        Classification::Reuse => &SHADOW_REUSE,
-        Classification::Unrelated => &SHADOW_UNRELATED,
+        Classification::Same => &crate::shadow_same::LINT,
+        Classification::Reuse => &crate::shadow_reuse::LINT,
+        Classification::Unrelated => &crate::shadow_unrelated::LINT,
     };
     Some((classification, Candidate {
         lint,
@@ -73,10 +62,19 @@ fn previous_binding(node: &SyntaxNode, name: &str) -> Option<SyntaxNode> {
                     }
                 }
             }
-            if let Some(function) = parent.ancestors().find_map(ast::Fn::cast) {
-                if function.param_list().is_some_and(|params| contains_identifier(&params.syntax().text().to_string(), name)) {
-                    return Some(function.syntax().clone());
+            if let Some(owner) = parent.ancestors().find(|ancestor| {
+                ast::Fn::can_cast(ancestor.kind()) || ast::ClosureExpr::can_cast(ancestor.kind())
+            }) {
+                let params = ast::Fn::cast(owner.clone()).and_then(|function| function.param_list())
+                    .map(|list| list.syntax().clone())
+                    .or_else(|| ast::ClosureExpr::cast(owner.clone()).and_then(|closure| closure.param_list()).map(|list| list.syntax().clone()));
+                if params.is_some_and(|params| contains_identifier(&params.text().to_string(), name)) {
+                    return Some(owner);
                 }
+            }
+            if let Some(arm) = parent.ancestors().find_map(ast::MatchArm::cast)
+                && arm.pat().is_some_and(|pattern| contains_identifier(&pattern.syntax().text().to_string(), name)) {
+                return Some(arm.syntax().clone());
             }
             return None;
         }

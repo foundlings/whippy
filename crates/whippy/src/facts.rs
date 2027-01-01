@@ -1562,6 +1562,7 @@ impl Extract for File {
                     derivable_defaults.extend(whippy_syntax_rules::derivable_impls::lower(node));
                     candidates.extend(whippy_syntax_rules::serde_api::check(node));
                     candidates.extend(whippy_syntax_rules::builtin_type_shadow::check(node));
+                    candidates.extend(whippy_syntax_rules::shadow_binding::check(node));
                     candidates.extend(whippy_syntax_rules::unsafe_removed_from_name::check(node));
                     candidates.extend(whippy_syntax_rules::init_numbered_fields::check(node));
                     if let Some(length) = whippy_syntax_rules::trailing_empty_array::lower(node) {
