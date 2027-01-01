@@ -7,18 +7,6 @@ use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::Lint;
 
-pub static LINT_SOME: Lint<'static> = Lint {
-    name: "clippy::iter_filter_is_some",
-    groups: &["clippy::all", "clippy::pedantic"],
-    default: whippy_levels::Level::Allow,
-};
-
-pub static LINT_OK: Lint<'static> = Lint {
-    name: "clippy::iter_filter_is_ok",
-    groups: &["clippy::all", "clippy::pedantic"],
-    default: whippy_levels::Level::Allow,
-};
-
 #[derive(Clone, Copy)]
 enum Predicate {
     Some,
@@ -35,8 +23,8 @@ impl Predicate {
 
     fn lint(self) -> &'static Lint<'static> {
         match self {
-            Self::Some => &LINT_SOME,
-            Self::Ok => &LINT_OK,
+            Self::Some => &crate::iter_filter_is_some::LINT,
+            Self::Ok => &crate::iter_filter_is_ok::LINT,
         }
     }
 
@@ -49,8 +37,8 @@ impl Predicate {
 
     fn message(self) -> &'static str {
         match self {
-            Self::Some => "`filter` for `is_some` on iterator over `Option`",
-            Self::Ok => "`filter` for `is_ok` on iterator over `Result`s",
+            Self::Some => crate::iter_filter_is_some::MESSAGE,
+            Self::Ok => crate::iter_filter_is_ok::MESSAGE,
         }
     }
 }
@@ -67,23 +55,25 @@ impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
         let call = ast::MethodCallExpr::cast(node.clone())?;
-        if call.name_ref()?.text() != "filter" || parent_is_map(&call) {
+        let name = call.name_ref()?;
+        if name.text() != "filter" || parent_is_map(&call) {
             return None;
         }
+        let range = TextRange::new(
+            name.syntax().text_range().start(),
+            call.syntax().text_range().end(),
+        );
         let argument = one_argument(&call)?;
         if call.syntax().descendants_with_tokens().any(|element| {
-            element
-                .as_token()
-                .is_some_and(|token| token.kind() == SyntaxKind::COMMENT)
+            element.as_token().is_some_and(|token| {
+                range.contains_range(token.text_range()) && token.kind() == SyntaxKind::COMMENT
+            })
         }) {
             return None;
         }
         let predicate = predicate(&argument)?;
         Some(Self {
-            range: TextRange::new(
-                argument.syntax().text_range().start(),
-                call.syntax().text_range().end(),
-            ),
+            range,
             expression: call.syntax().text_range(),
             predicate,
         })
