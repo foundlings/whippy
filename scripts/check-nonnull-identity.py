@@ -16,8 +16,6 @@ fn inspect() {
     macro_rules! transformed { ($val:expr) => {{ let held = $val; held }}; }
     let owned = Box::new(14);
     let _ = unsafe { NonNull::new_unchecked(Box::into_raw(transformed!(owned))) };
-    let owned = Box::new(15);
-    let _ = unsafe { NonNull::new_unchecked(Box::into_raw(owned)) };
 }
 fn main() {}
 """
