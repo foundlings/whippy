@@ -73,6 +73,7 @@ pub mod float_log;
 pub mod float_mul_add;
 pub mod float_abs;
 pub mod redundant_type_annotations;
+pub mod mismatching_type_param_order;
 pub mod float_angle;
 pub mod float_powf;
 pub mod float_powi;

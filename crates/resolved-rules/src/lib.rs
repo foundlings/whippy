@@ -384,6 +384,7 @@ pub mod chars_last_cmp;
 pub mod chars_next_cmp;
 pub mod repeat_once;
 pub mod manual_str_repeat;
+pub mod manual_string_new;
 pub mod string_sites;
 pub mod to_digit_is_some;
 pub mod is_digit_ascii_radix;

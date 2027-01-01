@@ -118,6 +118,7 @@ impl Site {
                 | Answer::AsciiReceiver(_)
                 | Answer::BoundedRangeIndex { .. }
                 | Answer::SliceDeref(_)
+                | Answer::AdtTypeParameterNames(_)
                 | Answer::FloatConstValue(_)
                 | Answer::MutexAtomicType(_)
                 | Answer::Unavailable(_),

@@ -13,6 +13,7 @@ pub struct Site {
     message: Message,
     requirements: Vec<Requirement>,
     maybe_incorrect_edits: Vec<crate::SourceEdit>,
+    machine_edits: Vec<crate::SourceEdit>,
 }
 
 #[derive(Clone, Copy)]
@@ -109,6 +110,7 @@ impl Site {
             message,
             requirements: requirements.into_iter().collect(),
             maybe_incorrect_edits: Vec::new(),
+            machine_edits: Vec::new(),
         }
     }
 
@@ -126,6 +128,22 @@ impl Site {
 
     pub fn maybe_incorrect_edits(&self) -> Option<&[crate::SourceEdit]> {
         (!self.maybe_incorrect_edits.is_empty()).then_some(&self.maybe_incorrect_edits)
+    }
+
+    pub(crate) fn with_machine_edit(
+        mut self,
+        range: TextRange,
+        replacement: impl Into<String>,
+    ) -> Self {
+        self.machine_edits.push(crate::SourceEdit {
+            range,
+            replacement: replacement.into(),
+        });
+        self
+    }
+
+    pub fn machine_edits(&self) -> Option<&[crate::SourceEdit]> {
+        (!self.machine_edits.is_empty()).then_some(&self.machine_edits)
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
@@ -208,6 +226,9 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
             return vec![None];
         };
         let mut sites = match name.text() {
+            "to_owned" | "to_string" | "into" | "unwrap" | "expect" => {
+                vec![crate::manual_string_new::lower(node)]
+            },
             "is_some" => vec![crate::to_digit_is_some::lower(&call)],
             "is_digit" => vec![crate::is_digit_ascii_radix::lower(&call)],
             "count" => vec![crate::bytes_count_to_len::lower(&call)],
@@ -274,7 +295,7 @@ pub fn lower(node: &SyntaxNode) -> Vec<Option<Site>> {
     vec![
         ast::CallExpr::cast(node.clone())
             .and_then(|call| crate::string_from_utf8_as_bytes::lower(&call)),
-        None,
+        crate::manual_string_new::lower(node),
     ]
 }
 

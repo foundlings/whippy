@@ -637,6 +637,22 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.mismatching_type_params {
+                for (candidate, message) in site.check(facts) {
+                    if item.enabled(candidate.range, candidate.lint)
+                        && item.includes(candidate.range)
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryMessage(&message),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
             for site in &file.iterator_filters {
                 if let Some(candidate) = site.check(facts) {
                     emit(
@@ -1093,6 +1109,23 @@ pub(crate) fn append<'a>(
                                 item,
                                 &candidate,
                                 Site::MaybeIncorrectChanges(edits),
+                                diagnostics,
+                                &mut emitted,
+                            );
+                        }
+                    } else if let Some(edits) = site.machine_edits() {
+                        if item.includes(candidate.range)
+                            && item.enabled(candidate.range, candidate.lint)
+                        {
+                            emit(
+                                root,
+                                item,
+                                &candidate,
+                                Site::ChangesWithPrimarySpans {
+                                    spans: std::slice::from_ref(&candidate.range),
+                                    edits,
+                                    message: candidate.message,
+                                },
                                 diagnostics,
                                 &mut emitted,
                             );

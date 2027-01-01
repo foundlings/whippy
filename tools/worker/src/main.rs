@@ -4,6 +4,7 @@ mod mutex_atomic;
 mod operator_reference;
 mod regex_pattern;
 mod answer;
+mod adt_type_parameter_names;
 mod same_boolean_constructor;
 mod diverging_call;
 mod ascii_receiver;

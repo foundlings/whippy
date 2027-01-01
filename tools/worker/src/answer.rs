@@ -159,6 +159,7 @@ pub fn answer(
         Want::PointerCheck(check) => crate::pointers::answer(sema, source, ask.span, check),
         Want::Type => expression(sema, source, ask.span, false, context.listed),
         Want::MismatchedBitWidth => crate::mismatched_bit_width::of(sema, source, ask.span),
+        Want::AdtTypeParameterNames => crate::adt_type_parameter_names::of(sema, source, ask.span),
         Want::ManualBitWidth => crate::mismatched_bit_width::manual(sema, source, ask.span),
         Want::UnnecessaryCastSource => crate::unnecessary_cast::source(sema, source, ask.span),
         Want::IdentityMatch => crate::identity_match::preserved(sema, source, ask.span),

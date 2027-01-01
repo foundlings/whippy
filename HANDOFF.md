@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Generic argument positions and empty strings
+
+PRs #1252 and #1253 add 19 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,356 matches, 1,082 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 706 partial lints,
+126 untracked and zero exact.
+
+- `python3 scripts/check-param-order.py` checks individual argument positions, lifetimes and declaration identity. Qualified targets and const generics remain open.
+- `python3 scripts/check-empty-string.py` checks standard String results and complete replacements. Aliases and macro expansion remain open.
+
 ### Reference casts and named float constants
 
 PRs #1248 and #1249 add 18 indexed matches.

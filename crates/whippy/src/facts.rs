@@ -93,6 +93,7 @@ pub struct File {
     pub debug_assertions: Vec<whippy_resolved_rules::debug_assert_with_mut_call::Site>,
     pub typed_assign_ops: Vec<whippy_syntax_rules::assign_op_pattern::TypedSite>,
     pub multiple_unsafe_ops: Vec<whippy_syntax_rules::multiple_unsafe_ops_per_block::Site>,
+    pub mismatching_type_params: Vec<whippy_syntax_rules::mismatching_type_param_order::Site>,
     pub equal_operands: Vec<whippy_resolved_rules::eq_op::Operation>,
     pub float_literals: Vec<whippy_resolved_rules::float_literal::Inferred>,
     pub float_errors: Vec<(TextRange, whippy_evidence::Reason)>,
@@ -328,6 +329,7 @@ impl Extract for File {
         let mut debug_assertions = Vec::new();
         let mut typed_assign_ops = Vec::new();
         let mut multiple_unsafe_ops = Vec::new();
+        let mut mismatching_type_params = Vec::new();
         let mut inherent_blocks = whippy_syntax_rules::multiple_inherent_impl::Blocks::default();
         let mut collection_checks = Vec::new();
         let mut collection_is_never_read = Vec::new();
@@ -853,6 +855,9 @@ impl Extract for File {
                     );
                     multiple_unsafe_ops.extend(
                         whippy_syntax_rules::multiple_unsafe_ops_per_block::Site::lower(node),
+                    );
+                    mismatching_type_params.extend(
+                        whippy_syntax_rules::mismatching_type_param_order::Site::lower(node),
                     );
                     if ast::MacroCall::can_cast(kind) || ast::MacroRules::can_cast(kind) {
                         equal_assertions.collect(node, parsed.key.edition, &mut equal_operands);
@@ -1783,6 +1788,7 @@ impl Extract for File {
             debug_assertions,
             typed_assign_ops,
             multiple_unsafe_ops,
+            mismatching_type_params,
             collection_checks,
             collection_is_never_read,
             macro_ranges: macro_ranges.finish(parsed.file.syntax()),
