@@ -36,10 +36,12 @@ fn ignores_non_reference_returns_and_non_dereference_prefixes() {
         Edition::Edition2024,
     )
     .tree();
-    assert!(source
-        .syntax()
-        .descendants()
-        .filter_map(|node| Site::lower(&node))
-        .next()
-        .is_none());
+    assert!(
+        source
+            .syntax()
+            .descendants()
+            .filter_map(|node| Site::lower(&node))
+            .next()
+            .is_none()
+    );
 }

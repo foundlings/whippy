@@ -1,6 +1,6 @@
 use ra_ap_hir::{Adt, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 use crate::answer::node;
@@ -21,7 +21,7 @@ pub fn of(
         let ty = sema
             .type_of_expr(&ast::Expr::PrefixExpr(prefix))
             .ok_or(Reason::UnknownType)?
-            .adjusted;
+            .adjusted();
         if ty.contains_unknown() {
             return Err(Reason::UnknownType);
         }

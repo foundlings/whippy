@@ -321,6 +321,10 @@ pub enum Want {
     OptionParameterMap,
     /// How a reference to a boxed Any coerces to a trait object.
     BoxedAnyCoercion,
+    /// Whether a scalar method uses a temporary standard lock guard.
+    GuardScalar,
+    /// Whether a return reference or dereference involves an empty enum.
+    EmptyReferent,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

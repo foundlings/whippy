@@ -25,7 +25,13 @@ pub struct Site {
 impl Site {
     #[must_use]
     pub fn lower(node: &SyntaxNode) -> Option<Self> {
-        if node.ancestors().any(|ancestor| ast::MacroCall::can_cast(ancestor.kind())) {
+        if !ast::Fn::can_cast(node.kind()) && !ast::PrefixExpr::can_cast(node.kind()) {
+            return None;
+        }
+        if node
+            .ancestors()
+            .any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()))
+        {
             return None;
         }
         if let Some(function) = ast::Fn::cast(node.clone()) {
@@ -65,10 +71,10 @@ impl Site {
         let message = match self.kind {
             SiteKind::ReturnReference => {
                 "dereferencing a reference to an uninhabited type would be undefined behavior"
-            }
+            },
             SiteKind::Dereference => {
                 "dereferencing a reference to an uninhabited type is undefined behavior"
-            }
+            },
         };
         Some(Candidate {
             lint: &LINT,

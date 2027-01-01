@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 786 partial, 0 unsupported and 46 untracked.
+Of 832 driver lints, 0 are exact, 788 partial, 0 unsupported and 44 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -643,7 +643,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::short_circuit_statement` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::should_implement_trait` | warn | clippy::default, clippy::style | partial |
 | `clippy::should_panic_without_expect` | allow | clippy::pedantic | partial |
-| `clippy::significant_drop_in_scrutinee` | allow | clippy::nursery | untracked |
+| `clippy::significant_drop_in_scrutinee` | allow | clippy::nursery | partial |
 | `clippy::significant_drop_tightening` | allow | clippy::nursery | untracked |
 | `clippy::similar_names` | allow | clippy::pedantic | partial |
 | `clippy::single_call_fn` | allow | clippy::restriction | untracked |
@@ -730,7 +730,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::undocumented_unsafe_blocks` | allow | clippy::restriction | partial |
 | `clippy::unicode_not_nfc` | allow | clippy::pedantic | partial |
 | `clippy::unimplemented` | allow | clippy::restriction | partial |
-| `clippy::uninhabited_references` | allow | clippy::nursery | untracked |
+| `clippy::uninhabited_references` | allow | clippy::nursery | partial |
 | `clippy::uninit_assumed_init` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::uninit_vec` | deny | clippy::correctness, clippy::default | partial |
 | `clippy::uninlined_format_args` | allow | clippy::pedantic | partial |

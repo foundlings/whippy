@@ -418,6 +418,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::DirectFileRead
                 | Want::OptionParameterMap
                 | Want::BoxedAnyCoercion
+                | Want::GuardScalar
+                | Want::EmptyReferent
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

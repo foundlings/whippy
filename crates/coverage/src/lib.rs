@@ -3173,6 +3173,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::significant_drop_in_scrutinee",
+        status: Status::Partial {
+            gap: "Written match scrutinees with unwrapped standard guards and scalar methods. Custom guards and other control flow remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::uninhabited_references",
+        status: Status::Partial {
+            gap: "Written references and dereferences involving empty enums. Macro expansions and composite types remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",
