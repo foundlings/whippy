@@ -80,6 +80,17 @@ pub(crate) fn append<'a>(
                 == whippy_invocation_rules::named_arguments_used_positionally::LINT.name
             {
                 Site::Crate
+            } else if candidate.lint.name == whippy_resolved_rules::ref_as_ptr::LINT.name
+                && let Some(edit) = file
+                    .reference_cast_edits
+                    .iter()
+                    .find(|edit| edit.cast == candidate.range)
+            {
+                Site::ChangesWithPrimarySpans {
+                    spans: std::slice::from_ref(&edit.cast),
+                    edits: std::slice::from_ref(&edit.edit),
+                    message: candidate.message,
+                }
             } else if matches!(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
@@ -987,6 +998,21 @@ pub(crate) fn append<'a>(
                         item,
                         &candidate,
                         Site::Changes(&changes),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.float_const_comparisons {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::float_cmp_const::LINT)
+                    && let Some((candidate, replacement)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PlaceholderEdit(replacement),
                         diagnostics,
                         &mut emitted,
                     );

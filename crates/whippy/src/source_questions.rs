@@ -1472,6 +1472,18 @@ impl<'a> Active<'a> {
                         ),
                 )
                 .chain(
+                    file.float_const_comparisons
+                        .iter()
+                        .filter(|site| {
+                            every
+                                || self.enabled(
+                                    site.range,
+                                    &whippy_resolved_rules::float_cmp_const::LINT,
+                                )
+                        })
+                        .flat_map(whippy_resolved_rules::float_cmp_const::Comparison::asks),
+                )
+                .chain(
                     file.nan_comparisons
                         .iter()
                         .copied()

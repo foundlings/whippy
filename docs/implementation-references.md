@@ -1,6 +1,6 @@
 # Decisions in the pinned Rust implementations
 
-The links cover 645 Clippy checks and 43 built-in lints. Each row names a
+The links cover 646 Clippy checks and 43 built-in lints. Each row names a
 decision or limitation to check when reading the two implementations.
 See [coverage](lint-status.md) and [measurements](measurements.md) for the
 tested scope. A reference alone establishes no behavior.
@@ -163,6 +163,7 @@ obtain separately. Inspect nearby helpers as well as the linked line.
 | [`clippy::filter_map_identity`](../crates/resolved-rules/src/filter_map_identity.rs) | [filter_map_identity.rs L30](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/methods/filter_map_identity.rs#L30) | Skip identity filtering on a directly empty array receiver. |
 | [`clippy::filter_next`](../crates/resolved-rules/src/filter_next.rs) | [filter_next.rs L34](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/methods/filter_next.rs#L34) | Resolve the adjacent filter and next or next_back calls to the standard iterator traits. |
 | [`clippy::flat_map_identity`](../crates/resolved-rules/src/flat_map_identity.rs) | [flat_map_identity.rs L19](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/methods/flat_map_identity.rs#L19) | Preserve explicit callback type information by checking untyped identities only. |
+| [`clippy::float_cmp_const`](../crates/resolved-rules/src/float_cmp_const.rs) | [float_cmp.rs L58](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/operators/float_cmp.rs#L58) | Distinguish named constants from local values and exclude zero and infinity. |
 | [`clippy::float_equality_without_abs`](../crates/resolved-rules/src/float_equality_without_abs.rs) | [float_equality_without_abs.rs L40](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/operators/float_equality_without_abs.rs#L40) | Clippy recognizes the tolerance by the diagnostic identity of a primitive float epsilon constant. |
 | [`clippy::fn_to_numeric_cast`](../crates/syntax-rules/src/fn_to_numeric_cast.rs) | [fn_to_numeric_cast.rs L19](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/casts/fn_to_numeric_cast.rs#L19) | Require a resolved function item or function pointer and an integer target at least pointer width, excluding usize. |
 | [`clippy::fn_to_numeric_cast_any`](../crates/syntax-rules/src/fn_to_numeric_cast_any.rs) | [fn_to_numeric_cast_any.rs L11](https://github.com/rust-lang/rust/blob/0ef1bc386059596dada8fb65b50425aab2ea637a/src/tools/clippy/clippy_lints/src/casts/fn_to_numeric_cast_any.rs#L11) | Check written function items and function pointers cast to primitive integers including usize. Wide and truncating casts can also trigger their own lints. |

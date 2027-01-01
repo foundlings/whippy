@@ -53,7 +53,8 @@ fn only_known_operands_of_one_integer_type_are_reported() -> Result<(), String> 
                         | Want::RepeatedPushValue
                         | Want::LocalMacroInvocations
                         | Want::OperatorReference
-                        | Want::PrimitiveNanConstant => {
+                        | Want::PrimitiveNanConstant
+                        | Want::FloatConstValue => {
                             Answer::Unavailable(whippy_evidence::Reason::UnknownType)
                         },
                         Want::CompoundResultUnwrap
