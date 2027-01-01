@@ -30,9 +30,7 @@ fn receiving_parameter(
         if method.generic_arg_list().is_some() {
             return None;
         }
-        let function = sema.resolve_method_call(&method)?;
-        let index = index.checked_add(usize::from(function.self_param(sema.db).is_some()))?;
-        return Some((function, index, None));
+        return Some((sema.resolve_method_call(&method)?, index, None));
     }
     let ast::Expr::CallExpr(function) = parent else {
         return None;
@@ -51,6 +49,7 @@ fn receiving_parameter(
     let PathResolution::Def(ModuleDef::Function(function)) = sema.resolve_path(&path)? else {
         return None;
     };
+    let index = index.checked_sub(usize::from(function.self_param(sema.db).is_some()))?;
     Some((function, index, path.segment()?.generic_arg_list()))
 }
 

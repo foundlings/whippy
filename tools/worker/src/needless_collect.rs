@@ -161,7 +161,7 @@ pub fn of(
                 .original
                 .is_usize()
         },
-            NeedlessCollect::IntoIteratorArgument => return Ok(Answer::Holds(false)),
+        NeedlessCollect::IntoIteratorArgument => return Ok(Answer::Holds(false)),
         NeedlessCollect::Length | NeedlessCollect::Empty | NeedlessCollect::Contains => {
             let Some(call) = ast::MethodCallExpr::cast(parent) else {
                 return Ok(Answer::Holds(false));

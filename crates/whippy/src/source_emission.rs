@@ -1286,7 +1286,14 @@ pub(crate) fn append<'a>(
                             root,
                             item,
                             &candidate,
-                            Site::SourceEdit(candidate.message, ""),
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: &[whippy_resolved_rules::SourceEdit {
+                                    range: candidate.range,
+                                    replacement: String::new(),
+                                }],
+                                message: candidate.message,
+                            },
                             diagnostics,
                             &mut emitted,
                         );
