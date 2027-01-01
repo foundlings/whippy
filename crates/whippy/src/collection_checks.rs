@@ -83,6 +83,10 @@ impl Site {
                         whippy_resolved_rules::needless_collect::Site::lower(&call)
                             .map(Self::NeedlessCollect),
                     );
+                    sites.extend(
+                        whippy_resolved_rules::needless_collect::Site::lower_indirect(&call)
+                            .map(Self::NeedlessCollect),
+                    );
                 },
                 "get" => {
                     sites.extend(get_first::Site::lower(&call, node).map(Self::First));

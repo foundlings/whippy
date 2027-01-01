@@ -1594,6 +1594,17 @@ pub(crate) fn append<'a>(
                             &mut emitted,
                         );
                     } else if let crate::collection_checks::Site::NeedlessCollect(collect) = site
+                        && let Some(edits) = collect.indirect_edits()
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::MaybeIncorrectChanges(edits),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else if let crate::collection_checks::Site::NeedlessCollect(collect) = site
                         && collect.has_empty_replacement()
                     {
                         emit(

@@ -1,5 +1,5 @@
 //! Semantic guards for immediate `collect()` consumers.
-use ra_ap_hir::{CaptureKind, ModuleDef, Semantics, Type};
+use ra_ap_hir::{CaptureKind, ModuleDef, PathResolution, Semantics, Type};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, NeedlessCollect, Reason, Span};
@@ -39,6 +39,7 @@ fn collection_paths(kind: NeedlessCollect) -> &'static [&'static str] {
         ],
         NeedlessCollect::Index => &["vec::Vec"],
         NeedlessCollect::IntoIteratorArgument => &[],
+        NeedlessCollect::Indirect => &[],
     }
 }
 
@@ -137,6 +138,9 @@ pub fn of(
     if !same_iterator_item(sema, &iterator, &collect)? || has_effectful_closure(sema, &iterator)? {
         return Ok(Answer::Holds(false));
     }
+    if kind == NeedlessCollect::Indirect {
+        return Ok(Answer::Holds(indirect(sema, &collect, &iterator)?));
+    }
     if kind == NeedlessCollect::IntoIteratorArgument {
         return Ok(Answer::Holds(crate::iterator_argument::accepts_argument(
             sema, &collect,
@@ -161,6 +165,7 @@ pub fn of(
                 .original
                 .is_usize()
         },
+        NeedlessCollect::Indirect => return Ok(Answer::Holds(false)),
         NeedlessCollect::IntoIteratorArgument => return Ok(Answer::Holds(false)),
         NeedlessCollect::Length | NeedlessCollect::Empty | NeedlessCollect::Contains => {
             let Some(call) = ast::MethodCallExpr::cast(parent) else {
@@ -170,7 +175,9 @@ pub fn of(
                 NeedlessCollect::Length => "len",
                 NeedlessCollect::Empty => "is_empty",
                 NeedlessCollect::Contains => "contains",
-                NeedlessCollect::Index | NeedlessCollect::IntoIteratorArgument => {
+                NeedlessCollect::Index
+                | NeedlessCollect::IntoIteratorArgument
+                | NeedlessCollect::Indirect => {
                     return Ok(Answer::Holds(false));
                 },
             };
@@ -210,4 +217,80 @@ pub fn of(
         },
     };
     Ok(Answer::Holds(matches))
+}
+
+fn indirect(
+    sema: &Sema<'_>,
+    collect: &ast::MethodCallExpr,
+    iterator: &ast::Expr,
+) -> Result<bool, Reason> {
+    let Some(statement) = collect.syntax().parent().and_then(ast::LetStmt::cast) else {
+        return Ok(false);
+    };
+    let Some(ast::Pat::IdentPat(binding)) = statement.pat() else {
+        return Ok(false);
+    };
+    let local = sema.to_def(&binding).ok_or(Reason::Unresolved)?;
+    let Some(block) = statement
+        .syntax()
+        .ancestors()
+        .find_map(ast::BlockExpr::cast)
+    else {
+        return Ok(false);
+    };
+    let mut use_count = 0usize;
+    let mut consumer = None;
+    for path in block.syntax().descendants().filter_map(ast::PathExpr::cast) {
+        if matches!(path.path().and_then(|path| sema.resolve_path(&path)), Some(PathResolution::Local(found)) if found == local)
+        {
+            use_count = use_count.checked_add(1).ok_or(Reason::UnknownType)?;
+            let parent = path.syntax().parent().ok_or(Reason::NoNode)?;
+            let Some(method) = ast::MethodCallExpr::cast(parent) else {
+                return Ok(false);
+            };
+            if !method
+                .receiver()
+                .is_some_and(|receiver| receiver.syntax() == path.syntax())
+            {
+                return Ok(false);
+            }
+            consumer = Some(method);
+        }
+    }
+    let Some(consumer) = consumer.filter(|_| use_count == 1) else {
+        return Ok(false);
+    };
+    let method_name = consumer.name_ref().ok_or(Reason::NoNode)?;
+    let method = method_name.text();
+    if !matches!(method, "len" | "is_empty" | "contains" | "into_iter") {
+        return Ok(false);
+    }
+    let collected = sema
+        .type_of_expr(&ast::Expr::MethodCallExpr(collect.clone()))
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if !standard(sema, &collected, collection_paths(NeedlessCollect::Length)) {
+        return Ok(false);
+    }
+    if !standard_consumer(sema, &consumer) {
+        return Ok(false);
+    }
+    if method == "contains" {
+        let Some(argument) = consumer.arg_list().and_then(|list| list.args().next()) else {
+            return Ok(false);
+        };
+        let Some(argument_type) = sema.type_of_expr(&argument).map(|info| info.original) else {
+            return Err(Reason::UnknownType);
+        };
+        let item = sema
+            .type_of_expr(iterator)
+            .and_then(|info| info.original.iterator_item(sema.db));
+        if !argument_type
+            .as_reference()
+            .is_some_and(|(referent, _)| Some(referent) == item)
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }

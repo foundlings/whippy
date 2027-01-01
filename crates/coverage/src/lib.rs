@@ -2671,7 +2671,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_collect",
         status: Status::Partial {
-            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Direct collect arguments to selected IntoIterator parameters include removal edits. Binding rewrites, other generic obligations, custom collections, expansions and other fixes remain unchecked",
+            gap: "Immediate written length, emptiness, membership and scalar index on supported standard collections with typed iterator evidence. Direct collect arguments to selected IntoIterator parameters include removal edits. Adjacent single-use collection bindings include two-part suggestions. Nonadjacent uses, other generic obligations, custom collections, expansions and other fixes remain unchecked",
         },
     },
     Lint {
@@ -2977,7 +2977,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_if_let_else",
         status: Status::Partial {
-            gap: "Simple Option branches and selected Result branches with Ok arithmetic and ignored errors. Reference adjustments, general captures, nonliteral Result fallbacks and expansions remain incomplete",
+            gap: "Simple Option branches including borrowed and mutable bindings, plus selected Result branches with Ok arithmetic and ignored errors. General captures, nonliteral Result fallbacks and expansions remain incomplete",
         },
     },
     Lint {

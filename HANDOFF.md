@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Single-use collections and borrowed Option branches
+
+PRs #1256 and #1257 add 16 indexed matches.
+`python3 scripts/scan_ui.py --verify` with the release binaries reproduces
+9,372 matches, 1,066 misses and zero extras, wrong levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 706 partial lints,
+126 untracked and zero exact.
+
+- `python3 scripts/check-local-collect.py` checks two-part replacements for four adjacent consumers. Nonadjacent uses and general control flow remain open.
+- `python3 scripts/check-borrow-option.py` checks shared and mutable receiver adjustments. General captures and lazy fallback closures remain open.
+
 ### Generic argument positions and empty strings
 
 PRs #1252 and #1253 add 19 indexed matches.

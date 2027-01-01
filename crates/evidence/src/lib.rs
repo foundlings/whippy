@@ -98,6 +98,7 @@ pub enum NeedlessCollect {
     Contains,
     Index,
     IntoIteratorArgument,
+    Indirect,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -765,6 +766,7 @@ pub enum PointerCheck {
     RedundantCast,
     /// Whether a written raw pointer cast changes only constness with identical pointees.
     PointerConstnessCast,
+    RawPointerOperand,
     WrittenReferenceCast,
     ImplicitRawBorrow,
     /// Whether distinct raw pointer types preserve mutability and the target pointee is Sized.
