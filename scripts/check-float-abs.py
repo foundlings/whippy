@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 import tempfile
 
-from rule_controls import check, driver, package
+from rule_controls import check, driver, edits, package
 
 LINT = "clippy::suboptimal_flops"
 SOURCE = """#![warn(clippy::suboptimal_flops)]
@@ -20,24 +20,30 @@ fn main() {}
 """
 
 
-def expected(reference):
-    findings = driver(reference, SOURCE, {LINT})
+def observations(reference, source):
+    fixes = Counter()
+    findings = driver(reference, source, {LINT}, suggestions=fixes)
     want = Counter()
-    for number, line in enumerate(SOURCE.splitlines(), 1):
+    for number, line in enumerate(source.splitlines(), 1):
         if "// expect " in line:
             want[number] += 1
     actual = Counter(site.line for site, _ in findings.elements())
     if actual != want:
         raise ValueError(("pinned control locations", want - actual, actual - want))
-    return findings
+    return findings, fixes
 
 
 def main():
     with tempfile.TemporaryDirectory(dir="scratch") as directory:
         reference = Path(directory).resolve()
         root = package(reference)
-        check(root, SOURCE, {LINT}, expected(reference), messages=True, clippy=True)
-    print("Pinned floating absolute-value controls matched.")
+        original = check(root, SOURCE, {LINT}, observations(reference, SOURCE)[0], messages=True, clippy=True)
+        fixed = (SOURCE.replace("if value >= 0.0 { value } else { -value }", "value.abs()")
+                 .replace("if 0.0 < pair.x { pair.x } else { -pair.x }", "pair.x.abs()")
+                 .replace("if value < 0.0 { value } else { -value }", "-value.abs()"))
+        changed = check(root, fixed, {LINT}, observations(reference, fixed)[0], messages=True, clippy=True)
+        edits(root, (SOURCE, original), (fixed, changed), clippy=True)
+    print("Pinned floating absolute-value diagnostics and fixes matched.")
 
 
 if __name__ == "__main__":

@@ -207,6 +207,7 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd
+                | Want::FloatAbs
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)
                 | Want::MatchesCalls

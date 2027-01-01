@@ -489,6 +489,7 @@ pub enum Want {
     FloatAccuracy(FloatAccuracy),
     FloatPower,
     FloatMulAdd,
+    FloatAbs,
     FloatLogBase,
     FloatLogDivision,
     /// The other bound that directly implies this written trait bound.

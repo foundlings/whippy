@@ -70,6 +70,7 @@ pub mod non_snake_case;
 pub mod min_ident_chars;
 pub mod float_log;
 pub mod float_mul_add;
+pub mod float_abs;
 pub mod float_powf;
 pub mod float_powi;
 pub mod imprecise_flops;

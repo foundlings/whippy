@@ -494,6 +494,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::FloatAccuracy(_)
                 | Want::FloatPower
                 | Want::FloatMulAdd
+                | Want::FloatAbs
                 | Want::FloatLogBase
                 | Want::FloatClamp(_)
                 | Want::MatchesCalls
