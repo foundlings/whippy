@@ -3053,6 +3053,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::large_types_passed_by_value",
+        status: Status::Partial {
+            gap: "Immutable written Copy arguments with known layouts above the default 256-byte limit. Custom limits, indirect exports and general expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::match_wild_err_arm",
+        status: Status::Partial {
+            gap: "Unqualified Err patterns with wildcards or unused underscore bindings and a direct panic macro. General macro wrappers and generated matches remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

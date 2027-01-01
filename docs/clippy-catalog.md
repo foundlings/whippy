@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 766 partial, 0 unsupported and 66 untracked.
+Of 832 driver lints, 0 are exact, 768 partial, 0 unsupported and 64 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -298,7 +298,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::large_include_file` | allow | clippy::restriction | untracked |
 | `clippy::large_stack_arrays` | allow | clippy::pedantic | untracked |
 | `clippy::large_stack_frames` | allow | clippy::nursery | untracked |
-| `clippy::large_types_passed_by_value` | allow | clippy::pedantic | untracked |
+| `clippy::large_types_passed_by_value` | allow | clippy::pedantic | partial |
 | `clippy::legacy_numeric_constants` | warn | clippy::default, clippy::style | partial |
 | `clippy::len_without_is_empty` | warn | clippy::default, clippy::style | partial |
 | `clippy::len_zero` | warn | clippy::default, clippy::style | partial |
@@ -401,7 +401,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::match_same_arms` | allow | clippy::pedantic | partial |
 | `clippy::match_single_binding` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::match_str_case_mismatch` | deny | clippy::correctness, clippy::default | partial |
-| `clippy::match_wild_err_arm` | allow | clippy::pedantic | untracked |
+| `clippy::match_wild_err_arm` | allow | clippy::pedantic | partial |
 | `clippy::match_wildcard_for_single_variants` | allow | clippy::pedantic | partial |
 | `clippy::maybe_infinite_iter` | allow | clippy::pedantic | untracked |
 | `clippy::mem_forget` | allow | clippy::restriction | partial |

@@ -96,6 +96,8 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::StandardTrait(_)
                 | Want::BuiltinTypePath
                 | Want::PublicUnderscoreField(_)
+                | Want::CopyArgumentSize
+                | Want::WildErrorPanic
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

@@ -1,10 +1,10 @@
 use super::{LINT, Site};
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
-use whippy_evidence::{Answer, Ask, Fact, Facts, Provenance, Span, Want};
+use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 #[test]
 fn asks_about_written_parameter_type_and_obeys_default_boundary() {
-    let source = SourceFile::parse("fn inspect(value: [u8; 257]) {}", Edition::CURRENT).tree();
+    let source = SourceFile::parse("fn inspect(value: [u8; 257]) {}", Edition::Edition2024).tree();
     let site = source
         .syntax()
         .descendants()
