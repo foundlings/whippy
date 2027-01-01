@@ -90,6 +90,7 @@ pub mod excessive_precision;
 pub mod float_equality_without_abs;
 pub mod index_refutable_slice;
 pub mod expl_impl_clone_on_copy;
+pub mod useless_let_if_seq;
 pub mod manual_ilog2;
 pub mod float_cmp;
 pub mod float_cmp_const;

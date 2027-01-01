@@ -2291,6 +2291,18 @@ impl<'a> Active<'a> {
                 .flat_map(whippy_resolved_rules::implied_bounds_in_impls::Site::questions),
         );
         questions.extend(
+            file.conditional_assignments
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.declaration,
+                            &whippy_resolved_rules::useless_let_if_seq::LINT,
+                        )
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.bounded_range_indexes
                 .iter()
                 .filter(|site| {

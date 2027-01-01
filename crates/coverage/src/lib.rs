@@ -3041,9 +3041,15 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::useless_let_if_seq",
+        status: Status::Partial {
+            gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::needless_range_loop",
         status: Status::Partial {
-            gap: "Written zero-to-length loops and bounded loops that directly index one resolved array, slice or Vec, including standard formatting calls and a separately printed index. Recognized direct copies stay quiet. General expansions, other uses of the index and fixes remain incomplete",
+            gap: "Written zero-to-length loops and bounded loops that directly index one resolved array, slice or Vec, including standard formatting calls and a separately printed index. Full read-only ranges over named constant, static and tuple-field arrays support two-part placeholder suggestions. Recognized direct copies stay quiet. General expansions, other uses of the index and fixes remain incomplete",
         },
     },
     Lint {

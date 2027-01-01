@@ -19,7 +19,7 @@ fn lowers_written_scalar_assignments_and_preserves_branch_work() {
         let text = site.edit.replacement.as_str();
         text.contains("if flag")
             && text.contains("..; 4")
-            && text.contains("else {8}")
+            && text.contains("else { 8 }")
             && site.check(&Facts::default()).is_none()
     }));
     assert!(site.is_some_and(|site| {
@@ -51,5 +51,9 @@ fn accepts_macro_expressions_and_rejects_repeated_or_unknown_values() {
         site.edit.replacement.contains("choose!(flag)")
             && site.edit.replacement.contains("choose!(3)")
     }));
-    assert!(sites.iter().all(|site| site.check(&Facts::default()).is_none()));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.check(&Facts::default()).is_none())
+    );
 }

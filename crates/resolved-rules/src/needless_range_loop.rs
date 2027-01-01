@@ -77,7 +77,7 @@ impl Bounded {
             return None;
         };
         let emphasis = match index_use {
-            RangeIndexUse::SingleAxis => "only ",
+            RangeIndexUse::SingleAxis | RangeIndexUse::FullArrayRead => "only ",
             RangeIndexUse::MultipleAxes => "",
         };
         Some((
