@@ -4,14 +4,14 @@ use crate::{
     definition::{builtin_path, builtin_trait_method},
 };
 use ra_ap_hir::{
-    AsAssocItem, AssocItemContainer, Function, ModuleDef, Mutability, ScopeDef, Semantics, Trait,
+    Adjust, AutoBorrow, Function, ModuleDef, Mutability, ScopeDef, Semantics, Trait,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{
     AstNode, SourceFile,
     ast::{self, HasArgList},
 };
-use whippy_evidence::{Answer, Constant, IteratorCheck, Reason, Span};
+use whippy_evidence::{Answer, Constant, IteratorCheck, Reason, ReceiverAdjustment, Span};
 
 pub type Sema<'a> = Semantics<'a, RootDatabase>;
 
@@ -168,8 +168,69 @@ pub fn of(
         ExplicitIterLoop { allow_long_arrays } => {
             explicit_iter_loop(sema, source, span, allow_long_arrays)?
         },
+        ExplicitIntoIterLoop => {
+            return explicit_into_iter_loop(sema, source, span);
+        },
     };
     Ok(Answer::Holds(holds))
+}
+
+fn explicit_into_iter_loop(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+) -> Result<Answer, Reason> {
+    let call = node::<ast::MethodCallExpr>(source, span).ok_or(Reason::NoNode)?;
+    if !named(&call, "into_iter")
+        || !call.arg_list().is_some_and(|arguments| arguments.args().next().is_none())
+        || call.syntax().ancestors().any(|ancestor| ast::MacroCall::can_cast(ancestor.kind()))
+    {
+        return Ok(Answer::ReceiverAdjustment(None));
+    }
+    let Some(loop_expression) = call.syntax().ancestors().find_map(ast::ForExpr::cast) else {
+        return Ok(Answer::ReceiverAdjustment(None));
+    };
+    if loop_expression
+        .iterable()
+        .and_then(ungroup)
+        .is_none_or(|written| written.syntax() != call.syntax())
+    {
+        return Ok(Answer::ReceiverAdjustment(None));
+    }
+    let Some(function) = sema.resolve_method_call(&call) else {
+        return Ok(Answer::ReceiverAdjustment(None));
+    };
+    if !builtin_trait_method(
+        sema.db,
+        function,
+        "iter::traits::collect::IntoIterator",
+    ) {
+        return Ok(Answer::ReceiverAdjustment(None));
+    }
+    let receiver = call.receiver().ok_or(Reason::NoNode)?;
+    let adjustments = sema.expr_adjustments(&receiver).ok_or(Reason::UnknownType)?;
+    let adjustment = match adjustments {
+        [] => ReceiverAdjustment::None,
+        [step] if matches!(step.kind, Adjust::Borrow(AutoBorrow::Ref(_))) => {
+            match step.kind {
+                Adjust::Borrow(AutoBorrow::Ref(Mutability::Mut)) => ReceiverAdjustment::BorrowMut,
+                Adjust::Borrow(AutoBorrow::Ref(_)) => ReceiverAdjustment::Borrow,
+                _ => return Ok(Answer::ReceiverAdjustment(None)),
+            }
+        },
+        [deref, borrow]
+            if matches!(deref.kind, Adjust::Deref(None))
+                && matches!(borrow.kind, Adjust::Borrow(AutoBorrow::Ref(_))) =>
+        {
+            match borrow.kind {
+                Adjust::Borrow(AutoBorrow::Ref(Mutability::Mut)) => ReceiverAdjustment::ReborrowMut,
+                Adjust::Borrow(AutoBorrow::Ref(_)) => ReceiverAdjustment::Reborrow,
+                _ => return Ok(Answer::ReceiverAdjustment(None)),
+            }
+        },
+        _ => return Ok(Answer::ReceiverAdjustment(None)),
+    };
+    Ok(Answer::ReceiverAdjustment(Some(adjustment)))
 }
 
 fn explicit_iter_loop(

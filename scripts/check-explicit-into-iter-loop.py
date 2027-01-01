@@ -59,7 +59,7 @@ def main():
             expected = Counter()
             if level != "allow":
                 severity = "warning" if level == "warn" else "error"
-                expected = Counter({(line, severity): 1 for line in (10, 14, 16, 20, 30, 32)})
+                expected = Counter({(line, severity): 1 for line in (10, 14, 16, 20, 40, 42)})
             actual = Counter((site.line, site.level) for site in observed.elements())
             require((level, "pinned primary locations"), expected, actual)
             check(root, source, NAMES, reference)
