@@ -1,7 +1,7 @@
 //! Prove that a crate-local tuple struct and its private inherent methods have no active use.
 use ra_ap_hir::{
-    Adt, AsAssocItem, AssocItemContainer, GenericDef, HasVisibility as HirHasVisibility,
-    HirFileId, ModuleDef, Semantics, Struct, Visibility,
+    Adt, AsAssocItem, AssocItemContainer, GenericDef, HasVisibility as HirHasVisibility, HirFileId,
+    MacroKind, ModuleDef, Semantics, Struct, Visibility,
 };
 use ra_ap_ide_db::{RootDatabase, defs::Definition as IdeDefinition};
 use ra_ap_syntax::{
@@ -15,15 +15,14 @@ use crate::{answer::node, expansion::Context};
 type Sema<'db> = Semantics<'db, RootDatabase>;
 
 fn tuple_struct(source: &SourceFile, span: Span) -> Option<ast::Struct> {
-    let structure = node::<ast::Struct>(source, span)?;
-    (structure.attrs().next().is_none()
-        && structure.visibility().is_none_or(|visibility| {
-            matches!(
-                visibility.syntax().text().to_string().as_str(),
-                "pub" | "pub(crate)"
-            )
-        })
-        && structure.generic_param_list().is_none()
+    let name = node::<ast::Name>(source, span)?;
+    let structure = ast::Struct::cast(name.syntax().parent()?)?;
+    (structure.visibility().is_none_or(|visibility| {
+        matches!(
+            visibility.syntax().text().to_string().as_str(),
+            "pub" | "pub(crate)"
+        )
+    }) && structure.generic_param_list().is_none()
         && structure.where_clause().is_none()
         && matches!(
         structure.field_list(),
@@ -32,11 +31,7 @@ fn tuple_struct(source: &SourceFile, span: Span) -> Option<ast::Struct> {
     .then_some(structure)
 }
 
-fn same_impl_owner(
-    sema: &Sema<'_>,
-    node: &SyntaxNode,
-    target: Struct,
-) -> Result<bool, Reason> {
+fn same_impl_owner(sema: &Sema<'_>, node: &SyntaxNode, target: Struct) -> Result<bool, Reason> {
     let Some(implementation) = node.ancestors().find_map(ast::Impl::cast) else {
         return Ok(false);
     };
@@ -44,9 +39,57 @@ fn same_impl_owner(
     Ok(implementation.self_ty(sema.db).as_adt() == Some(Adt::Struct(target)))
 }
 
-fn no_active_uses(
-    sema: &Sema<'_>,
-    definition: IdeDefinition<'_>,
+fn cfg_disabled(sema: &Sema<'_>, node: &SyntaxNode, target: Struct) -> bool {
+    let cfg = target.module(sema.db).krate(sema.db).cfg(sema.db);
+    node.ancestors()
+        .filter_map(ast::AnyHasAttrs::cast)
+        .any(|owner| {
+            ra_ap_hir_expand::attrs::collect_item_tree_attrs(
+                &owner,
+                || cfg,
+                |_, _| std::ops::ControlFlow::<std::convert::Infallible>::Continue(()),
+            )
+            .is_some()
+        })
+}
+
+fn supported_derives(sema: &Sema<'_>, structure: &ast::Struct) -> Result<bool, Reason> {
+    for attribute in structure.attrs() {
+        match attribute.simple_name().as_deref() {
+            Some("doc") => {},
+            Some("derive") => {
+                for (_, item) in crate::derives::written_entries(sema, &attribute)? {
+                    let item = item.ok_or(Reason::Unresolved)?;
+                    if item.kind(sema.db) != MacroKind::DeriveBuiltIn
+                        || !matches!(item.name(sema.db).as_str(), "Clone" | "Copy" | "Debug")
+                    {
+                        return Ok(false);
+                    }
+                }
+            },
+            _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
+fn same_derive_owner(sema: &Sema<'_>, file: HirFileId, target: Struct) -> Result<bool, Reason> {
+    let attr = file
+        .as_builtin_derive_attr_node(sema.db)
+        .ok_or(Reason::Unresolved)?;
+    let owner = attr
+        .value
+        .syntax()
+        .parent()
+        .and_then(ast::Struct::cast)
+        .ok_or(Reason::Unresolved)?;
+    let owner = sema.to_def(&owner).ok_or(Reason::Unresolved)?;
+    Ok(owner == target)
+}
+
+fn no_active_uses<'db>(
+    sema: &Sema<'db>,
+    definition: IdeDefinition<'db>,
     target: Struct,
     source: &SourceFile,
     span: Span,
@@ -59,10 +102,12 @@ fn no_active_uses(
             return false;
         }
         result = match reference.name.syntax().into_node() {
-            Some(node) if !matches!(sema.hir_file_for(&node), HirFileId::MacroFile(_)) => {
-                same_impl_owner(sema, &node, target)
+            Some(node) => match sema.hir_file_for(&node) {
+                file @ HirFileId::MacroFile(_) => same_derive_owner(sema, file, target),
+                HirFileId::FileId(_) if cfg_disabled(sema, &node, target) => Ok(true),
+                HirFileId::FileId(_) => same_impl_owner(sema, &node, target),
             },
-            Some(_) | None => Err(Reason::Unresolved),
+            None => Err(Reason::Unresolved),
         };
         !matches!(result, Ok(true))
     });
@@ -106,8 +151,17 @@ fn inherent_method(
     source: &SourceFile,
     span: Span,
 ) -> Result<bool, Reason> {
-    let method = node::<ast::Fn>(source, span).ok_or(Reason::NoNode)?;
-    if method.attrs().next().is_some() || method.visibility().is_some() {
+    let name = node::<ast::Name>(source, span).ok_or(Reason::NoNode)?;
+    let method = name
+        .syntax()
+        .parent()
+        .and_then(ast::Fn::cast)
+        .ok_or(Reason::NoNode)?;
+    if method.visibility().is_some()
+        || !method
+            .attrs()
+            .all(|attr| matches!(attr.simple_name().as_deref(), Some("doc" | "inline")))
+    {
         return Ok(false);
     }
     let function = sema.to_def(&method).ok_or(Reason::Unresolved)?;
@@ -128,7 +182,7 @@ fn inherent_method(
     let method_file = sema.original_range(source.syntax()).file_id;
     let structure_file = sema.original_range(structure_source.syntax()).file_id;
     if structure_source.generic_param_list().is_some()
-        || structure_source.attrs().next().is_some()
+        || !supported_derives(sema, &structure_source)?
         || structure_source.visibility().is_some_and(|visibility| {
             !matches!(
                 visibility.syntax().text().to_string().as_str(),
@@ -161,7 +215,13 @@ fn inherent_method(
     {
         return Ok(false);
     }
-    no_active_uses(sema, IdeDefinition::Function(function), structure, source, span)
+    no_active_uses(
+        sema,
+        IdeDefinition::Function(function),
+        structure,
+        source,
+        span,
+    )
 }
 
 pub(crate) fn of(
@@ -172,7 +232,7 @@ pub(crate) fn of(
 ) -> Result<Answer, Reason> {
     if let Some(written) = tuple_struct(source, span) {
         let structure = sema.to_def(&written).ok_or(Reason::Unresolved)?;
-        if written.generic_param_list().is_some() || written.where_clause().is_some() {
+        if !supported_derives(sema, &written)? {
             return Ok(Answer::Holds(false));
         }
         return struct_is_dormant(sema, context, source, span, structure).map(Answer::Holds);

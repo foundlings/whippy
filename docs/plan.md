@@ -1,5 +1,10 @@
 # Plan
 
+## Scoped struct field visibility and Copy iterators
+
+- [x] #1131, PR #1133, Qew `0477vvz4r`. Match scoped visibility spans on written named and tuple struct fields.
+- [x] #1132, PR #1134, Qew `0477vw83p`. Resolve standard Iterator implementations for concrete local Copy types.
+
 ## Empty enums, assertion operands and dormant items
 
 - [x] #1126, PR #1127, Qew `0477uyz23`. Match written empty enum diagnostics and verify served variant edits.

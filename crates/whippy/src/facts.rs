@@ -1392,6 +1392,9 @@ impl Extract for File {
                         struct_field_affixes.insert(range, affix);
                     }
                     candidates.extend(whippy_syntax_rules::struct_excessive_bools::check(node));
+                    candidates.extend(
+                        whippy_syntax_rules::field_scoped_visibility_modifiers::check(node),
+                    );
                     candidates.extend(whippy_syntax_rules::default_constructed_unit_structs::check(node));
                     derivable_defaults.extend(whippy_syntax_rules::derivable_impls::lower(node));
                     candidates.extend(whippy_syntax_rules::serde_api::check(node));

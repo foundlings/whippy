@@ -313,6 +313,7 @@ nice -n 15 python3 scripts/check-checked-powers.py
 nice -n 15 python3 scripts/check-forwarding.py
 nice -n 15 python3 scripts/check-conditions.py
 nice -n 15 python3 scripts/check-field-names.py
+nice -n 15 python3 scripts/check-field-scoped-visibility-modifiers.py
 nice -n 15 python3 scripts/check-public-underscore-fields.py
 nice -n 15 python3 scripts/check-excessive-bool-parameters.py
 nice -n 15 python3 scripts/check-template-fields.py
@@ -410,6 +411,7 @@ nice -n 15 python3 scripts/check-iter-over-hash-type.py
 nice -n 15 python3 scripts/check-if-then-some-else-none.py
 nice -n 15 python3 scripts/check-explicit-iter-loop.py
 nice -n 15 python3 scripts/check-cargo-docsrs.py
+nice -n 15 python3 scripts/check-dormant-tuple-items.py
 nice -n 15 python3 scripts/check-unreachable-after-item.py
 nice -n 15 python3 scripts/check-div-ceil-package-msrv.py
 nice -n 15 python3 scripts/check-inner-test-cfg.py
@@ -418,3 +420,4 @@ nice -n 15 python3 scripts/check-doc-lazy-continuations.py
 nice -n 15 python3 scripts/check-trait-impl-lifetime.py
 nice -n 15 python3 scripts/check-derivable-enum-msrv.py
 nice -n 15 python3 scripts/check-nonnull-unchecked-on-box-ptr.py
+nice -n 15 python3 scripts/check-copy-iterator.py

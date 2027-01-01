@@ -7,7 +7,8 @@ fn sites(source: &str) -> Vec<(String, bool)> {
     for node in tree.syntax().descendants() {
         written.observe(&node);
     }
-    written.finish()
+    written
+        .finish()
         .asks()
         .filter_map(|ask| {
             let start = usize::from(ra_ap_syntax::TextSize::from(ask.span.start));

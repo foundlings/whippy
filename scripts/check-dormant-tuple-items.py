@@ -47,18 +47,18 @@ pub struct Exposed(pub u32);
 """
 
 
-def expected(disabled):
+def expected(disabled, *, attributed):
     if not disabled:
         return Counter()
     return Counter(
         [
-            Finding(LINT, "lanes.rs", 6, 19, "warning"),
-            Finding(LINT, "lanes.rs", 8, 8, "warning"),
+            Finding(LINT, "lanes.rs", 7 if attributed else 6, 19, "warning"),
+            Finding(LINT, "lanes.rs", 10 if attributed else 8, 8, "warning"),
         ]
     )
 
 
-def pinned(root, source):
+def pinned(root, source, wanted):
     (root / "lib.rs").write_text(source)
     process = subprocess.run(
         ["rustc", "--edition=2024", "--crate-type=lib", "--emit=metadata",
@@ -84,7 +84,7 @@ def pinned(root, source):
             primary["column_start"],
             message["level"],
         )] += 1
-    require("pinned rustc dormant tuple controls", expected(source == LIB_DISABLED), findings)
+    require("pinned rustc dormant tuple controls", wanted, findings)
     return findings
 
 
@@ -107,7 +107,8 @@ def scan(root, source, wanted, *, clippy=False):
     return json.loads(process.stdout)
 
 
-def verify(folder):
+def verify(folder, *, attributed=False):
+    folder.mkdir()
     root = folder / "control"
     root.mkdir()
     (root / "Cargo.toml").write_text(
@@ -115,15 +116,19 @@ def verify(folder):
         'edition="2024"\n[lib]\npath="lib.rs"\n')
     (root / "Cargo.lock").write_text(
         'version = 4\n[[package]]\nname = "dormant-tuple-control"\nversion = "0.1.0"\n')
-    (root / "lanes.rs").write_text(LANES)
+    lanes = LANES
+    if attributed:
+        lanes = lanes.replace("pub(crate) struct Retired", "#[derive(Clone, Copy, Debug)]\npub(crate) struct Retired")
+        lanes = lanes.replace("    fn offset", "    #[inline(always)]\n    fn offset")
+    (root / "lanes.rs").write_text(lanes)
     oracle = folder / "oracle"
     oracle.mkdir()
-    (oracle / "lanes.rs").write_text(LANES)
+    (oracle / "lanes.rs").write_text(lanes)
     states = (LIB_DISABLED, LIB_ENABLED)
     for clippy in (False, True):
         reports = []
         for source in states:
-            reference = pinned(oracle, source)
+            reference = pinned(oracle, source, expected(source == LIB_DISABLED, attributed=attributed))
             reports.append(scan(root, source, reference, clippy=clippy))
         original, enabled = reports
         compare_served(
@@ -136,6 +141,13 @@ def verify(folder):
         )
 
 
-with TemporaryDirectory(prefix="whippy-dormant-tuple-") as temporary:
-    verify(Path(temporary).resolve())
-print("Dormant tuple struct and method controls matched rustc through cfg reversal")
+def main():
+    with TemporaryDirectory(prefix="whippy-dormant-tuple-") as temporary:
+        root = Path(temporary).resolve()
+        verify(root / "written")
+        verify(root / "attributed", attributed=True)
+    print("Dormant tuple struct and method controls matched rustc through cfg reversal")
+
+
+if __name__ == "__main__":
+    main()

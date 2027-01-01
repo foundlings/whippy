@@ -18,10 +18,7 @@ impl<'a> Active<'a> {
             asks.extend(file.dormant_tuple_items.asks().filter(|ask| {
                 every
                     || self.enabled(
-                        ra_ap_syntax::TextRange::new(
-                            ask.span.start.into(),
-                            ask.span.end.into(),
-                        ),
+                        ra_ap_syntax::TextRange::new(ask.span.start.into(), ask.span.end.into()),
                         &whippy_syntax_rules::dormant_tuple_items::LINT,
                     )
             }));

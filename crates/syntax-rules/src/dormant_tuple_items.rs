@@ -32,12 +32,19 @@ pub struct WrittenItems {
 impl WrittenItems {
     pub fn observe(&mut self, node: &ra_ap_syntax::SyntaxNode) {
         if let Some(structure) = ast::Struct::cast(node.clone()) {
-            if structure.name().is_some()
-                && structure.attrs().next().is_none()
+            if structure
+                .name()
+                .is_some_and(|name| !name.text().starts_with('_'))
+                && structure
+                    .attrs()
+                    .all(|attr| matches!(attr.simple_name().as_deref(), Some("doc" | "derive")))
                 && structure.generic_param_list().is_none()
                 && structure.where_clause().is_none()
                 && structure.visibility().is_none_or(|visibility| {
-                    matches!(visibility.kind(), ast::VisibilityKind::Pub | ast::VisibilityKind::PubCrate)
+                    matches!(
+                        visibility.kind(),
+                        ast::VisibilityKind::Pub | ast::VisibilityKind::PubCrate
+                    )
                 })
                 && matches!(
                     structure.field_list(),
@@ -72,7 +79,8 @@ impl WrittenItems {
             let Some(ast::Type::PathType(self_type)) = implementation.self_ty() else {
                 continue;
             };
-            let Some(self_name) = self_type.path().and_then(|path| path.as_single_name_ref()) else {
+            let Some(self_name) = self_type.path().and_then(|path| path.as_single_name_ref())
+            else {
                 continue;
             };
             if counts.get(self_name.text()) != Some(&1) {
@@ -86,14 +94,20 @@ impl WrittenItems {
                     return None;
                 };
                 if function.visibility().is_some()
-                    || function.attrs().next().is_some()
+                    || !function
+                        .attrs()
+                        .all(|attr| matches!(attr.simple_name().as_deref(), Some("doc" | "inline")))
                     || function.generic_param_list().is_some()
                     || function.where_clause().is_some()
                 {
                     return None;
                 }
+                let name = function.name()?;
+                if name.text().starts_with('_') {
+                    return None;
+                }
                 Some(Site {
-                    range: function.name()?.syntax().text_range(),
+                    range: name.syntax().text_range(),
                     kind: Kind::InherentMethod,
                 })
             }));
@@ -117,21 +131,24 @@ impl Sites {
     }
 
     #[must_use]
-    pub fn candidates(&self, facts: &Facts) -> impl Iterator<Item = Candidate> + '_ {
-        self.0.iter().filter_map(|site| {
+    pub fn candidates<'a>(&'a self, facts: &'a Facts) -> impl Iterator<Item = Candidate> + 'a {
+        self.0.iter().filter_map(move |site| {
             let span = Span {
                 start: site.range.start().into(),
                 end: site.range.end().into(),
             };
-            matches!(facts.answer(span, Want::DormantTupleItem), Some(Answer::Holds(true)))
-                .then_some(Candidate {
-                    lint: &LINT,
-                    range: site.range,
-                    message: match site.kind {
-                        Kind::TupleStruct => "tuple struct is never constructed",
-                        Kind::InherentMethod => "inherent method is never used",
-                    },
-                })
+            matches!(
+                facts.answer(span, Want::DormantTupleItem),
+                Some(Answer::Holds(true))
+            )
+            .then_some(Candidate {
+                lint: &LINT,
+                range: site.range,
+                message: match site.kind {
+                    Kind::TupleStruct => "tuple struct is never constructed",
+                    Kind::InherentMethod => "inherent method is never used",
+                },
+            })
         })
     }
 }

@@ -2,8 +2,8 @@
 use ra_ap_syntax::{AstNode, ast, ast::HasName};
 use whippy_resolved_rules::{
     derive_ord_xor_partial_ord::{self, WrittenOrder},
-    derived_hash_with_manual_eq, from_over_into, infallible_try_from, non_canonical_clone_impl,
-    non_canonical_partial_ord_impl, to_string_trait_impl,
+    copy_iterator, derived_hash_with_manual_eq, from_over_into, infallible_try_from,
+    non_canonical_clone_impl, non_canonical_partial_ord_impl, to_string_trait_impl,
     trait_impl::Site,
 };
 
@@ -35,6 +35,9 @@ pub(crate) fn collect(implementation: &ast::Impl, output: &mut Vec<Site>) {
     let Some(items) = implementation.assoc_item_list() else {
         return;
     };
+    if copy_iterator::has_next_method(implementation) {
+        output.push(copy_iterator::lower(implementation));
+    }
     for method in items.assoc_items().filter_map(|item| {
         if let ast::AssocItem::Fn(method) = item {
             Some(method)

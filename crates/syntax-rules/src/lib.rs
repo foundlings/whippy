@@ -286,6 +286,7 @@ pub mod manual_non_exhaustive;
 pub mod partialeq_ne_impl;
 pub mod struct_excessive_bools;
 pub mod struct_field_names;
+pub mod field_scoped_visibility_modifiers;
 pub mod default_constructed_unit_structs;
 pub mod derivable_impls;
 pub mod serde_api;
