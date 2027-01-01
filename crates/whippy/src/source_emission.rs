@@ -1343,6 +1343,25 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for (candidate, replacement) in file
+                .float_abs
+                .iter()
+                .filter_map(|site| Some((site.check(facts)?, &site.replacement)))
+                .chain(
+                    file.float_angles
+                        .iter()
+                        .filter_map(|site| Some((site.check(facts)?, &site.replacement))),
+                )
+            {
+                emit(
+                    root,
+                    item,
+                    &candidate,
+                    Site::SourceEdit(candidate.message, replacement),
+                    diagnostics,
+                    &mut emitted,
+                );
+            }
             for site in &file.collection_checks {
                 let (range, lint) = site.target();
                 if item.enabled(range, lint)
@@ -1562,7 +1581,7 @@ pub(crate) fn append<'a>(
                 }
                 let site = match file.candidate_details.get(&index) {
                     Some(CandidateDetail::BindingPrimarySpans(spans)) => Site::PrimarySpans(spans),
-                    Some(CandidateDetail::ElidableImplLifetime {
+                    Some(CandidateDetail::MachineEditsWithPrimarySpans {
                         primary_spans,
                         edits,
                         message,
@@ -3235,7 +3254,6 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             )
-            .chain(file.float_abs.iter().filter_map(|site| site.check(facts)))
             .chain(file.float_powers.iter().flat_map(|site| site.check(facts)))
             .chain(
                 file.imprecise_flops

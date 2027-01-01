@@ -7,7 +7,7 @@ use crate::diagnostic::Position;
 
 pub(crate) enum CandidateDetail {
     BindingPrimarySpans(Vec<TextRange>),
-    ElidableImplLifetime {
+    MachineEditsWithPrimarySpans {
         primary_spans: Vec<TextRange>,
         edits: Vec<whippy_resolved_rules::SourceEdit>,
         message: String,
@@ -184,6 +184,7 @@ pub struct File {
     pub float_log: Vec<whippy_syntax_rules::float_log::Site>,
     pub float_mul_add: Vec<whippy_syntax_rules::float_mul_add::Site>,
     pub float_abs: Vec<whippy_syntax_rules::float_abs::Site>,
+    pub float_angles: Vec<whippy_syntax_rules::float_angle::Site>,
     pub square_addends: Vec<whippy_syntax_rules::float_powi::Site>,
     pub float_powers: Vec<whippy_syntax_rules::float_powf::Site>,
     pub imprecise_flops: Vec<whippy_syntax_rules::imprecise_flops::Site>,
@@ -413,6 +414,7 @@ impl Extract for File {
         let mut float_log = Vec::new();
         let mut float_mul_add = Vec::new();
         let mut float_abs = Vec::new();
+        let mut float_angles = Vec::new();
         let mut square_addends = Vec::new();
         let mut float_powers = Vec::new();
         let mut imprecise_flops = Vec::new();
@@ -1192,6 +1194,7 @@ impl Extract for File {
                     float_log.extend(whippy_syntax_rules::float_log::Site::lower(node));
                     float_mul_add.extend(whippy_syntax_rules::float_mul_add::Site::lower(node));
                     float_abs.extend(whippy_syntax_rules::float_abs::Site::lower(node));
+                    float_angles.extend(whippy_syntax_rules::float_angle::Site::lower(node));
                     square_addends.extend(whippy_syntax_rules::float_powi::Site::lower(node));
                     float_powers.extend(whippy_syntax_rules::float_powf::Site::lower(node));
                     imprecise_flops.extend(whippy_syntax_rules::imprecise_flops::Site::lower(node));
@@ -1335,7 +1338,7 @@ impl Extract for File {
                                 candidates.push(site.candidate);
                                 candidate_details.insert(
                                     index,
-                                    CandidateDetail::ElidableImplLifetime {
+                                    CandidateDetail::MachineEditsWithPrimarySpans {
                                         primary_spans,
                                         edits,
                                         message: site.message,
@@ -1343,6 +1346,20 @@ impl Extract for File {
                                 );
                             },
                         }
+                    }
+                    for finding in whippy_syntax_rules::missing_asserts_for_indexing::check(node) {
+                        candidate_details.insert(
+                            candidates.len(),
+                            CandidateDetail::MachineEditsWithPrimarySpans {
+                                primary_spans: finding.primary_spans,
+                                edits: vec![whippy_resolved_rules::SourceEdit {
+                                    range: finding.edit_range,
+                                    replacement: finding.replacement,
+                                }],
+                                message: finding.candidate.message.to_owned(),
+                            },
+                        );
+                        candidates.push(finding.candidate);
                     }
                     matching.collect(&type_names, node, &mut candidates);
                     whippy_syntax_rules::unreachable_patterns::check(node, &mut candidates);
@@ -1818,6 +1835,7 @@ impl Extract for File {
             float_log,
             float_mul_add,
             float_abs,
+            float_angles,
             square_addends,
             float_powers,
             imprecise_flops,

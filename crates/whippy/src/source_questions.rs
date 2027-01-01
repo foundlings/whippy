@@ -1141,6 +1141,9 @@ impl<'a> Active<'a> {
                     self.visit.target.package.rust_version.as_ref().map(|version| (version.major, version.minor)),
                 ))
                 .map(whippy_syntax_rules::float_abs::Site::question))
+            .chain(file.float_angles.iter()
+                .filter(|site| self.float_angle(site))
+                .map(whippy_syntax_rules::float_angle::Site::question))
             .chain(file.float_powers.iter()
                 .filter(|site| {
                     self.enabled(site.range, &whippy_syntax_rules::float_powf::LINT)
