@@ -16,6 +16,8 @@
 - [x] #1244, PR #1249, Qew `0478kwr0t`. Compare scalar floats with named literal constants.
 - [x] #1250, PR #1252, Qew `0478nhb0i`. Compare impl argument positions with declared type parameters.
 - [x] #1251, PR #1253, Qew `0478nhi4o`. Suggest String::new() for empty literal conversions.
+- [x] #1254, PR #1256, Qew `0478odqb7`. Replace a collected local and its adjacent single use together.
+- [x] #1255, PR #1257, Qew `0478odwgn`. Adjust borrowed Option receivers and mutable closure bindings.
 
 ## Result branches and floating-point expressions
 
