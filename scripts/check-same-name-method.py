@@ -12,16 +12,16 @@ SOURCE = """#![warn(clippy::same_name_method)]
 trait First { fn shared(&self); fn defaulted(&self) {} }
 trait Second { fn shared(&self) {} }
 struct Target;
-impl First for Target { fn shared(&self) {} }
-impl Second for Target {}
 impl Target {
     fn shared(&self) {} // primary
     fn defaulted(&self) {} // primary
 }
+impl First for Target { fn shared(&self) {} }
+impl Second for Target {}
 struct Other;
-impl First for Other { fn shared(&self) {} }
 impl Other { fn shared(&self) {} // primary
 }
+impl First for Other { fn shared(&self) {} }
 trait Only { type Item; fn isolated(&self) {} }
 struct TraitOnly;
 impl Only for TraitOnly { type Item = (); }
@@ -35,7 +35,7 @@ fn main() {}
 
 def main():
     changed = SOURCE.replace("fn shared(&self) {} // primary", "fn different(&self) {} // primary", 1)
-    reversal(LINT, SOURCE, (9, 9, 10, 14), changed, (10, 14), applicability=None)
+    reversal(LINT, SOURCE, (16, 16, 17, 22), changed, (17, 22), applicability=None)
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
