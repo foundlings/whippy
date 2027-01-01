@@ -46,7 +46,11 @@ def main():
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
-        positive_lines = {3, 4}
+        positive_findings = {
+            (3, 15, "`iter` method without an `IntoIterator` impl for `&Shared`"),
+            (5, 16, "`iter_mut` method without an `IntoIterator` impl for `&mut Mutable`"),
+            (25, 17, "`iter` method without an `IntoIterator` impl for `&NonSlice`"),
+        }
         for level in ("warn", "deny", "allow", "default"):
             source = leveled(SOURCE, level)
             ranges = Counter()
@@ -54,11 +58,11 @@ def main():
             severity = {"warn": "warning", "deny": "error"}.get(level)
             expected = Counter()
             if severity:
-                for line in positive_lines:
-                    expected[Finding(LINT, "main.rs", line, 1, severity)] += 1
-            require(f"{level} borrowed iter starts and levels", expected, locations(oracle))
+                for line, column, message in positive_findings:
+                    expected[Finding(LINT, "main.rs", line, column, severity), message] += 1
+            require(f"{level} borrowed iter messages, spans and levels", oracle, expected)
             for clippy in (False, True):
-                report = check(root, source, NAMES, oracle, clippy=clippy)
+                report = check(root, source, NAMES, expected, messages=True, clippy=clippy)
                 require(f"{level} Whippy whole impl ranges", ranges, primary_ranges(report, NAMES))
 
         initial = leveled(SOURCE, "warn")
@@ -66,9 +70,9 @@ def main():
         initial_driver = driver(folder, initial, NAMES)
         changed_driver = driver(folder, changed, NAMES)
         for clippy in (False, True):
-            first = check(root, initial, NAMES, initial_driver, clippy=clippy)
-            middle = check(root, changed, NAMES, changed_driver, clippy=clippy)
-            last = check(root, initial, NAMES, initial_driver, clippy=clippy)
+            first = check(root, initial, NAMES, initial_driver, messages=True, clippy=clippy)
+            middle = check(root, changed, NAMES, changed_driver, messages=True, clippy=clippy)
+            last = check(root, initial, NAMES, initial_driver, messages=True, clippy=clippy)
             edits(root, (initial, first), (changed, middle), (initial, last), clippy=clippy)
     print("Borrowed iter positives, negatives, levels and served reversal matched")
 
