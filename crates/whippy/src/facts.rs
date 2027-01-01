@@ -189,6 +189,9 @@ pub struct File {
     pub while_float_sites: Vec<whippy_resolved_rules::while_float::Site>,
     pub manual_instant_elapsed_sites: Vec<whippy_resolved_rules::manual_instant_elapsed::Site>,
     pub mem_forget_sites: Vec<whippy_resolved_rules::mem_forget::Site>,
+    pub filetype_is_file_sites: Vec<whippy_resolved_rules::filetype_is_file::Site>,
+    pub option_as_ref_cloned_sites: Vec<whippy_resolved_rules::option_as_ref_cloned::Site>,
+    pub unused_result_ok_sites: Vec<whippy_resolved_rules::unused_result_ok::Site>,
     pub let_underscore_untyped_sites: Vec<whippy_resolved_rules::let_underscore_untyped::Site>,
     pub panic_in_result_fn_sites: Vec<whippy_resolved_rules::panic_in_result_fn::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
@@ -444,6 +447,9 @@ impl Extract for File {
         let mut while_float_sites = Vec::new();
         let mut manual_instant_elapsed_sites = Vec::new();
         let mut mem_forget_sites = Vec::new();
+        let mut filetype_is_file_sites = Vec::new();
+        let mut option_as_ref_cloned_sites = Vec::new();
+        let mut unused_result_ok_sites = Vec::new();
         let mut let_underscore_untyped_sites = Vec::new();
         let mut panic_in_result_fn_sites = Vec::new();
         let mut deref_methods = Vec::new();
@@ -646,6 +652,14 @@ impl Extract for File {
                         explicit_writes.extend(whippy_invocation_rules::explicit_write::lower(node));
                         crate::option_transforms::collect(node, &mut option_transforms, &mut option_projections);
                         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                            if let Some(name) = call.name_ref() {
+                                match name.text() {
+                                    "is_file" => filetype_is_file_sites.extend(whippy_resolved_rules::filetype_is_file::Site::lower(&call)),
+                                    "cloned" => option_as_ref_cloned_sites.extend(whippy_resolved_rules::option_as_ref_cloned::Site::lower(&call)),
+                                    "ok" => unused_result_ok_sites.extend(whippy_resolved_rules::unused_result_ok::Site::lower(&call)),
+                                    _ => {},
+                                }
+                            }
                             return_and_then.extend(
                                 whippy_resolved_rules::return_and_then::Site::lower(node),
                             );
@@ -2013,6 +2027,9 @@ impl Extract for File {
             while_float_sites,
             manual_instant_elapsed_sites,
             mem_forget_sites,
+            filetype_is_file_sites,
+            option_as_ref_cloned_sites,
+            unused_result_ok_sites,
             let_underscore_untyped_sites,
             panic_in_result_fn_sites,
             deref_methods,

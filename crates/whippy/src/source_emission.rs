@@ -1090,6 +1090,64 @@ pub(crate) fn append<'a>(
                     }
                 }
             }
+            for site in &file.filetype_is_file_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::filetype_is_file::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryRange,
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.option_as_ref_cloned_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::option_as_ref_cloned::LINT,
+                    )
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::ChangesWithPrimarySpans {
+                                spans: std::slice::from_ref(&candidate.range),
+                                edits: &[whippy_resolved_rules::SourceEdit {
+                                    range: candidate.range,
+                                    replacement: "clone".into(),
+                                }],
+                                message: candidate.message,
+                            },
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.unused_result_ok_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::unused_result_ok::LINT)
+                {
+                    if let Some(candidate) = site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryReviewEdit(candidate.message, &site.replacement),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
             for site in &file.let_underscore_untyped_sites {
                 if item.includes(site.range)
                     && item.enabled(

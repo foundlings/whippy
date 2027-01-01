@@ -2020,6 +2020,31 @@ impl<'a> Active<'a> {
                 .map(|s| s.question()),
         );
         questions.extend(
+            file.filetype_is_file_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::filetype_is_file::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.option_as_ref_cloned_sites
+                .iter()
+                .filter(|s| {
+                    every
+                        || self.enabled(s.range, &whippy_resolved_rules::option_as_ref_cloned::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
+            file.unused_result_ok_sites
+                .iter()
+                .filter(|s| {
+                    every || self.enabled(s.range, &whippy_resolved_rules::unused_result_ok::LINT)
+                })
+                .map(|s| s.question()),
+        );
+        questions.extend(
             file.let_underscore_untyped_sites
                 .iter()
                 .filter(|s| {

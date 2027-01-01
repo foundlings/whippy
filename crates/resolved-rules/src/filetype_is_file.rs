@@ -1,4 +1,4 @@
-//! Detect `FileType::is_file` checks that only cover regular files.
+use ra_ap_syntax::ast::HasArgList;
 use ra_ap_syntax::{AstNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Ask, Facts, Origin, Type, Want};
@@ -29,7 +29,9 @@ impl Site {
             .and_then(|node| ast::PrefixExpr::cast(node.clone()))
             .is_some_and(|prefix| {
                 prefix.op_kind() == Some(ast::UnaryOp::Not)
-                    && prefix.expr().is_some_and(|expr| expr.syntax() == call.syntax())
+                    && prefix
+                        .expr()
+                        .is_some_and(|expr| expr.syntax() == call.syntax())
             });
         let range = if negated {
             parent?.text_range()
