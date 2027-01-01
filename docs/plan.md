@@ -86,6 +86,8 @@
 - [x] #1384, PR #1388, Qew `04798cd4c`. Name omitted accessible fields.
 - [x] #1389, PR #1391, Qew `047994o7h`. Check iterator methods for borrowed IntoIterator support.
 - [x] #1390, PR #1392, Qew `047994w71`. Check borrowed IntoIterator implementations for inherent methods.
+- [x] #1393, PR #1395, Qew `0479a3d4p`. Report trait method name conflicts.
+- [x] #1394, PR #1396, Qew `0479a3m65`. Suggest once for singleton iteration.
 
 ## Result branches and floating-point expressions
 

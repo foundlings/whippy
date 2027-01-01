@@ -7,13 +7,13 @@ runs `--check` to reconcile the checked-in [observations](../corpus/clippy/scan.
 with the [reference index](clippy-references.md). It does not repeat this scan.
 
 Whippy inspected 943 sources with 10,438 indexed occurrences from
-749 distinct Clippy names. 704 names are registered in this build
-and 45 are untracked. Untracked names account for 243
+749 distinct Clippy names. 706 names are registered in this build
+and 43 are untracked. Untracked names account for 231
 of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,689 | 0 | 749 | 0 | 0 |
+| 9,701 | 0 | 737 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -85,8 +85,8 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | Kind | Count |
 | --- | ---: |
 | `unanswered` | 247 |
-| `unchecked_expectation` | 166 |
-| `untracked` | 84 |
+| `unchecked_expectation` | 165 |
+| `untracked` | 82 |
 | `unexpanded` | 72 |
 | `declared_features` | 38 |
 | `unavailable` | 1 |
@@ -332,7 +332,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::iter_nth` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::iter_nth_zero` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::iter_on_empty_collections` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::iter_on_single_items` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::iter_on_single_items` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::iter_out_of_bounds` | yes | 14 | 0 | 0 | 0 | 0 |
 | `clippy::iter_over_hash_type` | yes | 13 | 0 | 0 | 0 | 0 |
 | `clippy::iter_overeager_cloned` | yes | 14 | 0 | 0 | 0 | 0 |
@@ -645,7 +645,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::same_functions_in_if_condition` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::same_item_push` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::same_length_and_capacity` | no | 0 | 0 | 2 | 0 | 0 |
-| `clippy::same_name_method` | no | 0 | 0 | 6 | 0 | 0 |
+| `clippy::same_name_method` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::search_is_some` | yes | 114 | 0 | 0 | 0 | 0 |
 | `clippy::seek_from_current` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::seek_to_start_instead_of_rewind` | yes | 3 | 0 | 0 | 0 | 0 |

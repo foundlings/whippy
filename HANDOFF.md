@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Trait method conflicts and singleton iterators
+
+PRs #1395 and #1396 add 12 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,701 matches, 737 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 757 partial lints, 75 untracked and zero exact.
+
+- `python3 scripts/check-same-name-method.py` checks trait defaults, declaration order and repeated locations.
+- `python3 scripts/check-single-iterators.py` checks array and Option receivers, constrained uses and replacement applicability.
+
+Both lints remain partial. Secondary notes, general argument unification and arbitrary macro expansions remain unchecked.
+
 ### Borrowed iterator APIs
 
 PRs #1391 and #1392 add 12 indexed matches.
