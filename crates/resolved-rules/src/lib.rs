@@ -316,6 +316,7 @@ pub mod missing_const_for_fn;
 pub mod drop_non_drop;
 pub mod forget_non_drop;
 pub mod manual_is_multiple_of;
+pub mod manual_is_power_of_two;
 pub mod manual_rem_euclid;
 pub mod manual_div_ceil;
 pub mod manual_midpoint;

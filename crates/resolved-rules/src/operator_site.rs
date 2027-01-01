@@ -25,6 +25,7 @@ pub enum Site {
     ManualRangeContains(crate::manual_range_contains::Site),
     MinMax(crate::min_max::Site),
     ManualIsMultipleOf(crate::manual_is_multiple_of::Site),
+    ManualIsPowerOfTwo(crate::manual_is_power_of_two::Site),
     ManualRemEuclid(crate::manual_rem_euclid::Site),
     ManualDivCeil(crate::manual_div_ceil::Site),
     ManualMidpoint(crate::manual_midpoint::Site),
@@ -124,6 +125,7 @@ impl Site {
                         crate::manual_is_multiple_of::Site::lower(&bin)
                             .map(Self::ManualIsMultipleOf),
                     );
+                    questions.extend(crate::manual_is_power_of_two::Site::lower(&bin).map(Self::ManualIsPowerOfTwo));
                     let (less, greater) = if ordering == Ordering::Less {
                         (&lhs, &rhs)
                     } else {
@@ -218,6 +220,7 @@ impl Site {
             Self::ManualRangeContains(site) => site.range,
             Self::MinMax(site) => site.range,
             Self::ManualIsMultipleOf(site) => site.range,
+            Self::ManualIsPowerOfTwo(site) => site.range,
             Self::ManualRemEuclid(site) => site.range,
             Self::ManualDivCeil(site) => site.range,
             Self::ManualMidpoint(site) => site.range,
@@ -254,6 +257,7 @@ impl Site {
             Self::ManualIsMultipleOf(site) if enabled(&crate::manual_is_multiple_of::LINT) => {
                 site.asks()
             },
+            Self::ManualIsPowerOfTwo(site) if enabled(&crate::manual_is_power_of_two::LINT) => site.asks(),
             Self::ManualRemEuclid(site) if enabled(&crate::manual_rem_euclid::LINT) => site.asks(),
             Self::ModuloArithmetic(site) if enabled(&crate::modulo_arithmetic::LINT) => site.asks(),
             Self::ManualDivCeil(site) if enabled(&crate::manual_div_ceil::LINT) => site.asks(),
@@ -284,6 +288,7 @@ impl Site {
             | Self::ManualRangeContains(_)
             | Self::MinMax(_)
             | Self::ManualIsMultipleOf(_)
+            | Self::ManualIsPowerOfTwo(_)
             | Self::ManualRemEuclid(_)
             | Self::ManualDivCeil(_)
             | Self::ManualMidpoint(_)
@@ -326,6 +331,7 @@ impl Site {
             Self::ManualRangeContains(site) => findings.extend(site.check(facts)),
             Self::MinMax(site) => findings.extend(site.check(facts)),
             Self::ManualIsMultipleOf(site) => findings.extend(site.check(facts)),
+            Self::ManualIsPowerOfTwo(site) => findings.extend(site.check(facts)),
             Self::ManualRemEuclid(site) => findings.extend(site.check(facts)),
             Self::ManualDivCeil(site) => findings.extend(site.check(facts)),
             Self::ManualMidpoint(site) => {
