@@ -47,6 +47,9 @@
 - [x] #1309, PR #1312, Qew `0478x2q0x`. Suggest powers for literal XOR with a decimal exponent.
 - [x] #1310, PR #1313, Qew `0478x2w2g`. Suggest byte literals for short ASCII conversions.
 - [x] #1311, PR #1314, Qew `0478x338i`. Suggest generic parameters for direct public impl Trait inputs.
+- [x] #1315, PR #1318, Qew `0478xreg5`. Check regular file predicates and direct negation.
+- [x] #1316, PR #1319, Qew `0478xrn3e`. Simplify borrowed Option clones.
+- [x] #1317, PR #1320, Qew `0478xrvet`. Report discarded Result conversions.
 
 ## Result branches and floating-point expressions
 

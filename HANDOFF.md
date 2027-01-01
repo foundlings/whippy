@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Standard receiver types
+
+PRs #1318, #1319 and #1320 add eight indexed matches using existing type queries.
+`python3 scripts/scan_ui.py --verify` checks 9,562 matches, 876 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 737 partial lints, 95 untracked and zero exact.
+
+- `python3 scripts/check-file-predicates.py` compares direct and chained negation spans.
+- `python3 scripts/check-option-clones.py` checks MachineApplicable edits including borrowed receivers.
+- `python3 scripts/check-discarded-ok.py` checks MaybeIncorrect edits and semicolon statements.
+
+Live comparisons cover written Result calls. The indexed replay retains two macro misses for unused_result_ok.
+
 ### Literal conversions and public parameter suggestions
 
 PRs #1312, #1313 and #1314 add 15 indexed matches.
