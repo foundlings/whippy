@@ -974,6 +974,40 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.same_name_method_sites {
+                if item.includes(site.range)
+                    && item.enabled(site.range, &whippy_resolved_rules::same_name_method::LINT)
+                {
+                    for candidate in site.check(facts) {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::PrimaryMessage(candidate.message),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    }
+                }
+            }
+            for site in &file.iter_on_single_items_sites {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_resolved_rules::iter_on_single_items::LINT,
+                    )
+                    && let Some((candidate, edit)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::MaybeIncorrectChanges(std::slice::from_ref(&edit)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.iter_on_empty_collections_sites {
                 if item.includes(site.range)
                     && item.enabled(

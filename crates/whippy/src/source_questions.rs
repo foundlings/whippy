@@ -2000,6 +2000,27 @@ impl<'a> Active<'a> {
                 .map(|s| s.question()),
         );
         questions.extend(
+            file.same_name_method_sites
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(site.range, &whippy_resolved_rules::same_name_method::LINT)
+                })
+                .map(|site| site.question()),
+        );
+        questions.extend(
+            file.iter_on_single_items_sites
+                .iter()
+                .filter(|site| {
+                    every
+                        || self.enabled(
+                            site.range,
+                            &whippy_resolved_rules::iter_on_single_items::LINT,
+                        )
+                })
+                .map(|site| site.question()),
+        );
+        questions.extend(
             file.iter_on_empty_collections_sites
                 .iter()
                 .filter(|s| {

@@ -185,6 +185,8 @@ pub struct File {
         Vec<whippy_resolved_rules::assertions_on_result_states::Site>,
     pub try_err_sites: Vec<whippy_resolved_rules::try_err::Site>,
     pub unused_peekable_sites: Vec<whippy_resolved_rules::unused_peekable::Site>,
+    pub same_name_method_sites: Vec<whippy_resolved_rules::same_name_method::Site>,
+    pub iter_on_single_items_sites: Vec<whippy_resolved_rules::iter_on_single_items::Site>,
     pub iter_on_empty_collections_sites:
         Vec<whippy_resolved_rules::iter_on_empty_collections::Site>,
     pub str_to_string_sites: Vec<whippy_resolved_rules::str_to_string::Site>,
@@ -462,6 +464,8 @@ impl Extract for File {
         let mut assertions_on_result_states_sites = Vec::new();
         let mut try_err_sites = Vec::new();
         let mut unused_peekable_sites = Vec::new();
+        let mut same_name_method_sites = Vec::new();
+        let mut iter_on_single_items_sites = Vec::new();
         let mut iter_on_empty_collections_sites = Vec::new();
         let mut str_to_string_sites = Vec::new();
         let mut missing_trait_methods_sites = Vec::new();
@@ -855,7 +859,7 @@ impl Extract for File {
                         unused_peekable_sites.extend(whippy_resolved_rules::unused_peekable::Site::lower(node));
                     }
                     if ast::MethodCallExpr::can_cast(node.kind()) || ast::MacroCall::can_cast(node.kind()) {
-                        iter_on_empty_collections_sites.extend(whippy_resolved_rules::iter_on_empty_collections::Site::lower(node));
+                        whippy_resolved_rules::iterator_calls::collect(node, &mut iter_on_empty_collections_sites, &mut iter_on_single_items_sites);
                     }
                     if ast::MethodCallExpr::can_cast(node.kind()) || ast::PathExpr::can_cast(node.kind()) {
                         str_to_string_sites.extend(whippy_resolved_rules::str_to_string::Site::lower(node));
@@ -1806,7 +1810,7 @@ impl Extract for File {
                     }
                     inherent_blocks.observe(node);
                     if let Some(implementation) = ast::Impl::cast(node.clone()) {
-                        crate::trait_impls::collect(&implementation, &mut trait_impls, &mut iter_without_into_iter);
+                        crate::trait_impls::collect(&implementation, &mut trait_impls, &mut iter_without_into_iter, &mut same_name_method_sites);
                     }
                     if let Some(structure) = ast::Struct::cast(node.clone())
                         && let Some((range, affix)) =
@@ -2120,6 +2124,8 @@ impl Extract for File {
             assertions_on_result_states_sites,
             try_err_sites,
             unused_peekable_sites,
+            same_name_method_sites,
+            iter_on_single_items_sites,
             iter_on_empty_collections_sites,
             str_to_string_sites,
             missing_trait_methods_sites,

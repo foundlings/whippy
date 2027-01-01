@@ -110,6 +110,7 @@ impl Site {
                 | Answer::ProjectedBorrow(_)
                 | Answer::WrappedPointer(_)
                 | Answer::FloatClamp(_)
+                | Answer::TraitMethodConflicts(_)
                 | Answer::UnsafeOperations(_)
                 | Answer::FloatPower(_)
                 | Answer::Sizes(_)

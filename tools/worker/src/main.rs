@@ -164,6 +164,8 @@ mod unwrap_in_result;
 mod assertions_on_result_states;
 mod try_err;
 mod unused_peekable;
+mod same_name_method;
+mod iter_on_single_items;
 mod iter_on_empty_collections;
 mod str_to_string;
 mod missing_trait_methods;

@@ -343,6 +343,8 @@ pub fn answer(
         Want::ResultAssertion => crate::assertions_on_result_states::of(sema, source, ask.span),
         Want::TryErr => crate::try_err::of(sema, source, ask.span),
         Want::UnusedPeekable => crate::unused_peekable::of(sema, source, ask.span),
+        Want::SameNameMethod => crate::same_name_method::of(sema, source, ask.span),
+        Want::SingleIterator => crate::iter_on_single_items::of(sema, source, ask.span),
         Want::EmptyIterator => crate::iter_on_empty_collections::of(sema, source, ask.span),
         Want::StrToString => crate::str_to_string::of(sema, source, ask.span),
         Want::MissingTraitMethods => crate::missing_trait_methods::of(sema, source, ask.span),

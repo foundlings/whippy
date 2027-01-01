@@ -449,6 +449,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::same_name_method",
+        status: Status::Partial {
+            gap: "Written inherent methods sharing names with implemented trait methods including defaults and derived Clone. Other generated methods, unresolved types and secondary notes remain unchecked",
+        },
+    },
+    Lint {
+        name: "clippy::iter_on_single_items",
+        status: Status::Partial {
+            gap: "Written singleton arrays and standard Some calls in unconstrained expressions and next chains, including assertion operands. General argument unification and generated expressions remain unchecked",
+        },
+    },
+    Lint {
         name: "clippy::iter_on_empty_collections",
         status: Status::Partial {
             gap: "Selected empty array and Option iterator calls including written assertion arguments. General type unification and generated calls remain incomplete",
