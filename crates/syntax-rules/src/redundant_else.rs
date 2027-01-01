@@ -34,6 +34,13 @@ pub struct Edit {
 pub fn simple_statement_edit(initial: &ast::IfExpr) -> Option<Edit> {
     let (then, other) = site(initial)?;
     let body = other.stmt_list()?;
+    let mut token = then.syntax().last_token()?.next_token()?;
+    while token.text_range().start() < other.syntax().text_range().start() {
+        if token.kind() == SyntaxKind::COMMENT {
+            return None;
+        }
+        token = token.next_token()?;
+    }
     if body.tail_expr().is_some()
         || other.syntax().text().to_string().contains('\n')
         || other.syntax().descendants_with_tokens().any(|element| {
@@ -64,8 +71,22 @@ pub fn simple_statement_edit(initial: &ast::IfExpr) -> Option<Edit> {
             then.syntax().text_range().end(),
             other.syntax().text_range().end(),
         ),
-        replacement: format!(" {}", statement.syntax().text().to_string()),
+        replacement: format!("{}{}", indentation(initial), statement.syntax().text()),
     })
+}
+
+fn indentation(initial: &ast::IfExpr) -> String {
+    let mut previous = initial
+        .syntax()
+        .first_token()
+        .and_then(|token| token.prev_token());
+    while let Some(token) = previous {
+        if let Some((_, line)) = token.text().rsplit_once('\n') {
+            return line.chars().take_while(|c| c.is_whitespace()).collect();
+        }
+        previous = token.prev_token();
+    }
+    String::new()
 }
 
 fn site(initial: &ast::IfExpr) -> Option<(ast::BlockExpr, ast::BlockExpr)> {
