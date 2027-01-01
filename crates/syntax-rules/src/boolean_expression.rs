@@ -12,6 +12,7 @@ enum Operand {
     Boolean,
     Integer(Span),
     Path(Span),
+    Cast(Span),
 }
 
 impl Operand {
@@ -31,12 +32,15 @@ impl Operand {
         {
             return Some(Self::Path(span));
         }
+        if matches!(expression, Expr::CastExpr(_)) {
+            return Some(Self::Cast(span));
+        }
         None
     }
 
     fn integer_type(self, facts: &Facts) -> Option<&str> {
         let span = match self {
-            Self::Path(span) | Self::Integer(span) => span,
+            Self::Path(span) | Self::Integer(span) | Self::Cast(span) => span,
             Self::Boolean => return None,
         };
         let Type::Integer(name) = facts.type_of(span)? else {
@@ -49,7 +53,7 @@ impl Operand {
         match self {
             Self::Boolean => true,
             Self::Integer(_) => false,
-            Self::Path(span) => facts.holds(span, Want::Boolean),
+            Self::Path(span) | Self::Cast(span) => facts.holds(span, Want::Boolean),
         }
     }
 }
@@ -70,6 +74,7 @@ impl Requirement {
                 Operand::Boolean => [None, None],
                 Operand::Integer(span) => [ask(span, Want::Type), None],
                 Operand::Path(span) => [ask(span, Want::Boolean), ask(span, Want::Type)],
+                Operand::Cast(span) => [ask(span, Want::Type), None],
             }
         }
         match self {
