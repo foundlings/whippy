@@ -1,4 +1,4 @@
-use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasArgList};
+use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::{Level, Lint};

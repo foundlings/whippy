@@ -17,8 +17,8 @@ fn lowers_both_read_methods_only_for_direct_path_receivers() -> Result<(), &'sta
     let found = sites(
         "fn f(file: std::fs::File, wrapper: Holder) { let mut bytes = Vec::new(); let _ = file.read_to_end(&mut bytes); let mut text = String::new(); let _ = file.read_to_string(&mut text); let _ = wrapper.file.read_to_string(&mut text); let _ = make_file().read_to_string(&mut text); } struct Holder { file: std::fs::File } fn make_file() -> std::fs::File { todo!() }",
     );
-    if found.len() != 3 {
-        return Err("expected all direct paths and the field access shape");
+    if found.len() != 2 {
+        return Err("expected only the two direct path calls");
     }
     let messages: Vec<_> = found.iter().map(|site| site.message).collect();
     assert_eq!(messages[0], "use of `File::read_to_end`");
