@@ -2,6 +2,20 @@
 
 ## Current checkpoint
 
+### Option mapping, empty joins and rooted paths
+
+PRs #1447, #1448 and #1449 add five indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,821 matches, 617 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 780 partial lints, 52 untracked and zero exact.
+
+- `python3 scripts/check-flat-map-option.py`
+- `python3 scripts/check-unnecessary-join.py`
+- `python3 scripts/check-path-buf-push-overwrite.py`
+
+`python3 scripts/check-grouped-join.py` checks one and two parenthesis layers. The pinned suggestion drops closing parentheses. Whippy retains the diagnostic range and restores the closing parentheses in the replacement.
+
+Generated calls, unresolved callback types and platform-specific path behavior remain incomplete.
+
 ### Byte counts, formatted strings and ref patterns
 
 PRs #1440, #1441 and #1442 add nine indexed matches.

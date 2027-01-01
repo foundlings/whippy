@@ -111,6 +111,10 @@
 - [x] #1437, PR #1440, Qew `0479k331m`. Check byte counting with filter and count.
 - [x] #1438, PR #1441, Qew `0479k3b3i`. Check formatted values collected into String.
 - [x] #1439, PR #1442, Qew `0479k3jgq`. Check immutable ref patterns.
+- [x] #1443, PR #1447, Qew `0479m173h`. Suggest filter_map for Option-returning callbacks.
+- [x] #1444, PR #1448, Qew `0479m1e98`. Collect owned strings directly before an empty join.
+- [x] #1445, PR #1449, Qew `0479m1m7q`. Detect rooted literals passed to PathBuf push.
+- [x] #1446, PR #1449, Qew `0479mkg32`. Protect grouped collect edits and skip custom joins.
 
 ## Result branches and floating-point expressions
 
