@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Potentially infinite iterators and pointer alignment
+
+PRs #1431 and #1432 add eleven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,801 matches, 637 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 772 partial lints, 60 untracked and zero exact.
+
+- `python3 scripts/check-maybe-iter.py` checks bounded and unbounded iterator chains.
+- `python3 scripts/check-cast-align.py` checks alignment messages and unaligned operations.
+
+Both lints remain partial. Generated code, custom iterator bodies and cfg-dependent aliases remain unchecked. The pointer rule can miss qualified or lowercase type aliases.
+
 ### PathBuf initialization and fallible conversions
 
 PRs #1427 and #1428 add eight indexed matches.

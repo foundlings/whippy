@@ -104,6 +104,8 @@
 - [x] #1422, PR #1424, Qew `0479hf6bb`. Check wildcard Result arms that panic.
 - [x] #1425, PR #1427, Qew `0479i21ae`. Check immediate pushes on PathBuf.
 - [x] #1426, PR #1428, Qew `0479i297x`. Check fallible From implementations.
+- [x] #1429, PR #1431, Qew `0479io44d`. Check potentially infinite iterator consumers.
+- [x] #1430, PR #1432, Qew `0479iob67`. Check raw pointer casts that increase alignment.
 
 ## Result branches and floating-point expressions
 
