@@ -12,6 +12,7 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     collect: TextRange,
+    layers: usize,
 }
 
 impl Site {
@@ -26,7 +27,14 @@ impl Site {
         if arguments.next().is_some() || !empty_string(separator) {
             return None;
         }
-        let ast::Expr::MethodCallExpr(collect) = bare(join.receiver()?)? else {
+        let mut receiver = join.receiver()?;
+        let mut layers = 0;
+        while let ast::Expr::ParenExpr(paren) = receiver {
+            paren.r_paren_token()?;
+            receiver = paren.expr()?;
+            layers += 1;
+        }
+        let ast::Expr::MethodCallExpr(collect) = receiver else {
             return None;
         };
         if !collect
@@ -43,6 +51,7 @@ impl Site {
         );
         Some(Self {
             range,
+            layers,
             collect: collect.syntax().text_range(),
         })
     }
@@ -66,17 +75,11 @@ impl Site {
             },
             crate::SourceEdit {
                 range: self.range,
-                replacement: "collect::<String>()".to_owned(),
+                // The primary span consumes the closing delimiters but leaves the opening ones.
+                replacement: format!("collect::<String>(){}", ")".repeat(self.layers)),
             },
         ))
     }
-}
-
-fn bare(mut expression: ast::Expr) -> Option<ast::Expr> {
-    while let ast::Expr::ParenExpr(paren) = expression {
-        expression = paren.expr()?;
-    }
-    Some(expression)
 }
 
 fn empty_string(expression: ast::Expr) -> bool {
