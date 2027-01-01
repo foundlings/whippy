@@ -65,6 +65,9 @@
 - [x] #1345, PR #1348, Qew `04791nbez`. Check guarded identity matches.
 - [x] #1346, PR #1349, Qew `04791nh9h`. Compare borrowed operands directly.
 - [x] #1347, PR #1350, Qew `04791nqc2`. Check vector and projected field swaps.
+- [x] #1351, PR #1354, Qew `04792ij8k`. Simplify integer cast comparisons.
+- [x] #1352, PR #1355, Qew `04792itgz`. Suggest lazy fallback calls.
+- [x] #1353, PR #1356, Qew `04792j19y`. Suggest direct null constructors.
 
 ## Result branches and floating-point expressions
 

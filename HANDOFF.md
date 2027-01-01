@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Integer comparisons, eager fallbacks and null pointers
+
+PRs #1354, #1355 and #1356 add eleven indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,630 matches, 808 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 748 partial lints, 84 untracked and zero exact.
+
+- `python3 scripts/check-cast-order.py` checks negated integer comparisons and float exclusions.
+- `python3 scripts/check-nested-fallback.py` compares eager calls in blocks and additions.
+- `python3 scripts/check-null-casts.py` checks standard null pointer casts and method calls.
+
+Macro expansions, general constant evaluation and overloaded order comparisons remain incomplete.
+
 ### Default expression checks
 
 PRs #1348, #1349 and #1350 add eight indexed matches.

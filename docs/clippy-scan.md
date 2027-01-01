@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,619 | 0 | 819 | 0 | 0 |
+| 9,630 | 0 | 808 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -538,7 +538,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::non_minimal_cfg` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::non_octal_unix_permissions` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::non_zero_suggestions` | yes | 9 | 0 | 0 | 0 | 0 |
-| `clippy::nonminimal_bool` | yes | 60 | 0 | 10 | 0 | 0 |
+| `clippy::nonminimal_bool` | yes | 63 | 0 | 7 | 0 | 0 |
 | `clippy::nonnull_unchecked_on_box_ptr` | yes | 13 | 0 | 4 | 0 | 0 |
 | `clippy::nonsensical_open_options` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::not_unsafe_ptr_arg_deref` | yes | 12 | 0 | 0 | 0 | 0 |
@@ -556,7 +556,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::option_map_unit_fn` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::option_option` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::option_zip_none` | yes | 6 | 0 | 1 | 0 | 0 |
-| `clippy::or_fun_call` | yes | 16 | 0 | 14 | 0 | 0 |
+| `clippy::or_fun_call` | yes | 20 | 0 | 10 | 0 | 0 |
 | `clippy::or_then_unwrap` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::out_of_bounds_indexing` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::overly_complex_bool_expr` | yes | 5 | 0 | 0 | 0 | 0 |
@@ -585,7 +585,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::print_with_newline` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::println_empty_string` | yes | 20 | 0 | 1 | 0 | 0 |
 | `clippy::ptr_as_ptr` | yes | 35 | 0 | 0 | 0 | 0 |
-| `clippy::ptr_cast_constness` | yes | 7 | 0 | 8 | 0 | 0 |
+| `clippy::ptr_cast_constness` | yes | 11 | 0 | 4 | 0 | 0 |
 | `clippy::ptr_eq` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::ptr_offset_by_literal` | yes | 12 | 0 | 0 | 0 | 0 |
 | `clippy::ptr_offset_with_cast` | yes | 4 | 0 | 0 | 0 | 0 |
