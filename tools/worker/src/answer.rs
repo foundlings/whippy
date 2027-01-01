@@ -434,7 +434,10 @@ pub fn answer(
         },
         Want::BorrowedUnwrap => crate::panicking_extraction::borrowed(sema, source, ask.span),
         Want::PanickingExtraction => crate::panicking_extraction::of(sema, source, ask.span),
-        Want::BuiltinOptionEnv => crate::builtin_option_env::of(sema, source, ask.span),
+        Want::BuiltinOptionEnv => match node::<ast::MacroCall>(source, ask.span) {
+            Some(call) => crate::option_env_forward::of(sema, &call),
+            None => crate::builtin_option_env::of(sema, source, ask.span),
+        },
         Want::DebugDiscardedVariant => crate::debug_discarded_variant::of(sema, source, ask.span),
         Want::StandardDefaultFallback => crate::default_fallback::of(sema, source, ask.span),
         Want::IdentityConversion => crate::identity::of(sema, source, ask.span),

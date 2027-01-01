@@ -603,6 +603,9 @@ impl Extract for File {
                     if ast::MacroCall::can_cast(node.kind()) || ast::MacroRules::can_cast(node.kind()) {
                         macro_paren_sites.extend(whippy_syntax_rules::double_parens::macro_sites(node));
                     }
+                    if let Some(call) = ast::MacroCall::cast(node.clone()) {
+                        extractions.extend(whippy_resolved_rules::option_env_forward::lower(&call));
+                    }
                     extractions.extend(whippy_resolved_rules::panicking_unwrap::lower_macro(node));
                     unit_calls.observe(node, &mut literal_results, &mut constructor_scope);
                     trait_methods.observe(node);

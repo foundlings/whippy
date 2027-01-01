@@ -212,6 +212,7 @@ mod literal_extraction;
 mod checked_unwrap;
 mod panicking_extraction;
 mod builtin_option_env;
+mod option_env_forward;
 mod debug_discarded_variant;
 mod default_fallback;
 mod written_msrv;
