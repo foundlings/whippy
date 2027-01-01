@@ -7,6 +7,7 @@ use whippy_evidence::{Answer, Ask, Facts, RangeIndexUse, Want};
 
 pub struct Bounded {
     pub range: ra_ap_syntax::TextRange,
+    binding: ra_ap_syntax::TextRange,
     asked: ra_ap_syntax::TextRange,
 }
 
@@ -14,7 +15,8 @@ impl Bounded {
     #[must_use]
     pub fn lower(node: &ra_ap_syntax::SyntaxNode) -> Option<Self> {
         let loop_ = ast::ForExpr::cast(node.clone())?;
-        let binding = loop_.pat()?.syntax().text().to_string();
+        let pattern = loop_.pat()?;
+        let binding = pattern.syntax().text().to_string();
         let body = loop_.syntax().children().find_map(ast::BlockExpr::cast)?;
         if copies_indexed_value(&body, &binding) {
             return None;
@@ -53,6 +55,7 @@ impl Bounded {
             });
         supported.then_some(Self {
             range: range.syntax().text_range(),
+            binding: pattern.syntax().text_range(),
             asked: node.text_range(),
         })
     }
@@ -85,6 +88,29 @@ impl Bounded {
             },
             format!("the loop variable `{binding}` is {emphasis}used to index `{collection}`"),
         ))
+    }
+
+    #[must_use]
+    pub fn edits(&self, facts: &Facts) -> Vec<crate::SourceEdit> {
+        let ask = self.question();
+        let Some(Answer::BoundedRangeIndex {
+            collection,
+            index_use: RangeIndexUse::FullArrayRead,
+            ..
+        }) = facts.answer(ask.span, ask.want)
+        else {
+            return Vec::new();
+        };
+        vec![
+            crate::SourceEdit {
+                range: self.binding,
+                replacement: "<item>".to_string(),
+            },
+            crate::SourceEdit {
+                range: self.range,
+                replacement: format!("&{collection}"),
+            },
+        ]
     }
 }
 
