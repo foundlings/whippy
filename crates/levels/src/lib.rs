@@ -273,6 +273,7 @@ impl Lint<'_> {
         self.name == name
             || self.groups.contains(&name)
             || (name == "clippy::all" && self.groups.contains(&"clippy::default"))
+            || (name == "clippy::default" && self.groups.contains(&"clippy::all"))
     }
 }
 
