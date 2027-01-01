@@ -37,7 +37,6 @@ fn anchors_let_bindings_and_assignments_and_rejects_additional_or_guarded_arms()
     );
 }
 
-
 #[test]
 fn array_lengths_require_a_written_identifier_and_keep_replacement_context() {
     let source = "struct Direct { value: [u8; match 4 { n => n + 1 }] } struct Block { value: [u8; { match 4 { n => n + 1 } }] } struct Guarded { value: [u8; match 4 { n if n > 0 => n + 1, _ => 1 }] }";
