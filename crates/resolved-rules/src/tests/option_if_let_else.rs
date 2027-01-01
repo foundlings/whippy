@@ -139,3 +139,34 @@ fn test_facts(site: &super::Site, standard: bool, ty: Type) -> whippy_evidence::
         })
         .collect()
 }
+
+#[test]
+fn lowers_simple_option_match_cases() {
+    let found = SourceFile::parse(
+        "fn text(value: Option<String>) -> usize { match value { Some(s) => s.len(), None => 3 } }\nfn add(value: Option<u32>) -> u32 { match Some(2u32) { Some(x) => x + 1, None => 4 } }\nfn borrowed(value: Option<&str>) -> usize { match value { Some(s) => s.len(), None => 0 } }",
+        Edition::Edition2024,
+    )
+    .tree()
+    .syntax()
+    .descendants()
+    .filter(|node| ast::MatchExpr::can_cast(node.kind()))
+    .filter_map(|node| super::lower(&node))
+    .collect::<Vec<_>>();
+    assert_eq!(found.len(), 3);
+    assert!(found.iter().all(|site| !site.range.is_empty()));
+}
+
+#[test]
+fn rejects_guarded_and_result_matches() {
+    let found = SourceFile::parse(
+        "fn guarded(value: Option<u8>) -> u8 { match value { Some(x) if x > 0 => x, _ => 0 } }\nfn result(value: Result<u8, u8>) -> u8 { match value { Ok(x) => x, Err(_) => 0 } }",
+        Edition::Edition2024,
+    )
+    .tree()
+    .syntax()
+    .descendants()
+    .filter(|node| ast::MatchExpr::can_cast(node.kind()))
+    .filter_map(|node| super::lower(&node))
+    .collect::<Vec<_>>();
+    assert!(found.is_empty());
+}

@@ -446,6 +446,8 @@ pub enum Want {
     ZeroSizedMapValue,
     /// Whether a local nongeneric struct key has a direct standard mutable field.
     MutableKeyFields,
+    /// A local Result alias whose error layout reaches the byte threshold.
+    LargeResultAlias(u64),
     /// The sizes of an enum's variants.
     VariantSizes,
     /// Whether a written compound guard proves a subsequent Result unwrap succeeds.

@@ -280,3 +280,12 @@ pub fn temporary(range: ra_ap_syntax::TextRange, proven: bool) -> Option<Candida
         message: "the borrowed expression implements the required traits",
     })
 }
+
+#[must_use]
+pub fn path_literal(range: ra_ap_syntax::TextRange, proven: bool) -> Option<Candidate> {
+    proven.then_some(Candidate {
+        lint: &LINT,
+        range,
+        message: "the borrowed expression implements the required traits",
+    })
+}

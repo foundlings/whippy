@@ -499,6 +499,7 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::MatchesCalls
                 | Want::ImpliedBy
                 | Want::ZeroSizedMapValue
+                | Want::LargeResultAlias(_)
                 | Want::MutableKeyFields
                 | Want::SharedMatchTail
                 | Want::MovableFallbackInput(_)

@@ -174,6 +174,7 @@ nice -n 15 python3 scripts/check-iterator_maps.py
 nice -n 15 python3 scripts/check-needless-for-each.py
 nice -n 15 python3 scripts/check-needless-collect.py
 nice -n 15 python3 scripts/check-collect-option-edits.py
+nice -n 15 python3 scripts/check-option-matches.py
 nice -n 15 python3 scripts/check-cast-const-edits.py
 nice -n 15 python3 scripts/check-filter-lifetime.py
 nice -n 15 python3 scripts/check-volatile-composites.py
@@ -282,6 +283,7 @@ nice -n 15 python3 scripts/check-division.py
 nice -n 15 python3 scripts/check-empty-const.py
 nice -n 15 python3 scripts/check-empty-enums.py
 nice -n 15 python3 scripts/check-closure-err.py
+nice -n 15 python3 scripts/check-result-aliases.py
 nice -n 15 python3 scripts/check-typed-op-ref.py
 nice -n 15 python3 scripts/check-format-counts.py
 nice -n 15 python3 scripts/check-div-ref.py
@@ -344,6 +346,7 @@ nice -n 15 python3 scripts/check-implicit-return-loop-returns.py
 nice -n 15 python3 scripts/check-assigning-clones.py
 nice -n 15 python3 scripts/check-async-io-amount.py
 nice -n 15 python3 scripts/check-needless-borrows-for-generic-args-temporary.py
+nice -n 15 python3 scripts/check-path-literals.py
 nice -n 15 python3 scripts/check-cell-projection-const.py
 nice -n 15 python3 scripts/check-assign-standard.py
 nice -n 15 python3 scripts/check-fn-to-numeric-casts.py
@@ -391,6 +394,7 @@ nice -n 15 python3 scripts/check-debug-assert-with-mut-call.py
 nice -n 15 python3 scripts/check-unnecessary-trailing-comma.py
 nice -n 15 python3 scripts/check-used-underscore-binding.py
 nice -n 15 python3 scripts/check-fields-and-exits.py
+nice -n 15 python3 scripts/check-diverging-else.py
 nice -n 15 python3 scripts/check-or-fun-call.py
 nice -n 15 python3 scripts/check-redundant-pub-crate.py
 nice -n 15 python3 scripts/check-unchecked-time-subtraction.py

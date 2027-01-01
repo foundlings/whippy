@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,143 | 0 | 1,295 | 0 | 0 |
+| 9,156 | 0 | 1,282 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -497,7 +497,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_bool` | yes | 36 | 0 | 0 | 0 | 0 |
 | `clippy::needless_borrow` | yes | 44 | 0 | 0 | 0 | 0 |
 | `clippy::needless_borrowed_reference` | yes | 17 | 0 | 0 | 0 | 0 |
-| `clippy::needless_borrows_for_generic_args` | yes | 5 | 0 | 6 | 0 | 0 |
+| `clippy::needless_borrows_for_generic_args` | yes | 6 | 0 | 5 | 0 | 0 |
 | `clippy::needless_character_iteration` | yes | 7 | 0 | 2 | 0 | 0 |
 | `clippy::needless_collect` | yes | 19 | 0 | 24 | 0 | 0 |
 | `clippy::needless_continue` | yes | 15 | 0 | 1 | 0 | 0 |
@@ -551,7 +551,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::option_as_ref_deref` | yes | 18 | 0 | 0 | 0 | 0 |
 | `clippy::option_env_unwrap` | yes | 3 | 0 | 4 | 0 | 0 |
 | `clippy::option_filter_map` | yes | 8 | 0 | 0 | 0 | 0 |
-| `clippy::option_if_let_else` | yes | 3 | 0 | 26 | 0 | 0 |
+| `clippy::option_if_let_else` | yes | 5 | 0 | 24 | 0 | 0 |
 | `clippy::option_map_or_none` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::option_map_unit_fn` | yes | 29 | 0 | 0 | 0 | 0 |
 | `clippy::option_option` | yes | 12 | 0 | 0 | 0 | 0 |
@@ -612,7 +612,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::redundant_closure_call` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_closure_for_method_calls` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_comparisons` | yes | 6 | 0 | 0 | 0 | 0 |
-| `clippy::redundant_else` | yes | 18 | 0 | 17 | 0 | 0 |
+| `clippy::redundant_else` | yes | 26 | 0 | 9 | 0 | 0 |
 | `clippy::redundant_field_names` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_iter_cloned` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::redundant_locals` | yes | 13 | 0 | 1 | 0 | 0 |
@@ -635,7 +635,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::rest_pat_in_fully_bound_structs` | no | 0 | 0 | 3 | 0 | 0 |
 | `clippy::rest_pattern_accessible_field` | no | 0 | 0 | 9 | 0 | 0 |
 | `clippy::result_filter_map` | yes | 4 | 0 | 0 | 0 | 0 |
-| `clippy::result_large_err` | yes | 10 | 0 | 6 | 0 | 0 |
+| `clippy::result_large_err` | yes | 12 | 0 | 4 | 0 | 0 |
 | `clippy::result_map_or_into_option` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::result_map_unit_fn` | yes | 24 | 0 | 0 | 0 | 0 |
 | `clippy::result_unit_err` | yes | 10 | 0 | 1 | 0 | 0 |

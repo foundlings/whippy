@@ -6,6 +6,7 @@ use ra_ap_syntax::{
 use whippy_clippy_config::settings::Restriction;
 use whippy_evidence::{Ask, Span, Want};
 
+#[derive(Clone, Debug)]
 pub struct SourceEdit {
     pub range: TextRange,
     pub replacement: String,

@@ -86,6 +86,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
                     || name == whippy_resolved_rules::collection_is_never_read::LINT.name
                     || name == whippy_resolved_rules::mutable_key_type::LINT.name
+                    || name == whippy_resolved_rules::result_large_err::LINT.name
+                    || name == whippy_syntax_rules::needless_borrows_for_generic_args::LINT.name
                     || name == whippy_resolved_rules::system_calls::zombie_processes::LINT.name
                     || name == whippy_resolved_rules::format_push_string::LINT.name
                     || name == whippy_resolved_rules::return_and_then::LINT.name
@@ -850,6 +852,32 @@ pub(crate) fn append<'a>(
                 }
             }
             for site in &file.borrows {
+                if item.includes(site.range)
+                    && item.enabled(
+                        site.range,
+                        &whippy_syntax_rules::needless_borrows_for_generic_args::LINT,
+                    )
+                    && let Some(edit) = site.literal_edit()
+                    && let Some(ask) = site.generic_question()
+                    && let Some(candidate) =
+                        whippy_syntax_rules::needless_borrows_for_generic_args::path_literal(
+                            site.range,
+                            facts.holds(ask.span, ask.want),
+                        )
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: std::slice::from_ref(edit),
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT)
                     && let Some((candidate, changes)) = site.changes(facts)
@@ -3295,6 +3323,9 @@ fn resolved_candidates(
             )
             .chain(file.borrows.iter().filter_map(|site| site.check(facts)))
             .chain(file.borrows.iter().filter_map(|site| {
+                if site.literal_edit().is_some() {
+                    return None;
+                }
                 let question = site.generic_question()?;
                 whippy_syntax_rules::needless_borrows_for_generic_args::temporary(
                     site.range,

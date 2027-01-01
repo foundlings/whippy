@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from project_edits import scan_groups
-from rule_controls import check, driver, edits, package, primary_ranges, require
+from rule_controls import Finding, check, driver, edits, package, primary_ranges, require
 
 FIELD = "clippy::used_underscore_binding"
 ELSE = "clippy::redundant_else"
@@ -60,12 +60,15 @@ def compare(folder, root, lint, source, count):
     if lint == FIELD:
         require("driver suggestions", Counter(), fixes)
     else:
-        require("pinned suggestions still outside Whippy coverage", count, fixes.total())
+        require("pinned branch suggestions", count, fixes.total())
     report = check(root, source, names, expected, messages=True, clippy=True)
     require("full primary ranges", spans, primary_ranges(report, names))
-    for row in report["diagnostics"]:
-        if row["code"] == lint:
-            require("diagnostic only", [], list(scan_groups(row, lambda path: path)))
+    actual = Counter(
+        (Finding(lint, row["path"], row["line"], row["column"], row["severity"]), group)
+        for row in report["diagnostics"] if row["code"] == lint
+        for group in scan_groups(row, lambda path: path)
+    )
+    require("exact replacements and applicability", fixes, actual)
     return source, report
 
 
