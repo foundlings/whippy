@@ -305,6 +305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::float_arithmetic",
+        status: Status::Partial {
+            gap: "Written runtime primitive f16, f32, f64 and f128 addition, subtraction, multiplication, division, remainder, compound assignment and supported unary negation, including float references and outermost reports. Constant and static initializers, folded unary constants, uncertain types, custom operators and generated macro syntax are unchecked",
+        },
+    },
+    Lint {
         name: "clippy::as_conversions",
         status: Status::Partial {
             gap: "Only direct cast expressions. Macro expansion is missing",

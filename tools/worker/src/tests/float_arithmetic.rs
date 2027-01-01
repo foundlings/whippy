@@ -44,19 +44,39 @@ fn runtime(f: f32, g: f32, rf: &f32, rg: &f32) {
     rf + rg;
     (f + g) * 2.0;
     f < g;
+    (f + g) < 2.0;
+    -(2.0 + 3.0);
     1_i32 + 2_i32;
 }
 const VALUE: f32 = 1.0 + 2.0;
 static STATIC_VALUE: f32 = 1.0 + 2.0;
+const LIMIT: f32 = 7.0;
 const fn in_const_fn(value: f32) -> f32 { -value }
-fn constant_negation() { -1.0f32; }
+fn constant_negation(value: f32) {
+    let local_constant = 4.0f32;
+    -local_constant;
+    let mut dynamic = 5.0f32;
+    -dynamic;
+    -1.0f32;
+    -LIMIT;
+}
+struct Custom;
+impl std::ops::Add for Custom {
+    type Output = f32;
+    fn add(self, _: Self) -> Self::Output { 1.0 }
+}
+fn custom_operator() { let _ = Custom + Custom; }
 "#;
     let expected = [
         "f * 2.0", "1.0 + f", "f / 2.0", "f - 2.0 * 4.2", "-f",
         "value += 1.0", "value -= 1.0", "value *= 2.0", "value /= 2.0",
-        "rf + g", "f + rg", "rf + rg", "(f + g) * 2.0", "-value",
+        "rf + g", "f + rg", "rf + rg", "(f + g) * 2.0", "(f + g)",
+        "2.0 + 3.0", "-value", "-dynamic", "-LIMIT",
     ].into_iter().map(|expression| {
-        let (start, _) = source.find(expression).ok_or_else(|| anyhow::anyhow!("missing {expression}"))?;
+        let occurrence = usize::from(expression == "(f + g)");
+        let start = source.match_indices(expression).nth(occurrence)
+            .map(|(start, _)| start)
+            .ok_or_else(|| anyhow::anyhow!("missing {expression}"))?;
         Ok((u32::try_from(start)?, u32::try_from(start + expression.len())?))
     }).collect::<anyhow::Result<Vec<_>>>()?;
     assert_eq!(reports(source)?, expected);

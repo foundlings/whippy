@@ -2750,6 +2750,12 @@ fn resolved_candidates(
                 }),
                 facts,
                 &item.package.settings.arithmetic_side_effects_allowed,
+            ))
+            .chain(whippy_arithmetic_rules::float_arithmetic::Operation::checks(
+                file.float_arithmetic.iter().filter(|operation| {
+                    item.enabled(operation.range, &whippy_arithmetic_rules::float_arithmetic::LINT)
+                }),
+                facts,
             )),
     );
     candidates.extend(
