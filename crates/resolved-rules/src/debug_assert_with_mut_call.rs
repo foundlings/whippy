@@ -120,6 +120,8 @@ impl Site {
                 | Answer::SliceDeref(_)
                 | Answer::ClonedCopyItem(_)
                 | Answer::DerefMethod(_)
+                | Answer::UnwrapInResult(_)
+                | Answer::TryErr(_)
                 | Answer::AdtTypeParameterNames(_)
                 | Answer::FloatConstValue(_)
                 | Answer::MutexAtomicType(_)

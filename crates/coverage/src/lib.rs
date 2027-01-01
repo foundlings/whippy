@@ -305,6 +305,12 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::assertions_on_result_states",
+        status: Status::Partial {
+            gap: "Selected written assertions on Result values. Complex moves, custom messages and generated assertions remain outside this comparison",
+        },
+    },
+    Lint {
         name: "clippy::cloned_instead_of_copied",
         status: Status::Partial {
             gap: "Standard Option and Iterator receivers with Copy referents and separate MSRV thresholds. Generated calls and additional adjustments remain unchecked",
@@ -1130,6 +1136,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::str_split_at_newline",
         status: Status::Partial {
             gap: "Written trim and split chains with literal newlines. Constant evaluation and macro receivers remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::try_err",
+        status: Status::Partial {
+            gap: "Explicit Err propagation through Result and selected Poll shapes. Procedural macro arguments and unstable try blocks remain unchecked",
         },
     },
     Lint {
@@ -3110,6 +3122,12 @@ pub const REGISTRY: &[Lint] = &[
         name: "clippy::unnecessary_struct_initialization",
         status: Status::Partial {
             gap: "Written local record reconstruction from one source. Temporaries, desugared ranges and macros remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::unwrap_in_result",
+        status: Status::Partial {
+            gap: "Written unwrap and expect calls in matching Option or Result functions. Expansion, complex body boundaries and supplementary notes remain incomplete",
         },
     },
     Lint {

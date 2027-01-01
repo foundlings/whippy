@@ -10,7 +10,7 @@ use crate::{
     iterator_maps::local_of,
 };
 
-fn used_after<'db>(sema: &Sema<'db>, local: Local<'db>, branch: &impl AstNode) -> bool {
+pub(crate) fn used_after<'db>(sema: &Sema<'db>, local: Local<'db>, branch: &impl AstNode) -> bool {
     let mut scope = sema.original_range(branch.syntax());
     let end = branch
         .syntax()

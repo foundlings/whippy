@@ -340,6 +340,9 @@ pub enum Want {
     ExplicitAutoDeref,
     /// Whether a written call resolves to the standard Deref or DerefMut method.
     DerefMethod,
+    UnwrapInResult,
+    ResultAssertion,
+    TryErr,
     UnnecessaryToOwned,
     ClonedRefToSliceRefs,
     ForwardingClosure,
@@ -1026,6 +1029,8 @@ pub enum PointerRegions {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Answer {
+    UnwrapInResult(Option<ReturnContainer>),
+    TryErr(Option<ErrorReturn>),
     DerefMethod(Option<DerefAdjustment>),
     SliceDeref(Option<SliceDeref>),
     MutexAtomicType(Option<MutexAtomicType>),
@@ -1460,6 +1465,8 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1505,6 +1512,8 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1550,6 +1559,8 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1587,6 +1598,8 @@ impl Facts {
                 | Answer::CloneEffect(_)
                 | Answer::ClonedCopyItem(_)
                 | Answer::DerefMethod(_)
+                | Answer::UnwrapInResult(_)
+                | Answer::TryErr(_)
                 | Answer::Type(_)
                 | Answer::AdtTypeParameterNames(_)
                 | Answer::Definition(_)
@@ -1654,6 +1667,8 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1702,6 +1717,8 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::UnsafeOperations(_)
@@ -1747,6 +1764,8 @@ impl Facts {
             | Answer::CloneEffect(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::Offsets(_)
             | Answer::Spans(_)
             | Answer::DebugAssertionMutations(_)
@@ -1804,4 +1823,23 @@ pub struct DerefAdjustment {
     pub references: u32,
     pub changes: u32,
     pub mutable: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ReturnContainer {
+    Option,
+    Result,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ErrorShape {
+    Result,
+    Poll,
+    PollOption,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ErrorReturn {
+    pub shape: ErrorShape,
+    pub convert: bool,
 }

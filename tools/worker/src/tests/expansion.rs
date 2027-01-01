@@ -70,6 +70,8 @@ fn every_limit_and_unknown_name_is_an_answer() -> anyhow::Result<()> {
             Answer::Type(_)
             | Answer::ClonedCopyItem(_)
             | Answer::DerefMethod(_)
+            | Answer::UnwrapInResult(_)
+            | Answer::TryErr(_)
             | Answer::AdtTypeParameterNames(_)
             | Answer::Definition(_)
             | Answer::ManualPopIf(_)

@@ -130,6 +130,8 @@ pub fn option_as_ref_clone(
         Answer::Type(_)
         | Answer::ClonedCopyItem(_)
         | Answer::DerefMethod(_)
+        | Answer::UnwrapInResult(_)
+        | Answer::TryErr(_)
         | Answer::AdtTypeParameterNames(_)
         | Answer::Definition(_)
         | Answer::ManualPopIf(_)

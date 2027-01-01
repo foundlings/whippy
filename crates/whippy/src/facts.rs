@@ -174,6 +174,10 @@ pub struct File {
     pub duplicated_trait_bounds: Vec<whippy_resolved_rules::trait_duplication_in_bounds::Site>,
     pub file_options: Vec<whippy_resolved_rules::file_options::Site>,
     pub system_calls: Vec<whippy_resolved_rules::system_calls::Site>,
+    pub unwrap_in_result_sites: Vec<whippy_resolved_rules::unwrap_in_result::Site>,
+    pub assertions_on_result_states_sites:
+        Vec<whippy_resolved_rules::assertions_on_result_states::Site>,
+    pub try_err_sites: Vec<whippy_resolved_rules::try_err::Site>,
     pub deref_methods: Vec<whippy_resolved_rules::explicit_deref_methods::Site>,
     pub create_dirs: Vec<whippy_resolved_rules::create_dir::Site>,
     pub file_extension_comparisons:
@@ -415,6 +419,9 @@ impl Extract for File {
         let mut duplicated_trait_bounds = Vec::new();
         let mut file_options = Vec::new();
         let mut system_calls = Vec::new();
+        let mut unwrap_in_result_sites = Vec::new();
+        let mut assertions_on_result_states_sites = Vec::new();
+        let mut try_err_sites = Vec::new();
         let mut deref_methods = Vec::new();
         let mut create_dirs = Vec::new();
         let mut file_extension_comparisons = Vec::new();
@@ -704,6 +711,15 @@ impl Extract for File {
                         whippy_resolved_rules::explicit_deref_methods::macro_sites(node,&mut deref_methods);
                     } else if ast::CallExpr::can_cast(node.kind()) || ast::MethodCallExpr::can_cast(node.kind()){
                         deref_methods.extend(whippy_resolved_rules::explicit_deref_methods::lower(node));
+                    }
+                    if ast::MethodCallExpr::can_cast(node.kind()) || ast::CallExpr::can_cast(node.kind()) {
+                        unwrap_in_result_sites.extend(whippy_resolved_rules::unwrap_in_result::Site::lower(node));
+                    }
+                    if ast::MacroCall::can_cast(node.kind()) {
+                        assertions_on_result_states_sites.extend(whippy_resolved_rules::assertions_on_result_states::Site::lower(node));
+                    }
+                    if ast::TryExpr::can_cast(node.kind()) {
+                        try_err_sites.extend(whippy_resolved_rules::try_err::Site::lower(node));
                     }
                     if let Some(site) = whippy_resolved_rules::redundant_clone::Site::lower(node) {
                         redundant_clones.push(site);
@@ -1911,6 +1927,9 @@ impl Extract for File {
             duplicated_trait_bounds,
             file_options,
             system_calls,
+            unwrap_in_result_sites,
+            assertions_on_result_states_sites,
+            try_err_sites,
             deref_methods,
             create_dirs,
             file_extension_comparisons,
