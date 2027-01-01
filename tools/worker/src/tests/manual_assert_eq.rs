@@ -44,6 +44,8 @@ fn main() {
     assert!(byte_left == byte_right);
     assert!(byte_buffer_left == byte_buffer_right);
     assert!(text_left == text_right);
+    assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase());
+    debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase());
     assert!(raw_left == raw_right);
     assert!(no_debug_left == no_debug_right);
 }
@@ -74,6 +76,8 @@ fn main() {
         question("record() != record()")?,
         question("value == 1")?,
         question("text_left == text_right")?,
+        question("text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()")?,
+        question("text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()")?,
     ];
     let excluded = [
         question("1 != 2")?,

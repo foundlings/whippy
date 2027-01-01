@@ -23,6 +23,10 @@ fn positive(value: i32, other: i32) {
     assert!(value != other); // assert ne
     debug_assert!(value == 4); // debug eq
     debug_assert!(value != other); // debug ne
+    let text_left = String::from("a");
+    let text_right = String::from("b");
+    assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()); // runtime method eq
+    debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()); // runtime method ne
     assert!(same_package(value) == 4); // function eq
     assert!(same_package(value) != other_package(value)); // function ne
     assert!(req("^1") == req("^1")); // semver req eq
@@ -61,9 +65,10 @@ def expected(text, level):
         if marker in {
             "assert eq", "assert ne", "function eq", "function ne",
             "semver req eq", "semver hash eq", "semver req ne",
+            "runtime method eq",
         }:
             macro = "assert!"
-        elif marker in {"debug eq", "debug ne"}:
+        elif marker in {"debug eq", "debug ne", "runtime method ne"}:
             macro = "debug_assert!"
         else:
             continue
@@ -103,6 +108,14 @@ def main():
                              "assert_eq!(value, 4); // assert eq")
     changed = changed.replace("assert!(value != other); // assert ne",
                               "assert_ne!(value, other); // assert ne")
+    changed = changed.replace(
+        "assert!(text_left.to_ascii_uppercase() == text_right.to_ascii_uppercase()); // runtime method eq",
+        "assert_eq!(text_left.to_ascii_uppercase(), text_right.to_ascii_uppercase()); // runtime method eq",
+    )
+    changed = changed.replace(
+        "debug_assert!(text_left.to_ascii_uppercase() != text_right.to_ascii_uppercase()); // runtime method ne",
+        "debug_assert_ne!(text_left.to_ascii_uppercase(), text_right.to_ascii_uppercase()); // runtime method ne",
+    )
     with tempfile.TemporaryDirectory(dir="scratch") as folder:
         directory = Path(folder).resolve()
         root = package(directory)
