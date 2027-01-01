@@ -77,6 +77,8 @@
 - [x] #1369, PR #1372, Qew `047954r6b`. Resolve uses of underscore-prefixed items.
 - [x] #1370, PR #1373, Qew `047954yb7`. Find unused underscore bindings without side effects.
 - [x] #1371, PR #1374, Qew `0479555ef`. Remove redundant record rest patterns.
+- [x] #1375, PR #1377, Qew `047966q8y`. Compare explicit vector and box allocators.
+- [x] #1376, PR #1378, Qew `047966z5h`. Recognize indexed integer vector sums.
 
 ## Result branches and floating-point expressions
 
