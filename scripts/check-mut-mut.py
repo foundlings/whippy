@@ -16,7 +16,8 @@ fn main() {
     let triple: &mut &mut &mut u32 = &mut &mut &mut 3;
     let raw: *mut *mut u32 = std::ptr::null_mut();
     let shared: &mut &u32 = &mut &3;
-    let _ = (raw, shared);
+    let shared_outer: & &mut u32 = & &mut 4;
+    let _ = (raw, shared, shared_outer);
 }
 #[allow(clippy::mut_mut)]
 fn allowed(value: &mut &mut u32) {}

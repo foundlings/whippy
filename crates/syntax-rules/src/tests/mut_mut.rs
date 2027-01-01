@@ -53,7 +53,7 @@ fn reports_written_expression_and_type_chains_once_with_prefix_edits() {
 
 #[test]
 fn skips_raw_shared_macro_and_single_mutable_borrows() {
-    let source = "fn f(raw: *mut *mut u32, shared: &mut &u32) { let _ = &mut 1; let _ = &mut (*raw); macro_rules! m { () => { &mut &mut 1 } } let _ = m!(); }";
+    let source = "fn f(raw: *mut *mut u32, shared: &mut &u32, shared_outer: & &mut u32) { let _ = &mut 1; let _ = & &mut 2; let _ = &mut (*raw); macro_rules! m { () => { &mut &mut 1 } } let _ = m!(); }";
     assert!(sites(source).is_empty());
 }
 
