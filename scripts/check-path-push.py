@@ -22,6 +22,9 @@ fn main() {
     let mut spare = PathBuf::new();
     #[cfg(any())]
     spare.push("unused");
+    let mut active = PathBuf::new();
+    #[cfg(all())]
+    active.push("enabled");
 }
 struct Custom;
 impl Custom { fn push(&mut self, _: &str) {} }

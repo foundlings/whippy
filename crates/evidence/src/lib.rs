@@ -293,6 +293,10 @@ pub enum Want {
     CopyArgumentSize,
     /// Whether a Result error arm discards the error and invokes standard panic.
     WildErrorPanic,
+    /// Whether the push receiver is a standard PathBuf.
+    PathBufPush,
+    /// Whether a standard From impl contains a panic or fallible unwrap.
+    FallibleFrom,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

@@ -404,6 +404,8 @@ pub(crate) fn test_facts(site: &Site, standard: bool, ty: Type) -> Facts {
                 | Want::PublicUnderscoreField(_)
                 | Want::CopyArgumentSize
                 | Want::WildErrorPanic
+                | Want::PathBufPush
+                | Want::FallibleFrom
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

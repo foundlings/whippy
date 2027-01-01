@@ -1,4 +1,4 @@
-use ra_ap_syntax::{Edition, SourceFile};
+use ra_ap_syntax::{AstNode, Edition, SourceFile};
 use whippy_evidence::{Answer, Fact, Facts, Provenance, Want};
 
 #[test]
@@ -14,23 +14,25 @@ fn lowers_adjacent_mutable_pathbuf_declarations_and_assignments() {
         .filter_map(|node| super::Site::lower(&node))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 2);
-    assert!(sites.iter().all(|site| site.ask().want == Want::PathBufPush));
+    assert!(
+        sites
+            .iter()
+            .all(|site| site.ask().want == Want::PathBufPush)
+    );
 }
 
 #[test]
-fn reports_only_confirmed_pathbuf_push_evidence() {
+fn reports_only_confirmed_pathbuf_push_evidence() -> Result<(), &'static str> {
     let source = SourceFile::parse(
         "fn f() { let mut dir = PathBuf::new(); dir.push(\"assets\"); }",
         Edition::Edition2024,
     );
-    let Some(site) = source
+    let site = source
         .tree()
         .syntax()
         .descendants()
         .find_map(|node| super::Site::lower(&node))
-    else {
-        return;
-    };
+        .ok_or("missing site")?;
     let facts: Facts = [Fact {
         ask: site.ask(),
         provenance: Provenance::Source,
@@ -38,11 +40,10 @@ fn reports_only_confirmed_pathbuf_push_evidence() {
     }]
     .into_iter()
     .collect();
-    let Some((candidate, edit)) = site.check(&facts) else {
-        return;
-    };
+    let (candidate, edit) = site.check(&facts).ok_or("missing diagnostic")?;
     assert_eq!(candidate.range, site.range());
-    assert!(edit.replacement.contains("PathBuf::new().join(\"assets\")"));
+    assert_eq!(edit.replacement, "let mut dir = PathBuf::from(\"assets\");");
+    Ok(())
 }
 
 #[test]
@@ -57,5 +58,22 @@ fn rejects_intervening_statements_and_non_simple_receivers() {
             .syntax()
             .descendants()
             .any(|node| super::Site::lower(&node).is_some())
+    );
+}
+
+#[test]
+fn cfg_on_push_excludes_the_pair() {
+    let source = SourceFile::parse(
+        r#"fn f() { let mut dir = PathBuf::new(); #[cfg(all())] dir.push("assets"); }"#,
+        Edition::Edition2024,
+    );
+    assert!(
+        !source
+            .tree()
+            .syntax()
+            .descendants()
+            .any(|node| super::Site::lower(&node).is_some()),
+        "{:#?}",
+        source.tree().syntax()
     );
 }

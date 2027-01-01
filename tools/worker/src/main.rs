@@ -123,6 +123,8 @@ mod ref_binding_to_reference;
 mod nonnull_identity;
 mod large_types_passed_by_value;
 mod match_wild_err_arm;
+mod pathbuf_init_then_push;
+mod fallible_impl_from;
 mod written_types;
 mod public_underscore_field;
 mod boxed_defaults;

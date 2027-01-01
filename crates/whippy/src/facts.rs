@@ -41,6 +41,8 @@ pub struct File {
     pub reference_bindings: Vec<whippy_resolved_rules::ref_binding_to_reference::Site>,
     pub large_arguments: Vec<whippy_resolved_rules::large_types_passed_by_value::Site>,
     pub wild_errors: Vec<whippy_resolved_rules::match_wild_err_arm::Site>,
+    pub path_pushes: Vec<whippy_resolved_rules::pathbuf_init_then_push::Site>,
+    pub fallible_conversions: Vec<whippy_resolved_rules::fallible_impl_from::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -398,6 +400,8 @@ impl Extract for File {
         let mut reference_bindings = Vec::new();
         let mut large_arguments = Vec::new();
         let mut wild_errors = Vec::new();
+        let mut path_pushes = Vec::new();
+        let mut fallible_conversions = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -1023,6 +1027,8 @@ impl Extract for File {
                     reference_bindings.extend(whippy_resolved_rules::ref_binding_to_reference::Site::lower(node));
                     large_arguments.extend(whippy_resolved_rules::large_types_passed_by_value::Site::lower(node));
                     wild_errors.extend(whippy_resolved_rules::match_wild_err_arm::Site::lower(node));
+                    path_pushes.extend(whippy_resolved_rules::pathbuf_init_then_push::Site::lower(node));
+                    fallible_conversions.extend(whippy_resolved_rules::fallible_impl_from::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2082,6 +2088,8 @@ impl Extract for File {
             reference_bindings,
             large_arguments,
             wild_errors,
+            path_pushes,
+            fallible_conversions,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,
