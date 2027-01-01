@@ -4,46 +4,98 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from nagz_differential import require
-from rule_controls import check, driver, locations, package
+from rule_controls import check, driver, edits, locations, package
 
 NAME = "clippy::explicit_into_iter_loop"
 NAMES = {NAME}
-SOURCE = '''#![allow(unused, clippy::all)]
-#![warn(clippy::explicit_into_iter_loop)]
-struct T;
-impl IntoIterator for &T {
-    type Item = ();
-    type IntoIter = std::iter::Empty<()>;
-    fn into_iter(self) -> Self::IntoIter { std::iter::empty() }
+SCOPED_LINES = {9, 23, 27, 36, 49, 53}
+SOURCE = '''#![warn(clippy::explicit_into_iter_loop)]
+
+fn main() {
+    // Issue #4958
+    fn _takes_iterator<T>(iterator: &T)
+    where
+        for<'a> &'a T: IntoIterator<Item = &'a String>,
+    {
+        for _ in iterator.into_iter() {}
+        //~^ explicit_into_iter_loop
+    }
+
+    struct T;
+    impl IntoIterator for &T {
+        type Item = ();
+        type IntoIter = std::vec::IntoIter<Self::Item>;
+        fn into_iter(self) -> Self::IntoIter {
+            unimplemented!()
+        }
+    }
+
+    let mut t = T;
+    for _ in t.into_iter() {}
+    //~^ explicit_into_iter_loop
+
+    let r = &t;
+    for _ in r.into_iter() {}
+    //~^ explicit_into_iter_loop
+
+    // No suggestion for this.
+    // We'd have to suggest `for _ in *rr {}` which is less clear.
+    let rr = &&t;
+    for _ in rr.into_iter() {}
+
+    let mr = &mut t;
+    for _ in mr.into_iter() {}
+    //~^ explicit_into_iter_loop
+
+    struct U;
+    impl IntoIterator for &mut U {
+        type Item = ();
+        type IntoIter = std::vec::IntoIter<Self::Item>;
+        fn into_iter(self) -> Self::IntoIter {
+            unimplemented!()
+        }
+    }
+
+    let mut u = U;
+    for _ in u.into_iter() {}
+    //~^ explicit_into_iter_loop
+
+    let mr = &mut u;
+    for _ in mr.into_iter() {}
+    //~^ explicit_into_iter_loop
+
+    // Issue #6900
+    struct S;
+    impl S {
+        #[allow(clippy::should_implement_trait)]
+        pub fn into_iter<T>(self) -> I<T> {
+            unimplemented!()
+        }
+    }
+
+    struct I<T>(T);
+    impl<T> Iterator for I<T> {
+        type Item = T;
+        fn next(&mut self) -> Option<Self::Item> {
+            unimplemented!()
+        }
+    }
+
+    for _ in S.into_iter::<u32>() {}
 }
-fn inspect<T>(iterator: &T) where for<'a> &'a T: IntoIterator<Item = &'a String> {
-    for _ in iterator.into_iter() {}
+
+fn issue14630() {
+    macro_rules! mac {
+        (into_iter $e:expr) => {
+            $e.into_iter()
+        };
+    }
+
+    for _ in dbg!([1, 2]).into_iter() {}
+    //~^ explicit_into_iter_loop
+
+    for _ in mac!(into_iter [1, 2]) {}
 }
-fn run() {
-    let mut value = T;
-    for _ in value.into_iter() {}
-    let shared = &value;
-    for _ in shared.into_iter() {}
-    let shared_ref = &&value;
-    for _ in shared_ref.into_iter() {}
-    let mutable = &mut value;
-    for _ in mutable.into_iter() {}
-}
-struct U;
-impl IntoIterator for &mut U {
-    type Item = ();
-    type IntoIter = std::iter::Empty<()>;
-    fn into_iter(self) -> Self::IntoIter { std::iter::empty() }
-}
-fn mutable_case() {
-    let mut value = U;
-    for _ in value.into_iter() {}
-    let mutable = &mut value;
-    for _ in mutable.into_iter() {}
-}
-struct Custom;
-impl Custom { fn into_iter(self) -> std::iter::Empty<()> { std::iter::empty() } }
-fn excluded(value: Custom) { for _ in value.into_iter() {} }
 '''
 
 
@@ -54,15 +106,28 @@ def main():
         for level in ("warn", "deny", "allow"):
             source = SOURCE.replace("#![warn(clippy::explicit_into_iter_loop)]",
                                     f"#![{level}(clippy::explicit_into_iter_loop)]", 1)
-            reference = driver(folder, source, NAMES)
+            reference = Counter({
+                (site, message): count
+                for (site, message), count in driver(folder, source, NAMES).items()
+                if site.line in SCOPED_LINES
+            })
             observed = locations(reference)
             expected = Counter()
             if level != "allow":
                 severity = "warning" if level == "warn" else "error"
-                expected = Counter({(line, severity): 1 for line in (10, 14, 16, 20, 40, 42)})
+                expected = Counter({(line, severity): 1 for line in SCOPED_LINES})
             actual = Counter((site.line, site.level) for site in observed.elements())
             require((level, "pinned primary locations"), expected, actual)
-            check(root, source, NAMES, reference)
+            report = check(root, source, NAMES, reference)
+            if level == "warn":
+                edited = source.replace("for _ in t.into_iter()", "for _ in &t", 1)
+                edited_reference = Counter({
+                    (site, message): count
+                    for (site, message), count in driver(folder, edited, NAMES).items()
+                    if site.line in SCOPED_LINES
+                })
+                edited_report = check(root, edited, NAMES, edited_reference)
+                edits(root, (source, report), (edited, edited_report))
     print("Explicit IntoIterator loop levels and primary locations matched.")
 
 
