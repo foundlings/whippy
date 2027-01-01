@@ -1156,6 +1156,22 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.tuple_array_conversions {
+                if item.includes(site.range)
+                    && site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+                    && item.enabled(site.range, &whippy_syntax_rules::tuple_array_conversions::LINT)
+                    && let Some(candidate) = site.candidate(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimarySpans(std::slice::from_ref(&candidate.range)),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.cast_edits {
                 if item.includes(site.range)
                     && item.enabled(site.range, &whippy_resolved_rules::unnecessary_cast::LINT)

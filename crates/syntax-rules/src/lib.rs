@@ -1,6 +1,7 @@
 pub mod op_ref;
 pub mod literal_string_with_formatting_args;
 pub mod special_module_name;
+pub mod tuple_array_conversions;
 pub mod ptr_arg;
 pub mod unnecessary_mut_passed;
 pub mod needless_borrows_for_generic_args;
