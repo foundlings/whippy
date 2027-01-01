@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Floating comparisons and pointer formatting
+
+PRs #1399 and #1400 add 13 indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,714 matches, 724 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 759 partial lints, 73 untracked and zero exact.
+
+- `python3 scripts/check-float-cmp.py` checks float equality, excluded constants and scalar replacement applicability.
+- `python3 scripts/check-pointer-format.py` checks pointer specifiers and derived versus manual Debug.
+
+Both lints remain partial. General constant evaluation, custom formatting and arbitrary macro expansions remain unchecked.
+
 ### Trait method conflicts and singleton iterators
 
 PRs #1395 and #1396 add 12 indexed matches.
