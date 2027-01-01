@@ -89,6 +89,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_resolved_rules::iter_over_hash_type::LINT.name
                     || name == whippy_resolved_rules::if_then_some_else_none::LINT.name
                     || name == whippy_resolved_rules::explicit_iter_loop::LINT.name
+                    || name == whippy_syntax_rules::empty_enums::LINT.name
+                    || name == whippy_invocation_rules::manual_assert_eq::LINT.name
             ) {
                 Site::PrimaryRange
             } else if candidate.lint.name == whippy_invocation_rules::disallowed_macros::LINT.name
@@ -1353,7 +1355,11 @@ pub(crate) fn append<'a>(
                         root,
                         item,
                         candidate,
-                        Site::Changes(&changes),
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: &changes,
+                            message: candidate.message,
+                        },
                         diagnostics,
                         &mut emitted,
                     );

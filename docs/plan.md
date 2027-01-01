@@ -1,5 +1,12 @@
 # Plan
 
+## Empty enums, assertion operands and dormant items
+
+- [x] #1126, PR #1127, Qew `0477uyz23`. Match written empty enum diagnostics and verify served variant edits.
+- [x] #1125, PR #1128, Qew `0477uyrab`. Match runtime method inequalities and their paired edits, preserving constant operand exclusions.
+- [ ] #1121, Qew `0477tt2g4`. Prove dormant tuple structs and inherent methods with resolved reachability.
+- [ ] Qew `0477vk2d7`. Update the mode-reply unit fixture for the existing builtin type question.
+
 ## Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 
 - [x] #1120, PR #1122, Qew `0477szgdj`. Match indentation edits for written lazy list continuations.
@@ -397,6 +404,7 @@ starts on the first failing comparison against the release pair built at
 - [x] Check shared and mutable Option dereference mappings and their fixes. Qew `0474x6ud9`.
 - [x] Match written signed abs casts and preserve necessary conversions. Qew `0474zefde`.
 - [x] Check signed abs casts inside standard `assert_eq!` arguments. Qew `047509o43`.
+- [ ] Recognize resolved non-const method operands in manual assertion equality checks, with const method and unsupported operand controls. Qew `0477uyrab` (#1125).
 - [x] Verify Option map edits for if let, wildcards, references and destructuring. Qew `04751hc0h`.
 - [x] Check unit-valued mappings against option_map_unit_fn levels. Qew `04751r87a`.
 - [x] Preserve unsafe blocks in Option map edits. Qew `04751rh22`.

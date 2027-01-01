@@ -444,6 +444,7 @@ pub mod toplevel_ref_arg;
 pub mod similar_names;
 pub mod upper_case_acronyms;
 pub mod enum_variant_names;
+pub mod empty_enums;
 pub mod inconsistent_struct_constructor;
 pub mod unnecessary_wraps;
 pub mod empty_enum_variants_with_brackets;
