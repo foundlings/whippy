@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Arc pointers, character bindings and unit constructors
+
+PRs #1366, #1367 and #1368 add three indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,638 matches, 800 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 748 partial lints, 84 untracked and zero exact.
+
+- `python3 scripts/check-arc-pointer.py` checks const and mutable raw pointer casts.
+- `python3 scripts/check-char-binding.py` compares both orders of a character comparison.
+- `python3 scripts/check-qualified-unit.py` checks two-part edits for bracketed default calls.
+
+General auto trait resolution, complex character predicates and generated constructors remain incomplete.
+
 ### Equivalent replacements and local bindings
 
 PRs #1360, #1361 and #1362 add five indexed matches.

@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,635 | 0 | 803 | 0 | 0 |
+| 9,638 | 0 | 800 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -101,7 +101,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::almost_complete_range` | yes | 21 | 0 | 6 | 0 | 0 |
 | `clippy::almost_swapped` | yes | 6 | 0 | 0 | 0 | 0 |
 | `clippy::approx_constant` | yes | 37 | 0 | 0 | 0 | 0 |
-| `clippy::arc_with_non_send_sync` | yes | 2 | 0 | 1 | 0 | 0 |
+| `clippy::arc_with_non_send_sync` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::arithmetic_side_effects` | yes | 131 | 0 | 0 | 0 | 0 |
 | `clippy::as_conversions` | yes | 3 | 0 | 0 | 0 | 0 |
 | `clippy::as_pointer_underscore` | yes | 2 | 0 | 0 | 0 | 0 |
@@ -178,7 +178,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::decimal_bitwise_operands` | yes | 25 | 0 | 0 | 0 | 0 |
 | `clippy::decimal_literal_representation` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::declare_interior_mutable_const` | yes | 24 | 0 | 4 | 0 | 0 |
-| `clippy::default_constructed_unit_structs` | yes | 6 | 0 | 1 | 0 | 0 |
+| `clippy::default_constructed_unit_structs` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::default_instead_of_iter_empty` | yes | 5 | 0 | 0 | 0 | 0 |
 | `clippy::default_numeric_fallback` | yes | 49 | 0 | 2 | 0 | 0 |
 | `clippy::default_trait_access` | yes | 9 | 0 | 0 | 0 | 0 |
@@ -404,7 +404,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::manual_ok_or` | yes | 4 | 0 | 0 | 0 | 0 |
 | `clippy::manual_option_as_slice` | yes | 7 | 0 | 0 | 0 | 0 |
 | `clippy::manual_option_zip` | yes | 7 | 0 | 0 | 0 | 0 |
-| `clippy::manual_pattern_char_comparison` | yes | 9 | 0 | 1 | 0 | 0 |
+| `clippy::manual_pattern_char_comparison` | yes | 10 | 0 | 0 | 0 | 0 |
 | `clippy::manual_pop_if` | yes | 45 | 0 | 0 | 0 | 0 |
 | `clippy::manual_range_contains` | yes | 21 | 0 | 2 | 0 | 0 |
 | `clippy::manual_range_patterns` | yes | 19 | 0 | 0 | 0 | 0 |
