@@ -7,6 +7,7 @@ def compiler_flags(source):
 
 
 def test_target(source, flags):
-    """Approximate a test harness for standalone written test attributes."""
-    return (any("--test" in flag.split() for flag in flags)
+    """Approximate explicit test cfg and written test attributes with a test target."""
+    return (any("--test" in flag.split() or flag.split() in (["--cfg", "test"], ["--cfg=test"])
+                for flag in flags)
             or any(line.strip() == "#[test]" for line in source.splitlines()))
