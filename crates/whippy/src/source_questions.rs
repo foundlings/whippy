@@ -799,6 +799,11 @@ impl<'a> Active<'a> {
             .iter()
             .filter(|site| self.enabled(site.range, &whippy_resolved_rules::needless_borrow::LINT))
             .map(whippy_resolved_rules::needless_borrow::Borrow::question);
+        let iterator_filters = file
+            .iterator_filters
+            .iter()
+            .filter(|site| self.enabled(site.range, site.lint()))
+            .map(whippy_resolved_rules::iter_filter::Site::question);
         let integer_casts = file
             .integer_casts
             .iter()
@@ -1196,6 +1201,7 @@ impl<'a> Active<'a> {
             .chain(file.borrows.iter()
                 .filter(|site| self.enabled(site.range, &whippy_syntax_rules::needless_borrows_for_generic_args::LINT))
                 .filter_map(whippy_resolved_rules::needless_borrow::Borrow::generic_question))
+            .chain(iterator_filters)
             .chain(integer_casts)
             .chain(numeric_fallbacks)
             .chain(map_fallbacks)

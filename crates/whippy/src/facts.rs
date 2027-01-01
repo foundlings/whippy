@@ -138,6 +138,7 @@ pub struct File {
         Vec<whippy_resolved_rules::redundant_closure_for_method_calls::MethodForwarding>,
     pub forwarding: Vec<whippy_resolved_rules::redundant_closure::Forwarding>,
     pub borrows: Vec<whippy_resolved_rules::needless_borrow::Borrow>,
+    pub iterator_filters: Vec<whippy_resolved_rules::iter_filter::Site>,
     pub integer_casts: Vec<whippy_resolved_rules::needless_type_cast::Site>,
     pub numeric_fallbacks: Vec<whippy_resolved_rules::default_numeric_fallback::NumericFallback>,
     pub delayed_clones: Vec<whippy_resolved_rules::iter_overeager_cloned::Delayed>,
@@ -366,6 +367,7 @@ impl Extract for File {
         let mut method_forwarding = Vec::new();
         let mut forwarding = Vec::new();
         let mut borrows = Vec::new();
+        let mut iterator_filters = Vec::new();
         let mut integer_casts = Vec::new();
         let mut numeric_fallbacks = Vec::new();
         let mut delayed_clones = Vec::new();
@@ -921,6 +923,7 @@ impl Extract for File {
                     borrows.extend(
                         whippy_resolved_rules::needless_borrow::Borrow::lower(node),
                     );
+                    iterator_filters.extend(whippy_resolved_rules::iter_filter::Site::lower(node));
                     integer_casts.extend(whippy_resolved_rules::needless_type_cast::Site::lower(node));
                     numeric_fallbacks.extend(
                         whippy_resolved_rules::default_numeric_fallback::NumericFallback::lower(
@@ -1745,6 +1748,7 @@ impl Extract for File {
             method_forwarding,
             forwarding,
             borrows,
+            iterator_filters,
             integer_casts,
             numeric_fallbacks,
             delayed_clones,

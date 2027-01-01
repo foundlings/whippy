@@ -320,6 +320,12 @@ pub fn answer(
             crate::numeric_fallback::closure_outputs(sema, source, ask.span)
         },
         Want::NumericFallback => crate::numeric_fallback::of(sema, source, ask.span),
+        Want::IteratorFilterSome => {
+            crate::iterator_filter::Predicate::Some.answer(sema, source, ask.span)
+        },
+        Want::IteratorFilterOk => {
+            crate::iterator_filter::Predicate::Ok.answer(sema, source, ask.span)
+        },
         Want::IntegerCastTarget => crate::integer_cast_target::of(sema, source, ask.span),
         Want::OptionIfLetExtraction => crate::question_mark_if_let::option(sema, source, ask.span),
         Want::ResultIfLetPropagation => crate::question_mark_if_let::result(sema, source, ask.span),

@@ -1,5 +1,8 @@
 //! Shared written-shape recognition for iterator filters over standard Option and Result items.
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList};
+use ra_ap_syntax::{
+    AstNode, SyntaxKind, SyntaxNode, TextRange, ast,
+    ast::{HasArgList, HasName},
+};
 use whippy_candidate::Candidate;
 use whippy_evidence::{Answer, Ask, Facts, Want};
 use whippy_levels::Lint;
@@ -99,7 +102,10 @@ impl Site {
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
         let question = self.question();
-        if !matches!(facts.answer(question.span, question.want), Some(Answer::Holds(true))) {
+        if !matches!(
+            facts.answer(question.span, question.want),
+            Some(Answer::Holds(true))
+        ) {
             return None;
         }
         Some(Candidate {
@@ -122,9 +128,9 @@ fn parent_is_map(call: &ast::MethodCallExpr) -> bool {
         .and_then(ast::MethodCallExpr::cast)
         .is_some_and(|parent| {
             parent.name_ref().is_some_and(|name| name.text() == "map")
-                && parent
-                    .receiver()
-                    .is_some_and(|receiver| receiver.syntax().text_range() == call.syntax().text_range())
+                && parent.receiver().is_some_and(|receiver| {
+                    receiver.syntax().text_range() == call.syntax().text_range()
+                })
         })
 }
 
@@ -183,12 +189,11 @@ fn method_predicate(name: &str) -> Option<Predicate> {
 }
 
 fn path_predicate(path: &ast::PathExpr) -> Option<Predicate> {
-    let segments = path.path()?.segments().collect::<Vec<_>>();
-    let mut segments = segments.iter().rev();
-    let method = segments.next()?.name_ref()?.text();
-    let container = segments.next()?.name_ref()?.text();
-    let predicate = method_predicate(method)?;
-    (container == predicate.container()).then_some(predicate)
+    let path = path.path()?;
+    let method = path.segment()?.name_ref()?;
+    let container = path.qualifier()?.segment()?.name_ref()?;
+    let predicate = method_predicate(method.text())?;
+    (container.text() == predicate.container()).then_some(predicate)
 }
 
 fn pattern_binding(pattern: ast::Pat) -> Option<String> {
@@ -217,7 +222,8 @@ fn single_path_name(expression: &ast::Expr) -> Option<ast::NameRef> {
     let ast::Expr::PathExpr(path) = expression else {
         return None;
     };
-    let mut segments = path.path()?.segments();
+    let path = path.path()?;
+    let mut segments = path.segments();
     let segment = segments.next()?;
     if segments.next().is_none() {
         segment.name_ref()

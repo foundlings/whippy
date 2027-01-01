@@ -37,7 +37,9 @@ fn lowers_option_and_result_predicates_with_reference_patterns() {
 
 #[test]
 fn rejects_comments_side_effects_and_following_map() {
-    let found = sites("fn f(a: impl Iterator<Item = Option<u8>>) { let _ = a.filter(/* keep */ Option::is_some); let _ = a.filter(|item| { inspect(); item.is_some() }); let _ = a.filter(|item| item.is_some()).map(|item| item); }");
+    let found = sites(
+        "fn f(a: impl Iterator<Item = Option<u8>>) { let _ = a.filter(/* keep */ Option::is_some); let _ = a.filter(|item| { inspect(); item.is_some() }); let _ = a.filter(|item| item.is_some()).map(|item| item); }",
+    );
     assert!(found.is_empty());
 }
 
@@ -54,15 +56,21 @@ fn rejects_a_predicate_that_does_not_use_the_parameter() {
         .filter_map(ast::MethodCallExpr::cast)
         .filter(|call| call.name_ref().is_some_and(|name| name.text() == "filter"))
         .collect::<Vec<_>>();
-    assert!(calls.iter().all(|call| Site::lower(call.syntax()).is_none()));
+    assert!(
+        calls
+            .iter()
+            .all(|call| Site::lower(call.syntax()).is_none())
+    );
 }
 
 #[test]
 fn emits_only_when_semantic_evidence_holds() -> Result<(), &'static str> {
-    let site = sites("fn f(a: impl Iterator<Item = Option<u8>>) { let _ = a.filter(|item| item.is_some()); }")
-        .into_iter()
-        .next()
-        .ok_or("missing filter site")?;
+    let site = sites(
+        "fn f(a: impl Iterator<Item = Option<u8>>) { let _ = a.filter(|item| item.is_some()); }",
+    )
+    .into_iter()
+    .next()
+    .ok_or("missing filter site")?;
     assert!(site.check(&Facts::default()).is_none());
     let question = site.question();
     let evidence = [Fact {
@@ -74,4 +82,26 @@ fn emits_only_when_semantic_evidence_holds() -> Result<(), &'static str> {
     .collect();
     assert!(site.check(&evidence).is_some());
     Ok(())
+}
+
+#[test]
+fn replaces_the_filter_suffix_only_in_the_pedantic_group() {
+    let source = "fn f() { let _ = it.filter(Option::is_some); }";
+    let found = sites(source);
+    assert_eq!(found.len(), 1);
+    for site in found {
+        assert_eq!(
+            source.get(std::ops::Range::from(site.range)),
+            Some("filter(Option::is_some)")
+        );
+        assert_eq!(site.lint().groups, &["clippy::pedantic"]);
+    }
+}
+
+#[test]
+fn comments_outside_the_replacement_do_not_hide_filters() {
+    assert_eq!(
+        sites("fn f() { let _ = foo(/* keep */).filter(Result::is_ok); }").len(),
+        1
+    );
 }
