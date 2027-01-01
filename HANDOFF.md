@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Byte counts, formatted strings and ref patterns
+
+PRs #1440, #1441 and #1442 add nine indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,816 matches, 622 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 777 partial lints, 55 untracked and zero exact.
+
+- `python3 scripts/check-byte-count.py` checks byte slices, comparisons and replacement text.
+- `python3 scripts/check-format-collect.py` checks formatting macros and collection types.
+- `python3 scripts/check-ref-patterns.py` checks binding spans and derived code.
+
+All three lints remain partial. The controls exclude wrapper macros and generated bindings. Complex closure patterns remain incomplete.
+
 ### Iterator methods and Self returns
 
 PRs #1435 and #1436 add six indexed matches.

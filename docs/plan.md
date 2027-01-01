@@ -108,6 +108,9 @@
 - [x] #1430, PR #1432, Qew `0479iob67`. Check raw pointer casts that increase alignment.
 - [x] #1433, PR #1435, Qew `0479j7wak`. Check iterator method return types.
 - [x] #1434, PR #1436, Qew `0479j839s`. Check must_use on methods returning Self.
+- [x] #1437, PR #1440, Qew `0479k331m`. Check byte counting with filter and count.
+- [x] #1438, PR #1441, Qew `0479k3b3i`. Check formatted values collected into String.
+- [x] #1439, PR #1442, Qew `0479k3jgq`. Check immutable ref patterns.
 
 ## Result branches and floating-point expressions
 

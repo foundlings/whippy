@@ -47,6 +47,8 @@ pub struct File {
     pub pointer_alignments: Vec<whippy_resolved_rules::cast_ptr_alignment::Site>,
     pub non_iterator_returns: Vec<whippy_resolved_rules::iter_not_returning_iterator::Site>,
     pub self_returns: Vec<whippy_resolved_rules::return_self_not_must_use::Site>,
+    pub byte_counts: Vec<whippy_resolved_rules::naive_bytecount::Site>,
+    pub format_collections: Vec<whippy_resolved_rules::format_collect::Site>,
     pub conditional_assignments: Vec<whippy_resolved_rules::useless_let_if_seq::Site>,
     pub bounded_range_indexes: Vec<whippy_resolved_rules::needless_range_loop::Bounded>,
     pub matching: crate::matching::Sites,
@@ -410,6 +412,8 @@ impl Extract for File {
         let mut pointer_alignments = Vec::new();
         let mut non_iterator_returns = Vec::new();
         let mut self_returns = Vec::new();
+        let mut byte_counts = Vec::new();
+        let mut format_collections = Vec::new();
         let mut conditional_assignments = Vec::new();
         let mut bounded_range_indexes = Vec::new();
         let mut equal_operands = Vec::new();
@@ -840,6 +844,7 @@ impl Extract for File {
                     if ast::Impl::can_cast(node.kind()) {
                         empty_drop_sites.extend(whippy_resolved_rules::empty_drop::Site::lower(node));
                     }
+                    candidates.extend(whippy_syntax_rules::ref_patterns::check(node));
                     candidates.extend(whippy_syntax_rules::question_mark_used::check(node));
                     candidates.extend(whippy_syntax_rules::missing_abi::check(node));
                     if let Some(site) = whippy_syntax_rules::special_module_name::lower(node) {
@@ -1041,6 +1046,8 @@ impl Extract for File {
                     pointer_alignments.extend(whippy_resolved_rules::cast_ptr_alignment::Site::lower(node));
                     non_iterator_returns.extend(whippy_resolved_rules::iter_not_returning_iterator::Site::lower(node));
                     self_returns.extend(whippy_resolved_rules::return_self_not_must_use::Site::lower(node));
+                    byte_counts.extend(whippy_resolved_rules::naive_bytecount::Site::lower(node));
+                    format_collections.extend(whippy_resolved_rules::format_collect::Site::lower(node));
                     conditional_assignments.extend(whippy_resolved_rules::useless_let_if_seq::Site::lower(node));
                     bounded_range_indexes.extend(whippy_resolved_rules::needless_range_loop::Bounded::lower(node));
                     naming.observe(node, &mut candidates);
@@ -2106,6 +2113,8 @@ impl Extract for File {
             pointer_alignments,
             non_iterator_returns,
             self_returns,
+            byte_counts,
+            format_collections,
             conditional_assignments,
             bounded_range_indexes,
             equal_operands,

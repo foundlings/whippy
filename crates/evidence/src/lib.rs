@@ -305,6 +305,10 @@ pub enum Want {
     NonIteratorReturn,
     /// Whether a Self return needs a must_use annotation.
     SelfNeedsMustUse,
+    /// Whether the filter counts a u8 needle on a slice iterator.
+    ByteSliceCount,
+    /// Whether a standard format macro maps into a String collection.
+    FormatToString,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

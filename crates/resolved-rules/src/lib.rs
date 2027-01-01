@@ -224,6 +224,8 @@ pub mod maybe_infinite_iter;
 pub mod cast_ptr_alignment;
 pub mod iter_not_returning_iterator;
 pub mod return_self_not_must_use;
+pub mod naive_bytecount;
+pub mod format_collect;
 pub mod borrowed_box;
 pub mod box_collection;
 pub mod collection_is_never_read;

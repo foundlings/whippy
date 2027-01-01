@@ -3101,6 +3101,24 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::naive_bytecount",
+        status: Status::Partial {
+            gap: "Written slice byte equality counts. Complex bindings and generated chains remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::format_collect",
+        status: Status::Partial {
+            gap: "Direct format macro tails in map closures collecting into String. Wrapper macros and expansions remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::ref_patterns",
+        status: Status::Partial {
+            gap: "Written immutable ref bindings outside derived implementations. Expansion provenance remains incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

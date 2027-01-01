@@ -2,7 +2,7 @@
 
 Generated with `python3 scripts/clippy_catalog.py` from `clippy 0.1.100 (0ef1bc3860 2026-11-09)`.
 
-Of 832 driver lints, 0 are exact, 774 partial, 0 unsupported and 58 untracked.
+Of 832 driver lints, 0 are exact, 777 partial, 0 unsupported and 55 untracked.
 
 Untracked means absent from the [coverage registry](lint-status.md). The driver reports the defaults and groups. Whippy support is a separate column. Rustc lints are checked against the compiler list and excluded from these totals.
 
@@ -203,7 +203,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::for_kv_map` | warn | clippy::default, clippy::style | partial |
 | `clippy::for_unbounded_range` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::forget_non_drop` | warn | clippy::default, clippy::suspicious | partial |
-| `clippy::format_collect` | allow | clippy::pedantic | untracked |
+| `clippy::format_collect` | allow | clippy::pedantic | partial |
 | `clippy::format_in_format_args` | warn | clippy::default, clippy::perf | partial |
 | `clippy::format_push_string` | allow | clippy::pedantic | partial |
 | `clippy::four_forward_slashes` | warn | clippy::default, clippy::suspicious | partial |
@@ -452,7 +452,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::mutable_key_type` | warn | clippy::default, clippy::suspicious | partial |
 | `clippy::mutex_atomic` | allow | clippy::restriction | partial |
 | `clippy::mutex_integer` | allow | clippy::restriction | partial |
-| `clippy::naive_bytecount` | allow | clippy::pedantic | untracked |
+| `clippy::naive_bytecount` | allow | clippy::pedantic | partial |
 | `clippy::needless_arbitrary_self_type` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::needless_as_bytes` | warn | clippy::complexity, clippy::default | partial |
 | `clippy::needless_bitwise_bool` | allow | clippy::pedantic | partial |
@@ -602,7 +602,7 @@ Untracked means absent from the [coverage registry](lint-status.md). The driver 
 | `clippy::ref_binding_to_reference` | allow | clippy::pedantic | partial |
 | `clippy::ref_option` | allow | clippy::pedantic | untracked |
 | `clippy::ref_option_ref` | allow | clippy::pedantic | partial |
-| `clippy::ref_patterns` | allow | clippy::restriction | untracked |
+| `clippy::ref_patterns` | allow | clippy::restriction | partial |
 | `clippy::regex_creation_in_loops` | warn | clippy::default, clippy::perf | partial |
 | `clippy::renamed_function_params` | allow | clippy::restriction | untracked |
 | `clippy::repeat_once` | warn | clippy::complexity, clippy::default | partial |
