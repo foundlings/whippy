@@ -110,6 +110,7 @@ pub(crate) fn append<'a>(
             } else if matches!(
                 candidate.lint.name,
                 name if name == whippy_invocation_rules::function_item_references::LINT.name
+                    || name == whippy_invocation_rules::use_debug::LINT.name
                     || name == whippy_invocation_rules::pointer_format::LINT.name
                     || name == whippy_resolved_rules::c_void_returns::LINT.name
                     || name == whippy_resolved_rules::collection_is_never_read::LINT.name
@@ -2562,6 +2563,20 @@ pub(crate) fn append<'a>(
                         item,
                         &candidate,
                         Site::PrimaryReviewEdit(candidate.message, &edit.replacement),
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
+            for site in &file.direct_file_reads {
+                if item.includes(site.range)
+                    && let Some(candidate) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::PrimaryMessage(candidate.message),
                         diagnostics,
                         &mut emitted,
                     );

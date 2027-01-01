@@ -2462,6 +2462,16 @@ impl<'a> Active<'a> {
                 .map(|site| site.ask()),
         );
         questions.extend(
+            file.direct_file_reads
+                .iter()
+                .filter(|site| {
+                    every
+                        || self
+                            .enabled(site.range, &whippy_resolved_rules::verbose_file_reads::LINT)
+                })
+                .map(|site| site.ask()),
+        );
+        questions.extend(
             file.conditional_assignments
                 .iter()
                 .filter(|site| {

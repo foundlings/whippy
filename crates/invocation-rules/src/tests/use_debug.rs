@@ -1,4 +1,4 @@
-use crate::{tests::written_source, use_debug::LINT};
+use crate::{written_source, use_debug::LINT};
 use whippy_evidence::{FormattingTrait, ImplementationCheck, Want};
 
 fn checks(source: &str) -> Vec<crate::format_calls::Check> {
@@ -35,7 +35,7 @@ fn ignores_escaped_braces_and_non_debug_formatting() {
 }
 
 #[test]
-fn asks_about_the_enclosing_debug_trait_implementation() {
+fn asks_about_the_enclosing_debug_trait_implementation() -> Result<(), &'static str> {
     let source = r#"
         use std::fmt::{Debug, Formatter, Result};
         struct Record;
@@ -47,14 +47,27 @@ fn asks_about_the_enclosing_debug_trait_implementation() {
     "#;
     let checks = checks(source);
     assert_eq!(checks.len(), 1);
-    let expected = Want::TraitImplementation(ImplementationCheck::FormattingTrait(
-        FormattingTrait::Debug,
-    ));
+    let expected =
+        Want::TraitImplementation(ImplementationCheck::FormattingTrait(FormattingTrait::Debug));
     let evidence = checks.iter().find_map(|check| check.evidence);
     assert_eq!(evidence.map(|ask| ask.want), Some(expected));
+    for check in checks {
+        use whippy_evidence::{Answer, Fact, Facts, Provenance};
+        assert!(check.finding(&Facts::default()).is_none());
+        let ask = check.evidence.ok_or("expected trait check")?;
+        for implements_debug in [true, false] {
+            let facts = Facts::from_iter([Fact {
+                ask,
+                provenance: Provenance::Source,
+                answer: Answer::Holds(implements_debug),
+            }]);
+            assert_eq!(check.finding(&facts).is_some(), !implements_debug);
+        }
+    }
+    Ok(())
 }
 
 #[test]
 fn ignores_format_macro() {
-    assert!(checks(r#"let _ = format!("{value:?}");"#).is_empty());
+    assert!(checks(r#"fn f() { let _ = format!("{value:?}"); }"#).is_empty());
 }

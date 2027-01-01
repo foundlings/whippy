@@ -315,6 +315,8 @@ pub enum Want {
     JoinedStrings,
     /// Whether push resolves to the standard PathBuf method.
     PathBufferPush,
+    /// Whether the path receiver resolves to a standard File read.
+    DirectFileRead,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.

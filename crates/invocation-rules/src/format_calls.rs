@@ -90,7 +90,7 @@ impl Check {
                     DisplayReceiver::Direct => self.range,
                     DisplayReceiver::Unsupported => return None,
                 }
-            } else if answer == &Answer::Holds(true) {
+            } else if answer == &Answer::Holds(self.lint.name != crate::use_debug::LINT.name) {
                 self.range
             } else {
                 return None;
@@ -279,6 +279,7 @@ impl Written {
                         }
                         checks.extend(crate::format_in_format_args::checks(&model));
                         checks.extend(crate::unused_format_specs::checks(&model));
+                        checks.extend(crate::use_debug::checks(call, name, &model));
                         checks.extend(crate::recursive_format_impl::checks(call, &model));
                         checks.extend(crate::to_string_in_format_args::checks(&model));
                         checks.extend(crate::uninlined_format_args::check(&model));

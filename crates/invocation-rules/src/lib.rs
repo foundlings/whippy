@@ -27,6 +27,7 @@ pub mod print_stdout;
 pub mod print_with_newline;
 pub mod print_in_format_impl;
 pub mod println_empty_string;
+pub mod use_debug;
 pub mod recursive_format_impl;
 pub mod to_string_in_format_args;
 pub mod unimplemented;

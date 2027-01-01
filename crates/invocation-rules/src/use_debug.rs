@@ -3,9 +3,7 @@ use ra_ap_syntax::{AstNode, ast};
 use whippy_evidence::{FormattingTrait, ImplementationCheck, Want};
 use whippy_levels::{Level, Lint};
 
-use crate::{
-    format_calls::{Check, Format, question},
-};
+use crate::format_calls::{Check, Format, question};
 
 pub static LINT: Lint<'static> = Lint {
     name: "clippy::use_debug",
@@ -14,7 +12,10 @@ pub static LINT: Lint<'static> = Lint {
 };
 
 pub(crate) fn checks(call: &ast::MacroCall, name: &str, format: &Format<'_>) -> Vec<Check> {
-    if !matches!(name, "print" | "println" | "eprint" | "eprintln" | "write" | "writeln") {
+    if !matches!(
+        name,
+        "print" | "println" | "eprint" | "eprintln" | "write" | "writeln"
+    ) {
         return Vec::new();
     }
     let evidence = call
