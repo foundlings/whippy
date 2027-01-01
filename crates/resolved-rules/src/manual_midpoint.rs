@@ -61,15 +61,18 @@ impl Site {
         if is_add(&left_operand) || is_add(&right_operand) {
             return None;
         }
+        // Type queries use stripped expressions. Edits need the original delimiters.
+        let written_left = add.lhs()?;
+        let written_right = add.rhs()?;
         let operator_range = add.op_token()?.text_range();
         let expression_start = usize::from(add.syntax().text_range().start());
         let expression = add.syntax().text().to_string();
-        let before_start = usize::from(left_operand.syntax().text_range().end())
+        let before_start = usize::from(written_left.syntax().text_range().end())
             - usize::from(add.syntax().text_range().start());
         let operator_start = usize::from(operator_range.start()) - expression_start;
         let operator_end = usize::from(operator_range.end()) - expression_start;
         let right_start =
-            usize::from(right_operand.syntax().text_range().start()) - expression_start;
+            usize::from(written_right.syntax().text_range().start()) - expression_start;
         let before = expression.get(before_start..operator_start)?;
         let after = expression.get(operator_end..right_start)?;
         let preserved_before = if before.contains("//") || before.contains("/*") {
@@ -77,14 +80,15 @@ impl Site {
         } else {
             ""
         };
-        let comma_gap = format!("{preserved_before},{after}");
+        let preserved_after = if after.trim().is_empty() { " " } else { after };
+        let comma_gap = format!("{preserved_before},{preserved_after}");
         Some(Self {
             range: location(binary.syntax()),
             factor,
             left: left_operand.syntax().text_range(),
             right: right_operand.syntax().text_range(),
-            left_text: left_operand.syntax().text().to_string(),
-            right_text: right_operand.syntax().text().to_string(),
+            left_text: written_left.syntax().text().to_string(),
+            right_text: written_right.syntax().text().to_string(),
             comma_gap,
             has_integer_one: integer_literal(&left_operand, 1)
                 || integer_literal(&right_operand, 1),

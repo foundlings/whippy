@@ -230,11 +230,23 @@ fn permits_a_shift_count_type_that_differs_from_the_unsigned_operands() {
 #[test]
 fn keeps_both_operand_delimiters_and_normalizes_the_comma() {
     for (source, expected) in [
-        ("fn f(a: u32) { let _ = (a+(5))/2; }", "u32::midpoint(a, (5))"),
-        ("fn f(a: u32) { let _ = ((a)+5)/2; }", "u32::midpoint((a), 5)"),
+        (
+            "fn f(a: u32) { let _ = (a+(5))/2; }",
+            "u32::midpoint(a, (5))",
+        ),
+        (
+            "fn f(a: u32) { let _ = ((a)+5)/2; }",
+            "u32::midpoint((a), 5)",
+        ),
     ] {
-        let site = sites(source).into_iter().next().expect("midpoint expression");
+        let site = sites(source)
+            .into_iter()
+            .next()
+            .expect("midpoint expression");
         let evidence = facts(&site, "u32", false);
-        assert_eq!(site.edit(&evidence).map(|edit| edit.replacement), Some(expected.to_owned()));
+        assert_eq!(
+            site.edit(&evidence).map(|edit| edit.replacement),
+            Some(expected.to_owned())
+        );
     }
 }
