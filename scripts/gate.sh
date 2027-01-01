@@ -165,6 +165,7 @@ nice -n 15 python3 scripts/check-doc_sections.py
 nice -n 15 python3 scripts/check-doc_text.py
 nice -n 15 python3 scripts/check-file_options.py
 nice -n 15 python3 scripts/check-format_calls.py
+nice -n 15 python3 scripts/check-literal-formatting-args.py
 nice -n 15 python3 scripts/check-debug-output.py
 nice -n 15 python3 scripts/check-iterator_maps.py
 nice -n 15 python3 scripts/check-needless-for-each.py
