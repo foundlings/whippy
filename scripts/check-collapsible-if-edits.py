@@ -57,14 +57,17 @@ def scan(root, source, pinned, expected, clippy):
 
 
 def apply(source, groups):
-    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in source.splitlines(keepends=True):
+        offsets.append(offsets[-1] + len(line))
     changes = [edit for group in groups for edit in group]
     for _, (line, start), (end_line, end), replacement, applicability in sorted(changes, reverse=True):
-        if applicability != "MachineApplicable" or line != end_line:
-            raise ValueError("unsupported edit shape")
-        current = lines[line - 1]
-        lines[line - 1] = current[:start - 1] + replacement + current[end - 1:]
-    return "".join(lines)
+        if applicability != "MachineApplicable":
+            raise ValueError("unexpected edit applicability")
+        beginning = offsets[line - 1] + start - 1
+        ending = offsets[end_line - 1] + end - 1
+        source = source[:beginning] + replacement + source[ending:]
+    return source
 
 
 def main():
@@ -82,6 +85,7 @@ def main():
                     require("applied edits clear pinned findings", Counter(), locations(after))
                     clean = scan(root, changed, after, remaining, clippy)
                     edits(root, (source, baseline), (changed, clean), clippy=clippy)
+    print("Nested if edits matched pinned Clippy through served reversal.")
 
 
 if __name__ == "__main__":

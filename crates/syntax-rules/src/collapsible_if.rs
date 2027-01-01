@@ -50,9 +50,9 @@ pub struct Edit {
     pub replacement: String,
 }
 
-/// `chains` says whether `if let` conditions can be joined, which needs let chains.
+/// Machine-applicable edits for a plain nested condition.
 #[must_use]
-pub fn machine_edits(node: &SyntaxNode, chains: bool) -> Option<Vec<Edit>> {
+pub fn machine_edits(node: &SyntaxNode) -> Option<Vec<Edit>> {
     let outer = ast::IfExpr::cast(node.clone())?;
     if outer.else_branch().is_some() {
         return None;
@@ -62,7 +62,11 @@ pub fn machine_edits(node: &SyntaxNode, chains: bool) -> Option<Vec<Edit>> {
         return None;
     }
     let inner = only_if(&outer_block)?;
-    if inner.syntax().parent().is_some_and(|parent| parent.kind() == SyntaxKind::PAREN_EXPR) {
+    if inner
+        .syntax()
+        .parent()
+        .is_some_and(|parent| parent.kind() == SyntaxKind::PAREN_EXPR)
+    {
         return None;
     }
     let inner_block = inner.then_branch()?;
@@ -77,7 +81,7 @@ pub fn machine_edits(node: &SyntaxNode, chains: bool) -> Option<Vec<Edit>> {
                 .any(|inside| ast::LetExpr::can_cast(inside.kind()))
         })
     };
-    if !chains && (binds(outer.condition()) || binds(inner.condition())) {
+    if binds(outer.condition()) || binds(inner.condition()) {
         return None;
     }
     let outer_condition = outer.condition()?;
@@ -85,8 +89,9 @@ pub fn machine_edits(node: &SyntaxNode, chains: bool) -> Option<Vec<Edit>> {
     if has_comment_outside_inner(&outer_block, &inner) {
         return None;
     }
-    let open_token = outer_block.l_curly_token()?;
-    let close_token = outer_block.r_curly_token()?;
+    let outer_statements = outer_block.stmt_list()?;
+    let open_token = outer_statements.l_curly_token()?;
+    let close_token = outer_statements.r_curly_token()?;
     let inner_token = inner.if_token()?;
     let open = with_leading_whitespace(&open_token);
     let close = with_leading_whitespace(&close_token);
@@ -98,9 +103,18 @@ pub fn machine_edits(node: &SyntaxNode, chains: bool) -> Option<Vec<Edit>> {
         return None;
     }
     let mut edits = vec![
-        Edit { range: open, replacement: String::new() },
-        Edit { range: close, replacement: String::new() },
-        Edit { range: inner_if, replacement: "&&".to_owned() },
+        Edit {
+            range: open,
+            replacement: String::new(),
+        },
+        Edit {
+            range: close,
+            replacement: String::new(),
+        },
+        Edit {
+            range: inner_if,
+            replacement: "&&".to_owned(),
+        },
     ];
     parenthesize_or(&outer_condition, &mut edits);
     parenthesize_or(&inner_condition, &mut edits);
@@ -111,14 +125,15 @@ fn with_leading_whitespace(token: &ra_ap_syntax::SyntaxToken) -> TextRange {
     token
         .prev_token()
         .filter(|previous| previous.kind() == SyntaxKind::WHITESPACE)
-        .map_or_else(|| token.text_range(), |previous| {
-            TextRange::new(previous.text_range().start(), token.text_range().end())
-        })
+        .map_or_else(
+            || token.text_range(),
+            |previous| TextRange::new(previous.text_range().start(), token.text_range().end()),
+        )
 }
 
 fn has_comment_outside_inner(block: &ast::BlockExpr, inner: &ast::IfExpr) -> bool {
     let inner_range = inner.syntax().text_range();
-    block.syntax().children_with_tokens().any(|element| {
+    block.syntax().descendants_with_tokens().any(|element| {
         element.as_token().is_some_and(|token| {
             token.kind() == SyntaxKind::COMMENT
                 && (token.text_range().end() <= inner_range.start()
@@ -132,8 +147,14 @@ fn parenthesize_or(condition: &ast::Expr, edits: &mut Vec<Edit>) {
         if binary.op_kind() == Some(ast::BinaryOp::LogicOp(ast::LogicOp::Or)))
     {
         let range = condition.syntax().text_range();
-        edits.push(Edit { range: TextRange::empty(range.start()), replacement: "(".to_owned() });
-        edits.push(Edit { range: TextRange::empty(range.end()), replacement: ")".to_owned() });
+        edits.push(Edit {
+            range: TextRange::empty(range.start()),
+            replacement: "(".to_owned(),
+        });
+        edits.push(Edit {
+            range: TextRange::empty(range.end()),
+            replacement: ")".to_owned(),
+        });
     }
 }
 

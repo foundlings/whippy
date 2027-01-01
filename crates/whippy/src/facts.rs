@@ -1323,7 +1323,7 @@ impl Extract for File {
                     if let Some(candidate) = whippy_syntax_rules::collapsible_if::check(node, chains) {
                         let index = candidates.len();
                         candidates.push(candidate);
-                        if let Some(edits) = whippy_syntax_rules::collapsible_if::machine_edits(node, chains) {
+                        if let Some(edits) = whippy_syntax_rules::collapsible_if::machine_edits(node) {
                             candidate_details.insert(
                                 index,
                                 CandidateDetail::MachineEdits(

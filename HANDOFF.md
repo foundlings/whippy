@@ -2,6 +2,22 @@
 
 ## Current checkpoint
 
+### Nested-if edits, integer identity edits and fixture repair
+
+PRs #1140, #1141 and #1143 track the two edit paths and the dormant
+question fixtures. The checksum-verified memchr 2.8.4 library comparison
+matched all 152 diagnostics and all 152 edit parts in each feature mode.
+The original nested-if and integer-product controls also passed their
+pinned comparisons and served reversals. The full ordinary indexed replay
+retained all 8,904 matches and 1,534 misses, with no extras or wrong
+levels. It reports two additional unanswered evidence gaps.
+
+PR #1142 remains open. The original receiver controls pass, but the
+pinned indexed replay recovers only one of six scoped sites. The worker
+resolves the receiver types but returns no trait implementation for
+the five calls on block-local structs. Local bookmark
+`checkpoint-into-iter-local-proof` preserves the proof attempts.
+
 ### Scoped field visibility and Copy iterators
 
 PR #1133 joins #1134. The original controls
@@ -36,11 +52,6 @@ PR #1130, Qew `0477vk2d7`, restores the builtin type question to the
 mode-reply fixture. The focused controls and all 147 Python unit tests
 passed with `python3 -m unittest discover -s scripts`. The default gate
 passed on the integrated branch.
-
-Qew `0477tt2g4` (#1121) remains open. Its local
-`qew-0477tt2g4-dormant-red` bookmark preserves the original rustc control,
-which reports the dormant tuple struct and method that Whippy misses.
-The implementation needs resolved reachability across local modules.
 
 ### Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
 

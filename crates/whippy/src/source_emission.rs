@@ -576,6 +576,32 @@ pub(crate) fn append<'a>(
                     semantic.push(candidate);
                 }
             }
+            for site in file.operators.iter().filter(|site| {
+                site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv)
+            }) {
+                for candidate in site.check(
+                    facts,
+                    item.profile.clamp_bound_order(),
+                    item.package.settings.allow_comparison_to_zero,
+                ) {
+                    if candidate.lint.name == whippy_resolved_rules::identity_op::LINT.name
+                        && item.includes(candidate.range)
+                        && let Some(edit) = site.identity_edit(facts)
+                        && edit.range == candidate.range
+                    {
+                        emit(
+                            root,
+                            item,
+                            &candidate,
+                            Site::SourceEdit(candidate.message, &edit.replacement),
+                            diagnostics,
+                            &mut emitted,
+                        );
+                    } else {
+                        semantic.push(candidate);
+                    }
+                }
+            }
         }
         for finding in crate::trait_impls::findings(root, item, observations) {
             if let Some(edit) = finding.edit
@@ -2169,13 +2195,6 @@ fn resolved_candidates(
         return Vec::new();
     };
     let file = &item.source.facts;
-    let manifest_msrv = item
-        .visit
-        .target
-        .package
-        .rust_version
-        .as_ref()
-        .map(|version| (version.major, version.minor));
     let available = observations.get(relative, item.unit());
     let mut candidates: Vec<_> = file.control_flow.candidates(item, available).collect();
     if let Some(facts) = available {
@@ -2989,18 +3008,6 @@ fn resolved_candidates(
                     .iter()
                     .filter_map(|site| site.check(facts)),
             ),
-    );
-    candidates.extend(
-        file.operators
-            .iter()
-            .filter(|site| site.supports_msrv(item.package.settings.msrv.as_deref(), manifest_msrv))
-            .flat_map(|site| {
-                site.check(
-                    facts,
-                    item.profile.clamp_bound_order(),
-                    item.package.settings.allow_comparison_to_zero,
-                )
-            }),
     );
     candidates.extend(
         file.diverging_sub_expressions
