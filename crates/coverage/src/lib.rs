@@ -2701,7 +2701,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::nonnull_unchecked_on_box_ptr",
         status: Status::Partial {
-            gap: "Direct nested NonNull::new_unchecked(Box::into_raw(value)) calls with written standard imports or visible aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Scoped import identity, intervening calls, macro expansion, local MSRV and standard item identity remain unchecked",
+            gap: "Direct written nested calls resolved to standard NonNull::new_unchecked and Box::into_raw, including aliases, reporting the unsafe keyword for an enclosing empty unsafe block. Generated calls, intervening calls, local MSRV and suggestions remain unchecked",
         },
     },
     Lint {

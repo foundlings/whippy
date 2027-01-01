@@ -2419,6 +2419,14 @@ fn resolved_candidates(
                 .then(|| site.check(facts))
                 .flatten()
             }))
+            .chain(file.nonnull_box_conversions.iter().filter_map(|site| {
+                item.enabled(
+                    site.range,
+                    &whippy_syntax_rules::nonnull_unchecked_on_box_ptr::LINT,
+                )
+                .then(|| site.check(facts))
+                .flatten()
+            }))
             .chain(file.manual_finite.iter().filter_map(|site| {
                 item.enabled(site.range, &whippy_syntax_rules::manual_is_finite::LINT)
                     .then(|| site.check(facts))

@@ -1,5 +1,6 @@
-use super::check;
+use super::Site;
 use ra_ap_syntax::{AstNode, Edition, SourceFile};
+use whippy_evidence::{Answer, Definition, Fact, Facts, Origin, Owner, Provenance};
 
 #[test]
 fn requires_the_nested_box_conversion() {
@@ -13,7 +14,7 @@ fn requires_the_nested_box_conversion() {
             .tree()
             .syntax()
             .descendants()
-            .filter_map(|node| check(&node))
+            .filter_map(|node| Site::lower(&node))
             .count(),
         1
     );
@@ -27,7 +28,7 @@ fn reports_the_unsafe_keyword_for_a_direct_empty_block() {
         .tree()
         .syntax()
         .descendants()
-        .find_map(|node| check(&node))
+        .find_map(|node| Site::lower(&node))
         .map(|candidate| usize::from(candidate.range.start()));
     assert_eq!(start, text.find("unsafe"));
 }
@@ -43,7 +44,7 @@ fn box_aliases_do_not_shadow_standard_box_evidence() {
             .tree()
             .syntax()
             .descendants()
-            .filter_map(|node| check(&node))
+            .filter_map(|node| Site::lower(&node))
             .count(),
         3
     );
@@ -57,7 +58,7 @@ fn box_aliases_do_not_shadow_standard_box_evidence() {
             .tree()
             .syntax()
             .descendants()
-            .filter_map(|node| check(&node))
+            .filter_map(|node| Site::lower(&node))
             .count(),
         0
     );
@@ -71,7 +72,7 @@ fn unsafe_arguments_keep_the_call_span_and_old_msrv_suppresses_the_lint() {
         .tree()
         .syntax()
         .descendants()
-        .filter_map(|node| check(&node))
+        .filter_map(|node| Site::lower(&node))
         .collect::<Vec<_>>();
     let span = candidates.first().map(|candidate| {
         source
@@ -86,4 +87,43 @@ fn unsafe_arguments_keep_the_call_span_and_old_msrv_suppresses_the_lint() {
         span.as_deref(),
         Some("NonNull::new_unchecked(Box::into_raw(make(one)))")
     );
+}
+
+#[test]
+fn requires_both_resolved_standard_functions() {
+    let source = SourceFile::parse(
+        "use std::ptr::NonNull; fn f() { let _ = unsafe { NonNull::new_unchecked(Box::into_raw(Box::new(1))) }; }",
+        Edition::CURRENT,
+    );
+    let site = source.tree().syntax().descendants().find_map(|node| Site::lower(&node));
+    assert!(site.is_some());
+    if let Some(site) = site {
+        let [outer, inner] = site.asks();
+        let fact = |ask, path: &str, name: &str| Fact {
+            ask,
+            provenance: Provenance::Source,
+            answer: Answer::Definition(Definition::Method {
+                owner: Owner::Inherent {
+                    origin: Origin::Builtin,
+                    path: path.to_owned(),
+                },
+                name: name.to_owned(),
+            }),
+        };
+        let good = Facts::from_iter([
+            fact(outer, "ptr::non_null::NonNull", "new_unchecked"),
+            fact(inner, "boxed::Box", "into_raw"),
+        ]);
+        assert!(site.check(&good).is_some());
+        let wrong_outer = Facts::from_iter([
+            fact(outer, "custom::FakeNonNull", "new_unchecked"),
+            fact(inner, "boxed::Box", "into_raw"),
+        ]);
+        assert!(site.check(&wrong_outer).is_none());
+        let wrong_inner = Facts::from_iter([
+            fact(outer, "ptr::non_null::NonNull", "new_unchecked"),
+            fact(inner, "custom::FakeBox", "into_raw"),
+        ]);
+        assert!(site.check(&wrong_inner).is_none());
+    }
 }

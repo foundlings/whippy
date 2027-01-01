@@ -1,5 +1,9 @@
 # Plan
 
+## Resolved NonNull and Box conversions
+
+- [ ] #1110, PR pending, Qew `0477pxkdj`. Resolve both direct calls to standard `NonNull::new_unchecked` and `Box::into_raw`, including aliases. Compare the pinned driver and both Whippy profiles with warn, deny, allow, custom outer and inner identities, and served edits using `python3 scripts/check-nonnull-unchecked-on-box-ptr.py`.
+
 ## Semver integration-test comparison
 
 - [x] #1108, PR #1114, Qew `0477pon73`. Report inner cfg diagnostics on loaded test modules and skip disabled bodies.

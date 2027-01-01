@@ -50,6 +50,7 @@ pub struct File {
     pub redundant_pub_crate: Vec<whippy_syntax_rules::redundant_pub_crate::Site>,
     pub manual_bits: Vec<whippy_syntax_rules::manual_bits::Site>,
     pub useless_nonzero: Vec<whippy_syntax_rules::useless_nonzero_new_unchecked::Site>,
+    pub nonnull_box_conversions: Vec<whippy_syntax_rules::nonnull_unchecked_on_box_ptr::Site>,
     pub manual_finite: Vec<whippy_syntax_rules::manual_is_finite::Site>,
     pub manual_infinite: Vec<whippy_syntax_rules::manual_is_infinite::Site>,
     pub rotations: Vec<whippy_syntax_rules::manual_rotate::Site>,
@@ -263,6 +264,7 @@ impl Extract for File {
         let mut redundant_pub_crate = Vec::new();
         let mut manual_bits = Vec::new();
         let mut useless_nonzero = Vec::new();
+        let mut nonnull_box_conversions = Vec::new();
         let mut manual_finite = Vec::new();
         let mut manual_infinite = Vec::new();
         let mut rotations = Vec::new();
@@ -665,7 +667,9 @@ impl Extract for File {
                         strlen_on_c_strings.extend(
                             whippy_resolved_rules::strlen_on_c_strings::Site::lower(node),
                         );
-                        candidates.extend(whippy_syntax_rules::nonnull_unchecked_on_box_ptr::check(node));
+                        nonnull_box_conversions.extend(
+                            whippy_syntax_rules::nonnull_unchecked_on_box_ptr::Site::lower(node),
+                        );
                         candidates.extend(whippy_syntax_rules::from_raw_with_void_ptr::check(node));
                     }
                     if (ast::BinExpr::can_cast(kind) || ast::MethodCallExpr::can_cast(kind))
@@ -1505,6 +1509,7 @@ impl Extract for File {
             redundant_pub_crate,
             manual_bits,
             useless_nonzero,
+            nonnull_box_conversions,
             manual_finite,
             manual_infinite,
             rotations,

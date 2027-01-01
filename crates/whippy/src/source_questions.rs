@@ -484,6 +484,13 @@ impl<'a> Active<'a> {
                     )
             })
             .flat_map(|site| site.asks());
+        let nonnull_box_conversions = file
+            .nonnull_box_conversions
+            .iter()
+            .filter(|site| {
+                every || self.enabled(site.range, &whippy_syntax_rules::nonnull_unchecked_on_box_ptr::LINT)
+            })
+            .flat_map(|site| site.asks());
         let manual_finite = file
             .manual_finite
             .iter()
@@ -1395,6 +1402,7 @@ impl<'a> Active<'a> {
                 .chain(needless_nonzero_get)
                 .chain(manual_bits)
                 .chain(useless_nonzero)
+                .chain(nonnull_box_conversions)
                 .chain(manual_finite)
                 .chain(manual_infinite)
                 .chain(manual_isolate)

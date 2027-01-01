@@ -3,6 +3,7 @@ use ra_ap_syntax::{
     ast::{HasArgList, HasName},
 };
 use whippy_candidate::Candidate;
+use whippy_evidence::{Ask, Definition, Facts, Origin, Owner, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -11,14 +12,22 @@ pub static LINT: Lint<'static> = Lint {
     default: Level::Warn,
 };
 
-/// Finds the direct standard `NonNull::new_unchecked(Box::into_raw(value))` form.
-pub fn check(node: &SyntaxNode) -> Option<Candidate> {
+/// Finds a direct nested conversion and asks the worker to resolve both functions.
+#[derive(Clone, Copy)]
+pub struct Site {
+    pub range: ra_ap_syntax::TextRange,
+    outer: Ask,
+    inner: Ask,
+}
+
+impl Site {
+pub fn lower(node: &SyntaxNode) -> Option<Self> {
     if !crate::msrv::supports_at(node, (1, 99)) {
         return None;
     }
     let outer = ast::CallExpr::cast(node.clone())?;
     let name = path_name(outer.expr()?)?;
-    if name != "new_unchecked" || !standard_non_null(node) {
+    if name != "new_unchecked" {
         return None;
     }
     let arguments = outer.arg_list()?.args().collect::<Vec<_>>();
@@ -26,7 +35,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return None;
     };
     let inner = ast::CallExpr::cast(argument.syntax().clone())?;
-    if path_name(inner.expr()?)? != "into_raw" || !standard_box(node) {
+    if path_name(inner.expr()?)? != "into_raw" {
         return None;
     }
     let unsafe_argument = argument_has_unsafe_operation(node, argument);
@@ -46,11 +55,30 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         })
         .and_then(|block| block.unsafe_token())
         .map_or_else(|| node.text_range(), |token| token.text_range());
-    Some(Candidate {
-        lint: &LINT,
+    Some(Self {
         range,
+        outer: crate::range_context::ask(node.text_range(), Want::Definition),
+        inner: crate::range_context::ask(inner.syntax().text_range(), Want::Definition),
+    })
+}
+
+pub fn asks(self) -> [Ask; 2] {
+    [self.outer, self.inner]
+}
+
+pub fn check(self, facts: &Facts) -> Option<Candidate> {
+    let standard_outer = matches!(facts.definition(self.outer.span), Some(Definition::Method {
+        owner: Owner::Inherent { origin: Origin::Builtin, path }, name
+    }) if name == "new_unchecked" && path == "ptr::non_null::NonNull");
+    let standard_inner = matches!(facts.definition(self.inner.span), Some(Definition::Method {
+        owner: Owner::Inherent { origin: Origin::Builtin, path }, name
+    }) if name == "into_raw" && path == "boxed::Box");
+    (standard_outer && standard_inner).then_some(Candidate {
+        lint: &LINT,
+        range: self.range,
         message: "use of `NonNull::new_unchecked` with `Box::into_raw`",
     })
+}
 }
 
 fn argument_has_unsafe_operation(node: &SyntaxNode, argument: &ast::Expr) -> bool {
@@ -106,44 +134,6 @@ fn path_name(expression: ast::Expr) -> Option<String> {
         return None;
     };
     Some(path.path()?.segment()?.name_ref()?.text().to_owned())
-}
-
-fn standard_non_null(node: &SyntaxNode) -> bool {
-    let text = node
-        .ancestors()
-        .last()
-        .map_or_else(|| node.text().to_string(), |root| root.text().to_string());
-    text.contains("use std::ptr::NonNull")
-        || text.contains("use core::ptr::NonNull")
-        || node.text().to_string().contains("std::ptr::NonNull::")
-        || node.text().to_string().contains("core::ptr::NonNull::")
-}
-
-fn standard_box(node: &SyntaxNode) -> bool {
-    let Some(root) = node.ancestors().last() else {
-        return false;
-    };
-    let local_definition = root.descendants().any(|child| {
-        let is_struct = ast::Struct::cast(child.clone())
-            .and_then(|item| item.name())
-            .is_some_and(|name| name.text() == "Box");
-        let is_enum = ast::Enum::cast(child.clone())
-            .and_then(|item| item.name())
-            .is_some_and(|name| name.text() == "Box");
-        let is_alias = ast::TypeAlias::cast(child)
-            .and_then(|item| item.name())
-            .is_some_and(|name| name.text() == "Box");
-        is_struct || is_enum || is_alias
-    });
-    let text = root.text().to_string();
-    let custom_import = text.lines().any(|line| {
-        let line = line.trim();
-        line.starts_with("use ")
-            && line.contains("::Box")
-            && !line.starts_with("use std::boxed::Box")
-            && !line.starts_with("use alloc::boxed::Box")
-    });
-    !local_definition && !custom_import
 }
 
 #[path = "tests/nonnull_unchecked_on_box_ptr.rs"]
