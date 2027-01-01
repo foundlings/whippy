@@ -62,6 +62,9 @@
 - [x] #1339, PR #1342, Qew `04790x709`. Check standard Rc and Mutex types.
 - [x] #1340, PR #1343, Qew `04790xeg7`. Check visible Error declarations.
 - [x] #1341, PR #1344, Qew `04790xm3p`. Check nested string references before Rust 1.82.
+- [x] #1345, PR #1348, Qew `04791nbez`. Check guarded identity matches.
+- [x] #1346, PR #1349, Qew `04791nh9h`. Compare borrowed operands directly.
+- [x] #1347, PR #1350, Qew `04791nqc2`. Check vector and projected field swaps.
 
 ## Result branches and floating-point expressions
 
