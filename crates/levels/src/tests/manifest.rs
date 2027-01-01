@@ -144,12 +144,18 @@ fn all_includes_default_metadata_without_explicit_all() -> Result<(), PolicyErro
 
 #[test]
 fn default_and_all_selectors_match_symmetrically() -> Result<(), PolicyError> {
-    let default_member = Lint {
-        name: "clippy::useless_conversion",
-        groups: &["clippy::all"],
-        default: Warn,
-    };
-    let all_member = Lint {
+    let levels = Workspace::parse("")?.package("")?;
+    for groups in [&["clippy::all"], &["clippy::default"]] {
+        let member = Lint {
+            name: "clippy::useless_conversion",
+            groups,
+            default: Warn,
+        };
+        for selector in ["clippy::default", "clippy::all"] {
+            assert!(levels.matches_selector(&member, selector));
+        }
+    }
+    let nursery = Lint {
         name: "clippy::needless_collect",
         groups: &["clippy::nursery"],
         default: Allow,
@@ -159,11 +165,10 @@ fn default_and_all_selectors_match_symmetrically() -> Result<(), PolicyError> {
         groups: &["unused"],
         default: Warn,
     };
-    let levels = Workspace::parse("")?.package("")?;
-
-    assert!(levels.matches_selector(&default_member, "clippy::default"));
-    assert!(levels.matches_selector(&default_member, "clippy::all"));
-    assert!(!levels.matches_selector(&all_member, "clippy::default"));
-    assert!(!levels.matches_selector(&unrelated, "clippy::default"));
+    for selector in ["clippy::default", "clippy::all"] {
+        assert!(!levels.matches_selector(&nursery, selector));
+        assert!(!levels.matches_selector(&unrelated, selector));
+    }
+    assert!(levels.matches_selector(&unrelated, "unused"));
     Ok(())
 }
