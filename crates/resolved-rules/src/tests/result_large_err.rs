@@ -109,3 +109,36 @@ fn ignores_closures_without_written_result_return_types() {
             .all(|node| Site::lower(&node).is_none())
     );
 }
+
+
+#[test]
+fn lowers_local_result_alias_returns() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "type Large = [u8; 256]; type Fallible<T> = Result<T, Large>; fn f() -> Fallible<()> { Ok(()) }",
+        Edition::CURRENT,
+    );
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| Site::lower(&node))
+        .ok_or("missing aliased result site")?;
+    assert!(site.check(&Facts::default()).is_none());
+    Ok(())
+}
+
+#[test]
+fn lowers_explicit_ok_closure_result_arguments() -> Result<(), &'static str> {
+    let parsed = SourceFile::parse(
+        "type Large = [u8; 256]; fn f() { let closure = || Ok::<(), Large>(()); let _ = closure; }",
+        Edition::CURRENT,
+    );
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| Site::lower(&node))
+        .ok_or("missing explicit Ok result site")?;
+    assert!(site.check(&Facts::default()).is_none());
+    Ok(())
+}
