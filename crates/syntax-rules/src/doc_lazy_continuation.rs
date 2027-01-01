@@ -47,10 +47,12 @@ pub fn check(
             && leading < continuation
             && !line.text.trim_start().starts_with(['>', '#'])
         {
-            if let Some(range) = line.range(0, line.text.len()) {
+            if let Some(range) = line.range(0, line.text.len())
+                && let Some(insertion) = line.range(leading, 0)
+            {
                 edits.push(IndentationEdit {
                     candidate: range,
-                    insertion: TextRange::empty(range.start()),
+                    insertion,
                     replacement: " ".repeat(continuation - leading),
                 });
                 candidates.push(Candidate {
