@@ -18,13 +18,10 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
     let ast::Type::PtrType(target) = cast.ty()? else {
         return None;
     };
-    let ast::Expr::RefExpr(reference) = ungroup(cast.expr()?)? else {
-        return None;
-    };
-    if reference.raw_token().is_some() {
-        return None;
-    }
-    let operand = ungroup(reference.expr()?)?;
+    // The written operand can itself be a reference value (a local, parameter,
+    // or field projection), so syntax alone cannot require an explicit `&`.
+    // The worker query below proves that it is a reference with this pointee.
+    let operand = ungroup(cast.expr()?)?;
     let place = is_written_place(operand);
     let ends_at_argument = node
         .ancestors()
