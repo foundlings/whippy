@@ -68,6 +68,9 @@
 - [x] #1351, PR #1354, Qew `04792ij8k`. Simplify integer cast comparisons.
 - [x] #1352, PR #1355, Qew `04792itgz`. Suggest lazy fallback calls.
 - [x] #1353, PR #1356, Qew `04792j19y`. Suggest direct null constructors.
+- [x] #1357, PR #1360, Qew `04793nb2v`. Compare decoded replacement literals.
+- [x] #1358, PR #1361, Qew `04793nhf4`. Check ASCII predicates with local aliases.
+- [x] #1359, PR #1362, Qew `04793npde`. Resolve local mapping closures.
 
 ## Result branches and floating-point expressions
 

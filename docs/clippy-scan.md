@@ -13,7 +13,7 @@ of the unmatched occurrences on completed scans.
 
 | Exact starts and levels | Wrong level | Unmatched | Failed input | Extra |
 | ---: | ---: | ---: | ---: | ---: |
-| 9,630 | 0 | 808 | 0 | 0 |
+| 9,635 | 0 | 803 | 0 | 0 |
 
 Match by tool code, relative source path, line, column and error level. Subtract
 occurrences one at a time. A shifted location contributes one unmatched and one
@@ -498,7 +498,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::needless_borrow` | yes | 44 | 0 | 0 | 0 | 0 |
 | `clippy::needless_borrowed_reference` | yes | 17 | 0 | 0 | 0 | 0 |
 | `clippy::needless_borrows_for_generic_args` | yes | 6 | 0 | 5 | 0 | 0 |
-| `clippy::needless_character_iteration` | yes | 7 | 0 | 2 | 0 | 0 |
+| `clippy::needless_character_iteration` | yes | 9 | 0 | 0 | 0 | 0 |
 | `clippy::needless_collect` | yes | 28 | 0 | 15 | 0 | 0 |
 | `clippy::needless_continue` | yes | 15 | 0 | 1 | 0 | 0 |
 | `clippy::needless_doctest_main` | yes | 6 | 0 | 0 | 0 | 0 |
@@ -529,7 +529,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::new_ret_no_self` | yes | 11 | 0 | 2 | 0 | 0 |
 | `clippy::new_without_default` | yes | 16 | 0 | 0 | 0 | 0 |
 | `clippy::no_effect` | yes | 29 | 0 | 3 | 0 | 0 |
-| `clippy::no_effect_replace` | yes | 6 | 0 | 2 | 0 | 0 |
+| `clippy::no_effect_replace` | yes | 8 | 0 | 0 | 0 | 0 |
 | `clippy::no_effect_underscore_binding` | no | 0 | 0 | 8 | 0 | 0 |
 | `clippy::no_mangle_with_rust_abi` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::non_ascii_literal` | yes | 8 | 0 | 1 | 0 | 0 |
@@ -698,7 +698,7 @@ for regression checks. Raw JSON and stderr stay under the printed scratch direct
 | `clippy::suspicious_command_arg_space` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_doc_comments` | yes | 11 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_else_formatting` | yes | 5 | 0 | 0 | 0 | 0 |
-| `clippy::suspicious_map` | yes | 1 | 0 | 1 | 0 | 0 |
+| `clippy::suspicious_map` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_op_assign_impl` | yes | 2 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_open_options` | yes | 1 | 0 | 0 | 0 | 0 |
 | `clippy::suspicious_operation_groupings` | yes | 14 | 0 | 10 | 0 | 0 |

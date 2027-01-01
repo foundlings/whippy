@@ -109,6 +109,8 @@ pub(crate) fn append<'a>(
                     || name == whippy_syntax_rules::empty_enums::LINT.name
                     || name == whippy_syntax_rules::default_union_representation::LINT.name
                     || name == whippy_syntax_rules::needless_match::LINT.name
+                    || name == whippy_resolved_rules::no_effect_replace::LINT.name
+                    || name == whippy_resolved_rules::suspicious_map::LINT.name
                     || name == whippy_resolved_rules::partialeq_to_none::LINT.name
                     || name == whippy_syntax_rules::question_mark_used::LINT.name
                     || name == whippy_invocation_rules::unimplemented::LINT.name

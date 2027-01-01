@@ -2,6 +2,18 @@
 
 ## Current checkpoint
 
+### Equivalent replacements and local bindings
+
+PRs #1360, #1361 and #1362 add five indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,635 matches, 803 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 748 partial lints, 84 untracked and zero exact.
+
+- `python3 scripts/check-literal-replace.py` checks character, raw string and escaped literal equality.
+- `python3 scripts/check-ascii-alias.py` compares ASCII checks through an immutable alias.
+- `python3 scripts/check-local-map.py` checks local closures passed to map before count.
+
+Macro expansions, indirect aliases and complex control flow remain incomplete.
+
 ### Integer comparisons, eager fallbacks and null pointers
 
 PRs #1354, #1355 and #1356 add eleven indexed matches.

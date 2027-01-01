@@ -21,9 +21,7 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
     let mut args = call.arg_list()?.args();
     let first = args.next()?;
     let second = args.next()?;
-    if args.count().checked_add(2)? != expected_arity
-        || first.syntax().text() != second.syntax().text()
-    {
+    if args.count().checked_add(2)? != expected_arity || !same_replacement(&first, &second) {
         return None;
     }
     Some(Site::new(
@@ -32,6 +30,28 @@ pub(crate) fn lower(call: &ast::MethodCallExpr) -> Option<Site> {
         "replacing text with itself",
         [fact(call, StringFact::StringLike)],
     ))
+}
+
+fn same_replacement(first: &ast::Expr, second: &ast::Expr) -> bool {
+    let ast::Expr::Literal(first) = first else {
+        return first.syntax().text() == second.syntax().text();
+    };
+    let ast::Expr::Literal(second) = second else {
+        return false;
+    };
+    match (first.kind(), second.kind()) {
+        (ast::LiteralKind::Char(character), ast::LiteralKind::String(string)) => character
+            .value()
+            .ok()
+            .zip(string.value().ok())
+            .is_some_and(|(character, string)| string == character.to_string()),
+        (ast::LiteralKind::String(first), ast::LiteralKind::String(second)) => first
+            .value()
+            .ok()
+            .zip(second.value().ok())
+            .is_some_and(|(first, second)| first == second),
+        _ => first.syntax().text() == second.syntax().text(),
+    }
 }
 
 #[cfg(test)]
