@@ -1,6 +1,6 @@
 use crate::{answer::node, definition, iterator_maps::Sema};
 use ra_ap_hir::{ModuleDef, Type};
-use ra_ap_syntax::{AstNode, SourceFile, ast};
+use ra_ap_syntax::{SourceFile, ast};
 use whippy_evidence::{Answer, Reason, Span};
 
 fn standard_collection(sema: &Sema<'_>, ty: &Type<'_>) -> bool {
@@ -21,4 +21,25 @@ pub(crate) fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Ans
         return Err(Reason::UnknownType);
     }
     Ok(Answer::Holds(standard_collection(sema, &ty)))
+}
+
+pub fn constructor(
+    sema: &Sema<'_>,
+    source: &SourceFile,
+    span: Span,
+    parameter: Span,
+) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, parameter).ok_or(Reason::NoNode)?;
+    let ty = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
+    let call = node::<ast::Expr>(source, span).ok_or(Reason::NoNode)?;
+    let output = sema
+        .type_of_expr(&call)
+        .ok_or(Reason::UnknownType)?
+        .original;
+    if ty.contains_unknown() || output.contains_unknown() {
+        return Err(Reason::UnknownType);
+    }
+    Ok(Answer::Holds(
+        ty == output && standard_collection(sema, &ty),
+    ))
 }

@@ -3,7 +3,10 @@ use std::collections::HashSet;
 
 use crate::{answer::node, definition::builtin_path, extraction::Sema};
 use ra_ap_hir::{Adt, ModuleDef};
-use ra_ap_syntax::{AstNode, SourceFile, WalkEvent, ast, ast::HasName};
+use ra_ap_syntax::{
+    AstNode, SourceFile, WalkEvent, ast,
+    ast::{HasName, HasArgList},
+};
 use whippy_evidence::{Answer, Reason, Span};
 
 fn standard_receiver(
@@ -15,23 +18,29 @@ fn standard_receiver(
     if ty.original.contains_unknown() {
         return Err(Reason::UnknownType);
     }
-    Ok(ty
+    let path = ty
         .original
         .strip_references()
         .as_adt()
-        .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)))
-        .as_deref()
-        == Some(expected))
+        .and_then(|adt| builtin_path(sema.db, ModuleDef::Adt(adt)));
+    Ok(path.as_deref() == Some(expected)
+        || (expected == "fmt::DebugStruct"
+            && path.as_deref() == Some("fmt::builders::DebugStruct")))
 }
 
-fn field_label(call: &ast::MethodCallExpr) -> Option<String> {
-    let argument = call.arg_list()?.args().next()?;
-    let ast::Expr::Literal(literal) = argument else {
-        return None;
+fn field_label(call: &ast::MethodCallExpr) -> Result<Option<String>, Reason> {
+    let Some(ast::Expr::Literal(literal)) = call.arg_list().and_then(|list| list.args().next())
+    else {
+        return Ok(None);
     };
     match literal.kind() {
-        ra_ap_syntax::ast::LiteralKind::String(value) => Some(value),
-        _ => None,
+        ast::LiteralKind::String(value) => Ok(Some(
+            value
+                .value()
+                .map_err(|_| Reason::InvalidLiteral)?
+                .into_owned(),
+        )),
+        _ => Ok(None),
     }
 }
 
@@ -39,8 +48,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     let implementation = node::<ast::Impl>(source, span).ok_or(Reason::NoNode)?;
     let resolved_impl = sema.to_def(&implementation).ok_or(Reason::Unresolved)?;
     let trait_ref = resolved_impl.trait_ref(sema.db).ok_or(Reason::Unresolved)?;
-    if builtin_path(sema.db, ModuleDef::Trait(trait_ref.trait_())).as_deref()
-        != Some("fmt::Debug")
+    if builtin_path(sema.db, ModuleDef::Trait(trait_ref.trait_())).as_deref() != Some("fmt::Debug")
     {
         return Ok(Answer::Holds(false));
     }
@@ -53,7 +61,10 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         .flat_map(|items| items.assoc_items())
         .find_map(|item| match item {
             ast::AssocItem::Fn(function)
-                if function.name().is_some_and(|name| name.text() == "fmt") => function.body(),
+                if function.name().is_some_and(|name| name.text() == "fmt") =>
+            {
+                function.body()
+            },
             _ => None,
         })
     else {
@@ -97,7 +108,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
                 path.as_single_name_ref()
                     .is_some_and(|name| name.text() == "self")
             })
-            && let Some(resolved) = sema.resolve_field(&field)
+            && let Some(resolved) = sema.resolve_field(&field).and_then(|field| field.left())
             && fields.contains(&resolved)
         {
             accessed.insert(resolved.name(sema.db).as_str().to_owned());
@@ -119,7 +130,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
         {
             has_finish_non_exhaustive = true;
         } else if name == "field" && standard_receiver(sema, &receiver, "fmt::DebugStruct")? {
-            if let Some(label) = field_label(&call) {
+            if let Some(label) = field_label(&call)? {
                 accessed.insert(label);
             }
         }
@@ -127,5 +138,7 @@ pub fn of(sema: &Sema<'_>, source: &SourceFile, span: Span) -> Result<Answer, Re
     if !has_debug_struct || has_finish_non_exhaustive || !has_direct_field_access {
         return Ok(Answer::Holds(false));
     }
-    Ok(Answer::Holds(expected.iter().any(|field| !accessed.contains(field))))
+    Ok(Answer::Holds(
+        expected.iter().any(|field| !accessed.contains(field)),
+    ))
 }

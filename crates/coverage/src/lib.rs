@@ -3185,6 +3185,18 @@ pub const REGISTRY: &[Lint] = &[
         },
     },
     Lint {
+        name: "clippy::implicit_hasher",
+        status: Status::Partial {
+            gap: "Written top-level function inputs. Trait implementations, generated forms and complex constructors remain incomplete",
+        },
+    },
+    Lint {
+        name: "clippy::missing_fields_in_debug",
+        status: Status::Partial {
+            gap: "Manual named struct builders. Macros, tuple structs and indirect accesses remain incomplete",
+        },
+    },
+    Lint {
         name: "clippy::useless_let_if_seq",
         status: Status::Partial {
             gap: "Adjacent local declarations and conditional assignments with numeric evidence. Other types, indirect assignments and general macro expansions remain incomplete",

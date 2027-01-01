@@ -114,6 +114,9 @@ fn facts(site: &Site, standard: bool, copy: bool, needs_drop: Option<bool>) -> F
                 | Want::BoxedAnyCoercion
                 | Want::GuardScalar
                 | Want::EmptyReferent
+                | Want::HasherConstructor(_)
+                | Want::ImplicitHasher
+                | Want::MissingDebugFields
                 | Want::NonNullIdentity
                 | Want::SmallBoxReturn
                 | Want::ReferenceBinding

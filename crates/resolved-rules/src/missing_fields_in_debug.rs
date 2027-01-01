@@ -13,6 +13,7 @@ pub static LINT: Lint<'static> = Lint {
 
 pub struct Site {
     pub range: TextRange,
+    implementation: TextRange,
 }
 
 impl Site {
@@ -24,7 +25,10 @@ impl Site {
             .syntax()
             .descendants()
             .filter_map(ast::MethodCallExpr::cast)
-            .any(|call| call.name_ref().is_some_and(|name| name.text() == "debug_struct"))
+            .any(|call| {
+                call.name_ref()
+                    .is_some_and(|name| name.text() == "debug_struct")
+            })
         {
             return None;
         }
@@ -36,13 +40,17 @@ impl Site {
             return None;
         }
         Some(Self {
-            range: implementation.syntax().text_range(),
+            range: TextRange::new(
+                implementation.impl_token()?.text_range().start(),
+                node.text_range().end(),
+            ),
+            implementation: node.text_range(),
         })
     }
 
     #[must_use]
     pub fn ask(&self) -> Ask {
-        ask(self.range, Want::MissingDebugFields)
+        ask(self.implementation, Want::MissingDebugFields)
     }
 
     #[must_use]

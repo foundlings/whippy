@@ -325,6 +325,12 @@ pub enum Want {
     GuardScalar,
     /// Whether a return reference or dereference involves an empty enum.
     EmptyReferent,
+    /// Whether a written parameter uses a standard hash collection.
+    ImplicitHasher,
+    /// Does this constructor produce the same collection as the parameter?
+    HasherConstructor(Span),
+    /// Whether a written Debug builder omits fields.
+    MissingDebugFields,
     /// Whether a written Box payload permits borrowing the payload directly.
     BorrowedBoxTarget,
     /// Whether a concrete written type is sized and smaller than these bytes.
