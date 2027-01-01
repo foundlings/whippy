@@ -86,7 +86,7 @@ fn detects_lifetime_with_const_parameter_and_lifetime_only_impl() {
     ] {
         let file = SourceFile::parse(source, Edition::Edition2024);
         assert!(file.errors().is_empty(), "{source}");
-        let implementation = file.syntax().descendants().find_map(ast::Impl::cast);
+        let implementation = file.tree().syntax().descendants().find_map(ast::Impl::cast);
         assert!(implementation.is_some(), "{source}");
         if let Some(implementation) = implementation {
             assert!(
@@ -103,7 +103,11 @@ fn detects_lifetime_with_const_parameter_and_lifetime_only_impl() {
                     "<'only>"
                 };
                 assert_eq!(
-                    file.syntax().text().slice(elision.generic_edit).to_string(),
+                    file.tree()
+                        .syntax()
+                        .text()
+                        .slice(elision.generic_edit)
+                        .to_string(),
                     expected,
                     "{source}"
                 );

@@ -217,12 +217,12 @@ fn graph_cache_separates_default_and_no_default_feature_resolutions()
     let default = cache.resolve(root)?;
     let no_default = cache.resolve_with_features(root, WorkspaceFeatures::NoDefault)?;
     let default_again = cache.resolve(root)?;
-    let package = |graph: &cargo_metadata::Metadata| {
+    fn package(graph: &cargo_metadata::Metadata) -> Option<&cargo_metadata::Package> {
         graph
             .packages
             .iter()
             .find(|package| package.name == "consumer")
-    };
+    }
     let default_package = package(&default).ok_or("default consumer missing")?;
     let no_default_package = package(&no_default).ok_or("no-default consumer missing")?;
     assert!(
@@ -261,13 +261,13 @@ fn graph_cache_separates_default_and_no_default_feature_resolutions()
         default_node
             .features
             .iter()
-            .any(|feature| feature == "ready")
+            .any(|feature| feature.as_str() == "ready")
     );
     assert!(
         !no_default_node
             .features
             .iter()
-            .any(|feature| feature == "ready")
+            .any(|feature| feature.as_str() == "ready")
     );
     assert!(
         default

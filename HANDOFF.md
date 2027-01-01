@@ -2,6 +2,28 @@
 
 ## Current checkpoint
 
+### Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
+
+The Qew union of PRs #1122, #1123 and #1124 passed the default gate.
+`python3 scripts/check-trait-impl-lifetime.py` matched the pinned Clippy
+primary spans and paired deletions, including served edits and reversals.
+`python3 scripts/check-doc-lazy-continuations.py` verified 16 original
+indentation edits with allow, deny and incremental controls.
+
+The checksum-verified memchr 2.8.4 library comparison matched 150
+diagnostics and 143 edit parts in each feature mode, with zero extra
+diagnostics or edits. The oracle used
+`cargo clippy --lib --offline --locked --message-format=json` and Whippy
+used `--compat=clippy --message-format=json`, adding
+`--no-default-features` to both commands for the second mode. Two
+dead-code diagnostics and nine edit parts remain unmatched. Qew
+`0477tt2g4` tracks the dead-code cases.
+
+The ordinary indexed replay via `scripts/scan_ui.py` preserved all
+8,897 matched sites and 1,541 misses, with zero extras, wrong levels or
+failed inputs. The only recorded change was four fewer unchecked
+expectations. The pinned Nagz report verification also passed.
+
 ### Memchr defaults and resolved Box conversions
 
 PR #1116 combines #1117 and #1118. The checksum-verified memchr 2.8.4

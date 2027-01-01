@@ -145,8 +145,9 @@ fn no_default_selection_filters_required_targets_in_clean_and_served_scans() -> 
             .and_then(Value::as_u64)
             .ok_or("missing unit count")?)
     };
-    assert_eq!(scan_units(None)?, 2);
-    assert_eq!(scan_units(Some("--no-default-features"))?, 1);
+    // Both libraries have normal and test units. The enabled binary adds two more.
+    assert_eq!(scan_units(None)?, 6);
+    assert_eq!(scan_units(Some("--no-default-features"))?, 4);
     let mut out = Vec::new();
     let status = super::run_with_input(
         [
@@ -167,7 +168,7 @@ fn no_default_selection_filters_required_targets_in_clean_and_served_scans() -> 
     assert!(
         reports
             .iter()
-            .all(|report| { report.pointer("/scope/units").and_then(Value::as_u64) == Some(1) })
+            .all(|report| { report.pointer("/scope/units").and_then(Value::as_u64) == Some(4) })
     );
     assert!(!root.join("target").exists());
     Ok(())

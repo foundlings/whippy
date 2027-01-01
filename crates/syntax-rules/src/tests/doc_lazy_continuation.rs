@@ -133,19 +133,18 @@ fn returns_exact_ordered_and_unordered_indentation_insertions()
 fn inserts_after_existing_partial_indentation() -> Result<(), Box<dyn std::error::Error>> {
     let source = "#![warn(clippy::doc_lazy_continuation)]\n/// - An unordered item.\n///  One space before this continuation.\n/// Two lines in the same item.\n///\n/// 2. An ordered item.\n///   Two spaces before this continuation.\n/// A fully unindented continuation.\npub fn doc() {}\n\n/**\n- An unordered item.\n One space before this continuation.\nTwo lines in the same item.\n\n2. An ordered item.\n  Two spaces before this continuation.\nA fully unindented continuation.\n*/\npub fn block() {}\n";
     let parsed = SourceFile::parse(source, Edition::Edition2024);
-    let Some(document) = parsed
+    let edits: Vec<_> = parsed
         .tree()
         .syntax()
         .descendants()
-        .find_map(|node| crate::documentation::Document::lower(&node))
-    else {
-        return Err("written docs missing".into());
-    };
-    let mut candidates = Vec::new();
-    let edits = super::check(
-        &crate::doc_markup::Markup::lower(&document),
-        &mut candidates,
-    );
+        .filter_map(|node| crate::documentation::Document::lower(&node))
+        .flat_map(|document| {
+            super::check(
+                &crate::doc_markup::Markup::lower(&document),
+                &mut Vec::new(),
+            )
+        })
+        .collect();
     let expected = [
         (3, 6, " "),
         (4, 5, "  "),

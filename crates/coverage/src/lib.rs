@@ -877,7 +877,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::doc_lazy_continuation",
         status: Status::Partial {
-            gap: "Consecutive lazy list continuations in written line and block documentation. Nested lists, blockquotes, blank-line container state, full Markdown parsing and fixes remain unchecked",
+            gap: "Consecutive lazy list continuations in written line and block documentation, with indentation edits. Nested lists, blockquotes, blank-line container state and full Markdown parsing remain unchecked",
         },
     },
     Lint {
@@ -2509,7 +2509,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_lifetimes",
         status: Status::Partial {
-            gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds in inputs and outputs. Single borrowed dyn trait paths require a resolved trait without lifetime parameters. Supports Box<Self> by value and references to Arc<Self> or Rc<Self> with method-local clippy::msrv of 1.81 or later. Other typed receivers, macros, other opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and fixes are excluded",
+            gap: "Independent named lifetimes on direct input references and nested output references in written signatures, including unrelated where clauses and independent callable bounds in inputs and outputs. Single borrowed dyn trait paths require a resolved trait without lifetime parameters. Supports Box<Self> by value and references to Arc<Self> or Rc<Self> with method-local clippy::msrv of 1.81 or later. One independent lifetime used in the direct borrowed self type of a trait impl is reported with paired deletions. Other typed receivers, macros, other opaque return types, explicit lifetime coupling, ambiguous multiple-input outputs and other fixes are excluded",
         },
     },
     Lint {

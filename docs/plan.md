@@ -1,5 +1,12 @@
 # Plan
 
+## Documentation fixes, borrowed trait impl lifetimes and Cargo feature selection
+
+- [x] #1120, PR #1122, Qew `0477szgdj`. Match indentation edits for written lazy list continuations.
+- [x] #1119, PR #1123, Qew `0477swe28`. Match borrowed trait implementation lifetime diagnostics and paired deletions.
+- [x] #1112, PR #1124, Qew `0477qn40z`. Honor `--no-default-features` in cold, cached and served scans.
+- [x] Compare memchr in both feature modes, run the focused controls and pinned replay, then verify the union gate.
+
 ## Memchr diagnostics and resolved Box conversions
 
 - [x] #1111, PR #1116, Qew `0477qis7q`. Report consecutive lazy list continuations in line and block documentation.
