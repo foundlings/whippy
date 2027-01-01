@@ -1,5 +1,10 @@
 # Plan
 
+## Iterator arguments and Option branches
+
+- [x] #1174, PR #1176, Qew `04788xw62`. Resolve standard IntoIterator parameters and remove direct collect suffixes.
+- [x] #1175, PR #1177, Qew `04788y3ds`. Compare typed Option branches and exact map_or review edits.
+
 ## Field projections and nested exits
 
 - [x] #1168, PR #1173, Qew `04787xrf3`. Resolve local underscore field accesses including writes and filter marker fields.
