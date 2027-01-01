@@ -5,7 +5,7 @@ use crate::{
 };
 use ra_ap_syntax::{AstNode, SyntaxNode, TextRange, ast, ast::HasName};
 use whippy_candidate::Candidate;
-use whippy_evidence::{Ask, Facts, StandardVariant};
+use whippy_evidence::{Answer, Ask, Facts, PointerCheck, StandardVariant, Want};
 use whippy_levels::{Level, Lint};
 
 pub static LINT: Lint<'static> = Lint {
@@ -17,19 +17,43 @@ pub static LINT: Lint<'static> = Lint {
 pub struct Site {
     pub range: TextRange,
     proof: crate::option_transform::Site,
-    edit: SourceEdit,
+    edit: Edit,
+}
+
+enum Edit {
+    Direct(SourceEdit),
+    Dereference {
+        operand: Ask,
+        raw: SourceEdit,
+        other: SourceEdit,
+    },
 }
 
 impl Site {
     pub fn questions(&self) -> impl Iterator<Item = Ask> + '_ {
-        self.proof.questions()
+        self.proof.questions().chain(match &self.edit {
+            Edit::Direct(_) => None,
+            Edit::Dereference { operand, .. } => Some(*operand),
+        })
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<(Candidate, &SourceEdit)> {
-        self.proof
-            .check(facts)
-            .map(|candidate| (candidate, &self.edit))
+        let candidate = self.proof.check(facts)?;
+        let edit = match &self.edit {
+            Edit::Direct(edit) => edit,
+            Edit::Dereference {
+                operand,
+                raw,
+                other,
+            } => {
+                let Answer::Holds(is_raw) = facts.answer(operand.span, operand.want)? else {
+                    return None;
+                };
+                if *is_raw { raw } else { other }
+            },
+        };
+        Some((candidate, edit))
     }
 }
 
@@ -94,7 +118,7 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         OptionBorrow::Shared => ".as_ref()",
         OptionBorrow::Mutable => ".as_mut()",
     };
-    let receiver = format!("{}{suffix}", scrutinee.syntax().text());
+
     // The mutable reference returned by the arm can coerce to the shared
     // literal fallback. Require the binding itself and the same referent.
     let branch_types = if matches!(adjustment, OptionBorrow::Mutable)
@@ -111,18 +135,19 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         Proof::same_option_types(&then_value.value, &fallback)
     };
     let edit_body = then_value.closure_body;
-    let replacement = format!(
-        "{}.map_or({}, |{}{}| {})",
-        receiver,
-        fallback.syntax().text(),
-        if binding.mode == BindingMode::Mut {
-            "mut "
-        } else {
-            ""
-        },
-        binding.name,
-        edit_body
-    );
+    let replace = |receiver: String| {
+        format!(
+            "{receiver}{suffix}.map_or({}, |{}{}| {})",
+            fallback.syntax().text(),
+            if binding.mode == BindingMode::Mut {
+                "mut "
+            } else {
+                ""
+            },
+            binding.name,
+            edit_body
+        )
+    };
     let option_type = if matches!(written_scrutinee, ast::Expr::PrefixExpr(_)) {
         &written_scrutinee
     } else {
@@ -139,11 +164,26 @@ pub fn lower(node: &SyntaxNode) -> Option<Site> {
         ],
     );
     let range = proof.range;
-    Some(Site {
+    let other = SourceEdit {
         range,
-        proof,
-        edit: SourceEdit { range, replacement },
-    })
+        replacement: replace(scrutinee.syntax().text().to_string()),
+    };
+    let edit = if matches!(written_scrutinee, ast::Expr::PrefixExpr(_)) {
+        Edit::Dereference {
+            operand: crate::ask(
+                scrutinee.syntax().text_range(),
+                Want::PointerCheck(PointerCheck::RawPointerOperand),
+            ),
+            raw: SourceEdit {
+                range,
+                replacement: replace(format!("({})", written_scrutinee.syntax().text())),
+            },
+            other,
+        }
+    } else {
+        Edit::Direct(other)
+    };
+    Some(Site { range, proof, edit })
 }
 
 struct ThenValue {
@@ -434,7 +474,7 @@ fn lower_match(matching: &ast::MatchExpr) -> Option<Site> {
     Some(Site {
         range,
         proof,
-        edit: SourceEdit { range, replacement },
+        edit: Edit::Direct(SourceEdit { range, replacement }),
     })
 }
 
@@ -502,7 +542,7 @@ fn result_site(
     Some(Site {
         range,
         proof,
-        edit: SourceEdit { range, replacement },
+        edit: Edit::Direct(SourceEdit { range, replacement }),
     })
 }
 

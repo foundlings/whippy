@@ -30,6 +30,7 @@ pub fn answer(
         (PointerCheck::PointerEquality, ast::Expr::BinExpr(binary)) => {
             pointer_equality(sema, &binary)?
         },
+        (PointerCheck::RawPointerOperand, expression) => ty(sema, &expression)?.is_raw_ptr(),
         (PointerCheck::AnyPointerOperand, expression) => {
             let ty = sema
                 .type_of_expr(&expression)
@@ -834,6 +835,7 @@ fn transmute(
         | PointerCheck::BytesStringTransmute
         | PointerCheck::PointerCastTransmute
         | PointerCheck::RedundantCast
+        | PointerCheck::RawPointerOperand
         | PointerCheck::WrittenReferenceCast
         | PointerCheck::ImplicitRawBorrow
         | PointerCheck::SameMutabilityCast
