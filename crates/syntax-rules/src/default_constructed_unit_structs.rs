@@ -1,5 +1,5 @@
 use ra_ap_syntax::{
-    AstNode, NodeOrToken, SyntaxNode,
+    AstNode, NodeOrToken, SyntaxNode, TextRange,
     ast::{self, HasAttrs, HasName},
 };
 use whippy_candidate::Candidate;
@@ -124,6 +124,20 @@ fn has_inherent_default(root: &SyntaxNode, type_name: &str) -> bool {
 #[must_use]
 pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     let call = ast::CallExpr::cast(node.clone())?;
+    if qualified_removals(node).is_some() {
+        let root = node.ancestors().last()?;
+        let names = qualified_unit_name(&call)?;
+        if unit_names(&root).iter().any(|name| name == &names)
+            && !has_inherent_default(&root, &names)
+            && !is_shadowed_type(&root, node, &names)
+        {
+            return Some(Candidate {
+                lint: &LINT,
+                range: call.syntax().text_range(),
+                message: "use of `default` to create a unit struct",
+            });
+        }
+    }
     let callee = call.expr()?;
     let names = match &callee {
         ast::Expr::PathExpr(path_expression) => path_names(&path_expression.path()?)?,
@@ -184,7 +198,7 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
         return Some(Candidate {
             lint: &LINT,
             range: call.syntax().text_range(),
-            message: "use of default to construct a unit struct",
+            message: "use of `default` to create a unit struct",
         });
     }
     if names.len() != 2 {
@@ -208,8 +222,91 @@ pub fn check(node: &SyntaxNode) -> Option<Candidate> {
     Some(Candidate {
         lint: &LINT,
         range: call.syntax().text_range(),
-        message: "use of default to construct a unit struct",
+        message: "use of `default` to create a unit struct",
     })
+}
+
+fn qualified_unit_name(call: &ast::CallExpr) -> Option<String> {
+    let path = match call.expr()? {
+        ast::Expr::PathExpr(path) => path.path()?,
+        _ => return None,
+    };
+    let tokens = path
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .filter(|token| !token.kind().is_trivia())
+        .map(|token| token.text().to_owned())
+        .collect::<Vec<_>>();
+    match tokens.as_slice() {
+        [open, name, close, separator, default]
+            if open == "<"
+                && close == ">"
+                && separator == "::"
+                && default == "default"
+                && name != "_" => Some(name.clone()),
+        [open, name, close, colon_a, colon_b, default]
+            if open == "<"
+                && close == ">"
+                && colon_a == ":"
+                && colon_b == ":"
+                && default == "default"
+                && name != "_" => Some(name.clone()),
+        _ => None,
+    }
+}
+
+/// Returns the `<` and `>::default()` spans in a directly written unit call.
+#[must_use]
+pub fn qualified_removals(node: &SyntaxNode) -> Option<[TextRange; 2]> {
+    let call = ast::CallExpr::cast(node.clone())?;
+    let path = match call.expr()? {
+        ast::Expr::PathExpr(path) => path.path()?,
+        _ => return None,
+    };
+    let tokens = path
+        .syntax()
+        .descendants_with_tokens()
+        .filter_map(NodeOrToken::into_token)
+        .filter(|token| !token.kind().is_trivia())
+        .collect::<Vec<_>>();
+    let (open, close) = match tokens.as_slice() {
+        [open, name, close, separator, default]
+            if open.text() == "<"
+                && name.text() != "_"
+                && close.text() == ">"
+                && separator.text() == "::"
+                && default.text() == "default" => (open, close),
+        [open, name, close, colon_a, colon_b, default]
+            if open.text() == "<"
+                && name.text() != "_"
+                && close.text() == ">"
+                && colon_a.text() == ":"
+                && colon_b.text() == ":"
+                && default.text() == "default" => (open, close),
+        _ => return None,
+    };
+    if call.arg_list()?.args().next().is_some() {
+        return None;
+    }
+    Some([
+        open.text_range(),
+        TextRange::new(close.text_range().start(), call.syntax().text_range().end()),
+    ])
+}
+
+fn is_shadowed_type(root: &SyntaxNode, node: &SyntaxNode, type_name: &str) -> bool {
+    let Some(call_scope) = node.ancestors().find(|ancestor| {
+        ast::ItemList::can_cast(ancestor.kind()) || ast::SourceFile::can_cast(ancestor.kind())
+    }) else {
+        return true;
+    };
+    call_scope
+        .descendants()
+        .filter_map(ast::Struct::cast)
+        .filter(|item| item.name().is_some_and(|name| name.text() == type_name))
+        .count()
+        > 1
 }
 
 #[cfg(test)]
