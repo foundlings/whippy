@@ -172,6 +172,7 @@ pub mod ignore_without_reason;
 pub mod should_panic_without_expect;
 pub mod inline_always;
 pub mod inline_fn_without_body;
+pub mod inline_trait_bounds;
 pub mod repr_packed_without_abi;
 pub mod deprecated_semver;
 

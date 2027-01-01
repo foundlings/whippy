@@ -1375,6 +1375,28 @@ impl Extract for File {
                         candidates.extend(
                             whippy_resolved_rules::unnecessary_literal_bound::lower(&function),
                         );
+                        if let Some(candidate) =
+                            whippy_syntax_rules::inline_trait_bounds::check(node)
+                        {
+                            let index = candidates.len();
+                            candidates.push(candidate);
+                            if let Some(edits) =
+                                whippy_syntax_rules::inline_trait_bounds::machine_edits(node)
+                            {
+                                candidate_details.insert(
+                                    index,
+                                    CandidateDetail::MachineEdits(
+                                        edits
+                                            .into_iter()
+                                            .map(|edit| whippy_resolved_rules::SourceEdit {
+                                                range: edit.range,
+                                                replacement: edit.replacement,
+                                            })
+                                            .collect(),
+                                    ),
+                                );
+                            }
+                        }
                         whippy_syntax_rules::many_single_char_names::check(&function, &mut binding_findings);
                         for finding in binding_findings.drain(..) {
                             candidate_details.insert(candidates.len(), CandidateDetail::BindingPrimarySpans(finding.primary_spans));

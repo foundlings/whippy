@@ -25,7 +25,6 @@ def run():
     with TemporaryDirectory(dir="scratch") as temporary:
         folder = Path(temporary).resolve()
         root = package(folder)
-        source = source.replace("#![warn(", "#![warn(")
         suggestions = Counter()
         original = driver(folder, source, NAMES, suggestions=suggestions)
         expected_findings = expected(source, "warn")
