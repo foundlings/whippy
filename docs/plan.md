@@ -94,6 +94,8 @@
 - [x] #1402, PR #1404, Qew `0479cf04b`. Identify redundant safety comments.
 - [x] #1405, PR #1407, Qew `0479ddp8h`. Check manual integer logarithms.
 - [x] #1406, PR #1408, Qew `0479de1a1`. Check explicit Clone implementations on Copy types.
+- [x] #1409, PR #1411, Qew `0479ecnax`. Check range loops over named arrays and tuple fields.
+- [x] #1410, PR #1412, Qew `0479ed030`. Check conditional assignments following local declarations.
 
 ## Result branches and floating-point expressions
 

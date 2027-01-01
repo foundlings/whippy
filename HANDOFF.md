@@ -2,6 +2,17 @@
 
 ## Current checkpoint
 
+### Range loops and conditional assignments
+
+PRs #1411 and #1412 add nine indexed matches.
+`python3 scripts/scan_ui.py --verify` checks 9,752 matches, 686 misses and zero extras, incorrect levels or failed inputs.
+`python3 scripts/clippy_catalog.py --check` records 764 partial lints, 68 untracked and zero exact.
+
+- `python3 scripts/check-range-items.py` checks multipart edits on constant, static and tuple-field arrays.
+- `python3 scripts/check-let-sequence.py` checks effects, macros, mutability and shadowing.
+
+Both lints remain partial. General expansions and custom types remain unchecked.
+
 ### Integer logarithms and explicit Clone implementations
 
 PRs #1407 and #1408 add ten indexed matches.
