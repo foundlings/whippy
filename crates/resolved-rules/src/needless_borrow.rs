@@ -14,7 +14,44 @@ pub struct Borrow {
     pub range: TextRange,
     asked: TextRange,
     edit: Edit,
-    generic_temporary: bool,
+    generic: GenericArgument,
+}
+
+#[derive(Clone, Debug)]
+enum GenericArgument {
+    Other,
+    Temporary,
+    PathLiteral(crate::SourceEdit),
+}
+
+fn path_literal(borrow: &ast::RefExpr) -> Option<crate::SourceEdit> {
+    let args = ast::ArgList::cast(borrow.syntax().parent()?)?;
+    let method = ast::MethodCallExpr::cast(args.syntax().parent()?)?;
+    if method.name_ref()?.text() != "join" {
+        return None;
+    }
+    let mut value = ast::Expr::RefExpr(borrow.clone());
+    while let ast::Expr::RefExpr(reference) = value {
+        if reference.mut_token().is_some() || reference.raw_token().is_some() {
+            return None;
+        }
+        value = reference.expr()?;
+    }
+    let ast::Expr::Literal(literal) = value else {
+        return None;
+    };
+    if !matches!(literal.kind(), ast::LiteralKind::String(_))
+        || borrow
+            .syntax()
+            .descendants_with_tokens()
+            .any(|token| token.kind() == ra_ap_syntax::SyntaxKind::COMMENT)
+    {
+        return None;
+    }
+    Some(crate::SourceEdit {
+        range: borrow.syntax().text_range(),
+        replacement: literal.to_string(),
+    })
 }
 
 #[derive(Clone, Debug)]
@@ -50,7 +87,7 @@ impl Borrow {
                     range,
                     asked: range,
                     edit: Edit::Pattern(name.text().to_owned()),
-                    generic_temporary: false,
+                    generic: GenericArgument::Other,
                 });
             }
         }
@@ -69,7 +106,7 @@ impl Borrow {
                 range,
                 asked: range,
                 edit: Edit::Pattern(pat.name()?.to_string()),
-                generic_temporary: false,
+                generic: GenericArgument::Other,
             });
         }
         let borrow = ast::RefExpr::cast(node.clone())?;
@@ -143,21 +180,35 @@ impl Borrow {
                 },
                 _ => Edit::None,
             },
-            generic_temporary: ast::ArgList::can_cast(parent.kind())
+            generic: if ast::ArgList::can_cast(parent.kind())
                 && parent
                     .parent()
                     .is_some_and(|outer| ast::CallExpr::can_cast(outer.kind()))
                 && matches!(
                     borrow.expr(),
                     Some(ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_))
-                ),
+                ) {
+                GenericArgument::Temporary
+            } else if let Some(edit) = path_literal(&borrow) {
+                GenericArgument::PathLiteral(edit)
+            } else {
+                GenericArgument::Other
+            },
         })
     }
 
     #[must_use]
     pub fn generic_question(&self) -> Option<Ask> {
-        self.generic_temporary
+        (!matches!(self.generic, GenericArgument::Other))
             .then(|| crate::ask(self.asked, Want::TemporaryGenericBorrow))
+    }
+
+    #[must_use]
+    pub fn literal_edit(&self) -> Option<&crate::SourceEdit> {
+        match &self.generic {
+            GenericArgument::PathLiteral(edit) => Some(edit),
+            GenericArgument::Other | GenericArgument::Temporary => None,
+        }
     }
 
     #[must_use]

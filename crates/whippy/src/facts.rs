@@ -976,7 +976,7 @@ impl Extract for File {
                     {
                         file_extension_comparisons.push(site);
                     }
-                    if ast::IfExpr::can_cast(kind)
+                    if (ast::IfExpr::can_cast(kind) || ast::MatchExpr::can_cast(kind))
                         && let Some(site) = whippy_resolved_rules::option_if_let_else::lower(node)
                     {
                         option_if_let_else.push(site);
@@ -1423,7 +1423,20 @@ impl Extract for File {
                     if let Some(branch) = ast::IfExpr::cast(node.clone()) {
                         candidates.extend(whippy_syntax_rules::collapsible_else_if::check(&branch));
                         candidates.extend(whippy_syntax_rules::needless_else::check(&branch));
-                        candidates.extend(whippy_syntax_rules::redundant_else::check(&branch));
+                        if let Some(candidate) = whippy_syntax_rules::redundant_else::check(&branch) {
+                            let index = candidates.len();
+                            if let Some(edit) = whippy_syntax_rules::redundant_else::simple_statement_edit(&branch)
+                                && edit.range == candidate.range
+                            {
+                                candidate_details.insert(index, CandidateDetail::MachineEditsWithRange(vec![
+                                    whippy_resolved_rules::SourceEdit {
+                                        range: edit.range,
+                                        replacement: edit.replacement,
+                                    },
+                                ]));
+                            }
+                            candidates.push(candidate);
+                        }
                         candidates.extend(whippy_syntax_rules::else_if_without_else::check(&branch));
                         candidates.extend(whippy_syntax_rules::if_not_else::check(&branch));
                         if let Some(site) =

@@ -2569,7 +2569,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::needless_borrows_for_generic_args",
         status: Status::Partial {
-            gap: "Direct calls to written Copy-bounded generic functions with primitive parameter bindings and standard Command::args array borrows, plus direct borrowed standard String temporaries passed to a resolved free function with one standard AsRef<str> or AsRef<[u8]> bound (including std::fs::write contents). Standard String new, ToOwned::to_owned and ToString::to_string calls are recognized. Named values, custom producers or traits, receiver calls, projections, nested borrows, additional bounds and macro expansion are not checked",
+            gap: "Selected Copy bounds, Command::args arrays, standard String temporaries at resolved AsRef calls and shared borrows of string literals in Path::join. General call inference, custom traits and macro expansion remain incomplete",
         },
     },
     Lint {
@@ -2887,7 +2887,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::option_if_let_else",
         status: Status::Partial {
-            gap: "Written standard Option branches with a simple Some binding and selected tuple or arithmetic bodies. Reports map_or edits for review. Matches, Result, reference adjustments, general captures and expansions remain unchecked",
+            gap: "Simple written Option if-let branches and two-arm Some then None matches with selected arithmetic or length expressions. Result, reference adjustments, general captures and expansions remain incomplete",
         },
     },
     Lint {
@@ -3229,7 +3229,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::redundant_else",
         status: Status::Partial {
-            gap: "Written statement and block-tail if chains whose preceding branches end in return, break or continue, including through plain nested blocks. If-let, labeled blocks, typed divergence, nested branches, expansions and suggestions are unchecked",
+            gap: "Written return, break, continue and selected panic branches, including plain nested blocks and complete conditional exits. Typed divergence, expansion and more complex suggestions remain incomplete",
         },
     },
     Lint {
@@ -3349,7 +3349,7 @@ pub const REGISTRY: &[Lint] = &[
     Lint {
         name: "clippy::result_large_err",
         status: Status::Partial {
-            gap: "Concrete standard Result error types in direct function and explicitly typed closure return signatures at the default 128-byte host layout threshold. Configured thresholds, inferred closure results, generic layouts and macro output are unchecked",
+            gap: "Standard Result with concrete error layout at the default 128-byte host threshold, including selected aliases, written closure signatures and explicit Ok arguments. Inferred errors, generic layouts, configured thresholds and expansions remain incomplete",
         },
     },
     Lint {

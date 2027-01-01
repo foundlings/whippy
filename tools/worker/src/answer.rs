@@ -447,6 +447,9 @@ pub fn answer(
         Want::UnusedAllocation => crate::unused_allocation::of(sema, source, ask.span),
         Want::CollectionWriteOnly => crate::collection_write_only::of(sema, source, ask.span),
         Want::ZeroSizedMapValue => crate::zero_sized_map_values::of(sema, source, ask.span),
+        Want::LargeResultAlias(bytes) => {
+            crate::written_types::large_result_alias(sema, source, ask.span, bytes)
+        },
         Want::MutableKeyFields => crate::mutable_key_fields::of(sema, source, ask.span),
         Want::VariantSizes => crate::variants::sizes(sema, source, ask.span),
         Want::Operator => {

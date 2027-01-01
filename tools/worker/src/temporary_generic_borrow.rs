@@ -22,6 +22,9 @@ pub fn of(
         return Ok(Answer::Holds(false));
     }
     let value = borrow.expr().ok_or(Reason::NoNode)?;
+    if path_join_literal(sema, source, &argument, &value)? {
+        return Ok(Answer::Holds(true));
+    }
     if !matches!(value, ast::Expr::CallExpr(_) | ast::Expr::MethodCallExpr(_)) {
         return Ok(Answer::Holds(false));
     }
@@ -102,6 +105,64 @@ pub fn of(
     // String implements both standard AsRef targets. Passing the callee's
     // type into the caller's trait solver would mix distinct type owners.
     Ok(Answer::Holds(supported_target))
+}
+
+fn path_join_literal(
+    sema: &Semantics<'_, RootDatabase>,
+    _source: &SourceFile,
+    argument: &ast::Expr,
+    value: &ast::Expr,
+) -> Result<bool, Reason> {
+    let mut value = value.clone();
+    while let ast::Expr::RefExpr(reference) = &value {
+        if reference.raw_token().is_some() || reference.mut_token().is_some() {
+            return Ok(false);
+        }
+        value = reference.expr().ok_or(Reason::NoNode)?;
+    }
+    let ast::Expr::Literal(literal) = value else {
+        return Ok(false);
+    };
+    if !matches!(literal.kind(), ast::LiteralKind::String(_)) {
+        return Ok(false);
+    }
+    let Some(arguments) = ast::ArgList::cast(argument.syntax().parent().ok_or(Reason::NoNode)?)
+    else {
+        return Ok(false);
+    };
+    if arguments.args().count() != 1
+        || arguments
+            .args()
+            .next()
+            .is_none_or(|item| item.syntax() != argument.syntax())
+    {
+        return Ok(false);
+    }
+    let Some(ast::Expr::MethodCallExpr(call)) =
+        ast::Expr::cast(arguments.syntax().parent().ok_or(Reason::NoNode)?)
+    else {
+        return Ok(false);
+    };
+    if !call.name_ref().is_some_and(|name| name.text() == "join") {
+        return Ok(false);
+    }
+    let Some(function) = sema.resolve_method_call(&call) else {
+        return Err(Reason::Unresolved);
+    };
+    let Some(item) = function.as_assoc_item(sema.db) else {
+        return Ok(false);
+    };
+    let ra_ap_hir::AssocItemContainer::Impl(implementation) = item.container(sema.db) else {
+        return Ok(false);
+    };
+    if implementation.trait_(sema.db).is_some() {
+        return Ok(false);
+    }
+    Ok(implementation
+        .self_ty(sema.db)
+        .as_adt()
+        .and_then(|adt| definition::builtin_path(sema.db, ModuleDef::Adt(adt)))
+        .is_some_and(|path| path == "path::Path"))
 }
 
 fn standard_string_type(sema: &Semantics<'_, RootDatabase>, ty: &Type<'_>) -> bool {

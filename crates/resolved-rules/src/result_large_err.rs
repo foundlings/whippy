@@ -15,11 +15,14 @@ pub static LINT: whippy_levels::Lint<'static> = whippy_levels::Lint {
 
 pub struct Site {
     pub range: TextRange,
-    result: Path,
-    threshold: Ask,
-    layout: Ask,
-    ok_variant: Option<Ask>,
+    identity: Identity,
     closure: bool,
+}
+
+enum Identity {
+    Written(Path, Ask, Ask),
+    Constructor(Ask, Ask, Ask),
+    Alias(Ask),
 }
 
 impl Site {
@@ -65,13 +68,14 @@ impl Site {
             let error_range = error.syntax().text_range();
             return Some(Self {
                 range: closure.syntax().text_range(),
-                result: Path::lower_path(&path, Standard::Result)?,
-                threshold: crate::ask(error_range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD)),
-                layout: crate::ask(error_range, Want::WrittenTypeSmallerThan(u64::MAX)),
-                ok_variant: Some(crate::ask(
-                    call.syntax().text_range(),
-                    Want::StandardItem(StandardItem::ResultOk),
-                )),
+                identity: Identity::Constructor(
+                    crate::ask(
+                        call.syntax().text_range(),
+                        Want::StandardItem(StandardItem::ResultOk),
+                    ),
+                    crate::ask(error_range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD)),
+                    crate::ask(error_range, Want::WrittenTypeSmallerThan(u64::MAX)),
+                ),
                 closure: true,
             });
         } else {
@@ -86,41 +90,62 @@ impl Site {
         let ast::Type::PathType(path_type) = written else {
             return None;
         };
-        let (result_path, error) = result_and_error(&path_type)?;
-        let result = Path::lower_path(&result_path, Standard::Result)?;
-        let error_range = error.syntax().text_range();
-        let threshold = crate::ask(error_range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD));
-        let layout = crate::ask(error_range, Want::WrittenTypeSmallerThan(u64::MAX));
+        let path = path_type.path()?;
+        let mut args = path.segment()?.generic_arg_list()?.generic_args();
+        let ast::GenericArg::TypeArg(_) = args.next()? else {
+            return None;
+        };
+        let identity = match args.next() {
+            Some(ast::GenericArg::TypeArg(error)) => {
+                let range = error.ty()?.syntax().text_range();
+                Identity::Written(
+                    Path::lower_path(&path, Standard::Result)?,
+                    crate::ask(range, Want::WrittenTypeSmallerThan(DEFAULT_THRESHOLD)),
+                    crate::ask(range, Want::WrittenTypeSmallerThan(u64::MAX)),
+                )
+            },
+            None if !closure && !written_type_is_method(&path_type) => Identity::Alias(crate::ask(
+                path_type.syntax().text_range(),
+                Want::LargeResultAlias(DEFAULT_THRESHOLD),
+            )),
+            _ => return None,
+        };
         Some(Self {
             range,
-            result,
-            threshold,
-            layout,
-            ok_variant: None,
+            identity,
             closure,
         })
     }
 
     pub fn questions(&self) -> impl Iterator<Item = Ask> {
-        [Some(self.result.question()), Some(self.threshold), Some(self.layout)]
-            .into_iter()
-            .flatten()
-            .chain(self.ok_variant)
+        match &self.identity {
+            Identity::Written(path, threshold, layout) => {
+                [Some(path.question()), Some(*threshold), Some(*layout)]
+            },
+            Identity::Constructor(ok, threshold, layout) => {
+                [Some(*ok), Some(*threshold), Some(*layout)]
+            },
+            Identity::Alias(ask) => [Some(*ask), None, None],
+        }
+        .into_iter()
+        .flatten()
     }
 
     #[must_use]
     pub fn check(&self, facts: &Facts) -> Option<Candidate> {
-        let measured_large = matches!(
-            facts.answer(self.threshold.span, self.threshold.want),
-            Some(Answer::Holds(false))
-        ) && matches!(
-            facts.answer(self.layout.span, self.layout.want),
-            Some(Answer::Holds(true))
-        );
-        let standard_ok = self.ok_variant.is_none_or(|ask| {
-            facts.answer(ask.span, ask.want) == Some(&Answer::Holds(true))
-        });
-        (self.result.resolves(facts) && measured_large && standard_ok).then_some(Candidate {
+        let holds = |ask: &Ask| facts.holds(ask.span, ask.want);
+        let large = |threshold: &Ask, layout: &Ask| {
+            facts.answer(threshold.span, threshold.want) == Some(&Answer::Holds(false))
+                && holds(layout)
+        };
+        let proven = match &self.identity {
+            Identity::Written(path, threshold, layout) => {
+                path.resolves(facts) && large(threshold, layout)
+            },
+            Identity::Constructor(ok, threshold, layout) => holds(ok) && large(threshold, layout),
+            Identity::Alias(ask) => holds(ask),
+        };
+        proven.then_some(Candidate {
             lint: &LINT,
             range: self.range,
             message: if self.closure {
@@ -132,41 +157,12 @@ impl Site {
     }
 }
 
-fn result_and_error(path_type: &ast::PathType) -> Option<(ast::Path, ast::Type)> {
-    let path = path_type.path()?;
-    let segment = path.segment()?;
-    if segment.name_ref()?.text() == "Result" {
-        let mut args = segment.generic_arg_list()?.generic_args();
-        let _ = args.next()?;
-        let ast::GenericArg::TypeArg(error) = args.next()? else {
-            return None;
-        };
-        return Some((path, error.ty()?));
-    }
-    let name = segment.name_ref()?.text();
-    let root = path_type.syntax().ancestors().last()?;
-    let alias = root
-        .descendants()
-        .filter_map(ast::TypeAlias::cast)
-        .find(|alias| alias.name().is_some_and(|id| id.text() == name))?;
-    let parameters = alias.generic_param_list()?.generic_params().collect::<Vec<_>>();
-    if parameters.len() != 1 || !matches!(parameters.first(), Some(ast::GenericParam::TypeParam(_))) {
-        return None;
-    }
-    let ast::Type::PathType(target_type) = unparen(alias.ty()?)? else {
-        return None;
-    };
-    let target = target_type.path()?;
-    let target_segment = target.segment()?;
-    if target_segment.name_ref()?.text() != "Result" {
-        return None;
-    }
-    let mut args = target_segment.generic_arg_list()?.generic_args();
-    let _ = args.next()?;
-    let ast::GenericArg::TypeArg(error) = args.next()? else {
-        return None;
-    };
-    Some((target, error.ty()?))
+fn written_type_is_method(ty: &ast::PathType) -> bool {
+    ty.syntax()
+        .ancestors()
+        .find_map(ast::Fn::cast)
+        .and_then(|function| function.syntax().parent())
+        .is_some_and(|parent| ast::AssocItemList::can_cast(parent.kind()))
 }
 
 #[cfg(test)]

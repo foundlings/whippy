@@ -132,3 +132,40 @@ pub fn alignment(
         .map_err(|_layout_error| Reason::UnknownLayout)?;
     Ok(Answer::Holds(layout.align() >= requested))
 }
+
+pub fn large_result_alias(
+    sema: &Semantics<'_, RootDatabase>,
+    source: &SourceFile,
+    span: Span,
+    bytes: u64,
+) -> Result<Answer, Reason> {
+    let written = node::<ast::Type>(source, span).ok_or(Reason::NoNode)?;
+    let ast::Type::PathType(path) = &written else {
+        return Ok(Answer::Holds(false));
+    };
+    let PathResolution::Def(ModuleDef::TypeAlias(alias)) = sema
+        .resolve_path(&path.path().ok_or(Reason::NoNode)?)
+        .ok_or(Reason::Unresolved)?
+    else {
+        return Ok(Answer::Holds(false));
+    };
+    let db = sema.db;
+    if !alias.module(db).krate(db).origin(db).is_local() {
+        return Ok(Answer::Holds(false));
+    }
+    let ty = sema.resolve_type(&written).ok_or(Reason::UnknownType)?;
+    if ty
+        .as_adt()
+        .and_then(|adt| crate::definition::builtin_path(db, ModuleDef::Adt(adt)))
+        .as_deref()
+        != Some("result::Result")
+    {
+        return Ok(Answer::Holds(false));
+    }
+    let error = ty.type_arguments().nth(1).ok_or(Reason::UnknownType)?;
+    if error.contains_unknown() || !error.generic_params(db).is_empty() {
+        return Err(Reason::UnknownType);
+    }
+    let layout = error.layout(db).map_err(|_| Reason::UnknownLayout)?;
+    Ok(Answer::Holds(layout.size() >= bytes))
+}

@@ -3,6 +3,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from project_edits import scan_groups
 from rule_controls import Finding, check, driver, edits, locations, package, primary_ranges, require
 
 LINT = "clippy::result_large_err"
@@ -31,6 +32,12 @@ fn main() {}
 '''
 
 
+def no_edits(report):
+    require("no Whippy edits", Counter(), Counter(
+        group for row in report["diagnostics"] if row["code"] == LINT
+        for group in scan_groups(row, lambda path: path)))
+
+
 def main():
     for level in ("warning", "error"):
         source = SOURCE.replace("#![warn(", "#![deny(" if level == "error" else "#![warn(", 1)
@@ -57,10 +64,13 @@ def main():
             driver_folder.mkdir()
             root = package(folder)
             observed_ranges = Counter()
-            pinned = driver(driver_folder, source, NAMES, primary_ranges=observed_ranges)
+            suggestions = Counter()
+            pinned = driver(driver_folder, source, NAMES, primary_ranges=observed_ranges, suggestions=suggestions)
+            require("no driver edits", Counter(), suggestions)
             require(f"{level} pinned locations and messages", expected, pinned)
             require(f"{level} pinned primary spans", ranges, observed_ranges)
             report = check(root, source, NAMES, pinned, messages=True, clippy=True)
+            no_edits(report)
             require(f"{level} Whippy primary spans", ranges, primary_ranges(report, NAMES))
 
             repaired = source.replace("Fallible256<()> { Ok(()) } // lint", "Fallible127<()> { Ok(()) } // quiet", 1)
@@ -80,6 +90,7 @@ def main():
             require(f"{level} repaired pinned findings", repaired_expected, repaired_pinned)
             require(f"{level} repaired pinned spans", repaired_ranges, repaired_pinned_ranges)
             repaired_report = check(root, repaired, NAMES, repaired_pinned, messages=True, clippy=True)
+            no_edits(repaired_report)
             require(f"{level} repaired Whippy spans", repaired_ranges, primary_ranges(repaired_report, NAMES))
             edits(root, (source, report), (repaired, repaired_report), (source, report), clippy=True)
 

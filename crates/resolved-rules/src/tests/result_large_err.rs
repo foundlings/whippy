@@ -96,20 +96,26 @@ fn checks_explicit_closure_result_return_types() -> Result<(), &'static str> {
 }
 
 #[test]
-fn ignores_closures_without_written_result_return_types() {
+fn requires_semantic_proof_for_explicit_ok_closures() {
     let parsed = SourceFile::parse(
         "fn f() { let closure = || Ok::<(), [u8; 256]>(()); let _ = closure; }",
         Edition::CURRENT,
     );
+    let site = parsed
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| Site::lower(&node));
+    assert!(site.is_some_and(|site| site.check(&Facts::default()).is_none()));
+    let inferred = SourceFile::parse("fn f() { let c = || Ok(()); }", Edition::CURRENT);
     assert!(
-        parsed
+        inferred
             .tree()
             .syntax()
             .descendants()
             .all(|node| Site::lower(&node).is_none())
     );
 }
-
 
 #[test]
 fn lowers_local_result_alias_returns() -> Result<(), &'static str> {
@@ -128,9 +134,10 @@ fn lowers_local_result_alias_returns() -> Result<(), &'static str> {
         .map(|ask| Fact {
             ask,
             answer: match ask.want {
+                whippy_evidence::Want::LargeResultAlias(128) => Answer::Holds(true),
                 whippy_evidence::Want::BuiltinTypePath => {
                     Answer::Listed(Some("result::Result".into()))
-                }
+                },
                 whippy_evidence::Want::WrittenTypeSmallerThan(128) => Answer::Holds(false),
                 whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) => Answer::Holds(true),
                 _ => Answer::Unavailable(Reason::Unresolved),
@@ -161,12 +168,12 @@ fn lowers_explicit_ok_closure_result_arguments() -> Result<(), &'static str> {
             answer: match ask.want {
                 whippy_evidence::Want::BuiltinTypePath => {
                     Answer::Listed(Some("result::Result".into()))
-                }
+                },
                 whippy_evidence::Want::WrittenTypeSmallerThan(128) => Answer::Holds(false),
                 whippy_evidence::Want::WrittenTypeSmallerThan(u64::MAX) => Answer::Holds(true),
                 whippy_evidence::Want::StandardItem(whippy_evidence::StandardItem::ResultOk) => {
                     Answer::Holds(true)
-                }
+                },
                 _ => Answer::Unavailable(Reason::Unresolved),
             },
             provenance: Provenance::Source,
