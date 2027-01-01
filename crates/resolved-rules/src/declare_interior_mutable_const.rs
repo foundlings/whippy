@@ -20,6 +20,7 @@ pub struct Site {
     empty_initializer: EmptyInitializer,
     self_associated_type: bool,
     active_initializer: Option<Ask>,
+    indirect: Option<Ask>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -150,7 +151,17 @@ impl Site {
             .filter(|value| {
                 (in_trait_impl && (projected || self_ty))
                     || (!matches!(value, ast::Expr::RecordExpr(_))
-                        && (contains_cell_constructor(value) || contains_qualified_path(value)))
+                        && contains_cell_constructor(value))
+            })
+            .map(|value| crate::ask(value.syntax().text_range(), Want::ActiveCellInitializer));
+        let indirect = initializer
+            .as_ref()
+            .filter(|value| {
+                !outer_pointer
+                    && active_initializer.is_none()
+                    && (matches!(value, ast::Expr::RecordExpr(_))
+                        || (self_ty || matches!(value, ast::Expr::PathExpr(_)))
+                            && contains_qualified_path(value))
             })
             .map(|value| crate::ask(value.syntax().text_range(), Want::ActiveCellInitializer));
         let empty_container = match empty_initializer {
@@ -168,6 +179,7 @@ impl Site {
             empty_initializer,
             self_associated_type,
             active_initializer,
+            indirect,
         })
     }
 
@@ -177,6 +189,7 @@ impl Site {
             .map(Path::question)
             .chain(self.empty_container.iter().map(Path::question))
             .chain(self.active_initializer)
+            .chain(self.indirect)
     }
 
     #[must_use]
@@ -208,10 +221,14 @@ impl Site {
         if known_empty {
             return None;
         }
-        self.path_resolves(facts).then_some(Candidate {
+        (self.path_resolves(facts)
+            || self
+                .indirect
+                .is_some_and(|ask| facts.holds(ask.span, ask.want)))
+        .then_some(Candidate {
             lint: &LINT,
             range: self.range,
-            message: "this constant has interior mutability",
+            message: "named constant with interior mutability",
         })
     }
 }

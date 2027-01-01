@@ -1,5 +1,7 @@
 //! Prove a standard Cell occurs on the active written initializer path.
-use ra_ap_hir::{Adt, AsAssocItem, AssocItemContainer, Const, Function, ModuleDef, PathResolution, StructKind};
+use ra_ap_hir::{
+    Adt, AsAssocItem, AssocItemContainer, Const, Function, ModuleDef, PathResolution, StructKind,
+};
 use ra_ap_syntax::{SourceFile, ast, ast::HasArgList};
 use whippy_evidence::{Answer, Reason, Span};
 
@@ -29,6 +31,30 @@ fn active(sema: &Sema<'_>, expression: ast::Expr, remaining: &mut u16) -> Result
             Some(tail) => active(sema, tail, remaining),
             None => Ok(false),
         };
+    }
+    if matches!(&expression, ast::Expr::RecordExpr(_)) {
+        let ty = sema
+            .type_of_expr(&expression)
+            .ok_or(Reason::UnknownType)?
+            .original;
+        if !matches!(ty.as_adt(), Some(Adt::Union(_))) {
+            return Ok(false);
+        }
+        return Ok(ty.fields(sema.db).into_iter().any(|(_, field)| {
+            let Some(adt) = field.as_adt() else {
+                return false;
+            };
+            builtin_path(sema.db, ModuleDef::Adt(adt)).as_deref()
+                == Some("mem::manually_drop::ManuallyDrop")
+                && field
+                    .type_arguments()
+                    .next()
+                    .and_then(|ty| ty.as_adt())
+                    .is_some_and(|inner| {
+                        builtin_path(sema.db, ModuleDef::Adt(inner)).as_deref()
+                            == Some("cell::Cell")
+                    })
+        }));
     }
     if let ast::Expr::PathExpr(path_expression) = &expression {
         let path = path_expression.path().ok_or(Reason::NoNode)?;

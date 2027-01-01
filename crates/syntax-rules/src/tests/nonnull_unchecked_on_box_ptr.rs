@@ -133,12 +133,16 @@ fn requires_both_resolved_standard_functions() {
 }
 
 #[test]
-fn macro_site_spans_unsafe_block_and_uses_worker_replacement() {
+fn macro_site_spans_unsafe_block_and_uses_worker_replacement() -> Result<(), &'static str> {
     use super::MacroSite;
     let text = "macro_rules! identity { ($value:expr) => { $value }; } fn f() { let owned = Box::new(1); let _ = identity!(unsafe { NonNull::new_unchecked(Box::into_raw(owned)) }); }";
     let source = SourceFile::parse(text, Edition::CURRENT);
-    let site = source.tree().syntax().descendants().find_map(|node| MacroSite::lower(&node));
-    let Some(site) = site else { panic!("identity macro site should lower"); };
+    let site = source
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| MacroSite::lower(&node));
+    let site = site.ok_or("missing site")?;
     assert_eq!(
         source.tree().syntax().text().slice(site.range).to_string(),
         "unsafe { NonNull::new_unchecked(Box::into_raw(owned)) }"
@@ -148,9 +152,10 @@ fn macro_site_spans_unsafe_block_and_uses_worker_replacement() {
         provenance: Provenance::Source,
         answer: Answer::Listed(Some("Box::into_non_null(owned)".to_owned())),
     }]);
-    let Some((candidate, replacement)) = site.check(&facts) else { panic!("worker answer should produce candidate"); };
+    let (candidate, replacement) = site.check(&facts).ok_or("missing finding")?;
     assert_eq!(replacement, "Box::into_non_null(owned)");
     assert_eq!(candidate.range, site.range);
+    Ok(())
 }
 
 #[test]
@@ -160,7 +165,11 @@ fn macro_site_requires_a_worker_answer() {
         "macro_rules! identity { ($value:expr) => { $value }; } fn f() { let _ = unsafe { identity!(NonNull::new_unchecked(Box::into_raw(Box::new(1)))) }; }",
         Edition::CURRENT,
     );
-    let site = source.tree().syntax().descendants().find_map(|node| MacroSite::lower(&node));
+    let site = source
+        .tree()
+        .syntax()
+        .descendants()
+        .find_map(|node| MacroSite::lower(&node));
     assert!(site.is_some());
     if let Some(site) = site {
         assert!(site.check(&Facts::default()).is_none());

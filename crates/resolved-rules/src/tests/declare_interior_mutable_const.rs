@@ -113,7 +113,7 @@ fn asks_about_qualified_associated_constant_initializers() -> Result<(), &'stati
         .filter_map(|node| Site::lower(&node))
         .find(|site| site.name == "VALUE")
         .ok_or("missing aliased const")?;
-    assert!(site.active_initializer.is_some());
+    assert!(site.indirect.is_some());
     let facts = site
         .questions()
         .map(|ask| Fact {
@@ -122,7 +122,7 @@ fn asks_about_qualified_associated_constant_initializers() -> Result<(), &'stati
             answer: if ask.want == Want::ActiveCellInitializer {
                 Answer::Holds(true)
             } else {
-                Answer::Listed(Some("core::cell::Cell".into()))
+                Answer::Listed(None)
             },
         })
         .collect();

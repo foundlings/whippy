@@ -2319,6 +2319,27 @@ pub(crate) fn append<'a>(
                     );
                 }
             }
+            for site in &file.nonnull_macros {
+                if item.includes(site.range)
+                    && let Some((candidate, replacement)) = site.check(facts)
+                {
+                    emit(
+                        root,
+                        item,
+                        &candidate,
+                        Site::ChangesWithPrimarySpans {
+                            spans: std::slice::from_ref(&candidate.range),
+                            edits: &[whippy_resolved_rules::SourceEdit {
+                                range: candidate.range,
+                                replacement,
+                            }],
+                            message: candidate.message,
+                        },
+                        diagnostics,
+                        &mut emitted,
+                    );
+                }
+            }
             for site in &file.boxed_returns {
                 if item.includes(site.range)
                     && let Some((candidate, message, edit)) = site.check(facts)
@@ -3009,6 +3030,12 @@ fn emit<'a>(
         },
         Site::SourceEdit(..)
             if candidate.lint.name == whippy_syntax_rules::assign_op_pattern::LINT.name =>
+        {
+            Some(std::slice::from_ref(&candidate.range))
+        },
+        Site::Source(_)
+            if candidate.lint.name
+                == whippy_resolved_rules::declare_interior_mutable_const::LINT.name =>
         {
             Some(std::slice::from_ref(&candidate.range))
         },
